@@ -12,11 +12,11 @@ only: no drawing app's, book's or video's lessons, art or words were used (Mark,
 ## What the child does
 
 - **The menu**: twenty drawings as picture cards (each drawn in its own colour, with its number of steps; a tick of
-  three stars once drawn). The first six are free: Zon, Mannetje, Huis, Vis, Kat, Panda. The other fourteen (Auto,
+  three stars once drawn). The first six are free: Zon, Kind, Huis, Vis, Kat, Panda. The other fourteen (Auto,
   Bloem, Boom, Hond, Vogel, Schildpad, Konijn, Boot, Raket, Slak, Uil, Lieveheersbeestje, Olifant, Vlinder) are in
   the "Volledige versie" fold and offer the full version. A drawing left halfway waits at the top under "Verder
   tekenen" while the app is open.
-- **A step** (4 to 8 per drawing): the words say one thing to draw, named by its shape first ("Teken een groot
+- **A step** (5 to 8 per drawing): the words say one thing to draw, named by its shape first ("Teken een groot
   rondje: het hoofd."). The new line draws itself on the page in orange (the example: 0.9 to 2.6 s, longer lines
   slower), stays a moment, then fades into a dotted line with a dot where it starts. The steps before stay as a
   faint grey line, so the next part has its place even where the child's line went elsewhere. The small example in
@@ -60,15 +60,42 @@ the only way out is Aankleden's print). Only the child's own lines and colours a
 - Nothing is sent and nothing about the child is kept: the save holds the how-to card seen, the two choices, the
   stars of the drawings finished, and a drawing only when the child keeps it.
 
+## The drawings
+
+Redrawn on Mark's feedback of 16 Dec 2026 ("de tekeningen zijn nog echt heel simplistisch ... De olifant slaat
+nergens op ... let wel op sommige (lelijke) overlap, zoals de oren van de hond en de lijnen van de auto, oren panda.
+En ik denk nooit iets 'little person' noemen ... Chimney house also terrible"). They now follow Bazibo's own art:
+the Kleurplaten (zon, huis, vis, bloem, puppy, auto, kat, vogel, boot, schildpad, olifant, raket, uil) and the word
+pictures (konijn, slak, vlinder, teddy for the panda, the doll and chef for the child): round heads, a body behind
+the head, dot eyes, paws peeking out under the body. The Ladybird has no Bazibo original and is our own.
+
+- **No lines crossing.** Bazibo's pictures are shapes laid over each other; a line drawing shows only what is in
+  front. A part behind another is drawn as what shows of it (`paths.js clip`): the dog's and panda's ears, the
+  bodies behind heads, the tails, the fish's fin and tail all start and end exactly on the outline in front. The car
+  has an arch over each wheel, so the wheels never cross its line; the chimney stands on the roof slope; a window's
+  cross meets its frame. `tests/tekenles.test.js` checks every drawing: two lines only cross where one ends (a T or a
+  corner), and no line ends a hair's breadth (0.6 to 2.6 units) short of another.
+- **Mannetje is now Kind** (a child with curly hair, a dress-shaped body, arms, legs and shoes; never "little
+  person"). Its id changed (`mannetje` -> `kind`): stars of the old one are not carried over (the game is `'test'`).
+- **The elephant is new**: a side view as the Kleurplaat (head, body behind it, four legs, a trunk that curls up, the
+  ear as a curve in the head, a tail).
+- 5 to 8 steps each, from big shapes to details. One version per drawing for ages 4-8: the game has no age setting
+  to choose a simpler or a richer version (see Gaps).
+
 ## The lessons as data
 
 `lessons.js`: `{ id, ink, steps: [{ d, say }] }`. `d` is SVG path data in a page of 100 x 100, absolute `M L H V
-C Q Z` only (`paths.js parsePath`), written with the helpers in `paths.js` (`circle`, `ellipse`, `arc`, `line`,
-`shape`, `rbox`, `spiral`, `join`). Every circle starts at its top and goes left first, as most children do; the
-example and the start dot follow the path's own start. `say` is the key of the words, `tekenles.do.<say>`, shared
-between drawings ("Teken twee oogjes."). An id never changes meaning (stars are kept under it); a new drawing goes at
-the end. `tests/tekenles.test.js` checks: twenty, unique, 4-8 steps, every path read and inside 4..96, long enough to
-see, at most 8 pieces a step, the drawing big enough on the page, words in every language and no unused ones.
+C Q Z` only (`paths.js parsePath`). The drawings are made in `tools/tekenles-drawings.mjs` with the helpers in
+`paths.js` (`circle`, `ellipse` (also tilted), `onEllipse`, `arc`, `line`, `shape`, `rbox`, `spiral`, `star`,
+`capsule`, `ribbon`, `mirror`, `clip`, `join`) and written out as plain data in `web/games/tekenles/drawings.js` by
+`tools/gen-tekenles.mjs` (`npm run tekenles`, then `npm run stamp`): cutting the parts behind others takes a moment,
+too long for a phone, so the app only reads. `ids.js` holds the ids in order and which are free, all the shell needs
+(`meta.js`), so the home screen does not load the drawings. Every circle starts at its top and goes left first, as
+most children do; the example and the start dot follow the path's own start. `say` is the key of the words,
+`tekenles.do.<say>`, shared between drawings ("Teken twee oogjes."). An id never changes meaning (stars are kept under
+it); a new drawing goes at the end. `tests/tekenles.test.js` checks: twenty, unique, the same ids as `ids.js`, 5-8
+steps, `drawings.js` up to date, every path read and inside 4..96, long enough to see, at most 8 pieces a step, the
+drawing big enough on the page, no lines crossing, words in every language and no unused ones.
 
 Later, "Bazibo Draw" as its own app is the same `web/games/tekenles/` with a second Capacitor build (its own app id,
 listing and €1); not started, the stores are Mark's gate.
@@ -90,6 +117,10 @@ listing and €1); not started, the stores are Mark's gate.
 
 ## Gaps
 
+- One version per drawing (5-8 steps, for 4-8): no simpler "young" path and richer one by age, as the game has no
+  age choice (the parent's age filter only hides games). A choice "makkelijk / met details" per drawing would need a
+  step flag and a toggle.
+- Spanish calls the child "Niño" (the usual word; there is no neutral one as short).
 - No clips of Bazibo's own voice for the step words yet (the device's voice reads them).
 - A lesson halfway is kept in memory only: closing the app loses it (as Gevoelens' Teken een gevoel).
 - "Bazibo Draw" as its own app, its name check in the trademark registers and its price question (a separate €1 or

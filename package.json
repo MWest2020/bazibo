@@ -13,6 +13,7 @@
     "site": "node tools/gen-site.mjs",
     "capacitor:copy:after": "node tools/strip-site-only.mjs",
     "tiles": "node tools/gen-tile-art.mjs && node tools/gen-preload.mjs",
+    "tekenles": "node tools/gen-tekenles.mjs",
     "groot": "node tools/gen-groot-css.mjs",
     "puzzles": "node tools/gen-dogudoku.mjs && node tools/gen-picturedoku.mjs",
     "social": "node tools/social/social.mjs",

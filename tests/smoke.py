@@ -10024,7 +10024,7 @@ def tekenles_flow(browser, base, problems):
     if where(page) != ["tekenles-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
     cards = page.eval_on_selector_all("#tekenles-menu .tl-card", "els => els.map((e) => [e.dataset.lesson, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
-    if len(cards) != 20 or [c[0] for c in cards if not c[1]] != ["zon", "mannetje", "huis", "vis", "kat", "panda"] or any(c[1] != c[2] for c in cards):
+    if len(cards) != 20 or [c[0] for c in cards if not c[1]] != ["zon", "kind", "huis", "vis", "kat", "panda"] or any(c[1] != c[2] for c in cards):
         problems.append(f"{label}: the menu has {cards}")
     for hh in page.eval_on_selector_all("#tekenles-menu .tl-card:not(.locked)", "els => els.map((e) => e.getBoundingClientRect().height)"):
         if hh < 48:
@@ -10041,10 +10041,10 @@ def tekenles_flow(browser, base, problems):
         page.click("#ov-buttons button")
     page.wait_for_timeout(300)
     st = tl_state(page)
-    if not st or st["id"] != "zon" or st["step"] != 0 or st["steps"] != 4 or not st["anim"]:
+    if not st or st["id"] != "zon" or st["step"] != 0 or st["steps"] != 6 or not st["anim"]:
         problems.append(f"{label}: after the how-to card {st}")
     page.screenshot(path=str(SHOTS / "tekenles-example-390x844.png"))
-    if page.inner_text("#tl-status") != "Teken een groot rondje: de zon." or page.inner_text("#tl-sub") != "Stap 1 van 4":
+    if page.inner_text("#tl-status") != "Teken een groot rondje: de zon." or page.inner_text("#tl-sub") != "Stap 1 van 6":
         problems.append(f"{label}: the step says {page.inner_text('#tl-sub')!r} {page.inner_text('#tl-status')!r}")
     page.wait_for_timeout(2600)
     tl_drag(page, page.evaluate("window.__bubbels.tekenles.guide()"))

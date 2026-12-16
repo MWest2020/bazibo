@@ -6,8 +6,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { LESSONS, LESSON_IDS, FREE_LESSONS, SAYS, lessonById, isFree } from '../web/games/tekenles/lessons.js';
-import { SIZE, PATH_RE, parsePath, flatten, polyLength, resample, bounds, circle, ellipse, arc, line, shape, rbox, spiral, join } from '../web/games/tekenles/paths.js';
+import { SIZE, PATH_RE, parsePath, flatten, polyLength, resample, bounds, circle, ellipse, onEllipse, arc, line, shape, rbox, spiral, star, join, clip, mirror, capsule, ribbon } from '../web/games/tekenles/paths.js';
 import { compare, judge, NEAR } from '../web/games/tekenles/check.js';
+import { drawingsModule } from '../tools/gen-tekenles.mjs';
 import { lessonSvg, tileSvg } from '../web/games/tekenles/art.js';
 import { meta } from '../web/games/tekenles/meta.js';
 import '../web/games/tekenles/strings.js';
@@ -25,13 +26,15 @@ const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8')
 
 // ---------- the lessons ----------
 
-test('twenty drawings with their own ids, 4 to 8 steps each, six free', () => {
+test('twenty drawings with their own ids, 5 to 8 steps each, six free', () => {
   assert.equal(LESSONS.length, 20);
   assert.equal(new Set(LESSON_IDS).size, 20);
-  for (const id of ['mannetje', 'panda', 'auto', 'kat', 'huis', 'vis']) assert.ok(LESSON_IDS.includes(id), `${id} (Mark's examples)`);
+  assert.deepEqual(LESSONS.map((l) => l.id), [...LESSON_IDS], 'the drawings are ids.js\'s, in its order');
+  for (const id of ['kind', 'panda', 'auto', 'kat', 'huis', 'vis']) assert.ok(LESSON_IDS.includes(id), `${id} (Mark's examples)`);
+  assert.ok(!LESSON_IDS.includes('mannetje'), 'never a "little person" (Mark, 16 Dec 2026): the child is Kind');
   for (const l of LESSONS) {
     assert.match(l.id, /^[a-z]+$/, l.id);
-    assert.ok(l.steps.length >= 4 && l.steps.length <= 8, `${l.id}: ${l.steps.length} steps`);
+    assert.ok(l.steps.length >= 5 && l.steps.length <= 8, `${l.id}: ${l.steps.length} steps`);
     assert.match(l.ink, /^#[0-9a-f]{6}$/, `${l.id}: its colour`);
     assert.equal(lessonById(l.id), l);
   }
@@ -44,6 +47,12 @@ test('twenty drawings with their own ids, 4 to 8 steps each, six free', () => {
   }
   assert.equal(lessonById('draak'), null);
   assert.equal(isFree('draak'), false);
+});
+
+test('drawings.js is what tools/gen-tekenles.mjs writes from tools/tekenles-drawings.mjs (npm run tekenles)', () => {
+  assert.equal(read('drawings.js'), drawingsModule(), 'run npm run tekenles (and npm run stamp)');
+  // the app only reads it: nothing in the game works a line out (clip is for the drawings' source)
+  for (const f of ['lessons.js', 'tekenles.js', 'art.js', 'meta.js']) assert.doesNotMatch(read(f), /\bclip\(|import[^\n]*tekenles-drawings/, f);
 });
 
 test('the drawings differ: no two the same lines, and not all in one colour', () => {
@@ -85,6 +94,72 @@ test('the drawings as Mark asked: dogs have floppy ears (never a cat), cats poin
   assert.ok(lessonById('kat').steps.some((s) => s.say === 'catEars'));
 });
 
+// The lines of a drawing meet, they never cross (Mark, 16 Dec 2026: "let wel op sommige (lelijke) overlap, zoals de
+// oren van de hond en de lijnen van de auto, oren panda"): a part behind another (an ear behind a head) ends on the
+// other's outline. Two lines may only cross where one of them ends (a T, a corner). And a line that ends near
+// another line either touches it or stays clearly away from it, never a hair's breadth off (it looks like a slip).
+const JOIN = 0.9;
+function crossing(a, b, c, d) {
+  const r = [b[0] - a[0], b[1] - a[1]];
+  const s = [d[0] - c[0], d[1] - c[1]];
+  const den = r[0] * s[1] - r[1] * s[0];
+  if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0] - a[0]) * s[1] - (c[1] - a[1]) * s[0]) / den;
+  const u = ((c[0] - a[0]) * r[1] - (c[1] - a[1]) * r[0]) / den;
+  if (t <= 1e-6 || t >= 1 - 1e-6 || u <= 1e-6 || u >= 1 - 1e-6) return null;
+  return [a[0] + t * r[0], a[1] + t * r[1]];
+}
+function toSegment(p, a, b) {
+  const dx = b[0] - a[0];
+  const dy = b[1] - a[1];
+  const l = dx * dx + dy * dy;
+  const t = l ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / l)) : 0;
+  return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+}
+/** What looks wrong in a drawing: lines that cross, and line ends just off another line. */
+function untidy(lesson) {
+  const pieces = lesson.steps.flatMap((s, si) =>
+    flatten(s.d).map((p, k) => {
+      const closed = Math.hypot(p[0][0] - p.at(-1)[0], p[0][1] - p.at(-1)[1]) < 0.01;
+      return { p, at: `step ${si + 1} piece ${k + 1}`, ends: closed ? [] : [p[0], p.at(-1)] };
+    }),
+  );
+  const out = new Set();
+  for (let i = 0; i < pieces.length; i++) {
+    for (let j = i + 1; j < pieces.length; j++) {
+      const A = pieces[i];
+      const B = pieces[j];
+      const ends = [...A.ends, ...B.ends];
+      for (let a = 1; a < A.p.length; a++) {
+        for (let b = 1; b < B.p.length; b++) {
+          const x = crossing(A.p[a - 1], A.p[a], B.p[b - 1], B.p[b]);
+          if (x && !ends.some((e) => Math.hypot(e[0] - x[0], e[1] - x[1]) < JOIN)) out.add(`${A.at} crosses ${B.at}`);
+        }
+      }
+    }
+  }
+  for (const A of pieces) {
+    for (const e of A.ends) {
+      let near = Infinity;
+      for (const B of pieces) if (B !== A) for (let b = 1; b < B.p.length; b++) near = Math.min(near, toSegment(e, B.p[b - 1], B.p[b]));
+      if (near > 0.6 && near < 2.6) out.add(`${A.at} ends ${near.toFixed(1)} off a line`);
+    }
+  }
+  return [...out];
+}
+
+test('every drawing is tidy: lines meet where they join, they never cross, and no line ends just short of another', () => {
+  for (const l of LESSONS) assert.deepEqual(untidy(l), [], l.id);
+});
+
+test('untidy() sees a crossing and a slip (an ear through a head, a line stopping just short)', () => {
+  const head = circle(50, 50, 20);
+  assert.deepEqual(untidy({ steps: [{ d: head }, { d: clip(circle(32, 32, 9), head) }] }), [], 'an ear behind the head: tidy');
+  assert.match(untidy({ steps: [{ d: head }, { d: circle(32, 32, 9) }] }).join(), /crosses/, 'an ear through the head');
+  assert.match(untidy({ steps: [{ d: head }, { d: line([50, 28.5], [50, 10]) }] }).join(), /off a line/, 'a line 1.5 short of the head');
+  assert.deepEqual(untidy({ steps: [{ d: head }, { d: line([50, 30], [50, 10]) }] }), [], 'a line from the head: tidy');
+});
+
 // ---------- the path helpers and the reader ----------
 
 test('paths.js: the helpers write paths the reader reads, at the right places', () => {
@@ -107,6 +182,32 @@ test('paths.js: the helpers write paths the reader reads, at the right places', 
   assert.ok(parsePath(rbox(10, 10, 30, 20, 4)));
   assert.ok(parsePath(spiral(50, 50, 20, 3, 2)));
   assert.deepEqual(flatten('M0 0H10V5')[0], [[0, 0], [10, 0], [10, 5]]);
+});
+
+test('paths.js: a part behind another (clip), mirrored, sausages and bands, stars, tilted ellipses', () => {
+  const head = circle(50, 50, 20);
+  const ear = flatten(clip(circle(32, 32, 9), head));
+  assert.equal(ear.length, 1, 'one piece: what shows of the ear');
+  for (const end of [ear[0][0], ear[0].at(-1)]) assert.ok(Math.abs(Math.hypot(end[0] - 50, end[1] - 50) - 20) < 0.1, 'its ends on the head');
+  assert.ok(ear[0].every(([x, y]) => Math.hypot(x - 50, y - 50) >= 19.9), 'nothing of it inside the head');
+  assert.equal(clip(line([0, 50], [100, 50]), head, { keep: 'inside' }), 'M30 50L70 50', 'a line across the head, inside it');
+  const away = flatten(clip(circle(10, 10, 3), head));
+  assert.ok(away.length === 1 && Math.abs(polyLength(away[0]) - 2 * Math.PI * 3) < 0.3, 'away from it: all of it');
+  assert.equal(clip(circle(50, 50, 5), head), '', 'all behind it: nothing');
+  // a closed line that starts where it shows stays one piece
+  assert.equal(flatten(clip(circle(66.5, 80, 4.5), circle(50, 73, 16))).length, 1);
+  assert.equal(mirror('M10 20L30 40Q20 10 5 5Z'), 'M90 20L70 40Q80 10 95 5Z');
+  assert.deepEqual(onEllipse(50, 50, 10, 20, 90), [50, 70]);
+  const sausage = bounds(flatten(capsule([20, 50], [60, 50], 5)));
+  assert.ok(Math.abs(sausage.x0 - 15) < 0.1 && Math.abs(sausage.x1 - 65) < 0.1 && Math.abs(sausage.y0 - 45) < 0.1 && Math.abs(sausage.y1 - 55) < 0.1);
+  const band = flatten(ribbon([20, 20], [40, 20], [60, 20], [80, 20], 10, 6))[0];
+  const bb = bounds([band]);
+  assert.ok(Math.abs(bb.y0 - 15) < 0.2 && Math.abs(bb.y1 - 25) < 0.2 && Math.abs(bb.x1 - 83) < 0.2, JSON.stringify(bb));
+  const st = flatten(star(50, 50, 10))[0];
+  assert.equal(st.length, 11, 'ten corners and back');
+  assert.deepEqual(st[0], [50, 40], 'the first point straight up');
+  const tilted = bounds(flatten(ellipse(50, 50, 10, 4, 90)));
+  assert.ok(Math.abs(tilted.y1 - tilted.y0 - 20) < 0.2 && Math.abs(tilted.x1 - tilted.x0 - 8) < 0.2, 'turned a quarter: tall, not wide');
 });
 
 test('paths.js: anything else is not read', () => {
