@@ -4,6 +4,7 @@
 // here makes a network request of its own; the plugin's JS is injected by the native shell, so
 // on the web this file finds no plugin and the game uses `noBilling` from unlock.js.
 import { PRODUCT_ID } from './unlock.js';
+import { purchaseProof } from './store-proof.js'; // no imports of its own: code-devices.js would make a cycle through store-links.js
 
 export function isNativeApp(win = window) {
   return !!win?.Capacitor?.isNativePlatform?.();
@@ -157,6 +158,22 @@ export function createNativeBilling() {
     },
     price() {
       return product()?.pricing?.price || '';
+    },
+    /** The full version comes from this store's own purchase (after the store answered; never a cached guess). */
+    ownedByStore() {
+      return ready && owned();
+    },
+    /** 'app-code-ophalen' (code-devices.js): the store's proof of that purchase, read on the device (the
+     *  purchase token, or the App Store transaction id), or null. Nothing is sent from here. */
+    proof() {
+      if (!ready || !owned()) return null;
+      let receipts = [];
+      try {
+        receipts = store.localReceipts || [];
+      } catch {
+        receipts = [];
+      }
+      return purchaseProof(receipts, platform === C?.Platform?.APPLE_APPSTORE ? 'apple' : 'play');
     },
     onOwnedChange(fn) {
       listeners.push(fn);

@@ -26,7 +26,9 @@ import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
 import { PLAY_URL, INSTAGRAM_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
-import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
+import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, extractCode, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
+import { narrowConnect, APP_ID } from './code-devices.js';
+import { setupCodeDevices } from './code-devices-ui.js';
 import { REVOKED } from './revoked.js';
 import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
 import { testBuildOn, withTestUnlock } from './test-unlock.js';
@@ -163,12 +165,21 @@ if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 // The app's network (#174). app-csp.js lets the app reach the one activation address, as the website
 // can; while 'app-code-tellen' is off the app checks a code offline only, so here a third policy takes
 // even that away again (two policies are both enforced: a later one can only narrow).
+// One code for all our apps (Mark, 16 Dec 2026; code-devices.js): index.html and app-csp.js also allow the
+// forget address ('apparaten-vergeten') and the store claim ('app-code-ophalen', the apps only); with a flag off
+// its address is taken away here too, so nothing new is reachable (code-devices.js narrowConnect).
 const APP_COUNTS = isOn('app-code-tellen');
-if (inApp(window) && !APP_COUNTS) {
+const FORGET_ON = isOn('apparaten-vergeten');
+const CLAIM_ON = isOn('app-code-ophalen');
+// (the partner build has its full version built in: no code, no claim, so none of the new addresses)
+const NARROW = narrowConnect({ app: inApp(window), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL });
+if (NARROW) {
   const meta = document.createElement('meta');
   meta.httpEquiv = 'Content-Security-Policy';
-  meta.content = "connect-src 'self'";
-  meta.setAttribute('data-app-csp-offline', '');
+  meta.content = NARROW;
+  // 'data-app-csp-offline': the app reaches nothing outside (#174, the smoke test reads it); 'data-csp-narrow': only a
+  // new address of a flag that is off taken away
+  meta.setAttribute(NARROW === "connect-src 'self'" ? 'data-app-csp-offline' : 'data-csp-narrow', '');
   document.head.appendChild(meta);
 }
 // Classroom displays (flag 'groot-scherm'; js/groot.js, css/groot.css): the whole app larger on a large screen.
@@ -420,6 +431,7 @@ function renderSettings() {
   $('#btn-full').closest('.setting').hidden = (isNativeApp() && !unlock.available && !unlock.owned) || unlock.builtIn; // the partner build: nothing to buy
   if (unlock.kind === 'code') codeButton().hidden = unlock.owned;
   if (unlock.codeEntry) appCodeButton().hidden = unlock.owned;
+  codeDevices?.render();
   renderTiles?.();
 }
 
@@ -781,6 +793,12 @@ let sectionsUi = null;
 let speeltijd = null;
 // Voorlezen (voorlezen-ui.js), set up in boot() only with its flag on
 let voorlezen = null;
+// One code for all our apps (code-devices-ui.js), set up in boot() only with 'apparaten-vergeten' or 'app-code-ophalen' on;
+// the app's store adapter and the code adapter it reads
+let codeDevices = null;
+let nativeBilling = null;
+let codeAdapter = null;
+let earlyCount = null; // [count, code] the activation answered before codeDevices was set up
 const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
 /** The sections the home screen has now, in order: a group with a tile that the language does not hide. */
 function presentSections() {
@@ -1295,7 +1313,7 @@ function askAppCode(lead = '') {
   const ios = isIosApp();
   input = showOverlay({
     title: t('code.title'),
-    text: [lead, t(ios ? 'appCode.textIos' : 'appCode.text')].filter(Boolean).join(' '),
+    text: [lead, t(ios ? 'appCode.textIos' : 'appCode.text'), codeDevices?.entryLine()].filter(Boolean).join(' '),
     field: { label: t('appCode.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
@@ -1356,7 +1374,7 @@ function askCode(lead = '') {
   const submit = () => redeemCode(input.value, { again: () => askCode() });
   input = showOverlay({
     title: t('code.title'),
-    text: [lead, t('code.text')].filter(Boolean).join(' '),
+    text: [lead, t('code.text'), codeDevices?.entryLine()].filter(Boolean).join(' '),
     field: { label: t('code.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
@@ -1392,6 +1410,13 @@ async function redeemCode(text, { again = null, after = null } = {}) {
     showUnlocked(t('unlocked.code'), after);
     return r;
   }
+  const code = r.reason === 'limit' && codeDevices?.canForget() ? extractCode(String(text ?? '').slice(0, MAX_INPUT)) : null;
+  if (code) {
+    // 'apparaten-vergeten': used on 10 devices in this app; a parent may forget the others, then it is entered again
+    // (behind the gate: the mail's link came without one)
+    codeDevices.limitCard(code, () => redeemCode(code, { again, after }), { gate: !again });
+    return r;
+  }
   const buttons = again
     ? [
         [t('code.again'), 'big primary', again],
@@ -1406,9 +1431,11 @@ async function redeemCode(text, { again = null, after = null } = {}) {
  *  only when that closed the full version (a store purchase keeps it open: nothing to say), and never
  *  over a game or a card: then at the next calm moment on the home screen. */
 let refusedReason = null;
-function refusedLater(reason) {
+let refusedCode = null; // the code the late count refused ('apparaten-vergeten': the limit card offers to forget)
+function refusedLater(reason, code = null) {
   if (unlock.owned) return;
   refusedReason = reason;
+  refusedCode = code;
   sayRefused();
 }
 function sayRefused() {
@@ -1416,12 +1443,14 @@ function sayRefused() {
   if (!refusedReason || !calm || unlock.owned) return;
   const reason = refusedReason;
   refusedReason = null;
-  showCodeRefused(reason);
+  showCodeRefused(reason, refusedCode);
+  refusedCode = null;
 }
 showHooks.push((name) => name === 'home' && setTimeout(sayRefused, 0));
 
 /** A kept code that no longer opens anything (revoked, or over the device limit): say so kindly. */
-function showCodeRefused(reason) {
+function showCodeRefused(reason, code = null) {
+  if (reason === 'limit' && code && codeDevices?.canForget()) return codeDevices.limitCard(code, () => redeemCode(code), { gate: true });
   showOverlay({ art: LOCK_ART, title: t('code.problem'), text: t(codeProblem(reason)), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
 }
 
@@ -1598,24 +1627,27 @@ async function boot() {
   // with 'app-code-tellen' (#174), counted like on the website; the website: the signed code;
   // anything else: nothing to buy
   const codeBilling = (opts) =>
-    createCodeBilling({
+    (codeAdapter = createCodeBilling({
       load: () => store.loadWebUnlock(),
       keep: (entry) => store.saveWebUnlock(entry),
       verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
       ...opts,
-    });
+    }));
+  const nativeStore = () => (nativeBilling = createNativeBilling());
   // the one activation call (unlock-code.js): the code and a random device id, once; our server away
   // never keeps a child out (it opens, and is tried once more on a later start)
   const counted = {
-    activate: (code) => activate(code, deviceId()),
+    // 'apparaten-vergeten': the body says which app ("app": "bazibo"), and the server's count is shown in Settings
+    // (a count that comes before the Settings block exists, at a start's late count, is kept for it)
+    activate: (code) => activate(code, deviceId(), FORGET_ON ? { app: APP_ID, onCount: (c) => (codeDevices ? codeDevices.setCount(c, code) : (earlyCount = [c, code])) } : {}),
     online: () => navigator.onLine !== false,
-    onRefused: (reason) => whenReady(() => refusedLater(reason)),
+    onRefused: (reason, code) => whenReady(() => refusedLater(reason, code)),
   };
   const offlineOnly = { activate: async () => 'offline', online: () => false };
   // the app counts only codes this version marked (`pending`), never one kept before counting (#174)
   const appCounted = { ...counted, onlyPending: true };
   const appStore = () =>
-    appCodeAllowed(window, isOn('app-code-ios')) ? withCodeEntry(createNativeBilling(), codeBilling(APP_COUNTS ? appCounted : offlineOnly)) : createNativeBilling();
+    appCodeAllowed(window, isOn('app-code-ios')) ? withCodeEntry(nativeStore(), codeBilling(APP_COUNTS ? appCounted : offlineOnly)) : nativeStore();
   // the partner build (partner-build.js, the Android app only): the full version built in, no store at all
   const billing = PARTNER_FULL
     ? fullBuiltIn
@@ -1717,6 +1749,33 @@ async function boot() {
       lang: getLang,
     });
     onLangChange(() => voorlezen.render());
+  }
+  // One code for all our apps (Mark, 16 Dec 2026; code-devices-ui.js): the store purchase's code (flag 'app-code-ophalen',
+  // the apps only) and the devices of a code (flag 'apparaten-vergeten'); only with a flag on is any of it built
+  if (!PARTNER_FULL && (FORGET_ON || (CLAIM_ON && inApp(window)))) {
+    codeDevices = setupCodeDevices({
+      $,
+      t,
+      askParent,
+      showOverlay,
+      hideOverlay,
+      tap,
+      starting,
+      claimOn: CLAIM_ON && inApp(window),
+      forgetOn: FORGET_ON,
+      native: () => nativeBilling,
+      code: () => codeAdapter,
+      kept: () => store.loadWebUnlock(),
+      // the apps reach the forget address only while they count codes at all ('app-code-tellen')
+      canForget: () => FORGET_ON && (!inApp(window) || APP_COUNTS),
+      device: () => deviceId(),
+      verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
+      afterChange: () => renderSettings(),
+      inApp: inApp(window),
+    });
+    if (earlyCount) codeDevices.setCount(...earlyCount);
+    earlyCount = null;
+    onLangChange(() => codeDevices.render());
   }
   renderLanguage();
   drawTileArt();

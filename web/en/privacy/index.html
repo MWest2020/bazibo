@@ -29,6 +29,7 @@
     <li>No analytics, no trackers, no third-party software watching along.</li>
     <li>The app itself sends nothing over the internet: no data to us and none to anyone else.</li>
     <li data-release="app-code-tellen" hidden>One exception in the app: when you enter a code for the full version (or one comes along with Move progress), the app sends that code and a random number to our server once, to count on how many devices the code works. Nothing about your child. That number is picked at random, says nothing about your device and stays in the app. If that one message does not get through (no internet), everything opens anyway and the app tries once more on a later start.</li>
+    <li data-release="app-code-ophalen" hidden>If you bought the full version on Google Play or the App Store, you can ask for your Bazibo code in the app under Settings › For parents (behind the question for parents). Only when you tap it does the app send the store's proof of purchase to our server, once: on Google Play the purchase token, on the App Store the transaction number. That is how we make the code for your purchase. Nothing about your child, no device information, no account; asking again gives the same code.</li>
     <li data-web-only hidden>On the website there is one exception, only when a parent enters a code for the full version: then the code and a random device number go to our server, once (see "The full version on the website").</li>
   </ul>
 
@@ -79,7 +80,8 @@
     <li data-release-off="app-code-tellen">You can also enter a code in the Android app. There the app checks the code on the device only: it sends nothing to our server and counts no devices.</li>
     <li data-release="app-code-tellen" hidden>If you enter a code in the app (in the Android app, for example), the app also sends the code and its own random number to our server once: it counts as one more device. Nothing about your child.</li>
     <li data-release="app-code-ios-site" hidden>You can also enter a code in the iPhone and iPad app (from version 1.19.2); the same applies there as in the Android app.</li>
-    <li>We count on how many devices a code is used. A code works on at most 10 devices.</li>
+    <li data-release-off="apparaten-vergeten">We count on how many devices a code is used. A code works on at most 10 devices.</li>
+    <li data-release="apparaten-vergeten" hidden>We count on how many devices a code is used, per app. Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself. Under Settings › Devices of your code (behind the question for parents) you can forget the other devices, or this one. Then Bazibo sends the code, the random device number and the app's name to our server once; it then forgets those devices. Nothing about your child.</li>
     <li>We store no name, no email address and no IP address with it. Our traffic goes through Cloudflare, which sees your IP address like any website does. Our server stores no IP address with the code.</li>
     <li>After that, Bazibo works without the internet. If that one message did not get through (no internet, or our server was away for a moment), everything opens anyway and Bazibo tries once more on a later start.</li>
     <li>A code that is shared on a large scale is blocked.</li>
