@@ -8,7 +8,7 @@ lists are CC BY-SA, Leipzig forbids commercial use), so Bazibo has **its own Ger
   [`lexicon-de.js`](../../web/games/letters/lexicon-de.js)). Nothing is copied from a word list or a dictionary;
   the words, plurals, tiers and clues were written by us and reviewed by a native-quality check (below).
 - **Flag:** `'woorden-de-2'` (shared by Letters, Zweedse puzzel, Slangetje and Egeltje, and Woordzoeker's words
-  with an umlaut or ß; `'test'`: the acceptance site and PR previews only). Woordzoeker keeps its own a-z German
+  with an umlaut or ß; `true` since Mark's "woorden-de-2 live" (mail of 16 Dec 2026), `'test'` on the acceptance site before). Woordzoeker keeps its own a-z German
   words behind `'woorden-de'` (live), unchanged while `'woorden-de-2'` is off.
 
 ## The lexicon

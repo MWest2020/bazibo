@@ -171,8 +171,11 @@ const LIVE_15_DEC_BATCH2 = ['ouders-speeltijd', 'ouders-gratis', 'tafels-vraag',
 // blikje vallen? Dan live." (the can falls since #450), French and Spanish (#445) on his "Ja, ik spreek het niet. Mag live."
 const LIVE_15_DEC_EVENING = ['tafels', 'taal-fr', 'taal-es'];
 
-test("the parts Mark said live on 11, 12, 13, 14 and 15 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+// Live on 16 Dec 2026: the rest of the word games in German (#456, #457) on Mark's "woorden-de-2 live" (mail of 16 Dec 2026).
+const LIVE_16_DEC = ['woorden-de-2'];
+
+test("the parts Mark said live on 11, 12, 13, 14, 15 and 16 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of [...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

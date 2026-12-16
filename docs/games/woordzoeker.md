@@ -85,7 +85,7 @@ and in the list a tick, that colour and a line through it.
   (`web/games/letters/bank.js`), the 4-5 words in `BUILD_WORDS.de` (three or four letters: Hund, Haus, Igel,
   ...), the written words for 8-10 in `OLDER_DE` (`older.js`). German nouns are written with a capital, so the
   grid and the words are shown in capitals (HUND) and said with one ("Hund gefunden"). With `'woorden-de'` alone
-  only words without ä, ö, ü or ß (a-z, exactly as before); with `'woorden-de-2'` ('test', 16 Dec 2026; the grid's
+  only words without ä, ö, ü or ß (a-z, exactly as before); with `'woorden-de-2'` (live on Mark's "woorden-de-2 live", 16 Dec 2026; the grid's
   letters are German's own, `letters/alphabet.js`) from 6-7 on also Löwe, Käse, Küken, Tür, Mücke, Würfel and
   Fächer, at 8-10 Frühling, Höhle, Fußball, Küche, Brücke, König and more (`OLDER_DE_ACCENT`), with an ä, ö or ü
   in the filler now and then (`FILL_ACCENTS`), in capitals with ß kept (FUßBALL); 4-5 stays plain. A German puzzle also never shows a German

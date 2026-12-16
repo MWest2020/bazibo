@@ -140,7 +140,7 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   What Letters could be for 6-7 and 8-10 is a question for Mark in issue #274 (default: Letters stays
   a game for 4-5 with three steps; the older children have Woordzoeker, the Zweedse puzzel and
   Egeltje's long words).
-- **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the 154
+- **In German** (release flag `woorden-de-2`, true since Mark's "woorden-de-2 live" of 16 Dec 2026; [German words](../reference/words-de.md)): the 154
   picture words of our own German lexicon (`letters/words-de.js`), always in capitals (HUND: a German noun starts
   with a capital), with ä, ö, ü and ß as German spells them (LÖWE, KÄSE; ß stays ß in capitals; the tiles are
   German's letters, `alphabet.js`, and an umlaut is never offered against its plain vowel for a sound, nor in tier 1;

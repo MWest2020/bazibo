@@ -9,7 +9,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.
 - Works offline: the website after the first visit, the app always.
 - Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
-- Languages: Dutch, English, German, French and Spanish (the word games are not in German, French or Spanish yet).
+- Languages: Dutch, English, German, French and Spanish (the word games are not in French or Spanish yet).
 - Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
 - Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).
 - Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.

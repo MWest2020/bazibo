@@ -20,7 +20,7 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync, realpathSync } from 'node:fs';
 import { dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { GAMES, GROUPS, WORD_GAMES } from '../web/js/games.js';
+import { GAMES, GROUPS, WORD_GAMES, hiddenForLang } from '../web/js/games.js';
 import { released, RELEASE, TEST } from '../web/js/release.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { BRAND } from '../web/js/brand.js';
@@ -42,7 +42,7 @@ let FLAGS = RELEASE;
 export const textOn = (f, flags = FLAGS, accept = ACCEPT) => released(f, flags) || (accept && flags[f] === TEST);
 
 // bump when the text of the pages changes (not for a new game: its page says what Plannen says)
-export const UPDATED = { nl: '15 december 2026', en: '15 December 2026' };
+export const UPDATED = { nl: '16 december 2026', en: '16 December 2026' };
 const LANGS = ['nl', 'en'];
 const OTHER = { nl: 'en', en: 'nl' };
 const DIRS = {
@@ -142,6 +142,11 @@ function booksOf(g) {
 /** The app's languages a player can choose now: Dutch and English, and German, French and Spanish while their release
  *  flag is on (textOn: a killed 'taal-fr' leaves French out of every page again). */
 export const siteLangs = () => ['nl', 'en', ...['de', 'fr', 'es'].filter((l) => textOn(`taal-${l}`))];
+/** Whether game `id` is played in language `lang` on these pages: a word game only once its words in that language are
+ *  on (games.js hiddenForLang with textOn: 'woorden-de', 'woorden-de-2', 'woorden-fr'; a kill takes it off again). */
+const playedIn = (id, lang) => !hiddenForLang(id, lang, (f) => textOn(f));
+/** The site's languages (beyond Dutch and English) in which some word game still waits for its words. */
+const wordsWait = () => siteLangs().filter((l) => l !== 'nl' && l !== 'en' && WORD_GAMES.some((id) => !playedIn(id, l)));
 const LANG_NAME = {
   nl: { nl: 'Nederlands', en: 'Engels', de: 'Duits', fr: 'Frans', es: 'Spaans' },
   en: { nl: 'Dutch', en: 'English', de: 'German', fr: 'French', es: 'Spanish' },
@@ -154,7 +159,7 @@ const orList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0,
 function langsLine(lang) {
   const langs = siteLangs();
   const names = langs.map((l) => LANG_NAME[lang][l]);
-  const waits = langs.filter((l) => l !== 'nl' && l !== 'en').map((l) => LANG_NAME[lang][l]);
+  const waits = wordsWait().map((l) => LANG_NAME[lang][l]);
   const head = `<strong>${COUNT[lang][langs.length]} ${lang === 'nl' ? 'talen' : 'languages'}.</strong> ${listOf(names, lang)}`;
   if (!waits.length) return `${head}.`;
   return lang === 'nl' ? `${head} (in het ${listOf(waits, 'nl')} nog zonder de woordspellen).` : `${head} (in ${listOf(waits, 'en')} still without the word games).`;
@@ -184,7 +189,7 @@ export function siteGames() {
       agesEn: learn.agesEn ?? null, // where an English reader's country has no young tier (Kaartpuzzel)
       learn,
       does,
-      langs: WORD_GAMES.includes(g.id) ? ['nl', 'en'] : siteLangs(), // the word games wait for their words in the others
+      langs: siteLangs().filter((l) => playedIn(g.id, l)), // a word game waits for its words in the others
       books: booksOf(g),
       webOnly: !!g.webOnly, // on the website only, never in the apps (Lachspiegel: meta.webOnly)
     };
@@ -672,7 +677,7 @@ function llms(games, full) {
     "- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.",
     '- Works offline: the website after the first visit, the app always.',
     '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
-    `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${siteLangs().length > 2 ? ` (the word games are not in ${orList(siteLangs().slice(2).map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
+    `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${wordsWait().length ? ` (the word games are not in ${orList(wordsWait().map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
     `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.`,
     '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',
     '- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.',

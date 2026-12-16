@@ -25734,7 +25734,7 @@ def cd_walk(page, timeout=20000):
 
 def codeer_hidden(browser, base, problems):
     """Code while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
-    under the real CSP: no tile, Puzzels as before (Treintje in it), no way in by #codeer-menu or ?game=codeer, and
+    under the real CSP: no tile, Leren as before (Egeltje in it), no way in by #codeer-menu or ?game=codeer, and
     without ?test the smoke test's own flags do nothing."""
     label = "codeer hidden"
     off = flag_off("codeer")
@@ -25754,16 +25754,16 @@ def codeer_hidden(browser, base, problems):
             problems.append(f"{label} {url}: a Code tile is shown")
         if where(page) != ["home", False]:
             problems.append(f"{label} {url}: landed on {where(page)}")
-        puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
-        if "codeer" in puzzles or "treintje" not in puzzles:
-            problems.append(f"{label} {url}: Puzzels shows {puzzles}")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "codeer" in learning or "doolhof" not in learning:
+            problems.append(f"{label} {url}: Leren shows {learning}")
         if errors:
             problems.append(f"{label} {url}: page errors {errors[:3]}")
         ctx.close()
 
 
 def codeer_flow(browser, base, problems):
-    """Code at 390x844 by real taps under the real CSP, the flag on: the tile in Puzzels next to Treintje; the menu
+    """Code at 390x844 by real taps under the real CSP, the flag on: the tile in Leren right after Egeltje; the menu
     (Volgorde's twelve free, the other three sets in the fold offering only OK on the web; axe); Volgorde 4 after the
     how-to card: a card laid and taken away by taps; a row that walks out of the garden: Egeltje walks it card by
     card (the card at work lifted), stops calmly, the orange ring on the card it stopped on, the line says why, the
@@ -25773,10 +25773,13 @@ def codeer_flow(browser, base, problems):
     puzzle's win card offers Meer puzzels, which offers only OK; no clock, no voice, nothing from outside."""
     label = "codeer"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=CODEER_ON)
-    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
-    if "codeer" not in tiles or tiles.index("codeer") != tiles.index("treintje") + 1:
-        problems.append(f"{label}: Puzzels is {tiles}, Code not right after Treintje")
-    bz_tile(page, "codeer", "Code", "Puzzels", label, problems)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+    if "codeer" not in tiles or tiles.index("codeer") != tiles.index("doolhof") + 1:
+        problems.append(f"{label}: Leren is {tiles}, Code not right after Egeltje")
+    puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+    if "codeer" in puzzles:
+        problems.append(f"{label}: Code is still in Puzzels {puzzles}")
+    bz_tile(page, "codeer", "Code", "Leren", label, problems)
     if where(page) != ["codeer-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
     cells = page.eval_on_selector_all("#codeer-menu .level-cell[data-puzzle]", "els => els.map((e) => [e.dataset.puzzle, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
