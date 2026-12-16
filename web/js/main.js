@@ -177,7 +177,9 @@ if (NARROW) {
   const meta = document.createElement('meta');
   meta.httpEquiv = 'Content-Security-Policy';
   meta.content = NARROW;
-  meta.setAttribute('data-app-csp-offline', '');
+  // 'data-app-csp-offline': the app reaches nothing outside (#174, the smoke test reads it); 'data-csp-narrow': only a
+  // new address of a flag that is off taken away
+  meta.setAttribute(NARROW === "connect-src 'self'" ? 'data-app-csp-offline' : 'data-csp-narrow', '');
   document.head.appendChild(meta);
 }
 // Classroom displays (flag 'groot-scherm'; js/groot.js, css/groot.css): the whole app larger on a large screen.

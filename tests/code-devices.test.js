@@ -245,6 +245,8 @@ test('the CSP names exactly the single new addresses, and main.js takes each awa
   const main = read('js/main.js');
   assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL \}\);\s*if \(NARROW\) \{/);
   assert.ok(main.indexOf('const NARROW') < main.indexOf('async function boot('), 'narrowed before anything starts');
+  // the smoke test reads data-app-csp-offline as "the app reaches nothing outside" (#174): only for connect-src 'self'
+  assert.match(main, /meta\.setAttribute\(NARROW === "connect-src 'self'" \? 'data-app-csp-offline' : 'data-csp-narrow', ''\);/);
 });
 
 test('no import cycle: billing-native.js reaches the proof through a module that imports nothing', () => {
