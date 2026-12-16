@@ -372,12 +372,9 @@ test('a game in Creatief, next to Tekenen, loaded on demand; its screens in inde
 });
 
 test('release flag: tekenles is live (true, or false after a kill; as a preview it was off for players and in the apps)', () => {
-  assert.ok([true, false, 'test'].includes(RELEASE.tekenles));
-  if (RELEASE.tekenles === 'test') {
-    assert.equal(released('tekenles'), false, 'not on bazibo.nl or in the apps');
-    assert.equal(resolveFlags(RELEASE, false).tekenles, false);
-    assert.equal(resolveFlags(RELEASE, true).tekenles, true, 'on the acceptance site and the PR previews');
-  }
+  assert.ok([true, false].includes(RELEASE.tekenles), 'live since Mark\'s "ja, zet live" (16 Dec 2026): true, or false after a kill');
+  assert.equal(released('tekenles'), RELEASE.tekenles === true);
+  assert.equal(resolveFlags(RELEASE, false).tekenles, RELEASE.tekenles, 'the same for players and in the test builds');
   const flags = readFileSync(new URL('../docs/reference/release-flags.md', import.meta.url), 'utf8');
   assert.match(flags, /`'tekenles'`/, 'release-flags.md says what it is');
 });
