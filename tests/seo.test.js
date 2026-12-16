@@ -190,8 +190,9 @@ test('nothing in a head loads from another site; the CSP stays strict', () => {
     const csp = metaContent(read(page), 'http-equiv', 'Content-Security-Policy')[0];
     assert.ok(csp, `${page}: no CSP`);
     // the one exception (Mark, 27 Nov 2026): the home page may connect to the web unlock's
-    // activation endpoint, and to nothing else; js/app-csp.js takes it away again in the app
-    const rest = page === 'index.html' ? csp.replace("connect-src 'self' https://api.westerweel.work/bazibo/activate;", "connect-src 'self';") : csp;
+    // activation endpoint, and to nothing else; js/app-csp.js takes it away again in the app. One code for all our apps
+    // (16 Dec 2026, tests/code-devices.test.js): the forget and store-claim addresses, taken away while their flags are off
+    const rest = page === 'index.html' ? csp.replace("connect-src 'self' https://api.westerweel.work/bazibo/activate https://api.westerweel.work/bazibo/devices/forget https://api.westerweel.work/bazibo/store-claim;", "connect-src 'self';") : csp;
     assert.doesNotMatch(rest, /unsafe-|https?:|\*/, `${page}: the CSP was loosened: ${csp}`);
   }
 });

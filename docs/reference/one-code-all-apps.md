@@ -1,0 +1,131 @@
+# One code, all apps
+
+Mark, 16 Dec 2026: "Ja bouwen. Straks moet een aankoop overal onze apps kunnen vrijgeven, zolang het niet in strijd
+is met de T&C van de stores. En we moeten een mechanisme hebben dat een code niet x keer gebruikt wordt, en daar moeten
+we duidelijk over zijn."
+
+One Bazibo code (the existing `BZB1.` code, the same format whether it came from the website, Google Play or the App
+Store) opens all our apps (Bazibo, Zirabo, later more). This page is Bazibo's side. The issuer (`api.westerweel.work`,
+MWest2020/internetnl-cli) keeps the counts and decides; why this fits the stores' rules is in
+the [store compliance note](store-compliance.md). Its rule here: inside the apps the other apps and the website are named only once a code is there
+(the code card, the limit message, the claimed code), never on the paywall or the empty "Al een code?" card, which say
+only "Je kunt oude apparaten zelf weghalen."; the device limits are for codes only, never for the store purchase or
+"Aankoop herstellen".
+
+Both parts are behind release flags that are `'test'`: on the acceptance site and the PR previews only, never in a
+store build (an app feature ships only once its flag is `true`). Nothing here is live.
+
+| Flag | Where | What |
+| --- | --- | --- |
+| `'app-code-ophalen'` | Android and iOS app | Settings › Voor ouders › "Mijn code voor de website en andere apparaten": the code of the store purchase |
+| `'apparaten-vergeten'` | website and apps | Settings › "Apparaten van je code" and the "used on 10 devices" message: forget other devices, or this one; the wording line; `"app": "bazibo"` in the activation |
+
+## How many devices
+
+A code has one home app: where it was bought. Every code from bazibo.nl, from Google Play or from the App Store of
+Bazibo has home `bazibo`. The code's format does not change (the product byte stays 1); the server keeps the home.
+
+- In its home app a code works on 10 devices; in each of our other apps on 3.
+- At 50 activations in total the server revokes the code (server side only).
+- A parent removes old devices himself (below).
+
+The wording, everywhere a code is shown while `'apparaten-vergeten'` is on (the devices card, the limit message, the card
+with the store purchase's code, the website's code entry card, and on the website's terms, Vragen en klachten and privacy
+pages in Dutch and English, the Bazibo-code version). The apps' empty code entry card says only the neutral half, "Je
+kunt oude apparaten zelf weghalen." (`code.devicesNeutral`):
+
+| | Bazibo code (or the server did not say) | A code from another app (`home` e.g. `zirabo`) |
+| --- | --- | --- |
+| NL | Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen. | Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen. |
+| EN | Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself. | This Zirabo code works on 3 devices in Bazibo. You can remove old devices yourself. |
+| DE | Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Zirabo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen. | Dieser Zirabo-Code funktioniert auf 3 Geräten in Bazibo. … |
+
+French and Spanish follow the app's "tu" / "tú" (`code.devicesLine`, `code.devicesLineOther` in `web/js/i18n.js`).
+"Dit apparaat is 1 van N (max L)" shows in the devices card when the server sent a count (`devices`, and `limit` for
+this app).
+
+## The calls
+
+All JSON POSTs with `Content-Type: application/json`, `credentials: 'omit'`, no referrer, a 5 s timeout, in
+`web/js/unlock-code.js` (activation) and `web/js/code-devices.js` (the other two). Anything that is not a clear answer
+(no network, a timeout, 429 `rate`, 503 `off`, 502 `store`, 403 `origin`, 5xx) is "try later"; never a raw error label on
+screen, and our server being away never closes anything.
+
+| Call | Body | Answers we read |
+| --- | --- | --- |
+| `/bazibo/activate` | `{code, device}`; with `'apparaten-vergeten'` also `"app": "bazibo"` | 200 / 409 `limit` / 403 `revoked` / 400 `invalid`; optional `devices`, `limit` (this app's), `home` |
+| `/bazibo/devices/forget` | `{code, device, app: "bazibo", scope: "others" \| "this"}` | 200 `{forgotten, devices, limit, home?}`; 404 `unknown` (scope `this`, never counted: treated as done); 403 `revoked`; 400 `invalid` |
+| `/bazibo/store-claim` | Play `{store: "play", package: "work.westerweel.bazibo", product: "unlock_all", token}`; Apple `{store: "apple", bundle: "work.westerweel.bazibo", product: "unlock_all", transaction}` | 200 `{code, home?}` (asking again gives the same code); 402 `not-paid`; 410 `refunded`; 400 `invalid`/`product` |
+
+`device` is the random 128-bit id of `deviceId()` (never derived from the device). Nothing about the child, no device
+information, no account, ever.
+
+### The store's proof (`purchaseProof`)
+
+Read on the device from cordova-plugin-purchase 13.20's `store.localReceipts` (billing-native.js `proof()`), only for a
+transaction of `unlock_all` that is not pending or cancelled, and only after the store answered that the purchase is
+owned:
+
+- Google Play: the purchase token (`nativePurchase.purchaseToken`, else the receipt's `purchaseToken`).
+- App Store (StoreKit 1 in this plugin version): the transaction's `originalTransactionId`, else its `transactionId`;
+  never StoreKit's whole-app receipt (`appstore.application`).
+
+To check on a real iPhone before `'app-code-ophalen'` goes live: whether StoreKit 1's local receipts carry the
+`unlock_all` transaction after a cold start without "Aankoop herstellen" (independent review, PR #467). If not, the card
+says "nog niet bevestigd" and a restore first is the way.
+
+## In the apps: the code of the store purchase
+
+Only for a parent whose full version comes from the store purchase (`ownedByStore()`: Google Play or the App Store
+answered "owned"; not a code, not the partner build). The button sits in Settings › Voor ouders (a tile in the tiled
+Settings), behind the parental gate. A tap asks the issuer once; the code shows in a read-only field (select it, or
+"Kopieer de code"), with the wording line. Answers for parents:
+
+| Answer | Card |
+| --- | --- |
+| 200 | "Je Bazibo-code": the code, copy button, the line |
+| 402 `not-paid`, or no proof on the device | "We konden je aankoop nog niet bevestigen. Probeer het later nog eens." |
+| 410 `refunded` | "Deze aankoop is terugbetaald. Daarom is er geen code." |
+| anything else | "Dat lukte nu niet. Probeer het later nog eens." |
+
+The code is shown, not kept: the store purchase stays this device's own unlock (keeping the code would count this
+device against it and add a second unlock that a refund would not close). Asking again gives the same code.
+
+Store rules (hard): no link, no price, no word about buying elsewhere in the app. The button names "the website and
+other devices" for using what was bought; the website is plain text, never an anchor (Google Play Payments policy;
+App Store guidelines 3.1.1 and 3.1.3(b), multiplatform services).
+
+## Forgetting devices
+
+Where a code is kept on this device (the website; the apps while `'app-code-tellen'` lets them reach our server):
+Settings › "Apparaten van je code", behind the parental gate, with the wording line, "Dit apparaat is 1 van N (max L)"
+when known, and:
+
+- **Andere apparaten vergeten** (`scope: "others"`): every other device of this code in this app stops counting; this
+  device counts (the kept code is marked counted). What is already open on those devices stays open: a kept, counted
+  code is only checked offline at start.
+- **Dit apparaat vergeten** (`scope: "this"`, after a "Weet je het zeker?" card): this device's slot is freed and the
+  code comes off this device, so what the code opened here closes (honest and simple: a device the server no longer
+  counts does not keep what the code opened). A store purchase in the app stays. A 404 `unknown` (never counted) does
+  the same.
+
+The "used on 10 devices" message (a 409 at entry, or at the one late count of a kept code) offers **Andere apparaten
+vergeten** too, then enters the code again (behind the gate when it came without one: the mail's link, the late count).
+
+## Network and CSP
+
+`web/index.html` (also shipped in the apps) and `web/js/app-csp.js` name exactly three addresses: `/bazibo/activate`,
+`/bazibo/devices/forget`, `/bazibo/store-claim`. main.js adds a narrowing policy (`narrowConnect`; in the partner build none of the new addresses): with
+`'apparaten-vergeten'` off the forget address goes; the store claim always on the website and with `'app-code-ophalen'`
+off in the apps; everything with `'app-code-tellen'` off in the apps (as before). The narrowing comes with main.js, so
+for the moments before it runs (app-csp.js, herstart.js) the static list holds the three addresses; nothing there calls
+them.
+
+## Before a flag goes live
+
+1. The issuer's three calls deployed (internetnl-cli).
+2. Google Play Data safety and App Store App Privacy updated ([store forms](../../store/forms.md)): what is sent is the
+   purchase token or transaction id, purpose issuing the code, not linked to the child.
+3. Mark's "live" after seeing it on acceptance; then one line per flag in `web/js/release.js`.
+
+Tests: `tests/code-devices.test.js`.

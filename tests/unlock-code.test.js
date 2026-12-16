@@ -9,6 +9,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { narrowConnect } from '../web/js/code-devices.js';
 import {
   CODE_PREFIX,
   CODE_CHARS,
@@ -261,16 +262,18 @@ test('native hidden: main.js builds the website\'s code adapter only on the webs
   // the store in the app (Android: with code entry), the website's code only when not the app, otherwise nothing
   // (the partner build first: its full version is built in, partner-build.js, the Android app only)
   assert.match(main, /const billing = PARTNER_FULL\s*\?\s*fullBuiltIn\s*:\s*isNativeApp\(\)\s*\?\s*storePurchaseAllowed\(window\) \? appStore\(\) : noBilling\s*:\s*WEB_CODE\s*\?\s*codeBilling\(counted\)/);
-  assert.match(main, /const counted = \{\s*activate: \(code\) => activate\(code, deviceId\(\)\),/);
+  // ('apparaten-vergeten', 16 Dec 2026: "app" and the count only with the flag; tests/code-devices.test.js)
+  assert.match(main, /const counted = \{\s*(\/\/[^\n]*\n\s*)*activate: \(code\) => activate\(code, deviceId\(\), FORGET_ON \? \{ app: APP_ID, onCount: [^}]+\} : \{\}\),/);
   assert.match(main, /const WEB_CODE = webCodeAllowed\(window\);/);
   assert.equal(main.match(/createCodeBilling\(/g).length, 1);
   // the Android app: the same offline check, only next to its store purchase; the activation call only
   // with the release flag 'app-code-tellen' (#174), otherwise none
-  assert.match(main, /appCodeAllowed\(window, isOn\('app-code-ios'\)\) \? withCodeEntry\(createNativeBilling\(\), codeBilling\(APP_COUNTS \? appCounted : offlineOnly\)\) : createNativeBilling\(\)/);
+  assert.match(main, /appCodeAllowed\(window, isOn\('app-code-ios'\)\) \? withCodeEntry\(nativeStore\(\), codeBilling\(APP_COUNTS \? appCounted : offlineOnly\)\) : nativeStore\(\)/);
+  assert.match(main, /const nativeStore = \(\) => \(nativeBilling = createNativeBilling\(\)\);/);
   assert.match(main, /const offlineOnly = \{ activate: async \(\) => 'offline', online: \(\) => false \};/);
   assert.match(main, /const APP_COUNTS = isOn\('app-code-tellen'\);/);
   assert.match(main, /const appCounted = \{ \.\.\.counted, onlyPending: true \};/);
-  assert.equal(main.match(/activate\(code, deviceId\(\)\)/g).length, 1, 'one activation call, shared by the website and the app');
+  assert.equal(main.match(/activate\(code, deviceId\(\)/g).length, 1, 'one activation call, shared by the website and the app');
   // every way to the website's code UI and the payment link hangs on the code adapter
   assert.match(main, /if \(unlock\.kind === 'code'\) \{\s*\/\/ the website/);
   assert.match(main, /onCode: unlock\.kind === 'code' \|\| playCode\(\) \?/); // the iOS app: typed or pasted only (#163)
@@ -309,7 +312,8 @@ test('only unlock-code.js names the payment page and the activation endpoint (an
     assert.doesNotMatch(s, /buymeacoffee\.com/i, `${rel} still names Buy Me a Coffee's address`);
     if (/buy\.stripe\.com/i.test(s)) assert.equal(rel, 'js/unlock-code.js', `${rel} names the payment link`);
     const outsideWebOnly = s.replace(/<(section|li)\b[^>]*\bdata-web-only hidden>[\s\S]*?<\/\1>/g, '');
-    if (/api\.westerweel\.work/.test(outsideWebOnly)) assert.ok(['js/unlock-code.js', 'index.html', 'js/app-csp.js'].includes(rel), `${rel} names the activation host`);
+    // one code for all our apps (16 Dec 2026): code-devices.js names the forget and store-claim addresses
+    if (/api\.westerweel\.work/.test(outsideWebOnly)) assert.ok(['js/unlock-code.js', 'js/code-devices.js', 'index.html', 'js/app-csp.js'].includes(rel), `${rel} names the activation host`);
   }
 });
 
@@ -322,7 +326,12 @@ test('native hidden: the parents\' pages speak of the web code only in data-web-
     assert.match(s, /script-src 'self'/);
     // every element that says data-web-only also ships hidden
     for (const m of s.matchAll(/<[a-z]+\b[^>]*data-web-only[^>]*>/g)) assert.match(m[0], /\bhidden\b/, `${page}: ${m[0]}`);
-    const rest = s.replace(/<!--[\s\S]*?-->/g, '').replace(/<(section|li|tr|span)\b[^>]*\bdata-web-only hidden>[\s\S]*?<\/\1>/g, '');
+    // the code of a store purchase (flag 'app-code-ophalen', 16 Dec 2026; docs/reference/one-code-all-apps.md) is told
+    // only in its own hidden blocks: 'test' is never on in an app, and live it is Mark's decision to name the code there
+    const rest = s
+      .replace(/<!--[\s\S]*?-->/g, '')
+      .replace(/<(section|li|tr|span)\b[^>]*\bdata-web-only hidden>[\s\S]*?<\/\1>/g, '')
+      .replace(/<(section|li|span)\b[^>]*\bdata-release="app-code-ophalen" hidden>[\s\S]*?<\/\1>/g, '');
     assert.doesNotMatch(rest, /Buy Me a Coffee|buymeacoffee|Stripe|api\.westerweel|met een code|with a .?1 code|code van|Bazibo-code|Bazibo code|op de website|on the website/i, `${page}: the web code is mentioned where the app shows it`);
   }
 });
@@ -348,12 +357,14 @@ test('the app\'s own CSP: app-csp.js allows only the activation address, exactly
     assert.equal(added.length, inApp(win) ? 1 : 0, JSON.stringify(win.location));
     if (added.length) {
       assert.equal(added[0].httpEquiv, 'Content-Security-Policy');
-      assert.equal(added[0].content, "connect-src 'self' https://api.westerweel.work/bazibo/activate");
+      assert.equal(added[0].content, "connect-src 'self' https://api.westerweel.work/bazibo/activate https://api.westerweel.work/bazibo/devices/forget https://api.westerweel.work/bazibo/store-claim");
     }
   }
   // with 'app-code-tellen' off, main.js narrows the app to its own origin again (#174)
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
-  assert.match(main, /if \(inApp\(window\) && !APP_COUNTS\) \{\s*const meta = document\.createElement\('meta'\);\s*meta\.httpEquiv = 'Content-Security-Policy';\s*meta\.content = "connect-src 'self'";/);
+  // (one code for all our apps, 16 Dec 2026: code-devices.js narrowConnect, tests/code-devices.test.js)
+  assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL \}\);\s*if \(NARROW\) \{\s*const meta = document\.createElement\('meta'\);\s*meta\.httpEquiv = 'Content-Security-Policy';\s*meta\.content = NARROW;/);
+  assert.equal(narrowConnect({ app: true, counts: false }), "connect-src 'self'");
   assert.ok(main.indexOf('const APP_COUNTS') < main.indexOf('async function boot('), 'narrowed before anything starts');
   const html = readFileSync(join(WEB, 'index.html'), 'utf8');
   const head = html.slice(0, html.indexOf('</head>'));
@@ -361,7 +372,7 @@ test('the app\'s own CSP: app-csp.js allows only the activation address, exactly
   const appCsp = head.indexOf('<script src="js/app-csp.js"></script>');
   assert.ok(csp > 0 && appCsp > csp, 'app-csp.js comes right after the CSP');
   assert.equal(head.slice(0, appCsp).includes('<script'), false, 'no script runs before app-csp.js');
-  assert.match(head, /connect-src 'self' https:\/\/api\.westerweel\.work\/bazibo\/activate;/); // the one address, not the whole host
+  assert.match(head, /connect-src 'self' https:\/\/api\.westerweel\.work\/bazibo\/activate https:\/\/api\.westerweel\.work\/bazibo\/devices\/forget https:\/\/api\.westerweel\.work\/bazibo\/store-claim;/); // single addresses, not the whole host
 });
 
 // ---------- activation ----------

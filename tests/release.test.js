@@ -33,6 +33,7 @@ const APP = Object.freeze({
   'instellingen-tegels': 'Settings as tiles, Variant A (js/settings-tiles.js; issue #326)',
   'donker-instelling': 'Licht of donker: the dark colours and the choice in Settings (js/theme.js, docs/reference/dark-mode.md)',
   kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
+  'apparaten-vergeten': 'forget devices of a code, on the website and in the apps (js/code-devices.js, js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   voorlezen: 'Voorlezen: a speaker button on how-to cards, play screens and menus, set behind the gate in Settings (js/voorlezen.js, js/voorlezen-ui.js)',
 });
 
@@ -110,7 +111,9 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); codeer (Code) a
 // preview of 15 Dec 2026.
-const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'codeer'];
+// app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
+// safety and App Store App Privacy (store/forms.md).
+const WAITING = ['kleuren-foto', 'ouders-instagram', 'app-code-ios-site', 'codeer', 'app-code-ophalen', 'apparaten-vergeten'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
