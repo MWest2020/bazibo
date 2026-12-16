@@ -122,12 +122,15 @@ test('Letters in German: every kind and tier, ä ö ü ß in the words, never ag
         const upperCase = s % 2 === 1;
         const qs = makeRound({ mode, tier, lang: 'de', seed: hashSeed(`acc:${mode}:${tier}:${s}`), upper: upperCase, more: s % 3 === 0, f45: s % 4 !== 0 });
         checkLetters('de', qs, mode, tier, upperCase);
-        for (const q of qs) for (const ch of q.word || q.letter) if (ACCENT_RE.test(ch)) seen.add(`${mode}:${ch}`);
+        for (const q of qs) {
+          if (mode === 'build') for (const ch of q.word) seen.add(`build:${ch}`);
+          else seen.add(`${mode}:${q.letter}`);
+        }
       }
     }
   }
-  for (const k of ['first:ü', 'middle:ö', 'build:ä', 'tap:ä']) assert.ok([...seen].some((x) => x.startsWith(k.split(':')[0])), `${k}: an accented letter is asked`);
-  assert.ok(seen.has('build:ä') && seen.has('build:ö'), 'Käse and Löwe are built');
+  for (const k of ['middle:ö', 'middle:ü', 'build:ä', 'build:ö', 'tap:ä', 'tap:ö', 'tap:ü']) assert.ok(seen.has(k), `${k} is asked`);
+  assert.ok(!seen.has('tap:ß'), 'ß is never asked in Kleine letter zoeken');
 });
 
 test('Zweedse puzzel in German: words with umlauts and ß, keys in German order, no sibling key at 4-7, the device keyboard\'s ä', () => {

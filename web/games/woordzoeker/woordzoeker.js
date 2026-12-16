@@ -537,7 +537,7 @@ export function createWoordzoeker(shell) {
       const b = cellBtn(r, c);
       b?.classList.add('start');
       b?.setAttribute('aria-pressed', 'true');
-      say(t('woordzoeker.start', { ch: letterName(game.lang, big(game.p.grid[r][c])) }));
+      say(t('woordzoeker.start', { ch: big(game.p.grid[r][c]) })); // shown on screen: the letter itself (Ä), not its name
       return;
     }
     const a = game.pending;

@@ -23,7 +23,7 @@
 //   - stars count wrong letters only (letters' starsFor), never time and never crows.
 import { makeMaze, beside, stepFrom, exits, neighbours, distances, firstStep, OPPOSITE } from './maze.js';
 import { rng, hashSeed, starsFor } from '../letters/round.js';
-import { ALPHABET, buildFor, similar, lookalike, pictureOf } from '../letters/words.js';
+import { ALPHABET, buildFor, similar, lookalike, pictureOf, alphabetFor } from '../letters/words.js';
 import { LONG_WORDS } from '../letters/bank.js';
 import { siblings } from '../letters/alphabet.js';
 import { DE_LONG } from '../letters/words-de.js';
@@ -263,7 +263,8 @@ function decoyValues(state) {
   }
   const mirrored = state.tier === 't3' ? shuffle(letters.flatMap(lookalike), r) : [];
   const shaped = shuffle(letters.flatMap((l) => similar(l, false, state.lang)), r);
-  return [...new Set([...mirrored, ...shaped, ...shuffle(ALPHABET, r)])].filter(ok);
+  // tiers 2-3 also the language's accented letters (an umlaut in the garden is not always the word's)
+  return [...new Set([...mirrored, ...shaped, ...shuffle(alphabetFor(state.lang), r)])].filter(ok);
 }
 
 /** Put the next letters of the window on the board (one tile per value), then the wrong ones. */

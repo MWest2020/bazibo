@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6c8f19dcb3';
+const VERSION = 'bubbels-f4587ea5bc';
 const ASSETS = [
   './',
   'index.html',
@@ -690,7 +690,7 @@ const HASHES = {
   'games/slang/generate.js': 'b6b0952f3ee2cdb9',
   'games/slang/rules.js': 'e7ebb852919de4b5',
   'games/slang/slang.css': '02adfbdec165ad1e',
-  'games/slang/slang.js': '8d5e04d860d059b9',
+  'games/slang/slang.js': '28bbaebab7421026',
   'games/slang/strings.js': 'c5e3bb8759d36a86',
   'games/kleuren/art.js': 'fbecf158fcf6d4b3',
   'games/kleuren/kleuren.css': '24c1459d44b339bf',
@@ -747,7 +747,7 @@ const HASHES = {
   'games/letters/round.js': 'b02fb945f6f72486',
   'games/letters/strings.js': '169c84a349407f03',
   'games/letters/words.js': '065e14f6c1174ac8',
-  'games/letters/words-de.js': 'a9592aef153c541e',
+  'games/letters/words-de.js': '42b32c5e2768b44b',
   'games/verstop/art.js': 'fef622c0199e60cd',
   'games/verstop/meta.js': '9baf3268ca5735ef',
   'games/verstop/rules.js': 'd58e8d3c77f6179c',
@@ -839,7 +839,7 @@ const HASHES = {
   'games/woordzoeker/rules.js': 'a568879d59dadd7a',
   'games/woordzoeker/strings.js': '1a5d0ca57fdc784d',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
-  'games/woordzoeker/woordzoeker.js': '856d766ca33196ff',
+  'games/woordzoeker/woordzoeker.js': '0fb47a0c18822912',
   'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
   'games/aankleden/aankleden.js': 'bb240ac33a220e4e',
   'games/aankleden/art.js': 'f602effbce3580fe',
@@ -924,7 +924,7 @@ const HASHES = {
   'games/doolhof/doolhof.js': '51351f2fc2ec6ed9',
   'games/doolhof/maze.js': '4b828d3c71a97584',
   'games/doolhof/meta.js': 'c29329ab18f65047',
-  'games/doolhof/rules.js': '8c52a15e1bb56c68',
+  'games/doolhof/rules.js': 'e1c0a18ddb7fdbc6',
   'games/doolhof/strings.js': '70efa1ba86308b6e',
   'games/piano/art.js': '84c36b3f46b4266d',
   'games/piano/meta.js': '718fac9ac4028cab',

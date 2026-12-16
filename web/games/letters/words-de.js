@@ -73,8 +73,10 @@ export const EXAMPLES_DE = Object.freeze({
  * z with c and s.
  */
 export const CONFUSABLE_DE = Object.freeze({
-  f: ['v'], v: ['f', 'w'], w: ['v'], k: ['c', 'q', 'g'], c: ['k', 'z'], q: ['k'], g: ['k'], d: ['t'], t: ['d'], b: ['p'], p: ['b'],
-  z: ['c', 's'], s: ['z'],
+  f: ['v'], v: ['f', 'w'], w: ['v'], k: ['c', 'q', 'g'], c: ['k', 'z', 'ß'], q: ['k'], g: ['k'], d: ['t'], t: ['d'], b: ['p'], p: ['b'],
+  z: ['c', 's', 'ß'], s: ['z'], ß: ['s', 'z', 'c'],
+  // ä sounds like e (Käse, Fächer), so the two are never offered for each other either (the review of #457)
+  ä: ['e'], e: ['ä'],
 });
 
 /**

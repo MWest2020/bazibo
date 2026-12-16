@@ -363,7 +363,7 @@ export function createSlang(shell) {
         fx.shake = 1;
         const want = expected(s);
         setStatus(
-          s.mode === 'count' ? t('slang.oopsNumber', { n: want }) : s.mode === 'letters' ? t('slang.oopsLetter', { letter: letterName(s.lang, want) }) : t('slang.oopsColor', { color: colorName(want) }),
+          s.mode === 'count' ? t('slang.oopsNumber', { n: want }) : s.mode === 'letters' ? t('slang.oopsLetter', { letter: want }) : t('slang.oopsColor', { color: colorName(want) }),
         );
       } else if (e.type === 'done') finish();
       else if (e.type === 'crash') crashed();
