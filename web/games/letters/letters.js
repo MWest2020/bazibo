@@ -79,7 +79,7 @@ export function createLetters(shell) {
   const howSeenKey = (mode, up = upper()) => (f45() && mode === 'tap' ? `tap45${up ? 'Up' : ''}` : `${mode}2`);
   /** The picture of a kind of round; letters-45's Kleine letter zoeken shows a capital over small tiles (or the other way round). */
   const artOf = (mode, up = upper()) =>
-    f45() && mode === 'tap' ? modeSvg(mode, up ? { big: 'a', tiles: ['B', 'A', 'K'] } : { big: 'A' }) : modeSvg(mode);
+    f45() && mode === 'tap' ? modeSvg(mode, up ? { big: 'a', tiles: ['B', 'A', 'K'] } : { big: 'A' }) : modeSvg(mode, { de: getLang() === 'de' && isOn('woorden-de-2') });
   /** Every round of this kind and tier has stars: from then on a menu round is a fresh one (letters-meer). */
   const tierDone = (mode, tier) => Array.from({ length: ROUNDS_PER_TIER }, (_, k) => `${mode}-${tier}-${k + 1}`).every((id) => (stars()[id] || 0) > 0);
   const wordsOfRound = (qs) => qs.map((x) => x.word).filter(Boolean);
