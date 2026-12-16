@@ -259,3 +259,33 @@ export function nextHint(puzzle, marks, { autoCross = false } = {}) {
 export function starsFor(hintsUsed) {
   return hintsUsed <= 0 ? 3 : hintsUsed === 1 ? 2 : 1;
 }
+
+// ---------- Dogudoku from 6 (release flag 'dogudoku-6plus') ----------
+// Mark's chat of 16 Dec 2026: "Dogudoku is nu vet verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the
+// 4×4: "Ja, de grotere borden zijn leuk. Die zeker niet weghalen." With the flag on the game is for 6 and older: the
+// 4×4 (bushes, 3-5) is no longer offered, the list starts at 5×5, and the free part is the puzzles marked `free6plus`
+// (the generator's PLAN; still 10). The 4×4 puzzles stay in puzzles.json with their ids, and their stars stay in the
+// save; they are only not shown. Off: everything as before.
+
+export const SIX_PLUS = 'dogudoku-6plus';
+/** Board size -> from what age (the size's line in the list, and Leeftijden's tag). */
+export const AGE = Object.freeze({ 4: 3, 5: 5, 6: 7, 7: 8, 8: 9 });
+/** The same with the flag on: the first board says 6, the game's own lowest age. */
+export const AGE_6PLUS = Object.freeze({ 5: 6, 6: 7, 7: 8, 8: 9 });
+/** The smallest board offered with the flag on. */
+export const MIN_N_6PLUS = 5;
+
+/** Whether board size `n` is offered (list, random card, play). */
+export const sizeOffered = (n, sixPlus) => !sixPlus || n >= MIN_N_6PLUS;
+
+/** From what age board size `n` is. */
+export const ageOf = (n, sixPlus) => (sixPlus ? AGE_6PLUS[n] : AGE[n]);
+
+/**
+ * The puzzles a child sees, from all of puzzles.json: as they are with the flag off; with it on, from 5×5 up, each
+ * `free` as its `free6plus` mark (copies; `all` is never changed).
+ */
+export function shownPuzzles(all, sixPlus) {
+  if (!sixPlus) return all;
+  return all.filter((p) => sizeOffered(p.n, true)).map((p) => ({ ...p, free: p.free6plus === true }));
+}
