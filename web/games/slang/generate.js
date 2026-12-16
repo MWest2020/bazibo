@@ -22,6 +22,14 @@ export const WORDS_BY_TIER = Object.freeze({
   big: Object.freeze(Object.keys(WORDS)),
 });
 const MAX_LETTERS = { tiny: 4, small: 8, big: 13 };
+// German (woorden-de-2): the same by the German word's length, only the pictures that have one (rules.js WORDS de)
+const lengthDe = (w) => WORDS[w].de.length;
+const WITH_DE = Object.keys(WORDS).filter((w) => WORDS[w].de);
+export const WORDS_BY_TIER_DE = Object.freeze({
+  tiny: Object.freeze(WITH_DE.filter((w) => lengthDe(w) <= 4)),
+  small: Object.freeze(WITH_DE.filter((w) => lengthDe(w) <= 6)),
+  big: Object.freeze(WITH_DE),
+});
 
 export function mulberry32(seed) {
   let a = seed >>> 0;
@@ -38,17 +46,19 @@ const pick = (arr, rand) => arr[Math.floor(rand() * arr.length)];
 const between = (lo, hi, rand) => lo + Math.floor(rand() * (hi - lo + 1));
 const longest = (w) => Math.max(WORDS[w].nl.length, WORDS[w].en.length);
 
-function words(tier, rand) {
+function words(tier, rand, de = false) {
+  const byTier = de ? WORDS_BY_TIER_DE : WORDS_BY_TIER;
+  const size = de ? lengthDe : longest;
   const want = tier === 'tiny' ? 1 : tier === 'small' ? between(1, 2, rand) : between(1, 3, rand);
   const out = [];
   let letters = 0;
   for (let tries = 0; tries < 40 && out.length < want; tries++) {
-    const w = pick(WORDS_BY_TIER[tier], rand);
-    if (out.includes(w) || letters + longest(w) > MAX_LETTERS[tier]) continue;
+    const w = pick(byTier[tier], rand);
+    if (out.includes(w) || letters + size(w) > MAX_LETTERS[tier]) continue;
     out.push(w);
-    letters += longest(w);
+    letters += size(w);
   }
-  return out.length ? out : [WORDS_BY_TIER[tier][0]];
+  return out.length ? out : [byTier[tier][0]];
 }
 
 function counting(tier, rand) {
@@ -66,8 +76,11 @@ function colours(tier, rand) {
   return { palette: between(5, 6, rand), eat: between(8, 12, rand), switchEvery: between(2, 3, rand) };
 }
 
-/** One random round for a mode ('count', 'letters', 'colors') and a tier ('tiny', 'small', 'big'). */
-export function randomLevel(mode, tier, seed) {
+/**
+ * One random round for a mode ('count', 'letters', 'colors') and a tier ('tiny', 'small', 'big'). `lang`:
+ * a German letters round takes German words (woorden-de-2); every other round is the same in every language.
+ */
+export function randomLevel(mode, tier, seed, lang = 'nl') {
   if (!MODES.includes(mode)) throw new Error(`unknown mode ${mode}`);
   if (!RANDOM_TIERS.includes(tier)) throw new Error(`unknown tier ${tier}`);
   const rand = mulberry32(seed);
@@ -75,7 +88,7 @@ export function randomLevel(mode, tier, seed) {
   const speed = Math.round((lo + rand() * (hi - lo)) * 10) / 10;
   const level = { id: `r-${mode}-${tier}-${seed >>> 0}`, mode, tier, size: SIZE[tier].slice(), speed, free: false, seed: seed >>> 0 };
   if (mode === 'count') Object.assign(level, counting(tier, rand));
-  else if (mode === 'letters') level.words = words(tier, rand);
+  else if (mode === 'letters') level.words = words(tier, rand, lang === 'de');
   else Object.assign(level, colours(tier, rand));
   if (tier === 'big') {
     const layout = between(0, 2, rand); // 0: open board, 1-2: one of the fixed wall layouts

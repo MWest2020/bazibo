@@ -113,6 +113,8 @@ row in the README's games table.
   random play.
 - [Deutsch](reference/i18n-de.md): German in four steps behind the flag `taal-de`, the glossary,
   the word games in step 1.
+- [German words](reference/words-de.md): our own German lexicon (CC0) for the word games, its tiers, the
+  German phonics of Letters, the review and what French and Spanish need (flag `woorden-de-2`).
 - [Français and Español](reference/i18n-fr-es.md): French and Spanish as previews behind `taal-fr` and `taal-es`,
   what is hidden or left as it is, the glossary, what the proofreaders check first.
 - [Large screens](reference/large-screens.md): classroom displays of 24" and up, 1080p and 4K: the

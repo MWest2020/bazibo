@@ -50,10 +50,12 @@ back to the shop), after the Umweltbundesamt ([Afval sorteren](../games/afval.md
 ## The word games in step 2
 With the shared release flag `woorden-de` on (live since Mark's "alles mag live" (15 Dec 2026)), the word games that have German words come
 back in German (`DE_WORDS_READY` in `web/js/games.js`): **Woordzoeker** first, with German picture words and
-written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). Letters,
-Zweedse puzzel (it needs German written clues), Slangetje's letter levels and Egeltje's word rounds wait: they
-need German build lists by sound, German look-alike pairs (`pairs.js` from a German word list with a licence we
-may use) and, for Zweedse puzzel, clues.
+written words for 8-10 in capitals, nothing with ä, ö, ü or ß ([Woordzoeker](../games/woordzoeker.md)). With the
+shared release flag `woorden-de-2` (`'test'`, 16 Dec 2026; `DE_WORDS_READY_2`) **Letters, Zweedse puzzel,
+Slangetje's letter levels and Egeltje's Woordjes** come back in German too, with words from our own German
+lexicon (no German word list we may use exists, so we wrote about a thousand words ourselves, CC0): German build
+lists by sound, German pairs from our own words, and German written clues for the crossword
+([German words](words-de.md)). Every German word of these games is in capitals and has no ä, ö, ü or ß.
 
 ## Kaartpuzzel's Germany
 With the release flag `kaart-de` on, a device whose language is exactly `de-DE` or `de` gets Germany's sixteen

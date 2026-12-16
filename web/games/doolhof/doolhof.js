@@ -76,6 +76,12 @@ export function createDoolhof(shell) {
   // counting gardens are the Dutch ones, which the completability test walks (tests/doolhof.solvable.test.js)
   const modes = () => MODES.filter((m) => !hiddenForLang(`doolhof-${m}`, getLang()));
   const gardenLang = () => (getLang() === 'en' ? 'en' : 'nl'); // German, French and Spanish walk the Dutch gardens
+  // a Woordjes round in German has German words (the release flag woorden-de-2, letters/words-de.js); the
+  // other kinds keep the Dutch gardens, so nothing changes for them
+  // German words in capitals, as German writes a noun's first letter and the other word games show them (HUND)
+  const cs = (x) => (game?.lang === 'de' && game.mode === 'word' ? String(x).toUpperCase() : x);
+  const named = (w) => (game?.lang === 'de' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+  const langOf = (mode) => (mode === 'word' && getLang() === 'de' && isOn('woorden-de-2') ? 'de' : gardenLang());
 
   shell.unlock.onChange(() => {
     if (onScreen('doolhof-menu')) renderMenu();
@@ -87,7 +93,7 @@ export function createDoolhof(shell) {
   });
   shell.onLangChange(() => {
     // a word round's words belong to its language: a kept one in the other language is dropped
-    if (game && !game.done && (!modes().includes(game.mode) || (game.mode === 'word' && game.lang !== gardenLang()))) game = null;
+    if (game && !game.done && (!modes().includes(game.mode) || (game.mode === 'word' && game.lang !== langOf('word')))) game = null;
     if (menuMode && !modes().includes(menuMode)) menuMode = null; // German has no word rounds yet
     if (onScreen('doolhof-menu')) renderMenu();
     if (game && onScreen('doolhof')) {
@@ -213,7 +219,7 @@ export function createDoolhof(shell) {
     }
     const landscape = isLandscape();
     if (!modes().includes(mode)) return;
-    begin({ mode, tier, roundId: id, round: Number(r), seed: anewFor(mode, tier) ? newSeed() : roundSeed(id, gardenLang(), landscape), landscape });
+    begin({ mode, tier, roundId: id, round: Number(r), seed: anewFor(mode, tier) ? newSeed() : roundSeed(id, langOf(mode), landscape), landscape });
   }
 
   function playRandom(mode, tier, seed = null) {
@@ -230,7 +236,7 @@ export function createDoolhof(shell) {
     cancelCard();
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
-    const lang = gardenLang();
+    const lang = langOf(mode);
     const key = `${tier}:${lang}`;
     const bag = more() && mode === 'word' && (!roundId || anewFor(mode, tier));
     const s = createRound({ mode, tier, lang, seed, landscape, round, more: more(), avoid: bag ? [...(recent[key] || [])] : [] });
@@ -314,7 +320,7 @@ export function createDoolhof(shell) {
     if (el) el.textContent = text;
   }
 
-  const big = (v) => `<span class="doolhof-big" aria-hidden="true">${v}</span>`;
+  const big = (v) => `<span class="doolhof-big" aria-hidden="true">${cs(v)}</span>`;
 
   function renderTarget() {
     const s = game.s;
@@ -345,11 +351,11 @@ export function createDoolhof(shell) {
         const span = document.createElement('span');
         const done = k < w.done || s.over;
         span.className = `doolhof-slot${done ? ' done' : ''}${k === w.done && !s.over ? ' next' : ''}`;
-        if (done || hint !== 'picture') span.textContent = ch;
+        if (done || hint !== 'picture') span.textContent = cs(ch);
         strip.appendChild(span);
       });
       strip.setAttribute('role', 'img');
-      strip.setAttribute('aria-label', hint === 'picture' && !s.over ? t('doolhof.wordLabel', { done: w.done, total: w.word.length }) : w.word);
+      strip.setAttribute('aria-label', hint === 'picture' && !s.over ? t('doolhof.wordLabel', { done: w.done, total: w.word.length }) : named(w.word));
       if (hint === 'ghost' && want) main.insertAdjacentHTML('beforeend', big(want));
       prog.textContent = s.words.length > 1 ? t('doolhof.progress', { done: Math.min(w.index + (s.over ? 1 : 0), s.words.length), total: s.words.length }) : '';
     } else {
@@ -450,7 +456,7 @@ export function createDoolhof(shell) {
       }
       if (e.word) {
         const w = s.words[currentWord(s).index - 1];
-        setStatus(t('doolhof.wordDone', { word: w ? w.word : '' }));
+        setStatus(t('doolhof.wordDone', { word: w ? named(w.word) : '' }));
       } else setStatus('');
       renderTarget();
     }
@@ -636,7 +642,7 @@ export function createDoolhof(shell) {
     const glow = helpOn(s) ? (reduced ? 0 : clock) : null;
     for (const tile of s.tiles) {
       const [x, y] = centre(tile.cell);
-      drawStone(ctx, x, y, cell, tile.value, tile === target ? glow : null);
+      drawStone(ctx, x, y, cell, cs(tile.value), tile === target ? glow : null);
     }
     const crowF = Math.min(1, game.crowAcc / (crowStep() * 0.4));
     s.crows.forEach((c, k) => {

@@ -45,7 +45,10 @@ export function createLetters(shell) {
   const randomDone = () => store.loadRandomSolved(meta.id);
   const lastTier = () => store.loadGameOption(meta.id, 'lastTier', {}) || {};
   const upper = () => store.loadGameOption(meta.id, 'upper', false) === true;
-  const show = (l) => (upper() ? l.toUpperCase() : l);
+  // German words (the release flag woorden-de-2) are always in capitals: a German noun starts with a capital,
+  // so "hund" would be a wrong spelling, and HUND is how Woordzoeker and Slangetje write them too
+  const capsDe = (lang, mode) => lang === 'de' && mode !== 'tap';
+  const show = (l) => (upper() || (game && capsDe(game.lang, game.mode)) ? l.toUpperCase() : l);
 
   // { mode, tier, roundId (null when random), seed, lang, qs, i, mistakes, results, tries, placed, waiting, done }
   let game = null;
@@ -276,7 +279,7 @@ export function createLetters(shell) {
     menuMode = mode; // "Rounds" and the back button land on this kind of round
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
     const lang = getLang();
-    const caps = upper(); // the case is fixed for the round (tap's tier 3 depends on it)
+    const caps = upper() || capsDe(lang, mode); // the case is fixed for the round (tap's tier 3 depends on it)
     // with letters-meer the bigger word lists, and a fresh or random round deals the session's words last
     const key = `${mode}-${tier}:${lang}`;
     const avoid = more() && (fresh || !roundId) ? [...(recent[key] || [])] : [];
@@ -428,7 +431,8 @@ export function createLetters(shell) {
     box.classList.add('example');
     let label;
     if (ex) {
-      const word = cs(ex.word);
+      // German writes a noun with a capital: with small tiles the example reads "Apfel", its A lit up
+      const word = game.lang === 'de' && !game.upper ? ex.word[0].toUpperCase() + ex.word.slice(1) : cs(ex.word);
       box.style.setProperty('--n', String(word.length));
       box.innerHTML = `${wordPictureSvg(ex.picture)}<span class="letters-exword" aria-hidden="true"><span class="letters-exfirst">${word[0]}</span>${word.slice(1)}</span>`;
       label = t('letters.example', { l: cs(letter), word: ex.word });

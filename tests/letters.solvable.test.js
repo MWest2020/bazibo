@@ -8,7 +8,7 @@ import assert from 'node:assert/strict';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, hashSeed, nextLetterOk } from '../web/games/letters/round.js';
 import { buildFor, firstWords, middleWords } from '../web/games/letters/words.js';
 
-const LANGS = ['nl', 'en'];
+const LANGS = ['nl', 'en', 'de']; // German: the words of the release flag woorden-de-2 (letters/words-de.js)
 const RANDOM = 300;
 
 /** Play one question by the rules; returns the word it asked (or the letter, for tap). */

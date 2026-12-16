@@ -47,7 +47,14 @@ export function createZweeds(shell) {
   const locked = (tier, id = null) => meta.isLocked({ tier, id }, owned());
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
-  const lang = () => (getLang() === 'en' ? 'en' : 'nl');
+  // German with the release flag woorden-de-2 (the words of letters/lexicon-de.js; without it a German app never shows this game)
+  const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de-2') ? 'de' : 'nl');
+  // a written clue: the German lexicon's own sentence, else the strings' clue of an older word
+  const clueText = (w) => w.text || t(`zweeds.clue.${w.clue}`);
+  // German nouns are written with a capital: the German crossword shows its words in capitals (HUND)
+  const shown = (word) => (game?.lang === 'de' ? word.toUpperCase() : word);
+  // and names a word in a sentence the way German writes a noun (Hund)
+  const named = (word) => (game?.lang === 'de' ? word.charAt(0).toUpperCase() + word.slice(1) : word);
 
   // { tier, roundId, seed, lang, p, fill, given (Set of "r,c"), marks (Set), right (Set of word index),
   //   sel (word index), k (cursor in the word), hints, said, sayArgs, done }
@@ -254,7 +261,7 @@ export function createZweeds(shell) {
   };
   const dirName = (w) => t(w.dir === 'A' ? 'zweeds.across' : 'zweeds.down');
   const clueLabel = (w) =>
-    w.pic ? t('zweeds.cluePic', { word: w.word, n: w.word.length, dir: dirName(w) }) : t('zweeds.clueText', { text: t(`zweeds.clue.${w.clue}`), n: w.word.length, dir: dirName(w) });
+    w.pic ? t('zweeds.cluePic', { word: named(w.word), n: w.word.length, dir: dirName(w) }) : t('zweeds.clueText', { text: clueText(w), n: w.word.length, dir: dirName(w) });
 
   function render() {
     if (!game) return;
@@ -319,7 +326,7 @@ export function createZweeds(shell) {
           // the tip repeats the word of the button's name, so it is hidden from screen readers and
           // never takes a tap or the focus
           b.innerHTML = `${w.pic ? `<span class="zw-pic">${wordPictureSvg(w.pic)}</span>` : bubbleSvg()}${arrowSvg(w.dir)}${w.pic ? '<span class="zw-tip" aria-hidden="true"></span>' : ''}`;
-          if (w.pic) b.querySelector('.zw-tip').textContent = w.word;
+          if (w.pic) b.querySelector('.zw-tip').textContent = shown(w.word);
           box.appendChild(b);
         } else if (letters.has(k)) {
           const b = document.createElement('button');
@@ -328,7 +335,7 @@ export function createZweeds(shell) {
           b.dataset.r = String(r);
           b.dataset.c = String(c);
           const ch = game.fill[k];
-          b.textContent = ch;
+          b.textContent = shown(ch);
           b.classList.toggle('sel', sel.has(k));
           b.classList.toggle('cur', k === cur);
           b.classList.toggle('right', rightCells.has(k));
@@ -353,12 +360,12 @@ export function createZweeds(shell) {
     const w = word();
     const bar = $('#zw-bar');
     bar.dataset.dir = w.dir;
-    const text = w.pic ? t('zweeds.barPic', { dir: dirName(w), n: w.word.length, word: w.word }) : t('zweeds.barText', { dir: dirName(w), text: t(`zweeds.clue.${w.clue}`), n: w.word.length });
+    const text = w.pic ? t('zweeds.barPic', { dir: dirName(w), n: w.word.length, word: named(w.word) }) : t('zweeds.barText', { dir: dirName(w), text: clueText(w), n: w.word.length });
     const key = `${plays}|${game.lang}|${game.sel}|${w.pic || w.clue}|${text}`;
     if (bar.dataset.key === key) return; // the live region speaks only when the word changes
     bar.dataset.key = key;
     bar.innerHTML = `${arrowSvg(w.dir)}${w.pic ? `<span class="zw-bar-pic" aria-hidden="true">${wordPictureSvg(w.pic)}</span>` : ''}<span class="zw-bar-text" aria-hidden="true"></span><span class="zw-sr"></span>`;
-    bar.querySelector('.zw-bar-text').textContent = w.pic ? '' : t(`zweeds.clue.${w.clue}`);
+    bar.querySelector('.zw-bar-text').textContent = w.pic ? '' : clueText(w);
     bar.querySelector('.zw-sr').textContent = text;
     bar.classList.toggle('text', !w.pic);
   }
@@ -377,7 +384,7 @@ export function createZweeds(shell) {
       b.type = 'button';
       b.className = 'zw-key';
       b.dataset.ch = ch;
-      b.textContent = ch;
+      b.textContent = shown(ch);
       box.appendChild(b);
     }
     const wipe = document.createElement('button');
@@ -454,7 +461,7 @@ export function createZweeds(shell) {
     if (newly.length) {
       const left = p.words.length - game.right.size;
       game.said = left ? 'zweeds.rightLeft' : 'zweeds.right';
-      game.sayArgs = { word: p.words[newly[newly.length - 1]].word, n: left };
+      game.sayArgs = { word: named(p.words[newly[newly.length - 1]].word), n: left };
       game.speak = t(game.said, game.sayArgs);
       sfx.chime();
       if (allRight(p, game.fill)) {

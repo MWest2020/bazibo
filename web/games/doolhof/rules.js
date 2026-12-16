@@ -25,6 +25,7 @@ import { makeMaze, beside, stepFrom, exits, neighbours, distances, firstStep, OP
 import { rng, hashSeed, starsFor } from '../letters/round.js';
 import { ALPHABET, buildFor, similar, lookalike, pictureOf } from '../letters/words.js';
 import { LONG_WORDS } from '../letters/bank.js';
+import { DE_LONG } from '../letters/words-de.js';
 
 export { hashSeed, starsFor };
 export const MODES = Object.freeze(['abc', 'word', 'count']);
@@ -75,6 +76,7 @@ const PLAIN_NUMBERS = ['6', '0', '10', '20'];
 /** The words of one tier in one language; `more` (release flag doolhof-meer): the bank's BUILD_MORE too. */
 export function wordList(lang, tier, more = false) {
   if (tier === 't1' || tier === 't2') return [...buildFor(lang, tier, more)];
+  if (lang === 'de') return [...DE_LONG]; // German (woorden-de-2): letters/words-de.js
   return [...(LONG_WORDS[lang] || LONG_WORDS.nl)];
 }
 

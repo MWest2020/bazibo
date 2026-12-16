@@ -12,6 +12,7 @@
 // short). Walls are given for the upright board and turned with it.
 
 import { BANK } from '../letters/bank.js';
+import { SLANG_DE } from '../letters/words-de.js';
 
 export const DIRS = Object.freeze({ up: [-1, 0], down: [1, 0], left: [0, -1], right: [0, 1] });
 export const OPPOSITE = Object.freeze({ up: 'down', down: 'up', left: 'right', right: 'left' });
@@ -47,13 +48,18 @@ const FIRST_WORDS = Object.freeze({
 export const MORE_WORDS = Object.freeze(['cat', 'bus', 'bed', 'box', 'cow', 'hen', 'mug', 'cap', 'pot', 'coat', 'moon', 'star', 'tree', 'book',
   'milk', 'crab', 'goat', 'frog', 'lion', 'owl', 'cloud', 'kite', 'train', 'cheese', 'bread', 'snail', 'mouse', 'lemon', 'house', 'boat',
   'rocket', 'tomato', 'pizza', 'balloon', 'pencil', 'peanut', 'pasta', 'chick']);
+// German (the release flag woorden-de-2): the word of the same picture from our own lexicon
+// (letters/words-de.js SLANG_DE), where it has one of at most 7 letters a-z (no LÖWE, KÄSE, KÜKEN, SCHNECKE).
+const withDe = (id, w) => Object.freeze(SLANG_DE[id] ? { ...w, de: SLANG_DE[id] } : w);
 export const WORDS = Object.freeze({
-  ...FIRST_WORDS,
+  ...Object.fromEntries(Object.entries(FIRST_WORDS).map(([id, w]) => [id, withDe(id, w)])),
   ...Object.fromEntries(MORE_WORDS.map((id) => {
     const [, nl, en] = BANK.find(([pic]) => pic === id);
-    return [id, Object.freeze({ nl: nl.toUpperCase(), en: en.toUpperCase() })];
+    return [id, withDe(id, { nl: nl.toUpperCase(), en: en.toUpperCase() })];
   })),
 });
+/** Whether every word of a letters level can be spelled in `lang` (German has no word for a few pictures). */
+export const spellable = (level, lang) => lang !== 'de' || (level.words || []).every((w) => WORDS[w]?.de);
 
 export const tierOf = (level) => TIERS[level.tier] || TIERS.tiny;
 export const wrapOf = (level) => (typeof level.wrap === 'boolean' ? level.wrap : tierOf(level).wrap);

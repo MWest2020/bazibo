@@ -11,7 +11,7 @@
 // The snake waits for the child: a round, and a round coming back from the pause or the menu,
 // starts with the first swipe or arrow.
 import { meta } from './meta.js';
-import { MODES, TIERS, OPPOSITE, tierOf, createRound, turn, step, expected, total, currentWord, starsFor, parSeconds, pathDirection, isCorrect, canCompact, countSequence } from './rules.js';
+import { MODES, TIERS, OPPOSITE, tierOf, createRound, turn, step, expected, total, currentWord, starsFor, parSeconds, pathDirection, isCorrect, canCompact, countSequence, spellable } from './rules.js';
 import { snakeSvg, modeSvg, wordPictureSvg, numberFruitSvg, colorFruitSvg, drawBoard, drawNumberFruit, drawLetterTile, drawColorFruit, drawHelpRing, drawSnake, ITEM_R, glyphSizes, FRUIT_COLORS } from './art.js';
 import { getLang } from '../../js/i18n.js';
 import { hiddenForLang } from '../../js/games.js';
@@ -75,6 +75,8 @@ export function createSlang(shell) {
     // a kept letters round spells the word of the new language (review of PR #12); in German the
     // letter levels wait for German words (step 2, games.js hiddenForLang), so the round is dropped
     if (game && game.state.mode === 'letters' && hiddenForLang('slang-letters', getLang())) game = null;
+    // German has no word for a few pictures (Löwe, Käse): a round with one of them is dropped too (woorden-de-2)
+    if (game && game.state.mode === 'letters' && !spellable(game.level, getLang())) game = null;
     if (game && game.state.mode === 'letters' && !game.state.over && getLang() !== game.state.lang) {
       game = { ...game, state: createRound(game.level, { lang: getLang(), landscape: game.landscape, compact: game.state.compact }), prev: null };
       setStatus(t('slang.goOn'));
@@ -194,7 +196,7 @@ export function createSlang(shell) {
     let level = null;
     try {
       const token = nav;
-      level = await makeRandom(shell, 'slang', 'randomLevel', [mode, tier, seed ?? newSeed()], { stillWanted: () => nav === token && shell.unlock.owned });
+      level = await makeRandom(shell, 'slang', 'randomLevel', [mode, tier, seed ?? newSeed(), getLang()], { stillWanted: () => nav === token && shell.unlock.owned });
     } finally {
       randomBusy = false;
     }
