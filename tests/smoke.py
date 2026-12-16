@@ -1620,6 +1620,70 @@ KLOK_FIT_JS = """() => [...document.querySelectorAll('#klok-controls button, #kl
 }).map((b) => (b.dataset.option || b.dataset.nudge || b.id || b.textContent).slice(0, 20))"""
 
 
+def klok_kunst(browser, base, problems):
+    """Klok kijken with its pictures redrawn (flag 'klok-kunst' forced on), at 390x844 under the real CSP: the menu's
+    pictures drawn without words, the hour hand dragged by a real pointer to the asked time in Zet de klok (the hands
+    keep their ids, the long hand reaches past the numbers), Dagritme's scene and three small clocks without bells,
+    the right one tapped, the digital and alarm clocks without unlit segments, no page errors, axe on the menu."""
+    label = "klok kunst"
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on({"klok-kunst": True}))
+    page = ctx.new_page()
+    errors = []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    start_page(page, base + "/index.html?test", label)
+
+    def start(rid):
+        page.evaluate(f"window.__bubbels.klok.start('{rid}')")
+        page.wait_for_timeout(300)
+        if page.is_visible("#overlay"):
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(200)
+
+    page.tap("#tile-klok")
+    page.wait_for_timeout(300)
+    if page.is_visible("#overlay"):
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(200)
+    pics = page.eval_on_selector_all("#klok-menu .option-card svg", "els => els.map((e) => e.outerHTML)")
+    if len(pics) < 5 or any("<text" in s for s in pics):
+        problems.append(f"{label}: the menu has {len(pics)} pictures, or one with words in it")
+    page.screenshot(path=str(SHOTS / "klok-kunst-menu.png"))
+    # axe on the menu; the play screens have two findings that are the same with the flag off (Zet de klok's orange
+    # "Kleine wijzer" contrast, Dagritme's clock buttons' label-content-name-mismatch), not this flag's
+    vm_axe(page, "klok-kunst-menu", problems)
+    start("set-t1-1")
+    if not page.locator("#klok-face #kc-hour").count() or not page.locator("#klok-face #kc-minute").count():
+        problems.append(f"{label}: the clock's hands lost their ids")
+    st = page.evaluate("window.__bubbels.klok.state()")
+    klok_drag(page, "hour", (st["target"] % 720) / 720 * 360)
+    page.wait_for_timeout(200)
+    st = page.evaluate("window.__bubbels.klok.state()")
+    if st["cur"] % 720 != st["target"] % 720:
+        problems.append(f"{label}: dragging the hour hand gave {st['cur']}, asked {st['target']}")
+    page.screenshot(path=str(SHOTS / "klok-kunst-set.png"))
+    start("day-t1-1")
+    scene = page.locator("#klok-face .klok-activity circle[r='33']").count()
+    small = page.eval_on_selector_all(".klok-option.clock svg", "els => els.map((e) => [e.querySelectorAll('.klok-bell, text').length, !!e.querySelector('.klok-daypart')])")
+    if not scene or len(small) != 3 or any(n < 12 or not d for n, d in small):
+        problems.append(f"{label}: Dagritme scene {scene}, small clocks {small}")
+    st = page.evaluate("window.__bubbels.klok.state()")
+    page.locator(".klok-option.clock").nth(st["correctOption"]).tap()
+    page.wait_for_timeout(400)
+    if page.evaluate("window.__bubbels.klok.state()")["mistakes"]:
+        problems.append(f"{label}: the right small clock counted as a mistake")
+    page.screenshot(path=str(SHOTS / "klok-kunst-day.png"))
+    for rid in ("dig-t1-1", "alarm-t1-1"):
+        start(rid)
+        lit = page.locator("#screen-klok .klok-dig-part polygon").count()
+        if not lit or page.locator("#screen-klok polygon[fill='#efeafc']").count():
+            problems.append(f"{label} {rid}: {lit} lit segments, or unlit ones drawn")
+        page.screenshot(path=str(SHOTS / f"klok-kunst-{rid}.png"))
+    if errors:
+        problems.append(f"{label}: page errors {errors[:3]}")
+    ctx.close()
+
+
 def klok_layouts(browser, base, problems):
     """Klok kijken at 320×568 and sideways (844×390, 640×360, 568×320): prompt, clock and controls on
     screen, no sideways scroll, in every mode."""
@@ -31759,6 +31823,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
+         "klok-kunst": (klok_kunst,),
          "store": (store_links, home_targets, home_calm),
          "unlock_ios": (web_unlock_ios_code, web_unlock_as_shipped),
          "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_as_shipped),
@@ -31826,6 +31891,7 @@ FULL_RUN = [
     ("kleuren_achtergrond", kleuren_achtergrond),
     ("kleuren_meer", kleuren_meer),
     ("klok_layouts", klok_layouts),
+    ("klok_kunst", klok_kunst),
     ("klok_touch", klok_touch),
     ("klok_digital", klok_digital),
     ("klok_digital_layouts", klok_digital_layouts),

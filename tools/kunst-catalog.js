@@ -129,7 +129,7 @@ export async function catalog(base = '') {
     } }
 
   { const a = await g('klok/art.js'); const tm = await g('klok/time.js');
-    add('klok', 'clock', () => a.clockSvg({ h: 3, m: 0 })); add('klok', 'clock.half', () => a.clockSvg({ h: 7, m: 30 }, { dayPart: true }));
+    add('klok', 'clock', () => a.clockSvg(3 * 60)); add('klok', 'clock.half', () => a.clockSvg(19 * 60 + 30, { dayPart: true })); add('klok', 'clock.small', () => a.clockSvg(8 * 60, { dayPart: true, small: true }));
     each('klok', tm.MODES, a.modeSvg, 'mode.'); each('klok', a.ACTIVITY_IDS, a.activitySvg, 'act.');
     add('klok', 'digital', () => a.digitalSvg('07:30')); add('klok', 'strip', () => a.dayStripSvg({ part: 1 })); add('klok', 'alarm', () => a.alarmClockSvg('07:00')); add('klok', 'tile', a.tileSvg); }
 

@@ -64,10 +64,12 @@ import { tileSvg as beweeg } from '../web/games/beweeg/art.js';
 /**
  * Every tile's picture, by game id: the markup that goes into its `.tile-art`. Drawn with 'kunst-polish' off: the
  * home tiles are not part of the art polish (docs/design/art-audit.md), so they stay as they are whether the flag is
- * true, 'test' or false after a kill (a kill must never make web/js/tile-art.js stale and fail its npm test).
+ * true, 'test' or false after a kill (a kill must never make web/js/tile-art.js stale and fail its npm test). The same for
+ * 'klok-kunst' (Klok kijken's redrawn pictures): the tile stays the old clock until that flag is live and the tile is
+ * drawn again on purpose.
  */
 export function tilePictures() {
-  useFlags({ ...RELEASE, 'kunst-polish': false });
+  useFlags({ ...RELEASE, 'kunst-polish': false, 'klok-kunst': false });
   try {
     return drawTilePictures();
   } finally {
