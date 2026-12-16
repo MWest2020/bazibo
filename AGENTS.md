@@ -21,6 +21,15 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   behind the flag `'app-code-tellen'` (`web/js/app-csp.js` allows that one address; with the flag off
   main.js narrows the app to `connect-src 'self'`). Both flags are `true` from the store version 1.19.2,
   declared in Play's Data safety, App Store App Privacy and `PrivacyInfo.xcprivacy` (`store/forms.md`). No device information, no advertising id, never at any other moment.
+- One code for all our apps (Mark, 16 Dec 2026; [one code, all apps](docs/reference/one-code-all-apps.md)), two more
+  single addresses, each only behind its flag (both `'test'`; with a flag off main.js narrows the CSP so its address is
+  unreachable, `code-devices.js narrowConnect`): behind `'apparaten-vergeten'` a parent's tap (behind the gate) sends the
+  code, the random device id, `"app": "bazibo"` and a scope to `api.westerweel.work/bazibo/devices/forget`; behind
+  `'app-code-ophalen'` the apps send, on a parent's tap in Settings › Voor ouders behind the gate, only the store's
+  purchase proof (Play purchase token or App Store transaction id, package, product) to
+  `api.westerweel.work/bazibo/store-claim`. Never anything about the child or the device. Before either flag is `true` in
+  an app: Play Data safety and App Store App Privacy updated (`store/forms.md`). In the apps that card names no price, link or
+  buying elsewhere; the website is plain text.
 - Native additions are only Capacitor, `@capacitor/preferences`, `@capacitor/app` and
   `cordova-plugin-purchase` (with the store's own billing library). Never a receipt server,
   RevenueCat or anything like it.

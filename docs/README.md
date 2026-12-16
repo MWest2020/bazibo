@@ -113,6 +113,8 @@ row in the README's games table.
   idle, the service worker after; the numbers before and after.
 - [Full version](reference/full-version.md): the free parts, the one purchase, the parental gate,
   random play.
+- [One code, all apps](reference/one-code-all-apps.md): the store purchase's code and forgetting devices (flags
+  `app-code-ophalen`, `apparaten-vergeten`, both `'test'`).
 - [Deutsch](reference/i18n-de.md): German in four steps behind the flag `taal-de`, the glossary,
   the word games in step 1.
 - [German words](reference/words-de.md): our own German lexicon (CC0) for the word games, its tiers, the

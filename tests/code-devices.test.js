@@ -1,0 +1,471 @@
+// One code for all our apps (Mark, 16 Dec 2026; docs/reference/one-code-all-apps.md): the store purchase's code
+// ('app-code-ophalen', the apps) and forgetting devices ('apparaten-vergeten', web and apps). The issuer is not deployed
+// yet: every call here goes to a mocked fetch. What is sent (exactly these keys, nothing about the child or the device),
+// what each answer does, the CSP naming exactly the new single addresses, and that with the flags off nothing is built,
+// sent or reachable.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import vm from 'node:vm';
+import {
+  APP_ID,
+  APP_PACKAGE,
+  CLAIM_PRODUCT,
+  FORGET_URL,
+  CLAIM_URL,
+  readCount,
+  readHome,
+  appName,
+  forgetDevices,
+  purchaseProof,
+  claimBody,
+  claimCode,
+  narrowConnect,
+} from '../web/js/code-devices.js';
+import { ACTIVATE_URL, activate, b64urlEncode, createCodeBilling } from '../web/js/unlock-code.js';
+import { PRODUCT_ID } from '../web/js/unlock.js';
+import { RELEASE } from '../web/js/release.js';
+import { LANGS, allStrings, setLang, t } from '../web/js/i18n.js';
+import { GROUPS as TILE_GROUPS, ICONS } from '../web/js/settings-tiles.js';
+
+const WEB = new URL('../web/', import.meta.url);
+const read = (p) => readFileSync(new URL(p, WEB), 'utf8');
+
+// a code of the right shape (parseCode checks no signature; claimCode's `check` does that in the app)
+const payload = new Uint8Array(16);
+payload[0] = 1;
+payload[1] = 1;
+payload.fill(7, 6);
+const CODE = `BZB1.${b64urlEncode(payload)}.${b64urlEncode(new Uint8Array(64).fill(9))}`;
+const DEVICE = 'a'.repeat(32);
+const TOKEN = 'kpaobjdlgkmhdmejdlmfmcgo.AO-J1OzxYrQ4Zp_SMxj3pTfDkM9iT8';
+
+function fakeFetch(answer) {
+  const calls = [];
+  const fn = async (url, init) => {
+    calls.push({ url, init, body: JSON.parse(init.body) });
+    if (answer === 'throw') throw new TypeError('Failed to fetch');
+    if (answer === 'hang') return new Promise(() => {});
+    const [status, body] = Array.isArray(answer) ? answer : [answer, null];
+    return { status, json: async () => (body === null ? Promise.reject(new SyntaxError('not JSON')) : body) };
+  };
+  fn.calls = calls;
+  return fn;
+}
+const LATER = [[429, { error: 'rate' }], [503, { error: 'off' }], [502, { error: 'store' }], [403, { error: 'origin' }], 500, 'throw'];
+
+test('the flags are new and wait for Mark: both test', () => {
+  assert.equal(RELEASE['app-code-ophalen'], 'test');
+  assert.equal(RELEASE['apparaten-vergeten'], 'test');
+  assert.equal(CLAIM_PRODUCT, PRODUCT_ID, 'the one in-app product');
+  assert.equal(APP_ID, 'bazibo');
+  assert.equal(APP_PACKAGE, 'work.westerweel.bazibo');
+});
+
+// ---------- activation ----------
+
+test('activation: "app" only when main.js passes it (the flag), the count read when the server sends one', async () => {
+  const plain = fakeFetch([200, { status: 'ok' }]);
+  assert.equal(await activate(CODE, DEVICE, { fetchFn: plain }), 'ok');
+  assert.deepEqual(plain.calls[0].body, { code: CODE, device: DEVICE }, 'flag off: the body as before');
+  const counts = [];
+  const withApp = fakeFetch([200, { status: 'ok', devices: 3, limit: 10, home: 'bazibo' }]);
+  assert.equal(await activate(CODE, DEVICE, { fetchFn: withApp, app: 'bazibo', onCount: (c) => counts.push(c) }), 'ok');
+  assert.equal(withApp.calls[0].url, ACTIVATE_URL);
+  assert.deepEqual(withApp.calls[0].body, { code: CODE, device: DEVICE, app: 'bazibo' });
+  assert.deepEqual(counts, [{ devices: 3, limit: 10, home: 'bazibo' }]);
+  assert.equal(await activate(CODE, DEVICE, { fetchFn: fakeFetch([409, { error: 'limit', devices: 3, limit: 3, home: 'zirabo' }]), app: 'bazibo', onCount: (c) => counts.push(c) }), 'limit');
+  assert.deepEqual(counts.at(-1), { devices: 3, limit: 3, home: 'zirabo' });
+  // an older server sends no count: nothing called, the answer the same
+  assert.equal(await activate(CODE, DEVICE, { fetchFn: fakeFetch([200, { status: 'ok' }]), onCount: (c) => counts.push(c) }), 'ok');
+  assert.equal(await activate(CODE, DEVICE, { fetchFn: fakeFetch(200), onCount: (c) => counts.push(c) }), 'ok');
+  assert.equal(counts.length, 2);
+});
+
+test('the count and the home are read strictly', () => {
+  assert.deepEqual(readCount({ devices: 1, limit: 10 }), { devices: 1, limit: 10 });
+  assert.deepEqual(readCount({ devices: 0, limit: 3, home: 'zirabo' }), { devices: 0, limit: 3, home: 'zirabo' });
+  for (const bad of [null, {}, { devices: '1', limit: 10 }, { devices: -1, limit: 10 }, { devices: 1, limit: 0 }, { devices: 1.5, limit: 10 }, { devices: 1, limit: 1e6 }]) assert.equal(readCount(bad), null, JSON.stringify(bad));
+  assert.equal(readHome({ home: '<b>x</b>' }), null);
+  assert.equal(readHome({}), null);
+  assert.equal(appName('zirabo'), 'Zirabo');
+});
+
+// ---------- forget devices ----------
+
+test('forget: one POST with exactly code, device, app and scope; each answer', async () => {
+  for (const scope of ['others', 'this']) {
+    const f = fakeFetch([200, { status: 'ok', forgotten: 4, devices: 1, limit: 10 }]);
+    assert.deepEqual(await forgetDevices(CODE, DEVICE, scope, { fetchFn: f }), { result: 'ok', forgotten: 4, count: { devices: 1, limit: 10 } });
+    assert.equal(f.calls.length, 1);
+    const [{ url, init, body }] = f.calls;
+    assert.equal(url, FORGET_URL);
+    assert.equal(init.method, 'POST');
+    assert.equal(init.headers['Content-Type'], 'application/json');
+    assert.equal(init.credentials, 'omit');
+    assert.equal(init.referrerPolicy, 'no-referrer');
+    assert.deepEqual(body, { code: CODE, device: DEVICE, app: 'bazibo', scope });
+  }
+  const r = async (a, scope = 'others') => (await forgetDevices(CODE, DEVICE, scope, { fetchFn: fakeFetch(a) })).result;
+  assert.equal(await r([403, { error: 'revoked' }]), 'revoked');
+  assert.equal(await r([400, { error: 'invalid' }]), 'invalid');
+  assert.equal(await r([404, { error: 'unknown' }], 'this'), 'unknown');
+  for (const a of LATER) assert.equal(await r(a), 'later', JSON.stringify(a));
+  assert.equal((await forgetDevices(CODE, DEVICE, 'others', { fetchFn: fakeFetch('hang'), timeoutMs: 50 })).result, 'later');
+  // a scope we do not know, or no fetch: nothing sent
+  const none = fakeFetch(200);
+  assert.equal((await forgetDevices(CODE, DEVICE, 'all', { fetchFn: none })).result, 'invalid');
+  assert.equal(none.calls.length, 0);
+  assert.equal((await forgetDevices(CODE, DEVICE, 'this', { fetchFn: null })).result, 'later');
+});
+
+test('the code adapter: drop() takes the code off and closes it; counted() marks it counted', async () => {
+  let entry = { code: CODE, activated: false, retried: false, pending: true };
+  const seen = [];
+  const billing = createCodeBilling({ load: () => entry, keep: (e) => (entry = e), verify: async () => ({ ok: true, code: CODE }), activate: async () => 'ok' });
+  billing.onOwnedChange((o) => seen.push(o));
+  billing.counted();
+  assert.deepEqual(entry, { code: CODE, activated: true, retried: false });
+  billing.drop();
+  assert.equal(entry, null);
+  assert.deepEqual(seen, [false]);
+  billing.drop(); // nothing kept: nothing happens
+  assert.deepEqual(seen, [false]);
+});
+
+// ---------- the store purchase's code ----------
+
+// what cordova-plugin-purchase 13.20 keeps: a Google Play receipt (with fields we must never send) and StoreKit 1's
+const playReceipts = (state = 'finished', product = 'unlock_all') => [
+  {
+    platform: 'android-playstore',
+    purchaseToken: TOKEN,
+    orderId: 'GPA.1234-5678-9012-34567',
+    transactions: [
+      {
+        platform: 'android-playstore',
+        transactionId: 'GPA.1234-5678-9012-34567',
+        state,
+        products: [{ id: product }],
+        nativePurchase: { purchaseToken: TOKEN, orderId: 'GPA.1234-5678-9012-34567', packageName: 'work.westerweel.bazibo', accountId: 'acc', profileId: 'p', signature: 'sig' },
+      },
+    ],
+  },
+];
+const appleReceipts = (tx) => [
+  {
+    platform: 'ios-appstore',
+    nativeData: { appStoreReceipt: 'MIIx...', bundleIdentifier: 'work.westerweel.bazibo' },
+    transactions: [{ transactionId: 'appstore.application', state: 'approved', products: [{ id: 'work.westerweel.bazibo' }] }, { state: 'finished', products: [{ id: 'unlock_all' }], ...tx }],
+  },
+];
+
+test('the proof: only the purchase token (Play) or the transaction id (Apple) of unlock_all, nothing else', () => {
+  assert.deepEqual(purchaseProof(playReceipts(), 'play'), { store: 'play', token: TOKEN });
+  assert.deepEqual(purchaseProof(playReceipts('approved'), 'play'), { store: 'play', token: TOKEN });
+  // the receipt's token when the transaction has none
+  const r = playReceipts();
+  delete r[0].transactions[0].nativePurchase;
+  assert.deepEqual(purchaseProof(r, 'play'), { store: 'play', token: TOKEN });
+  for (const s of ['pending', 'cancelled', 'initiated']) assert.equal(purchaseProof(playReceipts(s), 'play'), null, s);
+  assert.equal(purchaseProof(playReceipts('finished', 'other'), 'play'), null);
+  // Apple: the original transaction id first, else the transaction id; never the whole-app receipt
+  assert.deepEqual(purchaseProof(appleReceipts({ transactionId: '2000000123', originalTransactionId: '1000000999' }), 'apple'), { store: 'apple', transaction: '1000000999' });
+  assert.deepEqual(purchaseProof(appleReceipts({ transactionId: '2000000123' }), 'apple'), { store: 'apple', transaction: '2000000123' });
+  assert.equal(purchaseProof(appleReceipts({ transactionId: '2000000123', isPending: true }), 'apple'), null);
+  assert.equal(purchaseProof([{ transactions: [{ transactionId: 'appstore.application', state: 'approved', products: [{ id: 'unlock_all' }] }] }], 'apple'), null);
+  for (const bad of [null, [], [{}], [{ transactions: [null] }]]) assert.equal(purchaseProof(bad, 'play'), null);
+  assert.equal(purchaseProof(playReceipts(), 'web'), null);
+});
+
+test('the claim: the exact Play and Apple bodies, nothing extra', async () => {
+  const play = fakeFetch([200, { code: CODE, home: 'bazibo' }]);
+  assert.deepEqual(await claimCode({ store: 'play', token: TOKEN }, { fetchFn: play }), { ok: true, code: CODE, home: 'bazibo' });
+  assert.equal(play.calls.length, 1);
+  assert.equal(play.calls[0].url, CLAIM_URL);
+  assert.equal(play.calls[0].init.method, 'POST');
+  assert.equal(play.calls[0].init.headers['Content-Type'], 'application/json');
+  assert.equal(play.calls[0].init.credentials, 'omit');
+  assert.deepEqual(play.calls[0].body, { store: 'play', package: 'work.westerweel.bazibo', product: 'unlock_all', token: TOKEN });
+  const apple = fakeFetch([200, { code: CODE }]);
+  assert.deepEqual(await claimCode({ store: 'apple', transaction: '1000000999', extra: 'never' }, { fetchFn: apple }), { ok: true, code: CODE, home: null });
+  assert.deepEqual(apple.calls[0].body, { store: 'apple', bundle: 'work.westerweel.bazibo', product: 'unlock_all', transaction: '1000000999' });
+  // straight from the plugin's receipts: the same bodies, none of the receipt's other fields
+  assert.deepEqual(claimBody(purchaseProof(playReceipts(), 'play')), { store: 'play', package: APP_PACKAGE, product: 'unlock_all', token: TOKEN });
+  assert.deepEqual(Object.keys(claimBody(purchaseProof(appleReceipts({ transactionId: '7' }), 'apple'))).sort(), ['bundle', 'product', 'store', 'transaction']);
+  for (const bad of [null, {}, { store: 'play' }, { store: 'play', token: 'x y' }, { store: 'apple', transaction: '' }, { store: 'web', token: TOKEN }]) assert.equal(claimBody(bad), null, JSON.stringify(bad));
+});
+
+test("the claim's answers: not-paid, refunded, invalid, and everything else is try later", async () => {
+  const proof = { store: 'play', token: TOKEN };
+  const r = async (a, opts = {}) => (await claimCode(proof, { fetchFn: fakeFetch(a), ...opts })).reason;
+  assert.equal(await r([402, { error: 'not-paid' }]), 'not-paid');
+  assert.equal(await r([410, { error: 'refunded' }]), 'refunded');
+  assert.equal(await r([400, { error: 'invalid' }]), 'invalid');
+  assert.equal(await r([400, { error: 'product' }]), 'invalid');
+  for (const a of LATER) assert.equal(await r(a), 'later', JSON.stringify(a));
+  assert.equal(await r('hang', { timeoutMs: 50 }), 'later');
+  // a 200 without a code of ours, or one the offline check refuses: never shown
+  for (const body of [{}, { code: 'BZB1.nope' }, { code: `${CODE} ` }, { code: 42 }]) assert.equal(await r([200, body]), 'later', JSON.stringify(body));
+  assert.equal(await r([200, { code: CODE }], { check: async () => false }), 'later');
+  assert.equal(await r([200, { code: CODE }], { check: async () => { throw new Error('x'); } }), 'later');
+  assert.equal((await claimCode(proof, { fetchFn: fakeFetch([200, { code: CODE }]), check: async () => true })).ok, true);
+  // no proof on this device: nothing is sent
+  const none = fakeFetch(200);
+  assert.deepEqual(await claimCode(null, { fetchFn: none }), { ok: false, reason: 'no-purchase' });
+  assert.equal(none.calls.length, 0);
+});
+
+// ---------- the network: CSP ----------
+
+test('the CSP names exactly the single new addresses, and main.js takes each away while its flag is off', () => {
+  const ALL = [ACTIVATE_URL, FORGET_URL, CLAIM_URL];
+  for (const u of ALL) assert.match(u, /^https:\/\/api\.westerweel\.work\/bazibo\/[a-z/-]+$/, 'a single address, never a whole host');
+  const html = read('index.html');
+  const connect = /connect-src ([^;"]+)/.exec(html.slice(0, html.indexOf('</head>')))[1].trim().split(/\s+/);
+  assert.deepEqual(connect, ["'self'", ...ALL]);
+  // app-csp.js: exactly the same addresses, in the app only
+  const src = read('js/app-csp.js');
+  const added = [];
+  const doc = { head: { appendChild: (el) => added.push(el) }, createElement: () => ({ setAttribute() {} }) };
+  vm.runInNewContext(src, { window: { Capacitor: { isNativePlatform: () => true }, location: { protocol: 'https:', hostname: 'localhost' } }, document: doc });
+  assert.deepEqual(added[0].content.split(' ').slice(1), ["'self'", ...ALL]);
+  // the narrowing: the website never reaches the store claim, the forget address only with its flag
+  assert.equal(narrowConnect({ app: false, forget: false }), `connect-src 'self' ${ACTIVATE_URL}`);
+  assert.equal(narrowConnect({ app: false, forget: true, claim: true }), `connect-src 'self' ${ACTIVATE_URL} ${FORGET_URL}`);
+  // the apps: as shipped today (counting on, both new flags off) only the activation
+  assert.equal(narrowConnect({ app: true, counts: true }), `connect-src 'self' ${ACTIVATE_URL}`);
+  assert.equal(narrowConnect({ app: true, counts: true, forget: true }), `connect-src 'self' ${ACTIVATE_URL} ${FORGET_URL}`);
+  assert.equal(narrowConnect({ app: true, counts: true, claim: true }), `connect-src 'self' ${ACTIVATE_URL} ${CLAIM_URL}`);
+  assert.equal(narrowConnect({ app: true, counts: true, forget: true, claim: true }), null, 'all on: app-csp.js already says exactly that');
+  assert.equal(narrowConnect({ app: true, counts: false, forget: true }), "connect-src 'self'", 'no counting: nothing outside');
+  assert.equal(narrowConnect({ app: true, counts: false, claim: true }), `connect-src 'self' ${CLAIM_URL}`);
+  const main = read('js/main.js');
+  assert.match(main, /const NARROW = narrowConnect\(\{ app: inApp\(window\), counts: APP_COUNTS, forget: FORGET_ON, claim: CLAIM_ON \}\);\s*if \(NARROW\) \{/);
+  assert.ok(main.indexOf('const NARROW') < main.indexOf('async function boot('), 'narrowed before anything starts');
+});
+
+// ---------- main.js: flags off, nothing ----------
+
+test('main.js: flags off, no block, no call, the activation body as before', () => {
+  const main = read('js/main.js');
+  assert.match(main, /const FORGET_ON = isOn\('apparaten-vergeten'\);/);
+  assert.match(main, /const CLAIM_ON = isOn\('app-code-ophalen'\);/);
+  assert.match(main, /if \(FORGET_ON \|\| \(CLAIM_ON && inApp\(window\) && !PARTNER_FULL\)\) \{\s*codeDevices = setupCodeDevices\(/);
+  assert.equal(main.match(/setupCodeDevices\(/g).length, 1);
+  assert.match(main, /activate\(code, deviceId\(\), FORGET_ON \? \{ app: APP_ID, onCount: [^}]+\} : \{\}\)/);
+  // the claim and forget calls live only in code-devices.js, called only from code-devices-ui.js
+  assert.doesNotMatch(main, /claimCode|forgetDevices/);
+  assert.doesNotMatch(read('js/billing-native.js'), /fetch\(|XMLHttpRequest|sendBeacon/, 'the store adapter only reads the proof');
+});
+
+// ---------- the Settings block and the limit card (a tiny DOM) ----------
+
+class El {
+  constructor(tag) {
+    this.tag = tag;
+    this.children = [];
+    this.hidden = false;
+    this.textContent = '';
+    this.handlers = {};
+    this.classList = { add() {}, toggle() {} };
+  }
+  append(...c) {
+    this.children.push(...c);
+  }
+  after(el) {
+    this.next = el;
+  }
+  addEventListener(type, fn) {
+    this.handlers[type] = fn;
+  }
+  click() {
+    this.handlers.click?.();
+  }
+  closest() {
+    return this;
+  }
+}
+
+function setup(opts = {}) {
+  globalThis.document = { createElement: (tag) => new El(tag) };
+  const els = { '#setting-parents': new El('div'), '#ov-note': new El('p') };
+  const cards = [];
+  const gates = [];
+  const fetchFn = opts.fetchFn || fakeFetch(500);
+  let entry = opts.entry === undefined ? { code: CODE, activated: true, retried: false } : opts.entry;
+  const adapter = createCodeBilling({ load: () => entry, keep: (e) => (entry = e), verify: async () => ({ ok: true, code: CODE }), activate: async () => 'ok' });
+  return import('../web/js/code-devices-ui.js').then(({ setupCodeDevices }) => {
+    const ui = setupCodeDevices({
+      $: (s) => els[s] || null,
+      t: (k, v) => (v ? `${k}${JSON.stringify(v)}` : k),
+      askParent: (fn) => (gates.push(1), fn()),
+      showOverlay: (card) => {
+        cards.push(card);
+        return card.field ? { value: '', readOnly: false, classList: { add() {} }, focus() {}, select() {} } : null;
+      },
+      hideOverlay: () => cards.push('hidden'),
+      tap() {},
+      starting: () => false,
+      claimOn: opts.claimOn ?? false,
+      forgetOn: opts.forgetOn ?? false,
+      native: () => opts.native ?? null,
+      code: () => adapter,
+      kept: () => entry,
+      canForget: () => opts.canForget ?? true,
+      device: () => DEVICE,
+      verify: async () => ({ ok: true, code: CODE }),
+      fetchFn,
+    });
+    const block = els['#setting-parents'].next;
+    const [, , mine, devices] = block.children;
+    return { ui, block, mine, devices, cards, gates, fetchFn, entry: () => entry };
+  });
+}
+
+test('flags off: the block stays hidden and nothing is sent', async () => {
+  const s = await setup({ native: { ownedByStore: () => true, proof: () => ({ store: 'play', token: TOKEN }) } });
+  assert.equal(s.block.hidden, true);
+  assert.equal(s.mine.hidden, true);
+  assert.equal(s.devices.hidden, true);
+  assert.equal(s.ui.line(), '', 'no wording line without the flag');
+  assert.equal(s.fetchFn.calls.length, 0);
+});
+
+test('the claim button: only for a store purchase, behind the gate; the code shown read-only with the line', async () => {
+  const none = await setup({ claimOn: true, native: { ownedByStore: () => false } });
+  assert.equal(none.mine.hidden, true, 'owned through a code (or not at all): no button');
+  const f = fakeFetch([200, { code: CODE }]);
+  const s = await setup({ claimOn: true, forgetOn: true, fetchFn: f, native: { ownedByStore: () => true, proof: () => ({ store: 'apple', transaction: '1000000999' }) } });
+  assert.equal(s.mine.hidden, false);
+  assert.equal(s.mine.textContent, 'myCode.get');
+  s.mine.click();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(s.gates.length, 1, 'behind the parental gate');
+  assert.equal(f.calls.length, 1);
+  const shown = s.cards.at(-1);
+  assert.equal(shown.title, 'myCode.shownTitle');
+  assert.equal(shown.note, 'code.devicesLine');
+  assert.ok(shown.buttons.some(([label]) => label === 'myCode.copy'));
+  assert.equal(s.entry().code, CODE, 'the kept web code is untouched; the claimed code is shown, not kept');
+  // each refusal: a calm card with its own words, never the label
+  for (const [answer, key] of [[[402, { error: 'not-paid' }], 'myCode.notPaid'], [[410, { error: 'refunded' }], 'myCode.refunded'], [[503, { error: 'off' }], 'myCode.later'], [[502, { error: 'store' }], 'myCode.later'], ['throw', 'myCode.later']]) {
+    const e = await setup({ claimOn: true, fetchFn: fakeFetch(answer), native: { ownedByStore: () => true, proof: () => ({ store: 'play', token: TOKEN }) } });
+    await e.ui.fetchMine();
+    assert.equal(e.cards.at(-1).text, key, JSON.stringify(answer));
+  }
+  const noProof = await setup({ claimOn: true, native: { ownedByStore: () => true, proof: () => null } });
+  await noProof.ui.fetchMine();
+  assert.equal(noProof.cards.at(-1).text, 'myCode.notPaid');
+  assert.equal(noProof.fetchFn.calls.length, 0);
+});
+
+test('forget others / this from Settings; the done cards; this device takes the code off', async () => {
+  const none = await setup({ forgetOn: true, entry: null });
+  assert.equal(none.devices.hidden, true, 'no code kept: nothing to forget');
+  const off = await setup({ forgetOn: true, canForget: false });
+  assert.equal(off.devices.hidden, true, 'an app that does not count codes cannot reach the address');
+  const f = fakeFetch([200, { status: 'ok', forgotten: 9, devices: 1, limit: 10 }]);
+  const s = await setup({ forgetOn: true, fetchFn: f, entry: { code: CODE, activated: false, retried: true } });
+  assert.equal(s.devices.hidden, false);
+  assert.equal(s.block.hidden, false);
+  s.devices.click();
+  const card = s.cards.at(-1);
+  assert.equal(card.title, 'devices.title');
+  assert.deepEqual(card.buttons.map(([l]) => l), ['devices.others', 'devices.this', 'common.cancel']);
+  await s.ui.forget('others', CODE);
+  assert.deepEqual(f.calls[0].body, { code: CODE, device: DEVICE, app: 'bazibo', scope: 'others' });
+  assert.equal(s.entry().activated, true, 'this device counts now');
+  assert.match(s.cards.at(-1).text, /devices\.othersDone devices\.count\{"n":1,"limit":10\}/);
+  // this device: confirm first, then the code comes off
+  s.devices.click();
+  s.cards.at(-1).buttons[1][2]();
+  assert.equal(s.cards.at(-1).text, 'devices.thisConfirm');
+  const g = await setup({ forgetOn: true, fetchFn: fakeFetch([404, { error: 'unknown' }]) });
+  await g.ui.forget('this', CODE);
+  assert.equal(g.entry(), null, 'never counted: forgotten all the same');
+  assert.equal(g.cards.at(-1).text, 'devices.thisDone');
+  const later = await setup({ forgetOn: true, fetchFn: fakeFetch([503, { error: 'off' }]) });
+  await later.ui.forget('this', CODE);
+  assert.equal(later.entry().code, CODE, 'our server away: nothing changes');
+  assert.equal(later.cards.at(-1).text, 'devices.later');
+});
+
+test('the limit message (409) offers to forget the other devices, then enters the code again', async () => {
+  const f = fakeFetch([200, { status: 'ok', forgotten: 10, devices: 1, limit: 10 }]);
+  const s = await setup({ forgetOn: true, fetchFn: f, entry: null });
+  let retried = 0;
+  s.ui.limitCard(CODE, () => retried++, { gate: true });
+  const card = s.cards.at(-1);
+  assert.match(card.text, /^devices\.limit\{"limit":10\} code\.devicesLine$/);
+  assert.equal(card.buttons[0][0], 'devices.others');
+  card.buttons[0][2]();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(s.gates.length, 1, 'the mail link and the late count come without the gate: asked here');
+  assert.deepEqual(f.calls[0].body, { code: CODE, device: DEVICE, app: 'bazibo', scope: 'others' });
+  assert.equal(retried, 1);
+  // main.js shows it for a 409 whenever forgetting is possible
+  const main = read('js/main.js');
+  assert.match(main, /r\.reason === 'limit' && codeDevices\?\.canForget\(\)/);
+  assert.match(main, /reason === 'limit' && code && codeDevices\?\.canForget\(\)\) return codeDevices\.limitCard/);
+});
+
+test('the wording follows the code\'s home: Bazibo by default, the other app\'s with its own limit', async () => {
+  const s = await setup({ forgetOn: true });
+  assert.equal(s.ui.line(), 'code.devicesLine');
+  s.ui.setCount({ devices: 2, limit: 3, home: 'zirabo' });
+  assert.equal(s.ui.line(), 'code.devicesLineOther{"home":"Zirabo","limit":3}');
+  s.ui.setCount({ devices: 2, limit: 10, home: 'bazibo' });
+  assert.equal(s.ui.line(), 'code.devicesLine');
+});
+
+// ---------- the words ----------
+
+test('every new string in all five languages; the store card never names a price, a link or buying', () => {
+  const tables = allStrings();
+  const keys = Object.keys(tables.nl).filter((k) => /^(myCode|devices)\./.test(k) || k.startsWith('code.devicesLine'));
+  assert.ok(keys.length >= 28, String(keys.length));
+  for (const l of LANGS) for (const k of keys) assert.ok(typeof tables[l][k] === 'string' && tables[l][k].length, `${l} ${k}`);
+  setLang('nl');
+  assert.equal(t('code.devicesLine'), 'Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.');
+  assert.equal(t('code.devicesLineOther', { home: 'Zirabo', limit: 3 }), 'Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen.');
+  assert.equal(t('myCode.notPaid'), 'We konden je aankoop nog niet bevestigen. Probeer het later nog eens.');
+  setLang('en');
+  assert.equal(t('code.devicesLine'), 'Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself.');
+  setLang('de');
+  assert.equal(t('code.devicesLine'), 'Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Zirabo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen.');
+  assert.doesNotMatch(Object.values(tables.de).filter((v) => keys.some((k) => tables.de[k] === v)).join(' '), /\bSie\b|\bIhr(e|en)?\b/, 'German: du');
+  setLang('nl');
+  for (const l of LANGS) {
+    for (const k of keys.filter((x) => x.startsWith('myCode.') || x.startsWith('code.devicesLine'))) {
+      const v = tables[l][k];
+      assert.doesNotMatch(v, /https?:|www\.|bazibo\.nl|€|\$|\d+[,.]\d\d|\b(kopen|koop|buy|kaufen|acheter|achète|comprar)\b/i, `${l} ${k}: ${v}`);
+    }
+  }
+});
+
+test('Settings as tiles: a tile for each new button, behind the gate', () => {
+  const parents = TILE_GROUPS.find((g) => g.id === 'parents').tiles;
+  for (const [id, press] of [['mycode', '#btn-my-code'], ['devices', '#btn-code-devices']]) {
+    const tile = parents.find((x) => x.id === id);
+    assert.equal(tile.press, press);
+    assert.equal(tile.gate, true);
+    assert.ok(ICONS[id]);
+  }
+});
+
+test('the site pages say the wording behind the flag, shipped hidden', () => {
+  for (const [page, line] of [
+    ['nl/voorwaarden/index.html', 'Werkt op 10 apparaten in Bazibo.'],
+    ['en/terms/index.html', 'Works on 10 devices in Bazibo.'],
+    ['nl/vragen/index.html', 'Werkt op 10 apparaten in Bazibo.'],
+    ['en/help/index.html', 'Works on 10 devices in Bazibo.'],
+    ['nl/privacy/index.html', 'Werkt op 10 apparaten in Bazibo.'],
+    ['en/privacy/index.html', 'Works on 10 devices in Bazibo.'],
+  ]) {
+    const html = read(page);
+    assert.ok(html.includes(line), page);
+    for (const m of html.matchAll(/<[a-z]+[^>]*data-release="(app-code-ophalen|apparaten-vergeten)"[^>]*>/g)) assert.match(m[0], /\shidden[\s>]/, `${page}: ${m[0]}`);
+  }
+  for (const page of ['nl/privacy/index.html', 'en/privacy/index.html']) assert.match(read(page), /data-release="app-code-ophalen" hidden>[^<]*(purchase token|aankoopnummer)/, page);
+});

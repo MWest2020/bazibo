@@ -72,7 +72,7 @@ test('nothing of Instagram is loaded or measured: one address in one module, the
   assert.equal(read('js/store-links.js').match(/instagram\.com/gi).length, 1);
   const csp = HTML.match(/http-equiv="Content-Security-Policy" content="([^"]+)"/)[1];
   assert.ok(!/instagram|facebook|fbcdn|cdninstagram/i.test(csp));
-  assert.match(csp, /img-src 'self' data:;.*script-src 'self';.*connect-src 'self' https:\/\/api\.westerweel\.work\/bazibo\/activate;/);
+  assert.match(csp, /img-src 'self' data:;.*script-src 'self';.*connect-src 'self' https:\/\/api\.westerweel\.work\/bazibo\/activate https:\/\/api\.westerweel\.work\/bazibo\/devices\/forget https:\/\/api\.westerweel\.work\/bazibo\/store-claim;/);
   assert.ok(!/fbevents|connect\.facebook|instagram\.com\/embed/i.test(MAIN));
 });
 

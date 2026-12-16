@@ -47,7 +47,8 @@ export const UNLOCK_PUBLIC_KEY = 'Dpnm6nFTwx1A-kFUf7IMoz4SVUF-O_biI-edjvzpP_4';
 export const PAY_URL = 'https://buy.stripe.com/7sY9AT9N0cZ26zn5Rv48000';
 /** The price shown to parents, in one place (the issuer's Stripe price is EUR 1.00). */
 export const WEB_PRICE = '€1';
-/** The one request outside the origin: counts devices per code (the website; the apps with 'app-code-tellen'). */
+/** The request outside the origin: counts devices per code (the website; the apps with 'app-code-tellen').
+ *  With 'apparaten-vergeten' and 'app-code-ophalen' two more addresses, code-devices.js. */
 export const ACTIVATE_URL = 'https://api.westerweel.work/bazibo/activate';
 export const ACTIVATE_TIMEOUT_MS = 5000;
 /** localStorage key of the random device id (next to the save; never in it, never transferred). */
@@ -239,9 +240,12 @@ export function deviceId(ls = globalThis.localStorage, rand = (n) => globalThis.
  *   'invalid'  400 {"error":"invalid"}: not accepted (cannot happen for a code that passed offline)
  *   'offline'  anything else: no network, a timeout, 429 (rate), 403 {"error":"origin"}, 5xx,
  *              503 {"error":"off"} (switched off): never a reason to keep a child out.
- * Never throws.
+ * Never throws. With 'apparaten-vergeten' (code-devices.js) main.js passes `app` ('bazibo'), sent as `"app"` in the
+ * body (the server takes 'bazibo' without it), and `onCount({ devices, limit, home? })`, called when a 200 or 409
+ * carries the server's count (older servers send none; `limit` is this app's: 10 in the code's home app, 3 in each of
+ * our other apps).
  */
-export async function activate(code, device, { fetchFn = globalThis.fetch, timeoutMs = ACTIVATE_TIMEOUT_MS } = {}) {
+export async function activate(code, device, { fetchFn = globalThis.fetch, timeoutMs = ACTIVATE_TIMEOUT_MS, app = null, onCount = null } = {}) {
   if (typeof fetchFn !== 'function') return 'offline';
   const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
   let timer;
@@ -257,13 +261,24 @@ export async function activate(code, device, { fetchFn = globalThis.fetch, timeo
         const res = await fetchFn(ACTIVATE_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ code, device }),
+          body: JSON.stringify(typeof app === 'string' && app ? { code, device, app } : { code, device }),
           credentials: 'omit',
           cache: 'no-store',
           referrerPolicy: 'no-referrer',
           signal: ctrl?.signal,
         });
         const status = res?.status;
+        if ((status === 200 || status === 409) && typeof onCount === 'function') {
+          try {
+            const j = await res.json();
+            const { devices, limit } = j || {};
+            const n = (v, min) => Number.isInteger(v) && v >= min && v <= 1000;
+            const home = typeof j?.home === 'string' && /^[a-z][a-z0-9-]{1,19}$/.test(j.home) ? { home: j.home } : {};
+            if (n(devices, 0) && n(limit, 1)) onCount({ devices, limit, ...home });
+          } catch {
+            /* no count: an older server */
+          }
+        }
         if (status === 200) return 'ok';
         if (status === 409) return 'limit';
         if (status === 400) return 'invalid';
@@ -312,7 +327,7 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
     if (a === 'limit' || a === 'revoked') {
       keep(null);
       for (const fn of listeners) fn(false);
-      onRefused(a);
+      onRefused(a, code);
       return;
     }
     // a 400 "invalid" here counts as our server's problem: a child is never closed out by it later
@@ -374,6 +389,18 @@ export function createCodeBilling({ load, keep, verify, activate: act, online = 
       if (a === 'limit' || a === 'revoked' || a === 'invalid') return { ok: false, reason: a };
       keep({ code: r.code, activated: a === 'ok', retried: false, ...(onlyPending && a !== 'ok' ? { pending: true } : {}) });
       return { ok: true, owned: true, activated: a === 'ok' };
+    },
+    /** 'Dit apparaat vergeten' ('apparaten-vergeten', code-devices.js): the code leaves this device, so what it
+     *  opened closes here (a store purchase in the app stays: withCodeEntry). */
+    drop() {
+      if (!load()?.code) return;
+      keep(null);
+      for (const fn of listeners) fn(false);
+    },
+    /** 'Andere apparaten vergeten' answered ok: the server counts this device now, so no late retry is needed. */
+    counted() {
+      const entry = load();
+      if (entry?.code) keep({ code: entry.code, activated: true, retried: entry.retried === true });
     },
     price() {
       return WEB_PRICE;
