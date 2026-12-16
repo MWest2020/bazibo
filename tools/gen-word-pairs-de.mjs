@@ -16,10 +16,11 @@ import { fileURLToPath } from 'node:url';
 import { BLOCKLIST, BLOCKED_PARTS, gapsOf } from '../web/games/letters/bank.js';
 import { LEXICON_DE, BLOCKLIST_DE, BLOCKED_PARTS_DE } from '../web/games/letters/lexicon-de.js';
 import { DE_PICTURE_WORDS } from '../web/games/letters/words-de.js';
+import { alphabetOf, spellableIn } from '../web/games/letters/alphabet.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const OUT = join(ROOT, 'web/games/letters/pairs-de.js');
-const plain = (w) => /^[a-z]+$/.test(w);
+const plain = (w) => spellableIn('de', w); // German's letters, ä ö ü ß too (alphabet.js)
 
 const known = new Set();
 for (const r of LEXICON_DE) for (const w of [r[0], r[2]]) if (w) known.add(w.toLowerCase());
@@ -28,7 +29,7 @@ for (const line of readFileSync(join(ROOT, 'tools/de-words-extra.txt'), 'utf8').
   if (!line.startsWith('#')) for (const w of line.split(/\s+/)) if (w) known.add(w.toLowerCase());
 }
 const words = [...known].filter(plain);
-const ABC = 'abcdefghijklmnopqrstuvwxyz';
+const ABC = alphabetOf('de');
 const PARTS = [...BLOCKED_PARTS, ...BLOCKED_PARTS_DE];
 
 /** The known words that differ from `word` in position `at` only. */

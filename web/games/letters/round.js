@@ -12,7 +12,8 @@
 //   build  a picture: put the word's letters in order. Tier 1 sees the word for a moment (a tap on
 //          the picture shows it again) with one extra tile, tier 2 the picture only with two extra
 //          tiles, one a look-alike of a letter in the word, tier 3 two look-alikes, mirrored first
-import { ALPHABET, LETTER_SETS, WORDS, buildFor, firstWords, middleWords, middleAlso, confusable, lookalike, similar, caseClash, alsoAWord, LOOKALIKE } from './words.js';
+import { upper as caps } from './alphabet.js';
+import { ALPHABET, LETTER_SETS, WORDS, buildFor, firstWords, middleWords, middleAlso, confusable, lookalike, similar, caseClash, alsoAWord, LOOKALIKE, alphabetFor } from './words.js';
 
 export const MODES = Object.freeze(['tap', 'first', 'middle', 'build']);
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
@@ -107,14 +108,34 @@ function sequence(list, n, rand, avoid = []) {
  * n/u, m/w) come first when `mirrors` is on and the tiles are small letters: capital B, D, P and Q
  * are not mirror images of each other.
  */
-function lookalikes(letter, n, { upper = false, mirrors = false, not = [] }, rand) {
+function lookalikes(letter, n, { upper = false, mirrors = false, not = [], lang = null }, rand) {
   if (n <= 0) return [];
   const twins = mirrors && !upper ? pick(lookalike(letter), n, not, rand) : [];
-  return [...twins, ...pick(similar(letter, upper), n - twins.length, [...not, ...twins], rand)];
+  return [...twins, ...pick(similar(letter, upper, lang), n - twins.length, [...not, ...twins], rand)];
 }
 
 /** Every look-alike of `letter`, mirrored or not, in both cases: kept out of the plain choices. */
-const allLookalikes = (letter) => [...lookalike(letter), ...similar(letter, false), ...similar(letter, true)];
+const allLookalikes = (letter, lang = null) => [...lookalike(letter), ...similar(letter, false, lang), ...similar(letter, true, lang)];
+
+/**
+ * "Tap the letter"'s whole alphabet (tier 3) in `lang`: Dutch and English exactly ALPHABET; German and French
+ * with their accented letters (alphabet.js), but no ß, which has no capital to match (words-de.md).
+ */
+const tapAlphabet = (lang) => {
+  const abc = alphabetFor(lang);
+  return abc === ALPHABET ? ALPHABET : abc.filter((l) => l !== 'ß');
+};
+
+/**
+ * "First letter"'s tier-3 choices: the plain alphabet, and in a language with accents also the accented
+ * letters its words start with (école, île), never an accent no word of the round starts with.
+ */
+const firstPool = (lang, words) => {
+  const abc = alphabetFor(lang);
+  if (abc === ALPHABET) return ALPHABET;
+  const starts = new Set(words.map((w) => w[0]));
+  return abc.filter((l) => ALPHABET.includes(l) || starts.has(l));
+};
 
 /**
  * A round: ROUND_LEN[mode] questions, the same for the same seed and capitals option (`upper`: the
@@ -132,11 +153,11 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more =
   const n = ROUND_LEN[mode];
   const mirrors = tier === 't3';
   if (mode === 'tap') {
-    const set = LETTER_SETS[tier];
+    const set = tier === 't3' ? tapAlphabet(lang) : LETTER_SETS[tier];
     let letters;
     if (tier === 't3') {
       const look = Object.keys(LOOKALIKE);
-      letters = shuffle([...sequence(look, LOOKALIKE_QS, rand), ...sequence(ALPHABET.filter((l) => !look.includes(l)), n - LOOKALIKE_QS, rand)], rand);
+      letters = shuffle([...sequence(look, LOOKALIKE_QS, rand), ...sequence(set.filter((l) => !look.includes(l)), n - LOOKALIKE_QS, rand)], rand);
     } else letters = sequence(set, n, rand);
     const tapCase = (f45 ? TAP_CASE_45 : TAP_CASE)[tier];
     const crosses = tapCase === 'mixed' ? shuffle(Array.from({ length: n }, (_, k) => k % 2 === 0), rand) : null;
@@ -144,9 +165,9 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more =
       const cross = crosses ? crosses[k] : tapCase === 'other';
       // a capital I is never offered next to a small l when the cases differ: the same stroke
       const clash = cross ? caseClash(letter) : [];
-      const twins = lookalikes(letter, LOOKALIKES.tap[tier], { upper, mirrors, not: clash }, rand);
+      const twins = lookalikes(letter, LOOKALIKES.tap[tier], { upper, mirrors, not: clash, lang }, rand);
       const pool = set.length > OPTIONS[tier] ? set : ALPHABET;
-      const rest = pick(pool, OPTIONS[tier] - 1 - twins.length, [letter, ...allLookalikes(letter), ...clash], rand);
+      const rest = pick(pool, OPTIONS[tier] - 1 - twins.length, [letter, ...allLookalikes(letter, lang), ...clash], rand);
       return { letter, cross, options: shuffle([letter, ...twins, ...rest], rand) };
     });
   }
@@ -157,7 +178,7 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more =
       // tiers 1 and 2: the tier's letters and the first letters of its words (so the answer is not
       // the only letter from outside the set); tier 3: the alphabet. Never a letter that sounds the
       // same, and never one that spells another word in the gap (kat: no m for "mat").
-      const pool = tier === 't3' ? ALPHABET : LETTER_SETS[tier].concat(words.map((w) => w[0]));
+      const pool = tier === 't3' ? firstPool(lang, words) : LETTER_SETS[tier].concat(words.map((w) => w[0]));
       const uniq = [...new Set(pool)];
       const not = [letter, ...confusable(lang, letter), ...alsoAWord(lang, word)];
       return { word, letter, options: shuffle([letter, ...pick(uniq, OPTIONS[tier] - 1, not, rand)], rand) };
@@ -172,9 +193,9 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more =
       // never a letter that sounds the same or that spells another word in the gap (k_t: no i for
       // "kit"); from tier 2 on, look-alikes of the missing letter among the choices
       const not = [letter, ...confusable(lang, letter), ...middleAlso(lang, word, at)];
-      const twins = lookalikes(letter, LOOKALIKES.middle[tier], { upper, mirrors, not }, rand);
-      const pool = tier === 't3' ? ALPHABET : [...new Set(LETTER_SETS[tier].concat(items.flatMap(([w, ks]) => ks.map((k) => w[k]))))];
-      const rest = pick(pool, OPTIONS[tier] - 1 - twins.length, [...not, ...twins, ...allLookalikes(letter)], rand);
+      const twins = lookalikes(letter, LOOKALIKES.middle[tier], { upper, mirrors, not, lang }, rand);
+      const pool = tier === 't3' ? alphabetFor(lang) : [...new Set(LETTER_SETS[tier].concat(items.flatMap(([w, ks]) => ks.map((k) => w[k]))))];
+      const rest = pick(pool, OPTIONS[tier] - 1 - twins.length, [...not, ...twins, ...allLookalikes(letter, lang)], rand);
       return { word, at, letter, options: shuffle([letter, ...twins, ...rest], rand) };
     });
   }
@@ -186,10 +207,12 @@ export function makeRound({ mode, tier, lang = 'nl', seed, upper = false, more =
     const not = [...letters, ...letters.flatMap((l) => confusable(lang, l))];
     const want = LOOKALIKES.build[tier];
     const mirrored = mirrors && !upper ? [...new Set(letters.flatMap(lookalike))].filter((x) => !not.includes(x)) : [];
-    const shaped = [...new Set(letters.flatMap((l) => similar(l, upper)))].filter((x) => !not.includes(x));
+    const shaped = [...new Set(letters.flatMap((l) => similar(l, upper, lang)))].filter((x) => !not.includes(x));
     const twins = pick(mirrored, Math.min(1, want), [], rand); // tier 3: one mirrored letter first
     twins.push(...pick([...new Set([...shaped, ...mirrored])], want - twins.length, twins, rand));
-    const extra = [...twins, ...pick(ALPHABET, EXTRA_TILES[tier] - twins.length, [...not, ...twins, ...letters.flatMap(allLookalikes)], rand)];
+    // the plain letters fill up, in tier 3 also the language's accented ones (never one of the word's letters' siblings)
+    const fill = tier === 't3' ? alphabetFor(lang) : ALPHABET;
+    const extra = [...twins, ...pick(fill, EXTRA_TILES[tier] - twins.length, [...not, ...twins, ...letters.flatMap((l) => allLookalikes(l, lang))], rand)];
     return { word, hint: BUILD_HINT[tier], tiles: shuffle([...letters, ...extra], rand) };
   });
 }
@@ -207,8 +230,8 @@ export function roundWords(mode, tier, lang = 'nl', more = false) {
  * option (`upper`); a cross question draws the big letter in the other case.
  */
 export function tapGlyphs(q, upper = false) {
-  const tile = (l) => (upper ? l.toUpperCase() : l);
-  const other = (l) => (upper ? l : l.toUpperCase());
+  const tile = (l) => (upper ? caps(l) : l);
+  const other = (l) => (upper ? l : caps(l));
   return { big: q.cross ? other(q.letter) : tile(q.letter), tiles: q.options.map(tile) };
 }
 

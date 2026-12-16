@@ -55,7 +55,9 @@ shared release flag `woorden-de-2` (`'test'`, 16 Dec 2026; `DE_WORDS_READY_2`) *
 Slangetje's letter levels and Egeltje's Woordjes** come back in German too, with words from our own German
 lexicon (no German word list we may use exists, so we wrote about a thousand words ourselves, CC0): German build
 lists by sound, German pairs from our own words, and German written clues for the crossword
-([German words](words-de.md)). Every German word of these games is in capitals and has no ä, ö, ü or ß.
+([German words](words-de.md)). Every German word of these games is in capitals; with `woorden-de-2` the games'
+letters are German's own, so words with ä, ö, ü and ß are played as they are spelled (ß stays ß in capitals:
+[the letters](words-de.md#the-letters-ä-ö-ü-ß)); Woordzoeker with `woorden-de` alone keeps a-z.
 
 ## Kaartpuzzel's Germany
 With the release flag `kaart-de` on, a device whose language is exactly `de-DE` or `de` gets Germany's sixteen

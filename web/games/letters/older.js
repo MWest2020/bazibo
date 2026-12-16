@@ -136,6 +136,15 @@ export const OLDER_DE = Object.freeze({
   pirate: 'pirat', treasure: 'schatz',
 });
 
+/**
+ * German older words with an umlaut or ß (Woordzoeker's 8-10 and 9-10, the release flag woorden-de-2): the
+ * games' tiles have German's own letters since then (alphabet.js), so these are no longer left out.
+ */
+export const OLDER_DE_ACCENT = Object.freeze({
+  spring: 'frühling', cave: 'höhle', hill: 'hügel', football: 'fußball', baker: 'bäcker', flute: 'flöte', kitchen: 'küche',
+  brush: 'bürste', bridge: 'brücke', king: 'könig',
+});
+
 /** Every older word of a language, in the list's order (German: only the ids OLDER_DE has). */
 export const olderWordsOf = (lang) =>
   lang === 'de' ? OLDER_WORDS.filter(([id]) => OLDER_DE[id]).map(([id]) => OLDER_DE[id]) : OLDER_WORDS.map(([, nl, en]) => (lang === 'en' ? en : nl));

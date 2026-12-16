@@ -244,6 +244,7 @@ test('German: picture words for 4-5 and 6-7, written words for 8-10, nothing wit
     for (let k = 1; k <= ROUNDS_PER_TIER; k++) assert.deepEqual(problems(menuPuzzle(tier, k, 'de', more)), [], `${tier}-${k} de`);
   }
   assert.ok(blockedAt('xxarschxx', 'de').length && !blockedAt('xxarschxx', 'nl').length, 'the German blocklist checks German puzzles only');
-  for (const w of GRID_BLOCK_DE) assert.match(w, /^[a-z]+$/, w);
+  // a-z, and with an umlaut or ß the words a grid can only hold with woorden-de-2 (letters/alphabet.js)
+  for (const w of GRID_BLOCK_DE) assert.match(w, /^[a-zäöüß]+$/, w);
   for (const w of all) assert.ok(!GRID_BLOCK_DE.some((b) => w === b), `${w} is not itself blocked`);
 });

@@ -25,6 +25,7 @@ import { makeMaze, beside, stepFrom, exits, neighbours, distances, firstStep, OP
 import { rng, hashSeed, starsFor } from '../letters/round.js';
 import { ALPHABET, buildFor, similar, lookalike, pictureOf } from '../letters/words.js';
 import { LONG_WORDS } from '../letters/bank.js';
+import { siblings } from '../letters/alphabet.js';
 import { DE_LONG } from '../letters/words-de.js';
 
 export { hashSeed, starsFor };
@@ -225,7 +226,9 @@ function place(state, value) {
   return false;
 }
 
-const letterLooks = (l) => [...lookalike(l), ...similar(l)];
+// the look-alikes of a letter in the round's language: an accented letter looks like its plain one and the
+// other way round (ü and u, é and e; letters/alphabet.js), so tier 1 never puts one next to the other
+const letterLooks = (l, lang = null) => [...lookalike(l), ...similar(l, false, lang), ...siblings(lang || 'nl', l)];
 const numberLooks = (v) => NUMBER_LOOKALIKE[v] || [];
 
 /**
@@ -237,7 +240,7 @@ export function plainOk(state, value) {
   const win = state.seq.slice(state.i, windowEnd(state));
   const base = state.mode === 'word' ? win : state.seq;
   if (base.includes(value)) return false;
-  const looks = state.mode === 'count' ? numberLooks : letterLooks;
+  const looks = state.mode === 'count' ? numberLooks : (l) => letterLooks(l, state.lang);
   return !base.some((v) => looks(v).includes(value) || looks(value).includes(v));
 }
 
@@ -259,7 +262,7 @@ function decoyValues(state) {
     return shuffle(ALPHABET, r).filter((l) => ok(l) && plainOk(state, l));
   }
   const mirrored = state.tier === 't3' ? shuffle(letters.flatMap(lookalike), r) : [];
-  const shaped = shuffle(letters.flatMap((l) => similar(l)), r);
+  const shaped = shuffle(letters.flatMap((l) => similar(l, false, state.lang)), r);
   return [...new Set([...mirrored, ...shaped, ...shuffle(ALPHABET, r)])].filter(ok);
 }
 

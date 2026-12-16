@@ -7,8 +7,9 @@ lists are CC BY-SA, Leipzig forbids commercial use), so Bazibo has **its own Ger
 - **Licence:** own work, dedicated to the public domain under **CC0 1.0** (the head of
   [`lexicon-de.js`](../../web/games/letters/lexicon-de.js)). Nothing is copied from a word list or a dictionary;
   the words, plurals, tiers and clues were written by us and reviewed by a native-quality check (below).
-- **Flag:** `'woorden-de-2'` (shared by Letters, Zweedse puzzel, Slangetje and Egeltje; `'test'`: the acceptance
-  site and PR previews only). Woordzoeker keeps its own German words behind `'woorden-de'` (live), unchanged.
+- **Flag:** `'woorden-de-2'` (shared by Letters, Zweedse puzzel, Slangetje and Egeltje, and Woordzoeker's words
+  with an umlaut or ß; `'test'`: the acceptance site and PR previews only). Woordzoeker keeps its own a-z German
+  words behind `'woorden-de'` (live), unchanged while `'woorden-de-2'` is off.
 
 ## The lexicon
 
@@ -47,17 +48,18 @@ alcohol, tobacco, the hurtful old words for people, which are also never part of
 ## What the games take
 
 [`web/games/letters/words-de.js`](../../web/games/letters/words-de.js) picks from the lexicon what each game can
-use. The games' letters are a-z, so **only words without ä, ö, ü, ß or a hyphen** reach a game (writing "KUKEN"
-or "FUSSBALL" would teach a wrong spelling), and German words are **always shown in capitals** (HUND): a German
-noun starts with a capital, so "hund" would be a wrong spelling, and capitals are how Woordzoeker and Slangetje
-already write German.
+use. The games' letters are German's own (a-z with ä, ö, ü and ß, [the letters](#the-letters-ä-ö-ü-ß) below), so
+every word reaches a game as it is spelled (Löwe, Käse, Küken, Tür, Straße); only words with a hyphen (T-Shirt) stay
+out. German words are **always shown in capitals** (HUND, KÄSE): a German noun starts with a capital, so "hund"
+would be a wrong spelling, and capitals are how Woordzoeker and Slangetje already write German.
 
 | Game | German words |
 |---|---|
-| Letters | the 142 picture words (`DE_PICTURE_WORDS`). Beginletter: 39 in tier 1 (up to 4 letters), 124 in tiers 2-3; Middenletter: 27 / 89 / 131; Woordje maken: tier 1 16 words spelled as they sound (`DE_BUILD.t1`: Hut, Ast, Bus, Tor, Hase, Igel, Dose, Keks, Pilz, Salz, Saft, Zelt, Gans, Glas, Brot, Herz), tiers 2-3 39 words (`DE_BUILD.t2`, Woordzoeker's clear pictures). The word rounds are always in capitals; Kleine letter zoeken keeps the aA option, and its example reads "Apfel" with small tiles. |
-| Zweedse puzzel | 4-5: two words of 3-4 letters (`TIERS_DE`: German has few three-letter picture nouns) from `DE_BUILD.t1`, 16 words; 6-7: 73 picture words (`DE_BUILD.t2`, `DE_LONG`, `DE_CROSS`); 8-10: 560, of them 462 lexicon words of 4-7 letters with their written clue (`text`). The grid and keys show capitals, the status names a word as German writes it (Hund). |
-| Slangetje | the letters levels' pictures in German (`SLANG_DE`, at most 7 letters: EI, SONNE, BALL ... KAROTTE); German random rounds pick by the German length (`WORDS_BY_TIER_DE`: 17 / 40 / 45), Löwe, Käse, Küken and Schnecke left out. Dutch and English rounds are exactly as before (tested). |
-| Egeltje | Woordjes: tiers 1-2 the build lists above, tier 3 29 long picture words (`DE_LONG`); letters in capitals. The other kinds (ABC, numbers) keep the Dutch gardens. |
+| Letters | the 154 picture words (`DE_PICTURE_WORDS`, 12 with an umlaut or ß: Löwe, Käse, Küken, Tür, Mücke, Würfel ...). Beginletter: 42 in tier 1 (up to 4 letters), 134 in tiers 2-3; Middenletter: 27 / 96 / 143 (tier 1 only a plain vowel, so never an umlaut gap); Woordje maken: tier 1 16 words spelled as they sound (`DE_BUILD.t1`: Hut, Ast, Bus, Tor, Hase, Igel, Dose, Keks, Pilz, Salz, Saft, Zelt, Gans, Glas, Brot, Herz), tiers 2-3 41 words (`DE_BUILD.t2`, Woordzoeker's clear pictures, and Käse and Löwe). The word rounds are always in capitals; Kleine letter zoeken keeps the aA option (tier 3 also Ä/ä, Ö/ö, Ü/ü; never ß, which has no capital to match), and its example reads "Apfel" with small tiles. |
+| Zweedse puzzel | 4-5: two words of 3-4 letters (`TIERS_DE`: German has few three-letter picture nouns) from `DE_BUILD.t1`, 16 words, no umlaut; 6-7: 78 picture words (`DE_BUILD.t2`, `DE_LONG`, `DE_CROSS`; 5 with an umlaut: Käse, Löwe, Tür, Küken, Mücke); 8-10: 617, of them 513 lexicon words of 4-7 letters with their written clue (`text`), 61 with an umlaut or ß (Brücke, Straße, Fußball). The grid and keys show capitals (the keys in German order, ä after a), the status names a word as German writes it (Hund); a device keyboard's ä, ö, ü and ß type too. |
+| Woordzoeker | German words are live with `'woorden-de'` (a-z only, unchanged without `'woorden-de-2'`). With `'woorden-de-2'` from 6-7 on also the picture words with an umlaut (Löwe, Käse, Küken, Tür, Mücke, Würfel, Fächer) and at 8-10 the older words Frühling, Höhle, Hügel, Fußball, Bäcker, Flöte, Küche, Bürste, Brücke, König (`older.js OLDER_DE_ACCENT`); the grid's filler then has an ä, ö or ü now and then, so a word's umlaut is not the only one. 4-5 stays plain. |
+| Slangetje | the letters levels' pictures in German (`SLANG_DE`, at most 7 letters: EI, SONNE, BALL ... KAROTTE, LÖWE, KÄSE, KÜKEN); German random rounds pick by the German length (`WORDS_BY_TIER_DE`: 19 / 43 / 48), only Schnecke (8 letters) left out. Dutch and English rounds are exactly as before (tested). |
+| Egeltje | Woordjes: tiers 1-2 the build lists above (Käse and Löwe from tier 2), tier 3 31 long picture words (`DE_LONG`, with Küken and Würfel); letters in capitals. The other kinds (ABC, numbers) keep the Dutch gardens. |
 
 ### German phonics in Letters
 
@@ -81,9 +83,37 @@ far more regularly than English. What changes (`bank.js`, the `lang === 'de'` br
   one-letter neighbours of the picture words the review named). A missing word there can only mean one more
   letter offered, never a wrong answer marked right.
 
-What German cannot do well yet, so it is left out rather than shipped weak: words with ä, ö, ü or ß (Löwe, Käse,
-Tür, Fuß) in any game, because the tiles and keys are a-z; mixed case (Hund with a capital H and small letters),
-because the tiles have one case per round.
+- **Umlauts:** äu, äh, öh and üh make one sound like au and ah (Häuser, Zähne), so they are never half a gap, and
+  a word starting with äu is never asked in Beginletter. An umlaut sounds different from its plain vowel, but a
+  child who is still sounding out cannot be expected to tell Ä from A on a tile by ear: see the letters below.
+
+What German cannot do well yet, so it is left out rather than shipped weak: mixed case (Hund with a capital H and
+small letters), because the tiles have one case per round; words with a hyphen (T-Shirt).
+
+## The letters (ä, ö, ü, ß)
+
+Mark's assignment of 16 Dec 2026: the word games' tiles, keys and letter pools come from the language a round is
+played in ([`letters/alphabet.js`](../../web/games/letters/alphabet.js), `tests/alphabet.test.js`). German has
+a-z with **ä, ö, ü and ß**, each right after its plain letter on the keys (a ä b ... o ö ... s ß t u ü). Dutch and
+English keep exactly a-z: every Dutch and English round, puzzle and garden is byte for byte what it was
+(`tests/words-golden.test.js`, fingerprints recorded on 60f4736).
+
+- **An umlaut against its plain letter.** ä and a, ö and o, ü and u, ß and s (`siblings`) are never offered
+  against each other for a sound in a word (Beginletter, Middenletter, Woordje maken's extra tiles: they count as
+  letters that sound alike, `confusable`), and never in the easiest tier of any game (Egeltje's tier 1,
+  Zweedse puzzel's 4-7 keys, Woordzoeker's 4-5 grid has no umlaut at all). Only the older tiers put one next to the
+  other as a look-alike: Kleine letter zoeken's tier 3, Egeltje's tiers 2-3, Zweedse puzzel's 8-10 keys (Käse:
+  an a key next to the ä). ß also looks like a B, so ß and b are look-alikes too.
+- **Capitals and ß.** German words are in capitals, and **ß stays ß** in them (FUß, STRAßE, KÄSE), never SS or
+  ẞ. Why: German primary schools teach ß as a letter of its own that has no capital partner (it never starts a
+  word, so the school alphabet and the sound charts show it as a small letter only); the capital ẞ is allowed in
+  official spelling since 2017 but is not taught at primary school, and to a child who is learning to read it
+  looks like a B; and SS, the official way to write ß in capitals, changes the number of letters and teaches a
+  different spelling (FUSS: two tiles for one letter, the Swiss spelling). `upper` in alphabet.js does this for
+  every game. Kleine letter zoeken never asks ß (it has no capital to find).
+- **Screen readers** hear an umlaut tile by its name: "Buchstabe A-Umlaut", ß "scharfes S" (`letterName`), in
+  Letters' tiles and big letter, Zweedse puzzel's keys and squares, Woordzoeker's squares and Slangetje's next letter.
+- **The device keyboard** in Zweedse puzzel types ä, ö, ü and ß where the keyboard has them.
 
 ## The review
 
@@ -258,5 +288,6 @@ picture]` (article `le/la/l'/les`, `el/la/los/las`), their own `spellTier` (Fren
 silent endings, é/è/ê/ç, nasal vowels; Spanish: ñ, accents, ch/ll/rr, the silent h, b/v), their own clues, a
 `words-fr.js` / `words-es.js` with the games' lists, a pairs generator from their own extra words, and per-language
 branches in `gapsOf`, `oddStart` and `plainVowel`. Each needs a native-quality review (Spanish: from Spain and
-Latin America), and a decision on accents: French and Spanish words without accents are few, so the games'
-letters would need é, è, ç, ñ and accented vowels (new tiles and keys), unlike German.
+Latin America). Their accented letters are ready ([the letters](#the-letters-ä-ö-ü-ß), `alphabet.js`): French
+a-z with é è ê ë à â ç ù û ô î ï, Spanish with ñ á é í ó ú ü, with their screen-reader names; French and Spanish
+words are shown in small letters like Dutch (their schools teach reading in small letters).

@@ -1,6 +1,6 @@
 # Everyday German words that are not in the lexicon (lexicon-de.js), written by us for Bazibo (CC0 1.0):
-# function words, verbs and their common forms, adjectives, names of things. Lowercase, a-z only (no ä, ö,
-# ü, ß: a wrong a-z letter can never spell those). Only used by tools/gen-word-pairs-de.mjs to find the
+# function words, verbs and their common forms, adjectives, names of things. Lowercase, German's letters
+# (a-z, ä, ö, ü, ß: the games offer them since the per-language alphabets, alphabet.js). Only used by tools/gen-word-pairs-de.mjs to find the
 # other words a wrong letter would spell (Hund: no M for Mund); never shipped. Add a word when a
 # reviewer finds a pair that is missing; the native-quality check added its one-letter neighbours of the
 # picture words (agy, 16 Dec 2026).
@@ -99,3 +99,8 @@ wacke wadel walke walle walz wanne warte wasche wasserbahn weitung welke welle w
 wild wille wippt wisch wisser wohle wolfe wolke wolle wollt wonne wrange wuchs wudeln wuppe wusch
 wuschel xi zacke zag zamm zappe zarte zaum zaus zecher zent zett ziehe ziele zieme ziepe
 ziere zig zippe zisch ziste zoch zock zocke zolle zwiesel
+# with ä, ö, ü or ß (the games' tiles have them since 16 Dec 2026): everyday words a wrong letter could spell
+für über schön grün müde süß groß weiß heiß früh spät böse kühl dünn bös fünf zwölf hören können müssen möchte
+wäre hätte läuft fährt fällt hält trägt schläft wäscht spült rührt füllt kühlt blüht glüht dürfen würde
+mädchen jäger bär bären säge sägen höhle höhlen rübe rüben hüte hüten hände füße zähne läuse mäuse häuser bäume
+täte tür türen tor löwe löwen lose käse lösen läse kühe küche kuchen müll mull mütze mütter möwe möwen

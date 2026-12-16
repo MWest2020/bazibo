@@ -23,6 +23,8 @@ import { DE_PICTURE_WORDS, DE_BUILD, DE_LONG, DE_CROSS } from '../letters/words-
 import { LEXICON_DE, BLOCKLIST_DE, pictureWordOf } from '../letters/lexicon-de.js';
 import { BLOCKLIST } from '../letters/bank.js';
 import { CLUES_DE } from './clues-de.js';
+import { alphabetFor, ALPHABET as PLAIN } from '../letters/words.js';
+import { siblings, spellableIn } from '../letters/alphabet.js';
 
 export const TIERS = Object.freeze({
   // 4-5: two three-letter words that share a letter, pictures only, the letters needed and two more
@@ -124,7 +126,8 @@ export const CROSSWORD_SKIP_DE = Object.freeze(['wagen', 'henne']);
  */
 function wordPoolDe(tier) {
   const T = TIERS_DE[tier];
-  const ok = (w) => /^[a-z]+$/.test(w) && !w.includes('ij') && w.length >= T.minLen && w.length <= T.maxLen;
+  // German's own letters (ä, ö, ü, ß too: Käse, Löwe, Fuß; alphabet.js), the keys have them
+  const ok = (w) => spellableIn('de', w) && w.length >= T.minLen && w.length <= T.maxLen;
   const picOf = new Map(DE_PICTURE_WORDS.map(([w, p]) => [w, p]));
   const plain = tier === 't1' ? DE_BUILD.t1 : [...new Set([...DE_BUILD.t2, ...DE_LONG, ...DE_CROSS])];
   const out = plain.map((w) => ({ word: w, pic: picOf.get(w), clue: null }));
@@ -301,7 +304,7 @@ export function problems(p) {
   const g = solutionGrid(p);
   const clueCells = new Set();
   for (const w of p.words) {
-    if (!/^[a-z]+$/.test(w.word) || w.word.includes('ij')) out.push(`${w.word}: not plain letters`);
+    if (!spellableIn(p.lang, w.word) || w.word.includes('ij')) out.push(`${w.word}: not the language's letters`);
     if (w.word.length < T.minLen || w.word.length > T.maxLen) out.push(`${w.word}: length`);
     if (!w.pic && !w.clue && !w.text) out.push(`${w.word}: no clue`);
     if ((w.clue || w.text) && !T.text) out.push(`${w.word}: a written clue at ${T.age}`);
@@ -321,7 +324,9 @@ export function problems(p) {
     const keys = p.keys?.[i] || [];
     for (const ch of w.word) if (!keys.includes(ch)) out.push(`${w.word}: ${ch} is not on its keys`);
     if (new Set(keys).size !== keys.length) out.push(`${w.word}: a key twice`);
-    if (keys.some((ch) => !ALPHABET.includes(ch))) out.push(`${w.word}: a key that is no letter`);
+    if (keys.some((ch) => !alphabetFor(p.lang).includes(ch))) out.push(`${w.word}: a key that is no letter`);
+    // 4-7: never an accented letter next to its plain one when only one of them is needed (Käse: no a key)
+    if (T.keys === 'few') for (const ch of keys) if (!p.words.some((v) => v.word.includes(ch)) && siblings(p.lang, ch).some((x) => p.words.some((v) => v.word.includes(x)))) out.push(`${w.word}: ${ch} next to its accented or plain sibling`);
   });
   const found = runs(g);
   for (const run of found) {
@@ -347,12 +352,21 @@ export function problems(p) {
 
 /**
  * The keys of every word, in alphabet order: 4-7 one set for the whole puzzle (its letters and a
- * few more); 8-10 a set per word, its letters filled up to fourteen.
+ * few more); 8-10 a set per word, its letters filled up to fourteen. In a language with accented letters
+ * (alphabet.js) the keys are its own: the needed accented letters, each right after its plain one; the
+ * extra keys are plain letters, at 4-7 never the plain or accented sibling of a needed letter (Käse: no a),
+ * at 8-10 also those siblings (Käse: a next to ä, the spelling to tell apart).
  */
-function keysFor(r, T, words) {
+function keysFor(r, T, words, lang = 'nl') {
+  const abc = alphabetFor(lang);
+  const spare = (need) => {
+    if (abc === PLAIN) return PLAIN.filter((ch) => !need.has(ch) && !'qxy'.includes(ch)); // Dutch and English exactly as before
+    const sib = new Set([...need].flatMap((ch) => siblings(lang, ch)));
+    return abc.filter((ch) => !need.has(ch) && !'qxy'.includes(ch) && (T.keys === 'few' ? PLAIN.includes(ch) && !sib.has(ch) : PLAIN.includes(ch) || sib.has(ch)));
+  };
   const fillUp = (need, n) => {
-    const more = shuffle(r, ALPHABET.filter((ch) => !need.has(ch) && !'qxy'.includes(ch))).slice(0, Math.max(0, n));
-    return ALPHABET.filter((ch) => need.has(ch) || more.includes(ch));
+    const more = shuffle(r, spare(need)).slice(0, Math.max(0, n));
+    return abc.filter((ch) => need.has(ch) || more.includes(ch));
   };
   if (T.keys === 'word') {
     return words.map((w) => {
@@ -380,7 +394,7 @@ export function makePuzzle({ tier, lang, seed, more = false, avoid = [] }) {
     if (!laid) continue;
     // in reading order: by clue cell, top to bottom, then left to right
     laid.words.sort((a, b) => a.clueAt[0] - b.clueAt[0] || a.clueAt[1] - b.clueAt[1]);
-    const p = { tier, lang: L, seed, ...laid, keys: keysFor(r, T, laid.words) };
+    const p = { tier, lang: L, seed, ...laid, keys: keysFor(r, T, laid.words, L) };
     // German (woorden-de-2): its big 8-10 pool can still lay a word of the puzzle just played in a tight spot, so
     // a puzzle with one is tried again (the newest words of `avoid`); Dutch and English exactly as before
     if (L === 'de' && avoid.length && p.words.some((w) => avoid.slice(-T.count).includes(w.word))) continue;

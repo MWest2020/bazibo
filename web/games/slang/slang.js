@@ -15,6 +15,7 @@ import { MODES, TIERS, OPPOSITE, tierOf, createRound, turn, step, expected, tota
 import { snakeSvg, modeSvg, wordPictureSvg, numberFruitSvg, colorFruitSvg, drawBoard, drawNumberFruit, drawLetterTile, drawColorFruit, drawHelpRing, drawSnake, ITEM_R, glyphSizes, FRUIT_COLORS } from './art.js';
 import { getLang } from '../../js/i18n.js';
 import { hiddenForLang } from '../../js/games.js';
+import { letterName } from '../letters/alphabet.js';
 import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import { makeRandom, newSeed, randomCard } from '../../js/random.js';
@@ -76,7 +77,7 @@ export function createSlang(shell) {
     // a kept letters round spells the word of the new language (review of PR #12); in German the
     // letter levels wait for German words (step 2, games.js hiddenForLang), so the round is dropped
     if (game && game.state.mode === 'letters' && hiddenForLang('slang-letters', getLang())) game = null;
-    // German has no word for a few pictures (Löwe, Käse): a round with one of them is dropped too (woorden-de-2)
+    // German has no word of 7 letters or fewer for a few pictures (Schnecke): a round with one of them is dropped too (woorden-de-2)
     if (game && game.state.mode === 'letters' && !spellable(game.level, getLang())) game = null;
     // a random letters round was picked by the length of its language's words: to or from German it is dropped
     if (game && game.state.mode === 'letters' && String(game.level.id).startsWith('r-') && (getLang() === 'de') !== (game.state.lang === 'de')) game = null;
@@ -298,7 +299,7 @@ export function createSlang(shell) {
         span.textContent = ch;
         what.appendChild(span);
       });
-      what.setAttribute('aria-label', s.over ? t('slang.winText') : t('slang.eatLetter', { letter: next }));
+      what.setAttribute('aria-label', s.over ? t('slang.winText') : t('slang.eatLetter', { letter: letterName(s.lang, next) })); // Ä: "A-Umlaut"
       const words = s.level.words.length;
       prog.textContent = words > 1 ? t('slang.progress', { done: Math.min(w.index + (s.over ? 1 : 0), words), total: words }) : '';
     } else if (s.mode === 'count') {
@@ -362,7 +363,7 @@ export function createSlang(shell) {
         fx.shake = 1;
         const want = expected(s);
         setStatus(
-          s.mode === 'count' ? t('slang.oopsNumber', { n: want }) : s.mode === 'letters' ? t('slang.oopsLetter', { letter: want }) : t('slang.oopsColor', { color: colorName(want) }),
+          s.mode === 'count' ? t('slang.oopsNumber', { n: want }) : s.mode === 'letters' ? t('slang.oopsLetter', { letter: letterName(s.lang, want) }) : t('slang.oopsColor', { color: colorName(want) }),
         );
       } else if (e.type === 'done') finish();
       else if (e.type === 'crash') crashed();

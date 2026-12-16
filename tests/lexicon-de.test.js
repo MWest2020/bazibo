@@ -95,10 +95,10 @@ test('a written clue for every word: short, a sentence, "du" never "Sie", never 
   }
 });
 
-test('the games\' German words: a-z only, from pictures, the build tiers, long words and examples', () => {
+test('the games\' German words: German\'s letters (ä, ö, ü, ß too, no hyphen), from pictures, the build tiers, long words and examples', () => {
   const words = new Set(DE_PICTURE_WORDS.map(([w]) => w));
   for (const [w, pic] of DE_PICTURE_WORDS) {
-    assert.match(w, /^[a-z]+$/, w);
+    assert.match(w, /^[a-zäöüß]+$/, w);
     assert.ok(PICTURES.has(pic), pic);
   }
   assert.ok(DE_PICTURE_WORDS.length >= 120, `${DE_PICTURE_WORDS.length} picture words`);
@@ -107,7 +107,8 @@ test('the games\' German words: a-z only, from pictures, the build tiers, long w
     assert.equal(spellTierDe(w), 1, `t1 ${w} is spelled as it sounds`);
   }
   for (const w of DE_BUILD.t1) assert.ok(DE_BUILD.t2.includes(w), `t2 has t1's ${w}`);
-  for (const w of DE_BUILD.t2) assert.ok(words.has(w) && w.length >= 3 && w.length <= 4 && spellTierDe(w) <= 2, `t2 ${w}`);
+  // tier 2 also the words children learn by heart early, and two with an umlaut (Käse, Löwe: spelling tier 3)
+  for (const w of DE_BUILD.t2) assert.ok(words.has(w) && w.length >= 3 && w.length <= 4 && (spellTierDe(w) <= 2 || ['käse', 'löwe'].includes(w)), `t2 ${w}`);
   for (const w of DE_LONG) assert.ok(words.has(w) && w.length >= 5 && w.length <= 8, `long ${w}`);
   assert.ok(DE_BUILD.t1.length >= 12 && DE_BUILD.t2.length >= 35 && DE_LONG.length >= 25);
   for (const [l, w] of Object.entries(EXAMPLES_DE)) {
@@ -173,7 +174,7 @@ test('Zweedse puzzel in German: every menu puzzle and random ones are right, 8-1
     const pool = wordPool(tier, 'de');
     const T = tierOf(tier, 'de');
     assert.ok(pool.length >= 4 * T.count, `${tier}: ${pool.length} words`);
-    for (const x of pool) assert.ok(/^[a-z]+$/.test(x.word) && (x.pic || x.text), x.word);
+    for (const x of pool) assert.ok(/^[a-zäöüß]+$/.test(x.word) && (x.pic || x.text), x.word);
     if (T.text) assert.ok(pool.filter((x) => x.text).length >= 200, `${tier}: ${pool.filter((x) => x.text).length} written clues`);
     for (let n = 1; n <= ROUNDS_PER_TIER; n++) {
       const p = makePuzzle({ tier, lang: 'de', seed: menuSeed(`${tier}-${n}`, 'de') });
@@ -184,13 +185,13 @@ test('Zweedse puzzel in German: every menu puzzle and random ones are right, 8-1
   }
 });
 
-test('Slangetje in German: every letters level and random round spells German words, at most 7 capitals', () => {
+test('Slangetje in German: every letters level and random round spells German words, at most 7 capitals (LÖWE, KÄSE)', () => {
   const levels = JSON.parse(readFileSync(new URL('web/games/slang/levels.json', ROOT), 'utf8'));
   for (const l of (Array.isArray(levels) ? levels : levels.levels).filter((x) => x.mode === 'letters')) {
     assert.ok(spellable(l, 'de'), `level ${l.id}`);
     assert.ok(letterSequence(l, 'de').join('') === l.words.map((w) => SNAKE_WORDS[w].de).join(''), `level ${l.id}`);
   }
-  for (const [id, w] of Object.entries(SLANG_DE)) assert.match(w, /^[A-Z]{2,7}$/, id);
+  for (const [id, w] of Object.entries(SLANG_DE)) assert.match(w, /^[A-ZÄÖÜß]{2,7}$/, id); // capitals, the ß stays ß
   for (const tier of RANDOM_TIERS) {
     for (let seed = 1; seed <= 200; seed++) {
       const l = randomLevel('letters', tier, seed, 'de');

@@ -140,12 +140,14 @@ the questions aloud; Mark dropped it because children did not like the robot voi
   What Letters could be for 6-7 and 8-10 is a question for Mark in issue #274 (default: Letters stays
   a game for 4-5 with three steps; the older children have Woordzoeker, the Zweedse puzzel and
   Egeltje's long words).
-- **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the 142
+- **In German** (release flag `woorden-de-2`, `'test'`, 16 Dec 2026; [German words](../reference/words-de.md)): the 154
   picture words of our own German lexicon (`letters/words-de.js`), always in capitals (HUND: a German noun starts
-  with a capital), nothing with ä, ö, ü or ß. Beginletter never asks a word starting with sch, ch, sp, st, ei, eu, au,
+  with a capital), with ä, ö, ü and ß as German spells them (LÖWE, KÄSE; ß stays ß in capitals; the tiles are
+  German's letters, `alphabet.js`, and an umlaut is never offered against its plain vowel for a sound, nor in tier 1;
+  Kleine letter zoeken's tier 3 also asks Ä, Ö and Ü; screen readers say "A-Umlaut"). Beginletter never asks a word starting with sch, ch, sp, st, ei, eu, au,
   ie, qu, pf, ph, c, v, x or y and never offers f/v, k/c/q/g, d/t, b/p or z/c/s side by side; Middenletter never
   leaves out half of sch, ch, ck, tz, ng, pf, ei, ie, au, eu, a lengthening h or a doubled letter; Woordje maken tier 1
-  builds 16 words spelled as they sound (Hut, Ast, Hase, Igel, Dose ...), tiers 2-3 39; the pairs from
+  builds 16 words spelled as they sound (Hut, Ast, Hase, Igel, Dose ...), tiers 2-3 41 (with Käse and Löwe); the pairs from
   `pairs-de.js` (Hund: no M for Mund). Kleine letter zoeken keeps the aA option; its example reads "Apfel".
 - Free: every round of the first tier, in all four kinds. The other tiers and random practice are
   in the full version (`meta.js`).

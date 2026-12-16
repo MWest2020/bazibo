@@ -13,6 +13,7 @@
 // how-to cards seen and the last tier (`lastTier`). The puzzle in hand is kept while the app stays
 // open ("Verder zoeken").
 import { meta } from './meta.js';
+import { upper as caps, wordsInCaps, named as nounOf, letterName } from '../letters/alphabet.js';
 import { TIERS, TIER_IDS, ROUNDS_PER_TIER, starsFor, makePuzzle, menuPuzzle, rememberWords, roundSeed, isHard, judge, snapLine, lineCells, nextHint } from './rules.js';
 import { tileSvg, howSvg, FOUND_COLOURS, TICK_SVG } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
@@ -87,7 +88,7 @@ export function createWoordzoeker(shell) {
       const key = `${game.tier}:${L}`;
       const avoid = game.roundId && !game.fresh ? [] : [...(recent[key] || [])];
       const p = puzzleFor(game.tier, game.roundId, L, seed, avoid, game.fresh);
-      recent[key] = rememberWords(game.tier, L, recent[key] || [], p.words.map((w) => w.word), more());
+      recent[key] = rememberWords(game.tier, L, recent[key] || [], p.words.map((w) => w.word), more(), accents(L));
       Object.assign(game, { lang: L, seed, avoid, p, found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, pending: null, peek: -1, cursor: [0, 0] });
     }
     if (game) render();
@@ -98,9 +99,13 @@ export function createWoordzoeker(shell) {
 
   // German words with the release flag woorden-de (#261); without it a German app never shows this game
   const lang = () => (getLang() === 'en' ? 'en' : getLang() === 'de' && isOn('woorden-de') ? 'de' : 'nl');
-  // German nouns are written with a capital: the grid and the words in capitals (HUND), said with one (Hund)
-  const big = (x) => (game?.lang === 'de' ? x.toUpperCase() : x);
-  const named = (w) => (game?.lang === 'de' ? w.charAt(0).toUpperCase() + w.slice(1) : w);
+  // German nouns are written with a capital: the grid and the words in capitals (HUND, KÄSE; the ß stays ß,
+  // letters/alphabet.js), said with one (Hund)
+  const big = (x) => (game && wordsInCaps(game.lang) ? caps(x) : x);
+  const named = (w) => (game ? nounOf(game.lang, w) : w);
+  // German's umlauts and ß in the grid and the words only with the release flag woorden-de-2 (Woordzoeker's
+  // German words are live with woorden-de, a-z only, exactly as before without it)
+  const accents = (L) => L === 'de' && isOn('woorden-de-2');
   const roundNo = (roundId) => (roundId ? Number(roundId.split('-')[1]) : null);
   /**
    * The puzzle of a menu round (its number sets its directions: 4-5's last ones have a diagonal; it
@@ -109,7 +114,7 @@ export function createWoordzoeker(shell) {
    * directions and the session's words last (release flag woordzoeker-groter).
    */
   const puzzleFor = (tier, roundId, L, seed, avoid = [], fresh = false) =>
-    roundId && !fresh ? menuPuzzle(tier, roundNo(roundId), L, more()) : makePuzzle({ tier, lang: L, seed, round: roundNo(roundId), avoid, more: more() });
+    roundId && !fresh ? menuPuzzle(tier, roundNo(roundId), L, more(), accents(L)) : makePuzzle({ tier, lang: L, seed, round: roundNo(roundId), avoid, more: more(), accents: accents(L) });
 
   // ---------- menu ----------
 
@@ -219,10 +224,10 @@ export function createWoordzoeker(shell) {
     const avoid = roundId && !fresh ? [] : [...(recent[key] || [])];
     const p = puzzleFor(tier, roundId, L, seed, avoid, fresh);
     // every puzzle shown goes in the session's bag, so the next random or fresh one takes other words
-    recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word), more());
+    recent[key] = rememberWords(tier, L, recent[key] || [], p.words.map((w) => w.word), more(), accents(L));
     // the next menu puzzle made while this one is played, so "Volgende" opens at once
     const next = roundId && !fresh && nextRoundId(roundId);
-    if (next && !locked(next.split('-')[0])) warmTimer = setTimeout(() => menuPuzzle(next.split('-')[0], roundNo(next), L, more()), 1200);
+    if (next && !locked(next.split('-')[0])) warmTimer = setTimeout(() => menuPuzzle(next.split('-')[0], roundNo(next), L, more(), accents(L)), 1200);
     game = { tier, roundId, seed, lang: L, avoid, fresh, p, found: [], hints: 0, hint: null, misses: 0, said: null, sayArgs: {}, peek: -1, cursor: [0, 0], pending: null, done: false };
     shell.show('woordzoeker');
     render();
@@ -316,7 +321,7 @@ export function createWoordzoeker(shell) {
         b.classList.toggle('start', !!pend);
         if (pend) b.setAttribute('aria-pressed', 'true');
         b.tabIndex = game.cursor[0] === r && game.cursor[1] === c ? 0 : -1;
-        b.setAttribute('aria-label', t(hint.has(`${r},${c}`) ? 'woordzoeker.cellHint' : f ? 'woordzoeker.cellFound' : 'woordzoeker.cell', { ch, r: r + 1, c: c + 1 }));
+        b.setAttribute('aria-label', t(hint.has(`${r},${c}`) ? 'woordzoeker.cellHint' : f ? 'woordzoeker.cellFound' : 'woordzoeker.cell', { ch: letterName(game.lang, ch), r: r + 1, c: c + 1 }));
         box.appendChild(b);
       }
     }
@@ -532,7 +537,7 @@ export function createWoordzoeker(shell) {
       const b = cellBtn(r, c);
       b?.classList.add('start');
       b?.setAttribute('aria-pressed', 'true');
-      say(t('woordzoeker.start', { ch: big(game.p.grid[r][c]) }));
+      say(t('woordzoeker.start', { ch: letterName(game.lang, big(game.p.grid[r][c])) }));
       return;
     }
     const a = game.pending;

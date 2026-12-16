@@ -89,8 +89,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` since 16 Dec 2026 (Mark's assignment of that day): `'woorden-de-2'`, the rest of the word games in German,
   shared by Letters, Zweedse puzzel, Slangetje and Egeltje (`SHARED` in `tests/release.test.js`; `DE_WORDS_READY_2` in
   `web/js/games.js`): their German words from our own German lexicon ([German words](words-de.md)), in capitals,
-  nothing with ä, ö, ü or ß; Zweedse puzzel's 8-10 with German written clues. Off: those games and parts hidden in
-  German exactly as before (Woordzoeker stays on `'woorden-de'`). Smoke part `woorden-de-2`; the `deutsch` parts and
+  with ä, ö, ü and ß since the per-language alphabets (`letters/alphabet.js`, 16 Dec 2026; also Woordzoeker's words
+  with an umlaut or ß from 6-7 on); Zweedse puzzel's 8-10 with German written clues. Off: those games and parts hidden in
+  German exactly as before (Woordzoeker stays on `'woorden-de'`, a-z only). Smoke part `woorden-de-2`; the `deutsch` parts and
   `woorden-de` force it off.
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #263): `'kaart-de'`, Kaartpuzzel's
   Germany, the sixteen Länder and their capitals with a fact per Land, the own country on a device whose language is

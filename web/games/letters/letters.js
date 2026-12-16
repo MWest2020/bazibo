@@ -17,6 +17,7 @@
 import { meta } from './meta.js';
 import { MODES, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, makeRound, roundWords, starsFor, hashSeed, nextLetterOk, tapGlyphs, around } from './round.js';
 import { pictureOf, exampleOf } from './words.js';
+import { upper as caps, wordsInCaps, letterName } from './alphabet.js';
 import { modeSvg } from './art.js';
 import { wordPictureSvg } from './pictures.js';
 import { getLang } from '../../js/i18n.js';
@@ -47,8 +48,9 @@ export function createLetters(shell) {
   const upper = () => store.loadGameOption(meta.id, 'upper', false) === true;
   // German words (the release flag woorden-de-2) are always in capitals: a German noun starts with a capital,
   // so "hund" would be a wrong spelling, and HUND is how Woordzoeker and Slangetje write them too
-  const capsDe = (lang, mode) => lang === 'de' && mode !== 'tap';
-  const show = (l) => (upper() || (game && capsDe(game.lang, game.mode)) ? l.toUpperCase() : l);
+  // (alphabet.js: the ß stays ß in capitals, FUß)
+  const capsDe = (lang, mode) => wordsInCaps(lang) && mode !== 'tap';
+  const show = (l) => (upper() || (game && capsDe(game.lang, game.mode)) ? caps(l) : l);
 
   // { mode, tier, roundId (null when random), seed, lang, qs, i, mistakes, results, tries, placed, waiting, done }
   let game = null;
@@ -399,7 +401,7 @@ export function createLetters(shell) {
       const { big } = tapGlyphs(q(), game.upper);
       box.innerHTML = `<span class="letters-big">${big}</span>`;
       box.setAttribute('role', 'img');
-      box.setAttribute('aria-label', t('letters.tile', { l: big }));
+      box.setAttribute('aria-label', t('letters.tile', { l: letterName(game.lang, big) }));
       return;
     }
     const word = q().word;
@@ -426,7 +428,7 @@ export function createLetters(shell) {
   function renderExample() {
     const box = $('#letters-pic');
     const letter = q().letter;
-    const cs = (x) => (game.upper ? x.toUpperCase() : x); // the tiles' case, fixed for the round
+    const cs = (x) => (game.upper ? caps(x) : x); // the tiles' case, fixed for the round
     const ex = exampleOf(game.lang, letter);
     box.classList.remove('big-letter');
     box.classList.add('example');
@@ -436,12 +438,12 @@ export function createLetters(shell) {
       const word = game.lang === 'de' && !game.upper ? ex.word[0].toUpperCase() + ex.word.slice(1) : cs(ex.word);
       box.style.setProperty('--n', String(word.length));
       box.innerHTML = `${wordPictureSvg(ex.picture)}<span class="letters-exword" aria-hidden="true"><span class="letters-exfirst">${word[0]}</span>${word.slice(1)}</span>`;
-      label = t('letters.example', { l: cs(letter), word: game.lang === 'de' ? ex.word[0].toUpperCase() + ex.word.slice(1) : ex.word });
+      label = t('letters.example', { l: letterName(game.lang, cs(letter)), word: game.lang === 'de' ? ex.word[0].toUpperCase() + ex.word.slice(1) : ex.word });
     } else {
       const l = cs(letter);
       const text = (cls) => `<text class="${cls}" x="50" y="48" text-anchor="middle" dominant-baseline="central">${l}</text>`;
       box.innerHTML = `<svg class="letters-trace" viewBox="0 0 100 100" aria-hidden="true">${text('trace-guide')}${text('trace-fill')}${text('trace-line')}</svg>`;
-      label = t('letters.exampleTrace', { l });
+      label = t('letters.exampleTrace', { l: letterName(game.lang, l) });
     }
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', label);
@@ -508,7 +510,7 @@ export function createLetters(shell) {
       b.dataset.k = String(k);
       b.dataset.letter = l;
       b.textContent = glyphs[k];
-      b.setAttribute('aria-label', t('letters.tile', { l: glyphs[k] }));
+      b.setAttribute('aria-label', t('letters.tile', { l: letterName(game.lang, glyphs[k]) })); // an accented tile by its name (e accent aigu)
       if (game.mode === 'build' && usedTiles().has(k)) b.classList.add('used');
       b.addEventListener('click', () => {
         if (!game || game.waiting || overlayUp() || b.classList.contains('used') || b.disabled) return;
