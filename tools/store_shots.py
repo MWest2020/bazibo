@@ -11,21 +11,22 @@ are scaled as one (never stretched) and the screen area takes the rest. The game
 device's screen shape (360x640, 430x932, 768x1024) at the pixel ratio that makes it as large as
 fits in that area, so nothing is squeezed or stretched.
 
-Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review | --shots] [--from DIR] [--lang nl|en|de]
+Run: uv run --with playwright --with pillow python tools/store_shots.py [--feature | --share | --review | --shots] [--from DIR] [--lang nl|en|de|fr|es] [--sets play|appstore]
 (--feature: only the two feature graphics, from design/brand/store/ through tools/feature.html,
 and then the share image; --share: only web/img/share.png, from the Dutch feature graphic as it is;
 --review: only store/review-iap-en.png; --shots: only the store screenshots.
 --from DIR: shoot the web/ of another checkout, e.g. a worktree at origin/production, so the
 screenshots show what the store build has and no part that is on 'test' on main; the frames,
 captions and output stay in this checkout.
---lang: only that language (default Dutch and English). German (de) is on Google Play only: its three
-Play sets and its feature graphic, in design/brand/store/screenshot-frame-de.svg, made by
-tools/store_captions.py --frames; no review picture and no share image, which are English and Dutch.)
+--lang: only that language (default Dutch and English). German, French and Spanish (de, fr, es): the Play and App
+Store sets and the feature graphic, in design/brand/store/screenshot-frame-<lang>.svg, made by
+tools/store_captions.py --frames; no review picture and no share image, which are English and Dutch.
+--sets play|appstore: only the device sets whose folder starts so.)
 
 The eight scenes: the home screen, Planeten, Gevoelens, Kaartpuzzel (the Dutch provinces),
-Kleurenkermis, Tekenen, Woordzoeker and Aankleden, each in its free part, as a child plays it. In German
-the word games are hidden (web/js/games.js hiddenForLang), so scene 7 is Mein Garten, and Kaartpuzzel
-shows Europe with its German names (a German device has no country pack of its own).
+Kleurenkermis, Tekenen, Woordzoeker and Aankleden, each in its free part, as a child plays it. In German, French
+and Spanish the word games are hidden (web/js/games.js hiddenForLang), so scene 7 is Mijn tuintje, and Kaartpuzzel
+shows Europe with the app's names in that language (such a device has no country pack of its own).
 
 The share image (web/img/share.png, the Open Graph picture of bazibo.nl) is the Dutch feature
 graphic centred on 1200x630 on its own paper colour, so a link preview never drifts from the store.
@@ -68,8 +69,10 @@ DEVICES = {
     "appstore-ipad-13-2064x2752": ((2064, 2752), {"width": 768, "height": 1024}),
 }
 # the languages on Google Play only (no App Store localization yet): only the Play sets
-PLAY_ONLY = {"de"}
-LOCALE = {"nl": "nl-NL", "en": "en-GB", "de": "de-DE"}
+PLAY_ONLY = set()  # German had only Play until the App Store's five languages (Mark's mail of 17 Dec 2026)
+LOCALE = {"nl": "nl-NL", "en": "en-GB", "de": "de-DE", "fr": "fr-FR", "es": "es-ES"}
+# the languages whose word games still wait for their words in production's store build: scene 7 is Mijn tuintje
+NO_WORD_SCENE = {"de", "fr", "es"}
 SVG_NS = "http://www.w3.org/2000/svg"
 ET.register_namespace("", SVG_NS)
 # a few stars on the first levels so the level screen looks played
@@ -303,7 +306,7 @@ def make_review(browser, base, dst=REVIEW_IAP, strict=True):
 
 
 # Kaartpuzzel's round per language (German: Europe, whose names are German in the app)
-KAART_ROUND = {"de": "europe-t1-1"}
+KAART_ROUND = {"de": "europe-t1-1", "fr": "europe-t1-1", "es": "europe-t1-1"}
 # Mein Garten, the German scene 7: a garden a child made (the free things and a few more)
 GARDEN = ["appelboom", "vijver", "zonnebloem", "tulp", "roos", "madelief", "lavendel", "struik", "eend", "merel", "konijn", "egel", "vlinder", "bankje"]
 
@@ -503,7 +506,7 @@ def shoot(browser, base, name, size, viewport, lang, codes):
         sys.exit(f"[{name}] Tekenen: {st['items']} strokes with the {st['tool']}")
     snap("6-tekenen.png")
 
-    if lang == "de":  # 7. Mein Garten: the word games are hidden in German
+    if lang in NO_WORD_SCENE:  # 7. Mijn tuintje: the word games are hidden in German, French and Spanish
         garden_scene(page, home, how_to, name)
         snap("7-tuintje.png")
     else:
@@ -581,6 +584,8 @@ def main():
             for lang in () if "--feature" in sys.argv else langs:
                 for name, (size, viewport) in DEVICES.items():
                     if lang in PLAY_ONLY and not name.startswith("play-"):
+                        continue
+                    if "--sets" in sys.argv and not name.startswith(sys.argv[sys.argv.index("--sets") + 1]):
                         continue
                     for s in shoot(browser, base, name, size, viewport, lang, codes):
                         print("wrote", s.relative_to(ROOT))

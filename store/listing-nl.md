@@ -45,7 +45,7 @@ LEERSPELLETJES
 • Afval sorteren en Kralenketting: het afval in de goede bak, patronen afmaken.
 
 PUZZELS
-• Dogudoku: verstop de hondjes, één per rij en kolom, nooit naast elkaar. 60 puzzels.
+• Dogudoku: verstop de hondjes, één per rij en kolom, nooit naast elkaar. 48 puzzels.
 • Picturedoku: sudoku met plaatjes, vanaf 3 jaar zonder cijfers of lezen, tot 9 bij 9. 60 puzzels.
 • Paartjes: alleen, samen of tegen de computer. Volledige versie: meer kaarten en plaatjes.
 • Legpuzzel: 9, 16 en 25 stukjes; volledige versie: tot 60 stukjes en meer plaatjes.
@@ -80,7 +80,7 @@ ACTIE
 
 GEMAAKT VOOR KINDEREN
 • Elke kleur heeft een eigen symbool of patroon, ook voor kleurenblinde kinderen.
-• Grote knoppen, korte teksten, in het Nederlands, Engels of Duits.
+• Grote knoppen, korte teksten. De app volgt de taal van het toestel, en bij Instellingen kies je zelf.
 
 GEEN RECLAME, GEEN TRACKING
 • Geen advertenties, geen account en geen trackers: de app verzamelt geen gegevens. PEGI 3.

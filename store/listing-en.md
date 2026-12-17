@@ -43,7 +43,7 @@ LEARNING GAMES
 • Sort the Rubbish and Bead Patterns: the rubbish in the right bin, patterns to finish.
 
 PUZZLES
-• Dogudoku: hide the puppies, one per row and column, never side by side. 60 puzzles.
+• Dogudoku: hide the puppies, one per row and column, never side by side. 48 puzzles.
 • Picturedoku: sudoku with pictures, from age 3 without numbers or reading, up to 9 by 9. 60 puzzles.
 • Pairs: on your own, together or against the computer. Full version: more cards and pictures.
 • Jigsaw: 9, 16 and 25 pieces; full version: up to 60 pieces and more pictures.
@@ -78,7 +78,7 @@ ACTION
 
 MADE FOR CHILDREN
 • Every colour has its own symbol or pattern, so colour-blind children can play too.
-• Big buttons, short texts, in English, Dutch or German.
+• Big buttons, short texts. The app follows the device language, or pick one in Settings.
 
 NO ADS, NO TRACKING
 • No adverts, no account and no trackers: the app collects no data. PEGI 3.

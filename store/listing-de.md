@@ -47,7 +47,7 @@ LERNEN
 • Kleiner Igel, Müll trennen und Perlenkette: das Alphabet und Zahlen im Labyrinth, den Müll in die richtige Tonne, Muster fortsetzen.
 
 RÄTSEL
-• Dogudoku: Versteck die Hündchen, eins pro Reihe und Spalte, nie nebeneinander. 60 Rätsel.
+• Dogudoku: Versteck die Hündchen, eins pro Reihe und Spalte, nie nebeneinander. 48 Rätsel.
 • Picturedoku: Sudoku mit Bildern, ab 3 Jahren ohne Zahlen oder Lesen. 60 Rätsel.
 • Pärchen: allein, zusammen oder gegen den Computer.
 • Puzzle: 9, 16 und 25 Teile; Vollversion: bis 60 Teile.
@@ -81,7 +81,7 @@ ACTION
 
 FÜR KINDER GEMACHT
 • Jede Farbe hat ein eigenes Symbol oder Muster, auch für farbenblinde Kinder.
-• Große Knöpfe, kurze Texte, auf Deutsch, Niederländisch oder Englisch. Die Wortspiele (Buchstaben, Wortsuche, Schwedenrätsel) gibt es bisher nur auf Niederländisch und Englisch.
+• Große Knöpfe, kurze Texte. Die App folgt der Sprache des Geräts, oder du wählst sie in den Einstellungen.
 
 KEINE WERBUNG, KEIN TRACKING
 • Keine Werbung, kein Konto, keine Tracker: Die App sammelt keine Daten. PEGI 3.

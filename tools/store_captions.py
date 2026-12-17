@@ -12,7 +12,7 @@ Run by hand when a caption changes, then tools/store_shots.py:
 `--check` (always use it) also sets the Dutch frame's caption and fails unless it comes out exactly as in
 design/brand/store/screenshot-frame-nl.svg (the same font, weight and setting as the brand).
 
-`--frames NUNITO.ttf` also writes the German frame and feature graphic (design/brand/store/
+`--frames NUNITO.ttf` also writes the German, French and Spanish frames and feature graphics (design/brand/store/
 screenshot-frame-de.svg, feature-graphic-de.svg) from the English ones, with the German line in
 Fredoka and the German trust row in Nunito Bold (wght 700), both as outlines; it fails unless the
 English trust row comes out exactly the same from that Nunito first. Nunito (SIL OFL 1.1):
@@ -64,17 +64,50 @@ CAPTIONS = {
         "tuintje": "Mein Garten: ganz wie du willst",
         "aankleden": "Anziehen: wähl die Sachen aus",
     },
+    # French and Spanish (Mark's mail of 17 Dec 2026): as German, the word games wait for their words (scene 7 is Mon
+    # jardin / Mi jardín) and Kaartpuzzel shows Europe with the app's French or Spanish names. French: a non-breaking
+    # space before : and ?, as the app writes it.
+    "fr": {
+        "planeten": "Planètes\u00a0: chacune à sa place",
+        "gevoelens": "Émotions\u00a0: comment va Boule\u00a0?",
+        "kaart": "Carte en puzzle\u00a0: l’Europe",
+        "kermis": "Fête des couleurs\u00a0: c’est juste\u00a0?",
+        "tekenen": "Dessin\u00a0: ton dessin à toi",
+        "tuintje": "Mon jardin\u00a0: comme tu veux",
+        "aankleden": "Habillage\u00a0: choisis les habits",
+    },
+    "es": {
+        "planeten": "Planetas: cada uno en su sitio",
+        "gevoelens": "Emociones: ¿cómo se siente Bola?",
+        "kaart": "Puzle de mapas: Europa",
+        "kermis": "Feria de colores: ¿es ese color?",
+        "tekenen": "Dibujar: tu propio dibujo",
+        "tuintje": "Mi jardín: como tú quieras",
+        "aankleden": "Vestir: elige la ropa",
+    },
 }
 
-# The German frame's own line (shot 1 and the feature graphic) and its trust row
+# The German, French and Spanish frames' own line (shot 1 and the feature graphic: the brand's tagline, web/js/brand.js)
+# and their trust row
 FRAME_LINES = {
     "de": {
         "caption": "Spielen und lernen, ohne Werbung",
         "trust": "PEGI 3 · keine Daten gesammelt · keine Werbung · Open Source",
     },
+    "fr": {
+        "caption": "Jouer et apprendre, sans pub",
+        "trust": "PEGI 3 · aucune donnée collectée · sans pub · open source",
+    },
+    "es": {
+        "caption": "Jugar y aprender, sin anuncios",
+        "trust": "PEGI 3 · no se recogen datos · sin anuncios · código abierto",
+    },
 }
 EN_TRUST = "PEGI 3 · no data collected · no ads · open source"
-FRAME_DESC = {"de": "German feature graphic on paper: the cut-paper b, the drawn name, the German line and trust row (outlines made by tools/store_captions.py --frames from the English one)."}
+FRAME_DESC = {
+    lang: f"{name} feature graphic on paper: the cut-paper b, the drawn name, the {name} line and trust row (outlines made by tools/store_captions.py --frames from the English one)."
+    for lang, name in (("de", "German"), ("fr", "French"), ("es", "Spanish"))
+}
 
 
 def setter(src, axes=None):
