@@ -1624,7 +1624,8 @@ def klok_kunst(browser, base, problems):
     """Klok kijken with its pictures redrawn (flag 'klok-kunst' forced on), at 390x844 under the real CSP: the menu's
     pictures drawn without words, the hour hand dragged by a real pointer to the asked time in Zet de klok (the hands
     keep their ids, the long hand reaches past the numbers), Dagritme's scene and three small clocks without bells,
-    the right one tapped, the digital and alarm clocks without unlit segments, no page errors, axe on the menu."""
+    the right one tapped, Dagritme's rounds 1-3 played (five different pictures each, no picture in two rounds), the
+    digital and alarm clocks without unlit segments, no page errors, axe on the menu."""
     label = "klok kunst"
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(release_on({"klok-kunst": True}))
@@ -1674,6 +1675,31 @@ def klok_kunst(browser, base, problems):
     if page.evaluate("window.__bubbels.klok.state()")["mistakes"]:
         problems.append(f"{label}: the right small clock counted as a mistake")
     page.screenshot(path=str(SHOTS / "klok-kunst-day.png"))
+    # Dagritme in three parts (Mark, 17 Dec 2026: "Dagritme is 10 tekeningen waarvan 4 hetzelfde? En dat 3 rondes?"):
+    # rounds 1-3 are the morning, the afternoon and the evening, five pictures each, none twice, no round like another
+    rounds = []
+    for r in (1, 2, 3):
+        start(f"day-t1-{r}")
+        acts = []
+        for i in range(10):
+            st = page.evaluate("window.__bubbels.klok.state()")
+            if st["done"] or st["i"] >= st["len"]:
+                break
+            acts.append(st["activity"])
+            page.evaluate(f"window.__bubbels.klok.answer({st['correctOption']})")
+            for _ in range(50):  # the real CSP has no eval, so no wait_for_function: poll for the next question
+                page.wait_for_timeout(100)
+                nxt = page.evaluate("window.__bubbels.klok.state()")
+                if nxt["i"] > i or nxt["done"]:
+                    break
+        st = page.evaluate("window.__bubbels.klok.state()")
+        if st["len"] != 5 or len(acts) != 5 or len(set(acts)) != 5 or not st["done"]:
+            problems.append(f"{label}: Dagritme round {r} played {acts} (len {st['len']}, done {st['done']}), not five different pictures")
+        rounds.append(set(acts))
+        if page.is_visible("#overlay"):
+            page.screenshot(path=str(SHOTS / f"klok-kunst-day-{r}-end.png"))
+    if any(rounds[i] & rounds[j] for i in range(3) for j in range(i + 1, 3)):
+        problems.append(f"{label}: Dagritme's rounds share a picture: {rounds}")
     for rid in ("dig-t1-1", "alarm-t1-1"):
         start(rid)
         lit = page.locator("#screen-klok .klok-dig-part polygon").count()

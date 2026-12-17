@@ -432,21 +432,65 @@ export const ACTIVITIES = Object.freeze([
   Object.freeze({ id: 'bed', t: 20 * 60 }),
 ]);
 
+// The daily rhythm in three parts ('klok-kunst', with the redrawn pictures; Mark's mail of 17 Dec 2026: "Dagritme is
+// 10 tekeningen waarvan 4 hetzelfde? Wtf? En dat 3 rondes?"). Fifteen activities, five in each part of the day, at
+// whole hours a Dutch child of 4 to 6 knows; round 1 is the morning, round 2 the afternoon, round 3 the evening, each
+// activity once (DAY_PART_LEN). A random round takes DAY_RANDOM_LEN of them from the whole day, each once. Only the
+// evening has two at the same hour (teeth and the story at 20:00: a child's evening has no five whole hours).
+export const DAY_ACTIVITIES = Object.freeze([
+  Object.freeze({ id: 'wake', t: 7 * 60, part: 'morning' }),
+  Object.freeze({ id: 'breakfast', t: 8 * 60, part: 'morning' }),
+  Object.freeze({ id: 'school', t: 9 * 60, part: 'morning' }),
+  Object.freeze({ id: 'fruit', t: 10 * 60, part: 'morning' }), // het tienuurtje
+  Object.freeze({ id: 'crafts', t: 11 * 60, part: 'morning' }),
+  Object.freeze({ id: 'lunch', t: 12 * 60, part: 'afternoon' }),
+  Object.freeze({ id: 'gym', t: 13 * 60, part: 'afternoon' }),
+  Object.freeze({ id: 'play', t: 15 * 60, part: 'afternoon' }),
+  Object.freeze({ id: 'swim', t: 16 * 60, part: 'afternoon' }),
+  Object.freeze({ id: 'dog', t: 17 * 60, part: 'afternoon' }),
+  Object.freeze({ id: 'dinner', t: 18 * 60, part: 'evening' }),
+  Object.freeze({ id: 'bath', t: 19 * 60, part: 'evening' }),
+  Object.freeze({ id: 'teeth', t: 20 * 60, part: 'evening' }),
+  Object.freeze({ id: 'story', t: 20 * 60, part: 'evening' }),
+  Object.freeze({ id: 'sleep', t: 21 * 60, part: 'evening' }),
+]);
+/** The part of the day of each fixed round of the daily rhythm: round 1 the morning, 2 the afternoon, 3 the evening. */
+export const DAY_ROUND_PARTS = Object.freeze(['morning', 'afternoon', 'evening']);
+export const DAY_PART_LEN = 5;
+export const DAY_RANDOM_LEN = 7;
+
 /**
  * Three clocks to choose from for an activity: its own time and two others that are far enough
- * away. `easy` (the first rounds) also leaves out clocks that look the same apart from the sun or
- * the moon (7:00 and 19:00).
+ * away (3 hours or more), each a different time. `easy` (the first rounds) also leaves out clocks that look the same
+ * apart from the sun or the moon (7:00 and 19:00). `list`: the old seven (ACTIVITIES) or DAY_ACTIVITIES.
  */
-export function dayOptions(activityId, rng, { easy = false } = {}) {
-  const act = ACTIVITIES.find((a) => a.id === activityId);
-  const far = ACTIVITIES.filter((a) => a.id !== act.id && Math.abs(a.t - act.t) >= 180 && !(easy && sameFace(a.t, act.t)));
+export function dayOptions(activityId, rng, { easy = false, list = ACTIVITIES } = {}) {
+  const act = list.find((a) => a.id === activityId);
+  const far = list.filter((a) => a.id !== act.id && Math.abs(a.t - act.t) >= 180 && !(easy && sameFace(a.t, act.t)));
   const picks = [];
   for (const a of shuffle(rng, far)) {
     if (picks.length === 2) break;
+    if (picks.some((p) => p.t === a.t)) continue; // two activities at the same hour: one clock
     if (easy && picks.some((p) => sameFace(p.t, a.t))) continue; // two clocks that look alike
     picks.push(a);
   }
   return shuffle(rng, [{ t: act.t, correct: true }, ...picks.map((a) => ({ t: a.t, correct: false }))]);
+}
+
+/**
+ * The questions of a daily-rhythm round with the fifteen activities: a fixed round (1-3) is its part of the day, each
+ * of its five activities once, shuffled; a random round (0) seven activities of the whole day, each once, two or
+ * more from every part.
+ */
+function dayPartsRound(rng, round) {
+  let acts;
+  if (round >= 1 && round <= DAY_ROUND_PARTS.length) acts = shuffle(rng, DAY_ACTIVITIES.filter((a) => a.part === DAY_ROUND_PARTS[round - 1]));
+  else {
+    const two = DAY_ROUND_PARTS.flatMap((part) => shuffle(rng, DAY_ACTIVITIES.filter((a) => a.part === part)).slice(0, 2));
+    const rest = shuffle(rng, DAY_ACTIVITIES.filter((a) => !two.includes(a)));
+    acts = shuffle(rng, [...two, ...rest.slice(0, DAY_RANDOM_LEN - two.length)]);
+  }
+  return acts.map((act) => ({ activity: act.id, target: act.t, options: dayOptions(act.id, rng, { easy: round > 0 && round <= 2, list: DAY_ACTIVITIES }) }));
 }
 
 // ---------- rounds ----------
@@ -476,11 +520,13 @@ export function parseRoundId(id) {
  * The questions of a round. Fixed rounds use a seed from their id, random practice a fresh seed.
  * set:  { target, start }   read: { target, options }   day: { activity, target, options }
  * alarm: { kind: 'alarm', target, start, who }
+ * `dayParts` ('klok-kunst', passed in by klok.js): the daily rhythm with its fifteen activities, a part of the day a round.
  */
-export function makeRound({ mode, tier, seed, lang = 'nl', round = 0 }) {
+export function makeRound({ mode, tier, seed, lang = 'nl', round = 0, dayParts = false }) {
   if (mode === 'dig') return makeDigRound({ tier, seed, lang, round });
   if (mode === 'alarm') return makeAlarmRound({ tier, seed, round });
   const rng = mulberry32(seed);
+  if (mode === 'day' && dayParts) return dayPartsRound(rng, round);
   const qs = [];
   if (mode === 'day') {
     let prev = null;
@@ -506,7 +552,7 @@ export function makeRound({ mode, tier, seed, lang = 'nl', round = 0 }) {
   return qs;
 }
 
-/** Stars for a round of 10: no mistakes 3, one or two 2, more 1. */
+/** Stars for a round (10 questions, or the daily rhythm's 5 or 7): no mistakes 3, one or two 2, more 1. */
 export function starsFor(mistakes) {
   return mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
 }

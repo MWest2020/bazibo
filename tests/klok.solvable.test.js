@@ -61,9 +61,10 @@ function unfinishable(mode, tier, round, q, lang = 'nl') {
   return null;
 }
 
-function check(mode, tier, round, seed, lang, where) {
-  const qs = T.makeRound({ mode, tier, seed, lang, round });
-  assert.equal(qs.length, T.ROUND_LEN, where);
+function check(mode, tier, round, seed, lang, where, dayParts = false) {
+  const qs = T.makeRound({ mode, tier, seed, lang, round, dayParts });
+  const len = dayParts && mode === 'day' ? (round ? T.DAY_PART_LEN : T.DAY_RANDOM_LEN) : T.ROUND_LEN;
+  assert.equal(qs.length, len, where);
   qs.forEach((q, i) => {
     const why = unfinishable(mode, tier, round, q, lang);
     assert.equal(why, null, `${where} q${i + 1}: ${why}`);
@@ -91,6 +92,14 @@ test(`random practice: ${SEEDS} seeds per kind and tier can be finished`, () => 
         check(mode, tier, 0, T.hashSeed(`klok-random:${mode}:${tier}:${s}`), lang, `random ${mode}-${tier} seed ${s} ${lang}`);
       }
     }
+  }
+});
+
+test("Dagritme in three parts ('klok-kunst'): every fixed round and the random generator can be finished", () => {
+  for (let r = 1; r <= T.ROUNDS_PER_TIER; r++) for (const lang of ['nl', 'en', 'de']) check('day', 't1', r, T.hashSeed(`klok:day-t1-${r}`), lang, `day-t1-${r} parts ${lang}`, true);
+  for (let s = 0; s < SEEDS; s++) {
+    check('day', 't1', 0, T.hashSeed(`klok-random:day:t1:${s}`), 'nl', `random day parts seed ${s}`, true);
+    for (let r = 1; r <= T.ROUNDS_PER_TIER; r++) check('day', 't1', r, s, 'nl', `day round ${r} parts seed ${s}`, true);
   }
 });
 
