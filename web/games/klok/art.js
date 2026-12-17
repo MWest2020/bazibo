@@ -126,9 +126,12 @@ export function setHands(root, id, t, { dayPart = false } = {}) {
   }
 }
 
-/** The home tile: the clock at ten past ten, the friendliest time there is. */
+/**
+ * The home tile: the clock at ten past ten, the friendliest time there is. With 'klok-kunst' the redrawn alarm clock
+ * (bells and feet; its small clock has none), in the same viewBox.
+ */
 export function tileSvg() {
-  return clockSvg(10 * 60 + 10, { small: true, cls: 'klok-tile-svg' });
+  return clockSvg(10 * 60 + 10, { small: !kunst(), cls: 'klok-tile-svg' });
 }
 
 /** The pictures for the modes in the menu. */

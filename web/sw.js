@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-d20ca769f9';
+const VERSION = 'bubbels-8be9c7c0a0';
 const ASSETS = [
   './',
   'index.html',
@@ -540,7 +540,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '69daa7725b605f52',
   'js/games.js': 'f8a6db5c25604cf3',
-  'js/release.js': 'c7524e04bc1c3e25',
+  'js/release.js': '045ba246f357b468',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -585,7 +585,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': 'c06bdbec53dc9879',
-  'js/tile-art.js': '0092b3049282a7cb',
+  'js/tile-art.js': 'e95853c10191e2f7',
   'js/game-loaders.js': 'f58b623f47c8ddf2',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -747,8 +747,8 @@ const HASHES = {
   'games/tekenles/strings.js': '6156b3d8084378a9',
   'games/tekenles/tekenles.css': '845a5bba7314625d',
   'games/tekenles/tekenles.js': '851d01a48f548c9c',
-  'games/klok/art.js': 'd79397993c09dcd2',
-  'games/klok/klok-kunst.js': 'a4ff4b7dad84af05',
+  'games/klok/art.js': '2f3fc1e4e01b1b6b',
+  'games/klok/klok-kunst.js': '8a34f45bef367dc9',
   'games/klok/klok.css': '7fe44ef066a3613b',
   'games/klok/klok.js': 'd5af9074f01f65dc',
   'games/klok/meta.js': '0a911af66398ee89',

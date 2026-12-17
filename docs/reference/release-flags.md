@@ -401,8 +401,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the garden and the street in the full version ([Speelplek](../games/speelplek.md)). Off: no tile, Creatief as before,
   its Plannen / Roadmap line hidden (`data-release`), no website page. Smoke part `speelplek`: `speelplek_hidden`
   checks there is no tile and no way in while it is off, the other parts force it on.
-  `'test'` since 16 Dec 2026, waiting for Mark's "live" (his mail of 16 Dec 2026: "Wel speelde ik net Telling Time. Die
-  images zijn wat simplistisch. Kun je samen met agy kijken?"): `'klok-kunst'`, Klok kijken's pictures redrawn
+  `true` since 17 Dec 2026 (Mark's "Fix die drie en mag live.", mail of 17 Dec 2026, 07:55, once the dog's lead, the
+  banana and the slippers were redrawn), `'test'` from 16 Dec 2026 (his mail of that day: "Wel speelde ik net Telling
+  Time. Die images zijn wat simplistisch. Kun je samen met agy kijken?"): `'klok-kunst'`, Klok kijken's pictures redrawn
   (`web/games/klok/klok-kunst.js`, which `art.js` draws instead of its own while the flag is on): a fuller alarm clock
   (bells on stems, feet, dots and pills for the minutes, 12, 3, 6 and 9 a little bigger), hands that differ in shape as
   well as colour (a short wide orange leaf, a long slim blue arrow), answer clocks without bells and with bigger
@@ -411,8 +412,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   17 Dec 2026: "Dagritme is 10 tekeningen waarvan 4 hetzelfde? Wtf? En dat 3 rondes?") Dagritme in three parts: fifteen
   activities at whole hours, round 1 the morning, 2 the afternoon, 3 the evening, five each and none twice, a random
   round seven of the whole day ([Klok kijken](../games/klok.md#pictures-klok-kunst)). Off: every picture exactly as
-  before, and Dagritme's seven activities in rounds of ten; the home tile stays
-  the old clock either way (`tools/gen-tile-art.mjs` draws it with the flag off). `tests/klok-kunst.test.js`; smoke
+  before, and Dagritme's seven activities in rounds of ten; the home tile is the redrawn alarm clock either way since
+  the flag went live (`tools/gen-tile-art.mjs` draws it with the flag on, so a kill never makes `web/js/tile-art.js`
+  stale). `tests/klok-kunst.test.js`; smoke
   part `klok-kunst` (`klok_kunst`, the flag forced on).
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet
   verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker
