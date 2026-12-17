@@ -27,6 +27,7 @@ export const LOADERS = Object.freeze({
   verstop: () => import('../games/verstop/verstop.js').then((m) => m.createVerstop),
   treintje: () => import('../games/treintje/treintje.js').then((m) => m.createTreintje),
   codeer: () => import('../games/codeer/codeer.js').then((m) => m.createCodeer),
+  elastiek: () => import('../games/elastiek/elastiek.js').then((m) => m.createElastiek),
   blokken: () => import('../games/blokken/blokken.js').then((m) => m.createBlokken),
   mollen: () => import('../games/mollen/mollen.js').then((m) => m.createMollen),
   groei: () => import('../games/groei/groei.js').then((m) => m.createGroei),
