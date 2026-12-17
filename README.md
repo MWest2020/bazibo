@@ -29,6 +29,7 @@ no age band of its own.
 | [Letters / Letters](docs/games/letters.md) | Learning | 4-7 | Learn the letters by sight: match a letter, find the first or a middle letter, build a word. |
 | [Egeltje / Little Hedgehog](docs/games/doolhof.md) | Learning | 4-8 | A hedgehog in a garden maze picks up the alphabet, a word or numbers in order. |
 | [Code / Code](docs/games/codeer.md) | Learning | 3-10 | Lay arrow cards, tap Lopen and watch Egeltje walk them to the apple; later Herhaal and a jump card (on acceptance first). |
+| [Verbind de puntjes / Connect the Dots](docs/games/puntjes.md) | Learning | 3-10 | Tap numbered dots (later letters and jumps) into a picture, then colour it in (on acceptance first). |
 | [Kangoeroe op de getallenlijn / Kangaroo Hops](docs/games/kangoeroe.md) | Learning | 5-8 | Adding and taking away by hops on a number line. |
 | [Tafels / Times Tables](docs/games/tafels.md) | Learning | 6-10 | The tables 1 to 10 without a clock; dots and a helping sum after a miss; Tafelbord, a board game with the tables against Bol or together; Blikjes spuiten, squirt the can with the answer. |
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |

@@ -1,0 +1,141 @@
+/* Verbind de puntjes: home tile, the menu pictures, the board (the line, the dots, their names), the drawing once it
+   is closed, and the win card. The colouring screen reuses Aankleden's and Kleurplaten's classes (ak-kleur-*,
+   kleur-palette). Shared look lives in css/style.css. The board is pointer-driven: touch-action none. */
+
+#tile-puntjes .tile-art { display: flex; align-items: center; justify-content: center; }
+.pj-tile-svg { width: 100%; height: 100%; max-width: 112px; display: block; }
+.pj-head .menu-head-art svg { width: 72px; height: auto; display: block; }
+.pj-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.pj-ov-end { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pj-ov-stars { display: flex; gap: 6px; }
+.pj-ov-stars .star { width: 34px; height: 34px; fill: none; stroke: var(--bz-star-empty); stroke-width: 1.6; }
+.pj-ov-stars .star.on { fill: var(--bz-star); stroke: var(--bz-star-edge); }
+.pj-ov-pic { width: 132px; height: 132px; display: block; border-radius: 12px; background: #fff; }
+
+.pj-hud .btn.icon:disabled { color: var(--bz-ink-quiet); }
+
+#pj-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px 12px;
+}
+.pj-status {
+  flex: none;
+  margin: 0;
+  min-height: 2.6em;
+  width: min(100%, 560px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  text-align: center;
+  font-weight: var(--bz-weight-head);
+  color: var(--bz-ink);
+  text-wrap: balance;
+}
+#pj-boardbox { flex: 1; min-height: 160px; width: 100%; display: flex; align-items: center; justify-content: center; }
+.pj-board {
+  position: relative;
+  width: 280px;
+  height: 280px;
+  flex: none;
+  border-radius: 16px;
+  background: #fffdf8;
+  box-shadow: 0 0 0 3px #d9d2f0, var(--bz-shadow-s);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  --pj-dot: 12px;
+  --pj-font: 14px;
+}
+.pj-lines { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.pj-pull { opacity: 0.55; }
+.pj-reveal { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s ease; }
+.pj-board.done .pj-reveal { opacity: 1; }
+.pj-reveal-svg { width: 100%; height: 100%; display: block; }
+.pj-board.done .pj-dot,
+.pj-board.done .pj-label { opacity: 0; transition: opacity 0.6s ease; }
+
+/* a dot: a button for the keyboard and screen readers (a finger is caught by the board: the nearest dot) */
+.pj-dot {
+  position: absolute;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.pj-dot:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.pj-dot-mark {
+  width: var(--pj-dot);
+  height: var(--pj-dot);
+  border-radius: 50%;
+  background: #3a2f6b;
+  flex: none;
+}
+.pj-dot.joined .pj-dot-mark { background: #4f43c4; }
+/* the hint: a calm orange ring round the next dot (never red, never a flash) */
+.pj-dot.ring::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: calc(var(--pj-dot) + 16px);
+  height: calc(var(--pj-dot) + 16px);
+  border-radius: 50%;
+  border: 3px solid #f08a2c;
+  box-sizing: border-box;
+  transform: translate(-50%, -50%);
+  animation: pj-glow 1.4s ease-in-out infinite;
+}
+@keyframes pj-glow { 50% { box-shadow: 0 0 0 5px rgba(240, 138, 44, 0.35); } }
+.pj-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  font-size: var(--pj-font);
+  line-height: 1;
+  font-weight: 800;
+  color: #3a2f6b;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 1;
+}
+.pj-colour { flex: none; min-width: 200px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.pj-colour svg { width: 26px; height: 26px; }
+.pj-colour[hidden] { display: none; }
+.pj-done { display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 120px; }
+.pj-done svg { width: 24px; height: 24px; }
+
+/* sideways on a low screen: the bar a column on the left (as in Code), the board, the line and Inkleuren beside it */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-puntjes { flex-direction: row; }
+  #pj-stage {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(170px, 36%);
+    grid-template-rows: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 6px 12px;
+    padding: 6px 12px 8px;
+  }
+  #pj-boardbox { grid-column: 1; grid-row: 1 / 3; align-self: stretch; height: auto; min-height: 0; }
+  .pj-status { grid-column: 2; grid-row: 1; width: 100%; }
+  .pj-colour { grid-column: 2; grid-row: 2; min-width: 0; width: 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pj-dot.ring::before { animation: none; }
+  .pj-reveal, .pj-board.done .pj-dot, .pj-board.done .pj-label { transition: none; }
+}

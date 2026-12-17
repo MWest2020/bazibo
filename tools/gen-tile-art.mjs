@@ -32,6 +32,7 @@ import { tileSvg as letters } from '../web/games/letters/art.js';
 import { tileSvg as verstop } from '../web/games/verstop/art.js';
 import { tileSvg as treintje } from '../web/games/treintje/art.js';
 import { tileSvg as codeer } from '../web/games/codeer/art.js';
+import { tileSvg as puntjes } from '../web/games/puntjes/art.js';
 import { tileSvg as blokken } from '../web/games/blokken/art.js';
 import { tileSvg as mollen } from '../web/games/mollen/art.js';
 import { tileSvg as sps } from '../web/games/sps/art.js';
@@ -116,6 +117,7 @@ function drawTilePictures() {
     verstop: verstop(),
     treintje: treintje(),
     codeer: codeer(),
+    puntjes: puntjes(),
     blokken: blokken(),
     mollen: mollen(),
     sps: sps(),

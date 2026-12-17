@@ -12,6 +12,7 @@ import { meta as legpuzzel } from '../games/legpuzzel/meta.js';
 import { meta as verstop } from '../games/verstop/meta.js';
 import { meta as treintje } from '../games/treintje/meta.js';
 import { meta as codeer } from '../games/codeer/meta.js';
+import { meta as puntjes } from '../games/puntjes/meta.js';
 import { meta as vier } from '../games/vier/meta.js';
 import { meta as dammen } from '../games/dammen/meta.js';
 import { meta as baghchal } from '../games/baghchal/meta.js';
@@ -147,6 +148,7 @@ export const GAMES = [
   { ...letters, status: 'ready' },
   { ...doolhof, status: 'ready' },
   { ...codeer, status: 'ready' },
+  { ...puntjes, status: 'ready' },
   { ...kangoeroe, status: 'ready' },
   { ...tafels, status: 'ready' },
   { ...keuken, status: 'ready' },

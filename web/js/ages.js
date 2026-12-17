@@ -25,7 +25,7 @@ export const GAME_AGES = Object.freeze({
   klok: [5, 10], letters: [4, 7], doolhof: [4, 8], kangoeroe: [5, 8], tafels: [6, 10], keuken: [3, 10], afval: [3, 10],
   winkel: [3, 10], kermis: [3, 10], kaart: [3, 12], kralen: [3, 10], gevoelens: [3, 10], planeten: [3, 10], verhalen: [3, 8],
   weetjes: [3, 10], dogudoku: [5, 10], picturedoku: [3, 10], memory: [3, 10], legpuzzel: [3, 10], verstop: [3, 7],
-  treintje: [3, 10], codeer: [3, 10], mollen: [3, 10], schenken: [3, 10], woordzoeker: [4, 10], zweeds: [4, 10], vier: [3, 10], dammen: null,
+  treintje: [3, 10], codeer: [3, 10], puntjes: [3, 10], mollen: [3, 10], schenken: [3, 10], woordzoeker: [4, 10], zweeds: [4, 10], vier: [3, 10], dammen: null,
   baghchal: null, kamertje: [3, 10], schaak: null, ganzen: null, pachisi: null, kwartet: null, sps: null, kleuren: [3, 10],
   tekenen: null, verf: [3, 10], tuintje: [3, 10], speelplek: [3, 8], aankleden: [3, 10], piano: [4, 10], drums: [4, 10], papegaai: null,
   lachspiegel: [3, 10], tekenles: [4, 8], disco: null, dj: null, bubbels: null, slang: [3, 10], blokken: [3, 10], beweeg: [3, 10],

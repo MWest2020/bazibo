@@ -52,6 +52,9 @@ import { TIER_IDS as KEUKEN_TIERS, LINE_KEYS as KEUKEN_LINES } from '../web/game
 import { INGREDIENT_IDS as KEUKEN_INGS, DISH_IDS as KEUKEN_DISHES, SOURCE_IDS as KEUKEN_SOURCES, ORIGIN_IDS as KEUKEN_ORIGINS, GROUP_IDS as KEUKEN_GROUPS, RECIPES as KEUKEN_RECIPES } from '../web/games/keuken/dishes.js';
 import '../web/games/treintje/strings.js';
 import '../web/games/codeer/strings.js';
+import '../web/games/puntjes/strings.js';
+import { SHAPE_IDS as PUNTJES_SHAPES, SET_IDS as PUNTJES_SETS } from '../web/games/puntjes/pictures.js';
+import { pageOf as puntjesPage, partKey as puntjesPart } from '../web/games/puntjes/rules.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
 import '../web/games/blokken/strings.js';
 import { AGE_IDS as BLOKKEN_AGES } from '../web/games/blokken/rules.js';
@@ -208,6 +211,13 @@ test('every key used in index.html and in the code exists', () => {
   for (const w of ['hedge', 'edge', 'puddle', 'short', 'shortMany', 'empty']) used.add(`codeer.why.${w}`);
   for (const n of [1, 2, 3]) used.add(`codeer.win${n}`);
   for (const c of ['U', 'D', 'L', 'R', 'H', 'loop']) used.add(`codeer.aria.card.${c}`);
+  // Verbind de puntjes: built as t(`puntjes.set.${set}`), t(`puntjes.win${n}`), a picture's names, its parts' names
+  for (const set of PUNTJES_SETS) used.add(`puntjes.set.${set}`);
+  for (const n of [1, 2, 3]) used.add(`puntjes.win${n}`);
+  for (const s of PUNTJES_SHAPES) {
+    used.add(`puntjes.what.${s}`).add(`puntjes.pic.${s}`);
+    for (const r of puntjesPage(s).regions) used.add(`puntjes.part.${puntjesPart(r.id)}`);
+  }
   for (const id of BLOKKEN_AGES) used.add(`blokken.age.${id}`).add(`blokken.sub.${id}`);
   for (const n of [1, 2, 3]) used.add(`blokken.win${n}`);
   for (const k of ['left', 'right', 'turn', 'drop']) used.add(`blokken.${k}`); // the buttons, built as t(`blokken.${act}`)

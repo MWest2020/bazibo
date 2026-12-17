@@ -110,6 +110,7 @@ export const PLAY_LINES = Object.freeze({
   kaart: ['#km-ask', '#km-status'],
   treintje: ['#tj-status'],
   codeer: ['#cd-status'],
+  puntjes: ['#pj-status'],
   blokken: ['#bk-status'],
   mollen: ['#ml-status'],
   sps: ['#sps-status'],
