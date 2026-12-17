@@ -19901,9 +19901,10 @@ def kralen_flow(browser, base, problems):
     goes back, then dragged onto the place it fills it (the repeats bracketed); the next question with
     two wrong taps (the right bead glows after the first), the rest by taps; the end card (2 stars) saved with the last
     tier; the next round, back + keep playing, the Android back button; the end of the free part (t1-6)
-    offers only OK and lands on the menu; no voice, nothing from outside."""
+    offers only OK and lands on the menu; no voice, nothing from outside. With 'kralen-willekeurig' off (the one
+    random card of before; kralen_willekeurig plays the card per age)."""
     label = "kralen"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"kralen-willekeurig": False})
     bz_tile(page, "kralen", "Kralenketting", "Leren", label, problems)
     if where(page) != ["kralen-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
