@@ -57,6 +57,9 @@ function put(s, i, v) {
 const randoms = () => RANDOM_TIERS.flatMap((t) => Array.from({ length: SEEDS }, (_, k) => randomPuzzle(t.key, seedOf(k))));
 
 test(`every puzzle in puzzles.json and ${SEEDS} random ones per size: one solution, reached by singles, laid by taps`, () => {
+  // the 60, and the three very easy 4×4 starters of 'picturedoku-4plus' (ids 61-63, 2 to 4 empty squares), shown first
+  // in the 4×4 list only while that flag is on: every puzzle a child can be shown, with the flag on or off
+  assert.deepEqual(PUZZLES.filter((p) => p.starter).map((p) => p.id), [61, 62, 63]);
   const all = [...PUZZLES, ...randoms()];
   for (const p of all) {
     const r = solve(p.n, p.givens, 2);

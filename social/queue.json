@@ -277,6 +277,44 @@
       "posted_at": null
     },
     {
+      "id": "dec-17-talen",
+      "title": "Welke taal wil jij in Bazibo?",
+      "kind": "release",
+      "not_before": "2026-12-18",
+      "status": "draft",
+      "note": "Op je mail van 17 december 2026 (12:55): \"ik denk een post/carrousel met screens met verschillende talen voldoende? En welke taal wil je zien? Vraag aan user. We werken aan Zweeds en Tsjechisch.\" Deze carrousel vervangt de reel Klok kijken in vijf talen (reel-klok-talen), die uit de rij is gehaald. Zes beelden op crème (de post ervoor, dec-16-appstore, was donkerblauw): dezelfde klok uit Klok kijken (Hoe laat is het?, ronde 1 van de halve uren, het gratis deel) in het Nederlands, Engels, Duits, Frans en Spaans, één beeld per taal, en als laatste de vraag welke taal je in Bazibo wilt. De schermafbeeldingen zijn gemaakt van een kopie van productie a5c98f73, lokaal geserveerd, als gratis webversie: niets op slot, geen kinderen, geen partners, geen links met trackers. Hij staat in de rij vóór de reels (die via jou per mail gaan), anders wacht hij op die reels. Vroegst vrijdag 18 december om 19:00.",
+      "caption": "Welke taal wil jij in Bazibo?\n\nBazibo spreekt nu vijf talen: Nederlands, English, Deutsch, Français en Español. Op de beelden staat dezelfde klok uit Klok kijken in alle vijf. Half één heet in het Engels half past twelve, in het Duits halb eins, in het Frans midi et demi en in het Spaans las doce y media. De taal kies je bij Instellingen; dan speelt je kind in die taal. Op bazibo.nl kan het al in alle vijf.\n\nWe werken nu aan Zweeds en Tsjechisch. Welke taal zou jij hierna graag zien? Laat het weten in een reactie, of stuur ons een privébericht (DM).\n\nSwipe voor alle vijf, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #meertalig #klokkijken #talenleren #leerspelletjes #spelenderwijsleren #kinderspelletjes #zonderreclame",
+      "x_caption": "Welke taal wil jij in Bazibo?\n\nBazibo spreekt nu vijf talen: Nederlands, English, Deutsch, Français en Español.\n\nWe werken nu aan Zweeds en Tsjechisch. Welke taal zou jij hierna graag zien?\n\nSpeel gratis op bazibo.nl.",
+      "images": [
+        {
+          "file": "dec-17-talen/1.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan 1 van 5, Nederlands, en de kop Dezelfde klok in vijf talen. Daaronder: Klok kijken: Hoe laat is het? In het Nederlands is het half één. Swipe voor de andere talen. Rechts een telefoon met Klok kijken in de Bazibo-app in het Nederlands: bovenaan Hoe laat is het?, Ronde 1, een paarse wekker die half één aanwijst, en drie knoppen om te kiezen: Half twee, Één uur en Half één. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-17-talen/2.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan 2 van 5, English, en de kop What time is it? Daaronder: In het Engels: half past twelve. Daar tel je vanaf het uur ervoor. Rechts een telefoon met Klok kijken in de Bazibo-app in het Engels: bovenaan What time is it?, Round 1, een paarse wekker die half één aanwijst, en drie knoppen om te kiezen: Half past one, One o’clock en Half past twelve. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-17-talen/3.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan 3 van 5, Deutsch, en de kop Wie spät ist es? Daaronder: In het Duits: halb eins. Net als in het Nederlands: een half uur voor één uur. Rechts een telefoon met Klok kijken in de Bazibo-app in het Duits: bovenaan Wie spät ist es?, Runde 1, een paarse wekker die half één aanwijst, en drie knoppen om te kiezen: Halb zwei, Ein Uhr en Halb eins. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-17-talen/4.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan 4 van 5, Français, en de kop Quelle heure est-il ? Daaronder: In het Frans: midi et demi. Rechts een telefoon met Klok kijken in de Bazibo-app in het Frans: bovenaan Quelle heure est-il ?, Manche 1, een paarse wekker die half één aanwijst, en drie knoppen om te kiezen: Une heure et demie, Une heure en Midi et demi. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-17-talen/5.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan 5 van 5, Español, en de kop ¿Qué hora es? Daaronder: In het Spaans: las doce y media. Rechts een telefoon met Klok kijken in de Bazibo-app in het Spaans: bovenaan ¿Qué hora es?, Ronda 1, een paarse wekker die half één aanwijst, en drie knoppen om te kiezen: La una y media, La una en punto en Las doce y media. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-17-talen/6.jpg",
+          "alt": "Crèmekleurige afbeelding met het Bazibo-logo en de kop Welke taal wil jij in Bazibo? Daaronder: Zet het in een reactie. We werken nu aan Zweeds en Tsjechisch. De taal kies je bij Instellingen. Speel gratis op bazibo.nl. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
@@ -437,20 +475,6 @@
           "alt": "Crèmekleurige afbeelding met de kop Paartjes. Zoek de paartjes. Samen aan één tablet? Met Tafelstand draait het beurtvak naar het kind dat aan de beurt is. Rechts een telefoon met een schermafbeelding van Paartjes in de Bazibo-app. Onderaan: bazibo.nl, 3–10 jaar, zonder reclame."
         }
       ],
-      "ig_media_id": null,
-      "posted_at": null
-    },
-    {
-      "id": "reel-klok-talen",
-      "title": "Klok kijken in vijf talen",
-      "kind": "reel",
-      "not_before": "2026-12-18",
-      "status": "draft",
-      "note": "Op je mail van 17 december 2026 (10:21): een kort filmpje waarin één spel door de vijf talen wisselt. Klok kijken, Hoe laat is het?, ronde 1 voor 7-8 jaar (kwartieren): dezelfde klok in het Nederlands, Engels, Duits, Frans en Spaans, telkens achter een tussenkaart met de taal; in het Spaans wordt hij beantwoord. Tempo zoals afgesproken (steady): titelkaart en eindkaart 3 seconden, tussenkaarten 2 tot 3 seconden, elke taal ruim 2 seconden in beeld; 33 seconden in totaal. Opgenomen door het script (record-reel) op een kopie van productie (8462734), dus alleen wat live staat op bazibo.nl; geen kinderen, geen echte gebruikers, geen partners of namen, geen links met trackers. Geluid: de spelletjes zelf, geen andere muziek. De kwartieren horen bij het betaalde deel; dat staat er in één zin bij. Let op: Frans en Spaans zitten nog niet in de apps in de winkels (versie 1.19.2); daarom zegt het bijschrift alleen dat het op bazibo.nl al kan.",
-      "caption": "Klok kijken in vijf talen.\n\nBazibo spreekt nu Nederlands, English, Deutsch, Français en Español. In het filmpje staat dezelfde klok vijf keer: kwart over vijf, quarter past five, Viertel nach fünf, cinq heures et quart, las cinco y cuarto. De taal kies je bij Instellingen; dan praat Bazibo met je kind in die taal.\n\nOp bazibo.nl kan het nu al. In het filmpje speelt de volledige versie; elk spel heeft ook een gratis deel. Het geluid komt van de spelletjes zelf.\n\nSpeel gratis op bazibo.nl.\n\nWe horen heel graag hoe Bazibo beter kan. Stuur ons gerust een privébericht (DM) op Instagram.\n\n#bazibo #klokkijken #meertalig #vijftalen #leerspelletjes #spelenderwijsleren #kinderspelletjes #zonderreclame",
-      "x_caption": "Klok kijken in vijf talen.\n\nBazibo spreekt nu Nederlands, English, Deutsch, Français en Español. Op bazibo.nl kan het nu al. In het filmpje speelt de volledige versie; elk spel heeft ook een gratis deel.\n\nSpeel gratis op bazibo.nl.",
-      "video": "reel-klok-talen/reel.mp4",
-      "cover": "reel-klok-talen/cover.jpg",
       "ig_media_id": null,
       "posted_at": null
     }

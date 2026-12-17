@@ -144,8 +144,9 @@ test('Pip (Mark, 1 Dec 2026: "een blij diertje"): a bead for every string of a r
 });
 
 // Willekeurig per age (release flag 'kralen-willekeurig'; Mark, 15 Dec 2026: "Randomizer op kralenketting?")
-test("Willekeurig per age: 'test' until Mark's live; a card per age, 3-5 free like its rounds, the rest the full version's", () => {
-  assert.ok(RELEASE['kralen-willekeurig'] === 'test' || RELEASE['kralen-willekeurig'] === false, "'test' until Mark's live (or false after a kill)");
+// 'test' from 15 Dec 2026, live on Mark's "go live" (digest answer of 17 Dec 2026): true, or false after a kill
+test("Willekeurig per age: live (true, or false after a kill; never 'test' again); a card per age, 3-5 free like its rounds, the rest the full version's", () => {
+  assert.ok(RELEASE['kralen-willekeurig'] === true || RELEASE['kralen-willekeurig'] === false, "true since Mark's live (or false after a kill)");
   const src = readFileSync(new URL('../web/games/kralen/kralen.js', import.meta.url), 'utf8');
   assert.match(src, /const WILLEKEURIG = 'kralen-willekeurig';/);
   assert.match(src, /const perAge = \(\) => isOn\(WILLEKEURIG\);/);

@@ -10,7 +10,7 @@
 // board shows no clash. In that position the pictures that do not belong get an orange ring and the
 // line says to take them away (rules.js `stuckCells`), until the board can be finished again.
 import { meta } from './meta.js';
-import { parse, conflicts, candidates, peers, isSolved, nextHint, starsFor, boxOf, stuckCells } from './rules.js';
+import { parse, conflicts, candidates, peers, isSolved, nextHint, starsFor, boxOf, stuckCells, FOUR_PLUS, AGE_4PLUS, shownPuzzles } from './rules.js';
 import { pictureSvg, numberSvg } from './art.js';
 import * as input from './input.js';
 import * as store from '../../js/storage.js';
@@ -26,7 +26,7 @@ import { tagAges, levelShown } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 
-export const AGE = Object.freeze({ 4: 3, 6: 6, 9: 8 }); // board size -> from what age
+export const AGE = Object.freeze({ 4: 3, 6: 6, 9: 8 }); // board size -> from what age (rules.js AGE_4PLUS with 'picturedoku-4plus')
 export const HINTS = Object.freeze({ tiny: Infinity, small: 3, full: 3 }); // hints per puzzle
 
 // Small pictures for the rule chips under the board.
@@ -48,7 +48,10 @@ export function createPicturedoku(shell) {
   // failed read that a later read recovered)
   const numbersOn = () => store.loadGameOption(meta.id, 'numbers', false) === true;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
-  let puzzles = [];
+  let all = []; // every puzzle of puzzles.json
+  // the ones a child sees, in the list's order (rules.js shownPuzzles): with 'picturedoku-4plus' the starters first
+  const puzzles = () => shownPuzzles(all, isOn(FOUR_PLUS));
+  const ageOf = (n) => (isOn(FOUR_PLUS) ? AGE_4PLUS : AGE)[n];
   let loadFailed = false;
   let current = null; // the puzzle on the board
   let board = []; // n*n: 0 empty, 1..n a picture
@@ -70,8 +73,9 @@ export function createPicturedoku(shell) {
   let nav = 0; // counts screen changes: a random puzzle that arrives after the child left is dropped
 
   const locked = (p) => !p.free && !shell.unlock.owned;
-  // fresh puzzles of size n: the full version, or (flag 'doku-meer', #269) every free puzzle of that size has stars
-  const freshOpen = (n) => shell.unlock.owned || (isOn('doku-meer') && freeSizeDone(puzzles, store.loadProgress(meta.id).stars, n));
+  // fresh puzzles of size n: the full version, or (flag 'doku-meer', #269) every free puzzle of that size has stars (the
+  // starters of 'picturedoku-4plus' not counted: a card that was open never closes because the flag came on)
+  const freshOpen = (n) => shell.unlock.owned || (isOn('doku-meer') && freeSizeDone(shownPuzzles(all, false), store.loadProgress(meta.id).stars, n));
   const sizeOf = (key) => RANDOM_TIERS.find((x) => x.key === key)?.n;
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const asNumbers = () => numbersOn() && current && current.n > 4;
@@ -103,12 +107,13 @@ export function createPicturedoku(shell) {
     const box = $('#pdoku-levels');
     box.textContent = '';
     refresh();
-    const sizes = [...new Set(puzzles.map((p) => p.n))];
-    const nextOpen = puzzles.find((p) => !progress.stars[p.id] && !locked(p) && levelShown(AGE[p.n]));
+    const list = puzzles();
+    const sizes = [...new Set(list.map((p) => p.n))];
+    const nextOpen = list.find((p) => !progress.stars[p.id] && !locked(p) && levelShown(ageOf(p.n)));
     for (const n of sizes) {
-      const head = box.appendChild(menuHead(t('pdoku.size', { n }), { age: t('pdoku.age', { age: AGE[n] }) }));
+      const head = box.appendChild(menuHead(t('pdoku.size', { n }), { age: t('pdoku.age', { age: ageOf(n) }) }));
       const grid = document.createElement('div');
-      tagAges(AGE[n], head, grid); // Leeftijden (ages.js): a size for older children than a parent's ages hides
+      tagAges(ageOf(n), head, grid); // Leeftijden (ages.js): a size for older children than a parent's ages hides
       grid.className = 'level-grid dogu-grid';
       const tier = RANDOM_TIERS.find((x) => x.n === n);
       if (tier) {
@@ -123,19 +128,22 @@ export function createPicturedoku(shell) {
           }),
         );
       }
-      for (const p of puzzles.filter((q) => q.n === n)) {
+      for (const p of list.filter((q) => q.n === n)) {
         const isLocked = locked(p);
         const stars = isLocked ? 0 : progress.stars[p.id] || 0;
-        const b = levelCell({ num: p.id, stars, locked: isLocked, next: !!(nextOpen && nextOpen.id === p.id) });
+        // the number a child sees is the puzzle's place in the list (its id with the flag off; with the starters first
+        // they are 1-3); the save keys stars by id (data-puzzle)
+        const num = list.indexOf(p) + 1;
+        const b = levelCell({ num, stars, locked: isLocked, next: !!(nextOpen && nextOpen.id === p.id) });
         b.dataset.puzzle = String(p.id);
         if (isLocked) {
-          b.setAttribute('aria-label', t('pdoku.puzzleLocked', { n: p.id }));
+          b.setAttribute('aria-label', t('pdoku.puzzleLocked', { n: num }));
           b.addEventListener('click', () => {
             tap();
             offer();
           });
         } else {
-          b.setAttribute('aria-label', stars ? t('pdoku.puzzleStars', { n: p.id, stars }) : t('pdoku.puzzleOpen', { n: p.id }));
+          b.setAttribute('aria-label', stars ? t('pdoku.puzzleStars', { n: num, stars }) : t('pdoku.puzzleOpen', { n: num }));
           b.addEventListener('click', () => {
             tap();
             play(p.id);
@@ -150,7 +158,8 @@ export function createPicturedoku(shell) {
 
   /** The app-wide offer, with a line about what it opens here. */
   function offer() {
-    shell.offerUnlock(t('pdoku.lockedLead', { free: puzzles.filter((p) => p.free).length || meta.free, total: puzzles.length || 60 }));
+    const list = puzzles();
+    shell.offerUnlock(t('pdoku.lockedLead', { free: list.filter((p) => p.free).length || meta.free, total: list.length || 60 }));
   }
 
   // ---------- playing ----------
@@ -160,7 +169,7 @@ export function createPicturedoku(shell) {
   }
 
   function play(id) {
-    const p = puzzles.find((q) => q.id === id);
+    const p = puzzles().find((q) => q.id === id); // with the flag off never a starter
     if (!p) return;
     if (locked(p)) {
       offer();
@@ -526,7 +535,8 @@ export function createPicturedoku(shell) {
   // ---------- HUD and rules ----------
 
   function renderHud() {
-    $('#pdoku-title').textContent = current.random ? t('random.title') : t('pdoku.puzzle', { n: current.id });
+    // the number the list shows: the puzzle's place (its id with 'picturedoku-4plus' off)
+    $('#pdoku-title').textContent = current.random ? t('random.title') : t('pdoku.puzzle', { n: puzzles().indexOf(current) + 1 || current.id });
     $('#pdoku-sub').textContent = t('pdoku.size', { n: current.n });
     renderNumbers();
     renderHint();
@@ -600,7 +610,8 @@ export function createPicturedoku(shell) {
       });
       return;
     }
-    const nextAny = puzzles[puzzles.indexOf(done) + 1];
+    const list = puzzles();
+    const nextAny = list[list.indexOf(done) + 1];
     const sameSize = nextAny && nextAny.n === done.n; // "Next" never jumps to a bigger board
     const buttons = [];
     let text = t('pdoku.winText');
@@ -656,7 +667,7 @@ export function createPicturedoku(shell) {
       try {
         const res = await fetch(new URL('./puzzles.json', import.meta.url));
         if (!res.ok) throw new Error(`puzzles.json: HTTP ${res.status}`);
-        puzzles = await res.json();
+        all = await res.json();
         return true;
       } catch (err) {
         console.error(err);
@@ -674,8 +685,8 @@ export function createPicturedoku(shell) {
         hint: () => hint(),
         tapCell: (i) => tapCell(i),
         tapPalette: (v) => tapPalette(v),
-        count: () => puzzles.length,
-        free: () => puzzles.filter((p) => p.free).map((p) => p.id),
+        count: () => puzzles().length,
+        free: () => puzzles().filter((p) => p.free).map((p) => p.id),
         candidates: (i) => candidates(current.n, board, i),
       };
     },

@@ -74,8 +74,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   pictures after the thirteen, four of them free; off: the thirteen as before); smoke parts `kleuren-achtergrond` and
   `kleuren-meer`; every other part that opens the app with `?test` starts with both off, `DEFAULTS_OFF` and `KLEUR_OFF` in
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
-  `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
-  `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  On since 17 Dec 2026 (his "go live" in his answer to the digest of 17 Dec 2026, and "ja, gedaan" on the GoFundMe
+  link; on bazibo.nl with the promote after it), `'test'` before (his chat of 9 Dec 2026), waiting for his "live" and for
+  the GoFundMe link to leave the account's bio (checked gone on 17 Dec 2026: the bio and website through the Graph API
+  and the public profile page): `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #262): `'afval-de'`, Afval sorteren
   the German way while the app speaks German: the Biotonne, Papier, the Gelbe Tonne, the Glascontainer, the Restmüll and
   back to the shop in Germany's names and colours, styrofoam packaging and the orange net in the Gelbe Tonne, after the
@@ -372,7 +374,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
   `peuterregel`. Off: every round as before. Since it is `true`, `keuken_flow` forces it off (it counts the classic 3-5 fill). In the apps from the
   first store version built with these thirteen `true`.
-  `'test'` since 15 Dec 2026 (Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?"): `'kralen-willekeurig'`,
+  On since 17 Dec 2026 (Mark's "go live" in his answer to the digest of 17 Dec 2026; on bazibo.nl with the promote after
+  it), `'test'` from 15 Dec 2026 (Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?"): `'kralen-willekeurig'`,
   Kralenketting's Willekeurig per age: a card at the end of every age's rounds, each press a new round of new strings
   for that age, the toddler rule included; 3-5 free like its rounds, 6-7 and 8-10 the full version's
   ([Kralenketting](../games/kralen.md#willekeurig-per-age-kralen-willekeurig)). Off: the one Willekeurig card for the
@@ -416,6 +419,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the flag went live (`tools/gen-tile-art.mjs` draws it with the flag on, so a kill never makes `web/js/tile-art.js`
   stale). `tests/klok-kunst.test.js`; smoke
   part `klok-kunst` (`klok_kunst`, the flag forced on).
+  `'test'` since 17 Dec 2026 (the default announced to Mark in the digest of 17 Dec 2026: "build as preview"):
+  `'picturedoku-4plus'`, Picturedoku from 4: the game for 4-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's 3-5 still
+  shows it), the 4×4 heading "vanaf 4 jaar", and three very easy 4×4 starters (2 to 4 empty squares, free; ids 61-63,
+  `starter` in `puzzles.json`, from `npm run puzzles`) first in the 4×4 list, so 13 of 63 free; the 60 puzzles keep their
+  ids and stars ([Picturedoku](../games/picturedoku.md#from-4-picturedoku-4plus)). Off: everything as before (3-10, the
+  starters never shown, 10 of 60 free). Tests `tests/picturedoku-4plus.test.js`; smoke part `picturedoku-4plus` (on and
+  off); the other Picturedoku parts run with it off (`DEFAULTS_OFF` in `tests/smoke.py`).
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet
   verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker
   niet weghalen."): `'dogudoku-6plus'`, Dogudoku from 5: the game for 5-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's

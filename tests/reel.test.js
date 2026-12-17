@@ -89,7 +89,7 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
 });
 
 test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (longer for a scene with maxSeconds) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
-  assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel', 'reel-klok-talen']);
+  assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
   const ids = Q.posts.map((p) => p.id);
   // Mark, 11 Dec 2026: the updates reel next after the update carousel; 12 Dec: its publish failed
   // (#364), so the Sunday recap (13 Dec only) goes in between
@@ -99,7 +99,10 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
   assert.equal(ids.indexOf('dec-14-kerstsfeer'), ids.indexOf('reel-updates-open') + 1, 'the Kerstsfeer carousel before the game reels');
   // 16 Dec 2026: the App Store carousel (Mark's word, posted at once) right behind the Kerstsfeer carousel
   assert.equal(ids.indexOf('dec-16-appstore'), ids.indexOf('dec-14-kerstsfeer') + 1, 'the App Store carousel after Kerstsfeer');
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-16-appstore') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  // 17 Dec 2026: the languages carousel (Mark's mail, instead of the reel reel-klok-talen) right behind it, in front of the reels
+  assert.equal(ids.indexOf('dec-17-talen'), ids.indexOf('dec-16-appstore') + 1, 'the languages carousel after the App Store carousel');
+  assert.ok(!ids.includes('reel-klok-talen'), 'the five-language reel is withdrawn (Mark, 17 Dec 2026: a carousel instead)');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-17-talen') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');
@@ -123,7 +126,7 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
     assert.match(p.note, /kopie van productie/);
   }
   // the reels that show a paid part say so in one calm line
-  for (const id of ['reel-aankleden-disco', 'reel-tekenen-spiegel', 'reel-klok-talen']) assert.match(Q.posts.find((p) => p.id === id).caption, /volledige versie; elk spel heeft ook een gratis deel/);
+  for (const id of ['reel-aankleden-disco', 'reel-tekenen-spiegel']) assert.match(Q.posts.find((p) => p.id === id).caption, /volledige versie; elk spel heeft ook een gratis deel/);
 });
 
 test('validateQueue: a reel has a video and maybe a cover, no images, no alt text; cover or thumb_offset', () => {
