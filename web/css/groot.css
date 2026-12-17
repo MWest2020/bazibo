@@ -3691,6 +3691,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) #sp-scene.night #sp-things { filter: brightness(0.86) saturate(0.88); }
 :where(html.groot-scherm) .sp-fix, :where(html.groot-scherm) .sp-thing { border-radius: calc(12px * var(--bz-ui)); -webkit-tap-highlight-color: transparent; }
 :where(html.groot-scherm) .sp-fix:focus-visible, :where(html.groot-scherm) .sp-thing:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-sun { border-radius: 50%; }
 :where(html.groot-scherm) .sp-thing[aria-pressed="true"] { outline: calc(3px * var(--bz-ui)) dashed var(--bz-group-acc, #c8508a); outline-offset: calc(2px * var(--bz-ui)); background: rgba(255, 255, 255, 0.3); }
 :where(html.groot-scherm) .sp-thing.moving { filter: drop-shadow(0 calc(6px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(40, 36, 92, 0.25)); }
 :where(html.groot-scherm) .sp-art { flex: none; transform-origin: 50% 100%; }

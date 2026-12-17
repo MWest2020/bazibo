@@ -76,6 +76,7 @@ html:lang(de) .sp-hud .dogu-title, html:lang(fr) .sp-hud .dogu-title, html:lang(
   -webkit-tap-highlight-color: transparent;
 }
 .sp-fix:focus-visible, .sp-thing:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 2px; }
+.sp-sun { border-radius: 50%; } /* the sun (or moon) in the sky, a clear round button ('speelplek-zon') */
 .sp-thing { display: flex; align-items: flex-end; justify-content: center; touch-action: none; cursor: grab; }
 .sp-thing.worn { align-items: flex-end; }
 .sp-thing[aria-pressed="true"] { outline: 3px dashed var(--bz-group-acc, #c8508a); outline-offset: 2px; background: rgba(255, 255, 255, 0.3); z-index: 1500 !important; }
