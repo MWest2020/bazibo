@@ -20,6 +20,8 @@ test('corners: a pin on a straight side is no corner, nor a pin twice in a row',
   assert.deepEqual(corners([[0, 0], [1, 0], [2, 0], [2, 2], [0, 2], [0, 1]]), [[0, 0], [2, 0], [2, 2], [0, 2]]);
   assert.deepEqual(corners([[0, 0], [0, 0], [2, 0], [0, 2]]), [[0, 0], [2, 0], [0, 2]]);
   assert.deepEqual(corners([[0, 0], [1, 1], [2, 2]]).length < 3, true, 'a flat band has no corners to speak of');
+  assert.equal(corners([[0, 0], [4, 0], [2, 0], [0, 2]]).length, 4, 'a band folded back on itself keeps its tip (review of PR #487)');
+  assert.deepEqual(check([[0, 0], [4, 0], [2, 0], [0, 2]], ROUNDS.t1[1]), { ok: false, why: 'more' }, 'a spike is no triangle');
   assert.equal(canon(toOrigin([[2, 2], [3, 2], [3, 3], [2, 3]])), canon([[0, 1], [0, 0], [1, 0], [1, 1]]), 'any start, either way round, anywhere');
 });
 

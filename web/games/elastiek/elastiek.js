@@ -54,7 +54,7 @@ export function createElastiek(shell) {
   //   done, line: [key, vars] | null, live: [x, y] | null, focus: pin index }
   let game = null;
   let drag = null; // { id, x, y, start, last, moved, take }
-  let eat = false; // a pointer was handled on pointerup: eat its click
+  let eatUntil = -1; // a pointer was handled on pointerup: its own click (before this event time) is skipped
   let winTimer = null;
 
   shell.unlock.onChange(() => {
@@ -207,6 +207,7 @@ export function createElastiek(shell) {
     if (!game || game.done) return;
     shell.show('elastiek');
     buildPins();
+    renderTools(); // the language may have changed meanwhile
     render();
     layout();
   }
@@ -309,7 +310,8 @@ export function createElastiek(shell) {
     else if (g.take) text = t('elastiek.lead.take');
     else if (open) text = t('elastiek.lead.open');
     else text = t(g.mode === 'free' ? 'elastiek.lead.free' : g.round.kind === 'mirror' ? 'elastiek.lead.mirror' : 'elastiek.lead.copy');
-    if (h && g.line && g.line[0].startsWith('elastiek.why.')) text = `${text} ${t(h.undo ? 'elastiek.hint.undo' : g.help >= 2 ? 'elastiek.hint.ghost' : 'elastiek.hint.pin')}`;
+    // the help, whenever it shows (after a try, or the bulb): what to look at; and Terug when the band went astray
+    if (h) text = `${text} ${t(h.undo ? 'elastiek.hint.undo' : g.help >= 2 ? 'elastiek.hint.ghost' : 'elastiek.hint.pin')}`;
     const el = $('#ek-status');
     if (el.textContent !== text) el.textContent = text;
     el.classList.toggle('said', !!g.line);
@@ -361,25 +363,26 @@ export function createElastiek(shell) {
 
   /** A pin touched by a tap, a stretching finger or the keyboard. */
   function touch(pin) {
-    if (!playing()) return;
+    if (!playing()) return null;
     if (game.take) {
       const i = bandWithPin(game.board, pin);
       takeOff(i);
-      return;
+      return 'take';
     }
     const res = touchPin(game.board, pin, game.colour);
-    if (res.event === 'same' || res.event === 'used') return;
+    if (res.event === 'same' || res.event === 'used') return res.event;
     if (res.event === 'short') {
       game.line = ['elastiek.say.short'];
       sfx.boop();
       render();
-      return;
+      return res.event;
     }
     apply(res.board);
     game.line = null;
     if (res.event === 'close') closed();
     else sfx.plink(res.event === 'start' ? 0.5 : 0.7);
     render();
+    return res.event;
   }
 
   function closed() {
@@ -509,14 +512,20 @@ export function createElastiek(shell) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
       drag.moved = true;
       // the stretch starts at the pin under the first touch (or carries on the open band from its last pin)
-      touch(drag.start);
       drag.last = drag.start;
+      if (touch(drag.start) === 'close') drag.closed = true;
     }
+    if (drag.closed) return; // a band closed in this stretch: the finger starts nothing new before it is lifted
     const q = unitsAt(e);
     const p = nearest(q);
     if (Math.hypot(q[0] - p[0], q[1] - p[1]) < HOOK && (!drag.last || p[0] !== drag.last[0] || p[1] !== drag.last[1])) {
       drag.last = p;
-      touch(p);
+      if (touch(p) === 'close') {
+        drag.closed = true;
+        game.live = null;
+        render();
+        return;
+      }
     }
     if (!game || game.done) return;
     const open = openBand(game.board);
@@ -527,13 +536,13 @@ export function createElastiek(shell) {
     if (!drag || drag.id !== e.pointerId) return;
     const d = drag;
     drag = null;
-    eat = true;
+    eatUntil = e.timeStamp + 800;
     if (!game) return;
     game.live = null;
     if (!d.moved) {
       if (d.take) takeOff(bandAt(game.board, d.q) >= 0 ? bandAt(game.board, d.q) : bandWithPin(game.board, d.start));
       else touch(d.start);
-      game.focus = indexOf(d.start);
+      setFocus(indexOf(d.start));
     } else if (!game.done) render();
   }
   board.addEventListener('pointerup', up);
@@ -542,19 +551,27 @@ export function createElastiek(shell) {
     if (drag && drag.id === e.pointerId) endDrag();
   });
   board.addEventListener('contextmenu', (e) => e.preventDefault());
-  document.addEventListener('keydown', () => (eat = false), true); // a key's click always acts
-  // a pointer is handled on pointerup and its click eaten; a click without a pointer (keyboard, screen reader) taps
-  $('#ek-pins').addEventListener('click', (e) => {
-    const b = e.target.closest('.ek-pin');
-    if (eat) {
-      eat = false;
+  document.addEventListener('keydown', () => (eatUntil = -1), true); // a key's click always acts
+  // a pointer is handled on pointerup and its own click skipped (on the board: the capture sends it there); a click
+  // without a pointer (keyboard, screen reader, switch) taps the pin
+  board.addEventListener('click', (e) => {
+    if (e.timeStamp < eatUntil) {
+      eatUntil = -1;
       return;
     }
+    const b = e.target.closest('.ek-pin');
     if (!b || !game) return;
     const i = Number(b.dataset.i);
-    game.focus = i;
+    setFocus(i);
     touch(pinOf(i));
   });
+  /** The one pin in the tab order. */
+  function setFocus(i) {
+    const buttons = $('#ek-pins').children;
+    if (buttons[game.focus]) buttons[game.focus].tabIndex = -1;
+    game.focus = i;
+    if (buttons[i]) buttons[i].tabIndex = 0;
+  }
   // the arrow keys go from pin to pin (one pin in the tab order)
   $('#ek-pins').addEventListener('keydown', (e) => {
     const b = e.target.closest('.ek-pin');
@@ -565,11 +582,8 @@ export function createElastiek(shell) {
     const [x, y] = pinOf(Number(b.dataset.i));
     const nx = Math.max(0, Math.min(game.n - 1, x + step[0]));
     const ny = Math.max(0, Math.min(game.n - 1, y + step[1]));
-    const buttons = $('#ek-pins').children;
-    buttons[Number(b.dataset.i)].tabIndex = -1;
-    game.focus = indexOf([nx, ny]);
-    buttons[game.focus].tabIndex = 0;
-    buttons[game.focus].focus();
+    setFocus(indexOf([nx, ny]));
+    $('#ek-pins').children[game.focus].focus();
   });
 
   // ---------- the end of a round ----------

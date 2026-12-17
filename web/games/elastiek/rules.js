@@ -48,7 +48,9 @@ export function corners(path) {
     for (let i = 0; i < pts.length; i++) {
       const a = pts[(i + pts.length - 1) % pts.length];
       const c = pts[(i + 1) % pts.length];
-      if (cross(a, pts[i], c) === 0) {
+      // a pin on a straight side (between its neighbours); a band that folds back on itself keeps its tip
+      const between = (pts[i][0] - a[0]) * (c[0] - pts[i][0]) + (pts[i][1] - a[1]) * (c[1] - pts[i][1]) > 0;
+      if (cross(a, pts[i], c) === 0 && between) {
         pts.splice(i, 1);
         changed = true;
         break;
