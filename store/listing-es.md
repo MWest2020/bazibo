@@ -33,9 +33,9 @@ puzle,parejas,juego de las familias,piano,sudoku,damas,ajedrez,colorear,leer la 
 Juegos infantiles sin anuncios y sin rastreo: más de 40 juegos para niños y niñas de 3 a 10 años. Puzles, juegos de mesa, dibujo, música y juegos para aprender los números, el dinero, las emociones y la hora. Funciona sin internet.
 
 APRENDER
-• Leer la hora: pon el reloj en «las dos y media» o di qué hora es, desde el ritmo del día hasta el reloj de 24 horas.
+• Leer la hora: pon el reloj en «las dos y media» o di qué hora es, desde los momentos del día hasta el reloj de 24 horas.
 • Saltos de canguro: sumar y restar saltando por la recta numérica, como en el cole.
-• Tiendita: paga al ratón con monedas de euro, y después con billetes, dando el cambio.
+• Tiendita: paga al ratón con monedas de euro, y después con billetes, contando el cambio.
 • Cocinita: el cocinero pregunta qué lleva el pan, las tortitas o la pizza.
 • Puzle de mapas: monta los continentes, Europa, los Países Bajos, Estados Unidos o el Reino Unido.
 • Planetas: un sistema solar para tocar. Pon cada planeta en su órbita.
@@ -67,7 +67,7 @@ CREAR
 • Dibujar: con el dedo, todos los colores y una goma.
 • Mezclar colores: ¿qué sale del amarillo y el azul?
 • Vestir y Mi jardín: viste a los amigos de Disco y crea tu propio jardín.
-• Piano y Batería: toca siguiendo la música: la siguiente tecla o tambor se ilumina.
+• Piano y Batería: toca siguiendo la música: la siguiente tecla o el siguiente tambor se ilumina.
 • Loro: di algo y el loro lo repite. Tu voz se queda en el dispositivo.
 • Disco y Mesa de DJ: canciones, bailarines, luces, bucles y reguladores.
 
@@ -82,7 +82,7 @@ HECHO PARA PEQUES
 
 SIN ANUNCIOS, SIN RASTREO
 • Sin anuncios, sin cuenta y sin rastreadores: la app no recoge ningún dato. PEGI 3.
-• Cada juego tiene una parte gratis. Pagar una sola vez lo desbloquea todo, en todos los juegos, también los que vendrán, con puzles, mandalas y rondas sin fin. Sin suscripción. Solo se puede comprar después de una pregunta para adultos.
+• Cada juego tiene una parte gratis. Pagar una sola vez lo desbloquea todo, en todos los juegos, también los que vendrán, con puzles, mandalas y rondas nuevas sin fin. Sin suscripción. Solo se puede comprar después de una pregunta para adultos.
 
 Bazibo en español: https://bazibo.nl/es/
 Código abierto (MIT): https://github.com/MWest2020/bazibo

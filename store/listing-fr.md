@@ -35,7 +35,7 @@ Des jeux pour enfants sans pub et sans pistage : plus de 40 jeux pour les enfan
 APPRENDRE
 • Lire l’heure : règle l’horloge sur « deux heures et demie » ou dis quelle heure il est, du rythme de la journée au format 24 heures.
 • Sauts de kangourou : additionner et soustraire en sautant sur la droite numérique, comme à l’école.
-• Petite boutique : paie la souris avec des pièces d’euro, puis avec des billets, en rendant la monnaie.
+• Petite boutique : paie la souris avec des pièces d’euro, puis avec des billets, en comptant la monnaie rendue.
 • Petite cuisine : le cuisinier demande ce qui va dans le pain, les crêpes ou la pizza.
 • Carte en puzzle : assemble les continents, l’Europe, les Pays-Bas, les États-Unis ou le Royaume-Uni.
 • Planètes : un système solaire à toucher. Remets chaque planète sur son orbite.
@@ -44,8 +44,8 @@ APPRENDRE
 • Petit hérisson, Trier les déchets et Collier de perles : l’alphabet et les nombres dans un labyrinthe, chaque déchet dans la bonne poubelle, des suites à continuer.
 
 CASSE-TÊTES
-• Dogudoku : cache les chiots, un par ligne et par colonne, jamais côte à côte. 48 puzzles.
-• Picturedoku : un sudoku avec des images, dès 3 ans sans chiffres ni lecture, jusqu’à 9 par 9. 60 puzzles.
+• Dogudoku : cache les chiots, un par ligne et par colonne, jamais côte à côte. 48 grilles.
+• Picturedoku : un sudoku avec des images, dès 3 ans sans chiffres ni lecture, jusqu’à 9 par 9. 60 grilles.
 • Paires : seul, à deux ou contre l’ordinateur.
 • Puzzle : 9, 16 et 25 pièces ; version complète : jusqu’à 60 pièces.
 • Cache-cache : regarde derrière un buisson : où est le hérisson ?
@@ -82,7 +82,7 @@ FAIT POUR LES ENFANTS
 
 SANS PUB, SANS PISTAGE
 • Pas de pub, pas de compte, pas de traceurs : l’appli ne collecte aucune donnée. PEGI 3.
-• Chaque jeu a une partie gratuite. Payer une seule fois débloque tout, dans tous les jeux, même ceux qui viendront, avec des puzzles, des mandalas et des parties sans fin. Pas d’abonnement. Acheter n’est possible qu’après une question pour les parents.
+• Chaque jeu a une partie gratuite. Payer une seule fois débloque tout, dans tous les jeux, même ceux qui viendront, avec toujours de nouveaux casse-têtes, mandalas et parties. Pas d’abonnement. Acheter n’est possible qu’après une question pour les parents.
 
 Bazibo en français : https://bazibo.nl/fr/
 Open source (MIT) : https://github.com/MWest2020/bazibo

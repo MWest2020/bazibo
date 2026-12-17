@@ -85,7 +85,7 @@ addStrings({
     'bubbels.lastFree': 'Das war das letzte kostenlose Level.',
     'bubbels.next': 'Weiter',
     'bubbels.more': 'Mehr Level',
-    'bubbels.again': 'Nochmal',
+    'bubbels.again': 'Noch mal',
     'bubbels.levels': 'Level',
     'bubbels.tier.easy': 'Leicht',
     'bubbels.tier.medium': 'Mittel',
