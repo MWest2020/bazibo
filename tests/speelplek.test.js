@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { W, H, KINDS, SCENES, SCENE_IDS, FREE_SCENES, FRIENDS, MAX_THINGS, sceneById, thingOf, fixedOf, holderOf, startState, resolve, land, nextSurface, targetAt, dropAt, putInto, step, toggle, drawOrder, dropBox, encode, decode, encodeOpen, unknownEntries, unknownOpen, isInside } from '../web/games/speelplek/rules.js';
-import { allArt, thingSvg, drawnSize, sceneSvg, fixedSvg, tileSvg } from '../web/games/speelplek/art.js';
+import { allArt, thingSvg, drawnSize, sceneSvg, fixedSvg, tileSvg, SUN_AT, SUN_R } from '../web/games/speelplek/art.js';
 import { meta } from '../web/games/speelplek/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 import { GAMES } from '../web/js/games.js';
@@ -393,4 +393,39 @@ test('names in every language for everything a screen reader says', () => {
     const all = Object.entries(T[lang]).filter(([k]) => k.startsWith('speelplek.')).map(([, v]) => v).join(' ');
     assert.ok(!/\b(jongens|meisjes|boys|girls|his|her|he|she)\b/i.test(all), lang); // ('zijn' here is only the verb or "alles ... op zijn plek")
   }
+});
+
+// The sun turns night (Mark's mail of 17 Dec 2026, 13:04: "I think it would be nice if we click on the sun in the garden
+// for it to turn night?"), release flag 'speelplek-zon'
+test("the sun in every place's sky is a button that turns day into night and back ('speelplek-zon')", () => {
+  assert.ok(RELEASE['speelplek-zon'] === true || RELEASE['speelplek-zon'] === false || RELEASE['speelplek-zon'] === 'test');
+  assert.deepEqual(Object.keys(SUN_AT).sort(), [...SCENE_IDS].sort(), 'a sun in every place');
+  for (const sc of SCENES) {
+    const [x, y] = SUN_AT[sc.id];
+    // the drawing puts the sun (by day) and the moon (by night) where the button is
+    assert.ok(sceneSvg(sc.id, false).includes(`<circle cx="${x}" cy="${y}" r="${SUN_R}" fill="#ffd166"`), `${sc.id}: the sun at ${x},${y}`);
+    assert.ok(sceneSvg(sc.id, true).includes(`<path d="M${x + 6} ${y - 14}a15 15 0 1 0 9 25`), `${sc.id}: the moon at ${x},${y}`);
+    assert.ok(!sceneSvg(sc.id, true).includes('fill="#ffd166" stroke="#f0b43c"'), `${sc.id}: no sun by night`);
+    // inside the place, and no fixed thing under it (a tap on the sun is never a tap on the fridge or the shed)
+    const r = SUN_R + 3;
+    assert.ok(x - r >= 0 && x + r <= W && y - r >= 0 && y + r <= H, `${sc.id}: the sun inside the place`);
+    for (const f of sc.fixed) {
+      const [fx, fy, fw, fh] = f.box;
+      assert.ok(fx > x + r || fx + fw < x - r || fy > y + r || fy + fh < y - r, `${sc.id}: ${f.id} under the sun`);
+    }
+  }
+  const src = readFileSync(new URL('../web/games/speelplek/speelplek.js', import.meta.url), 'utf8');
+  assert.match(src, /const SUN_FLAG = 'speelplek-zon';/);
+  assert.match(src, /if \(!isOn\(SUN_FLAG\) \|\| !at\) return;/, 'only with the flag on: off, the sky is a drawing as before');
+  assert.match(src, /b\.className = 'sp-fix sp-sun';/, 'a real button, styled and placed like the fixed things (44 px or more)');
+  assert.match(src, /b\.setAttribute\('aria-label', t\(night \? 'speelplek\.moonTap' : 'speelplek\.sunTap'\)\);/, 'named for what it is and what a tap does');
+  assert.match(src, /const act = \(\) => \{\n\s+tap\(\);\n\s+setNight\(!night\);\n\s+\};/, 'the same as the bar button: setNight, which saves and says it');
+  assert.match(src, /function setNight\(on\) \{[^}]*store\.saveGameOption\(meta\.id, 'night', night\);/);
+  assert.match(src, /if \(onSun\) \$\('#sp-fixed \.sp-sun'\)\?\.focus\(\);/, 'the keyboard stays on it after the place is drawn again');
+  assert.match(src, /b\.addEventListener\('click', onClick\(act\)\);[^\n]*\n\s+b\.addEventListener\('pointerdown', \(e\) => startPress\(e, null, act\)\);\n\s+b\.addEventListener\('keydown'/, 'Enter and Space (click), a finger on pointerup');
+  const css = readFileSync(new URL('../web/games/speelplek/speelplek.css', import.meta.url), 'utf8');
+  assert.match(css, /\.sp-sun \{ border-radius: 50%; \}/);
+  assert.ok(!/\.sp-sun[^{]*\{[^}]*(animation|transition)/.test(css), 'nothing moves: still with reduced motion too');
+  const T = allStrings();
+  for (const lang of ['nl', 'en', 'de', 'fr', 'es']) for (const k of ['speelplek.sunTap', 'speelplek.moonTap']) assert.ok(typeof T[lang]?.[k] === 'string' && T[lang][k].length, `${lang}: ${k}`);
 });

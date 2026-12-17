@@ -12,10 +12,13 @@
 // does not know is written back as it was.
 import { meta } from './meta.js';
 import { SCENES, SCENE_IDS, W, H, sceneById, thingOf, fixedOf, holderOf, startState, resolve, dropAt, putInto, step, toggle, drawOrder, targetAt, encode, decode, encodeOpen, unknownEntries, unknownOpen } from './rules.js';
-import { sceneSvg, fixedArt, frontArt, thingSvg, hatOnSvg, drawnSize, placeIcon, howSvg, SUN_ICON, MOON_ICON, RESET_ICON, HAT_VB, FRIEND_VB } from './art.js';
+import { sceneSvg, fixedArt, frontArt, thingSvg, hatOnSvg, drawnSize, placeIcon, howSvg, SUN_ICON, MOON_ICON, RESET_ICON, HAT_VB, FRIEND_VB, SUN_AT, SUN_R } from './art.js';
+import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { uiScale } from '../../js/groot.js';
+
+const SUN_FLAG = 'speelplek-zon'; // the sun (or moon) in the sky turns day into night (Mark's mail of 17 Dec 2026)
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -286,6 +289,37 @@ export function createSpeelplek(shell) {
       });
       box.appendChild(b);
     }
+    renderSun(box);
+  }
+
+  /**
+   * The sun in the sky (by night the moon) is a button too, with 'speelplek-zon' (Mark's mail of 17 Dec 2026: "click
+   * on the sun in the garden for it to turn night"): a tap does what the bar's sun-or-moon button does (setNight, saved,
+   * said in the live line). A clear button of at least MIN_TARGET px over the drawing; nothing moves.
+   */
+  function renderSun(box) {
+    const at = SUN_AT[sceneId];
+    if (!isOn(SUN_FLAG) || !at) return;
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'sp-fix sp-sun';
+    b.dataset.sun = night ? 'moon' : 'sun';
+    b.setAttribute('aria-label', t(night ? 'speelplek.moonTap' : 'speelplek.sunTap'));
+    const d = 2 * SUN_R + 6;
+    place(b, boxFor(at[0], at[1] + d / 2, d, d));
+    const act = () => {
+      tap();
+      setNight(!night);
+    };
+    b.addEventListener('click', onClick(act)); // the keyboard (a finger's or mouse's tap is done on its pointerup, startPress)
+    b.addEventListener('pointerdown', (e) => startPress(e, null, act));
+    b.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && picked) {
+        e.preventDefault();
+        unpick();
+      }
+    });
+    box.appendChild(b);
   }
 
   function renderThings() {
@@ -480,9 +514,11 @@ export function createSpeelplek(shell) {
   }
 
   function setNight(on) {
+    const onSun = !!document.activeElement?.closest?.('#sp-fixed .sp-sun');
     night = !!on;
     store.saveGameOption(meta.id, 'night', night);
     renderAll();
+    if (onSun) $('#sp-fixed .sp-sun')?.focus(); // the keyboard stays on the sun (now the moon), drawn again
     say(t(night ? 'speelplek.nightOn' : 'speelplek.dayOn'));
   }
 

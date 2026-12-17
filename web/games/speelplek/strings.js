@@ -151,6 +151,8 @@ addStrings({
     'speelplek.night': 'Nacht',
     'speelplek.nightOn': 'Het is nacht.',
     'speelplek.dayOn': 'Het is dag.',
+    'speelplek.sunTap': 'De zon. Tik en het wordt nacht.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'De maan. Tik en het wordt dag.',
     'speelplek.reset': 'Alles terugzetten',
     'speelplek.resetTitle': 'Alles terugzetten?',
     'speelplek.resetText': 'Alles hier gaat terug naar waar het begon.',
@@ -179,6 +181,8 @@ addStrings({
     'speelplek.night': 'Night',
     'speelplek.nightOn': 'It is night.',
     'speelplek.dayOn': 'It is day.',
+    'speelplek.sunTap': 'The sun. Tap and it turns night.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'The moon. Tap and it turns day.',
     'speelplek.reset': 'Put everything back',
     'speelplek.resetTitle': 'Put everything back?',
     'speelplek.resetText': 'Everything here goes back to where it started.',
@@ -210,6 +214,8 @@ addStrings({
     'speelplek.night': 'Nacht',
     'speelplek.nightOn': 'Es ist Nacht.',
     'speelplek.dayOn': 'Es ist Tag.',
+    'speelplek.sunTap': 'Die Sonne. Tipp, und es wird Nacht.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'Der Mond. Tipp, und es wird Tag.',
     'speelplek.reset': 'Alles zurückstellen',
     'speelplek.resetTitle': 'Alles zurückstellen?',
     'speelplek.resetText': 'Alles hier kommt wieder dahin, wo es am Anfang war.',
@@ -241,6 +247,8 @@ addStrings({
     'speelplek.night': 'Nuit',
     'speelplek.nightOn': 'C’est la nuit.',
     'speelplek.dayOn': 'C’est le jour.',
+    'speelplek.sunTap': 'Le soleil. Touche-le et la nuit tombe.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'La lune. Touche-la et le jour revient.',
     'speelplek.reset': 'Tout remettre en place',
     'speelplek.resetTitle': 'Tout remettre en place ?',
     'speelplek.resetText': 'Tout ici revient là où c’était au début.',
@@ -269,6 +277,8 @@ addStrings({
     'speelplek.night': 'Noche',
     'speelplek.nightOn': 'Es de noche.',
     'speelplek.dayOn': 'Es de día.',
+    'speelplek.sunTap': 'El sol. Tócalo y se hace de noche.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'La luna. Tócala y se hace de día.',
     'speelplek.reset': 'Volver a ponerlo todo',
     'speelplek.resetTitle': '¿Volver a ponerlo todo?',
     'speelplek.resetText': 'Todo vuelve al sitio donde empezó.',

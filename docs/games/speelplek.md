@@ -30,8 +30,13 @@ goed voor nu … Mag live." (mail of 16 Dec 2026, 18:01); `'test'` (acceptance o
   letterbox and the car's doors, rolls the awning out or in, turns the lamps, the street lamp, the tap and the sprinkler
   on and off. A closed fridge, wardrobe, shed or letterbox hides what is in it until it is opened again; the car does not
   (the friends sit behind its body). Nothing opens or moves by itself.
-- **Day and night:** the sun-or-moon button in the bar. By night the sky and the windows are dark with stars and a moon,
-  the things a little darker, and a lamp that is on glows. Saved.
+- **Day and night:** the sun-or-moon button in the bar, or a tap on the sun in the sky (release flag `'speelplek-zon'`,
+  `true` since 17 Dec 2026, Mark's mail of 17 Dec 2026, 13:04: "I think it would be nice if we click on the sun in the
+  garden for it to turn night?"): in every place (the house, the garden, the street) the sun is a clear round button
+  (`SUN_AT` in `art.js`, at least 44 px); by night it is the moon, and a tap on it turns day. It does exactly what the
+  bar's button does (`setNight`: saved, the bar's button follows, the live line says it); nothing moves. Off: the sky
+  is only a drawing. By night the sky and the windows are dark with stars and a moon, the things a little darker, and
+  a lamp that is on glows. Saved.
 - **Alles terugzetten:** the arrow button in the bar, after a card that asks first, puts the place shown back as it
   started. The other places stay as they are.
 - **Sounds:** soft only, and only on a tap or a drop (a bell note when something lands, a lid for a door, a click for a
@@ -45,7 +50,9 @@ Every thing is a real button named after it ("Appel, op het bord"), `aria-presse
 button with its name and `aria-pressed` while open or on. The place is a group whose name says how to play. A live line
 (`#sp-say`) says each change ("Appel op het bord.", "De koelkast is open."). Keyboard: Enter or Space picks a thing,
 then Enter on a plate, a pot, a friend or an open fridge puts it there; the arrow keys move a focused thing left and
-right on its surface, up and down to the next surface; Escape lets go. No Voorlezen line (`NO_PLAY_LINE`): there is no
+right on its surface, up and down to the next surface; Escape lets go. The sun in the sky is a button named for what a
+tap does ("De zon. Tik en het wordt nacht.", by night "De maan. Tik en het wordt dag."); Enter or Space on it turns
+day into night or back, and the focus stays on it. No Voorlezen line (`NO_PLAY_LINE`): there is no
 text to play.
 
 ## Rules and internals
@@ -93,4 +100,6 @@ that every state survives the save and a transfer unchanged.
 `speelplek` (`tests/smoke.py speelplek`): hidden while its flag is off; the tile in Creatief, the how-to card, a real
 finger dragging Bol and the apple onto the plate, the tap-tap way into the fridge, opening and closing, a hat on a
 friend and off again, night, the reload that keeps everything, the locked places offering only OK, Alles terugzetten,
-the Android back button, axe, and the layouts (320x568, sideways, a tablet, the digibord at 1920x1080).
+the Android back button, axe, and the layouts (320x568, sideways, a tablet, the digibord at 1920x1080). `speelplek_full`
+also taps the sun and the moon in every place by a real finger, Enter on the focused sun, and checks the night is
+kept after a reload (`'speelplek-zon'`; shots `speelplek-tuin-sun-*`).

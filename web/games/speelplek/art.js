@@ -26,10 +26,13 @@ const glow = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffe9a
 // ---------- the places ----------
 
 const SKY = { day: '#cdeefc', night: '#26315f' };
+/** Where the sun (by night the moon) stands in each place's sky, its radius: a tap there turns day into night ('speelplek-zon'). */
+export const SUN_AT = Object.freeze({ huis: Object.freeze([360, 36]), tuin: Object.freeze([354, 44]), straat: Object.freeze([300, 36]) });
+export const SUN_R = 15;
 
 function skyBits(night, sun = [352, 40]) {
   if (night) return `${stars([[40, 30], [90, 54], [150, 22], [250, 30], [300, 60], [372, 90], [20, 110], [330, 20, 1.2], [210, 52, 1.2]])}<path d="M${sun[0] + 6} ${sun[1] - 14}a15 15 0 1 0 9 25 12 12 0 0 1 -9 -25z" fill="#fff1b8" ${LT}/>`;
-  return `<circle cx="${sun[0]}" cy="${sun[1]}" r="15" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/><path d="M40 52q8-10 18-4q8-8 18 0q8 0 8 8H36q-4-4 4-4z" fill="#ffffff" opacity="0.9"/><path d="M250 30q6-8 14-3q7-6 14 0q7 0 7 6H246q-3-3 4-3z" fill="#ffffff" opacity="0.85"/>`;
+  return `<circle cx="${sun[0]}" cy="${sun[1]}" r="${SUN_R}" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/><path d="M40 52q8-10 18-4q8-8 18 0q8 0 8 8H36q-4-4 4-4z" fill="#ffffff" opacity="0.9"/><path d="M250 30q6-8 14-3q7-6 14 0q7 0 7 6H246q-3-3 4-3z" fill="#ffffff" opacity="0.85"/>`;
 }
 
 /** A window pane: the sky outside by day or by night. */
@@ -39,7 +42,7 @@ function pane(x, y, w, h, night) {
 }
 
 function houseScene(night) {
-  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, [360, 36])}
+  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, SUN_AT.huis)}
 <rect x="0" y="424" width="${W}" height="16" fill="${night ? '#3f6a45' : '#8fd18a'}"/>
 <path d="M200 10L6 78H394Z" fill="#e5604d" ${L}/><path d="M200 26L44 74H356Z" fill="#f4a08f" opacity="0.5"/>
 <rect x="164" y="40" width="72" height="30" rx="4" fill="#fff6e0" ${L}/><path d="M176 62q24-26 48 0" fill="none" ${LT}/>
@@ -66,7 +69,7 @@ ${night ? `<rect width="${W}" height="${H}" fill="#0d1440" opacity="0.28"/>` : '
 
 function gardenScene(night) {
   const grass = night ? '#3f6a45' : '#a7dc92';
-  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, [354, 44])}
+  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, SUN_AT.tuin)}
 <path d="M0 250Q90 214 190 238T400 228V440H0Z" fill="${night ? '#35593b' : '#c6ecb4'}"/>
 <path d="M0 330H400V440H0Z" fill="${grass}"/>
 ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((k) => `<rect x="${146 + k * 26}" y="300" width="14" height="44" rx="5" fill="#fff6e0" ${LT}/>`).join('')}<path d="M140 312H400M140 330H400" ${L} stroke-width="3"/>
@@ -79,7 +82,7 @@ ${night ? `<rect width="${W}" height="${H}" fill="#0d1440" opacity="0.22"/>` : '
 }
 
 function streetScene(night) {
-  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, [300, 36])}
+  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, SUN_AT.straat)}
 <rect x="0" y="120" width="150" height="300" fill="#ffd9a8" ${L}/><rect x="150" y="160" width="250" height="260" fill="#c9e2f6" ${L}/>
 <path d="M150 160L275 96L400 160" fill="#7f9ccf" ${L}/>
 ${pane(176, 186, 56, 46, night)}${pane(258, 186, 56, 46, night)}${pane(176, 250, 56, 46, night)}${pane(258, 250, 56, 46, night)}
