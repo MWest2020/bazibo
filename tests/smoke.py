@@ -13358,6 +13358,7 @@ def ouders_instagram(browser, base, problems):
     Axe finds nothing serious in the block. Screenshots `shots/ouders-instagram-*`."""
     # off: as for players (no ?test flags)
     ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({"ouders-instagram": False}))  # forced off, as for players before 17 Dec 2026 and after a kill
     page = ctx.new_page()
     start_page(page, base + "/index.html?test", "ouders off")
     page.tap("#btn-settings")
