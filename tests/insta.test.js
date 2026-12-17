@@ -30,10 +30,10 @@ const FIXTURE = JSON.stringify(F, null, 2) + '\n'; // the queue file the CLI tes
 // Wed 2 Dec 2026 in Amsterdam (UTC+1): 19:30 local is 18:30Z
 const at = (iso) => new Date(iso);
 
-test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders), the updates reel and the first Sunday recap (12 and 13 Dec), the Kerstsfeer carousel (15 Dec) and the three game reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
+test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders), the updates reel and the first Sunday recap (12 and 13 Dec), the Kerstsfeer carousel (15 Dec), the App Store and languages carousels (16 and 17 Dec) and the game reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'dec-14-kerstsfeer', 'dec-16-appstore', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval', 'dec-15-batch1', 'dec-15-batch2', 'reel-klok-talen']);
-  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 6, 2, 'reel', 'reel', 1, 1, 'reel', 3, 2, 2, 3, 'reel']);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'dec-14-kerstsfeer', 'dec-16-appstore', 'dec-17-talen', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval', 'dec-15-batch1', 'dec-15-batch2']);
+  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 6, 2, 6, 'reel', 'reel', 1, 1, 'reel', 3, 2, 2, 3]);
   // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
   assert.ok(Q.posts.every((p) => isReel(p) || p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
@@ -225,7 +225,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'dec-14-kerstsfeer', 'dec-16-appstore', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders']) {
+  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'dec-14-kerstsfeer', 'dec-16-appstore', 'dec-17-talen', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders']) {
     transition(q, s, id, 'awaiting-approval');
     transition(q, s, id, 'rejected', { note: 'niet' });
   }
@@ -288,6 +288,9 @@ test('one approval mail at a time; approve only after asking; auto-approve off b
   // 16 Dec 2026: the App Store carousel right behind it
   assert.equal(nextToAsk(later, ls).post.id, 'dec-16-appstore');
   transition(later, ls, 'dec-16-appstore', 'awaiting-approval'), transition(later, ls, 'dec-16-appstore', 'rejected');
+  // 17 Dec 2026: the languages carousel (instead of the five-language reel) right behind that
+  assert.equal(nextToAsk(later, ls).post.id, 'dec-17-talen');
+  transition(later, ls, 'dec-17-talen', 'awaiting-approval'), transition(later, ls, 'dec-17-talen', 'rejected');
   assert.equal(nextToAsk(later, ls).post.id, 'reel-kaart-nl');
   transition(later, ls, 'reel-kaart-nl', 'awaiting-approval');
   assert.match(nextToAsk(later, ls).reason, /reel-kaart-nl is still awaiting approval/);
