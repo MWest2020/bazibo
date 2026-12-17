@@ -36,12 +36,9 @@ test('store: iPhone and iPad screenshots both survive in the App Store folder', 
     } finally {
       console.log = log;
     }
-    // German is on Google Play only (LOCALES.de.apple is null): its three Play sets, no App Store folder
-    for (const set of ['phoneScreenshots', 'sevenInchScreenshots', 'tenInchScreenshots']) {
-      assert.equal(readdirSync(join(out, 'android', 'de-DE', 'images', set)).length, 8, `de-DE ${set}`);
-    }
-    assert.equal(readdirSync(join(out, 'ios')).includes('de-DE'), false);
-    for (const loc of ['nl-NL', 'en-US']) {
+    // five languages in both stores (Mark's mail of 17 Dec 2026)
+    assert.deepEqual(readdirSync(join(out, 'ios')).sort(), ['de-DE', 'en-US', 'es-ES', 'fr-FR', 'nl-NL']);
+    for (const loc of ['nl-NL', 'en-US', 'de-DE', 'fr-FR', 'es-ES']) {
       const files = readdirSync(join(out, 'ios-screenshots', loc));
       // 8 per device: the home screen, Planeten, Gevoelens, Kaartpuzzel, Kleurenkermis, Tekenen,
       // Woordzoeker and Aankleden (Google Play takes at most 8 per device; the App Store up to 10)
@@ -87,5 +84,30 @@ test('store: every release note has Dutch and English, each within Google Play\'
       const note = m[1].split('\n').filter(Boolean).map((l) => l.slice(2)).join(' ');
       assert.ok([...note].length <= 500, `${name} ${lang}: ${[...note].length} characters`);
     }
+  }
+});
+
+// Mark's mail of 17 Dec 2026: the store texts in five languages, Dogudoku's 48 puzzles (not 60), and never a word about
+// buying anywhere but in the app (Google Play's payments policy, App Store guideline 3.1.1).
+test('store: five languages, Dogudoku has 48 puzzles, nothing about buying elsewhere, the familiar form', () => {
+  assert.deepEqual(Object.keys(LOCALES), ['nl', 'en', 'de', 'fr', 'es']);
+  for (const lang of Object.keys(LOCALES)) {
+    const f = listing(lang);
+    const all = Object.values(f).join('\n');
+    assert.match(f.full, /Dogudoku[^\n]*\b48\b/, `${lang}: Dogudoku's 48 puzzles`);
+    assert.doesNotMatch(all, /Dogudoku[^\n]*\b60\b/, `${lang}: Dogudoku still says 60`);
+    assert.doesNotMatch(all, /\bcode\b|website|webshop|stripe|site web|sitio web|página web|webseite|€|\$/i, `${lang}: a word about buying elsewhere or a price`);
+  }
+  const fr = Object.values(listing('fr')).join('\n');
+  const es = Object.values(listing('es')).join('\n');
+  assert.doesNotMatch(fr, /\b(?:vous|votre|vos)\b/i, 'French: tu, never vous');
+  assert.doesNotMatch(fr.replace(/https?:\/\/\S+/g, ''), /[^\u00a0][:;?!](?:\s|$)/m, 'French: a non-breaking space before : ; ? !');
+  assert.doesNotMatch(fr, /'/, "French: the curly apostrophe");
+  assert.doesNotMatch(es, /\b(?:usted|ustedes|vosotros|vuestro)\b/i, 'Spanish: tú');
+  for (const m of es.matchAll(/[^.!?:\n]*\?/g)) assert.match(m[0], /¿/, `Spanish: ${m[0]} without ¿`);
+  for (const lang of ['fr', 'es']) {
+    // the word games wait for their French and Spanish words: never promised
+    const f = listing(lang).full;
+    assert.doesNotMatch(f, lang === 'fr' ? /Mots cachés|Mots fléchés|\bLettres\b/ : /Sopa de letras|Crucigrama|\bLetras\b/, `${lang}: a word game`);
   }
 });

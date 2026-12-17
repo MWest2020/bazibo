@@ -7,12 +7,15 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
-// German is on Google Play only (store/listing-de.md); its App Store fields are a proposal until App
-// Store Connect has a German localization (apple: null, no App Store screenshots).
+// Five languages in both stores (Mark's mail of 17 Dec 2026: the store listings in French and Spanish, and the iOS
+// version in the EU "met dezelfde vijf taalversies"); German, French and Spanish reach the App Store with the iOS version
+// after 1.19.2.
 export const LOCALES = {
   nl: { play: 'nl-NL', apple: 'nl-NL' },
   en: { play: 'en-US', apple: 'en-US' },
-  de: { play: 'de-DE', apple: null },
+  de: { play: 'de-DE', apple: 'de-DE' },
+  fr: { play: 'fr-FR', apple: 'fr-FR' },
+  es: { play: 'es-ES', apple: 'es-ES' },
 };
 
 // The listing headings per language (the number in brackets is the store's limit).
@@ -20,6 +23,8 @@ const HEADS = {
   nl: { name: 'Naam', subtitle: 'Ondertitel', short: 'Korte beschrijving', promo: 'Promotietekst', keywords: 'Trefwoorden', full: 'Beschrijving', ios: 'App Store-beschrijving' },
   en: { name: 'Name', subtitle: 'Subtitle', short: 'Short description', promo: 'Promotional text', keywords: 'Keywords', full: 'Description', ios: 'App Store description' },
   de: { name: 'Name', subtitle: 'Untertitel', short: 'Kurzbeschreibung', promo: 'Werbetext', keywords: 'Schlüsselwörter', full: 'Beschreibung', ios: 'App-Store-Beschreibung' },
+  fr: { name: 'Nom', subtitle: 'Sous-titre', short: 'Description courte', promo: 'Texte promotionnel', keywords: 'Mots-clés', full: 'Description complète', ios: 'Description App Store' },
+  es: { name: 'Nombre', subtitle: 'Subtítulo', short: 'Descripción breve', promo: 'Texto promocional', keywords: 'Palabras clave', full: 'Descripción completa', ios: 'Descripción App Store' },
 };
 export const LIMITS = { name: 30, subtitle: 30, short: 80, promo: 170, keywords: 100, full: 4000, ios: 4000 };
 const OPTIONAL = new Set(['ios']); // without its own App Store description, iOS gets the normal one

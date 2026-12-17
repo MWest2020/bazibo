@@ -113,3 +113,13 @@ test('the iOS release build signs manually with the App Store profile; the workf
   assert.doesNotMatch(lane, /submit_for_review|submit_beta_review|deliver|distribute_external: true|groups:/);
   assert.doesNotMatch(wf, /submit_for_review|deliver\b/);
 });
+
+// The App Store lists the languages the binary declares (Mark's mail of 17 Dec 2026: the iOS version "met dezelfde vijf
+// taalversies"): the app's five, as the store listings (tools/store-to-fastlane.mjs LOCALES).
+test('iOS Info.plist declares the app\'s five languages', async () => {
+  const { LOCALES } = await import('../tools/store-to-fastlane.mjs');
+  const plist = readFileSync(new URL('../ios/App/App/Info.plist', import.meta.url), 'utf8');
+  const block = plist.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/);
+  assert.ok(block, 'CFBundleLocalizations');
+  assert.deepEqual([...block[1].matchAll(/<string>([^<]+)<\/string>/g)].map((m) => m[1]), Object.keys(LOCALES));
+});
