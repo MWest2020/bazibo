@@ -30257,9 +30257,12 @@ def speelplek_flow(browser, base, problems):
 def speelplek_full(browser, base, problems):
     """The full version at 390x844: the garden and the street open; everything there opens and closes by a tap
     (and says so); a friend into the car by tap-tap sits in it, behind the car's body; the letter into the open
-    letterbox; each place by day and by night in a screenshot; axe in both."""
+    letterbox; each place by day and by night in a screenshot; axe in both. With 'speelplek-zon' (Mark's mail of 17 Dec
+    2026: "click on the sun in the garden for it to turn night"): in every place a real tap on the sun turns night (the
+    sun becomes the moon, the bar's button follows, the live line says it), a tap on the moon turns day, Enter on the
+    focused sun does it too and the focus stays on it; the night is kept after a reload."""
     label = "speelplek full"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release=SP_ON)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**SP_ON, "speelplek-zon": True})
     page.evaluate("window.__bubbels.speelplek.open()")
     page.wait_for_timeout(200)
     if where(page)[1]:
@@ -30309,6 +30312,43 @@ def speelplek_full(browser, base, problems):
     page.locator("#sp-places .sp-place[data-place='tuin']").tap()
     page.wait_for_timeout(150)
     page.screenshot(path=str(SHOTS / "speelplek-tuin-night-390x844.png"))
+    # the sun (by night the moon) in the sky turns day into night and back ('speelplek-zon')
+    for place in ("tuin", "straat", "huis"):
+        page.locator(f"#sp-places .sp-place[data-place='{place}']").tap()
+        page.wait_for_timeout(150)
+        for _ in range(3):
+            before = sp_state(page)["night"]
+            if page.get_attribute("#sp-fixed .sp-sun", "data-sun") != ("moon" if before else "sun"):
+                problems.append(f"{label}: {place}: the sky's button is {page.get_attribute('#sp-fixed .sp-sun', 'data-sun')} by {'night' if before else 'day'}")
+            sp_tap_free(page, "#sp-fixed .sp-sun", f"{label} {place} sun", problems)
+            page.wait_for_timeout(150)
+            st = sp_state(page)
+            said = page.inner_text("#sp-say").strip()
+            if st["night"] == before or page.get_attribute("#sp-night", "aria-pressed") != ("true" if st["night"] else "false") or not said:
+                problems.append(f"{label}: {place}: a tap on the sun/moon: night {before} -> {st['night']}, bar {page.get_attribute('#sp-night', 'aria-pressed')}, said {said!r}")
+            if place == "tuin" and st["night"]:
+                page.screenshot(path=str(SHOTS / "speelplek-tuin-sun-night-390x844.png"))
+        bx = page.locator("#sp-fixed .sp-sun").bounding_box()
+        if bx["width"] < 44 or bx["height"] < 44:
+            problems.append(f"{label}: {place}: the sun is {bx['width']}x{bx['height']} px")
+    page.locator("#sp-places .sp-place[data-place='tuin']").tap()
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "speelplek-tuin-sun-day-390x844.png"))
+    was = sp_state(page)["night"]
+    page.focus("#sp-fixed .sp-sun")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(150)
+    if sp_state(page)["night"] == was or not page.evaluate("!!document.activeElement?.classList.contains('sp-sun')"):
+        problems.append(f"{label}: Enter on the sun: night {was} -> {sp_state(page)['night']}, focus on {page.evaluate('document.activeElement?.className')}")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if sp_state(page)["night"] == was:
+        problems.append(f"{label}: the sun's night/day not kept after a reload")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 

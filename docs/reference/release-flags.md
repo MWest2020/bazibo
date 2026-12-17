@@ -429,3 +429,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   free ten). Tests `tests/dogudoku-6plus.test.js`; smoke part `dogudoku-6plus` (on and off); the other Dogudoku parts run
   with it off (`DEFAULTS_OFF` in `tests/smoke.py`). README.md's ages 5-10, `GAME_AGES` and the website's
   screenshots went with it; the store texts' "60 puzzels" become 48 with the next store release.
+  On since 17 Dec 2026 (Mark's mail of 17 Dec 2026, 13:04: "I think it would be nice if we click on the sun in the garden
+  for it to turn night?"): `'speelplek-zon'`, Speelplek's sun in the sky (by night the moon) a button in every place that
+  turns day into night and back like the bar's button, saved the same way ([Speelplek](../games/speelplek.md#playing)). Off:
+  the sky only a drawing. Smoke part `speelplek_full` (forces it on).
