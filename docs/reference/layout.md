@@ -64,6 +64,7 @@
 | `web/games/memory/` | Paartjes (Memory): `meta.js` (free part), `rules.js` (pure), `ai.js` (the gentle computer), `art.js` (the cards), `memory.js` (the screens) |
 | `web/games/kwartet/` | Kwartet: `meta.js` (free part), `rules.js` (pure), `ai.js` (the computer players), `art.js` (the sets and cards), `kwartet.js` (the screens) |
 | `web/games/legpuzzel/` | Legpuzzel (jigsaw): `meta.js` (free part), `rules.js` (pure geometry and layout), `pictures.js` (the scenes), `legpuzzel.js` (the screens) |
+| `web/games/schuif/` | Schuifpuzzel (Sliding Puzzle): `meta.js` (free part), `rules.js` (pure: slides, the parity rule, the solver, the kept way home, the shuffles, stars), `art.js` (the tile, the age cards, the how-to picture, the icons; the pictures are Legpuzzel's scenes), `schuif.js` (the screens), `strings.js`, `schuif.css` |
 | `web/games/bubbels/` | the bubble shooter: `meta.js` (free tier), `strings.js`, `bubbels.js` (levels, HUD), `game.js` (state, input, physics, drawing), `grid.js` (pure hex-grid logic), `levels.json`, `bubbels.css` |
 | `web/nl/privacy/`, `web/en/privacy/` | privacy policy, Dutch and English |
 | `web/nl/voorwaarden/`, `web/en/terms/` | terms of service, Dutch and English; linked from Settings and the privacy pages |

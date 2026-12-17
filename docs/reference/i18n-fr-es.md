@@ -130,6 +130,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | kwartet | Kwartet | Jeu des familles* | Juego de las familias* |
 | lachspiegel | Lachspiegel | Miroir rigolo | Espejo divertido |
 | legpuzzel | Legpuzzel | Puzzle | Puzle |
+| schuif | Schuifpuzzel | Taquin | Puzle deslizante |
 | memory | Paartjes | Paires (never "Memory") | Parejas |
 | mollen | Mollentuin | Jardin des taupes | Jardín de topos |
 | papegaai | Papegaai | Perroquet | Loro |
