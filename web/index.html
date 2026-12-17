@@ -137,6 +137,7 @@
   <link rel="modulepreload" href="games/zweeds/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/sps/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/groei/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/piano/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/meta.js" fetchpriority="low">
@@ -217,6 +218,7 @@
   <link rel="modulepreload" href="games/codeer/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/groei/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/sps/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verf/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kralen/strings.js" fetchpriority="low">
@@ -279,6 +281,7 @@
   <link rel="stylesheet" href="games/codeer/codeer.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/groei/groei.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/kralen/kralen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/gevoelens/gevoelens.css" media="print" data-app-styles>
@@ -1798,6 +1801,46 @@
           </div>
         </div>
         <div id="ml-boardbox"><div id="ml-board" role="group" aria-label="De tuin"></div></div>
+      </div>
+    </section>
+
+    <!-- Groeitegels: choose an age (an endless stream of boards per age) -->
+    <section id="screen-groei-menu" class="screen" data-i18n-aria="games.groei" aria-label="Groeitegels">
+      <header class="bar">
+        <button id="groei-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="groei.menu">Groeitegels</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="groei-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Groeitegels: slide the board, two the same grow into one (no timer, Stap terug always) -->
+    <section id="screen-groei" class="screen" data-i18n-aria="games.groei" aria-label="Groeitegels">
+      <header class="bar dogu-hud gr-hud">
+        <button id="groei-back" class="btn icon" type="button" data-i18n-aria="groei.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="gr-sub" class="hud-level"></div>
+          <div id="gr-title" class="dogu-title"></div>
+        </div>
+        <button id="groei-new" class="btn icon" type="button" data-i18n-aria="groei.newBtn" aria-label="Nieuw bord">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div id="gr-stage">
+        <p id="gr-status" class="gr-status" aria-live="polite"></p>
+        <div id="gr-boardbox"><div id="gr-board" role="img" aria-label="Het bord"></div></div>
+        <div id="gr-pad" class="gr-pad" role="group" data-i18n-aria="groei.board" aria-label="Het bord">
+          <p id="gr-goal" class="gr-goal" role="img" aria-label="Maak"><span id="gr-goal-text" class="gr-goal-text" aria-hidden="true"></span><span id="gr-goal-art" class="gr-goal-art" aria-hidden="true"></span></p>
+          <button class="btn secondary gr-arrow" type="button" data-dir="up" aria-label="Omhoog"></button>
+          <button id="gr-undo" class="btn secondary gr-undo" type="button" data-i18n-aria="groei.undo" aria-label="Stap terug"><span class="gr-undo-art" aria-hidden="true"></span></button>
+          <button class="btn secondary gr-arrow" type="button" data-dir="left" aria-label="Naar links"></button>
+          <button class="btn secondary gr-arrow" type="button" data-dir="down" aria-label="Omlaag"></button>
+          <button class="btn secondary gr-arrow" type="button" data-dir="right" aria-label="Naar rechts"></button>
+        </div>
       </div>
     </section>
 

@@ -29,6 +29,7 @@ export const LOADERS = Object.freeze({
   codeer: () => import('../games/codeer/codeer.js').then((m) => m.createCodeer),
   blokken: () => import('../games/blokken/blokken.js').then((m) => m.createBlokken),
   mollen: () => import('../games/mollen/mollen.js').then((m) => m.createMollen),
+  groei: () => import('../games/groei/groei.js').then((m) => m.createGroei),
   sps: () => import('../games/sps/sps.js').then((m) => m.createSps),
   verf: () => import('../games/verf/verf.js').then((m) => m.createVerf),
   kralen: () => import('../games/kralen/kralen.js').then((m) => m.createKralen),

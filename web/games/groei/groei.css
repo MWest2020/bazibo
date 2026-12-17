@@ -1,0 +1,126 @@
+/* Groeitegels (Grow Tiles): home tile, the age cards, the board (empty squares and tiles that glide), the goal, the
+   line of help, the four big arrows and Stap terug. Shared look lives in css/style.css; the HUD is Dogudoku's. */
+
+/* ---------- home tile and menu ---------- */
+#tile-groei .tile-art { display: flex; align-items: center; justify-content: center; }
+.gr-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; }
+.gr-age .option-art > svg { border-radius: 8px; }
+.gr-how-svg { width: min(100%, 300px); height: auto; display: block; margin: 0 auto; }
+.gr-num { font-family: var(--bz-font); }
+
+/* ---------- the board ---------- */
+/* phones upright: the line on top, the board, then the arrows at the bottom (near the thumbs) with the goal on the
+   left and Stap terug on the right of Omhoog */
+#gr-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 12px;
+}
+.gr-status {
+  flex: none;
+  width: min(100%, 560px);
+  margin: 0;
+  min-height: 2.5em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.gr-status.said { color: var(--bz-group-ink); }
+#gr-boardbox {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#gr-board {
+  --gr-cell: 60px;
+  position: relative;
+  flex: none;
+  border-radius: 22px;
+  background: #cfe3d8;
+  box-shadow: 0 4px 0 #9fc2ae, var(--bz-shadow-s);
+}
+.gr-sq, .gr-tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--gr-cell);
+  height: var(--gr-cell);
+  display: block;
+}
+.gr-sq svg, .gr-tile svg { width: 100%; height: 100%; display: block; }
+.gr-tile { transition: transform 0.14s ease-out; z-index: 1; }
+.gr-tile.gr-gone { z-index: 0; }
+.gr-still .gr-tile { transition: none; }
+.gr-tile.gr-new svg { animation: gr-new 0.22s ease-out both; }
+.gr-tile.gr-pop svg { animation: gr-pop 0.22s ease-out; }
+@keyframes gr-new { from { transform: scale(0.3); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes gr-pop { 50% { transform: scale(1.1); } }
+@media (prefers-reduced-motion: reduce) {
+  .gr-tile { transition: none; }
+  .gr-tile.gr-new svg, .gr-tile.gr-pop svg { animation: none; }
+}
+
+/* ---------- the arrows, the goal and Stap terug ---------- */
+.gr-pad {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(3, 68px);
+  grid-template-rows: repeat(2, 56px);
+  gap: 8px 10px;
+  align-items: stretch;
+}
+.gr-pad .btn { min-width: 0; min-height: 0; width: 100%; height: 100%; padding: 0; }
+.gr-pad .gr-arrow svg { width: 32px; height: 32px; color: var(--bz-group-ink); }
+.gr-pad [data-dir="up"] { grid-column: 2; grid-row: 1; }
+.gr-pad [data-dir="left"] { grid-column: 1; grid-row: 2; }
+.gr-pad [data-dir="down"] { grid-column: 2; grid-row: 2; }
+.gr-pad [data-dir="right"] { grid-column: 3; grid-row: 2; }
+.gr-goal { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; margin: 0; }
+.gr-goal-text { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.1; }
+.gr-goal-art { display: flex; width: 36px; height: 36px; }
+.gr-goal-art svg { width: 100%; height: 100%; display: block; }
+.gr-undo { grid-column: 3; grid-row: 1; }
+.gr-undo-art { display: flex; width: 32px; height: 32px; color: var(--bz-group-ink); }
+.gr-undo-art svg { width: 100%; height: 100%; }
+/* the board full (from 6): Stap terug glows orange, as Treintje's ring, the way back */
+.gr-undo.gr-glow { box-shadow: 0 0 0 4px #f08a2c, var(--bz-shadow-s); animation: gr-help 1.1s ease-in-out infinite; }
+@keyframes gr-help { 50% { box-shadow: 0 0 0 4px rgba(240, 138, 44, 0.45), var(--bz-shadow-s); } }
+@media (prefers-reduced-motion: reduce) { .gr-undo.gr-glow { animation: none; } }
+
+/* sideways: the line and the arrows in a column beside the board */
+@media (orientation: landscape) {
+  #gr-stage {
+    display: grid;
+    grid-template-columns: minmax(220px, 300px) 1fr;
+    grid-template-rows: 1fr auto;
+    grid-template-areas: "status board" "pad board";
+    align-items: center;
+    justify-items: center;
+    padding: 4px 12px 12px;
+  }
+  .gr-status { grid-area: status; }
+  #gr-boardbox { grid-area: board; align-self: stretch; height: auto; }
+  .gr-pad { grid-area: pad; }
+}
+/* short sideways phones: the bar stands up on the left too (the HUD is Dogudoku's) */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-groei { flex-direction: row; }
+}

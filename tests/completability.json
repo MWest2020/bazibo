@@ -21,6 +21,7 @@
     "letters": "every round has its answer among the tiles",
     "memory": "every board and theme: every card has its pair",
     "mollen": "every garden can be cleared without guessing, and with a sign on every closed square the line says to tap one away",
+    "groei": "every board of every age reaches its goal by slides a child can make, taking steps back where needed (a helper plays thousands of seeds to the goal); 3-5 can never get stuck (a slide is always possible after every new tile), and from 6 a full board shows the glowing Stap terug",
     "planeten": "every round: every planet in the tray has exactly one spot on its orbit, a drop on that spot snaps in at any angle the solar system is turned to (and every spot stays on screen), so every planet ends on its orbit; in 6-7 and 8-10 every question after it has exactly one right answer among its options, clearly apart from the others",
     "picturedoku": "every puzzle in puzzles.json and every random puzzle has exactly one solution, and when no rule is broken but a square has nothing left, the pictures that do not belong get an orange ring",
     "piano": "every song can be played to the end on the keys of its level",

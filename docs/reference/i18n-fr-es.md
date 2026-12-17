@@ -132,6 +132,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | legpuzzel | Legpuzzel | Puzzle | Puzle |
 | memory | Paartjes | Paires (never "Memory") | Parejas |
 | mollen | Mollentuin | Jardin des taupes | Jardín de topos |
+| groei | Groeitegels | Tuiles qui poussent | Fichas que crecen |
 | papegaai | Papegaai | Perroquet | Loro |
 | planeten | Planeten | Planètes | Planetas |
 | schaak | Schaken | Échecs | Ajedrez |

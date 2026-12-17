@@ -34,6 +34,7 @@ import { tileSvg as treintje } from '../web/games/treintje/art.js';
 import { tileSvg as codeer } from '../web/games/codeer/art.js';
 import { tileSvg as blokken } from '../web/games/blokken/art.js';
 import { tileSvg as mollen } from '../web/games/mollen/art.js';
+import { tileSvg as groei } from '../web/games/groei/art.js';
 import { tileSvg as sps } from '../web/games/sps/art.js';
 import { tileSvg as verf } from '../web/games/verf/art.js';
 import { tileSvg as kralen } from '../web/games/kralen/art.js';
@@ -118,6 +119,7 @@ function drawTilePictures() {
     codeer: codeer(),
     blokken: blokken(),
     mollen: mollen(),
+    groei: groei(),
     sps: sps(),
     verf: verf(),
     kralen: kralen(),

@@ -60,6 +60,7 @@ import '../games/treintje/strings.js';
 import '../games/codeer/strings.js';
 import '../games/blokken/strings.js';
 import '../games/mollen/strings.js';
+import '../games/groei/strings.js';
 import '../games/sps/strings.js';
 import '../games/verf/strings.js';
 import '../games/kralen/strings.js';
@@ -952,6 +953,7 @@ function drawBlokkenTile() {
 
 function drawMollenTile() {
   tileArt('mollen').innerHTML = TILE_ART.mollen;
+  tileArt('groei').innerHTML = TILE_ART.groei; // Groeitegels (flag groei)
 }
 
 function drawSpsTile() {
@@ -1903,6 +1905,7 @@ async function boot() {
       speelplek: games.speelplek.testHook(),
       sps: games.sps.testHook(),
       mollen: games.mollen.testHook(),
+      groei: games.groei.testHook(),
       blokken: games.blokken.testHook(),
       winkel: games.winkel.testHook(),
       kaart: games.kaart.testHook(),
@@ -2014,6 +2017,7 @@ function onBack() {
   else if (action === 'sps-menu') games.sps.leave();
   else if (action === 'lachspiegel-menu') games.lachspiegel.leave();
   else if (action === 'mollen-menu') games.mollen.leave();
+  else if (action === 'groei-menu') games.groei.leave();
   else if (action === 'blokken-menu') games.blokken.leave();
   else if (action === 'afval-menu') games.afval.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();

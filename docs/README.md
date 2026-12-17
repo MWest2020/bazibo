@@ -18,6 +18,7 @@ row in the README's games table.
 - [Treintje / Train Tracks](games/treintje.md) (`treintje`)
 - [Code / Code](games/codeer.md) (`codeer`)
 - [Mollentuin / Mole Garden](games/mollen.md) (`mollen`)
+- [Groeitegels / Grow Tiles](games/groei.md) (`groei`)
 - [Vier op een rij / Four in a Row](games/vier.md) (`vier`)
 - [Dammen / Checkers](games/dammen.md) (`dammen`)
 - [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](games/baghchal.md) (`baghchal`)

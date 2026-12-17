@@ -128,6 +128,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | treintje | Treintje | Eisenbahn* |
 | codeer | Code | Code (Reihenfolge, Äpfel sammeln, Wiederholen, Wenn-dann; Egeltje keeps its name) |
 | mollen | Mollentuin | Maulwurfsgarten |
+| groei | Groeitegels | Wachsende Plättchen (Brett, Punkte, Schritt zurück) |
 | schenken | Limonade | Limonade |
 | woordzoeker | Woordzoeker | Wortsuche (hidden in step 1) |
 | zweeds | Zweedse puzzel | Schwedenrätsel (hidden in step 1) |

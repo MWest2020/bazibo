@@ -48,6 +48,7 @@ no age band of its own.
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
+| [Groeitegels / Grow Tiles](docs/games/groei.md) | Puzzles | 3-10 | Slide the board; two the same grow into one: dots up to a flower for 3-5, numbers up to 64 and 256 (on acceptance first). |
 | [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |
 | [Woordzoeker / Word Search](docs/games/woordzoeker.md) | Puzzles | 4-10 | Find the words in a letter grid: pictures for the youngest, written words later. |
 | [Zweedse puzzel / Picture Crossword](docs/games/zweeds.md) | Puzzles | 4-10 | A small crossword with pictures (later little sentences) as clues, typed on big keys. |
