@@ -12422,6 +12422,7 @@ def kaart_layouts(browser, base, problems):
 
 
 PLAY_URL = "https://play.google.com/store/apps/details?id=work.westerweel.bazibo"
+APP_STORE_URL = "https://apps.apple.com/app/id6842174422"
 # ---------- Papegaai (Parrot) ----------
 
 # Chromium's own stand-ins for a microphone: a fake device that plays a beep, and no permission prompt
@@ -13479,11 +13480,14 @@ def ouders_instagram(browser, base, problems):
 
 
 def store_links(browser, base, problems):
-    """The Google Play link and "App Store: coming soon" on the home screen and the parents' pages of
-    the website, in Dutch and English and at 320 px; the home link asks the parental gate first.
+    """The Google Play and App Store links on the home screen, the parents' pages and the language pages
+    of the website, in Dutch and English and at 320 px; the home links ask the parental gate first.
     In a stand-in app none of them shows."""
-    pages = [("index.html?test", "#store-play"), ("nl/plannen/index.html", ".store-btn"), ("en/roadmap/index.html", ".store-btn")]
-    want = {"nl": ("Download in Google Play", "App Store: binnenkort"), "en": ("Get it on Google Play", "App Store: coming soon")}
+    play, apple = "a.store-btn[href*='play.google.com']", "a.store-btn[href*='apps.apple.com']"
+    pages = [("index.html?test", "#store-play", "#store-apple"), ("nl/plannen/index.html", play, apple),
+             ("en/roadmap/index.html", play, apple), ("nl/index.html", play, apple), ("de/index.html", play, apple)]
+    want = {"nl": ("Download in Google Play", "Download in de App Store"), "en": ("Get it on Google Play", "Download on the App Store"),
+            "de": ("Jetzt bei Google Play", "Laden im App Store")}
     # tablets upright and sideways too: from 560 to 1100 px the widest section (7 tiles) once pushed
     # the home screen past the right edge (issue #81)
     sizes = (("phone", 390, 844, "nl"), ("320", 320, 568, "nl"), ("320-en", 320, 568, "en"), ("desktop", 1280, 800, "en"),
@@ -13494,28 +13498,29 @@ def store_links(browser, base, problems):
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
-        for path, sel in pages:
+        for path, sel, sel_apple in pages:
             page.goto(base + "/" + path)
             if path.startswith("index"):
                 page.wait_for_selector("html[data-ready='1']")
                 texts = want[lang]
             else:
-                texts = want["nl" if path.startswith("nl/") else "en"]
+                texts = want[path[:2]] if path[:2] in want else want["en"]
             name = f"store {label} {path.split('?')[0]}"
-            link = page.locator(sel)
-            if not link.is_visible():
-                problems.append(f"{name}: the Google Play link is not visible")
+            links = ((page.locator(sel), PLAY_URL, "Google Play"), (page.locator(sel_apple), APP_STORE_URL, "App Store"))
+            if not all(l.is_visible() for l, _, _ in links):
+                problems.append(f"{name}: a store link is not visible")
                 continue
-            if link.get_attribute("href") != PLAY_URL or link.get_attribute("target") != "_blank" or link.get_attribute("rel") != "noopener":
-                problems.append(f"{name}: link {link.get_attribute('href')!r} target {link.get_attribute('target')!r} rel {link.get_attribute('rel')!r}")
+            for link, url, store in links:
+                if link.get_attribute("href") != url or link.get_attribute("target") != "_blank" or link.get_attribute("rel") != "noopener":
+                    problems.append(f"{name}: {store} link {link.get_attribute('href')!r} target {link.get_attribute('target')!r} rel {link.get_attribute('rel')!r}")
+                box = link.bounding_box()
+                if box["height"] < 44 or box["x"] < 0 or box["x"] + box["width"] > w:
+                    problems.append(f"{name}: the {store} link is {box}")
             block = page.locator("[data-store-links]")
             text = " ".join(block.inner_text().split())
             for t in texts:
                 if t not in text:
                     problems.append(f"{name}: {t!r} missing in {text!r}")
-            box = link.bounding_box()
-            if box["height"] < 44 or box["x"] < 0 or box["x"] + box["width"] > w:
-                problems.append(f"{name}: the link is {box}")
             wide = page.evaluate("document.scrollingElement.scrollWidth - innerWidth")
             if wide > 0:
                 problems.append(f"{name}: the page is {wide}px too wide")
@@ -13529,22 +13534,23 @@ def store_links(browser, base, problems):
                     problems.append(f"{name}: the home screen is {home['wide']}px too wide, tiles past the edge: {home['out']}")
             if path.startswith("index"):
                 # a stand-in for window.open, so the test never leaves for the real store
-                page.evaluate("() => { window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), {}); }")
-                link.click()
-                page.wait_for_timeout(200)
-                if not page.is_visible("#overlay"):
-                    problems.append(f"{name}: the link opened without the parental gate")
-                page.click("#ov-buttons .btn.secondary")  # cancel: nothing opens
-                page.wait_for_timeout(200)
-                if page.evaluate("window.__opened.length") or page.url.startswith("https://play"):
-                    problems.append(f"{name}: a cancelled gate still opened the store")
-                link.click()
-                solve_gate(page, lang)  # answers with Enter
-                page.wait_for_timeout(200)
-                opened = page.evaluate("window.__opened")
-                if opened != [[PLAY_URL, "_blank"]] or page.is_visible("#overlay"):
-                    problems.append(f"{name}: after the gate {opened!r}, overlay {page.is_visible('#overlay')}")
-            page.screenshot(path=str(SHOTS / f"store-{label}-{path.split('/')[0].split('.')[0]}.png"), full_page=not path.startswith("index"))
+                for link, url, store in links:
+                    page.evaluate("() => { window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), {}); }")
+                    link.click()
+                    page.wait_for_timeout(200)
+                    if not page.is_visible("#overlay"):
+                        problems.append(f"{name}: the {store} link opened without the parental gate")
+                    page.click("#ov-buttons .btn.secondary")  # cancel: nothing opens
+                    page.wait_for_timeout(200)
+                    if page.evaluate("window.__opened.length") or not page.url.startswith(base):
+                        problems.append(f"{name}: a cancelled gate still opened {store}")
+                    link.click()
+                    solve_gate(page, lang)  # answers with Enter
+                    page.wait_for_timeout(200)
+                    opened = page.evaluate("window.__opened")
+                    if opened != [[url, "_blank"]] or page.is_visible("#overlay"):
+                        problems.append(f"{name}: {store} after the gate {opened!r}, overlay {page.is_visible('#overlay')}")
+            page.screenshot(path=str(SHOTS / f"store-{label}-{path.split('?')[0].removesuffix('/index.html').removesuffix('.html').replace('/', '-')}.png"), full_page=not path.startswith("index"))
         if errors:
             problems.append(f"store {label}: page errors {errors[:2]}")
         ctx.close()
@@ -13552,13 +13558,15 @@ def store_links(browser, base, problems):
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, has_touch=True)
     ctx.add_init_script(APP_ONLY)
     page = ctx.new_page()
-    for path, sel in pages:
+    for path, sel, sel_apple in pages:
+        if not path.startswith(("index", "nl/plannen", "en/roadmap")):
+            continue  # the language pages are not in the apps (tools/site-only.mjs)
         page.goto(base + "/" + path)
         if path.startswith("index"):
             page.wait_for_selector("html[data-ready='1']")
         else:
             page.wait_for_load_state("load")
-        if page.locator("[data-store-links]").is_visible() or page.locator(sel).is_visible():
+        if page.locator("[data-store-links]").is_visible() or page.locator(sel).is_visible() or page.locator(sel_apple).is_visible():
             problems.append(f"store app {path}: a store link shows inside the app")
     ctx.close()
 

@@ -38,10 +38,12 @@ test('players see the texts as before, the acceptance copy has them on the index
     assert.doesNotMatch(plain[f], /€1 voor alles|€1 for everything/, f);
   }
   assert.deepEqual(Object.keys(acc).sort(), Object.keys(plain).sort(), 'only texts differ');
-  // the same rules as every page of the site (tests/site.test.js): no script, no inline style, no mailto
+  // the same rules as every page of the site (tests/site.test.js): no script (but store-links.js on a language
+  // page, which shows its store links), no inline style, no mailto
   for (const [f, html] of Object.entries(acc)) {
     if (!f.endsWith('.html')) continue;
-    assert.doesNotMatch(html, /<script(?! type="application\/ld\+json")|style="|mailto:/, f);
+    const rest = /^(?:nl|en|de|fr|es)\/index\.html$/.test(f) ? html.replace('<script type="module" src="../js/store-links.js"></script>', '') : html;
+    assert.doesNotMatch(rest, /<script(?! type="application\/ld\+json")|style="|mailto:/, f);
     assert.match(html, /http-equiv="Content-Security-Policy"/, f);
   }
 });

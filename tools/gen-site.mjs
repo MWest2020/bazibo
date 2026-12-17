@@ -25,7 +25,7 @@ import { GAMES, GROUPS, WORD_GAMES, hiddenForLang } from '../web/js/games.js';
 import { released, RELEASE, TEST } from '../web/js/release.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { BRAND } from '../web/js/brand.js';
-import { PLAY_URL } from '../web/js/store-links.js';
+import { PLAY_URL, APP_STORE_URL } from '../web/js/store-links.js';
 import { SITE } from '../web/js/seo.js';
 import { LEARN, AREAS } from './site/learn.mjs';
 
@@ -262,7 +262,7 @@ const UI = {
     // #368 (flag 'site-een-euro'): the same, said plainer
     freeText2: '€1 voor alles: één keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement, geen reclame en geen account. Bazibo verzamelt niets over je kind. Elk spel heeft een gratis deel. Kopen kan in de Android-app via Google Play, of op de website met een Bazibo-code.',
     oneEuro: '<strong>€1 voor alles.</strong> Eén keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je kind.',
-    howOpen: (n, gr, books, webOnly) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. ${webOnly ? 'Alleen op de website, nog niet in de apps.' : 'Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android.'}`,
+    howOpen: (n, gr, books, webOnly) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. ${webOnly ? 'Alleen op de website, nog niet in de apps.' : 'Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android, iPhone en iPad.'}`,
     areaNote: 'Onze eigen indeling op onderwerp, naar de leergebieden van de kerndoelen; niet door SLO beoordeeld.',
     footerLine: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
   },
@@ -287,7 +287,7 @@ const UI = {
     freeText: 'Every game has a free part, with no account and no ads. One purchase of €1 opens everything in every game: in the Android app through Google Play, on the website with a Bazibo code. No subscription.',
     freeText2: '€1 for everything: pay once and everything in every game opens. No separate packs, no subscription, no ads and no account. Bazibo collects nothing about your child. Every game has a free part. You can buy it in the Android app through Google Play, or on the website with a Bazibo code.',
     oneEuro: '<strong>€1 for everything.</strong> Pay once and everything in every game opens. No separate packs, no subscription. Bazibo collects nothing about your child.',
-    howOpen: (n, gr, books, webOnly) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. ${webOnly ? 'On the website only, not in the apps yet.' : 'It works in the browser, offline too after the first visit, and as an app for Android.'}`,
+    howOpen: (n, gr, books, webOnly) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. ${webOnly ? 'On the website only, not in the apps yet.' : 'It works in the browser, offline too after the first visit, and as an app for Android, iPhone and iPad.'}`,
     areaNote: 'Our own reading by topic, after the learning areas of the Dutch core objectives (kerndoelen); not reviewed by SLO.',
     footerLine: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
   },
@@ -320,7 +320,10 @@ const OG_LOCALE = { nl: 'nl_NL', en: 'en_GB', de: 'de_DE', fr: 'fr_FR', es: 'es_
 
 /** A page's head and frame. `alts`: { hreflang: dir } of its language versions, x-default the English one (a Dutch and
  *  English twin when not given); `navHtml`: its own navigation (the language pages). */
-function page({ dir, lang, twin, title, description, body, og = true, ld = null, print = false, alts = null, navHtml = null, footerHtml = null }) {
+/** The store links for a language page (setLang first): hidden until js/store-links.js shows them on the website. */
+const storeBlock = () => `  <p class="store-links" data-store-links hidden><a class="store-btn" href="${PLAY_URL}" target="_blank" rel="noopener">${esc(t('home.storePlay'))}</a> <a class="store-btn" href="${APP_STORE_URL}" target="_blank" rel="noopener">${esc(t('home.storeApple'))}</a></p>`;
+
+function page({ dir, lang, twin, title, description, body, og = true, ld = null, print = false, alts = null, navHtml = null, footerHtml = null, storeLinks = false }) {
   const url = `${SITE}${dir}`;
   const alt = alts ?? { nl: lang === 'nl' ? dir : twin, en: lang === 'en' ? dir : twin };
   const head = [
@@ -361,7 +364,7 @@ function page({ dir, lang, twin, title, description, body, og = true, ld = null,
 ${body}
 ${footerHtml ?? footer(dir, lang)}
 </main>
-</body>
+${storeLinks ? `<script type="module" src="${rel(dir, 'js/store-links.js')}"></script>\n` : ''}</body>
 </html>
 `;
 }
@@ -397,7 +400,7 @@ function gameLd(g, lang, dir, img) {
     ...(existsSync(join(WEB, img)) ? { image: `${SITE}${img}` } : {}),
     inLanguage: g.langs,
     genre: groupTitle(g.group, lang),
-    gamePlatform: g.webOnly ? ['Web browser'] : ['Web browser', 'Android'],
+    gamePlatform: g.webOnly ? ['Web browser'] : ['Web browser', 'Android', 'iOS'],
     applicationCategory: 'GameApplication',
     isAccessibleForFree: true,
     offers: [
@@ -534,7 +537,7 @@ function teachersPage(lang, games) {
   const body = nl
     ? `  <h1>Bazibo in de klas</h1>
   <p class="meta">Voor leerkrachten en ICT-coördinatoren · bijgewerkt ${UPDATED.nl}</p>
-  <p>Bazibo is een verzameling van ${games.length} spelletjes voor kinderen van 3 tot 10 jaar: leren (klok kijken, letters, rekenen met geld en de getallenlijn, topografie, gevoelens), puzzels, bordspellen, creatief en bewegen. Het draait in de browser, ook op een digibord, en als app voor Android.</p>
+  <p>Bazibo is een verzameling van ${games.length} spelletjes voor kinderen van 3 tot 10 jaar: leren (klok kijken, letters, rekenen met geld en de getallenlijn, topografie, gevoelens), puzzels, bordspellen, creatief en bewegen. Het draait in de browser, ook op een digibord, en als app voor Android, iPhone en iPad.</p>
 
   <h2 id="waarom">Waarom het past op school</h2>
   <ul>
@@ -576,7 +579,7 @@ ${areas}
   <p>Elk spel heeft een gratis deel, dat je in de klas kunt gebruiken zonder iets te kopen of in te vullen. De volledige versie (eenmalig €1) is bedoeld voor ouders en staat achter een vraag voor volwassenen. Vragen over Bazibo op school: mail hallo@bazibo.nl.</p>`
     : `  <h1>Bazibo in the classroom</h1>
   <p class="meta">For teachers and school IT staff · updated ${UPDATED.en}</p>
-  <p>Bazibo is a collection of ${games.length} games for children aged 3 to 10: learning (telling time, letters, money and the number line, geography, feelings), puzzles, board games, creative play and movement. It runs in the browser, on an interactive whiteboard too, and as an Android app.</p>
+  <p>Bazibo is a collection of ${games.length} games for children aged 3 to 10: learning (telling time, letters, money and the number line, geography, feelings), puzzles, board games, creative play and movement. It runs in the browser, on an interactive whiteboard too, and as an app for Android, iPhone and iPad.</p>
 
   <h2 id="why">Why it suits a school</h2>
   <ul>
@@ -693,8 +696,10 @@ export const LANG_DIRS = Object.freeze({ nl: 'nl/', en: 'en/', de: 'de/', fr: 'f
 export const LANG_SELF = Object.freeze({ nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' });
 /** The languages the apps in the stores speak now (store/1.19.2: Dutch, English and German; French and Spanish came to
  *  the app after it). A language page names the Android app only in these, so nobody is pointed to an app that does not
- *  speak their language yet; add French and Spanish once a store version with them is out. (No store link here: store
- *  links ship only inside data-store-links blocks, tests/store-links.test.js.) */
+ *  speak their language yet; add French and Spanish once a store version with them is out. These pages also get the
+ *  store links (Google Play, App Store; Mark, 17 Dec 2026: "bazibo.nl needs the link to the apple appstore"): like
+ *  everywhere, only inside a data-store-links block that ships hidden and that js/store-links.js shows on the website
+ *  (tests/store-links.test.js), the one script these pages run. */
 export const STORE_LANGS = Object.freeze(['nl', 'en', 'de']);
 const NBSP = '\u00a0';
 
@@ -708,7 +713,7 @@ const LP = {
     how: 'Zo werkt Bazibo',
     ads: '<strong>Geen reclame, geen trackers, geen account.</strong> Bazibo verzamelt niets over je kind.',
     calm: (race) => `<strong>Rustig.</strong> Geen timers en nooit “fout”.${race ? ` De enige race (in ${race}) kies je zelf.` : ''}`,
-    offline: (app) => `<strong>Werkt zonder internet.</strong> In de browser na het eerste bezoek${app ? ', en altijd in de app voor Android' : ''}.`,
+    offline: (app) => `<strong>Werkt zonder internet.</strong> In de browser na het eerste bezoek${app ? ', en altijd in de app voor Android, iPhone en iPad' : ''}.`,
     price: '<strong>€1 voor alles.</strong> Elk spel heeft een gratis deel. Eén keer betalen en alles in alle spellen gaat open. Geen abonnement.',
     open: '<strong>Open source.</strong> De code is openbaar (MIT): iedereen kan nakijken wat de app doet.',
     games: 'De spellen',
@@ -726,7 +731,7 @@ const LP = {
     how: 'How Bazibo works',
     ads: '<strong>No ads, no trackers, no account.</strong> Bazibo collects nothing about your child.',
     calm: (race) => `<strong>Calm.</strong> No timers and never “wrong”.${race ? ` The one race (in ${race}) is one you choose.` : ''}`,
-    offline: (app) => `<strong>Works offline.</strong> In the browser after the first visit${app ? ', and always in the Android app' : ''}.`,
+    offline: (app) => `<strong>Works offline.</strong> In the browser after the first visit${app ? ', and always in the app for Android, iPhone and iPad' : ''}.`,
     price: '<strong>€1 for everything.</strong> Every game has a free part. Pay once and everything in every game opens. No subscription.',
     open: '<strong>Open source.</strong> The code is public (MIT): anyone can check what the app does.',
     games: 'The games',
@@ -744,7 +749,7 @@ const LP = {
     how: 'So ist Bazibo',
     ads: '<strong>Keine Werbung, keine Tracker, kein Konto.</strong> Bazibo sammelt nichts über dein Kind.',
     calm: (race) => `<strong>Ruhig.</strong> Keine Timer und nie „falsch“.${race ? ` Das einzige Wettrennen (in ${race}) wählst du selbst.` : ''}`,
-    offline: (app) => `<strong>Funktioniert offline.</strong> Im Browser nach dem ersten Besuch${app ? ' und in der Android-App immer' : ''}.`,
+    offline: (app) => `<strong>Funktioniert offline.</strong> Im Browser nach dem ersten Besuch${app ? ' und in der App für Android, iPhone und iPad immer' : ''}.`,
     price: '<strong>1 € für alles.</strong> Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen, und alles in allen Spielen ist freigeschaltet. Kein Abo.',
     open: '<strong>Open Source.</strong> Der Code ist öffentlich (MIT): Jeder kann nachsehen, was die App macht.',
     games: 'Die Spiele',
@@ -763,7 +768,7 @@ const LP = {
     how: 'Bazibo en bref',
     ads: '<strong>Sans pub, sans traceurs, sans compte.</strong> Bazibo ne collecte rien sur ton enfant.',
     calm: (race) => `<strong>Calme.</strong> Pas de chrono, et jamais «${NBSP}faux${NBSP}».${race ? ` La seule course (dans ${race}), c’est toi qui la choisis.` : ''}`,
-    offline: (app) => `<strong>Fonctionne sans internet.</strong> Dans le navigateur, après la première visite${app ? ', et toujours dans l’appli Android' : ''}.`,
+    offline: (app) => `<strong>Fonctionne sans internet.</strong> Dans le navigateur, après la première visite${app ? ', et toujours dans l’appli pour Android, iPhone et iPad' : ''}.`,
     price: `<strong>1${NBSP}€ pour tout.</strong> Chaque jeu a une partie gratuite. Tu paies une seule fois et tout est débloqué dans tous les jeux. Pas d’abonnement.`,
     open: `<strong>Open source.</strong> Le code est public (MIT)${NBSP}: chacun peut vérifier ce que fait l’appli.`,
     games: 'Les jeux',
@@ -782,7 +787,7 @@ const LP = {
     how: 'Así es Bazibo',
     ads: '<strong>Sin anuncios, sin rastreadores, sin cuenta.</strong> Bazibo no recoge nada sobre tu hijo o hija.',
     calm: (race) => `<strong>Con calma.</strong> Sin cronómetros y nunca «incorrecto».${race ? ` La única carrera (en ${race}) la eliges tú.` : ''}`,
-    offline: (app) => `<strong>Funciona sin internet.</strong> En el navegador, después de la primera visita${app ? ', y siempre en la app para Android' : ''}.`,
+    offline: (app) => `<strong>Funciona sin internet.</strong> En el navegador, después de la primera visita${app ? ', y siempre en la app para Android, iPhone y iPad' : ''}.`,
     price: '<strong>1 € por todo.</strong> Cada juego tiene una parte gratis. Pagas una sola vez y se desbloquea todo en todos los juegos. Sin suscripción.',
     open: '<strong>Código abierto.</strong> El código es público (MIT): cualquiera puede comprobar lo que hace la app.',
     games: 'Los juegos',
@@ -831,7 +836,8 @@ function langPage(lang, games) {
   <p class="meta">${esc(u.count(here.length))}</p>
   <p class="lead">${esc(clean(t('meta.description')))}</p>
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
-
+${app ? `${storeBlock()}
+` : ''}
   <h2>${u.how}</h2>
   <ul>
     <li>${u.ads}</li>
@@ -858,7 +864,7 @@ ${groups}${waiting.length && u.wait ? `\n  <p class="note">${esc(u.wait(listOf(w
   const alts = Object.fromEntries(siteLangs().map((l) => [l, LANG_DIRS[l]]));
   const navHtml = `<nav aria-label="${u.menu}"><a href="${rel(dir, '')}?lang=${lang}">${u.back}</a></nav>\n  ${langPicker(dir, lang)}`;
   const footerHtml = `<footer>\n  <p>${u.footer}</p>\n</footer>`;
-  return page({ dir, lang, title, description, body, alts, navHtml, footerHtml });
+  return page({ dir, lang, title, description, body, alts, navHtml, footerHtml, storeLinks: app });
 }
 
 // ---------- llms.txt ----------
@@ -874,7 +880,7 @@ function llms(games, full) {
   const lines = [
     `# ${BRAND.name}`,
     '',
-    `> ${BRAND.name} (bazibo.nl) is a collection of ${games.length} play-and-learn games for children aged 3 to 10, in the browser and as an Android app. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}. Open source (MIT).`,
+    `> ${BRAND.name} (bazibo.nl) is a collection of ${games.length} play-and-learn games for children aged 3 to 10, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}. Open source (MIT).`,
     '',
     'Facts, each checkable on the pages linked below and in the public source code:',
     '',
@@ -884,7 +890,7 @@ function llms(games, full) {
     '- Works offline: the website after the first visit, the app always.',
     '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
     `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${wordsWait().length ? ` (the word games are not in ${orList(wordsWait().map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
-    `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store. The apps speak ${listOf(siteLangs().filter((l) => STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} so far${siteLangs().some((l) => !STORE_LANGS.includes(l)) ? `; ${listOf(siteLangs().filter((l) => !STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} only on the website for now` : ''}.`,
+    `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad in the App Store (${APP_STORE_URL}). The apps speak ${listOf(siteLangs().filter((l) => STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} so far${siteLangs().some((l) => !STORE_LANGS.includes(l)) ? `; ${listOf(siteLangs().filter((l) => !STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} only on the website for now` : ''}.`,
     '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',
     '- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.',
     '- PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.',

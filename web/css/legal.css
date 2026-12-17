@@ -33,4 +33,6 @@ h3 { font-size: 1.05rem; margin: 20px 0 6px; }
 }
 .store-btn:hover { background: #382e9c; }
 .store-btn:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
-.store-soon { color: var(--soft); font-weight: 700; }
+/* the store links (Google Play, App Store): website only, js/store-links.js shows them */
+.store-links { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; }
+.store-links[hidden] { display: none; }

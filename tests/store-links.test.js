@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { PLAY_URL, inApp, showStoreLinks, hideSales } from '../web/js/store-links.js';
+import { PLAY_URL, APP_STORE_URL, inApp, showStoreLinks, hideSales } from '../web/js/store-links.js';
 
 const WEB = fileURLToPath(new URL('../web/', import.meta.url));
 const read = (p) => readFileSync(join(WEB, p), 'utf8');
@@ -33,21 +33,38 @@ test('the store links are shown on the website and stay hidden in the app', () =
   assert.ok(els.every((e) => !e.hidden));
 });
 
-test('the home screen and the parents\' pages link to Google Play, App Store "coming soon"', () => {
+test('the App Store address: Bazibo\'s app page without a country and without tracking parameters', () => {
+  assert.equal(APP_STORE_URL, 'https://apps.apple.com/app/id6842174422');
+  assert.doesNotMatch(APP_STORE_URL, /[?#]/);
+  assert.doesNotMatch(PLAY_URL, /[&#]|utm_|referrer/);
+});
+
+test('the home screen, the parents\' pages and the language pages link to Google Play and the App Store', () => {
   const pages = {
-    'index.html': ['Download in Google Play', 'App Store: binnenkort'],
-    'nl/plannen/index.html': ['Download in Google Play', 'App Store: binnenkort'],
-    'en/roadmap/index.html': ['Get it on Google Play', 'App Store: coming soon'],
+    'index.html': ['Download in Google Play', 'Download in de App Store'],
+    'nl/plannen/index.html': ['Download in Google Play', 'Download in de App Store'],
+    'en/roadmap/index.html': ['Get it on Google Play', 'Download on the App Store'],
+    'nl/index.html': ['Download in Google Play', 'Download in de App Store'],
+    'en/index.html': ['Get it on Google Play', 'Download on the App Store'],
+    'de/index.html': ['Jetzt bei Google Play', 'Laden im App Store'],
   };
   for (const [page, texts] of Object.entries(pages)) {
     const html = read(page);
     for (const text of texts) assert.ok(html.includes(text), `${page}: "${text}" is missing`);
     assert.ok(html.includes(`href="${PLAY_URL}"`), `${page}: no link to the Play store page`);
+    assert.ok(html.includes(`href="${APP_STORE_URL}"`), `${page}: no link to the App Store page`);
+    assert.doesNotMatch(html, /binnenkort|coming soon/i, `${page}: still "coming soon"`);
     assert.match(html, /store-links\.js|main\.js/, `${page}: nothing shows the store links`);
   }
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     assert.match(read(page), /script-src 'self'/, `${page}: the CSP blocks store-links.js`);
     assert.match(read(page), /<script type="module" src="\.\.\/\.\.\/js\/store-links\.js"><\/script>/);
+  }  for (const page of ['nl/index.html', 'en/index.html', 'de/index.html']) {
+    assert.match(read(page), /<script type="module" src="\.\.\/js\/store-links\.js"><\/script>/, `${page}: nothing shows the store links`);
+  }
+  // the apps in the stores do not speak French or Spanish yet (STORE_LANGS in tools/gen-site.mjs): no store link there
+  for (const page of ['fr/index.html', 'es/index.html']) {
+    assert.doesNotMatch(read(page), /play\.google\.com|apps\.apple\.com|store-links\.js/, page);
   }
 });
 
@@ -56,7 +73,7 @@ test('every store link ships hidden inside a data-store-links block, opens a new
   let count = 0;
   for (const page of htmlFiles()) {
     const html = read(page);
-    for (const m of html.matchAll(/<a\b[^>]*play\.google\.com[^>]*>/g)) {
+    for (const m of html.matchAll(/<a\b[^>]*(?:play\.google\.com|apps\.apple\.com)[^>]*>/g)) {
       count++;
       assert.match(m[0], /target="_blank"/, `${page}: ${m[0]}`);
       assert.match(m[0], /rel="noopener"/, `${page}: ${m[0]}`);
@@ -69,9 +86,12 @@ test('every store link ships hidden inside a data-store-links block, opens a new
       const tagName = tag.match(/^<(\w+)/)[1];
       assert.ok(!before.slice(tagStart).includes(`</${tagName}>`), `${page}: a store link outside its block`);
     }
-    assert.doesNotMatch(html, /apps\.apple\.com/, `${page}: no App Store link yet`);
+    // an App Store address only in such a link (no bare one in text the app could show)
+    const apple = (html.match(/apps\.apple\.com/g) || []).length;
+    const appleLinks = (html.match(/<a\b[^>]*href="https:\/\/apps\.apple\.com[^>]*>/g) || []).length;
+    assert.equal(apple, appleLinks, `${page}: an App Store address outside a store link`);
   }
-  assert.ok(count >= 3);
+  assert.ok(count >= 6);
 });
 
 test('the parents\' pages hide what they say about buying only in an app that sells nothing', () => {
