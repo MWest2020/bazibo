@@ -42,7 +42,7 @@ goed voor nu … Mag live." (mail of 16 Dec 2026, 18:01); `'test'` (acceptance o
   door, the shed, the car) is as dark as the room and the things; what gives light keeps it: the open fridge is white
   and lit inside (its little lamp on; no longer sky blue, which read as a window), a lamp or a street lamp that is on
   (drawn again over the darker layer, `lightArt` into `#sp-light`). The car's doors swing open on their hinges at their
-  front edge (the car faces right): the openings are holes in the body (so the seats and a friend's legs show), each door
+  front edge (the car faces right): the openings are cut out of the body (so the seats and a friend's legs show), each door
   stands out beside its hinge, its inside lighter, its window above; closed, the car is as before. Off: all of it as before.
 - **Alles terugzetten:** the arrow button in the bar, after a card that asks first, puts the place shown back as it
   started. The other places stay as they are.
@@ -112,5 +112,5 @@ also taps the sun and the moon in every place by a real finger, Enter on the foc
 kept after a reload (`'speelplek-zon'`; shots `speelplek-tuin-sun-*`). `speelplek_fijn` (`tests/smoke.py speelplek-fijn`): with the flag off the
 button as before; on, the 60 px button and its 40 px icon, the closed fridge darker by night and the open fridge's inside
 as light by night as by day and not sky blue (pixels), a lamp's light in `#sp-light`, the car's doors open and closed
-with Bol and Punt staying in it (holes only while open, the seat or a friend showing through, a door at the front hinge),
+with Bol and Punt staying in it (open doors only while open, the seat or a friend showing through, a door at the front hinge),
 axe, and the HUD at 320x568, 568x320 and 1920x1080 (shots `speelplek-fijn-*`).

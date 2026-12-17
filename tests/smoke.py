@@ -30358,7 +30358,7 @@ def speelplek_fijn(browser, base, problems):
     day-and-night button as big as the back button (60 px, its sun or moon 40 px; off: 52 px as before); by night the
     closed fridge as dark as the room (by day it was as white as by day), the open fridge white and lit inside by day and
     by night (no sky blue that reads as a window); a lamp that is on keeps its light; the car's doors swing open on their
-    hinges (holes in the body, the seats behind, two doors standing out at the front edges) and a friend stays in the
+    hinges (the openings cut out of the body, the seats behind, two doors standing out at the front edges) and a friend stays in the
     car through opening and closing; the HUD at 320x568, sideways and on the digibord; axe; shots speelplek-fijn-*."""
     label = "speelplek fijn"
     pix = lambda page, x, y: png_pixel(page.screenshot(clip={"x": x - 2, "y": y - 2, "width": 5, "height": 5}))
@@ -30419,8 +30419,8 @@ def speelplek_fijn(browser, base, problems):
     page.locator("#sp-places .sp-place[data-place='straat']").tap()
     page.wait_for_timeout(200)
     page.screenshot(path=str(SHOTS / "speelplek-fijn-car-closed-390x844.png"))
-    if page.locator("#sp-things .sp-front path[fill-rule='evenodd']").count():
-        problems.append(f"{label}: the closed car has holes")
+    if page.locator("#sp-things .sp-front path[fill='#ffb3a8']").count():
+        problems.append(f"{label}: the closed car has open doors")
     page.locator(sp_thing("bol")).tap()
     page.wait_for_timeout(100)
     sp_tap_free(page, sp_fix("auto"), label, problems)
@@ -30429,7 +30429,7 @@ def speelplek_fijn(browser, base, problems):
         sp_tap_free(page, sp_fix("auto"), label, problems)
         page.wait_for_timeout(150)
         st = sp_state(page)
-        holes = page.locator("#sp-things .sp-front path[fill-rule='evenodd']").count()
+        holes = page.locator("#sp-things .sp-front path[fill='#ffb3a8']").count()
         if st["things"]["bol"]["on"] != "auto" or st["things"]["punt"]["on"] != "auto" or bool(holes) != st["open"]["auto"]:
             problems.append(f"{label}: the car's doors {st['open']['auto']}: holes {holes}, Bol {st['things']['bol']}, Punt {st['things']['punt']}")
         if st["open"]["auto"]:

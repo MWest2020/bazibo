@@ -128,10 +128,11 @@ function carInside([x, y]) {
 /** What gives light, drawn over what opens (which is darker by night): the open fridge's inside, a lamp or a street lamp on. */
 const LIGHT_ART = {
   fridge: (box, open) => (open ? fridgeInside(box) : ''),
-  lamp: ([x, y, w, h], on) => (on ? `${glow(x + w / 2, y + 22, 46)}${lampShade([x, y, w, h], on)}` : ''),
+  // the glow behind the whole lamp, drawn again on top of it (a lamp that is on is not darker by night)
+  lamp: (box, on) => (on ? `${glow(box[0] + box[2] / 2, box[1] + 22, 46)}${FIXED_ART.lamp(box, on, false, true)}` : ''),
   streetlamp: ([x, y, w, h], on) => {
     const cx = x + w / 2;
-    return on ? `${glow(cx, y + 20, 64)}<path d="M${cx - 10} ${y + 26}L${cx - 40} ${y + h}H${cx + 40}L${cx + 10} ${y + 26}Z" fill="#ffe9a0" opacity="0.22"/>${streetBulb([x, y, w, h], on)}` : '';
+    return on ? `${glow(cx, y + 20, 64)}<path d="M${cx - 10} ${y + 26}L${cx - 40} ${y + h}H${cx + 40}L${cx + 10} ${y + 26}Z" fill="#ffe9a0" opacity="0.22"/>${FIXED_ART.streetlamp([x, y, w, h], on, false, true)}` : '';
   },
 };
 
@@ -242,17 +243,18 @@ export function fixedSvg(sceneId, id, open = false, night = false, fijn = false)
 
 /**
  * The car's body with its doors open ('speelplek-fijn', Mark's mail of 17 Dec 2026, 19:49: "De autodeuren open en dicht
- * slaan nergens op… alsof er een kofferbak opengaat"): the two door openings are holes in the body (evenodd), so the
+ * slaan nergens op… alsof er een kofferbak opengaat"): the two door openings are cut out of the body, so the
  * seats and a friend's legs show through them; each door has swung out on its hinge at its front edge (the car faces
  * right), seen from the side as a narrower panel standing out from the hinge, its inside lighter, its window above.
+ * The openings are notches in the body's outline, open at the top into the cabin's windows.
  */
 function carFrontOpen([x, y], parts) {
-  const holes = `M${x + 36} ${y + 44}H${x + 84}V${y + 82}H${x + 36}ZM${x + 92} ${y + 44}H${x + 136}V${y + 82}H${x + 92}Z`;
-  const body = `<path d="M${x + 4} ${y + 52}Q${x + 6} ${y + 40} ${x + 26} ${y + 40}H${x + 136}Q${x + 156} ${y + 40} ${x + 158} ${y + 56}V${y + 88}H${x + 4}Z${holes}" fill="#ff6f61" fill-rule="evenodd" ${L}/>`;
+  // the body's outline goes down round each door opening (open at the top into the window: no bar across a friend)
+  const body = `<path d="M${x + 4} ${y + 52}Q${x + 6} ${y + 40} ${x + 26} ${y + 40}H${x + 36}V${y + 82}H${x + 84}V${y + 40}H${x + 92}V${y + 82}H${x + 136}V${y + 40}Q${x + 156} ${y + 40} ${x + 158} ${y + 56}V${y + 88}H${x + 4}Z" fill="#ff6f61" ${L}/>`;
   /** A door swung open on its hinge at hx: the panel out to hx + d, taller at its free edge (nearer), its window above. */
   const door = (hx, d, top) => `<path d="M${hx} ${y + 44}L${hx + d} ${y + 38}V${y + 90}L${hx} ${y + 82}Z" fill="#ffb3a8" ${L}/><path d="M${hx + 4} ${y + 50}L${hx + d - 4} ${y + 46}V${y + 82}L${hx + 4} ${y + 78}Z" fill="none" stroke="#ff6f61" stroke-width="2.5" stroke-linejoin="round"/><path d="M${hx + d - 9} ${y + 58}v8" ${L} stroke-width="3"/>
 <path d="M${hx} ${y + 44}V${y + top}L${hx + d} ${y + top - 8}V${y + 38}Z" fill="#bfe8fb" opacity="0.55"/><path d="M${hx} ${y + 44}V${y + top}L${hx + d} ${y + top - 8}V${y + 38}" fill="none" ${L} stroke-width="3"/>`;
-  return `${body}${parts}${door(x + 84, 20, 12)}${door(x + 136, 22, 22)}`;
+  return `${body}${parts}${door(x + 84, 20, 12)}${door(x + 136, 22, 28)}`;
 }
 
 /** What is drawn in front of the things a fixed thing holds: the car's body over the friends in it (or ''). */

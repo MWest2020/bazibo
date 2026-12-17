@@ -452,16 +452,17 @@ test("'speelplek-fijn': a bigger day-and-night button, by night what opens dims 
   // a lamp's glow only in the light layer, only while it is on
   assert.ok(!fixedArt('huis', 'lamp', true, true, true).includes('#ffe9a0') && fixedArt('huis', 'lamp', true, true).includes('#ffe9a0'));
   assert.match(lightArt('huis', 'lamp', true), /#ffe9a0/);
+  assert.ok(lightArt('huis', 'lamp', true).endsWith(fixedArt('huis', 'lamp', true, true, true).replace(/^<g[^>]*>|<\/g>$/g, '')), 'the lamp drawn again over its glow');
   assert.equal(lightArt('huis', 'lamp', false), '');
   assert.match(lightArt('straat', 'lantaarn', true), /#ffe9a0/);
   for (const sc of SCENES) for (const f of sc.fixed) if (!['fridge', 'lamp', 'streetlamp'].includes(f.kind)) assert.equal(lightArt(sc.id, f.id, true), '', `${sc.id}: ${f.id} gives no light`);
-  // the car: closed as before; open, the body has the two door openings as holes and two doors stand out from their
+  // the car: closed as before; open, the body's outline goes round the two door openings and two doors stand out from their
   // hinges at the front edges (x + 84 and x + 136, the car faces right), never a lid over the back
   const [cx, cy] = fixedOf(sceneById('straat'), 'auto').box;
   assert.equal(frontArt('straat', 'auto', false, true), frontArt('straat', 'auto', false));
   const open = frontArt('straat', 'auto', true, true);
-  assert.match(open, /fill-rule="evenodd"/);
-  assert.ok(open.includes(`M${cx + 36} ${cy + 44}H${cx + 84}V${cy + 82}H${cx + 36}Z`) && open.includes(`M${cx + 92} ${cy + 44}H${cx + 136}V${cy + 82}H${cx + 92}Z`), 'both door openings');
+  assert.ok(open.includes(`H${cx + 36}V${cy + 82}H${cx + 84}V${cy + 40}H${cx + 92}V${cy + 82}H${cx + 136}V${cy + 40}`), 'both door openings, open at the top (no bar across a friend)');
+  assert.equal((open.match(/fill="#ffb3a8"/g) || []).length, 2, 'two open doors, their insides showing');
   for (const hinge of [cx + 84, cx + 136]) assert.ok(open.includes(`<path d="M${hinge} ${cy + 44}L`), `a door on its hinge at ${hinge}`);
   assert.ok(!open.includes(`M${cx + 136} ${cy + 44}l22 -8v40l-22 6z`), 'not the old lid');
   assert.match(fixedArt('straat', 'auto', true, false, true), /#5b6ee1/, 'the seats behind the open doors');
@@ -475,6 +476,7 @@ test("'speelplek-fijn': a bigger day-and-night button, by night what opens dims 
   const css = readFileSync(new URL('../web/games/speelplek/speelplek.css', import.meta.url), 'utf8');
   assert.match(css, /\.sp-fijn \.sp-hud #sp-night \{ width: 60px; height: 60px; \}/, 'as big as the back button');
   assert.match(css, /\.sp-fijn \.sp-hud #sp-night svg \{ width: 40px; height: 40px; \}/);
+  assert.match(css, /\.sp-fijn \.sp-hud \.sp-tools \{ align-items: center; \}/, 'the reset button beside it in the middle');
   assert.match(css, /#sp-scene\.night\.fijn #sp-fixed-art \{ filter: brightness\(0\.86\) saturate\(0\.88\); \}/, 'what opens as dark as the things by night');
   assert.ok(!/#sp-light[^{}]*\{[^}]*filter/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'the light layer is never darkened');
 });
