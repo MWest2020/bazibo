@@ -33,30 +33,30 @@ puzzle,paires,jeu des familles,piano,sudoku,dames,échecs,coloriage,lire l’heu
 Des jeux pour enfants sans pub et sans pistage : plus de 40 jeux pour les enfants de 3 à 10 ans. Casse-têtes, jeux de société, dessin, musique et jeux pour apprendre les nombres, l’argent, les émotions et l’heure. Fonctionne hors ligne.
 
 APPRENDRE
-• Lire l’heure : mets l’horloge sur « deux heures et demie » ou dis quelle heure il est, du rythme de la journée à l’horloge de 24 heures.
-• Sauts de kangourou : additionner et soustraire en sautant sur la ligne des nombres, comme à l’école.
-• Petite boutique : paie la souris avec des pièces en euros, puis avec des billets et la monnaie.
+• Lire l’heure : règle l’horloge sur « deux heures et demie » ou dis quelle heure il est, du rythme de la journée au format 24 heures.
+• Sauts de kangourou : additionner et soustraire en sautant sur la droite numérique, comme à l’école.
+• Petite boutique : paie la souris avec des pièces d’euro, puis avec des billets, en rendant la monnaie.
 • Petite cuisine : le cuisinier demande ce qui va dans le pain, les crêpes ou la pizza.
 • Carte en puzzle : assemble les continents, l’Europe, les Pays-Bas, les États-Unis ou le Royaume-Uni.
 • Planètes : un système solaire à toucher. Remets chaque planète sur son orbite.
-• Émotions : quel visage va avec une petite histoire ? Reconnaître et nommer les émotions.
+• Émotions : quel visage correspond à chaque petite histoire ? Reconnaître et nommer les émotions.
 • Fête des couleurs : est-ce la bonne couleur ? Tranquillement seul ou à deux.
-• Petit hérisson, Trier les déchets et Collier de perles : l’alphabet et les nombres dans un labyrinthe, chaque déchet dans la bonne poubelle, des motifs à continuer.
+• Petit hérisson, Trier les déchets et Collier de perles : l’alphabet et les nombres dans un labyrinthe, chaque déchet dans la bonne poubelle, des suites à continuer.
 
 CASSE-TÊTES
 • Dogudoku : cache les chiots, un par ligne et par colonne, jamais côte à côte. 48 puzzles.
-• Picturedoku : un sudoku avec des images, dès 3 ans sans chiffres ni lecture, jusqu’à 9 sur 9. 60 puzzles.
-• Paires : seul, ensemble ou contre l’ordinateur.
+• Picturedoku : un sudoku avec des images, dès 3 ans sans chiffres ni lecture, jusqu’à 9 par 9. 60 puzzles.
+• Paires : seul, à deux ou contre l’ordinateur.
 • Puzzle : 9, 16 et 25 pièces ; version complète : jusqu’à 60 pièces.
 • Cache-cache : regarde derrière un buisson : où est le hérisson ?
-• Petit train : trace une voie par chaque case, et le petit train part.
+• Petit train : trace une voie qui passe par chaque case, et le petit train part.
 • Jardin des taupes et Limonade : deux casse-têtes calmes.
 
-JEUX DE SOCIÉTÉ : ENSEMBLE OU CONTRE L’ORDINATEUR
+JEUX DE SOCIÉTÉ : À PLUSIEURS OU CONTRE L’ORDINATEUR
 • Quatre à la suite, aussi sur un petit plateau.
 • Dames : chiots contre chatons, ou classique.
-• Tigres et chèvres (Bagh-Chal), un vieux jeu du Népal.
-• Jeu des petits carrés : chacun trace un trait à son tour ; qui ferme une case la gagne.
+• Tigres et chèvres (Bagh-Chal), un jeu traditionnel du Népal.
+• Jeu des petits carrés : chacun trace un trait à son tour ; celui qui ferme une case la gagne.
 • Échecs avec toutes les vraies règles : touche une pièce pour voir où elle peut aller.
 • Jeu de l’oie : ton enfant compte chaque case lui-même.
 • Ludo avec un dé, et Pachisi, l’original venu d’Inde.
@@ -67,7 +67,7 @@ CRÉER
 • Dessin : avec le doigt, toutes les couleurs et une gomme.
 • Mélanger les couleurs : que donnent le jaune et le bleu ?
 • Habillage et Mon jardin : habille les amis de Disco et crée ton propre jardin.
-• Piano et Batterie : joue avec, la touche ou le tambour suivant s’allume.
+• Piano et Batterie : joue en suivant la musique : la touche ou le tambour suivant s’allume.
 • Perroquet : dis quelque chose et le perroquet le répète. Ta voix reste sur l’appareil.
 • Disco et Platines DJ : chansons, danseurs, lumières, boucles et curseurs.
 
@@ -82,7 +82,7 @@ FAIT POUR LES ENFANTS
 
 SANS PUB, SANS PISTAGE
 • Pas de pub, pas de compte, pas de traceurs : l’appli ne collecte aucune donnée. PEGI 3.
-• Chaque jeu a une partie gratuite. Payer une seule fois ouvre tout, dans tous les jeux, même ceux qui viendront, avec des puzzles, des mandalas et des parties sans fin. Pas d’abonnement. Acheter n’est possible qu’après une question pour les parents.
+• Chaque jeu a une partie gratuite. Payer une seule fois débloque tout, dans tous les jeux, même ceux qui viendront, avec des puzzles, des mandalas et des parties sans fin. Pas d’abonnement. Acheter n’est possible qu’après une question pour les parents.
 
 Bazibo en français : https://bazibo.nl/fr/
 Open source (MIT) : https://github.com/MWest2020/bazibo
@@ -91,4 +91,4 @@ Open source (MIT) : https://github.com/MWest2020/bazibo
 
 - Product ID: `unlock_all` (the same product; its French name and description are set in the store under the product if Mark wants them)
 - Nom : Version complète
-- Description : Tout est ouvert dans tous les jeux. Un seul paiement, sans abonnement.
+- Description : Tout est débloqué dans tous les jeux. Un seul paiement, sans abonnement.

@@ -32,12 +32,12 @@ de-DE:
 fr-FR:
 
 > Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages.
-> Pour les parents : un temps de jeu calme avec un petit sablier, et des jeux selon l’âge. Lire l’heure a de nouveaux dessins et Dogudoku commence dès 5 ans.
+> Pour les parents : un temps de jeu calme avec un petit sablier, et des jeux selon l’âge. Lire l’heure a de nouveaux dessins et Dogudoku est maintenant dès 5 ans.
 
 es-ES:
 
 > Bazibo ya habla francés y español: elige tu idioma en Ajustes.
-> Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena, y juegos por edad. Leer la hora tiene dibujos nuevos y Dogudoku empieza a los 5 años.
+> Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena, y juegos por edad. Leer la hora tiene dibujos nuevos y Dogudoku ahora es a partir de los 5 años.
 
 ## 1.19.2 (version code 24, 14 Dec 2026; iOS 1.19.2)
 

@@ -35,13 +35,13 @@ Juegos infantiles sin anuncios y sin rastreo: más de 40 juegos para niños y ni
 APRENDER
 • Leer la hora: pon el reloj en «las dos y media» o di qué hora es, desde el ritmo del día hasta el reloj de 24 horas.
 • Saltos de canguro: sumar y restar saltando por la recta numérica, como en el cole.
-• Tiendita: paga al ratón con monedas de euro, y después con billetes y cambio.
+• Tiendita: paga al ratón con monedas de euro, y después con billetes, dando el cambio.
 • Cocinita: el cocinero pregunta qué lleva el pan, las tortitas o la pizza.
 • Puzle de mapas: monta los continentes, Europa, los Países Bajos, Estados Unidos o el Reino Unido.
 • Planetas: un sistema solar para tocar. Pon cada planeta en su órbita.
-• Emociones: ¿qué cara va con una pequeña historia? Reconocer y nombrar emociones.
-• Feria de colores: ¿es el color correcto? Con calma, solo o en pareja.
-• Ericito, Separar la basura y Collar de cuentas: el alfabeto y los números en un laberinto, cada cosa en su contenedor, patrones para continuar.
+• Emociones: ¿qué cara corresponde a cada pequeña historia? Reconocer y nombrar emociones.
+• Feria de colores: ¿es el color correcto? Con calma, solo o entre dos.
+• Ericito, Separar la basura y Collar de cuentas: el abecedario y los números en un laberinto, cada cosa en su contenedor, series para continuar.
 
 PUZLES
 • Dogudoku: esconde los perritos, uno por fila y columna, nunca uno al lado del otro. 48 puzles.
@@ -49,7 +49,7 @@ PUZLES
 • Parejas: solo, juntos o contra el ordenador.
 • Puzle: 9, 16 y 25 piezas; versión completa: hasta 60 piezas.
 • Escondite: mira detrás de un arbusto: ¿dónde está el erizo?
-• Trenecito: traza una vía por cada casilla y el trenecito arranca.
+• Trenecito: traza una vía que pase por cada casilla y el trenecito arranca.
 • Jardín de topos y Limonada: dos puzles tranquilos para pensar.
 
 JUEGOS DE MESA: JUNTOS O CONTRA EL ORDENADOR
@@ -67,9 +67,9 @@ CREAR
 • Dibujar: con el dedo, todos los colores y una goma.
 • Mezclar colores: ¿qué sale del amarillo y el azul?
 • Vestir y Mi jardín: viste a los amigos de Disco y crea tu propio jardín.
-• Piano y Batería: toca a la vez, la siguiente tecla o tambor se ilumina.
+• Piano y Batería: toca siguiendo la música: la siguiente tecla o tambor se ilumina.
 • Loro: di algo y el loro lo repite. Tu voz se queda en el dispositivo.
-• Disco y Mesa de DJ: canciones, bailarines, luces, bucles y deslizadores.
+• Disco y Mesa de DJ: canciones, bailarines, luces, bucles y reguladores.
 
 ACCIÓN
 • Dispara burbujas: apunta, suelta, y tres del mismo color explotan. 30 niveles.
@@ -82,7 +82,7 @@ HECHO PARA PEQUES
 
 SIN ANUNCIOS, SIN RASTREO
 • Sin anuncios, sin cuenta y sin rastreadores: la app no recoge ningún dato. PEGI 3.
-• Cada juego tiene una parte gratis. Pagar una sola vez lo abre todo, en todos los juegos, también los que vendrán, con puzles, mandalas y rondas sin fin. Sin suscripción. Solo se puede comprar después de una pregunta para adultos.
+• Cada juego tiene una parte gratis. Pagar una sola vez lo desbloquea todo, en todos los juegos, también los que vendrán, con puzles, mandalas y rondas sin fin. Sin suscripción. Solo se puede comprar después de una pregunta para adultos.
 
 Bazibo en español: https://bazibo.nl/es/
 Código abierto (MIT): https://github.com/MWest2020/bazibo
@@ -91,4 +91,4 @@ Código abierto (MIT): https://github.com/MWest2020/bazibo
 
 - Product ID: `unlock_all` (the same product; its Spanish name and description are set in the store under the product if Mark wants them)
 - Nombre: Versión completa
-- Descripción: Todo abierto en todos los juegos. Un solo pago, sin suscripción.
+- Descripción: Todo desbloqueado en todos los juegos. Un solo pago, sin suscripción.
