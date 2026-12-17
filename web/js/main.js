@@ -58,6 +58,7 @@ import '../games/letters/strings.js';
 import '../games/verstop/strings.js';
 import '../games/treintje/strings.js';
 import '../games/codeer/strings.js';
+import '../games/elastiek/strings.js';
 import '../games/blokken/strings.js';
 import '../games/mollen/strings.js';
 import '../games/sps/strings.js';
@@ -964,6 +965,7 @@ function drawVerfTile() {
 
 function drawKralenTile() {
   tileArt('kralen').innerHTML = TILE_ART.kralen;
+  tileArt('elastiek').innerHTML = TILE_ART.elastiek; // Elastiekjesbord (flag elastiek)
   tileArt('planeten').innerHTML = TILE_ART.planeten;
   tileArt('woordzoeker').innerHTML = TILE_ART.woordzoeker;
   tileArt('zweeds').innerHTML = TILE_ART.zweeds;
@@ -1887,6 +1889,7 @@ async function boot() {
       verstop: games.verstop.testHook(),
       treintje: games.treintje.testHook(),
       codeer: games.codeer.testHook(),
+      elastiek: games.elastiek.testHook(),
       kangoeroe: games.kangoeroe.testHook(),
       tafels: games.tafels.testHook(),
       keuken: games.keuken.testHook(),
@@ -1991,6 +1994,7 @@ function onBack() {
   else if (action === 'verstop-menu') games.verstop.leave();
   else if (action === 'treintje-menu') games.treintje.leave();
   else if (action === 'codeer-menu') games.codeer.leave();
+  else if (action === 'elastiek-menu') games.elastiek.leave();
   else if (action === 'kangoeroe-menu') games.kangoeroe.leave();
   else if (action === 'tafels-menu') games.tafels.leave();
   else if (action === 'tafels-bord-menu') games.tafels.leaveBord();

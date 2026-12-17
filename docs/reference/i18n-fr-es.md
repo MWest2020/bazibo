@@ -142,6 +142,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | tekenen | Tekenen | Dessin | Dibujar |
 | treintje | Treintje | Petit train | Trenecito |
 | codeer | Code | Code | Código |
+| elastiek | Elastiekjesbord | Planche à élastiques (picots) | Tablero de gomas (clavijas) |
 | tuintje | Mijn tuintje | Mon jardin | Mi jardín |
 | verf | Verf mengen | Mélanger les couleurs | Mezclar colores |
 | verhalen | Verhalen | Histoires | Cuentos |
