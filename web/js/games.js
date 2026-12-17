@@ -13,6 +13,7 @@ import { meta as schuif } from '../games/schuif/meta.js';
 import { meta as verstop } from '../games/verstop/meta.js';
 import { meta as treintje } from '../games/treintje/meta.js';
 import { meta as codeer } from '../games/codeer/meta.js';
+import { meta as elastiek } from '../games/elastiek/meta.js';
 import { meta as vier } from '../games/vier/meta.js';
 import { meta as dammen } from '../games/dammen/meta.js';
 import { meta as baghchal } from '../games/baghchal/meta.js';
@@ -157,6 +158,7 @@ export const GAMES = [
   { ...kermis, status: 'ready' },
   { ...kaart, status: 'ready' },
   { ...kralen, status: 'ready' },
+  { ...elastiek, status: 'ready' },
   { ...gevoelens, status: 'ready' },
   { ...planeten, status: 'ready' },
   { ...verhalen, status: 'ready' },

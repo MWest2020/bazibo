@@ -29,6 +29,7 @@ no age band of its own.
 | [Letters / Letters](docs/games/letters.md) | Learning | 4-7 | Learn the letters by sight: match a letter, find the first or a middle letter, build a word. |
 | [Egeltje / Little Hedgehog](docs/games/doolhof.md) | Learning | 4-8 | A hedgehog in a garden maze picks up the alphabet, a word or numbers in order. |
 | [Code / Code](docs/games/codeer.md) | Learning | 3-10 | Lay arrow cards, tap Lopen and watch Egeltje walk them to the apple; later Herhaal and a jump card (on acceptance first). |
+| [Elastiekjesbord / Rubber Band Board](docs/games/elastiek.md) | Learning | 3-10 | Stretch rubber bands round pins: free play, then copy a shape and later mirror it; kind checks, never wrong (on acceptance first). |
 | [Kangoeroe op de getallenlijn / Kangaroo Hops](docs/games/kangoeroe.md) | Learning | 5-8 | Adding and taking away by hops on a number line. |
 | [Tafels / Times Tables](docs/games/tafels.md) | Learning | 6-10 | The tables 1 to 10 without a clock; dots and a helping sum after a miss; Tafelbord, a board game with the tables against Bol or together; Blikjes spuiten, squirt the can with the answer. |
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |
@@ -81,14 +82,8 @@ no age band of its own.
 
 ## Foto → kleurplaat
 
-Kleurplaten › Van een foto (release flag `kleuren-foto`: `'test'`, on the acceptance site only,
-off for players until Mark's "live"): after the parental gate the child takes a photo, and the app turns it into a very simple
-colouring page to colour on screen, print on A4 (also as a puzzle of 6, 12 or 24 pieces) or copy
-and download. Everything happens on the device: a camera stream, one frame averaged down to a tiny
-grid, k-means to 3-5 colours, a majority filter, small parts away from the edge dissolved and small
-parts merged (so eyes, nose and mouth go), then the photo is wiped and the shared borders become thick, smooth,
-closed lines. No library and no model: our own code, MIT. Nothing is stored or sent. Details, the
-acceptance results, the privacy text and the open questions: [Van een foto](docs/games/kleuren.md#van-een-foto).
+Kleurplaten › Van een foto (release flag `kleuren-foto`, `'test'`): a photo turned into a simple colouring page on the
+device, nothing stored or sent; details in [Van een foto](docs/games/kleuren.md#van-een-foto).
 
 ## Run and test
 

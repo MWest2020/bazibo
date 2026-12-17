@@ -99,6 +99,7 @@
   <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/codeer/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/elastiek/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/vier/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/baghchal/meta.js" fetchpriority="low">
@@ -217,6 +218,7 @@
   <link rel="modulepreload" href="games/verstop/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/codeer/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/elastiek/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/sps/strings.js" fetchpriority="low">
@@ -280,6 +282,7 @@
   <link rel="stylesheet" href="games/doolhof/doolhof.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/treintje/treintje.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/codeer/codeer.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/elastiek/elastiek.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
@@ -1721,6 +1724,47 @@
         </div>
         <div id="tj-boardbox">
           <svg id="tj-board" role="img" aria-label="Het spoor"><g id="tj-base"></g><g id="tj-track"></g><g id="tj-headmark"></g><g id="tj-stations"></g><g id="tj-train"></g></svg>
+        </div>
+      </div>
+    </section>
+
+    <!-- Elastiekjesbord: free play on two boards, and "Maak deze vorm na" rounds per age -->
+    <section id="screen-elastiek-menu" class="screen" data-i18n-aria="games.elastiek" aria-label="Elastiekjesbord">
+      <header class="bar">
+        <button id="elastiek-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="elastiek.menu">Elastiekjesbord</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="elastiek-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Elastiekjesbord: stretch rubber bands round the pins (a drag, or taps pin by pin); no timer, no voice -->
+    <section id="screen-elastiek" class="screen" data-i18n-aria="games.elastiek" aria-label="Elastiekjesbord">
+      <header class="bar dogu-hud ek-hud">
+        <button id="elastiek-back" class="btn icon" type="button" data-i18n-aria="elastiek.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="ek-sub" class="hud-level"></div>
+          <div id="ek-title" class="dogu-title"></div>
+        </div>
+        <button id="ek-help" class="btn icon" type="button" aria-pressed="false" data-i18n-aria="elastiek.help" aria-label="Hulp"></button>
+      </header>
+      <div id="ek-stage">
+        <div class="ek-top">
+          <div id="ek-target" class="ek-target" role="img" aria-label="Deze vorm" hidden></div>
+          <p id="ek-status" class="ek-status" aria-live="polite"></p>
+        </div>
+        <div id="ek-boardbox"><div id="ek-board" role="group" aria-label="Het bord met spijkertjes"><div id="ek-art"></div><div id="ek-pins"></div></div></div>
+        <div class="ek-tools">
+          <div id="ek-colours" class="ek-colours" role="group" data-i18n-aria="elastiek.colours" aria-label="Kleuren"></div>
+          <div class="ek-actions">
+            <button id="ek-take" class="btn secondary" type="button" aria-pressed="false"></button>
+            <button id="ek-undo" class="btn secondary" type="button"></button>
+            <button id="ek-clear" class="btn secondary" type="button"></button>
+          </div>
         </div>
       </div>
     </section>

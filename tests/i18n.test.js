@@ -54,6 +54,7 @@ import '../web/games/treintje/strings.js';
 import '../web/games/codeer/strings.js';
 import '../web/games/schuif/strings.js';
 import { AGE_IDS as SCHUIF_AGES } from '../web/games/schuif/rules.js';
+import '../web/games/elastiek/strings.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
 import '../web/games/blokken/strings.js';
 import { AGE_IDS as BLOKKEN_AGES } from '../web/games/blokken/rules.js';
@@ -210,6 +211,16 @@ test('every key used in index.html and in the code exists', () => {
   for (const w of ['hedge', 'edge', 'puddle', 'short', 'shortMany', 'empty']) used.add(`codeer.why.${w}`);
   for (const n of [1, 2, 3]) used.add(`codeer.win${n}`);
   for (const c of ['U', 'D', 'L', 'R', 'H', 'loop']) used.add(`codeer.aria.card.${c}`);
+  // Elastiekjesbord: built as t(`elastiek.<kind>.${id}`), t(`elastiek.win${n}`), t(game.line[0])
+  for (const id of ['s5', 's9']) used.add(`elastiek.size.${id}`).add(`elastiek.sizeSub.${id}`);
+  for (const id of ['t1', 't2', 't3']) used.add(`elastiek.tier.${id}`);
+  for (const id of ['red', 'blue', 'green', 'purple']) used.add(`elastiek.colour.${id}`);
+  for (const w of ['fewer', 'more', 'turned', 'mirror', 'place', 'corner']) used.add(`elastiek.why.${w}`);
+  for (const k of ['short', 'closed', 'taken', 'none', 'undo']) used.add(`elastiek.say.${k}`);
+  for (const k of ['free', 'copy', 'mirror', 'open', 'take']) used.add(`elastiek.lead.${k}`);
+  for (const k of ['pin', 'undo', 'ghost']) used.add(`elastiek.hint.${k}`);
+  for (const n of [1, 2, 3]) used.add(`elastiek.win${n}`);
+  for (const k of ['pin', 'pinStart', 'winText', 'winMirror', 'howTitle', 'how', 'howMirrorTitle', 'howMirror', 'tool.take', 'tool.undo', 'tool.clear']) used.add(`elastiek.${k}`);
   for (const id of BLOKKEN_AGES) used.add(`blokken.age.${id}`).add(`blokken.sub.${id}`);
   for (const n of [1, 2, 3]) used.add(`blokken.win${n}`);
   for (const k of ['left', 'right', 'turn', 'drop']) used.add(`blokken.${k}`); // the buttons, built as t(`blokken.${act}`)
