@@ -68,7 +68,7 @@ export function ageArt(age) {
       continue;
     }
     const odd = swapped.includes(p);
-    out += `<rect x="${n((p % cols) * s + 1)}" y="${n(Math.floor(p / cols) * s + 1)}" width="${n(s - 2)}" height="${n(s - 2)}" rx="2" fill="${odd ? '#ffd23f' : (Math.floor(p / cols) + p) % 2 ? '#8fd0ff' : '#b9e1ff'}" stroke="${INK}" stroke-width="1.4"/>`;
+    out += `<rect x="${n((p % cols) * s + 1)}" y="${n(Math.floor(p / cols) * s + 1)}" width="${n(s - 2)}" height="${n(s - 2)}" rx="2" fill="${odd ? '#ffd23f' : (Math.floor(p / cols) + (p % cols)) % 2 ? '#8fd0ff' : '#b9e1ff'}" stroke="${INK}" stroke-width="1.4"/>`;
   }
   return `<svg class="sf-age-svg" viewBox="-2 -2 58 58" aria-hidden="true">${out}</svg>`;
 }

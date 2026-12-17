@@ -123,6 +123,13 @@ test('the solver: shortest on 3x3 (against the search), never past a bound, the 
     }
   }
   assert.equal(dist.size, 181440);
+  // the heuristic never says more than the true distance, for every one of the 181440 boards (a pair count of
+  // linear conflicts would: [0,8,7,6,5,4,3,2,1] is 28 away)
+  for (const b of queue) assert.ok(heuristic(b, 3) <= dist.get(b.join(',')), `admissible on ${b}`);
+  for (const [b, d] of [[[7, 8, 0, 6, 5, 4, 1, 2, 3], 26], [[0, 8, 7, 6, 5, 4, 3, 2, 1], 28]]) {
+    assert.equal(dist.get(b.join(',')), d);
+    assert.equal(solve(b, 3).length, d, `shortest for ${b}`);
+  }
   for (let i = 0; i < queue.length; i += 1777) {
     const b = queue[i];
     const d = dist.get(b.join(','));

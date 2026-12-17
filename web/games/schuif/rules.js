@@ -138,29 +138,52 @@ export function manhattan(tiles, w) {
   return d;
 }
 
-/** Manhattan plus linear conflicts (two squares in their own row or column, the wrong way round). */
+/**
+ * Moves a line's conflicts add at least: of the squares in their own line (in the order they stand), every square
+ * that has to leave the line to let the others pass costs 2 more moves. The fewest to take out is found by taking
+ * out, again and again, the square in conflict with the most others (the usual linear-conflict count; summing +2 per
+ * pair would count too much when three or more are the wrong way round, and the solver would not be shortest).
+ */
+function lineConflicts(goals) {
+  const g = goals.slice();
+  let extra = 0;
+  for (;;) {
+    let most = 0;
+    let at = -1;
+    for (let a = 0; a < g.length; a++) {
+      if (g[a] < 0) continue;
+      let c = 0;
+      for (let b = 0; b < g.length; b++) if (b !== a && g[b] >= 0 && (b > a ? g[a] > g[b] : g[b] > g[a])) c++;
+      if (c > most) {
+        most = c;
+        at = a;
+      }
+    }
+    if (at < 0) return extra;
+    g[at] = -1;
+    extra += 2;
+  }
+}
+
+/** Manhattan plus linear conflicts (squares in their own row or column, the wrong way round); never too much. */
 export function heuristic(tiles, w) {
   const h = tiles.length / w;
   let d = manhattan(tiles, w);
   for (let r = 0; r < h; r++) {
-    for (let c1 = 0; c1 < w; c1++) {
-      const a = tiles[r * w + c1];
-      if (!a || Math.floor((a - 1) / w) !== r) continue;
-      for (let c2 = c1 + 1; c2 < w; c2++) {
-        const b = tiles[r * w + c2];
-        if (b && Math.floor((b - 1) / w) === r && (a - 1) % w > (b - 1) % w) d += 2;
-      }
+    const goals = [];
+    for (let c = 0; c < w; c++) {
+      const v = tiles[r * w + c];
+      goals.push(v && Math.floor((v - 1) / w) === r ? (v - 1) % w : -1);
     }
+    d += lineConflicts(goals);
   }
   for (let c = 0; c < w; c++) {
-    for (let r1 = 0; r1 < h; r1++) {
-      const a = tiles[r1 * w + c];
-      if (!a || (a - 1) % w !== c) continue;
-      for (let r2 = r1 + 1; r2 < h; r2++) {
-        const b = tiles[r2 * w + c];
-        if (b && (b - 1) % w === c && Math.floor((a - 1) / w) > Math.floor((b - 1) / w)) d += 2;
-      }
+    const goals = [];
+    for (let r = 0; r < h; r++) {
+      const v = tiles[r * w + c];
+      goals.push(v && (v - 1) % w === c ? Math.floor((v - 1) / w) : -1);
     }
+    d += lineConflicts(goals);
   }
   return d;
 }
