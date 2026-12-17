@@ -10,7 +10,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - Works offline: the website after the first visit, the app always.
 - Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).
 - Languages: Dutch, English, German, French and Spanish (the word games are not in French or Spanish yet).
-- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.
+- Apps: Android on Google Play (https://play.google.com/store/apps/details?id=work.westerweel.bazibo). iPhone and iPad: in the App Store. The apps speak Dutch, English and German so far; French and Spanish only on the website for now.
 - Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child's own recording).
 - Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.
 - PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.
@@ -186,6 +186,14 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Move Disco (Beweegdisco)](https://bazibo.nl/en/games/move-disco/): ages 3-10. Moving to music: copying what Cube shows, with a warm-up and a cool-down.
   Cube from the disco shows a move to the music, and your child joins in: marching, clapping, a star jump, dance and freeze. With a warm-up, a cool-down and a calm mode without jumping; no scores. The short one is free; the full version adds a long session and more songs.
   NL: Blokje uit de disco doet een beweging voor op de muziek, en je kind doet mee: marcheren, klappen, een stersprong, dansen en bevriezen. Met opwarmen, rustig afbouwen en een rustige stand zonder springen; geen scores. Kort is gratis; de volledige versie voegt een lange sessie en meer liedjes toe.
+
+## Bazibo in each language
+
+- [Nederlands](https://bazibo.nl/nl/): what Bazibo is, in Dutch, with a link that opens it in Dutch.
+- [English](https://bazibo.nl/en/): what Bazibo is, in English, with a link that opens it in English.
+- [Deutsch](https://bazibo.nl/de/): what Bazibo is, in German, with a link that opens it in German.
+- [Français](https://bazibo.nl/fr/): what Bazibo is, in French, with a link that opens it in French.
+- [Español](https://bazibo.nl/es/): what Bazibo is, in Spanish, with a link that opens it in Spanish.
 
 ## For teachers and schools
 

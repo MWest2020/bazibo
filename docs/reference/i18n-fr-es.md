@@ -45,7 +45,9 @@ word sticks out of its box on the home screen, Settings, Over Bazibo, every game
   `'woorden-fr'` (`'test'`, `FR_WORDS_READY`): our own French lexicon with French letters (é è ê à ç ...), small
   letters, French clues ([French words](words-fr.md)). Spanish still waits (what it needs is at the end of that page).
 - **The parents' pages** (privacy, terms, questions, roadmap, the website's game pages) are Dutch and English;
-  French and Spanish link the English ones, like German. No search-engine address (`SEO_LANGS` stays nl, en). The
+  French and Spanish link the English ones, like German. The home screen's search-engine address stays nl, en
+  (`SEO_LANGS`), but since 17 Dec 2026 (Mark's mail) bazibo.nl/fr/ and /es/ (and /de/, /en/, /nl/) are real pages in
+  their language, with hreflang for all five and a language picker ([search engines](seo.md#game-pages)). The
   website names the languages that are on (`siteLangs` in `tools/gen-site.mjs`, by the `taal-*` flags): every game
   page's `inLanguage` (the word games only nl, en), the teachers' pages ("Vijf talen") and `llms.txt`.
 - **Kaartpuzzel**: the place names in French and Spanish (`web/games/kaart/names-fr.js`, `names-es.js`, by the
@@ -174,6 +176,7 @@ Planeten's French frames never put "de" or "que" before a name that starts with 
 ## Not yet
 
 - Word lists for the word games (per language, like German step 2).
-- The parents' pages and the store listings in French and Spanish (German steps 3 and 4).
+- The parents' pages in French and Spanish (German step 3); the website's language pages are there (17 Dec 2026).
+- The store listings in French and Spanish (German step 4).
 - Recorded read-aloud (Voorlezen uses the device's voice only).
 - A France or Spain map pack in Kaartpuzzel; French/Spanish waste rules in Afval sorteren.

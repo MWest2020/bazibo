@@ -19,6 +19,9 @@ main a { color: var(--primary); }
 footer { margin-top: 40px; padding-top: 14px; border-top: 1px solid #e4dccd; color: var(--soft); font-size: 0.92rem; }
 footer .links a { color: var(--primary); }
 a:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+/* the language picker (the language pages, and every page's footer) */
+nav.langs { margin-top: 10px; font-weight: 400; gap: 6px 16px; }
+nav.langs [aria-current] { font-weight: 700; color: var(--ink); text-decoration: none; }
 
 /* the privacy summary for schools: one A4 on paper, without the site's navigation */
 @media print {

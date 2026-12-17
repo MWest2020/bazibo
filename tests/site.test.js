@@ -11,7 +11,9 @@ import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { GAMES } from '../web/js/games.js';
 import { released } from '../web/js/release.js';
-import { siteFiles, siteGames, slugOf, groepen, readmeAges, rel } from '../tools/gen-site.mjs';
+import { siteFiles, siteGames, siteLangs, slugOf, groepen, readmeAges, rel, LANG_DIRS, LANG_SELF, STORE_LANGS } from '../tools/gen-site.mjs';
+import { PLAY_URL } from '../web/js/store-links.js';
+import { t, setLang } from '../web/js/i18n.js';
 import { SITE_ONLY, isSiteOnly } from '../tools/site-only.mjs';
 import { assets, webFiles, siteFiles as swSiteFiles } from '../tools/sw-version.mjs';
 import { strip } from '../tools/strip-site-only.mjs';
@@ -44,7 +46,7 @@ test('every game in the menu has a page in Dutch and in English, and nothing els
     if (LEARN[g.id].area) assert.ok(AREAS[LEARN[g.id].area], g.id);
   }
   for (const lang of ['nl', 'en']) assert.equal(new Set(games.map((g) => g.slug[lang])).size, games.length, `${lang}: two games share a slug`);
-  assert.equal(pages.length, games.length * 2 + 6);
+  assert.equal(pages.length, games.length * 2 + 6 + siteLangs().length, 'a page per game and language, six more, and a page per language');
 });
 
 // Mark, 12 Dec 2026: "Klokkijken snappen kinderen wel tegen groep 5, niet zeven. Dit soort zaken
@@ -273,4 +275,50 @@ test('Verhalen: the page names the books a player sees on the Boekenplank, and n
   }
   // never "tap Verhalen": there is no such tile any more
   assert.ok(!nl.includes('op Verhalen.') && !en.includes('tap Stories'), 'the old Verhalen tile named');
+});
+
+// Mark, mail of 17 Dec 2026: bazibo.nl/fr/ and /es/ answered with the Dutch home screen. A page per language of the app.
+test('a page per language: its own title and description, hreflang for all of them, a picker and a link to play', () => {
+  const langs = siteLangs();
+  assert.deepEqual(langs, ['nl', 'en', 'de', 'fr', 'es'], 'the five languages are on (taal-de, taal-fr, taal-es)');
+  for (const lang of langs) {
+    const p = `${LANG_DIRS[lang]}index.html`;
+    const html = files[p];
+    assert.ok(html, `${p} is not written`);
+    assert.match(html, new RegExp(`<html lang="${lang}">`), p);
+    setLang(lang);
+    const esc = (x) => x.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    assert.ok(html.includes(`<title>${esc(t('meta.title'))}</title>`), `${p}: the title is the app's meta.title in ${lang}`);
+    assert.ok(html.includes(`<meta name="description" content="${esc(t('meta.description'))}">`), `${p}: the description is meta.description`);
+    for (const l of langs) assert.ok(html.includes(`<link rel="alternate" hreflang="${l}" href="https://bazibo.nl/${LANG_DIRS[l]}">`), `${p}: hreflang ${l}`);
+    assert.ok(html.includes('<link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/">'), `${p}: x-default`);
+    assert.ok(html.includes(`href="../?lang=${lang}"`), `${p}: plays in its language`);
+    const picker = html.match(/<nav class="langs"[^>]*>([\s\S]*?)<\/nav>/)[1];
+    for (const l of langs) assert.ok(picker.includes(`href="../${LANG_DIRS[l]}" lang="${l}" hreflang="${l}"`) && picker.includes(LANG_SELF[l]), `${p}: picker ${l}`);
+    assert.equal((picker.match(/aria-current="page"/g) || []).length, 1, `${p}: the picker marks this page`);
+    // the apps in the stores do not speak French or Spanish yet: only the other pages name the Android app; no store link
+    assert.ok(!html.includes(PLAY_URL), `${p}: a store link outside a data-store-links block`);
+    assert.equal(/Android/.test(html.slice(html.indexOf('<body>'))), STORE_LANGS.includes(lang), `${p}: the Android app only where it speaks ${lang}`);
+    assert.ok(files['sitemap.xml'].includes(`<loc>https://bazibo.nl/${LANG_DIRS[lang]}</loc>`), `${p}: not in the sitemap`);
+    assert.ok(files['llms.txt'].includes(`(https://bazibo.nl/${LANG_DIRS[lang]})`), `${p}: not in llms.txt`);
+  }
+  // the tone: tu / tú / du, never the polite form; French typography; nothing the app hides in that language promised
+  const fr = files['fr/index.html'];
+  const es = files['es/index.html'];
+  const de = files['de/index.html'];
+  assert.doesNotMatch(fr.replace(/<head>[\s\S]*<\/head>/, ''), /\b(?:vous|votre|vos)\b/i);
+  assert.doesNotMatch(es, /\b(?:usted|ustedes|vosotros)\b/i);
+  assert.doesNotMatch(de, /\b(?:Sie|Ihnen|Ihr|Ihre)\b/);
+  assert.doesNotMatch(fr.replace(/<[^>]+>/g, ''), /[^\u00a0][:;?!](?:\s|$)/m, 'French: a non-breaking space before : ; ? !');
+  for (const [lang, html] of [['fr', fr], ['es', es]]) {
+    setLang(lang);
+    for (const id of ['letters', 'woordzoeker', 'zweeds']) {
+      const g = GAMES.find((x) => x.id === id);
+      if (!games.some((x) => x.id === id && !x.langs.includes(lang))) continue;
+      const list = html.slice(html.indexOf('<h3>'), html.indexOf('<p class="note">'));
+      assert.ok(!list.includes(t(g.titleKey)), `${lang}: ${id} is hidden in ${lang} but listed`);
+    }
+  }
+  // the other pages carry the picker in their footer
+  for (const p of ['nl/spellen/index.html', 'en/teachers/gdpr/index.html']) assert.match(files[p], /<footer>[\s\S]*<nav class="langs"/, p);
 });
