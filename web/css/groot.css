@@ -3668,6 +3668,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .sp-hud .sp-tool { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); padding: 0; }
 :where(html.groot-scherm) .sp-hud .sp-tool svg { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); }
 :where(html.groot-scherm) .sp-hud .sp-tools { gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-fijn .sp-hud #sp-night { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); }
+:where(html.groot-scherm) .sp-fijn .sp-hud #sp-night svg { width: calc(40px * var(--bz-ui)); height: calc(40px * var(--bz-ui)); }
 :where(html.groot-scherm) .sp-hud .sp-tool[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc, #c8508a); }
 :where(html.groot-scherm) .sp-room { flex: 1; min-height: 0; flex-direction: column; gap: calc(6px * var(--bz-ui)); padding: 0 calc(12px * var(--bz-ui)) calc(10px * var(--bz-ui)); }
 :where(html.groot-scherm) .sp-room.side { flex-direction: row; }
@@ -3685,10 +3687,11 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .sp-stage { flex: 1; min-height: 0; min-width: 0; }
 :where(html.groot-scherm) #sp-scene { border-radius: var(--bz-radius-xl, calc(20px * var(--bz-ui))); background: #cdeefc; -webkit-user-select: none; }
 :where(html.groot-scherm) #sp-scene.night { background: #26315f; }
-:where(html.groot-scherm) #sp-bg, :where(html.groot-scherm) #sp-bg svg, :where(html.groot-scherm) #sp-fixed-art, :where(html.groot-scherm) #sp-fixed-art svg, :where(html.groot-scherm) .sp-front, :where(html.groot-scherm) .sp-front svg { inset: 0; width: 100%; height: 100%; }
-:where(html.groot-scherm) #sp-bg, :where(html.groot-scherm) #sp-fixed-art { border-radius: var(--bz-radius-xl, calc(20px * var(--bz-ui))); }
+:where(html.groot-scherm) #sp-bg, :where(html.groot-scherm) #sp-bg svg, :where(html.groot-scherm) #sp-fixed-art, :where(html.groot-scherm) #sp-fixed-art svg, :where(html.groot-scherm) #sp-light, :where(html.groot-scherm) #sp-light svg, :where(html.groot-scherm) .sp-front, :where(html.groot-scherm) .sp-front svg { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) #sp-bg, :where(html.groot-scherm) #sp-fixed-art, :where(html.groot-scherm) #sp-light { border-radius: var(--bz-radius-xl, calc(20px * var(--bz-ui))); }
 :where(html.groot-scherm) #sp-fixed, :where(html.groot-scherm) #sp-things { inset: 0; }
 :where(html.groot-scherm) #sp-scene.night #sp-things { filter: brightness(0.86) saturate(0.88); }
+:where(html.groot-scherm) #sp-scene.night.fijn #sp-fixed-art { filter: brightness(0.86) saturate(0.88); }
 :where(html.groot-scherm) .sp-fix, :where(html.groot-scherm) .sp-thing { border-radius: calc(12px * var(--bz-ui)); -webkit-tap-highlight-color: transparent; }
 :where(html.groot-scherm) .sp-fix:focus-visible, :where(html.groot-scherm) .sp-thing:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
 :where(html.groot-scherm) .sp-sun { border-radius: 50%; }

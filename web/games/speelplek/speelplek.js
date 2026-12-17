@@ -12,13 +12,17 @@
 // does not know is written back as it was.
 import { meta } from './meta.js';
 import { SCENES, SCENE_IDS, W, H, sceneById, thingOf, fixedOf, holderOf, startState, resolve, dropAt, putInto, step, toggle, drawOrder, targetAt, encode, decode, encodeOpen, unknownEntries, unknownOpen } from './rules.js';
-import { sceneSvg, fixedArt, frontArt, thingSvg, hatOnSvg, drawnSize, placeIcon, howSvg, SUN_ICON, MOON_ICON, RESET_ICON, HAT_VB, FRIEND_VB, SUN_AT, SUN_R } from './art.js';
+import { sceneSvg, fixedArt, lightArt, frontArt, thingSvg, hatOnSvg, drawnSize, placeIcon, howSvg, SUN_ICON, MOON_ICON, RESET_ICON, HAT_VB, FRIEND_VB, SUN_AT, SUN_R } from './art.js';
 import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { uiScale } from '../../js/groot.js';
 
 const SUN_FLAG = 'speelplek-zon'; // the sun (or moon) in the sky turns day into night (Mark's mail of 17 Dec 2026)
+// Mark's mail of 17 Dec 2026, 19:49: a bigger day-and-night button; by night what opens is as dark as the room around
+// it while the open fridge, a lamp and a street lamp keep their light; the car's doors swing open on their hinges
+const FIJN_FLAG = 'speelplek-fijn';
+const fijn = () => isOn(FIJN_FLAG);
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -164,6 +168,7 @@ export function createSpeelplek(shell) {
 
   function renderAll() {
     $('#sp-title').textContent = t('speelplek.title');
+    $('#screen-speelplek').classList.toggle('sp-fijn', fijn()); // the bigger day-and-night button (speelplek.css)
     $('#sp-night').setAttribute('aria-label', t('speelplek.night'));
     $('#sp-night').setAttribute('aria-pressed', String(night));
     $('#sp-night').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${night ? MOON_ICON : SUN_ICON}</svg>`;
@@ -255,10 +260,13 @@ export function createSpeelplek(shell) {
   function renderScene() {
     const el = $('#sp-scene');
     el.classList.toggle('night', night);
+    el.classList.toggle('fijn', fijn()); // by night what opens is darker too, what gives light not (#sp-light)
     el.dataset.place = sceneId;
     el.setAttribute('aria-label', t('speelplek.sceneAria', { place: t(`speelplek.place.${sceneId}`) }));
     $('#sp-bg').innerHTML = sceneSvg(sceneId, night);
-    $('#sp-fixed-art').innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${scene.fixed.map((f) => fixedArt(sceneId, f.id, !!st.open[f.id], night)).join('')}</svg>`;
+    $('#sp-fixed-art').innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${scene.fixed.map((f) => fixedArt(sceneId, f.id, !!st.open[f.id], night, fijn())).join('')}</svg>`;
+    const light = fijn() ? scene.fixed.map((f) => lightArt(sceneId, f.id, !!st.open[f.id])).join('') : '';
+    $('#sp-light').innerHTML = light ? `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${light}</svg>` : '';
     renderFixed();
     renderThings();
   }
@@ -330,7 +338,7 @@ export function createSpeelplek(shell) {
     box.textContent = '';
     const order = drawOrder(scene, st).filter((id) => !r[id].hidden);
     // what sits in a car is behind the car's body (the front layer, z FRONT_Z); every other thing in front of it
-    const front = scene.fixed.map((f) => frontArt(sceneId, f.id, !!st.open[f.id])).join('');
+    const front = scene.fixed.map((f) => frontArt(sceneId, f.id, !!st.open[f.id], fijn())).join('');
     if (front) {
       const fr = document.createElement('div');
       fr.className = 'sp-front';

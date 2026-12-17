@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-391d422814';
+const VERSION = 'bubbels-d54ca134f6';
 const ASSETS = [
   './',
   'index.html',
@@ -527,10 +527,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'a8cdb609aa0c87c8',
-  'index.html': 'a8cdb609aa0c87c8',
+  './': '0380f97e4926e970',
+  'index.html': '0380f97e4926e970',
   'css/style.css': '567549a42a3fab3b',
-  'css/groot.css': '2832a7cc17e1ba54',
+  'css/groot.css': 'b2296cfd6b21ccb7',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -540,7 +540,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '28a4e09a71c43956',
   'js/games.js': 'f8a6db5c25604cf3',
-  'js/release.js': '3ca0e696ef2d009a',
+  'js/release.js': '9dd25a13456c80a6',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -882,11 +882,11 @@ const HASHES = {
   'games/tuintje/strings.js': '6f960fd53adfb95d',
   'games/tuintje/tuintje.css': '3e05002aea938930',
   'games/tuintje/tuintje.js': 'cf9aaac7b577e784',
-  'games/speelplek/art.js': 'b217e535d019c2fb',
+  'games/speelplek/art.js': '9879ab72f0c19aaa',
   'games/speelplek/meta.js': 'f10dabbcaab38f90',
   'games/speelplek/rules.js': '425566907d36cb10',
-  'games/speelplek/speelplek.css': '92ba4646e1a66fe9',
-  'games/speelplek/speelplek.js': '9b48c09c2863c574',
+  'games/speelplek/speelplek.css': '68c76ca23d2bace9',
+  'games/speelplek/speelplek.js': '0165aa42c2ae2b03',
   'games/speelplek/strings.js': 'c9b78a70ca38a012',
   'games/zweeds/art.js': '3827164726543c68',
   'games/zweeds/clues.js': 'be0892194d9ab747',

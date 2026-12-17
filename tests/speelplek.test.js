@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { W, H, KINDS, SCENES, SCENE_IDS, FREE_SCENES, FRIENDS, MAX_THINGS, sceneById, thingOf, fixedOf, holderOf, startState, resolve, land, nextSurface, targetAt, dropAt, putInto, step, toggle, drawOrder, dropBox, encode, decode, encodeOpen, unknownEntries, unknownOpen, isInside } from '../web/games/speelplek/rules.js';
-import { allArt, thingSvg, drawnSize, sceneSvg, fixedSvg, tileSvg, SUN_AT, SUN_R } from '../web/games/speelplek/art.js';
+import { allArt, thingSvg, drawnSize, sceneSvg, fixedSvg, fixedArt, lightArt, frontArt, tileSvg, SUN_AT, SUN_R } from '../web/games/speelplek/art.js';
 import { meta } from '../web/games/speelplek/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
 import { GAMES } from '../web/js/games.js';
@@ -428,4 +428,53 @@ test("the sun in every place's sky is a button that turns day into night and bac
   assert.ok(!/\.sp-sun[^{]*\{[^}]*(animation|transition)/.test(css), 'nothing moves: still with reduced motion too');
   const T = allStrings();
   for (const lang of ['nl', 'en', 'de', 'fr', 'es']) for (const k of ['speelplek.sunTap', 'speelplek.moonTap']) assert.ok(typeof T[lang]?.[k] === 'string' && T[lang][k].length, `${lang}: ${k}`);
+});
+
+// Mark's mail of 17 Dec 2026, 19:49 ("Wel mag je de light/dark-knop iets groter.", "het koelkastraam kleurt mee?", "De
+// autodeuren open en dicht slaan nergens op… alsof er een kofferbak opengaat in plaats van de deuren."), release flag
+// 'speelplek-fijn'
+test("'speelplek-fijn': a bigger day-and-night button, by night what opens dims but what gives light not, the car's doors swing", () => {
+  assert.ok(['test', true, false].includes(RELEASE['speelplek-fijn']), "'test' until Mark's live");
+  // off: every drawing exactly as before
+  for (const sc of SCENES) {
+    for (const f of sc.fixed) {
+      for (const open of [false, true]) {
+        for (const night of [false, true]) assert.equal(fixedArt(sc.id, f.id, open, night, false), fixedArt(sc.id, f.id, open, night), `${sc.id}: ${f.id}`);
+        assert.equal(frontArt(sc.id, f.id, open, false), frontArt(sc.id, f.id, open), `${sc.id}: ${f.id} front`);
+      }
+    }
+  }
+  // the fridge: open, white and lit inside (never the windows' sky blue), the same light by night in the light layer
+  const fridgeOpen = fixedArt('huis', 'koelkast', true, true, true);
+  assert.ok(!fridgeOpen.includes('#dff3ff') && fixedArt('huis', 'koelkast', true, true).includes('#dff3ff'), 'the inside no longer sky blue');
+  assert.match(lightArt('huis', 'koelkast', true), /fill="#fffdf4"/, 'the open fridge lit');
+  assert.equal(lightArt('huis', 'koelkast', false), '', 'a closed fridge gives no light');
+  // a lamp's glow only in the light layer, only while it is on
+  assert.ok(!fixedArt('huis', 'lamp', true, true, true).includes('#ffe9a0') && fixedArt('huis', 'lamp', true, true).includes('#ffe9a0'));
+  assert.match(lightArt('huis', 'lamp', true), /#ffe9a0/);
+  assert.equal(lightArt('huis', 'lamp', false), '');
+  assert.match(lightArt('straat', 'lantaarn', true), /#ffe9a0/);
+  for (const sc of SCENES) for (const f of sc.fixed) if (!['fridge', 'lamp', 'streetlamp'].includes(f.kind)) assert.equal(lightArt(sc.id, f.id, true), '', `${sc.id}: ${f.id} gives no light`);
+  // the car: closed as before; open, the body has the two door openings as holes and two doors stand out from their
+  // hinges at the front edges (x + 84 and x + 136, the car faces right), never a lid over the back
+  const [cx, cy] = fixedOf(sceneById('straat'), 'auto').box;
+  assert.equal(frontArt('straat', 'auto', false, true), frontArt('straat', 'auto', false));
+  const open = frontArt('straat', 'auto', true, true);
+  assert.match(open, /fill-rule="evenodd"/);
+  assert.ok(open.includes(`M${cx + 36} ${cy + 44}H${cx + 84}V${cy + 82}H${cx + 36}Z`) && open.includes(`M${cx + 92} ${cy + 44}H${cx + 136}V${cy + 82}H${cx + 92}Z`), 'both door openings');
+  for (const hinge of [cx + 84, cx + 136]) assert.ok(open.includes(`<path d="M${hinge} ${cy + 44}L`), `a door on its hinge at ${hinge}`);
+  assert.ok(!open.includes(`M${cx + 136} ${cy + 44}l22 -8v40l-22 6z`), 'not the old lid');
+  assert.match(fixedArt('straat', 'auto', true, false, true), /#5b6ee1/, 'the seats behind the open doors');
+  // the screen: the flag, the light layer between what opens and the things, the bigger button only with it
+  const src = readFileSync(new URL('../web/games/speelplek/speelplek.js', import.meta.url), 'utf8');
+  assert.match(src, /const FIJN_FLAG = 'speelplek-fijn';/);
+  assert.match(src, /const fijn = \(\) => isOn\(FIJN_FLAG\);/);
+  assert.match(src, /const light = fijn\(\) \? /, 'no light layer with the flag off');
+  const html = readFileSync(new URL('../web/index.html', import.meta.url), 'utf8');
+  assert.match(html, /<div id="sp-fixed-art" aria-hidden="true"><\/div>\s*<div id="sp-light" aria-hidden="true"><\/div>\s*<div id="sp-fixed">/);
+  const css = readFileSync(new URL('../web/games/speelplek/speelplek.css', import.meta.url), 'utf8');
+  assert.match(css, /\.sp-fijn \.sp-hud #sp-night \{ width: 60px; height: 60px; \}/, 'as big as the back button');
+  assert.match(css, /\.sp-fijn \.sp-hud #sp-night svg \{ width: 40px; height: 40px; \}/);
+  assert.match(css, /#sp-scene\.night\.fijn #sp-fixed-art \{ filter: brightness\(0\.86\) saturate\(0\.88\); \}/, 'what opens as dark as the things by night');
+  assert.ok(!/#sp-light[^{}]*\{[^}]*filter/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'the light layer is never darkened');
 });

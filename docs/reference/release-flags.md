@@ -440,3 +440,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   for it to turn night?"): `'speelplek-zon'`, Speelplek's sun in the sky (by night the moon) a button in every place that
   turns day into night and back like the bar's button, saved the same way ([Speelplek](../games/speelplek.md#playing)). Off:
   the sky only a drawing. Smoke part `speelplek_full` (forces it on).
+  `'test'` since 17 Dec 2026 (Mark's mail of 17 Dec 2026, 19:49: "Wel mag je de light/dark-knop iets groter.", "het
+  koelkastraam kleurt mee?", "De autodeuren open en dicht slaan nergens op… alsof er een kofferbak opengaat in plaats van
+  de deuren."): `'speelplek-fijn'`, three Speelplek fixes: the bar's day-and-night button as big as the back button (60 px,
+  a 40 px sun or moon); by night the fridge, the wardrobe, the door and the rest of what opens are as dark as the room and
+  the things (they stayed as bright as by day, so the closed fridge glared), while the open fridge is white and lit inside
+  (no longer the windows' sky blue) and a lamp or street lamp that is on keeps its light (`#sp-light`, `lightArt`); the
+  car's doors swing open on their hinges at their front edge, the seats showing through the openings, instead of a lid at
+  the back; a friend stays in the car ([Speelplek](../games/speelplek.md#playing)). Off (a kill): all three exactly as
+  before. Tests in `tests/speelplek.test.js`; smoke part `speelplek_fijn` (on and off).

@@ -103,9 +103,43 @@ export function sceneSvg(sceneId, night = false) {
 
 // ---------- what opens and closes ----------
 
+// ---- 'speelplek-fijn' (Mark's mail of 17 Dec 2026, 19:49): what gives light keeps it by night, the car's doors swing ----
+
+/** The open fridge's inside: white and lit (its light on), the shelves, the little lamp at the top. */
+function fridgeInside([x, y, w, h]) {
+  return `<rect x="${x + 5}" y="${y + 5}" width="${w - 10}" height="${h - 10}" rx="5" fill="#fffdf4" ${LT}/><rect x="${x + 8}" y="${y + 8}" width="${w - 16}" height="20" rx="4" fill="#fff4c4" opacity="0.7"/><circle cx="${x + w / 2}" cy="${y + 12}" r="4.5" fill="#ffe08a" ${LT}/>
+<path d="M${x + 6} ${y + 51}H${x + w - 6}M${x + 6} ${y + 109}H${x + w - 6}" ${L} stroke="#cfe3f0" stroke-width="3"/><path d="M${x + 6} ${y + 51}H${x + w - 6}M${x + 6} ${y + 109}H${x + w - 6}" fill="none" ${LT}/>`;
+}
+
+function lampShade([x, y, w], on) {
+  return `<path d="M${x + 2} ${y + 26}L${x + 7} ${y + 2}H${x + w - 7}L${x + w - 2} ${y + 26}Z" fill="${on ? '#ffe08a' : '#ff8fb1'}" ${L}/>${on ? `<path d="M${x + 8} ${y + 26}h${w - 16}" stroke="#fff6c8" stroke-width="3"/>` : ''}`;
+}
+
+function streetBulb([x, y, w], on) {
+  return `<rect x="${x + 7}" y="${y + 24}" width="${w - 14}" height="12" rx="3" fill="${on ? '#ffe08a' : '#dfe6ee'}" ${LT}/>`;
+}
+
+/** The car's inside behind its open doors: the dark floor of the door openings and a seat in each (under the friends). */
+function carInside([x, y]) {
+  const seat = (x0) => `<path d="M${x0 + 4} ${y + 66}V${y + 30}q0-6 6-6h8q6 0 6 6V${y + 66}Z" fill="#5b6ee1" ${LT}/><path d="M${x0 + 2} ${y + 66}h${x0 > x + 80 ? 38 : 40}v10H${x0 + 2}Z" fill="#7d8ef0" ${LT}/>`;
+  return `<path d="M${x + 36} ${y + 44}H${x + 84}V${y + 82}H${x + 36}ZM${x + 92} ${y + 44}H${x + 136}V${y + 82}H${x + 92}Z" fill="#4a3f6b"/>${seat(x + 38)}${seat(x + 94)}`;
+}
+
+/** What gives light, drawn over what opens (which is darker by night): the open fridge's inside, a lamp or a street lamp on. */
+const LIGHT_ART = {
+  fridge: (box, open) => (open ? fridgeInside(box) : ''),
+  lamp: ([x, y, w, h], on) => (on ? `${glow(x + w / 2, y + 22, 46)}${lampShade([x, y, w, h], on)}` : ''),
+  streetlamp: ([x, y, w, h], on) => {
+    const cx = x + w / 2;
+    return on ? `${glow(cx, y + 20, 64)}<path d="M${cx - 10} ${y + 26}L${cx - 40} ${y + h}H${cx + 40}L${cx + 10} ${y + 26}Z" fill="#ffe9a0" opacity="0.22"/>${streetBulb([x, y, w, h], on)}` : '';
+  },
+};
+
 const FIXED_ART = {
-  fridge: ([x, y, w, h], open) => {
+  fridge: ([x, y, w, h], open, night, fijn) => {
     const body = `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="8" fill="#f4f7fb" ${L}/>`;
+    if (open && fijn) return `${body}${fridgeInside([x, y, w, h])}
+<path d="M${x + w} ${y + 2}l12 6v${h - 16}l-12 6z" fill="#f4f7fb" ${L}/>`;
     if (!open) return `${body}<path d="M${x} ${y + 40}H${x + w}" ${L}/><rect x="${x + w - 12}" y="${y + 14}" width="5" height="18" rx="2.5" fill="#bfc9d3" ${LT}/><rect x="${x + w - 12}" y="${y + 50}" width="5" height="30" rx="2.5" fill="#bfc9d3" ${LT}/>`;
     return `${body}<rect x="${x + 5}" y="${y + 5}" width="${w - 10}" height="${h - 10}" rx="5" fill="#dff3ff" ${LT}/><circle cx="${x + w / 2}" cy="${y + 12}" r="4" fill="#fff6c8" ${LT}/>
 <path d="M${x + 6} ${y + 51}H${x + w - 6}M${x + 6} ${y + 109}H${x + w - 6}" ${L} stroke="#9fc6e0" stroke-width="3"/><path d="M${x + 6} ${y + 51}H${x + w - 6}M${x + 6} ${y + 109}H${x + w - 6}" fill="none" ${LT}/>
@@ -122,13 +156,16 @@ const FIXED_ART = {
     const out = night ? `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#26315f"/>${stars([[x + 10, y + 16], [x + w - 12, y + 34]])}` : `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#bfe8fb"/><path d="M${x} ${y + h * 0.62}H${x + w}V${y + h}H${x}Z" fill="#a7dc92"/>`;
     return `${out}<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="none" ${L}/><path d="M${x} ${y}l-14 8v${h - 8}l14 0z" fill="#5b6ee1" ${L}/>`;
   },
-  lamp: ([x, y, w, h], on) => {
+  lamp: ([x, y, w, h], on, night, fijn) => {
     const cx = x + w / 2;
+    if (fijn) return `<path d="M${cx} ${y + 26}V${y + h - 4}" ${L} stroke-width="4"/><ellipse cx="${cx}" cy="${y + h - 3}" rx="${w / 2 - 2}" ry="4" fill="#5b6ee1" ${LT}/>${lampShade([x, y, w, h], on)}`;
     const shade = `<path d="M${x + 2} ${y + 26}L${x + 7} ${y + 2}H${x + w - 7}L${x + w - 2} ${y + 26}Z" fill="${on ? '#ffe08a' : '#ff8fb1'}" ${L}/>`;
     return `${on ? glow(cx, y + 22, 46) : ''}<path d="M${cx} ${y + 26}V${y + h - 4}" ${L} stroke-width="4"/><ellipse cx="${cx}" cy="${y + h - 3}" rx="${w / 2 - 2}" ry="4" fill="#5b6ee1" ${LT}/>${shade}${on ? `<path d="M${x + 8} ${y + 26}h${w - 16}" stroke="#fff6c8" stroke-width="3"/>` : ''}`;
   },
-  streetlamp: ([x, y, w, h], on) => {
+  streetlamp: ([x, y, w, h], on, night, fijn) => {
     const cx = x + w / 2;
+    if (fijn) return `<path d="M${cx} ${y + 30}V${y + h}" ${L} stroke-width="6"/><path d="M${cx} ${y + 30}V${y + h}" stroke="#5b6372" stroke-width="3"/>
+<path d="M${x + 2} ${y + 26}L${cx} ${y + 4}L${x + w - 2} ${y + 26}Z" fill="#5b6372" ${L}/>${streetBulb([x, y, w, h], on)}`;
     return `${on ? glow(cx, y + 20, 64) + `<path d="M${cx - 10} ${y + 26}L${cx - 40} ${y + h}H${cx + 40}L${cx + 10} ${y + 26}Z" fill="#ffe9a0" opacity="0.22"/>` : ''}<path d="M${cx} ${y + 30}V${y + h}" ${L} stroke-width="6"/><path d="M${cx} ${y + 30}V${y + h}" stroke="#5b6372" stroke-width="3"/>
 <path d="M${x + 2} ${y + 26}L${cx} ${y + 4}L${x + w - 2} ${y + 26}Z" fill="#5b6372" ${L}/><rect x="${x + 7}" y="${y + 24}" width="${w - 14}" height="12" rx="3" fill="${on ? '#ffe08a' : '#dfe6ee'}" ${LT}/>`;
   },
@@ -165,8 +202,9 @@ const FIXED_ART = {
     if (!open) return `${post}${box}<rect x="${x + 5}" y="${y + 14}" width="${w - 10}" height="5" rx="2" fill="${INK}"/><path d="M${x + w} ${y + 22}h5v-14" fill="none" ${LT}/>`;
     return `${post}${box}<rect x="${x + 4}" y="${y + 10}" width="${w - 8}" height="30" rx="4" fill="#5a3420" ${LT}/><path d="M${x} ${y + 8}l-8 -10h${w}l8 10" fill="#e5604d" ${L}/>`;
   },
-  car: ([x, y, w, h], open) => {
+  car: ([x, y, w, h], open, night, fijn) => {
     const cabin = `<path d="M${x + 30} ${y + 44}L${x + 48} ${y + 4}H${x + 124}L${x + 144} ${y + 44}Z" fill="#7cc6fe" ${L}/><path d="M${x + 86} ${y + 4}V${y + 44}" ${L} stroke-width="5"/>`;
+    if (fijn && open) return `${cabin}${carInside([x, y])}`;
     return `${cabin}<path d="M${x + 36} ${y + 40}L${x + 52} ${y + 10}H${x + 82}V${y + 40}ZM${x + 90} ${y + 40}V${y + 10}H${x + 120}L${x + 138} ${y + 40}Z" fill="${open ? '#e9f6ff' : '#bfe8fb'}" opacity="0.5"/>`;
   },
   awning: ([x, y, w, h], open) => {
@@ -178,25 +216,55 @@ const FIXED_ART = {
   },
 };
 
-/** A fixed thing as it is now (open or closed, on or off), in the place's own units (for one svg of the whole place). */
-export function fixedArt(sceneId, id, open = false, night = false) {
+/**
+ * A fixed thing as it is now (open or closed, on or off), in the place's own units (for one svg of the whole place).
+ * `fijn` ('speelplek-fijn'): the open fridge white and lit inside, a lamp's light in `lightArt` (drawn over this layer,
+ * which is darker by night), the car's seats behind its open doors.
+ */
+export function fixedArt(sceneId, id, open = false, night = false, fijn = false) {
   const f = fixedOf(sceneById(sceneId), id);
-  return f ? `<g data-fixed="${f.kind}">${FIXED_ART[f.kind]?.(f.box, open, night) || ''}</g>` : '';
+  return f ? `<g data-fixed="${f.kind}">${FIXED_ART[f.kind]?.(f.box, open, night, fijn) || ''}</g>` : '';
+}
+
+/** With 'speelplek-fijn': the light a fixed thing gives as it is now (the open fridge's inside, a lamp on), or ''. */
+export function lightArt(sceneId, id, open = false) {
+  const f = fixedOf(sceneById(sceneId), id);
+  return f ? LIGHT_ART[f.kind]?.(f.box, open) || '' : '';
 }
 
 /** The same on its own, drawn round its box (FIXED_PAD for what sticks out: an open door, a lamp's glow, the water). */
-export function fixedSvg(sceneId, id, open = false, night = false) {
+export function fixedSvg(sceneId, id, open = false, night = false, fijn = false) {
   const f = fixedOf(sceneById(sceneId), id);
   if (!f) return '';
   const [x, y, w, h] = f.box;
-  return svgOf([x - FIXED_PAD, y - FIXED_PAD, w + 2 * FIXED_PAD, h + 2 * FIXED_PAD], fixedArt(sceneId, id, open, night), 'sp-fixed-art');
+  return svgOf([x - FIXED_PAD, y - FIXED_PAD, w + 2 * FIXED_PAD, h + 2 * FIXED_PAD], fixedArt(sceneId, id, open, night, fijn) + (fijn ? lightArt(sceneId, id, open) : ''), 'sp-fixed-art');
+}
+
+/**
+ * The car's body with its doors open ('speelplek-fijn', Mark's mail of 17 Dec 2026, 19:49: "De autodeuren open en dicht
+ * slaan nergens op… alsof er een kofferbak opengaat"): the two door openings are holes in the body (evenodd), so the
+ * seats and a friend's legs show through them; each door has swung out on its hinge at its front edge (the car faces
+ * right), seen from the side as a narrower panel standing out from the hinge, its inside lighter, its window above.
+ */
+function carFrontOpen([x, y], parts) {
+  const holes = `M${x + 36} ${y + 44}H${x + 84}V${y + 82}H${x + 36}ZM${x + 92} ${y + 44}H${x + 136}V${y + 82}H${x + 92}Z`;
+  const body = `<path d="M${x + 4} ${y + 52}Q${x + 6} ${y + 40} ${x + 26} ${y + 40}H${x + 136}Q${x + 156} ${y + 40} ${x + 158} ${y + 56}V${y + 88}H${x + 4}Z${holes}" fill="#ff6f61" fill-rule="evenodd" ${L}/>`;
+  /** A door swung open on its hinge at hx: the panel out to hx + d, taller at its free edge (nearer), its window above. */
+  const door = (hx, d, top) => `<path d="M${hx} ${y + 44}L${hx + d} ${y + 38}V${y + 90}L${hx} ${y + 82}Z" fill="#ffb3a8" ${L}/><path d="M${hx + 4} ${y + 50}L${hx + d - 4} ${y + 46}V${y + 82}L${hx + 4} ${y + 78}Z" fill="none" stroke="#ff6f61" stroke-width="2.5" stroke-linejoin="round"/><path d="M${hx + d - 9} ${y + 58}v8" ${L} stroke-width="3"/>
+<path d="M${hx} ${y + 44}V${y + top}L${hx + d} ${y + top - 8}V${y + 38}Z" fill="#bfe8fb" opacity="0.55"/><path d="M${hx} ${y + 44}V${y + top}L${hx + d} ${y + top - 8}V${y + 38}" fill="none" ${L} stroke-width="3"/>`;
+  return `${body}${parts}${door(x + 84, 20, 12)}${door(x + 136, 22, 22)}`;
 }
 
 /** What is drawn in front of the things a fixed thing holds: the car's body over the friends in it (or ''). */
-export function frontArt(sceneId, id, open = false) {
+export function frontArt(sceneId, id, open = false, fijn = false) {
   const f = fixedOf(sceneById(sceneId), id);
   if (!f || f.kind !== 'car') return '';
   const [x, y] = f.box;
+  if (fijn && open) {
+    const wheels = [x + 40, x + 122].map((cx) => `<circle cx="${cx}" cy="${y + 92}" r="15" fill="#3a3f55" ${L}/><circle cx="${cx}" cy="${y + 92}" r="6" fill="#dfe6ee" ${LT}/>`).join('');
+    const lights = `<rect x="${x + 148}" y="${y + 52}" width="10" height="9" rx="3" fill="#fff1b8" ${LT}/><rect x="${x + 4}" y="${y + 54}" width="8" height="8" rx="3" fill="#ffb26b" ${LT}/>`;
+    return `${carFrontOpen([x, y], `${lights}${wheels}`)}`;
+  }
   const doorL = open ? '' : `<path d="M${x + 36} ${y + 44}H${x + 84}V${y + 82}H${x + 36}Z" fill="#ff6f61" ${LT}/><path d="M${x + 92} ${y + 44}H${x + 136}V${y + 82}H${x + 92}Z" fill="#ff6f61" ${LT}/><path d="M${x + 70} ${y + 54}h8M${x + 122} ${y + 54}h8" ${L} stroke-width="3"/>`;
   const doorsOpen = open ? `<path d="M${x + 136} ${y + 44}l22 -8v40l-22 6z" fill="#ff6f61" ${L}/>` : '';
   const body = `<path d="M${x + 4} ${y + 52}Q${x + 6} ${y + 40} ${x + 26} ${y + 40}H${x + 136}Q${x + 156} ${y + 40} ${x + 158} ${y + 56}V${y + 88}H${x + 4}Z" fill="#ff6f61" ${L}/>`;
@@ -206,8 +274,8 @@ export function frontArt(sceneId, id, open = false) {
   return `${doorsOpen}${body}${cut}${doorL}${lights}${wheels}`;
 }
 
-export function frontSvg(sceneId, id, open = false) {
-  const inner = frontArt(sceneId, id, open);
+export function frontSvg(sceneId, id, open = false, fijn = false) {
+  const inner = frontArt(sceneId, id, open, fijn);
   return inner ? svgOf([0, 0, W, H], inner) : '';
 }
 
@@ -302,7 +370,12 @@ export function allArt() {
   for (const sc of ['huis', 'tuin', 'straat']) {
     const s = sceneById(sc);
     out.push(sceneSvg(sc, false), sceneSvg(sc, true), placeIcon(sc));
-    for (const f of s.fixed) for (const open of [false, true]) out.push(fixedSvg(sc, f.id, open, false), fixedSvg(sc, f.id, open, true), frontSvg(sc, f.id, open));
+    for (const f of s.fixed) {
+      for (const open of [false, true]) {
+        out.push(fixedSvg(sc, f.id, open, false), fixedSvg(sc, f.id, open, true), frontSvg(sc, f.id, open));
+        out.push(fixedSvg(sc, f.id, open, false, true), fixedSvg(sc, f.id, open, true, true), frontSvg(sc, f.id, open, true)); // 'speelplek-fijn'
+      }
+    }
     for (const t of s.things) out.push(thingSvg(sc, t.id));
   }
   return out;
