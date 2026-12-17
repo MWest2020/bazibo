@@ -168,7 +168,7 @@ const WAIT_WORDS = {
   nl: (x) => `in het ${listOf(x, 'nl')} nog zonder de woordspellen`,
   en: (x) => `in ${listOf(x, 'en')} still without the word games`,
   de: (x) => `auf ${listOf(x, 'de')} noch ohne die Wortspiele`,
-  fr: (x) => `${listOf(x.map((n) => `en ${n}`), 'fr')}, encore sans les jeux de mots`,
+  fr: (x) => `pour l’instant sans les jeux de mots ${listOf(x.map((n) => `en ${n}`), 'fr')}`,
   es: (x) => `${listOf(x.map((n) => `en ${n}`), 'es')}, todavía sin los juegos de palabras`,
 };
 const AND = { nl: 'en', en: 'and', de: 'und', fr: 'et', es: 'y' };
@@ -242,6 +242,7 @@ function webpSize(file) {
 const UI = {
   nl: {
     back: '← Speel Bazibo',
+    menu: 'Menu',
     games: 'Alle spellen',
     teachers: 'Voor leerkrachten',
     privacySchools: 'Privacy voor scholen',
@@ -267,6 +268,7 @@ const UI = {
   },
   en: {
     back: '← Play Bazibo',
+    menu: 'Menu',
     games: 'All games',
     teachers: 'For teachers',
     privacySchools: 'Privacy for schools',
@@ -301,7 +303,7 @@ const EXISTING = {
 function nav(dir, lang, twin) {
   const u = UI[lang];
   const a = (to, text, extra = '') => `<a href="${rel(dir, to)}"${extra}>${text}</a>`;
-  return `<nav><a href="${rel(dir, '')}?lang=${lang}">${u.back}</a>${a(DIRS.games[lang], u.games)}${a(DIRS.teachers[lang], u.teachers)}${a(twin, u.otherLang, ` lang="${OTHER[lang]}"`)}</nav>`;
+  return `<nav aria-label="${u.menu}"><a href="${rel(dir, '')}?lang=${lang}">${u.back}</a>${a(DIRS.games[lang], u.games)}${a(DIRS.teachers[lang], u.teachers)}${a(twin, u.otherLang, ` lang="${OTHER[lang]}"`)}</nav>`;
 }
 
 function footer(dir, lang) {
@@ -699,6 +701,7 @@ const LP = {
   nl: {
     back: '← Speel Bazibo',
     picker: 'Taal',
+    menu: 'Menu',
     count: (n) => `${n} spellen voor kinderen van 3 tot 10 jaar`,
     play: 'Speel nu',
     how: 'Zo werkt Bazibo',
@@ -717,6 +720,7 @@ const LP = {
   en: {
     back: '← Play Bazibo',
     picker: 'Language',
+    menu: 'Menu',
     count: (n) => `${n} games for children aged 3 to 10`,
     play: 'Play now',
     how: 'How Bazibo works',
@@ -735,18 +739,19 @@ const LP = {
   de: {
     back: '← Bazibo spielen',
     picker: 'Sprache',
+    menu: 'Menü',
     count: (n) => `${n} Spiele für Kinder von 3 bis 10 Jahren`,
     play: 'Jetzt spielen',
     how: 'So ist Bazibo',
     ads: '<strong>Keine Werbung, keine Tracker, kein Konto.</strong> Bazibo sammelt nichts über dein Kind.',
     calm: (race) => `<strong>Ruhig.</strong> Keine Timer und nie „falsch“.${race ? ` Das einzige Wettrennen (in ${race}) wählst du selbst.` : ''}`,
-    offline: (app) => `<strong>Funktioniert offline.</strong> Im Browser nach dem ersten Besuch${app ? ', und in der App für Android immer' : ''}.`,
-    price: '<strong>1 € für alles.</strong> Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen, und alles in allen Spielen ist offen. Kein Abo.',
+    offline: (app) => `<strong>Funktioniert offline.</strong> Im Browser nach dem ersten Besuch${app ? ' und in der Android-App immer' : ''}.`,
+    price: '<strong>1 € für alles.</strong> Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen, und alles in allen Spielen ist freigeschaltet. Kein Abo.',
     open: '<strong>Open Source.</strong> Der Code ist öffentlich (MIT): Jeder kann nachsehen, was die App macht.',
     games: 'Die Spiele',
     wait: (names) => `Die Wortspiele (${names}) warten noch auf ihre deutschen Wörter.`,
     more: 'Mehr über Bazibo',
-    links: { games: 'Alle Spiele, mit dem, was dein Kind übt', teachers: 'Für Lehrkräfte', privacy: 'Datenschutz', help: 'Fragen und Beschwerden' },
+    links: { games: 'Alle Spiele und was dein Kind dabei übt', teachers: 'Für Lehrkräfte', privacy: 'Datenschutz', help: 'Fragen und Beschwerden' },
     inEnglish: ' (auf Englisch)',
     play_store: 'Bazibo für Android bei Google Play',
     footer: 'Bazibo: Spiele für Kinder von 3 bis 10 Jahren. Keine Werbung, kein Tracking, kein Konto. Open Source.',
@@ -754,13 +759,14 @@ const LP = {
   fr: {
     back: '← Jouer à Bazibo',
     picker: 'Langue',
+    menu: 'Menu',
     count: (n) => `${n} jeux pour les enfants de 3 à 10 ans`,
     play: 'Jouer maintenant',
     how: 'Bazibo en bref',
     ads: '<strong>Sans pub, sans traceurs, sans compte.</strong> Bazibo ne collecte rien sur ton enfant.',
     calm: (race) => `<strong>Calme.</strong> Pas de chrono, et jamais «${NBSP}faux${NBSP}».${race ? ` La seule course (dans ${race}), c’est toi qui la choisis.` : ''}`,
     offline: (app) => `<strong>Fonctionne sans internet.</strong> Dans le navigateur, après la première visite${app ? ', et toujours dans l’appli Android' : ''}.`,
-    price: `<strong>1${NBSP}€ pour tout.</strong> Chaque jeu a une partie gratuite. Tu paies une seule fois et tout s’ouvre dans tous les jeux. Pas d’abonnement.`,
+    price: `<strong>1${NBSP}€ pour tout.</strong> Chaque jeu a une partie gratuite. Tu paies une seule fois et tout est débloqué dans tous les jeux. Pas d’abonnement.`,
     open: `<strong>Open source.</strong> Le code est public (MIT)${NBSP}: chacun peut vérifier ce que fait l’appli.`,
     games: 'Les jeux',
     wait: (names) => `Les jeux de mots (${names}) attendent encore leurs mots en français.`,
@@ -773,13 +779,14 @@ const LP = {
   es: {
     back: '← Jugar a Bazibo',
     picker: 'Idioma',
+    menu: 'Menú',
     count: (n) => `${n} juegos para niños y niñas de 3 a 10 años`,
     play: 'Jugar ahora',
     how: 'Así es Bazibo',
     ads: '<strong>Sin anuncios, sin rastreadores, sin cuenta.</strong> Bazibo no recoge nada sobre tu hijo o hija.',
     calm: (race) => `<strong>Con calma.</strong> Sin cronómetros y nunca «incorrecto».${race ? ` La única carrera (en ${race}) la eliges tú.` : ''}`,
     offline: (app) => `<strong>Funciona sin internet.</strong> En el navegador, después de la primera visita${app ? ', y siempre en la app para Android' : ''}.`,
-    price: '<strong>1 € por todo.</strong> Cada juego tiene una parte gratis. Pagas una sola vez y se abre todo en todos los juegos. Sin suscripción.',
+    price: '<strong>1 € por todo.</strong> Cada juego tiene una parte gratis. Pagas una sola vez y se desbloquea todo en todos los juegos. Sin suscripción.',
     open: '<strong>Código abierto.</strong> El código es público (MIT): cualquiera puede comprobar lo que hace la app.',
     games: 'Los juegos',
     wait: (names) => `Los juegos de palabras (${names}) todavía esperan sus palabras en español.`,
@@ -814,7 +821,7 @@ function langPage(lang, games) {
   const groups = GROUPS.map((gr) => {
     const list = here.filter((g) => g.group === gr.id);
     if (!list.length) return '';
-    return `  <h3>${esc(groupTitle(gr.id, lang))}</h3>\n  <p>${list.map(item).join(', ')}</p>`;
+    return `  <h3>${esc(groupTitle(gr.id, lang))}</h3>\n  <p>${list.map(item).join(' · ')}</p>`;
   }).filter(Boolean).join('\n');
   const waiting = games.filter((g) => WORD_GAMES.includes(g.id) && !g.langs.includes(lang));
   const race = games.some((g) => g.id === 'kermis') ? esc(nameIn('kermis', lang)) : null;
@@ -853,7 +860,7 @@ ${groups}${waiting.length && u.wait ? `\n  <p class="note">${esc(u.wait(listOf(w
   const title = clean(t('meta.title'));
   const description = clean(t('meta.description'));
   const alts = Object.fromEntries(siteLangs().map((l) => [l, LANG_DIRS[l]]));
-  const navHtml = `<nav><a href="${rel(dir, '')}?lang=${lang}">${u.back}</a></nav>\n  ${langPicker(dir, lang)}`;
+  const navHtml = `<nav aria-label="${u.menu}"><a href="${rel(dir, '')}?lang=${lang}">${u.back}</a></nav>\n  ${langPicker(dir, lang)}`;
   const footerHtml = `<footer>\n  <p>${u.footer}</p>\n</footer>`;
   return page({ dir, lang, title, description, body, alts, navHtml, footerHtml });
 }
