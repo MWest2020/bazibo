@@ -180,7 +180,7 @@ export function randomCard({ t, title = null, solved = 0, locked = false, done =
     // 0 geschafft" read the title twice, found with Kralenketting's open Willekeurig 3-5 card in German)
     b.setAttribute('aria-label', title ? `${title}, ${sub.textContent}` : t(done ? 'random.ariaDone' : 'random.aria', { n: solved }));
   }
-  b.append(label, sub);
+  b.append(label, ' ', sub); // a space between, so the visible words read "Zufall · 3-5 0 geschafft" (axe), not "3-50"
   b.addEventListener('click', () => {
     tap();
     (locked ? onLocked : onPlay)?.();
