@@ -6,6 +6,39 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.20.0 (iOS 1.20.0 prepared 17 Dec 2026; not submitted)
+
+Prepared on Mark's mail of 17 Dec 2026 ("zet de iOS-versie live in de EU, met dezelfde vijf taalversies"): the iOS
+version in App Store Connect with the five store localizations (nl-NL, en-US, de-DE, fr-FR, es-ES) and their
+screenshots, built from `production`; it goes to App Review only on Mark's own click (submitting a store version is
+his). Android stays 1.19.2 until Mark asks for its store release. The notes name only what a child or parent sees in
+the app since 1.19.2, and nothing about buying anywhere but in the app.
+
+nl-NL:
+
+> Bazibo spreekt nu ook Frans en Spaans: kies je taal bij Instellingen. De woordspellen zijn er nu ook in het Duits.
+> Voor ouders: een rustige speeltijd met een zandlopertje, en spellen per leeftijd. Klok kijken heeft nieuwe tekeningen en Dogudoku begint vanaf 5 jaar.
+
+en-US:
+
+> Bazibo now speaks French and Spanish too: pick your language in Settings. The word games are in German now as well.
+> For parents: a calm play time with a little hourglass, and games by age. Telling Time has new pictures and Dogudoku starts from age 5.
+
+de-DE:
+
+> Bazibo spricht jetzt auch Französisch und Spanisch: Wähl deine Sprache in den Einstellungen. Die Wortspiele gibt es jetzt auch auf Deutsch.
+> Für Eltern: eine ruhige Spielzeit mit einer kleinen Sanduhr und Spiele nach Alter. Uhr lesen hat neue Bilder, und Dogudoku beginnt ab 5 Jahren.
+
+fr-FR:
+
+> Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages.
+> Pour les parents : un temps de jeu calme avec un petit sablier, et des jeux selon l’âge. Lire l’heure a de nouveaux dessins et Dogudoku est maintenant dès 5 ans.
+
+es-ES:
+
+> Bazibo ya habla francés y español: elige tu idioma en Ajustes.
+> Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena, y juegos por edad. Leer la hora tiene dibujos nuevos y Dogudoku ahora es a partir de los 5 años.
+
 ## 1.19.2 (version code 24, 14 Dec 2026; iOS 1.19.2)
 
 Rebuilt on 14 Dec 2026 from `production` e6971ab (#399: Kerstsfeer as Mark asked in his mail of 13 Dec 2026, 20:22:

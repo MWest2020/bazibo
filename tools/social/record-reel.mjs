@@ -164,6 +164,15 @@ export async function play(page, cdp, steps, { pace, timing = false } = {}) {
         say = null;
         await page.evaluate(() => window.__reelUnsay());
         await wait(300); // its fade out
+      } else if (s.lang) {
+        // Settings › Taal's own button, clicked where it is (under the say card; Settings need not be open)
+        const ok = await page.evaluate((l) => {
+          const b = document.querySelector(`#screen-settings [data-lang='${l}']`);
+          if (!b || b.hidden) return false;
+          b.click();
+          return document.documentElement.lang === l;
+        }, s.lang);
+        if (!ok) throw new Error(`${s.lang}: not a language of Settings › Taal on this site (its release flag off?)`);
       } else if (s.card) {
         if (await page.evaluate(() => !document.querySelector('#overlay')?.hidden)) {
           const [x, y] = centre(await box('#ov-buttons button'));

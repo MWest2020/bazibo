@@ -13,7 +13,7 @@
 // caption and trust row of the English screenshot frame; German is feature-graphic-de.svg, made by
 // tools/store_captions.py --frames from the English one. Rendered by tools/store_shots.py.
 const asked = new URLSearchParams(location.search).get('lang');
-const lang = ['en', 'de'].includes(asked) ? asked : 'nl';
+const lang = ['en', 'de', 'fr', 'es'].includes(asked) ? asked : 'nl';
 document.documentElement.lang = lang;
 const img = document.querySelector('img');
 img.onload = () => { document.documentElement.dataset.ready = '1'; };

@@ -91,7 +91,7 @@ Android Studio brings the JDK and the SDK.
    branch is no longer used.)
 
 Store texts, form answers and screenshots are in `store/` (screenshots per language in
-`store/screenshots/nl/` and `store/screenshots/en/`, one folder per device: Play's phone and its 7"
+`store/screenshots/<nl|en|de|fr|es>/`, one folder per device: Play's phone and its 7"
 and 10" tablets, the App Store's iPhone 6.9" and iPad 13"; each in the brand's screenshot frame from
 `design/brand/store/`, each shot after the first with its own caption from
 `design/brand/store/captions.json`; after changing a caption in `tools/store_captions.py`, rerun it
@@ -106,7 +106,7 @@ pushes the texts too; to change only the screenshots on Play, use an edit with
 `edits.images.deleteall` and `upload` per language and image type (`phoneScreenshots`,
 `sevenInchScreenshots`, `tenInchScreenshots`), then validate and commit. One language's whole Play
 listing (texts, the three screenshot sets, its feature graphic) and nothing else:
-`uv run --with google-auth --with requests python -I tools/play_listing.py --lang <de|en|nl> [--commit]`
+`uv run --with google-auth --with requests python -I tools/play_listing.py --lang <nl|en|de|fr|es> [--commit]`
 (without `--commit` a dry run; German: [Deutsch](reference/i18n-de.md#store-listing-step-4)); only the texts of one or more languages, no image: `--lang nl,en --text-only`). To
 regenerate the app icons and launch screens, run
 `uv run --with playwright --with pillow python tools/make_icons.py --native`: it renders them from

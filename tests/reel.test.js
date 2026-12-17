@@ -89,7 +89,7 @@ test('videoProblems: Instagram\'s reel rules and Bazibo\'s own (1080x1920, 3-60 
 });
 
 test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-30 s (longer for a scene with maxSeconds) with sound, a 1080x1920 cover, no alt text, captions by the content rules', () => {
-  assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel']);
+  assert.deepEqual(REELS.map((p) => p.id), ['reel-updates-open', 'reel-kaart-nl', 'reel-aankleden-disco', 'reel-tekenen-spiegel', 'reel-klok-talen']);
   const ids = Q.posts.map((p) => p.id);
   // Mark, 11 Dec 2026: the updates reel next after the update carousel; 12 Dec: its publish failed
   // (#364), so the Sunday recap (13 Dec only) goes in between
@@ -123,7 +123,7 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
     assert.match(p.note, /kopie van productie/);
   }
   // the reels that show a paid part say so in one calm line
-  for (const id of ['reel-aankleden-disco', 'reel-tekenen-spiegel']) assert.match(Q.posts.find((p) => p.id === id).caption, /volledige versie; elk spel heeft ook een gratis deel/);
+  for (const id of ['reel-aankleden-disco', 'reel-tekenen-spiegel', 'reel-klok-talen']) assert.match(Q.posts.find((p) => p.id === id).caption, /volledige versie; elk spel heeft ook een gratis deel/);
 });
 
 test('validateQueue: a reel has a video and maybe a cover, no images, no alt text; cover or thumb_offset', () => {
@@ -858,6 +858,11 @@ test('sceneProblems catches a broken scene', () => {
   bad((s) => { s.steps = [{ tap: '#a', hold: 3000 }]; }, /hold is 0-10000 ms on a say step/);
   bad((s) => { s.steps = [{ say: 'Donker', hold: 20000 }, { unsay: true }]; }, /hold is 0-10000 ms on a say step/);
   bad((s) => { s.intro.dark = 'ja'; }, /intro.dark is true or false/);
+  // the app's language, as Settings › Taal picks it, only under a say card (the five-language reel, Mark's mail of 17 Dec 2026)
+  assert.deepEqual(sceneProblems({ ...clone(ok), steps: [{ say: 'Français' }, { lang: 'fr', wait: 200 }, { unsay: true }] }), []);
+  bad((s) => { s.steps = [{ lang: 'fr' }]; }, /step 1: a lang step only runs under a say card/);
+  bad((s) => { s.steps = [{ say: 'Svenska' }, { lang: 'sv' }, { unsay: true }]; }, /lang is one of nl, en, de, fr, es/);
+  bad((s) => { s.steps = [{ say: 'Français' }, { lang: 'fr', tap: '#a' }, { unsay: true }]; }, /one of .* per step/);
   bad((s) => { s.steps = [{ tap: '#a', fast: true }]; }, /fast is true on an open step/);
   assert.deepEqual(sceneProblems({ ...clone(ok), steps: [{ open: 'disco', fast: true }] }), []);
   assert.equal(maxSeconds(ok), LENGTH.max);

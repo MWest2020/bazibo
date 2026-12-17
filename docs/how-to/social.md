@@ -729,6 +729,13 @@ and the card after 3 s each, a say card 2 s plus 0.1 s for each word over four, 
 with drags of 0.85 s and lines of 1 s (`STEADY`). Results get about 1 s. The updates reel is steady now:
 about 36 s, with `maxSeconds: 40`.
 
+One more step for a reel about the languages (the five-language reel of 17 Dec 2026, Mark's mail: one game switching
+through the five languages): `{ lang: 'fr' }` picks the app's language as Settings › Taal does (a click on that button,
+which need not be on screen), only under a say card (`sceneProblems` refuses it elsewhere: the viewer never sees a button
+change that no finger touched). An open game stays open and is drawn again in that language, so `reel-klok-talen` shows
+the same clock of Klok kijken in Dutch, English, German, French and Spanish without leaving the round; the outro says
+where a parent picks the language.
+
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it
 with `--no-cards` first, then look at a few frames; trim the waits until it fits 15-30 s (or its `maxSeconds`) with some

@@ -238,10 +238,8 @@ listing (de-DE) next to Dutch and English:
 | Play and learn, with no ads | Spielen und lernen, ohne Werbung |
 | PEGI 3 · no data collected · no ads · open source | PEGI 3 · keine Daten gesammelt · keine Werbung · Open Source |
 
-**The App Store** has no German localization yet (iOS 1.18.0 is Dutch and English). Proposal, not
-done: add a de-DE localization in App Store Connect with the name, subtitle ("Keine Werbung.
-Niemals."), keywords, promotional text and description from `store/listing-de.md` (its App Store
-fields are drafts for that), and German screenshots for the iPhone 6.9" and iPad 13" (the same
-scenes, `store_shots.py` with the App Store sets for `de`, now left out by `PLAY_ONLY`). It goes with
-the next iOS version, on Mark's word (`LOCALES.de.apple` is null until then, so fastlane's iOS lanes
-skip German).
+**The App Store** gets its German localization with the iOS version after 1.19.2 (Mark's mail of 17 Dec 2026: the iOS
+version in the EU "met dezelfde vijf taalversies"): name, subtitle ("Keine Werbung. Niemals."), keywords, promotional
+text and description from `store/listing-de.md`, German screenshots for the iPhone 6.9" and iPad 13"
+(`store_shots.py --lang de --sets appstore`), `LOCALES.de.apple` = `de-DE`. The listing's language line no longer names
+languages (the app follows the device, or Settings), so it is true of 1.19.2 and of the version after it.
