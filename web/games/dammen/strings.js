@@ -262,7 +262,7 @@ addStrings({
     'dam.smallSub': 'la dama se mueve una casilla',
     'dam.big': 'Internacional 10 por 10',
     'dam.bigSub': 'las damas van lejos, come todas las que puedas',
-    'dam.age': 'a partir de {age} años',
+    'dam.age': 'desde {age} años',
     'dam.hudSize': 'Tablero de {n} por {n}',
     'dam.bigLocked': 'Internacional 10 por 10, versión completa',
     'dam.opponentHead': '¿Contra quién?',

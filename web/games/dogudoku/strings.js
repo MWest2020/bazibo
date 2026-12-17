@@ -197,7 +197,7 @@ addStrings({
   es: {
     'dogudoku.choose': 'Elige un puzle',
     'dogudoku.size': '{n} por {n}',
-    'dogudoku.age': 'a partir de {age} años',
+    'dogudoku.age': 'desde {age} años',
     'dogudoku.puzzle': 'Puzle {n}',
     'dogudoku.puzzleStars': 'Puzle {n}, {stars} de 3 estrellas',
     'dogudoku.puzzleOpen': 'Puzle {n}, todavía sin resolver',

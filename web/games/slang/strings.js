@@ -263,7 +263,7 @@ addStrings({
     'slang.mode.lettersSub': 'cómete las letras de la palabra',
     'slang.mode.colors': 'Colores',
     'slang.mode.colorsSub': 'cómete solo el color que toca',
-    'slang.age': 'a partir de {age} años',
+    'slang.age': 'desde {age} años',
     'slang.levelOpen': 'Nivel {n}',
     'slang.levelStars': 'Nivel {n}, {stars} de 3 estrellas',
     'slang.levelLocked': 'Nivel {n}, versión completa',

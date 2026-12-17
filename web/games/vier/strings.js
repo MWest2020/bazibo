@@ -364,7 +364,7 @@ addStrings({
     'vier.bigSub': 'cuatro en raya',
     'vier.small': 'Tablero pequeño',
     'vier.smallSub': 'tres en raya',
-    'vier.age': 'a partir de {age} años',
+    'vier.age': 'desde {age} años',
     'vier.opponentHead': '¿Contra quién?',
     'vier.duo': 'Jugar juntos',
     'vier.duoSub': 'por turnos, en una sola pantalla',

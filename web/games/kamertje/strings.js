@@ -240,7 +240,7 @@ addStrings({
     'kamertje.sizeHead': '¿De qué tamaño?',
     'kamertje.size': '{n} por {n}',
     'kamertje.sizeSub': '{boxes} cajas',
-    'kamertje.age': 'a partir de {age} años',
+    'kamertje.age': 'desde {age} años',
     'kamertje.opponentHead': '¿Contra quién?',
     'kamertje.duo': 'Jugar juntos',
     'kamertje.duoSub': 'por turnos, en una sola pantalla',

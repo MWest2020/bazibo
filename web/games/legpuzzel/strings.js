@@ -147,7 +147,7 @@ addStrings({
     'puzzel.menu': 'Puzle',
     'puzzel.sizeHead': '¿Cuántas piezas?',
     'puzzel.pieces': '{n} piezas',
-    'puzzel.age': 'a partir de {age} años',
+    'puzzel.age': 'desde {age} años',
     'puzzel.pictureHead': 'Elige un dibujo',
     'puzzel.fullVersion': 'versión completa',
     'puzzel.lockedLead': 'Los puzles de 30, 48 y 60 piezas y cinco dibujos más están en la versión completa. 9, 16 y 25 piezas con los tres primeros dibujos son gratis.',

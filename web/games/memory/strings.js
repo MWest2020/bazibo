@@ -376,7 +376,7 @@ addStrings({
     'memory.menu': 'Parejas',
     'memory.sizeHead': '¿Cuántas cartas?',
     'memory.cards': '{n} cartas',
-    'memory.age': 'a partir de {age} años',
+    'memory.age': 'desde {age} años',
     'memory.themeHead': '¿Qué dibujos?',
     'memory.theme.fruit': 'Fruta',
     'memory.theme.fruitSub': 'manzana, pera, cereza…',

@@ -261,7 +261,7 @@ addStrings({
   es: {
     'pdoku.choose': 'Elige un puzle',
     'pdoku.size': '{n} por {n}',
-    'pdoku.age': 'a partir de {age} años',
+    'pdoku.age': 'desde {age} años',
     'pdoku.puzzle': 'Puzle {n}',
     'pdoku.puzzleStars': 'Puzle {n}, {stars} de 3 estrellas',
     'pdoku.puzzleOpen': 'Puzle {n}, todavía sin resolver',
