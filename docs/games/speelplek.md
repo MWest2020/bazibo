@@ -37,6 +37,13 @@ goed voor nu … Mag live." (mail of 16 Dec 2026, 18:01); `'test'` (acceptance o
   bar's button does (`setNight`: saved, the bar's button follows, the live line says it); nothing moves. Off: the sky
   is only a drawing. By night the sky and the windows are dark with stars and a moon, the things a little darker, and
   a lamp that is on glows. Saved.
+- **Fijner (release flag `'speelplek-fijn'`, `'test'`; Mark's mail of 17 Dec 2026, 19:49):** the bar's day-and-night
+  button is as big as the back button (60 px, a 40 px sun or moon). By night what opens (the fridge, the wardrobe, the
+  door, the shed, the car) is as dark as the room and the things; what gives light keeps it: the open fridge is white
+  and lit inside (its little lamp on; no longer sky blue, which read as a window), a lamp or a street lamp that is on
+  (drawn again over the darker layer, `lightArt` into `#sp-light`). The car's doors swing open on their hinges at their
+  front edge (the car faces right): the openings are cut out of the body (so the seats and a friend's legs show), each door
+  stands out beside its hinge, its inside lighter, its window above; closed, the car is as before. Off: all of it as before.
 - **Alles terugzetten:** the arrow button in the bar, after a card that asks first, puts the place shown back as it
   started. The other places stay as they are.
 - **Sounds:** soft only, and only on a tap or a drop (a bell note when something lands, a lid for a door, a click for a
@@ -102,4 +109,8 @@ finger dragging Bol and the apple onto the plate, the tap-tap way into the fridg
 friend and off again, night, the reload that keeps everything, the locked places offering only OK, Alles terugzetten,
 the Android back button, axe, and the layouts (320x568, sideways, a tablet, the digibord at 1920x1080). `speelplek_full`
 also taps the sun and the moon in every place by a real finger, Enter on the focused sun, and checks the night is
-kept after a reload (`'speelplek-zon'`; shots `speelplek-tuin-sun-*`).
+kept after a reload (`'speelplek-zon'`; shots `speelplek-tuin-sun-*`). `speelplek_fijn` (`tests/smoke.py speelplek-fijn`): with the flag off the
+button as before; on, the 60 px button and its 40 px icon, the closed fridge darker by night and the open fridge's inside
+as light by night as by day and not sky blue (pixels), a lamp's light in `#sp-light`, the car's doors open and closed
+with Bol and Punt staying in it (open doors only while open, the seat or a friend showing through, a door at the front hinge),
+axe, and the HUD at 320x568, 568x320 and 1920x1080 (shots `speelplek-fijn-*`).

@@ -30353,6 +30353,125 @@ def speelplek_full(browser, base, problems):
     ctx.close()
 
 
+def speelplek_fijn(browser, base, problems):
+    """'speelplek-fijn' (Mark's mail of 17 Dec 2026, 19:49), the full version at 390x844 under the real CSP: the bar's
+    day-and-night button as big as the back button (60 px, its sun or moon 40 px; off: 52 px as before); by night the
+    closed fridge as dark as the room (by day it was as white as by day), the open fridge white and lit inside by day and
+    by night (no sky blue that reads as a window); a lamp that is on keeps its light; the car's doors swing open on their
+    hinges (the openings cut out of the body, the seats behind, two doors standing out at the front edges) and a friend stays in the
+    car through opening and closing; the HUD at 320x568, sideways and on the digibord; axe; shots speelplek-fijn-*."""
+    label = "speelplek fijn"
+    pix = lambda page, x, y: png_pixel(page.screenshot(clip={"x": x - 2, "y": y - 2, "width": 5, "height": 5}))
+    # off (as on bazibo.nl): the button as before
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**SP_ON, "speelplek-fijn": False})
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    b = page.locator("#sp-night").bounding_box()
+    if round(b["width"]) != 52 or page.locator("#sp-light svg").count() or "fijn" in (page.get_attribute("#sp-scene", "class") or ""):
+        problems.append(f"{label}: off, the button is {b} and the light layer {page.locator('#sp-light svg').count()}")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**SP_ON, "speelplek-zon": True, "speelplek-fijn": True})
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    nb, rb, bb = (page.locator(s).bounding_box() for s in ("#sp-night", "#sp-reset", "#sp-back"))
+    ib = page.locator("#sp-night svg").bounding_box()
+    if round(nb["width"]) < 60 or round(nb["height"]) < 60 or round(nb["width"]) < round(bb["width"]) or ib["width"] < 38 or nb["width"] <= rb["width"]:
+        problems.append(f"{label}: the day-and-night button {nb} (icon {ib}), back {bb}, reset {rb}")
+    page.locator(".sp-hud").screenshot(path=str(SHOTS / "speelplek-fijn-bar-390x844.png"))
+    # the kitchen: the fridge's colour by day and by night, closed and open
+    body = sp_xy(page, 40, 380)  # the closed fridge's lower door; open, its inside between the two shelves
+    seen = {}
+    for night in (False, True):
+        page.evaluate(f"window.__bubbels.speelplek.night({'true' if night else 'false'})")
+        page.wait_for_timeout(150)
+        for open_ in (False, True):
+            if sp_state(page)["open"]["koelkast"] != open_:
+                sp_tap_free(page, sp_fix("koelkast"), label, problems)
+                page.wait_for_timeout(150)
+            seen[(night, open_)] = pix(page, *body)
+            page.screenshot(path=str(SHOTS / f"speelplek-fijn-kitchen-{'night' if night else 'day'}-{'open' if open_ else 'closed'}-390x844.png"))
+            if night and open_:
+                vm_axe(page, "speelplek-fijn-kitchen", problems)
+    light = lambda c: sum(c) / 3
+    if not light(seen[(True, False)]) < light(seen[(False, False)]) - 15:
+        problems.append(f"{label}: the closed fridge by night {seen[(True, False)]} is not darker than by day {seen[(False, False)]}")
+    if light(seen[(True, True)]) < 235 or abs(light(seen[(True, True)]) - light(seen[(False, True)])) > 6:
+        problems.append(f"{label}: the open fridge's inside by night {seen[(True, True)]}, by day {seen[(False, True)]}: not lit")
+    r, g, bl = seen[(False, True)]
+    if bl - r > 12:
+        problems.append(f"{label}: the open fridge's inside is sky blue {seen[(False, True)]}")
+    if "fijn" not in (page.get_attribute("#sp-scene", "class") or "") or page.evaluate("getComputedStyle(document.querySelector('#sp-fixed-art')).filter") == "none":
+        problems.append(f"{label}: by night what opens is not darker")
+    # a lamp that is on keeps its light by night: the light layer draws it
+    sp_tap_free(page, sp_fix("lamp"), label, problems)
+    page.wait_for_timeout(150)
+    if page.evaluate("document.querySelectorAll('#sp-light circle[fill=\"#ffe9a0\"]').length") < 1:
+        problems.append(f"{label}: the lamp's light is not in the light layer")
+    sp_tap_free(page, sp_fix("lamp"), label, problems)
+    page.evaluate("window.__bubbels.speelplek.night(false)")
+    # the street: the doors swing open, the friends stay in the car
+    page.locator("#sp-places .sp-place[data-place='straat']").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "speelplek-fijn-car-closed-390x844.png"))
+    if page.locator("#sp-things .sp-front path[fill='#ffb3a8']").count():
+        problems.append(f"{label}: the closed car has open doors")
+    page.locator(sp_thing("bol")).tap()
+    page.wait_for_timeout(100)
+    sp_tap_free(page, sp_fix("auto"), label, problems)
+    page.wait_for_timeout(150)
+    for k in range(3):
+        sp_tap_free(page, sp_fix("auto"), label, problems)
+        page.wait_for_timeout(150)
+        st = sp_state(page)
+        holes = page.locator("#sp-things .sp-front path[fill='#ffb3a8']").count()
+        if st["things"]["bol"]["on"] != "auto" or st["things"]["punt"]["on"] != "auto" or bool(holes) != st["open"]["auto"]:
+            problems.append(f"{label}: the car's doors {st['open']['auto']}: holes {holes}, Bol {st['things']['bol']}, Punt {st['things']['punt']}")
+        if st["open"]["auto"]:
+            page.screenshot(path=str(SHOTS / "speelplek-fijn-car-open-390x844.png"))
+            # through the open front door: a seat or a friend's legs, never the car's red body
+            c = pix(page, *sp_xy(page, 160 + 128, 312 + 72))
+            if c[0] > 200 and c[1] < 140:
+                problems.append(f"{label}: the open front door's opening shows the body {c}")
+            # the front door stands out in front of the car's nose, beyond its hinge
+            d = pix(page, *sp_xy(page, 160 + 150, 312 + 70))
+            if d[0] < 200:
+                problems.append(f"{label}: no open front door at its hinge {d}")
+    z = dict(page.evaluate("[...document.querySelectorAll('#sp-things > *')].map((e) => [e.dataset.id || e.className, Number(getComputedStyle(e).zIndex)])"))
+    if not (z.get("bol", 999) < z.get("sp-front", 0)):
+        problems.append(f"{label}: Bol in the car is not behind the car's body: {z}")
+    vm_axe(page, "speelplek-fijn-car", problems)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the HUD with the bigger button on a small phone, sideways and the digibord
+    for (w, h) in ((320, 568), (568, 320), (1920, 1080)):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=1, is_mobile=w < 1000, has_touch=True, reduced_motion="reduce")
+        ctx.add_init_script(OWNED_APP)
+        ctx.add_init_script(release_on({**SP_ON, "speelplek-fijn": True}))
+        page = ctx.new_page()
+        start_page(page, base + "/index.html?test", "start")
+        page.evaluate("window.__bubbels.speelplek.open()")
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        sb = page.locator("#sp-scene").bounding_box()
+        hud = [page.locator(s).bounding_box() for s in ("#sp-back", "#sp-night", "#sp-reset", "#sp-places")]
+        if any(not bz_on_screen(b, w, h) for b in hud) or any(bz_overlap(b, sb) for b in hud) or bz_overlap(hud[1], hud[2]):
+            problems.append(f"{label} {w}x{h}: the HUD off screen or over the place: {hud} {sb}")
+        if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+            problems.append(f"{label} {w}x{h}: the page scrolls sideways")
+        if hud[1]["width"] < 60:
+            problems.append(f"{label} {w}x{h}: the day-and-night button {hud[1]}")
+        page.screenshot(path=str(SHOTS / f"speelplek-fijn-{w}x{h}.png"))
+        ctx.close()
+
+
 def speelplek_layouts(browser, base, problems):
     """Every size, the full version, reduced motion: the place whole on screen and as big as the room allows, every
     thing inside it, the HUD, the places and every thing 44 px or more, no sideways scroll, nothing moving; the
@@ -32165,7 +32284,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn), "speelplek-fijn": (speelplek_fijn,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -32392,6 +32511,7 @@ FULL_RUN = [
     ("speelplek_flow", speelplek_flow),
     ("speelplek_full", speelplek_full),
     ("speelplek_layouts", speelplek_layouts),
+    ("speelplek_fijn", speelplek_fijn),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),
     ("lsp_flow", lsp_flow),
