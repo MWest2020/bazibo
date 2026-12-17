@@ -9,7 +9,7 @@
 // (`howSeen`) and the last set (`lastSet`). The colours are not kept: a picture played again starts with dots.
 import { meta } from './meta.js';
 import { SETS, SET_IDS, PICS_PER_SET, pictureFor } from './pictures.js';
-import { boardFor, pageOf, tapDot, askHelp, starsFor, nearestDot, nextId, partKey, partNum, SIZE, DOT_R, FONT, TAP_R, DRAG_R } from './rules.js';
+import { boardFor, pageOf, tapDot, askHelp, starsFor, nearestDot, nextId, partKey, partNum, segDist, SIZE, DOT_R, FONT, TAP_R, DRAG_R } from './rules.js';
 import { setSvg, howSvg, finishedSvg, icon, BULB_PATH, UNDO_PATH, DONE_PATH, BRUSH_PATH, LINE } from './art.js';
 import { renderPalette, markPalette, paintPart, undoPart, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
@@ -37,7 +37,7 @@ export function createPuntjes(shell) {
   let game = null;
   let colour = 0;
   let side = 300; // the board in px
-  let drag = null; // { id, x, y, moved }
+  let drag = null; // { id, x, y, moved, last: the finger's last place in page units }
 
   shell.unlock.onChange(() => {
     if (onScreen('puntjes-menu')) renderMenu();
@@ -308,6 +308,8 @@ export function createPuntjes(shell) {
     tap();
     game.play = askHelp(game.play);
     render();
+    // the bulb rests now: the focus goes to the ringed dot, never to nothing
+    if (document.activeElement === $('#pj-help') || document.activeElement === document.body) $(`#pj-board .pj-dot[data-i="${game.play.next}"]`)?.focus();
   });
   $('#pj-colour').insertAdjacentHTML('afterbegin', icon(BRUSH_PATH));
   $('#pj-colour').addEventListener('click', () => {
@@ -331,7 +333,7 @@ export function createPuntjes(shell) {
   board.addEventListener('pointerdown', (e) => {
     if (!playing() || (e.button ?? 0) > 0) return;
     sfx.unlock();
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: false, last: unitsAt(e) };
     try {
       board.setPointerCapture(e.pointerId);
     } catch {
@@ -343,10 +345,16 @@ export function createPuntjes(shell) {
     if (!drag.moved && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
     drag.moved = true;
     const [x, y] = unitsAt(e);
-    const { b, play } = game;
-    // a finger dragged over the next dot joins it (only the next one: passing another dot says nothing)
-    const nx = b.dots[play.next];
-    if (nx && Math.hypot(nx[0] - x, nx[1] - y) <= DRAG_R) press(play.next);
+    const { b } = game;
+    // a finger dragged over the next dot joins it, also when it started on it or swept past it between two moves
+    // (only the next one, and the ones after it in turn: passing another dot says nothing)
+    for (let guard = 0; guard < b.dots.length && playing(); guard++) {
+      const nx = b.dots[game.play.next];
+      if (!nx || segDist(nx, drag.last, [x, y]) > DRAG_R) break;
+      press(game.play.next);
+      drag.last = nx;
+    }
+    drag.last = [x, y];
     if (!game || game.play.done) return endDrag();
     const pull = $('#pj-board .pj-pull');
     if (game.play.next > 0) {
@@ -471,7 +479,7 @@ export function createPuntjes(shell) {
   });
   $('#pj-undo').insertAdjacentHTML('afterbegin', icon(UNDO_PATH));
   $('#pj-undo').addEventListener('click', () => {
-    if (!game || !game.undo.length) return;
+    if (!game || game.phase !== 'colour' || !game.undo.length) return;
     tap();
     const last = game.undo.pop();
     game.fills = undoPart(game.fills, last);

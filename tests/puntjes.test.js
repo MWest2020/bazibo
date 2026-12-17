@@ -185,7 +185,7 @@ test('calm and private: no red, no network, no storage but storage.js, no timer 
   assert.match(read('puntjes.js'), /from '\.\.\/\.\.\/js\/storage\.js'/);
   assert.equal((read('puntjes.js').match(/setTimeout\(/g) || []).length, 1, 'one timeout: the win card after Klaar');
   const css = read('puntjes.css').replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.doesNotMatch(css, /#f[0-9a-f]{2}0{2}\b|#e[0-9a-f]0{4}\b|\bred\b/i, 'no red');
+  assert.doesNotMatch(css, /#f[0-9a-f]0{4}\b|#e[0-9a-f]0{4}\b|#f00\b|\bred\b/i, 'no red');
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /\.pj-board \{[^}]*touch-action: none/);
 });

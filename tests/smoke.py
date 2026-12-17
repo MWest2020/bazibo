@@ -26168,6 +26168,8 @@ def puntjes_hidden(browser, base, problems):
     label = "puntjes hidden"
     off = flag_off("puntjes")
     for url in ("/index.html?test", "/index.html#puntjes-menu", "/index.html?game=puntjes#puntjes", "/index.html?test#puntjes-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"puntjes": False}))  # forced off, as a kill leaves it
@@ -26460,7 +26462,7 @@ def puntjes_sets(browser, base, problems):
                 # the side panel scrolls sideways: Klaar must be reachable by scrolling it into view
                 page.locator("#pj-done").scroll_into_view_if_needed()
                 bb = page.locator("#pj-done").bounding_box()
-                if not bb or bb["y"] + bb["height"] > h + 0.5:
+                if not bb or bb["y"] + bb["height"] > h + 0.5 or bb["x"] + bb["width"] > w + 0.5:
                     problems.append(f"{label} {size}: Klaar is off screen {bb}")
             pj_no_scroll(page, label, f"{size} colour", problems)
             page.screenshot(path=str(SHOTS / f"puntjes-colour-{size}.png"))
