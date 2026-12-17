@@ -13358,6 +13358,7 @@ def ouders_instagram(browser, base, problems):
     Axe finds nothing serious in the block. Screenshots `shots/ouders-instagram-*`."""
     # off: as for players (no ?test flags)
     ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({"ouders-instagram": False}))  # forced off, as for players before 17 Dec 2026 and after a kill
     page = ctx.new_page()
     start_page(page, base + "/index.html?test", "ouders off")
     page.tap("#btn-settings")
@@ -19900,9 +19901,10 @@ def kralen_flow(browser, base, problems):
     goes back, then dragged onto the place it fills it (the repeats bracketed); the next question with
     two wrong taps (the right bead glows after the first), the rest by taps; the end card (2 stars) saved with the last
     tier; the next round, back + keep playing, the Android back button; the end of the free part (t1-6)
-    offers only OK and lands on the menu; no voice, nothing from outside."""
+    offers only OK and lands on the menu; no voice, nothing from outside. With 'kralen-willekeurig' off (the one
+    random card of before; kralen_willekeurig plays the card per age)."""
     label = "kralen"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base)
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, release={"kralen-willekeurig": False})
     bz_tile(page, "kralen", "Kralenketting", "Leren", label, problems)
     if where(page) != ["kralen-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
