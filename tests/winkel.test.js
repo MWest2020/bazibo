@@ -765,7 +765,7 @@ test('the lines: a greeting with the price, too little, too much, thanks, change
   const over = judge(kite, [500, 200]);
   assert.deepEqual(over, { ok: false, why: 'over', over: 100, extra: null, back: [1], ghosts: [100] });
   assert.equal(say('nl', shopLine(kite, { say: 'try', res: over, laid: [500, 200] })), 'Dat is € 1 te veel. Kun je het precies betalen?');
-  assert.equal(say('en', shopLine(kite, { say: 'try', res: over, laid: [500, 200] })), 'That is € 1 too much. Can you pay it exactly?');
+  assert.equal(say('en', shopLine(kite, { say: 'try', res: over, laid: [500, 200] })), 'That is € 1 too much. Can you pay the exact amount?');
   const over2 = judge(kite, [500, 100, 100]);
   assert.deepEqual(over2.extra, [1]);
   assert.equal(say('nl', shopLine(kite, { say: 'try', res: over2, laid: [500, 100, 100] })), 'Dat is € 1 te veel. Pak die maar terug.');

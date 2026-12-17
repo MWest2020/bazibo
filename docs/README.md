@@ -126,6 +126,7 @@ row in the README's games table.
   phonics of Letters, what French cannot do well, the review, and what Spanish needs (flag `woorden-fr`).
 - [Français and Español](reference/i18n-fr-es.md): French and Spanish as previews behind `taal-fr` and `taal-es`,
   what is hidden or left as it is, the glossary, what the proofreaders check first.
+- [Translation review, December 2026](reference/translation-review-2026-12.md): every English, German, French and Spanish string read by a second model (Gemini) against the Dutch, what changed, what not, the open doubts.
 - [Large screens](reference/large-screens.md): classroom displays of 24" and up, 1080p and 4K: the
   large-screen tier behind the flag `groot-scherm`, the audit and its before and after.
 - [Dark mode](reference/dark-mode.md): Licht of donker behind the flag `donker-instelling`: why the app

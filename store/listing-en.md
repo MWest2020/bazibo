@@ -30,10 +30,10 @@ jigsaw,pairs,quartets,piano,sudoku,four in a row,checkers,colouring,telling time
 Kids games with no ads and no tracking: over 40 games for toddlers, preschoolers and children up to 10. Puzzles, board games, drawing, music and learning games for letters, maths, money, telling time, feelings and the planets. Works offline.
 
 LEARNING GAMES
-• Telling Time: set the clock to "half past two" or pick what time it is, from a daily rhythm to the 24-hour clock.
+• Telling Time: set the clock to "half past two" or pick what time it is, from the daily routine to the 24-hour clock.
 • Letters: find the same letter among look-alikes, the first or a middle letter of a pictured word, and build a word.
 • Little Hedgehog: a hedgehog in a garden maze picks up the alphabet, a word or numbers in order.
-• Kangaroo Hops: adding and taking away by hops on a number line, as taught at school. Up to 10 free; up to 20 and 100 in the full version.
+• Kangaroo Hops: adding and taking away in hops on a number line, as taught at school. Up to 10 free; up to 20 and 100 in the full version.
 • Little Shop: pay the mouse with euro coins, later with notes and change too.
 • Little Kitchen: the cook asks what goes into bread, pancakes or pizza.
 • Map Puzzle: piece together the continents, Europe, the Netherlands, the US or the UK, and find places. Free: the continents, and every puzzle with borders.
@@ -48,7 +48,7 @@ PUZZLES
 • Pairs: on your own, together or against the computer. Full version: more cards and pictures.
 • Jigsaw: 9, 16 and 25 pieces; full version: up to 60 pieces and more pictures.
 • Hide and Seek: lift a stone or look behind a bush: where is the hedgehog?
-• Train Tracks: lay one railway through every square, past the stations, and the little train rides. Ages 3-5 free.
+• Train Tracks: lay one track through every square, past the stations, and the little train sets off. Ages 3-5 free.
 • Mole Garden and Lemonade: two calm thinking puzzles.
 • Word Search and Picture Crossword: word puzzles with pictures, from age 4.
 
@@ -82,7 +82,7 @@ MADE FOR CHILDREN
 
 NO ADS, NO TRACKING
 • No adverts, no account and no trackers: the app collects no data. PEGI 3.
-• Every game has a free part. Paying once opens everything, in every game, including later ones, plus endless new puzzles, mandalas and rounds. No subscription. Buying is only possible after a question for parents.
+• Every game has a free part. Paying once unlocks everything, in every game, including later ones, plus endless new puzzles, mandalas and rounds. No subscription. Buying is only possible after a question for parents.
 
 Privacy and roadmap: https://bazibo.nl
 Open source (MIT): https://github.com/MWest2020/bazibo

@@ -37,7 +37,7 @@ Kinderspiele ohne Werbung und ohne Tracking: über 40 Spiele für Kinder von 3 b
 
 LERNEN
 • Planeten: ein Sonnensystem zum Anfassen. Bring jeden Planeten auf seine Bahn.
-• Gefühle: Wie fühlt sich Kugel? Gefühle erkennen in kleinen Geschichten.
+• Gefühle: Welches Gesicht passt zu einer kleinen Geschichte? Gefühle erkennen und benennen.
 • Uhr lesen: Stell die Uhr auf „halb drei“ oder sag, wie spät es ist, bis zur 24-Stunden-Uhr.
 • Känguru auf dem Zahlenstrahl: Plus und Minus mit Sprüngen, wie in der Schule.
 • Kaufladen: Bezahl die Maus mit Euromünzen, später mit Scheinen und Wechselgeld.
@@ -68,7 +68,7 @@ BRETTSPIELE: ZUSAMMEN ODER GEGEN DEN COMPUTER
 KREATIV
 • Ausmalbilder: 23 Bilder ab 3 Jahren, Mandalas ab 7.
 • Malen: mit dem Finger, allen Farben und einem Radiergummi.
-• Farben mischen: Wie wird aus Gelb und Blau Grün?
+• Farben mischen: Was ergeben Gelb und Blau zusammen?
 • Anziehen und Mein Garten: Zieh Discos Freunde an und gestalte deinen eigenen Garten.
 • Klavier und Schlagzeug: Spiel mit, die nächste Taste oder Trommel leuchtet auf.
 • Papagei: Sag etwas, und der Papagei spricht es nach. Deine Stimme bleibt auf dem Gerät.
@@ -85,7 +85,7 @@ FÜR KINDER GEMACHT
 
 KEINE WERBUNG, KEIN TRACKING
 • Keine Werbung, kein Konto, keine Tracker: Die App sammelt keine Daten. PEGI 3.
-• Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen öffnet alles in jedem Spiel, auch spätere Spiele, dazu endlos neue Rätsel, Mandalas und Runden. Kein Abo. Kaufen geht nur nach einer Frage für Eltern.
+• Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen schaltet alles in jedem Spiel frei, auch spätere Spiele, dazu endlos neue Rätsel, Mandalas und Runden. Kein Abo. Kaufen geht nur nach einer Frage für Eltern.
 
 Datenschutz und Pläne: https://bazibo.nl
 Open Source (MIT): https://github.com/MWest2020/bazibo
@@ -95,4 +95,4 @@ Open Source (MIT): https://github.com/MWest2020/bazibo
 - Produkt-ID: `unlock_all` (the same product; Play translates nothing here, its German name and
   description are set in Play Console under the product if Mark wants them)
 - Name: Vollversion
-- Beschreibung: Alles in allen Spielen offen. Einmal bezahlen, kein Abo.
+- Beschreibung: Alles in allen Spielen freigeschaltet. Einmal bezahlen, kein Abo.
