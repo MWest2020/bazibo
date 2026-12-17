@@ -44,7 +44,7 @@ addStrings({
     'papegaai.recAria': 'Record: hold and talk, or tap to start and tap again to stop',
     'papegaai.voices': 'Voices',
     'papegaai.say.start': 'Hold the button and say something. I will say it back!',
-    'papegaai.say.opening': 'Opening my ears…',
+    'papegaai.say.opening': 'Pricking up my ears…',
     'papegaai.say.listening': 'I am listening!',
     'papegaai.say.listeningTap': 'I am listening! Tap the button when you are done.',
     'papegaai.say.playing': 'Listen!',

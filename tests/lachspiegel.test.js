@@ -198,7 +198,7 @@ test('the effects have funny names in every language, never about being thinner,
         assert.doesNotMatch(s, beauty, `${lang} ${k}: ${s}`);
       }
     }
-    assert.match(allStrings()[lang]['lsp.privacy'], lang === 'nl' ? /De camera blijft op dit toestel\. Er wordt niets bewaard of verstuurd/ : lang === 'en' ? /The camera stays on this device\. Nothing is kept or sent/ : /Die Kamera bleibt auf diesem Gerät\. Nichts wird gespeichert oder verschickt/);
+    assert.match(allStrings()[lang]['lsp.privacy'], lang === 'nl' ? /De camera blijft op dit toestel\. Er wordt niets bewaard of verstuurd/ : lang === 'en' ? /The camera stays on this device\. Nothing is kept or sent/ : /Das Kamerabild bleibt auf diesem Gerät\. Nichts wird gespeichert oder verschickt/);
     // German: always "du"
     if (lang === 'de') for (const [k, s] of Object.entries(allStrings().de)) if (k.startsWith('lsp.')) assert.doesNotMatch(s, /\bSie\b|\bIhr(e|en)?\b/, k);
   }

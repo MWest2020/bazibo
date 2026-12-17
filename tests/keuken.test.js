@@ -450,7 +450,7 @@ test('the lines: the greeting with the task, right, a wrong ingredient, the dish
   assert.equal(say('en', cookLine(which, { say: 'try', res: r, id: 'pizza' })), 'Hmm, no egg in the pizza!');
   r = tapOption(which, startState(), 'pannenkoeken');
   assert.equal(say('nl', cookLine(which, { say: 'try', res: r, id: 'pannenkoeken' })), 'Ja! Daar maken we pannenkoeken van.');
-  assert.equal(say('en', cookLine(which, { say: 'try', res: r, id: 'pannenkoeken' })), 'Yes! With these we make pancakes.');
+  assert.equal(say('en', cookLine(which, { say: 'try', res: r, id: 'pannenkoeken' })), 'Yes! We make pancakes with these.');
   // where it comes from
   const from = { kind: 'from', ing: 'melk', answer: 'koe', options: ['koe', 'boom', 'zee'] };
   assert.equal(say('nl', cookLine(from, { say: 'hello', i: 1 })), 'Weet jij waar melk vandaan komt?');

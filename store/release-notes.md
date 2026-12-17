@@ -27,12 +27,12 @@ en-US:
 de-DE:
 
 > Bazibo spricht jetzt auch Französisch und Spanisch: Wähl deine Sprache in den Einstellungen. Die Wortspiele gibt es jetzt auch auf Deutsch.
-> Für Eltern: eine ruhige Spielzeit mit einer kleinen Sanduhr und Spiele nach Alter. Uhr lesen hat neue Bilder, und Dogudoku beginnt ab 5 Jahren.
+> Für Eltern: eine ruhige Spielzeit mit einer kleinen Sanduhr und Spiele nach Alter. Uhr lesen hat neue Bilder, und Dogudoku ist jetzt ab 5 Jahren.
 
 fr-FR:
 
 > Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages.
-> Pour les parents : un temps de jeu calme avec un petit sablier, et des jeux selon l’âge. Lire l’heure a de nouveaux dessins et Dogudoku est maintenant dès 5 ans.
+> Pour les parents : un temps de jeu calme avec un petit sablier, et des jeux selon l’âge. Lire l’heure a de nouveaux dessins et Dogudoku commence maintenant à 5 ans.
 
 es-ES:
 

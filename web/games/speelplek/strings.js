@@ -31,7 +31,7 @@ const NAMES = {
     banaan: ['Banane'], kaas: ['Fromage'], brood: ['Pain'], beker: ['Tasse'], pot: ['Pot de fleurs', 'dans le pot de fleurs'],
     pot2: ['Petit pot de fleurs', 'dans le petit pot de fleurs'], tulp: ['Tulipe'], pet: ['Casquette'], kroon: ['Couronne'], bal: ['Ballon'],
     beer: ['Nounours'], zonnebloem: ['Tournesol'], madelief: ['Pâquerette'], gieter: ['Arrosoir'], zonnehoed: ['Chapeau de soleil'], egel: ['Hérisson'],
-    konijn: ['Lapin'], brief: ['Lettre'], mand: ['Panier', 'dans le panier'], aardbei: ['Fraise'], tomaat: ['Tomate'], haarstrik: ['Nœud dans les cheveux'],
+    konijn: ['Lapin'], brief: ['Lettre'], mand: ['Panier', 'dans le panier'], aardbei: ['Fraise'], tomaat: ['Tomate'], haarstrik: ['Nœud pour les cheveux'],
   },
   es: {
     blokje: ['Cubito', 'sobre Cubito'], bol: ['Bola', 'sobre Bola'], punt: ['Picudo', 'sobre Picudo'], bord: ['Plato', 'en el plato'], appel: ['Manzana'],
@@ -181,8 +181,8 @@ addStrings({
     'speelplek.night': 'Night',
     'speelplek.nightOn': 'It is night.',
     'speelplek.dayOn': 'It is day.',
-    'speelplek.sunTap': 'The sun. Tap and it turns night.', // with 'speelplek-zon'
-    'speelplek.moonTap': 'The moon. Tap and it turns day.',
+    'speelplek.sunTap': 'The sun. Tap it and it becomes night.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'The moon. Tap it and it becomes day.',
     'speelplek.reset': 'Put everything back',
     'speelplek.resetTitle': 'Put everything back?',
     'speelplek.resetText': 'Everything here goes back to where it started.',
@@ -214,8 +214,8 @@ addStrings({
     'speelplek.night': 'Nacht',
     'speelplek.nightOn': 'Es ist Nacht.',
     'speelplek.dayOn': 'Es ist Tag.',
-    'speelplek.sunTap': 'Die Sonne. Tipp, und es wird Nacht.', // with 'speelplek-zon'
-    'speelplek.moonTap': 'Der Mond. Tipp, und es wird Tag.',
+    'speelplek.sunTap': 'Die Sonne. Tippe darauf, und es wird Nacht.', // with 'speelplek-zon'
+    'speelplek.moonTap': 'Der Mond. Tippe darauf, und es wird Tag.',
     'speelplek.reset': 'Alles zurückstellen',
     'speelplek.resetTitle': 'Alles zurückstellen?',
     'speelplek.resetText': 'Alles hier kommt wieder dahin, wo es am Anfang war.',
@@ -226,7 +226,7 @@ addStrings({
     'speelplek.moved': '{item} hat einen neuen Platz.',
     'speelplek.picked': '{item} genommen. Tippe, wohin es soll.',
     'speelplek.full': 'Dort ist kein Platz mehr frei.',
-    'speelplek.lockedLead': 'Die Spielecke ist kostenlos mit dem Haus. Die Vollversion hat auch den Garten und die Straße.',
+    'speelplek.lockedLead': 'In der Spielecke ist das Haus kostenlos. Die Vollversion hat auch den Garten und die Straße.',
     ...table('de'),
   },
 });
@@ -252,7 +252,7 @@ addStrings({
     'speelplek.reset': 'Tout remettre en place',
     'speelplek.resetTitle': 'Tout remettre en place ?',
     'speelplek.resetText': 'Tout ici revient là où c’était au début.',
-    'speelplek.resetYes': 'Oui, remettre',
+    'speelplek.resetYes': 'Oui, tout remettre',
     'speelplek.resetDone': 'Tout est de nouveau à sa place.',
     'speelplek.thingIn': '{item}, {at}',
     'speelplek.in': '{item} {at}.',
@@ -279,14 +279,14 @@ addStrings({
     'speelplek.dayOn': 'Es de día.',
     'speelplek.sunTap': 'El sol. Tócalo y se hace de noche.', // with 'speelplek-zon'
     'speelplek.moonTap': 'La luna. Tócala y se hace de día.',
-    'speelplek.reset': 'Volver a ponerlo todo',
-    'speelplek.resetTitle': '¿Volver a ponerlo todo?',
+    'speelplek.reset': 'Poner todo en su sitio',
+    'speelplek.resetTitle': '¿Poner todo en su sitio?',
     'speelplek.resetText': 'Todo vuelve al sitio donde empezó.',
-    'speelplek.resetYes': 'Sí, volver a ponerlo',
+    'speelplek.resetYes': 'Sí, ponerlo en su sitio',
     'speelplek.resetDone': 'Todo está otra vez en su sitio.',
     'speelplek.thingIn': '{item}, {at}',
     'speelplek.in': '{item} {at}.',
-    'speelplek.moved': '{item} cambió de sitio.',
+    'speelplek.moved': '{item} está en un sitio nuevo.',
     'speelplek.picked': 'Has cogido: {item}. Toca dónde ponerlo.',
     'speelplek.full': 'Ya no queda sitio ahí.',
     'speelplek.lockedLead': 'El Rincón de juego es gratis con la casa. La versión completa también tiene el jardín y la calle.',
