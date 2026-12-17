@@ -30883,7 +30883,7 @@ def lsp_more(browser, base, problems):
         httpd.shutdown()
 
 
-DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
@@ -31082,6 +31082,143 @@ def dogudoku_6plus(browser, base, problems):
                 problems.append(f"{label}: ages 3-5, flag {flag}: the list shows {vis}, not {want}")
         bz_done(f"{label} 3-5 {flag}", page, errors, foreign, problems)
         ctx.close()
+
+
+def picturedoku_4plus(browser, base, problems):
+    """Picturedoku from 4 (flag 'picturedoku-4plus', the default announced to Mark in the digest of 17 Dec 2026: "build
+    as preview"), 390x844 under the real CSP, a save with stars on puzzles 1 and 2, no full version. Flag on: the 4x4
+    heading "vanaf 4 jaar", the starters 61-63 first (shown as 1-3, also on the play screen), 63 puzzles, 13 free, starter 61 marked next, it plays
+    with 2 empty squares to the win by real taps and its win card offers the next starter; the stars of 1 and 2 stay.
+    Volgende then opens starter 62 as Puzzel 2; the old 1 and 2 show as 4 and 5 with their stars; the offer says 13 of 63.
+    Flag off: "vanaf 3 jaar", 60 puzzles from 1, 10 free, the offer 10 of 60, no starter opens. Leeftijden at 3-5 with the
+    flag on: only the 4×4, "vanaf 4 jaar". Screenshots `shots/picturedoku-4plus-*`."""
+    label = "picturedoku-4plus"
+
+    def open_page(flag, ages=None):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"picturedoku-4plus": flag, "ouders-secties": True, "ouders-leeftijd": True}))
+        settings = {"muted": True, "lang": "nl"}
+        if ages:
+            settings["ages"] = ages
+        ctx.add_init_script(seeded({"version": 1, "games": {"picturedoku": {"stars": {"1": 3, "2": 2}}}, "settings": settings, "purchase": {"owned": False}}))
+        page = ctx.new_page()
+        errors, foreign = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+        start_page(page, base + "/index.html?test", label)
+        page.locator("#tile-picturedoku").scroll_into_view_if_needed()
+        page.locator("#tile-picturedoku").tap()
+        page.wait_for_selector("#screen-picturedoku-levels.active")
+        page.wait_for_timeout(250)
+        return ctx, page, errors, foreign
+
+    def offer_line(page):
+        """Tap the first locked puzzle (the fold opened first) and read the offer's line, then close it."""
+        unfold(page)
+        choose(page, "#pdoku-levels .level-cell.locked:not(.random-btn) >> nth=0")
+        page.wait_for_timeout(250)
+        text = page.inner_text("#ov-text") if page.is_visible("#overlay") else ""
+        if page.is_visible("#overlay"):
+            page.locator("#ov-buttons button").last.click()
+            page.wait_for_timeout(250)
+        return text
+
+    heads_js = "[...document.querySelectorAll('#pdoku-levels > .menu-head')].map((h) => h.querySelector('.menu-head-name').textContent + ' | ' + (h.querySelector('.menu-age')?.textContent || ''))"
+    cells_js = "[...document.querySelectorAll('#pdoku-levels .level-cell[data-puzzle]')].map((e) => [+e.dataset.puzzle, e.classList.contains('locked'), e.getAttribute('aria-label')])"
+    for flag in (True, False):
+        ctx, page, errors, foreign = open_page(flag)
+        heads = page.evaluate(heads_js)
+        cells = page.evaluate(cells_js)
+        ids = [c[0] for c in cells]
+        free = sorted(c[0] for c in cells if not c[1])
+        if flag:
+            page.screenshot(path=str(SHOTS / "picturedoku-4plus-list.png"))
+            if heads[:1] != ["4 bij 4 | vanaf 4 jaar"] or len(heads) != 3:
+                problems.append(f"{label}: the list's sizes are {heads}")
+            if ids[:4] != [61, 62, 63, 1] or len(ids) != 63:
+                problems.append(f"{label}: the list starts {ids[:5]} ({len(ids)})")
+            if free != [1, 2, 3, 4, 21, 22, 23, 24, 43, 44, 61, 62, 63]:
+                problems.append(f"{label}: free puzzles {free}")
+            # the starters shown as 1-3 (no stars yet), the old 1 and 2 as 4 and 5 with their stars
+            want = ["Puzzel 1, nog niet opgelost", "Puzzel 2, nog niet opgelost", "Puzzel 3, nog niet opgelost", "Puzzel 4, 3 van 3 sterren", "Puzzel 5, 2 van 3 sterren"]
+            if [c[2] for c in cells[:5]] != want:
+                problems.append(f"{label}: the labels are {[c[2] for c in cells[:5]]}")
+            line = offer_line(page)
+            if "13 puzzels" not in line or "63" not in line:
+                problems.append(f"{label}: the offer's line {line!r}")
+            nxt = page.eval_on_selector_all("#pdoku-levels .level-cell.next[data-puzzle]", "els => els.map((e) => +e.dataset.puzzle)")
+            if nxt != [61]:
+                problems.append(f"{label}: next is {nxt}")
+            choose(page, "#pdoku-levels .level-cell[data-puzzle='61']")
+            page.wait_for_selector("#screen-picturedoku.active")
+            page.wait_for_timeout(400)
+            if page.is_visible("#overlay"):
+                page.screenshot(path=str(SHOTS / "picturedoku-4plus-how.png"))
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(200)
+            pz = page.evaluate("window.__bubbels.pdoku.puzzle()")
+            if not pz or pz["id"] != 61 or pz["n"] != 4 or pz["givens"].count(".") != 2:
+                problems.append(f"{label}: starter 61 opened {pz}")
+            else:
+                page.screenshot(path=str(SHOTS / "picturedoku-4plus-starter.png"))
+                if page.text_content("#pdoku-title") != "Puzzel 1":
+                    problems.append(f"{label}: starter 61's title is {page.text_content('#pdoku-title')!r}")
+                for i, ch in enumerate(pz["givens"]):
+                    if ch == ".":
+                        page.click(f"#pdoku-board .pcell[data-i='{i}']")
+                        page.click(f"#pdoku-palette .pick[data-v='{pz['solution'][i]}']")
+                        page.wait_for_timeout(120)
+                try:
+                    page.wait_for_selector("#overlay:not([hidden])", timeout=6000)
+                except Exception:
+                    pass
+                page.wait_for_timeout(600)
+                page.screenshot(path=str(SHOTS / "picturedoku-4plus-win.png"))
+                if not page.evaluate("window.__bubbels.pdoku.state().solved"):
+                    problems.append(f"{label}: starter 61 not solved by taps")
+                stars = page.evaluate("window.__bubbels.save().games.picturedoku.stars")
+                if stars.get("61") != 3 or stars.get("1") != 3 or stars.get("2") != 2:
+                    problems.append(f"{label}: stars in the save {stars}")
+                btns = card_buttons(page)
+                if not btns or btns[0] != "Volgende":
+                    problems.append(f"{label}: the win card's buttons are {btns}")
+                else:
+                    # Volgende: the next starter, shown as Puzzel 2
+                    page.locator("#ov-buttons button").first.click()
+                    page.wait_for_timeout(400)
+                    if page.is_visible("#overlay"):
+                        page.click("#ov-buttons button")
+                        page.wait_for_timeout(200)
+                    nx = page.evaluate("window.__bubbels.pdoku.puzzle()") or {}
+                    if nx.get("id") != 62 or page.text_content("#pdoku-title") != "Puzzel 2":
+                        problems.append(f"{label}: Volgende opened {nx.get('id')} {page.text_content('#pdoku-title')!r}")
+        else:
+            page.screenshot(path=str(SHOTS / "picturedoku-4plus-off.png"))
+            if heads[:1] != ["4 bij 4 | vanaf 3 jaar"] or sorted(ids) != list(range(1, 61)) or ids[:4] != [1, 2, 3, 4]:
+                problems.append(f"{label}: flag off, the list is not as before {heads} {ids[:4]} {len(ids)}")
+            if free != [1, 2, 3, 4, 21, 22, 23, 24, 43, 44]:
+                problems.append(f"{label}: flag off, free puzzles {free}")
+            if (cells[0][2], cells[1][2]) != ("Puzzel 1, 3 van 3 sterren", "Puzzel 2, 2 van 3 sterren"):
+                problems.append(f"{label}: flag off, the labels are {cells[0][2]!r}, {cells[1][2]!r}")
+            line = offer_line(page)
+            if "10 puzzels" not in line or "60" not in line:
+                problems.append(f"{label}: flag off, the offer's line {line!r}")
+            page.evaluate("window.__bubbels.pdoku.play(61)")
+            page.wait_for_timeout(200)
+            if (page.evaluate("window.__bubbels.pdoku.puzzle()") or {}).get("id") == 61:
+                problems.append(f"{label}: flag off, starter 61 opened")
+        bz_done(f"{label} {flag}", page, errors, foreign, problems)
+        ctx.close()
+
+    # Leeftijden at 3-5, flag on: the tile stays (4 is in 3-5), the list shows only the 4×4, "vanaf 4 jaar"
+    ctx, page, errors, foreign = open_page(True, ages=["3-5"])
+    vis = page.evaluate("[...document.querySelectorAll('#pdoku-levels > .menu-head')].filter((h) => h.offsetParent !== null).map((h) => h.querySelector('.menu-head-name').textContent + ' | ' + (h.querySelector('.menu-age')?.textContent || ''))")
+    if vis != ["4 bij 4 | vanaf 4 jaar"]:
+        problems.append(f"{label}: ages 3-5, the list shows {vis}")
+    page.screenshot(path=str(SHOTS / "picturedoku-4plus-ages-3-5.png"))
+    bz_done(f"{label} 3-5", page, errors, foreign, problems)
+    ctx.close()
 
 
 def doku_meer(browser, base, problems):
@@ -32016,6 +32153,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "woorden-meer": (woorden_meer,),
          "doku-meer": (doku_meer,),
          "dogudoku-6plus": (dogudoku_6plus,),
+         "picturedoku-4plus": (picturedoku_4plus,),
          "letters-45": (letters_45,),
          "zweeds": (zweeds_flow, zweeds_layouts),
          "aankleden": (aankleden_flow, aankleden_layouts, aankleden_print_hidden, aankleden_print),
@@ -32209,6 +32347,7 @@ FULL_RUN = [
     ("woorden_meer", woorden_meer),
     ("doku_meer", doku_meer),
     ("dogudoku_6plus", dogudoku_6plus),
+    ("picturedoku_4plus", picturedoku_4plus),
     ("letters_45", letters_45),
     ("aankleden_flow", aankleden_flow),
     ("aankleden_layouts", aankleden_layouts),

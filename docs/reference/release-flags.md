@@ -419,6 +419,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the flag went live (`tools/gen-tile-art.mjs` draws it with the flag on, so a kill never makes `web/js/tile-art.js`
   stale). `tests/klok-kunst.test.js`; smoke
   part `klok-kunst` (`klok_kunst`, the flag forced on).
+  `'test'` since 17 Dec 2026 (the default announced to Mark in the digest of 17 Dec 2026: "build as preview"):
+  `'picturedoku-4plus'`, Picturedoku from 4: the game for 4-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's 3-5 still
+  shows it), the 4×4 heading "vanaf 4 jaar", and three very easy 4×4 starters (2 to 4 empty squares, free; ids 61-63,
+  `starter` in `puzzles.json`, from `npm run puzzles`) first in the 4×4 list, so 13 of 63 free; the 60 puzzles keep their
+  ids and stars ([Picturedoku](../games/picturedoku.md#from-4-picturedoku-4plus)). Off: everything as before (3-10, the
+  starters never shown, 10 of 60 free). Tests `tests/picturedoku-4plus.test.js`; smoke part `picturedoku-4plus` (on and
+  off); the other Picturedoku parts run with it off (`DEFAULTS_OFF` in `tests/smoke.py`).
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet
   verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker
   niet weghalen."): `'dogudoku-6plus'`, Dogudoku from 5: the game for 5-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's

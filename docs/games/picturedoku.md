@@ -17,7 +17,7 @@ in `art.js`, the screen in `picturedoku.js`).
 - A hint takes out a wrong picture, or fills a square (one where only one picture fits, when
   there is one): unlimited on 4×4, 3 on 6×6 and 9×9. Stars: 3 without hints, 2 with one, 1
   with more. A solved board hops and chimes; every picture has its own soft note.
-- 60 puzzles in `puzzles.json`, made by `npm run puzzles` (`tools/gen-picturedoku.mjs`,
+- 60 puzzles in `puzzles.json` (and three starters for the flag `'picturedoku-4plus'`, [below](#from-4-picturedoku-4plus)), made by `npm run puzzles` (`tools/gen-picturedoku.mjs`,
   seeded): each has exactly one solution and can be solved with singles only (no guessing);
   within a size they go from easy to hard (fewer pictures to start with). `npm test` solves them
   all again. 10 are free, the easiest of every size (4 / 4 / 2).
@@ -31,6 +31,34 @@ size's random card opens without the full version (`freeSizeDone` in `web/js/ran
 puzzle of that size offers "Nog een" (`random.new`) first. Every size has free puzzles, so each can open this way; the
 puzzles themselves are the same on-device generator as the full version's endless play (`tests/picturedoku.solvable.test.js`
 covers it). Off: the random cards stay the full version's. Tests: `tests/doku-meer.test.js`; smoke `doku_meer`.
+
+## From 4 ('picturedoku-4plus')
+
+The default announced to Mark in the digest of 17 Dec 2026, "build as preview": Picturedoku for 4 and older, with a
+gentler start. Behind the release flag `'picturedoku-4plus'` (`'test'` from 17 Dec 2026: on acceptance and the PR
+previews only, until his "live"; [release flags](../reference/release-flags.md)):
+
+- The game is for 4-10 (`FLAG_AGES` in `web/js/ages.js`, `gameAges`; `GAME_AGES` and README.md's table keep 3-10, what
+  players have now). With Leeftijden at 3-5 the tile still shows (4 is in that band), its list from the 4×4.
+- The 4×4 heading says "vanaf 4 jaar" (`AGE_4PLUS` in `rules.js`, the existing `pdoku.age` string in all five
+  languages); 6×6 and 9×9 keep 6 and 8.
+- Three very easy 4×4 starters come first in the 4×4 list: 14, 13 and 12 starting pictures (2, 3 and 4 empty squares),
+  each with one solution and singles only, all free. They are made by `npm run puzzles` (`STARTERS` in
+  `tools/gen-picturedoku.mjs`, their own seed) and stand at the end of `puzzles.json` with new ids 61-63 and
+  `starter: true`, so the 60 puzzles keep their ids, content and order byte for byte and every star in a save stays with
+  its puzzle. `shownPuzzles` in `rules.js` puts them first with the flag on and leaves them out with it off.
+- The list numbers the puzzles by their place: with the flag off that is their id, as before; with it on the starters
+  are 1-3 and the old 1 shows as 4. The save and `data-puzzle` keep the id.
+- The free part with the flag on: 13 of 63 (the starters, then the same ten as before); the offer line counts the list
+  it shows ("In de gratis versie zitten 13 puzzels, de volledige versie heeft er 63"). Off: 10 of 60 (`meta.free`).
+  `doku-meer` keeps counting the old free ten for the 4×4 random card, so a card that was open never closes.
+- Off: everything as before (3-10, "vanaf 3 jaar", the 60 puzzles, 10 free).
+- Tests: `tests/picturedoku-4plus.test.js` (flag, starters, order, free count, ages); the starters are in
+  `tests/picturedoku.solvable.test.js` with every other puzzle. Smoke part `picturedoku-4plus` (flag on and off); the
+  other Picturedoku parts run with it off (`DEFAULTS_OFF` in `tests/smoke.py`).
+
+On "live": README.md's ages and puzzle count, `GAME_AGES.picturedoku` `[4, 10]`, the store texts with the next store
+release.
 
 ## Rules and internals (from AGENTS.md)
 

@@ -252,3 +252,23 @@ export function validate(p) {
   if (conflicts(n, parse(p.solution)).length) errs.push('the solution breaks a rule');
   return errs;
 }
+
+// ---------- Picturedoku from 4 (release flag 'picturedoku-4plus') ----------
+// The default announced to Mark in the digest of 17 Dec 2026 ("build as preview"): the game for 4 and older. The 4×4
+// says "vanaf 4 jaar" (Leeftijden: the game 4-10, ages.js FLAG_AGES), and three very easy 4×4 starters (2 to 4 empty
+// squares, free; puzzles.json `starter`, ids 61-63 from tools/gen-picturedoku.mjs) come first in the 4×4 list. Off:
+// everything as before: the starters are never shown, the 4×4 says 3.
+
+export const FOUR_PLUS = 'picturedoku-4plus';
+/** Board size -> from what age with the flag on (picturedoku.js AGE with it off). */
+export const AGE_4PLUS = Object.freeze({ 4: 4, 6: 6, 9: 8 });
+
+/**
+ * The puzzles a child sees, from all of puzzles.json, in the order of the list: with the flag off every puzzle but the
+ * starters, as before; with it on the starters first, then the rest in their order. The same objects (the game finds
+ * the next puzzle by its place in this list); `all` is never changed.
+ */
+export function shownPuzzles(all, fourPlus) {
+  const rest = all.filter((p) => !p.starter);
+  return fourPlus ? [...all.filter((p) => p.starter), ...rest] : rest;
+}
