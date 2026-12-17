@@ -296,8 +296,9 @@ test('a page per language: its own title and description, hreflang for all of th
     const picker = html.match(/<nav class="langs"[^>]*>([\s\S]*?)<\/nav>/)[1];
     for (const l of langs) assert.ok(picker.includes(`href="../${LANG_DIRS[l]}" lang="${l}" hreflang="${l}"`) && picker.includes(LANG_SELF[l]), `${p}: picker ${l}`);
     assert.equal((picker.match(/aria-current="page"/g) || []).length, 1, `${p}: the picker marks this page`);
-    // the apps in the stores do not speak French or Spanish yet: their pages send nobody to them
-    assert.equal(html.includes(PLAY_URL), STORE_LANGS.includes(lang), `${p}: the Play link only where the app speaks ${lang}`);
+    // the apps in the stores do not speak French or Spanish yet: only the other pages name the Android app; no store link
+    assert.ok(!html.includes(PLAY_URL), `${p}: a store link outside a data-store-links block`);
+    assert.equal(/Android/.test(html.slice(html.indexOf('<body>'))), STORE_LANGS.includes(lang), `${p}: the Android app only where it speaks ${lang}`);
     assert.ok(files['sitemap.xml'].includes(`<loc>https://bazibo.nl/${LANG_DIRS[lang]}</loc>`), `${p}: not in the sitemap`);
     assert.ok(files['llms.txt'].includes(`(https://bazibo.nl/${LANG_DIRS[lang]})`), `${p}: not in llms.txt`);
   }

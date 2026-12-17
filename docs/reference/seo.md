@@ -65,8 +65,8 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
   page; "Speel nu" opens the home screen in that language (`?lang=`); the games by group with the app's own names
   (linked to the game pages in Dutch and English; German, French and Spanish link the English pages and say so), the
   word games that wait for their words in that language named apart. Only the languages a player can choose now
-  (`siteLangs`, the `taal-*` flags; a killed language's page is removed by the generator). The Android app is named
-  only for the languages the store version speaks (`STORE_LANGS` in `gen-site.mjs`: nl, en, de while the stores have
+  (`siteLangs`, the `taal-*` flags; a killed language's page is removed by the generator). The Android app is named (no store link:
+  those live only in `data-store-links` blocks) only for the languages the store version speaks (`STORE_LANGS` in `gen-site.mjs`: nl, en, de while the stores have
   1.19.2; add fr and es once a store version with them is out). The home's own hreflang (`?lang=nl`, `?lang=en`) is
   unchanged.
 - `web/llms.txt` and `web/llms-full.txt` (llmstxt.org): the facts and a link per game; what they do and do

@@ -692,8 +692,9 @@ export const LANG_DIRS = Object.freeze({ nl: 'nl/', en: 'en/', de: 'de/', fr: 'f
 /** Each language by its own name, for the picker. */
 export const LANG_SELF = Object.freeze({ nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' });
 /** The languages the apps in the stores speak now (store/1.19.2: Dutch, English and German; French and Spanish came to
- *  the app after it). A language page names the Android app only in these, so nobody is sent to an app that does not
- *  speak their language yet; add French and Spanish once a store version with them is out. */
+ *  the app after it). A language page names the Android app only in these, so nobody is pointed to an app that does not
+ *  speak their language yet; add French and Spanish once a store version with them is out. (No store link here: store
+ *  links ship only inside data-store-links blocks, tests/store-links.test.js.) */
 export const STORE_LANGS = Object.freeze(['nl', 'en', 'de']);
 const NBSP = '\u00a0';
 
@@ -714,7 +715,6 @@ const LP = {
     wait: null,
     more: 'Meer over Bazibo',
     links: { games: 'Alle spellen, met wat je kind oefent', teachers: 'Voor leerkrachten', privacy: 'Privacy', help: 'Vragen en klachten' },
-    play_store: 'Bazibo voor Android in Google Play',
     footer: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
   },
   en: {
@@ -733,7 +733,6 @@ const LP = {
     wait: null,
     more: 'More about Bazibo',
     links: { games: 'All games, with what your child practises', teachers: 'For teachers', privacy: 'Privacy', help: 'Questions and complaints' },
-    play_store: 'Bazibo for Android on Google Play',
     footer: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
   },
   de: {
@@ -753,7 +752,6 @@ const LP = {
     more: 'Mehr über Bazibo',
     links: { games: 'Alle Spiele und was dein Kind dabei übt', teachers: 'Für Lehrkräfte', privacy: 'Datenschutz', help: 'Fragen und Beschwerden' },
     inEnglish: ' (auf Englisch)',
-    play_store: 'Bazibo für Android bei Google Play',
     footer: 'Bazibo: Spiele für Kinder von 3 bis 10 Jahren. Keine Werbung, kein Tracking, kein Konto. Open Source.',
   },
   fr: {
@@ -773,7 +771,6 @@ const LP = {
     more: 'En savoir plus',
     links: { games: 'Tous les jeux, et ce que ton enfant y travaille', teachers: 'Pour les enseignants', privacy: 'Confidentialité', help: 'Questions et réclamations' },
     inEnglish: ' (en anglais)',
-    play_store: 'Bazibo pour Android sur Google Play',
     footer: `Bazibo${NBSP}: des jeux pour les enfants de 3 à 10 ans. Sans pub, sans pistage, sans compte. Open source.`,
   },
   es: {
@@ -793,7 +790,6 @@ const LP = {
     more: 'Más sobre Bazibo',
     links: { games: 'Todos los juegos y lo que practica tu hijo o hija', teachers: 'Para docentes', privacy: 'Privacidad', help: 'Preguntas y reclamaciones' },
     inEnglish: ' (en inglés)',
-    play_store: 'Bazibo para Android en Google Play',
     footer: 'Bazibo: juegos para niños y niñas de 3 a 10 años. Sin anuncios, sin rastreo, sin cuenta. Código abierto.',
   },
 };
@@ -854,7 +850,7 @@ ${groups}${waiting.length && u.wait ? `\n  <p class="note">${esc(u.wait(listOf(w
     <li>${link(DIRS.games[pages], u.links.games)}</li>
     <li>${link(DIRS.teachers[pages], u.links.teachers)}</li>
     <li>${link(EXISTING.privacy[pages], u.links.privacy)}</li>
-    <li>${link(EXISTING.help[pages], u.links.help)}</li>${app ? `\n    <li><a href="${PLAY_URL}">${u.play_store}</a></li>` : ''}
+    <li>${link(EXISTING.help[pages], u.links.help)}</li>
   </ul>`;
   setLang(lang);
   const title = clean(t('meta.title'));
