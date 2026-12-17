@@ -1,5 +1,5 @@
 // The files under web/ that are for the website bazibo.nl only (tools/gen-site.mjs): the game pages,
-// the teachers' pages, their stylesheet and screenshots, and llms.txt. They are
+// the teachers' pages, the language pages, their stylesheet and screenshots, and llms.txt. They are
 //   - not in the service worker's ASSETS (players never download them for offline play; a visit
 //     fetches them like any page), but they do count in its VERSION, so a changed page reaches a
 //     visitor whose worker kept an older copy (tools/sw-version.mjs);
@@ -21,6 +21,13 @@ export const SITE_ONLY = Object.freeze([
   'css/site.css',
   'llms.txt',
   'llms-full.txt',
+  // the language pages (Mark's mail of 17 Dec 2026): web/nl/ and web/en/ hold the app's own parents' pages too, so only
+  // their index.html; de/, fr/ and es/ are the website's alone
+  'nl/index.html',
+  'en/index.html',
+  'de/',
+  'fr/',
+  'es/',
 ]);
 
 /** Whether `path` (relative to web/, with forward slashes) is a website-only file. */

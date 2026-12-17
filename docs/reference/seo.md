@@ -57,6 +57,18 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
   (`@media print` in `css/site.css`). It says only what the privacy pages say. It says "Bazibo verzamelt geen
   gegevens van leerlingen", never "verwerkt geen persoonsgegevens": the web server's logs hold IP addresses.
   When a change alters the privacy pages (a camera, a microphone, a code), change this summary too.
+- `/nl/`, `/en/`, `/de/`, `/fr/` and `/es/`, **a page per language** (Mark's mail of 17 Dec 2026: bazibo.nl/fr/ and /es/
+  answered with the Dutch home screen, because the host serves `index.html` for an address it does not know): what
+  Bazibo is, in that language. Its title and description are the home's `meta.title` and `meta.description` through
+  `t()` in that language; hreflang names all five (x-default the English one) and the sitemap lists them as one set; a
+  language picker (`nav.langs`, each language by its own name) is on these pages and in the footer of every generated
+  page; "Speel nu" opens the home screen in that language (`?lang=`); the games by group with the app's own names
+  (linked to the game pages in Dutch and English; German, French and Spanish link the English pages and say so), the
+  word games that wait for their words in that language named apart. Only the languages a player can choose now
+  (`siteLangs`, the `taal-*` flags; a killed language's page is removed by the generator). The Android app is named
+  only for the languages the store version speaks (`STORE_LANGS` in `gen-site.mjs`: nl, en, de while the stores have
+  1.19.2; add fr and es once a store version with them is out). The home's own hreflang (`?lang=nl`, `?lang=en`) is
+  unchanged.
 - `web/llms.txt` and `web/llms-full.txt` (llmstxt.org): the facts and a link per game; what they do and do
   not do is in [AI search](ai-search.md).
 

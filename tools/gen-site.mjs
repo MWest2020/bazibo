@@ -4,6 +4,7 @@
 //   web/nl/spellen/<slug>/ and web/en/games/<slug>/   one page per game
 //   web/nl/leerkrachten/ and web/en/teachers/         for teachers, with the games per groep
 //   web/nl/leerkrachten/avg/ and web/en/teachers/gdpr/  the privacy summary for schools, one printable A4
+//   web/nl/, web/en/, web/de/, web/fr/ and web/es/    a page per language of the app: what Bazibo is, in that language
 //   web/llms.txt and web/llms-full.txt                for AI assistants (llmstxt.org)
 //   web/sitemap.xml                                   every indexable page with its hreflang twin
 // Sources: the games and their groups (web/js/games.js, the release flags in web/js/release.js),
@@ -150,8 +151,27 @@ const wordsWait = () => siteLangs().filter((l) => l !== 'nl' && l !== 'en' && WO
 const LANG_NAME = {
   nl: { nl: 'Nederlands', en: 'Engels', de: 'Duits', fr: 'Frans', es: 'Spaans' },
   en: { nl: 'Dutch', en: 'English', de: 'German', fr: 'French', es: 'Spanish' },
+  de: { nl: 'Niederländisch', en: 'Englisch', de: 'Deutsch', fr: 'Französisch', es: 'Spanisch' },
+  fr: { nl: 'néerlandais', en: 'anglais', de: 'allemand', fr: 'français', es: 'espagnol' },
+  es: { nl: 'neerlandés', en: 'inglés', de: 'alemán', fr: 'francés', es: 'español' },
 };
-const COUNT = { nl: ['', '', 'Twee', 'Drie', 'Vier', 'Vijf'], en: ['', '', 'Two', 'Three', 'Four', 'Five'] };
+const COUNT = {
+  nl: ['', '', 'Twee', 'Drie', 'Vier', 'Vijf'],
+  en: ['', '', 'Two', 'Three', 'Four', 'Five'],
+  de: ['', '', 'Zwei', 'Drei', 'Vier', 'Fünf'],
+  fr: ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq'],
+  es: ['', '', 'Dos', 'Tres', 'Cuatro', 'Cinco'],
+};
+const LANGS_WORD = { nl: 'talen', en: 'languages', de: 'Sprachen', fr: 'langues', es: 'idiomas' };
+/** "(in German still without the word games)" in each language; `x`: the names of the languages that wait. */
+const WAIT_WORDS = {
+  nl: (x) => `in het ${listOf(x, 'nl')} nog zonder de woordspellen`,
+  en: (x) => `in ${listOf(x, 'en')} still without the word games`,
+  de: (x) => `auf ${listOf(x, 'de')} noch ohne die Wortspiele`,
+  fr: (x) => `${listOf(x.map((n) => `en ${n}`), 'fr')}, encore sans les jeux de mots`,
+  es: (x) => `${listOf(x.map((n) => `en ${n}`), 'es')}, todavía sin los juegos de palabras`,
+};
+const AND = { nl: 'en', en: 'and', de: 'und', fr: 'et', es: 'y' };
 /** "A, B or C" in English. */
 const orList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`);
 /** The teachers' pages' line on the languages ("Vijf talen. Nederlands, Engels, ... (in het Duits, ... nog zonder de
@@ -159,14 +179,15 @@ const orList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0,
 function langsLine(lang) {
   const langs = siteLangs();
   const names = langs.map((l) => LANG_NAME[lang][l]);
+  names[0] = names[0].replace(/^./, (c) => c.toUpperCase());
   const waits = wordsWait().map((l) => LANG_NAME[lang][l]);
-  const head = `<strong>${COUNT[lang][langs.length]} ${lang === 'nl' ? 'talen' : 'languages'}.</strong> ${listOf(names, lang)}`;
+  const head = `<strong>${COUNT[lang][langs.length]} ${LANGS_WORD[lang]}.</strong> ${listOf(names, lang)}`;
   if (!waits.length) return `${head}.`;
-  return lang === 'nl' ? `${head} (in het ${listOf(waits, 'nl')} nog zonder de woordspellen).` : `${head} (in ${listOf(waits, 'en')} still without the word games).`;
+  return `${head} (${WAIT_WORDS[lang](waits)}).`;
 }
 
 /** "A, B and C" in this language. */
-const listOf = (items, lang) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${lang === 'nl' ? 'en' : 'and'} ${items.at(-1)}`);
+const listOf = (items, lang) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${AND[lang]} ${items.at(-1)}`);
 
 /** Every game a player can see now (its release flag on), in the order of the home screen. */
 export function siteGames() {
@@ -289,13 +310,17 @@ function footer(dir, lang) {
   return `<footer>
   <p>${u.footerLine}</p>
   <p class="links">${a(DIRS.games[lang], u.games)} · ${a(DIRS.teachers[lang], u.teachers)} · ${a(DIRS.privacy[lang], u.privacySchools)} · ${a(EXISTING.privacy[lang], u.privacy)} · ${a(EXISTING.terms[lang], u.terms)} · ${a(EXISTING.help[lang], u.help)} · ${a(EXISTING.roadmap[lang], u.roadmap)}</p>
+  ${langPicker(dir, lang)}
 </footer>`;
 }
 
-function page({ dir, lang, twin, title, description, body, og = true, ld = null, print = false }) {
+const OG_LOCALE = { nl: 'nl_NL', en: 'en_GB', de: 'de_DE', fr: 'fr_FR', es: 'es_ES' };
+
+/** A page's head and frame. `alts`: { hreflang: dir } of its language versions, x-default the English one (a Dutch and
+ *  English twin when not given); `navHtml`: its own navigation (the language pages). */
+function page({ dir, lang, twin, title, description, body, og = true, ld = null, print = false, alts = null, navHtml = null, footerHtml = null }) {
   const url = `${SITE}${dir}`;
-  const en = lang === 'en' ? dir : twin;
-  const alt = { nl: lang === 'nl' ? dir : twin, en };
+  const alt = alts ?? { nl: lang === 'nl' ? dir : twin, en: lang === 'en' ? dir : twin };
   const head = [
     '<!doctype html>',
     `<html lang="${lang}">`,
@@ -307,8 +332,7 @@ function page({ dir, lang, twin, title, description, body, og = true, ld = null,
     `  <meta name="description" content="${esc(description)}">`,
     `  <title>${esc(title)}</title>`,
     `  <link rel="canonical" href="${url}">`,
-    `  <link rel="alternate" hreflang="nl" href="${SITE}${alt.nl}">`,
-    `  <link rel="alternate" hreflang="en" href="${SITE}${alt.en}">`,
+    ...Object.entries(alt).map(([l, d]) => `  <link rel="alternate" hreflang="${l}" href="${SITE}${d}">`),
     `  <link rel="alternate" hreflang="x-default" href="${SITE}${alt.en}">`,
   ];
   if (og) {
@@ -321,8 +345,8 @@ function page({ dir, lang, twin, title, description, body, og = true, ld = null,
       `  <meta property="og:image" content="${SITE}img/share.png">`,
       '  <meta property="og:image:width" content="1200">',
       '  <meta property="og:image:height" content="630">',
-      `  <meta property="og:locale" content="${lang === 'nl' ? 'nl_NL' : 'en_GB'}">`,
-      `  <meta property="og:locale:alternate" content="${lang === 'nl' ? 'en_GB' : 'nl_NL'}">`,
+      `  <meta property="og:locale" content="${OG_LOCALE[lang]}">`,
+      ...Object.keys(alt).filter((l) => l !== lang).map((l) => `  <meta property="og:locale:alternate" content="${OG_LOCALE[l]}">`),
       '  <meta name="twitter:card" content="summary_large_image">',
     );
   }
@@ -331,9 +355,9 @@ function page({ dir, lang, twin, title, description, body, og = true, ld = null,
   return `${head.join('\n')}
 <body${print ? ' class="print-page"' : ''}>
 <main>
-  ${nav(dir, lang, twin)}
+  ${navHtml ?? nav(dir, lang, twin)}
 ${body}
-${footer(dir, lang)}
+${footerHtml ?? footer(dir, lang)}
 </main>
 </body>
 </html>
@@ -655,6 +679,185 @@ function privacyPage(lang) {
   return page({ dir, lang, twin: DIRS.privacy[OTHER[lang]], title, description, body, og: false, print: true });
 }
 
+// ---------- the language pages ----------
+
+// Mark, mail of 17 Dec 2026: bazibo.nl/fr/ and /es/ answered with the Dutch home screen (the host hands index.html to an
+// address it does not know). A real page per language of the app instead: what Bazibo is, in that language, with its own
+// title and description (the home's meta.title and meta.description through t()), hreflang for every language, a link
+// that opens the game in that language (?lang=) and a language picker. Only the languages a player can choose now
+// (siteLangs: German, French and Spanish by their taal-* flags). Website only, no script, like the other pages here.
+export const LANG_DIRS = Object.freeze({ nl: 'nl/', en: 'en/', de: 'de/', fr: 'fr/', es: 'es/' });
+/** Each language by its own name, for the picker. */
+export const LANG_SELF = Object.freeze({ nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' });
+/** The languages the apps in the stores speak now (store/1.19.2: Dutch, English and German; French and Spanish came to
+ *  the app after it). A language page names the Android app only in these, so nobody is sent to an app that does not
+ *  speak their language yet; add French and Spanish once a store version with them is out. */
+export const STORE_LANGS = Object.freeze(['nl', 'en', 'de']);
+const NBSP = '\u00a0';
+
+const LP = {
+  nl: {
+    back: '← Speel Bazibo',
+    picker: 'Taal',
+    count: (n) => `${n} spellen voor kinderen van 3 tot 10 jaar`,
+    play: 'Speel nu',
+    how: 'Zo werkt Bazibo',
+    ads: '<strong>Geen reclame, geen trackers, geen account.</strong> Bazibo verzamelt niets over je kind.',
+    calm: (race) => `<strong>Rustig.</strong> Geen timers en nooit “fout”.${race ? ` De enige race (in ${race}) kies je zelf.` : ''}`,
+    offline: (app) => `<strong>Werkt zonder internet.</strong> In de browser na het eerste bezoek${app ? ', en altijd in de app voor Android' : ''}.`,
+    price: '<strong>€1 voor alles.</strong> Elk spel heeft een gratis deel. Eén keer betalen en alles in alle spellen gaat open. Geen abonnement.',
+    open: '<strong>Open source.</strong> De code is openbaar (MIT): iedereen kan nakijken wat de app doet.',
+    games: 'De spellen',
+    wait: null,
+    more: 'Meer over Bazibo',
+    links: { games: 'Alle spellen, met wat je kind oefent', teachers: 'Voor leerkrachten', privacy: 'Privacy', help: 'Vragen en klachten' },
+    play_store: 'Bazibo voor Android in Google Play',
+    footer: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
+  },
+  en: {
+    back: '← Play Bazibo',
+    picker: 'Language',
+    count: (n) => `${n} games for children aged 3 to 10`,
+    play: 'Play now',
+    how: 'How Bazibo works',
+    ads: '<strong>No ads, no trackers, no account.</strong> Bazibo collects nothing about your child.',
+    calm: (race) => `<strong>Calm.</strong> No timers and never “wrong”.${race ? ` The one race (in ${race}) is one you choose.` : ''}`,
+    offline: (app) => `<strong>Works offline.</strong> In the browser after the first visit${app ? ', and always in the Android app' : ''}.`,
+    price: '<strong>€1 for everything.</strong> Every game has a free part. Pay once and everything in every game opens. No subscription.',
+    open: '<strong>Open source.</strong> The code is public (MIT): anyone can check what the app does.',
+    games: 'The games',
+    wait: null,
+    more: 'More about Bazibo',
+    links: { games: 'All games, with what your child practises', teachers: 'For teachers', privacy: 'Privacy', help: 'Questions and complaints' },
+    play_store: 'Bazibo for Android on Google Play',
+    footer: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
+  },
+  de: {
+    back: '← Bazibo spielen',
+    picker: 'Sprache',
+    count: (n) => `${n} Spiele für Kinder von 3 bis 10 Jahren`,
+    play: 'Jetzt spielen',
+    how: 'So ist Bazibo',
+    ads: '<strong>Keine Werbung, keine Tracker, kein Konto.</strong> Bazibo sammelt nichts über dein Kind.',
+    calm: (race) => `<strong>Ruhig.</strong> Keine Timer und nie „falsch“.${race ? ` Das einzige Wettrennen (in ${race}) wählst du selbst.` : ''}`,
+    offline: (app) => `<strong>Funktioniert offline.</strong> Im Browser nach dem ersten Besuch${app ? ', und in der App für Android immer' : ''}.`,
+    price: '<strong>1 € für alles.</strong> Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen, und alles in allen Spielen ist offen. Kein Abo.',
+    open: '<strong>Open Source.</strong> Der Code ist öffentlich (MIT): Jeder kann nachsehen, was die App macht.',
+    games: 'Die Spiele',
+    wait: (names) => `Die Wortspiele (${names}) warten noch auf ihre deutschen Wörter.`,
+    more: 'Mehr über Bazibo',
+    links: { games: 'Alle Spiele, mit dem, was dein Kind übt', teachers: 'Für Lehrkräfte', privacy: 'Datenschutz', help: 'Fragen und Beschwerden' },
+    inEnglish: ' (auf Englisch)',
+    play_store: 'Bazibo für Android bei Google Play',
+    footer: 'Bazibo: Spiele für Kinder von 3 bis 10 Jahren. Keine Werbung, kein Tracking, kein Konto. Open Source.',
+  },
+  fr: {
+    back: '← Jouer à Bazibo',
+    picker: 'Langue',
+    count: (n) => `${n} jeux pour les enfants de 3 à 10 ans`,
+    play: 'Jouer maintenant',
+    how: 'Bazibo en bref',
+    ads: '<strong>Sans pub, sans traceurs, sans compte.</strong> Bazibo ne collecte rien sur ton enfant.',
+    calm: (race) => `<strong>Calme.</strong> Pas de chrono, et jamais «${NBSP}faux${NBSP}».${race ? ` La seule course (dans ${race}), c’est toi qui la choisis.` : ''}`,
+    offline: (app) => `<strong>Fonctionne sans internet.</strong> Dans le navigateur, après la première visite${app ? ', et toujours dans l’appli Android' : ''}.`,
+    price: `<strong>1${NBSP}€ pour tout.</strong> Chaque jeu a une partie gratuite. Tu paies une seule fois et tout s’ouvre dans tous les jeux. Pas d’abonnement.`,
+    open: `<strong>Open source.</strong> Le code est public (MIT)${NBSP}: chacun peut vérifier ce que fait l’appli.`,
+    games: 'Les jeux',
+    wait: (names) => `Les jeux de mots (${names}) attendent encore leurs mots en français.`,
+    more: 'En savoir plus',
+    links: { games: 'Tous les jeux, et ce que ton enfant y travaille', teachers: 'Pour les enseignants', privacy: 'Confidentialité', help: 'Questions et réclamations' },
+    inEnglish: ' (en anglais)',
+    play_store: 'Bazibo pour Android sur Google Play',
+    footer: `Bazibo${NBSP}: des jeux pour les enfants de 3 à 10 ans. Sans pub, sans pistage, sans compte. Open source.`,
+  },
+  es: {
+    back: '← Jugar a Bazibo',
+    picker: 'Idioma',
+    count: (n) => `${n} juegos para niños y niñas de 3 a 10 años`,
+    play: 'Jugar ahora',
+    how: 'Así es Bazibo',
+    ads: '<strong>Sin anuncios, sin rastreadores, sin cuenta.</strong> Bazibo no recoge nada sobre tu hijo o hija.',
+    calm: (race) => `<strong>Con calma.</strong> Sin cronómetros y nunca «incorrecto».${race ? ` La única carrera (en ${race}) la eliges tú.` : ''}`,
+    offline: (app) => `<strong>Funciona sin internet.</strong> En el navegador, después de la primera visita${app ? ', y siempre en la app para Android' : ''}.`,
+    price: '<strong>1 € por todo.</strong> Cada juego tiene una parte gratis. Pagas una sola vez y se abre todo en todos los juegos. Sin suscripción.',
+    open: '<strong>Código abierto.</strong> El código es público (MIT): cualquiera puede comprobar lo que hace la app.',
+    games: 'Los juegos',
+    wait: (names) => `Los juegos de palabras (${names}) todavía esperan sus palabras en español.`,
+    more: 'Más sobre Bazibo',
+    links: { games: 'Todos los juegos y lo que practica tu hijo o hija', teachers: 'Para docentes', privacy: 'Privacidad', help: 'Preguntas y reclamaciones' },
+    inEnglish: ' (en inglés)',
+    play_store: 'Bazibo para Android en Google Play',
+    footer: 'Bazibo: juegos para niños y niñas de 3 a 10 años. Sin anuncios, sin rastreo, sin cuenta. Código abierto.',
+  },
+};
+export const LANG_PAGE_TEXT = LP;
+
+/** The picker: every language a player can choose, each by its own name, to its language page. */
+function langPicker(dir, lang) {
+  const items = siteLangs().map((l) => {
+    const here = dir === LANG_DIRS[l] ? ' aria-current="page"' : '';
+    return `<a href="${rel(dir, LANG_DIRS[l])}" lang="${l}" hreflang="${l}"${here}>${LANG_SELF[l]}</a>`;
+  });
+  return `<nav class="langs" aria-label="${LP[lang].picker}">${items.join('\n    ')}</nav>`;
+}
+
+/** A game's name in language `lang`, from its own strings (the app's name for it). */
+const nameIn = (id, lang) => titleOf(GAMES.find((g) => g.id === id), lang);
+
+function langPage(lang, games) {
+  const u = LP[lang];
+  const dir = LANG_DIRS[lang];
+  const own = lang === 'nl' || lang === 'en'; // the languages with their own game pages
+  const here = games.filter((g) => g.langs.includes(lang));
+  const name = (g) => (own ? g.title[lang] : nameIn(g.id, lang));
+  const item = (g) => (own ? `<a href="${rel(dir, gameDir(g, lang))}">${esc(name(g))}</a>` : esc(name(g)));
+  const groups = GROUPS.map((gr) => {
+    const list = here.filter((g) => g.group === gr.id);
+    if (!list.length) return '';
+    return `  <h3>${esc(groupTitle(gr.id, lang))}</h3>\n  <p>${list.map(item).join(', ')}</p>`;
+  }).filter(Boolean).join('\n');
+  const waiting = games.filter((g) => WORD_GAMES.includes(g.id) && !g.langs.includes(lang));
+  const race = games.some((g) => g.id === 'kermis') ? esc(nameIn('kermis', lang)) : null;
+  const app = STORE_LANGS.includes(lang);
+  const pages = own ? lang : 'en';
+  const away = own ? '' : u.inEnglish;
+  const link = (to, text) => `<a href="${rel(dir, to)}"${own ? '' : ' hreflang="en"'}>${text}${away}</a>`;
+  setLang(lang);
+  const h1 = clean(`${BRAND.name}${lang === 'fr' ? NBSP : ''}: ${BRAND.tagline[lang].replace(/^./, (c) => c.toLowerCase())}`);
+  const body = `  <h1>${esc(h1)}</h1>
+  <p class="meta">${esc(u.count(here.length))}</p>
+  <p class="lead">${esc(clean(t('meta.description')))}</p>
+  <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
+
+  <h2>${u.how}</h2>
+  <ul>
+    <li>${u.ads}</li>
+    <li>${u.calm(race)}</li>
+    <li>${u.offline(app)}</li>
+    <li>${u.price}</li>
+    <li>${langsLine(lang)}</li>
+    <li>${u.open}</li>
+  </ul>
+
+  <h2>${u.games}</h2>
+${groups}${waiting.length && u.wait ? `\n  <p class="note">${esc(u.wait(listOf(waiting.map((g) => nameIn(g.id, lang)), lang)))}</p>` : ''}
+
+  <h2>${u.more}</h2>
+  <ul>
+    <li>${link(DIRS.games[pages], u.links.games)}</li>
+    <li>${link(DIRS.teachers[pages], u.links.teachers)}</li>
+    <li>${link(EXISTING.privacy[pages], u.links.privacy)}</li>
+    <li>${link(EXISTING.help[pages], u.links.help)}</li>${app ? `\n    <li><a href="${PLAY_URL}">${u.play_store}</a></li>` : ''}
+  </ul>`;
+  setLang(lang);
+  const title = clean(t('meta.title'));
+  const description = clean(t('meta.description'));
+  const alts = Object.fromEntries(siteLangs().map((l) => [l, LANG_DIRS[l]]));
+  const navHtml = `<nav><a href="${rel(dir, '')}?lang=${lang}">${u.back}</a></nav>\n  ${langPicker(dir, lang)}`;
+  const footerHtml = `<footer>\n  <p>${u.footer}</p>\n</footer>`;
+  return page({ dir, lang, title, description, body, alts, navHtml, footerHtml });
+}
+
 // ---------- llms.txt ----------
 
 function llms(games, full) {
@@ -678,7 +881,7 @@ function llms(games, full) {
     '- Works offline: the website after the first visit, the app always.',
     '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
     `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${wordsWait().length ? ` (the word games are not in ${orList(wordsWait().map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
-    `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store outside the EU, not yet in the Netherlands and the rest of the EU.`,
+    `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad: in the App Store. The apps speak ${listOf(siteLangs().filter((l) => STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} so far${siteLangs().some((l) => !STORE_LANGS.includes(l)) ? `; ${listOf(siteLangs().filter((l) => !STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} only on the website for now` : ''}.`,
     '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',
     '- Accessible: real buttons with names for screen readers, reduced motion, and shapes or signs beside colour where colour matters.',
     '- PEGI 3. Made by Westerweel Work (Mark Westerweel). Contact: hallo@bazibo.nl.',
@@ -697,6 +900,10 @@ function llms(games, full) {
     lines.push('');
   }
   lines.push(
+    '## Bazibo in each language',
+    '',
+    ...siteLangs().map((l) => `- [${LANG_SELF[l]}](${SITE}${LANG_DIRS[l]}): what ${BRAND.name} is, in ${LANG_NAME.en[l]}, with a link that opens it in ${LANG_NAME.en[l]}.`),
+    '',
     '## For teachers and schools',
     '',
     `- [Bazibo in the classroom](${SITE}${DIRS.teachers.en}): no account, no tracking, works offline on a whiteboard; games by school year (groep) and by learning area.`,
@@ -725,18 +932,22 @@ function llms(games, full) {
 // the pages from before, by hand: [nl, en] twins (x-default: the English one), and the home page
 const HAND_PAIRS = [['nl/plannen/', 'en/roadmap/'], ['nl/privacy/', 'en/privacy/'], ['nl/voorwaarden/', 'en/terms/'], ['nl/vragen/', 'en/help/']];
 
-function sitemap(pairs) {
+/** `pairs`: [nl, en] twins; `clusters`: { lang: dir } of pages in more languages (the language pages), x-default the
+ *  English one. */
+function sitemap(pairs, clusters = []) {
   const home = { nl: `${SITE}?lang=nl`, en: `${SITE}?lang=en`, 'x-default': SITE };
   const url = (loc, alt) => `  <url>
     <loc>${loc}</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="${alt.nl}"/>
-    <xhtml:link rel="alternate" hreflang="en" href="${alt.en}"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="${alt['x-default']}"/>
+${Object.entries(alt).map(([l, href]) => `    <xhtml:link rel="alternate" hreflang="${l}" href="${href}"/>`).join('\n')}
   </url>`;
   const out = [url(home.nl, home), url(home.en, home), url(home['x-default'], home)];
   for (const [nl, en] of pairs) {
     const alt = { nl: `${SITE}${nl}`, en: `${SITE}${en}`, 'x-default': `${SITE}${en}` };
     out.push(url(alt.nl, alt), url(alt.en, alt));
+  }
+  for (const c of clusters) {
+    const alt = { ...Object.fromEntries(Object.entries(c).map(([l, d]) => [l, `${SITE}${d}`])), 'x-default': `${SITE}${c.en}` };
+    for (const l of Object.keys(c)) out.push(url(alt[l], alt));
   }
   return `<?xml version="1.0" encoding="UTF-8"?>
 <!-- The pages for search engines, each with its other language (hreflang). The redirect pages
@@ -789,15 +1000,20 @@ function writeAll() {
   }
   pairs.push([DIRS.games.nl, DIRS.games.en], [DIRS.teachers.nl, DIRS.teachers.en], [DIRS.privacy.nl, DIRS.privacy.en]);
   for (const g of games) pairs.push([gameDir(g, 'nl'), gameDir(g, 'en')]);
-  files['sitemap.xml'] = sitemap(pairs);
+  for (const lang of siteLangs()) files[`${LANG_DIRS[lang]}index.html`] = langPage(lang, games);
+  files['sitemap.xml'] = sitemap(pairs, [Object.fromEntries(siteLangs().map((l) => [l, LANG_DIRS[l]]))]);
   files['llms.txt'] = llms(games, false);
   files['llms-full.txt'] = llms(games, true);
   return files;
 }
 
-/** The generated page dirs that exist under web/ but are no longer written (a game that went away). */
+/** The generated page dirs that exist under web/ but are no longer written (a game that went away, a language page
+ *  whose language was switched off). */
 function stale(files) {
   const out = [];
+  for (const l of ['de', 'fr', 'es']) {
+    if (existsSync(join(WEB, LANG_DIRS[l], 'index.html')) && !files[`${LANG_DIRS[l]}index.html`]) out.push(LANG_DIRS[l]);
+  }
   for (const lang of LANGS) {
     const base = join(WEB, DIRS.games[lang]);
     if (!existsSync(base)) continue;

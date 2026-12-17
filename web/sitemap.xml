@@ -718,4 +718,49 @@
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
   </url>
+  <url>
+    <loc>https://bazibo.nl/nl/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bazibo.nl/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bazibo.nl/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bazibo.nl/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bazibo.nl/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bazibo.nl/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bazibo.nl/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/de/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bazibo.nl/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bazibo.nl/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bazibo.nl/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/fr/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bazibo.nl/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bazibo.nl/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bazibo.nl/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/es/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/"/>
+    <xhtml:link rel="alternate" hreflang="de" href="https://bazibo.nl/de/"/>
+    <xhtml:link rel="alternate" hreflang="fr" href="https://bazibo.nl/fr/"/>
+    <xhtml:link rel="alternate" hreflang="es" href="https://bazibo.nl/es/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/"/>
+  </url>
 </urlset>
