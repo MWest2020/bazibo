@@ -32,8 +32,8 @@ const at = (iso) => new Date(iso);
 
 test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders), the updates reel and the first Sunday recap (12 and 13 Dec), the Kerstsfeer carousel (15 Dec) and the three game reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'dec-14-kerstsfeer', 'dec-16-appstore', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval', 'dec-15-batch1', 'dec-15-batch2']);
-  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 6, 2, 'reel', 'reel', 1, 1, 'reel', 3, 2, 2, 3]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'dec-14-kerstsfeer', 'dec-16-appstore', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval', 'dec-15-batch1', 'dec-15-batch2', 'reel-klok-talen']);
+  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 6, 2, 'reel', 'reel', 1, 1, 'reel', 3, 2, 2, 3, 'reel']);
   // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
   assert.ok(Q.posts.every((p) => isReel(p) || p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
@@ -261,7 +261,8 @@ test('plan: earliest dates follow the pacing (one a day, weekends too) and not_b
   // the batch-2 carousel (Bubbels, Kralenketting, Paartjes) the day after it
   // 16 Dec 2026: the App Store carousel (Mark: "doe de insta post. ik zie bazibo in de store") right
   // behind the Kerstsfeer carousel, everything after it one day later
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26']);
+  // 17 Dec 2026: the five-language reel (Mark's mail of 17 Dec) at the end, the day after the batch-2 carousel
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-19', '2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
