@@ -6,7 +6,8 @@
 //                  in words, the 24-hour clock with the parts of the day (three tiers, time.js)
 //   Wekker zetten  set an alarm clock with up and down buttons to the time someone wants to wake
 //                  up, given in words (and on a clock for the youngest); then it rings, softly
-// Five tiers from whole hours to single minutes and the 24-hour clock; a round is 10 questions and
+// Five tiers from whole hours to single minutes and the 24-hour clock; a round is 10 questions (Dagritme with
+// 'klok-kunst': 5 per part of the day, 7 at random) and
 // earns stars by mistakes. The time logic lives in time.js, the pictures in art.js; the shell
 // (web/js/main.js) owns the overlay card, the sound settings and the purchase, passed in as `shell`.
 //
@@ -17,7 +18,6 @@ import { meta } from './meta.js';
 import {
   TIERS,
   MODES,
-  ROUND_LEN,
   ROUNDS_PER_TIER,
   makeRound,
   starsFor,
@@ -56,6 +56,7 @@ import {
 } from './time.js';
 import { clockSvg, setHands, modeSvg, activitySvg, digitalSvg, dayStripSvg, alarmClockSvg } from './art.js';
 import { getLang } from '../../js/i18n.js';
+import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -255,7 +256,9 @@ export function createKlok(shell) {
     if (lastTier()[mode] !== tier) store.saveGameOption(meta.id, 'lastTier', { ...lastTier(), [mode]: tier });
     clearTimer();
     const round = roundId ? Number(roundId.split('-')[2]) : 0;
-    const qs = makeRound({ mode, tier, seed, lang: getLang(), round });
+    // the redrawn pictures ('klok-kunst') bring the daily rhythm's fifteen activities, a part of the day a round
+    // (Mark, 17 Dec 2026: "Dagritme is 10 tekeningen waarvan 4 hetzelfde?"); a round then has 5 or 7 questions
+    const qs = makeRound({ mode, tier, seed, lang: getLang(), round, dayParts: isOn('klok-kunst') });
     const step = mode === 'dig' ? digStep(tier, round) : mode === 'alarm' ? alarmStep(tier, round) : TIERS[tier].step; // the minute steppers of the digital clock
     game = { mode, tier, roundId, seed, qs, step, i: 0, cur: qs[0].start ?? 0, mistakes: 0, results: [], waiting: false, done: false, hint: false };
     shell.show('klok');
@@ -455,13 +458,13 @@ export function createKlok(shell) {
   function renderDots() {
     const box = $('#klok-dots');
     box.textContent = '';
-    for (let k = 0; k < ROUND_LEN; k++) {
+    for (let k = 0; k < game.qs.length; k++) {
       const d = document.createElement('span');
       const r = game.results[k];
       d.className = `klok-dot${r === true ? ' good' : r === false ? ' bad' : ''}${k === game.i && !game.done ? ' now' : ''}`;
       box.appendChild(d);
     }
-    box.setAttribute('aria-label', t('klok.progress', { done: Math.min(game.i, ROUND_LEN), total: ROUND_LEN }));
+    box.setAttribute('aria-label', t('klok.progress', { done: Math.min(game.i, game.qs.length), total: game.qs.length }));
   }
 
   let statusText = '';
@@ -654,7 +657,7 @@ export function createKlok(shell) {
     game.waiting = false;
     game.hint = false;
     game.i++;
-    if (game.i >= ROUND_LEN) {
+    if (game.i >= game.qs.length) {
       finish();
       return;
     }
@@ -672,7 +675,7 @@ export function createKlok(shell) {
     const right = game.results.filter(Boolean).length;
     const g = game;
     const buttons = [];
-    let text = t('klok.winText', { right, total: ROUND_LEN });
+    let text = t('klok.winText', { right, total: g.qs.length });
     if (!g.roundId) {
       text = `${text} ${t('random.done', { n: randomDone()[`${g.mode}-${g.tier}`] || 1 })}`;
       buttons.push([t('random.new'), 'big primary', () => (shell.hideOverlay(), playRandom(g.mode, g.tier))]);
@@ -1015,6 +1018,8 @@ export function createKlok(shell) {
             i: game.i,
             cur: game.cur,
             target: game.qs[game.i]?.target,
+            activity: game.qs[game.i]?.activity || null,
+            len: game.qs.length,
             correctOption: game.qs[game.i]?.options?.findIndex((o) => o.correct),
             who: game.qs[game.i]?.who || null,
             step: game.step,

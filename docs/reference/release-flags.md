@@ -407,8 +407,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (bells on stems, feet, dots and pills for the minutes, 12, 3, 6 and 9 a little bigger), hands that differ in shape as
   well as colour (a short wide orange leaf, a long slim blue arrow), answer clocks without bells and with bigger
   numbers, seven daily-rhythm scenes on a disc coloured by the time of day (no words), and the menu pictures, the
-  digital clock (no unlit segments), the alarm clock and the strip of the day in the same outlines
-  ([Klok kijken](../games/klok.md#pictures-klok-kunst)). Off: every picture exactly as before; the home tile stays
+  digital clock (no unlit segments), the alarm clock and the strip of the day in the same outlines; and (Mark's mail of
+  17 Dec 2026: "Dagritme is 10 tekeningen waarvan 4 hetzelfde? Wtf? En dat 3 rondes?") Dagritme in three parts: fifteen
+  activities at whole hours, round 1 the morning, 2 the afternoon, 3 the evening, five each and none twice, a random
+  round seven of the whole day ([Klok kijken](../games/klok.md#pictures-klok-kunst)). Off: every picture exactly as
+  before, and Dagritme's seven activities in rounds of ten; the home tile stays
   the old clock either way (`tools/gen-tile-art.mjs` draws it with the flag off). `tests/klok-kunst.test.js`; smoke
   part `klok-kunst` (`klok_kunst`, the flag forced on).
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet

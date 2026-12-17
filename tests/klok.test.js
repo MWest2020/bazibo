@@ -1,4 +1,5 @@
 import { test } from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import * as T from '../web/games/klok/time.js';
 import { meta } from '../web/games/klok/meta.js';
@@ -685,4 +686,96 @@ test('save and transfer: alarm stars, random rounds, the how-to card and the las
   const { sanitizePayload } = await import('../web/js/transfer.js');
   const doc = { v: 1, games: { klok: { stars: { 'alarm-t1-1': 3, 'alarm-t3-2': 2 }, random: { 'alarm-t2': 1 }, howSeen: { alarm: true }, lastTier: { alarm: 't3' } } }, settings: {} };
   assert.deepEqual(sanitizePayload(doc).games.klok, doc.games.klok);
+});
+
+// ---------- Dagritme in three parts ('klok-kunst'; Mark's mail of 17 Dec 2026: "Dagritme is 10 tekeningen waarvan 4
+// hetzelfde? Wtf? En dat 3 rondes?") ----------
+
+const DAYP = (round, seed) => T.makeRound({ mode: 'day', tier: 't1', seed, round, dayParts: true });
+const actOf = (id) => T.DAY_ACTIVITIES.find((a) => a.id === id);
+
+test('Dagritme in parts: fifteen activities, five in every part of the day, whole hours, a label in every language', () => {
+  assert.equal(T.DAY_ACTIVITIES.length, 15);
+  assert.equal(new Set(T.DAY_ACTIVITIES.map((a) => a.id)).size, 15);
+  assert.deepEqual([...T.DAY_ROUND_PARTS], ['morning', 'afternoon', 'evening']);
+  for (const part of T.DAY_ROUND_PARTS) {
+    const acts = T.DAY_ACTIVITIES.filter((a) => a.part === part);
+    assert.equal(acts.length, T.DAY_PART_LEN, part);
+    for (const a of acts) {
+      assert.equal(T.minuteOf(a.t), 0, `${a.id}: a whole hour`);
+      assert.equal(T.dayPart(a.t), part, `${a.id} at ${a.t / 60}:00 is ${T.dayPart(a.t)}, not ${part}`);
+    }
+    // a different hour for every activity, but the evening's teeth and story (a child's evening has no five whole hours)
+    const hours = new Set(acts.map((a) => a.t));
+    assert.equal(hours.size, part === 'evening' ? 4 : 5, `${part}: ${[...hours].map((t) => t / 60)}`);
+  }
+  // the day in order: the list is sorted by time
+  const ts = T.DAY_ACTIVITIES.map((a) => a.t);
+  assert.deepEqual(ts, [...ts].sort((a, b) => a - b));
+  const src = readFileSync(new URL('../web/games/klok/strings.js', import.meta.url), 'utf8');
+  for (const a of T.DAY_ACTIVITIES) assert.equal(src.split(`'klok.act.${a.id}':`).length - 1, 5, `${a.id}: a label in nl, en, de, fr and es`);
+});
+
+test('Dagritme in parts: round 1 the morning, 2 the afternoon, 3 the evening; five activities, none twice', () => {
+  const seen = [];
+  for (let r = 1; r <= T.ROUNDS_PER_TIER; r++) {
+    const fixed = DAYP(r, T.hashSeed(`klok:day-t1-${r}`));
+    seen.push(new Set(fixed.map((q) => q.activity)));
+    for (let seed = 1; seed <= 300; seed++) {
+      const qs = seed === 1 ? fixed : DAYP(r, seed);
+      assert.equal(qs.length, T.DAY_PART_LEN);
+      assert.equal(new Set(qs.map((q) => q.activity)).size, qs.length, `round ${r} seed ${seed}: an activity twice`);
+      for (const q of qs) {
+        const a = actOf(q.activity);
+        assert.equal(a.part, T.DAY_ROUND_PARTS[r - 1], `round ${r}: ${q.activity}`);
+        assert.equal(q.target, a.t);
+      }
+    }
+  }
+  // the three rounds share no picture: the morning, the afternoon and the evening
+  for (let i = 0; i < seen.length; i++) for (let j = i + 1; j < seen.length; j++) assert.equal([...seen[i]].filter((x) => seen[j].has(x)).length, 0);
+  // the save's ids stay as they were: day-t1-1..3, stars keep their round
+  assert.deepEqual(T.roundIds().filter((id) => id.startsWith('day-')), ['day-t1-1', 'day-t1-2', 'day-t1-3']);
+});
+
+test('Dagritme in parts: a random round has seven activities of the whole day, none twice, two or more of every part', () => {
+  for (let seed = 1; seed <= 500; seed++) {
+    const qs = DAYP(0, seed);
+    assert.equal(qs.length, T.DAY_RANDOM_LEN);
+    assert.equal(new Set(qs.map((q) => q.activity)).size, qs.length, `seed ${seed}: an activity twice`);
+    for (const part of T.DAY_ROUND_PARTS) assert.ok(qs.filter((q) => actOf(q.activity).part === part).length >= 2, `seed ${seed}: too few of the ${part}`);
+  }
+});
+
+test('Dagritme in parts: three different clocks, the right one among them, the others 3 hours or more away; the first two rounds never only a sun or moon apart', () => {
+  for (const round of [0, 1, 2, 3]) {
+    for (let seed = 1; seed <= 300; seed++) {
+      for (const q of DAYP(round, seed)) {
+        assert.equal(q.options.length, 3);
+        assert.equal(q.options.filter((o) => o.correct).length, 1);
+        assert.equal(q.options.find((o) => o.correct).t, q.target);
+        assert.equal(new Set(q.options.map((o) => o.t)).size, 3, `round ${round} seed ${seed} ${q.activity}: two clocks the same`);
+        for (const o of q.options) {
+          assert.equal(T.minuteOf(o.t), 0);
+          if (!o.correct) assert.ok(Math.abs(o.t - q.target) >= 180);
+        }
+        if (round === 1 || round === 2) assert.equal(new Set(q.options.map((o) => o.t % 720)).size, 3, `round ${round} seed ${seed}`);
+      }
+    }
+  }
+});
+
+test('Dagritme with the flag off: the old seven activities and ten questions, exactly as before', () => {
+  const old = new Set(T.ACTIVITIES.map((a) => a.id));
+  for (const round of [0, 1, 2, 3]) {
+    const a = T.makeRound({ mode: 'day', tier: 't1', seed: 7, round });
+    assert.deepEqual(a, T.makeRound({ mode: 'day', tier: 't1', seed: 7, round, dayParts: false }));
+    assert.equal(a.length, T.ROUND_LEN);
+    assert.ok(a.every((q) => old.has(q.activity)));
+  }
+  // dayParts changes only the daily rhythm
+  for (const mode of ['set', 'read', 'dig', 'alarm']) {
+    const tier = T.tiersOf(mode)[0];
+    assert.deepEqual(T.makeRound({ mode, tier, seed: 3, round: 1, dayParts: true }), T.makeRound({ mode, tier, seed: 3, round: 1 }));
+  }
 });

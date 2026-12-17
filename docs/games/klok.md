@@ -21,7 +21,8 @@ blue minute hand that are easy to tell apart.
     answer is as often the earliest as a middle or the latest time (`npm test` checks no simple rule
     wins more than about 40%).
   - **Dagritme / Daily rhythm** (youngest, whole hours): a picture (breakfast, school, lunch,
-    playing outside, dinner, bath, bed) and three clocks with a sun (day) or a moon (evening).
+    playing outside, dinner, bath, bed) and three clocks with a sun (day) or a moon (evening). With `'klok-kunst'`:
+    fifteen pictures, a round per part of the day ([below](#pictures-klok-kunst)).
   - **Digitaal / Digital** (ages 7-10; SLO's tussendoelen place the digital clock in groep 3-5: whole hours by the end of groep 3, quarters by the end of groep 4, every time by the end of groep 5; Ouders van Nu says most schools bring it in groep 5, sometimes at the end of groep 4; sources in `tools/site/learn.mjs`), three tiers of
     10 mixed questions: (1) a digital time such as 03:30 to its analogue clock and back, whole
     hours then half hours, 12-hour; (2) quarters then five minutes: set a digital clock with big
@@ -60,7 +61,7 @@ blue minute hand that are easy to tell apart.
   (2:40), "kwart voor drie" (2:45); single minutes "acht minuten voor half vier" (3:22). English
   counts past and to the hour. `npm test` checks every 5-minute step of every hour in both
   languages, and that all 720 positions read differently.
-- A round is 10 questions; stars by mistakes (none 3, one or two 2, more 1). A mistake shows the
+- A round is 10 questions (Dagritme with `'klok-kunst'`: 5, a random one 7); stars by mistakes (none 3, one or two 2, more 1). A mistake shows the
   right time on the clock and explains it ("De grote wijzer staat op de 6 en de kleine wijzer
   staat tussen de 2 en de 3"). The hint lights up the hand to look at.
 - Free: every round of whole and half hours (on the clock, on the digital clock and on the alarm
@@ -129,6 +130,34 @@ flag `'klok-kunst'` (`'test'`, acceptance only) every picture of the game is red
   school bag with a pencil and a notebook), lunch (a sandwich and an apple), playing outside (a ball over a hill, a
   kite, daisies), dinner (spaghetti, broccoli, steam, a fork, the first stars), the bath (foam, a duck, the tap) and
   bed (a bed under the moon and stars; the old "zzz" letters are gone: no words in a picture).
+- Dagritme in three parts (Mark's mail of 17 Dec 2026: "Dagritme is 10 tekeningen waarvan 4 hetzelfde? Wtf? En dat 3
+  rondes?"; seven activities, ten questions drawn at random, so a round showed the same scene up to four times and the
+  three rounds felt the same). With the flag on (`makeRound({ dayParts })`, which `klok.js` passes as
+  `isOn('klok-kunst')`) the daily rhythm has fifteen activities, five per part of the day, at whole hours
+  (`DAY_ACTIVITIES` in `time.js`):
+
+  | morning | afternoon | evening |
+  | --- | --- | --- |
+  | opstaan 7:00 | lunchen 12:00 | avondeten 18:00 |
+  | ontbijten 8:00 | gymles 13:00 | in bad 19:00 |
+  | naar school 9:00 | buiten spelen 15:00 | tanden poetsen 20:00 |
+  | fruit eten (het tienuurtje) 10:00 | zwemles 16:00 | voorlezen 20:00 |
+  | knutselen 11:00 | de hond uitlaten 17:00 | slapen 21:00 |
+
+  Round 1 is the morning, round 2 the afternoon, round 3 the evening (the parts in the order of the day), five
+  questions each, every activity once, in a shuffled order; a random round ("Nog een") is seven activities of the whole
+  day, each once, two or more from every part. The options stay three different whole hours, the wrong ones 3 hours or
+  more from the right one, and in rounds 1 and 2 never two clocks that differ only by the sun or the moon. The round
+  ids stay `day-t1-1`..`3`, so stars stay with their round. Only the evening has two activities at one hour (teeth and
+  the story at 20:00): a child of 4 to 6 has no five whole hours of evening. Eight new scenes, each built around one
+  thing no other scene has: a window with the sun coming up and slippers (opstaan), a pear, grapes and a banana on a
+  board (fruit), a rainbow painting with a palette and a jar of brushes (knutselen), wall bars, a hoop, a gym bench and
+  a cone (gymles), a pool with a ladder, a swim ring and a lane rope (zwemles), a dog with floppy ears on a lead
+  (de hond uitlaten), a cup with a toothbrush and the tube under a night window (tanden poetsen), an open picture book
+  with a teddy under a lamp (voorlezen); slapen is the bed under the moon. agy (Gemini) critiqued the sheet three
+  times; what it flagged was redrawn (slippers that read as soap, a hoop like a tyre, a lead hanging from the sky,
+  toothpaste floating off the brush, a window that read as a laptop). Off: the old seven and ten questions, exactly as
+  before (`tests/klok.test.js`, `tests/klok.solvable.test.js`; smoke `klok_kunst` plays rounds 1-3).
 - The menu pictures in one family (the mouse arrow of Zet de klok is a turning arrow now, the question mark is
   drawn); the digital and alarm clocks with rounded segments, a bit of room around the digits and no unlit segments (at
   a small size a 0 read as an 8); the strip of the day with hills, the rising and setting sun behind them and a frame

@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { RELEASE, useFlags, released, resolveFlags } from '../web/js/release.js';
 import * as A from '../web/games/klok/art.js';
 import * as K from '../web/games/klok/klok-kunst.js';
-import { MODES, HOUR_REACH } from '../web/games/klok/time.js';
+import { MODES, HOUR_REACH, DAY_ACTIVITIES } from '../web/games/klok/time.js';
 import { tilePictures } from '../tools/gen-tile-art.mjs';
 
 const read = (f) => readFileSync(new URL(`../web/games/klok/${f}`, import.meta.url), 'utf8');
@@ -93,7 +93,24 @@ test('drawings in code: no url(#), <use>, style attributes or scripts; words onl
   }
   for (const id of A.ACTIVITY_IDS) assert.doesNotMatch(on[`act ${id}`], /<text/, `${id}: no words in a scene (the old bed had zzz)`);
   for (const m of MODES) assert.doesNotMatch(on[`mode ${m}`], /<text/, `${m}: the question mark is drawn`);
-  assert.deepEqual(Object.keys(K.SCENES).sort(), [...A.ACTIVITY_IDS].sort(), 'a scene for every activity');
+  const ids = [...new Set([...A.ACTIVITY_IDS, ...DAY_ACTIVITIES.map((a) => a.id)])];
+  assert.deepEqual(Object.keys(K.SCENES).sort(), ids.sort(), 'a scene for every activity, old and new, and nothing else');
+  for (const [id, svg] of Object.entries(K.SCENES)) assert.doesNotMatch(svg, /<text|url\(#|<use\b|\sstyle=|\sid=/, `${id}: no words, ids or references in a scene`);
+});
+
+test("Dagritme's fifteen scenes (Mark, 17 Dec 2026: \"10 tekeningen waarvan 4 hetzelfde?\"): each its own picture on the disc", () => {
+  const scenes = DAY_ACTIVITIES.map((a) => K.SCENES[a.id]);
+  assert.equal(new Set(scenes).size, DAY_ACTIVITIES.length, 'no two activities share a picture');
+  useFlags({ ...RELEASE, 'klok-kunst': true });
+  try {
+    for (const a of DAY_ACTIVITIES) {
+      const svg = A.activitySvg(a.id);
+      assert.match(svg, /viewBox="0 0 80 72"/, a.id);
+      assert.match(svg, /<circle cx="40" cy="36" r="33"/, `${a.id}: the disc the smoke test looks for`);
+    }
+  } finally {
+    useFlags(null);
+  }
 });
 
 test('the hands: the hour leaf stays inside the grip of time.js and short of the numbers, the minute arrow reaches the marks', () => {
@@ -116,5 +133,7 @@ test('klok-kunst.js: no network, storage, clock or run-time imports; in the work
   assert.doesNotMatch(src, /\bimport\s*\(/);
   assert.match(readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8'), /'games\/klok\/klok-kunst\.js'/);
   assert.match(read('art.js'), /from '\.\/klok-kunst\.js'/);
-  assert.doesNotMatch(read('klok.js'), /klok-kunst/);
+  // klok.js reads the flag (Dagritme's rounds in three parts come with the new pictures) but never imports the drawings
+  assert.doesNotMatch(read('klok.js'), /klok-kunst\.js/);
+  assert.match(read('klok.js'), /makeRound\(\{[^}]*dayParts: isOn\('klok-kunst'\)/);
 });

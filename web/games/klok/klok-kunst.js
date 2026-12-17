@@ -273,6 +273,22 @@ function sun(cx, cy, r) {
 const star = (cx, cy, r) => `<path d="M${cx} ${cy - r} Q${cx + r * 0.22} ${cy - r * 0.22} ${cx + r} ${cy} Q${cx + r * 0.22} ${cy + r * 0.22} ${cx} ${cy + r} Q${cx - r * 0.22} ${cy + r * 0.22} ${cx - r} ${cy} Q${cx - r * 0.22} ${cy - r * 0.22} ${cx} ${cy - r} Z" fill="${GOLD}"/>`;
 const steam = (x, y) => `<path d="M${x} ${y} q-2 -3 0 -6 q2 -3 0 -6" fill="none" stroke="#9a92d8" stroke-width="2.4" stroke-linecap="round"/>`;
 
+// to bed: a bed with a pillow and a duvet, the moon and stars in the night sky
+const BED =
+    disc('#3b3486') +
+    `<path d="M57 9 a9 9 0 1 0 8 14 a7 7 0 1 1 -8 -14 z" fill="${GOLD}" ${O(1.6)}/>` +
+    star(22, 15, 3.2) +
+    star(33, 24, 2.2) +
+    star(44, 12, 2.6) +
+    band(58, '#6a5fd6') +
+    `<rect x="10" y="26" width="11" height="36" rx="4" fill="${HOUR}" ${O()}/><circle cx="15.5" cy="31" r="1.6" fill="${GOLD}"/>` +
+    `<rect x="60" y="38" width="10" height="24" rx="3.5" fill="${HOUR}" ${O()}/>` +
+    `<rect x="16" y="50" width="48" height="7" rx="2" fill="${HOUR_DARK}" ${O(2.2)}/>` +
+    `<ellipse cx="27" cy="44" rx="6.5" ry="4.2" fill="#fff" ${O(2.2)}/>` +
+    `<path d="M31 42 Q46 37 63 41 V52 H31 Z" fill="${MINUTE}" ${O(2.2)}/>` +
+    `<path d="M31 42 Q46 37 63 41 V45 Q46 41 31 46 Z" fill="#fff3d6" ${O(1.8)}/>` +
+    `<circle cx="42" cy="49" r="1.1" fill="${GOLD}"/><circle cx="50" cy="47.5" r="1.1" fill="${GOLD}"/><circle cx="57" cy="49.5" r="1.1" fill="${GOLD}"/>`;
+
 export const SCENES = Object.freeze({
   // breakfast: a bowl of porridge with berries and a spoon, a mug of milk, the morning sun
   breakfast:
@@ -354,21 +370,132 @@ export const SCENES = Object.freeze({
     `<path d="M11 42.5 H69 V45 a14 13 0 0 1 -14 13 H25 a14 13 0 0 1 -14 -13 Z" fill="#fff" ${O()}/><path d="M14 47.5 H66" stroke="#b9dcff" stroke-width="2.4" stroke-linecap="round"/>` +
     `<rect x="8" y="37" width="64" height="5.5" rx="2.75" fill="#fff" ${O()}/>` +
     `<circle cx="66" cy="24" r="2.6" fill="#fff" stroke="#8fc3ff" stroke-width="1.4"/><circle cx="61" cy="17" r="1.8" fill="#fff" stroke="#8fc3ff" stroke-width="1.4"/><circle cx="69.5" cy="30" r="1.5" fill="#fff" stroke="#8fc3ff" stroke-width="1.2"/>`,
-  // to bed: a bed with a pillow and a duvet, the moon and stars in the night sky
-  bed:
-    disc('#3b3486') +
-    `<path d="M57 9 a9 9 0 1 0 8 14 a7 7 0 1 1 -8 -14 z" fill="${GOLD}" ${O(1.6)}/>` +
-    star(22, 15, 3.2) +
-    star(33, 24, 2.2) +
-    star(44, 12, 2.6) +
-    band(58, '#6a5fd6') +
-    `<rect x="10" y="26" width="11" height="36" rx="4" fill="${HOUR}" ${O()}/><circle cx="15.5" cy="31" r="1.6" fill="${GOLD}"/>` +
-    `<rect x="60" y="38" width="10" height="24" rx="3.5" fill="${HOUR}" ${O()}/>` +
-    `<rect x="16" y="50" width="48" height="7" rx="2" fill="${HOUR_DARK}" ${O(2.2)}/>` +
-    `<ellipse cx="27" cy="44" rx="6.5" ry="4.2" fill="#fff" ${O(2.2)}/>` +
-    `<path d="M31 42 Q46 37 63 41 V52 H31 Z" fill="${MINUTE}" ${O(2.2)}/>` +
-    `<path d="M31 42 Q46 37 63 41 V45 Q46 41 31 46 Z" fill="#fff3d6" ${O(1.8)}/>` +
-    `<circle cx="42" cy="49" r="1.1" fill="${GOLD}"/><circle cx="50" cy="47.5" r="1.1" fill="${GOLD}"/><circle cx="57" cy="49.5" r="1.1" fill="${GOLD}"/>`,
+  bed: BED,
+  // ---- the daily rhythm in three parts (time.js DAY_ACTIVITIES; Mark, 17 Dec 2026: "Dagritme is 10 tekeningen
+  // waarvan 4 hetzelfde?"): eight more scenes, each built around one thing no other scene has ----
+  // getting up: the curtains open on a window with the sun coming up over a hill, the slippers ready on the floor
+  wake:
+    disc('#ffe0b8') +
+    band(58, '#e8b77a') +
+    `<path d="M9.5 58 H70.5" ${O(2)}/>` +
+    `<rect x="19" y="10" width="42" height="34" rx="3" fill="#fff" ${O()}/><rect x="23" y="14" width="34" height="26" fill="#fff0b3"/>` +
+    sun(46, 29, 6.5) +
+    `<path d="M23 34 Q40 24 57 34 V40 H23 Z" fill="#8fd17a"/><path d="M23 34 Q40 24 57 34" fill="none" ${O(2)}/>` +
+    `<rect x="23" y="14" width="34" height="26" fill="none" ${O(2)}/>` +
+    `<rect x="16" y="43" width="48" height="4.5" rx="2" fill="#fff" ${O(2.2)}/>` +
+    `<path d="M10 7.5 H70" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
+    `<path d="M12 8 H25 Q19 21 22 27 Q18 37 24 47 H12 Z" fill="${HOUR}" ${O(2.2)}/><path d="M68 8 H55 Q61 21 58 27 Q62 37 56 47 H68 Z" fill="${HOUR}" ${O(2.2)}/>` +
+    `<rect x="17.5" y="25" width="6" height="4" rx="2" fill="${GOLD}" ${O(1.6)}/><rect x="56.5" y="25" width="6" height="4" rx="2" fill="${GOLD}" ${O(1.6)}/>` +
+    [[31, -12], [49, 12]].map(([x, d]) => `<g transform="rotate(${d} ${x} 61)"><ellipse cx="${x}" cy="61" rx="5.6" ry="8" fill="${MINUTE}" ${O(2.2)}/><path d="M${x - 5.4} 59 q5.4 -4 10.8 0 v-3 q-5.4 -6 -10.8 0 z" fill="#fff" ${O(1.8)}/></g>`).join(''),
+  // the fruit break (het tienuurtje): a pear, a bunch of grapes and a banana on a cutting board
+  fruit:
+    disc('#fff1b8') +
+    band(50, '#f2c27a') +
+    `<rect x="9" y="50" width="62" height="11" rx="5.5" fill="#e8b77a" ${O()}/><circle cx="64" cy="55.5" r="2" fill="#f2c27a" ${O(1.6)}/><path d="M14 53.5 H56" stroke="#f2cf98" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M22 19 c-3 0 -4 5 -4 8 c0 3 -7 6 -7 13 c0 6 5 10 11 10 c6 0 11 -4 11 -10 c0 -7 -7 -10 -7 -13 c0 -3 -1 -8 -4 -8 z" fill="#a8d86e" ${O(2.2)}/>` +
+    `<path d="M22 19 q1 -4 3 -6" fill="none" ${O(2)}/><path d="M24 15 q5 -3 8 0 q-4 3 -8 0 z" fill="#5fb34e" ${O(1.4)}/>` +
+    `<path d="M15 37 a5 6 0 0 1 3 -4" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M55 15 q1 4 -1 7" fill="none" ${O(2)}/><path d="M56 17 q5 -4 9 -1 q-4 4 -9 1 z" fill="#5fb34e" ${O(1.4)}/>` +
+    [[48, 24], [56, 23], [64, 26], [45, 31], [53, 31], [61, 32], [49, 38], [57, 38], [53, 45]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4" fill="#9b6ad8" ${O(1.8)}/>`).join('') +
+    `<circle cx="46.5" cy="22.5" r="1.2" fill="#fff"/><circle cx="43.5" cy="29.5" r="1.2" fill="#fff"/>` +
+    `<g transform="rotate(-16 40 50)"><path d="M16 44 Q36 66 62 46 Q38 51 16 44 Z" fill="#ffd84a" ${O(2.4)}/><path d="M22 49.5 Q37 57 54 49.5" fill="none" stroke="#e0a020" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M16 44 l-3 -3" ${O(3.4)}/><circle cx="61.5" cy="46.5" r="1.7" fill="#7a4a22"/></g>`,
+  // crafts: on the table a painted rainbow, a palette of colours and a jar of water with two brushes in it
+  crafts:
+    disc('#ffd6e4') +
+    band(34, '#f2c27a') +
+    `<path d="M7.6 34 H72.4" ${O(2)}/>` +
+    `<path d="M15 6 L20 30" stroke="${INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M15 6 L20 30" stroke="#ff9f43" stroke-width="3" stroke-linecap="round"/><path d="M13.5 2 q3 -0.5 3.5 4 l-2.6 0.5 q-2 -2 -0.9 -4.5 z" fill="#e84a5f" ${O(1.6)}/>` +
+    `<path d="M28 9 L24 30" stroke="${INK}" stroke-width="5.6" stroke-linecap="round"/><path d="M28 9 L24 30" stroke="#7cc46f" stroke-width="3" stroke-linecap="round"/><path d="M29.5 5 q-3 -0.5 -3.6 4 l2.6 0.5 q2 -2 1 -4.5 z" fill="${MINUTE}" ${O(1.6)}/>` +
+    `<path d="M12 20 H32 L30 41 q0 3 -3 3 H17 q-3 0 -3 -3 Z" fill="#cdeeff" ${O(2.4)}/><path d="M13.3 28 H30.7 L30 41 q0 3 -3 3 H17 q-3 0 -3 -3 Z" fill="#8fd0f5"/><path d="M12 20 H32 L30 41 q0 3 -3 3 H17 q-3 0 -3 -3 Z" fill="none" ${O(2.4)}/>` +
+    `<path d="M16.5 31 V40" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M41 35 c-1 -8 9 -12 17 -11 c9 2 11 8 7 12 c-3 3 -8 0 -9 4 c-1 4 -4 5 -8 4.5 c-5 -1 -7 -4 -7 -9.5 z" fill="#f0bd6a" ${O(2.4)}/>` +
+    `<circle cx="48" cy="31" r="2.8" fill="#ff6b5b" ${O(1.3)}/><circle cx="55" cy="28" r="2.8" fill="${MINUTE}" ${O(1.3)}/><circle cx="62" cy="30" r="2.8" fill="${GOLD}" ${O(1.3)}/><circle cx="48" cy="38.5" r="2.6" fill="#7cc46f" ${O(1.3)}/>` +
+    `<path d="M20 47 L54 45 L56 66 L22 67.5 Z" fill="#fff" ${O()}/>` +
+    `<g transform="rotate(-3 38 62)">` +
+    [['#ff6b5b', 11], [GOLD, 8.5], ['#7cc46f', 6], [MINUTE, 3.5]].map(([c, r]) => `<path d="M${38 - r} 63 A${r} ${r} 0 0 1 ${38 + r} 63" fill="none" stroke="${c}" stroke-width="2.6"/>`).join('') +
+    `</g>`,
+  // gym class: wall bars with a hoop leaning on them, a gym bench and a traffic cone on the wooden floor of the gym
+  gym:
+    disc('#c6dafb') +
+    band(50, '#e8b77a') +
+    `<path d="M7.3 50 H72.7" ${O(2)}/><path d="M12 58 H68 M18 65 H62" stroke="#c98a4b" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<rect x="11" y="8" width="4.5" height="44" rx="2" fill="#d89a54" ${O(2)}/><rect x="29" y="8" width="4.5" height="44" rx="2" fill="#d89a54" ${O(2)}/>` +
+    [14, 21, 28, 35, 42].map((y) => `<path d="M15.5 ${y} H29" stroke="${INK}" stroke-width="4.4" stroke-linecap="round"/><path d="M15.5 ${y} H29" stroke="#f2c27a" stroke-width="2"/>`).join('') +
+    `<ellipse cx="38" cy="37" rx="8" ry="13" transform="rotate(-14 38 37)" fill="none" stroke="${INK}" stroke-width="5"/><ellipse cx="38" cy="37" rx="8" ry="13" transform="rotate(-14 38 37)" fill="none" stroke="#ff6b5b" stroke-width="2.4"/>` +
+    `<path d="M48 48 l-2.5 11 h4.5 l2 -11 z M67 48 l2.5 11 h-4.5 l-2 -11 z" fill="#c98a4b" ${O(2)}/>` +
+    `<rect x="44" y="43" width="28" height="5.5" rx="2" fill="#d89a54" ${O(2.2)}/><path d="M47 45.7 H69" stroke="#f2c27a" stroke-width="1.6" stroke-linecap="round"/>` +
+    `<path d="M17 66 L21.5 52 h3 L29 66 z" fill="#ff9f43" ${O(2.2)}/><path d="M20.4 60 H25.6" stroke="#fff" stroke-width="3"/><rect x="14" y="64.5" width="18" height="3.5" rx="1.2" fill="#ff9f43" ${O(2)}/>`,
+  // the swimming lesson: a pool with a ladder, a swim ring floating on the waves and a lane rope
+  swim:
+    disc('#c9f0ff') +
+    `<path d="M10 22 H70 M14 14 H66" stroke="#9ed8f0" stroke-width="1.6"/><path d="M28 6 V22 M44 6 V22 M60 14 V22 M20 14 V22 M52 6 V14 M36 14 V22" stroke="#9ed8f0" stroke-width="1.6"/>` +
+    band(32, '#fff') +
+    band(37, '#4aa8f5') +
+    `<path d="M7 37 H73" ${O(2.4)}/>` +
+    `<path d="M11 44 q3.5 -2.5 7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0 t7 0" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round"/>` +
+    `<path d="M16 56 Q40 60 64 56" fill="none" stroke="${INK}" stroke-width="1.6"/>` +
+    [19, 26, 33, 40, 47, 54, 61].map((x, k) => `<circle cx="${x}" cy="${f1(56 + 4 * (1 - ((x - 40) / 24) ** 2))}" r="3" fill="${k % 2 ? '#fff' : '#ff6b5b'}" ${O(1.4)}/>`).join('') +
+    `<path d="M54 52 V25 a6 6 0 0 1 12 0 M63 52 V25 a6 6 0 0 0 -2.5 -5" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M54 52 V25 a6 6 0 0 1 12 0 M63 52 V25 a6 6 0 0 0 -2.5 -5" fill="none" stroke="${STEEL}" stroke-width="3" stroke-linecap="round"/>` +
+    `<rect x="54" y="33" width="9" height="3.6" rx="1" fill="${STEEL}" ${O(1.6)}/><rect x="54" y="42" width="9" height="3.6" rx="1" fill="${STEEL}" ${O(1.6)}/>` +
+    `<ellipse cx="30" cy="42" rx="15" ry="7.5" fill="#ff9f43" ${O()}/><ellipse cx="30" cy="41" rx="6.5" ry="3" fill="#4aa8f5" ${O(2)}/>` +
+    `<path d="M19.5 40.5 l2.8 3.8 M40.5 40.5 l-2.8 3.8" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>`,
+  // walking the dog: a friendly dog (floppy ear, wagging tail) walking on a red lead from behind its ear; a tree,
+  // a path, the warm sky of the late afternoon
+  dog:
+    disc('#ffd9b8') +
+    hill(48, 44, '#9fd98a') +
+    `<path d="M24 69 Q30 58 46 50" fill="none" stroke="#f2d9a8" stroke-width="7" stroke-linecap="round"/>` +
+    `<rect x="14.5" y="26" width="5" height="21" rx="1.5" fill="#a8662f" ${O(2)}/>` +
+    `<circle cx="12" cy="22" r="7" fill="#5fb34e" ${O(2)}/><circle cx="22" cy="20" r="8" fill="#5fb34e" ${O(2)}/><circle cx="17" cy="13" r="7" fill="#5fb34e" ${O(2)}/>` +
+    `<circle cx="16" cy="18" r="6" fill="#5fb34e"/><circle cx="20" cy="15" r="4" fill="#5fb34e"/>` +
+    `<path d="M33 42 q-6 -4 -5 -11" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M33 42 q-6 -4 -5 -11" fill="none" stroke="#d98a3a" stroke-width="2.4" stroke-linecap="round"/>` +
+    [[37, -14], [42, 10], [51, -10], [56, 14]].map(([x, d]) => `<rect x="${x}" y="47" width="4.6" height="12" rx="2.2" fill="#d98a3a" transform="rotate(${d} ${x + 2.3} 48)" ${O(2)}/>`).join('') +
+    `<ellipse cx="46" cy="45" rx="13" ry="7.5" fill="#d98a3a" ${O()}/><ellipse cx="44" cy="47" rx="6" ry="3" fill="#f2c27a"/>` +
+    `<path d="M53 43 Q40 30 50 15 Q58 6 72 5" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M53 43 Q40 30 50 15 Q58 6 72 5" fill="none" stroke="#e84a5f" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<circle cx="59" cy="36" r="8" fill="#d98a3a" ${O()}/>` +
+    `<ellipse cx="66" cy="39.5" rx="5" ry="3.8" fill="#f2c27a" ${O(2)}/><circle cx="70" cy="38.2" r="1.8" fill="${INK}"/><path d="M64.5 42 q2 1.6 4 0" fill="none" ${O(1.4)}/>` +
+    `<circle cx="61.5" cy="33.5" r="1.3" fill="${INK}"/>` +
+    `<path d="M55 29 q-7 0 -7 9 q0 5 3.5 5 q3 0 3.5 -5 z" fill="#a8662f" ${O(2)}/>` +
+    `<path d="M51.5 42 q4 3 8.5 1.5" fill="none" stroke="#e84a5f" stroke-width="3.2" stroke-linecap="round"/>`,
+
+  // brushing teeth: a cup with a toothbrush (a dab of toothpaste on it) and the tube beside it, the moon at the window
+  teeth:
+    disc('#cfe3f7') +
+    `<path d="M7 26 H73 M7 38 H73 M30 26 V38 M46 26 V38 M62 26 V38 M14 26 V38 M22 38 V50 M38 38 V50 M54 38 V50" stroke="#b3cfe8" stroke-width="1.4"/>` +
+    `<rect x="8" y="7" width="21" height="19" rx="2" fill="#fff" ${O(2.2)}/><rect x="11" y="10" width="15" height="13" fill="#3b3486"/>` +
+    `<path d="M15 10.8 a3 3 0 1 0 2 5.3 a2.4 2.4 0 1 1 -2 -5.3 z" fill="${GOLD}"/>` +
+    star(22.4, 19.6, 1.7) +
+    `<path d="M18.5 10 V23 M11 16.5 H26" stroke="#fff" stroke-width="1.8"/><rect x="11" y="10" width="15" height="13" fill="none" ${O(1.6)}/>` +
+    band(50, '#a9d3f2') +
+    `<path d="M8.5 50 H71.5" ${O(2.4)}/>` +
+    `<g transform="rotate(20 46 42)"><path d="M46 44 V15" stroke="${INK}" stroke-width="6.4" stroke-linecap="round"/><path d="M46 44 V15" stroke="${MINUTE}" stroke-width="3.6" stroke-linecap="round"/>` +
+    `<rect x="40.5" y="13" width="5" height="10" rx="1.5" fill="#fff" ${O(1.8)}/><path d="M41.5 15.5 h3 M41.5 18.5 h3" stroke="#b3cfe8" stroke-width="1.2"/>` +
+    `<path d="M40.5 13.5 q-3.5 1 -2.5 3 q-2.5 1.5 -0.5 3 q-2.5 1.5 0 3.5 h3 z" fill="#fff" stroke="#3ec4a0" stroke-width="1.8" stroke-linejoin="round"/></g>` +
+    `<path d="M34 32 L37 56 H51 L54 32 Z" fill="#7cc46f" ${O()}/><path d="M37.5 36 L39 51" stroke="#c8f0b8" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<path d="M14 54 l2.5 1.5 l-2.5 1.5 l2.5 1.5 l-2.5 1.5 l2.5 1.5" fill="none" ${O(1.6)}/>` +
+    `<path d="M15 53.5 H28 q2 0 3 1.5 h2 v6 h-2 q-1 1.5 -3 1.5 H15 Z" fill="#fff" ${O(2.2)}/>` +
+    `<rect x="17.5" y="55.5" width="9" height="4" rx="1" fill="#3ec4a0"/><rect x="32.5" y="54.5" width="4" height="7" rx="1.2" fill="${HOUR}" ${O(1.8)}/>`,
+  // story time: an open picture book (a star and a moon in it, no words) under a hanging lamp, a teddy beside it
+  story:
+    disc('#ffd9a0') +
+    band(56, '#c98a4b') +
+    `<path d="M8 56 H72" ${O(2)}/>` +
+    `<path d="M58 3 V9" stroke="${INK}" stroke-width="2"/><path d="M50 19 L53 9 H63 L66 19 Z" fill="${GOLD}" ${O(2.2)}/><path d="M55 19 a3 3 0 0 0 6 0" fill="#fff6d6" ${O(1.6)}/>` +
+    `<path d="M49 23 L46 29 M58 24 V30 M67 23 L70 29" stroke="#fff6d6" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<circle cx="11" cy="35" r="3.2" fill="#c98a4b" ${O(1.8)}/><circle cx="22" cy="35" r="3.2" fill="#c98a4b" ${O(1.8)}/>` +
+    `<ellipse cx="16.5" cy="50" rx="8.5" ry="8" fill="#c98a4b" ${O(2.2)}/><circle cx="16.5" cy="40" r="7" fill="#c98a4b" ${O(2.2)}/>` +
+    `<ellipse cx="16.5" cy="51" rx="4.5" ry="4" fill="#f2d9a8"/><circle cx="9" cy="57" r="3" fill="#c98a4b" ${O(1.8)}/><circle cx="24" cy="57" r="3" fill="#c98a4b" ${O(1.8)}/>` +
+    `<ellipse cx="16.5" cy="43" rx="3.4" ry="2.4" fill="#f2d9a8"/><circle cx="16.5" cy="42" r="1.2" fill="${INK}"/><circle cx="13.8" cy="38.5" r="1.1" fill="${INK}"/><circle cx="19.2" cy="38.5" r="1.1" fill="${INK}"/>` +
+    `<path d="M14.5 45 q2 1.4 4 0" fill="none" ${O(1.2)}/>` +
+    `<path d="M50 38 Q41 33 30 36 V61 Q41 58 50 63 Q59 58 70 61 V36 Q59 33 50 38 Z" fill="#e84a5f" ${O()}/>` +
+    `<path d="M50 40 Q41 35 33 37 V58 Q41 56 50 60 Z" fill="#fff" ${O(2)}/><path d="M50 40 Q59 35 67 37 V58 Q59 56 50 60 Z" fill="#fff" ${O(2)}/>` +
+    `<path d="M41.5 41.5 l1.5 3.2 3.5 0.4 -2.6 2.4 0.7 3.4 -3.1 -1.8 -3.1 1.8 0.7 -3.4 -2.6 -2.4 3.5 -0.4 z" fill="${GOLD}" ${O(1.2)}/>` +
+    `<path d="M36 54 q5 -4 10 0" fill="none" stroke="#7cc46f" stroke-width="2.4" stroke-linecap="round"/>` +
+    `<path d="M59.5 41.5 a4.5 4.5 0 1 0 3.5 7.5 a3.6 3.6 0 1 1 -3.5 -7.5 z" fill="#8f86e8" ${O(1.4)}/><path d="M54 54 q5 -4 10 0" fill="none" stroke="#7cc46f" stroke-width="2.4" stroke-linecap="round"/>`,
+  // sleeping, the evening's last activity: the bed under the moon and the stars, the picture of Naar bed
+  sleep: BED,
 });
 
 // ---------- the digital clock (seven segments with rounded ends) ----------

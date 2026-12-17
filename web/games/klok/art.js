@@ -176,6 +176,8 @@ export function activitySvg(id) {
   return `<svg class="klok-activity" viewBox="0 0 80 72" aria-hidden="true">${art || ''}</svg>`;
 }
 export const ACTIVITY_IDS = Object.keys(ICONS);
+/** Every activity picture there is: the old seven, or with 'klok-kunst' also Dagritme's new scenes (time.js DAY_ACTIVITIES). */
+export const activityIds = () => (kunst() ? Object.keys(SCENES) : ACTIVITY_IDS);
 
 // ---------- the digital clock (seven segments, drawn in code; no fonts) ----------
 
