@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-31ff2db6f0';
+const VERSION = 'bubbels-cf3d1e6cff';
 const ASSETS = [
   './',
   'index.html',
@@ -646,7 +646,7 @@ const HASHES = {
   'games/schuif/rules.js': 'd55d0c955542b352',
   'games/schuif/schuif.css': '6da152773464b430',
   'games/schuif/schuif.js': '03ce2239465cb05d',
-  'games/schuif/strings.js': '6458d2b4f2ce2406',
+  'games/schuif/strings.js': '2dfcbc4b47a2e6a5',
   'games/vier/ai.js': '84a8122543aac680',
   'games/vier/art.js': 'e20a5b6d9446b43e',
   'games/vier/coop.js': 'af2c625d06dc4d93',
