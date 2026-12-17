@@ -112,7 +112,8 @@ Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), M
 ## Pictures ('klok-kunst')
 
 Mark, 16 Dec 2026, after playing it: "Die images zijn wat simplistisch. Kun je samen met agy kijken?" Behind the release
-flag `'klok-kunst'` (`'test'`, acceptance only) every picture of the game is redrawn in `web/games/klok/klok-kunst.js`;
+flag `'klok-kunst'` (`true` since Mark's "Fix die drie en mag live.", mail of 17 Dec 2026, 07:55; `'test'` from 16 Dec
+2026) every picture of the game is redrawn in `web/games/klok/klok-kunst.js`;
 `art.js` hands each drawing to it while the flag is on and draws exactly what it always drew while it is off.
 
 - How: the pictures rendered (`tools/kunst_shots.py --only klok`, with and without `--flag klok-kunst`) and the play
@@ -156,11 +157,15 @@ flag `'klok-kunst'` (`'test'`, acceptance only) every picture of the game is red
   (de hond uitlaten), a cup with a toothbrush and the tube under a night window (tanden poetsen), an open picture book
   with a teddy under a lamp (voorlezen); slapen is the bed under the moon. agy (Gemini) critiqued the sheet three
   times; what it flagged was redrawn (slippers that read as soap, a hoop like a tyre, a lead hanging from the sky,
-  toothpaste floating off the brush, a window that read as a laptop). Off: the old seven and ten questions, exactly as
+  toothpaste floating off the brush, a window that read as a laptop). Mark's mail of 17 Dec 2026, 07:55 ("Hond
+  uitlaten: riem bij hals mag weg, rechte lijn achter hoofd is voldoende. Banaan bij fruitmoment is raar, te dun, lijkt
+  een gele boon. Opstaan: slippers mogen plat."): the dog has no collar, its lead a straight line from behind its ear;
+  the banana a thick crescent with a dark stem and tip; the slippers lie flat on the floor, seen from the side. Off: the old seven and ten questions, exactly as
   before (`tests/klok.test.js`, `tests/klok.solvable.test.js`; smoke `klok_kunst` plays rounds 1-3).
 - The menu pictures in one family (the mouse arrow of Zet de klok is a turning arrow now, the question mark is
   drawn); the digital and alarm clocks with rounded segments, a bit of room around the digits and no unlit segments (at
   a small size a 0 read as an 8); the strip of the day with hills, the rising and setting sun behind them and a frame
   on the part asked about.
-- Same viewBoxes, ids and classes as before (`tests/klok-kunst.test.js`); the home tile stays the old clock until the
-  flag is live (`tools/gen-tile-art.mjs` draws it with the flag off). Smoke part `klok-kunst` (`klok_kunst`) plays it with the flag on.
+- Same viewBoxes, ids and classes as before (`tests/klok-kunst.test.js`); the home tile is the redrawn alarm clock
+  (bells and feet, in the same viewBox) since the flag went live (`tools/gen-tile-art.mjs` draws it with the flag on,
+  whatever a kill says). Smoke part `klok-kunst` (`klok_kunst`) plays it with the flag on.

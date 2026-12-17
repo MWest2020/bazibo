@@ -373,7 +373,7 @@ export const SCENES = Object.freeze({
   bed: BED,
   // ---- the daily rhythm in three parts (time.js DAY_ACTIVITIES; Mark, 17 Dec 2026: "Dagritme is 10 tekeningen
   // waarvan 4 hetzelfde?"): eight more scenes, each built around one thing no other scene has ----
-  // getting up: the curtains open on a window with the sun coming up over a hill, the slippers ready on the floor
+  // getting up: the curtains open on a window with the sun coming up over a hill, the slippers lying flat on the floor
   wake:
     disc('#ffe0b8') +
     band(58, '#e8b77a') +
@@ -386,7 +386,8 @@ export const SCENES = Object.freeze({
     `<path d="M10 7.5 H70" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>` +
     `<path d="M12 8 H25 Q19 21 22 27 Q18 37 24 47 H12 Z" fill="${HOUR}" ${O(2.2)}/><path d="M68 8 H55 Q61 21 58 27 Q62 37 56 47 H68 Z" fill="${HOUR}" ${O(2.2)}/>` +
     `<rect x="17.5" y="25" width="6" height="4" rx="2" fill="${GOLD}" ${O(1.6)}/><rect x="56.5" y="25" width="6" height="4" rx="2" fill="${GOLD}" ${O(1.6)}/>` +
-    [[31, -12], [49, 12]].map(([x, d]) => `<g transform="rotate(${d} ${x} 61)"><ellipse cx="${x}" cy="61" rx="5.6" ry="8" fill="${MINUTE}" ${O(2.2)}/><path d="M${x - 5.4} 59 q5.4 -4 10.8 0 v-3 q-5.4 -6 -10.8 0 z" fill="#fff" ${O(1.8)}/></g>`).join(''),
+    [22.5, 40.5].map((x) => `<path d="M${x + 4.5} 63 q1.5 -7 8 -7 q4.8 0 4.8 7 z" fill="${MINUTE}" ${O(2.2)}/><path d="M${x + 8} 59.3 q2.4 -1.6 5 -0.6" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"/>` +
+      `<rect x="${x}" y="62.5" width="17" height="3.6" rx="1.8" fill="#fff" ${O(2.2)}/>`).join(''),
   // the fruit break (het tienuurtje): a pear, a bunch of grapes and a banana on a cutting board
   fruit:
     disc('#fff1b8') +
@@ -398,8 +399,10 @@ export const SCENES = Object.freeze({
     `<path d="M55 15 q1 4 -1 7" fill="none" ${O(2)}/><path d="M56 17 q5 -4 9 -1 q-4 4 -9 1 z" fill="#5fb34e" ${O(1.4)}/>` +
     [[48, 24], [56, 23], [64, 26], [45, 31], [53, 31], [61, 32], [49, 38], [57, 38], [53, 45]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4" fill="#9b6ad8" ${O(1.8)}/>`).join('') +
     `<circle cx="46.5" cy="22.5" r="1.2" fill="#fff"/><circle cx="43.5" cy="29.5" r="1.2" fill="#fff"/>` +
-    `<g transform="rotate(-16 40 50)"><path d="M16 44 Q36 66 62 46 Q38 51 16 44 Z" fill="#ffd84a" ${O(2.4)}/><path d="M22 49.5 Q37 57 54 49.5" fill="none" stroke="#e0a020" stroke-width="1.8" stroke-linecap="round"/>` +
-    `<path d="M16 44 l-3 -3" ${O(3.4)}/><circle cx="61.5" cy="46.5" r="1.7" fill="#7a4a22"/></g>`,
+    `<path d="M57.5 45 L63.5 41" stroke="${INK}" stroke-width="5.4" stroke-linecap="round"/><path d="M57.5 45 L63.5 41" stroke="#8a6a2a" stroke-width="2.6" stroke-linecap="round"/>` +
+    `<path d="M21.5 45 C22.5 61 50 65 60 46 L56.5 44 C49 54 31 55 24.5 44 Z" fill="#ffd84a" ${O(2.4)}/>` +
+    `<path d="M24.5 50.5 C31 57.5 46 58 54 51" fill="none" stroke="#e8a92a" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M23 44.6 L21.6 42" stroke="${INK}" stroke-width="4.2" stroke-linecap="round"/><path d="M23 44.6 L21.6 42" stroke="#5a3a1a" stroke-width="1.8" stroke-linecap="round"/><path d="M28 51.5 q4 3 8 3.5" fill="none" stroke="#fff6c2" stroke-width="1.8" stroke-linecap="round"/>`,
   // crafts: on the table a painted rainbow, a palette of colours and a jar of water with two brushes in it
   crafts:
     disc('#ffd6e4') +
@@ -441,7 +444,7 @@ export const SCENES = Object.freeze({
     `<rect x="54" y="33" width="9" height="3.6" rx="1" fill="${STEEL}" ${O(1.6)}/><rect x="54" y="42" width="9" height="3.6" rx="1" fill="${STEEL}" ${O(1.6)}/>` +
     `<ellipse cx="30" cy="42" rx="15" ry="7.5" fill="#ff9f43" ${O()}/><ellipse cx="30" cy="41" rx="6.5" ry="3" fill="#4aa8f5" ${O(2)}/>` +
     `<path d="M19.5 40.5 l2.8 3.8 M40.5 40.5 l-2.8 3.8" stroke="#fff" stroke-width="3.2" stroke-linecap="round"/>`,
-  // walking the dog: a friendly dog (floppy ear, wagging tail) walking on a red lead from behind its ear; a tree,
+  // walking the dog: a friendly dog (floppy ear, wagging tail) walking on a red lead, a straight line from behind its head (no collar); a tree,
   // a path, the warm sky of the late afternoon
   dog:
     disc('#ffd9b8') +
@@ -453,12 +456,11 @@ export const SCENES = Object.freeze({
     `<path d="M33 42 q-6 -4 -5 -11" fill="none" stroke="${INK}" stroke-width="5" stroke-linecap="round"/><path d="M33 42 q-6 -4 -5 -11" fill="none" stroke="#d98a3a" stroke-width="2.4" stroke-linecap="round"/>` +
     [[37, -14], [42, 10], [51, -10], [56, 14]].map(([x, d]) => `<rect x="${x}" y="47" width="4.6" height="12" rx="2.2" fill="#d98a3a" transform="rotate(${d} ${x + 2.3} 48)" ${O(2)}/>`).join('') +
     `<ellipse cx="46" cy="45" rx="13" ry="7.5" fill="#d98a3a" ${O()}/><ellipse cx="44" cy="47" rx="6" ry="3" fill="#f2c27a"/>` +
-    `<path d="M53 43 Q40 30 50 15 Q58 6 72 5" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M53 43 Q40 30 50 15 Q58 6 72 5" fill="none" stroke="#e84a5f" stroke-width="1.8" stroke-linecap="round"/>` +
+    `<path d="M52 35 L44 4" fill="none" stroke="${INK}" stroke-width="3.6" stroke-linecap="round"/><path d="M52 35 L44 4" fill="none" stroke="#e84a5f" stroke-width="1.8" stroke-linecap="round"/>` +
     `<circle cx="59" cy="36" r="8" fill="#d98a3a" ${O()}/>` +
     `<ellipse cx="66" cy="39.5" rx="5" ry="3.8" fill="#f2c27a" ${O(2)}/><circle cx="70" cy="38.2" r="1.8" fill="${INK}"/><path d="M64.5 42 q2 1.6 4 0" fill="none" ${O(1.4)}/>` +
     `<circle cx="61.5" cy="33.5" r="1.3" fill="${INK}"/>` +
-    `<path d="M55 29 q-7 0 -7 9 q0 5 3.5 5 q3 0 3.5 -5 z" fill="#a8662f" ${O(2)}/>` +
-    `<path d="M51.5 42 q4 3 8.5 1.5" fill="none" stroke="#e84a5f" stroke-width="3.2" stroke-linecap="round"/>`,
+    `<path d="M55 29 q-7 0 -7 9 q0 5 3.5 5 q3 0 3.5 -5 z" fill="#a8662f" ${O(2)}/>`,
 
   // brushing teeth: a cup with a toothbrush (a dab of toothpaste on it) and the tube beside it, the moon at the window
   teeth:

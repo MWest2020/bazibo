@@ -37,11 +37,13 @@ function all(on) {
   }
 }
 
-test("release flag: klok-kunst is a preview ('test') until Mark says live; off for players and in the apps", () => {
-  assert.ok([true, false, 'test'].includes(RELEASE['klok-kunst']));
-  if (RELEASE['klok-kunst'] === 'test') {
-    assert.equal(released('klok-kunst'), false);
-    assert.equal(resolveFlags(RELEASE, true)['klok-kunst'], true, 'on the acceptance site and the PR previews');
+// 'test' from 16 Dec 2026, live on Mark's "Fix die drie en mag live." (mail of 17 Dec 2026, 07:55): true, or false
+// after a kill (promote.yml), never back to 'test'
+test("release flag: klok-kunst is live (true), or false after a kill; never 'test' again", () => {
+  assert.ok([true, false].includes(RELEASE['klok-kunst']));
+  if (RELEASE['klok-kunst'] === true) {
+    assert.equal(released('klok-kunst'), true);
+    assert.equal(resolveFlags(RELEASE, false)['klok-kunst'], true, 'on for players and in the apps');
   }
   assert.match(readFileSync(new URL('../docs/reference/release-flags.md', import.meta.url), 'utf8'), /`'klok-kunst'`/);
 });
@@ -54,11 +56,16 @@ test('every picture changes with the flag on, and the flag off draws none of the
   for (const [k, svg] of Object.entries(off)) for (const scene of fresh) assert.ok(!svg.includes(scene), `${k}: a new scene with the flag off`);
 });
 
-test('the home tile stays as it is whatever the flag says (tools/gen-tile-art.mjs draws it with the flag off)', () => {
-  useFlags({ ...RELEASE, 'klok-kunst': false });
-  const old = A.tileSvg();
+test('the home tile is the redrawn alarm clock whatever the flag says (tools/gen-tile-art.mjs draws it with the flag on)', () => {
+  useFlags({ ...RELEASE, 'klok-kunst': true });
+  const tile = A.tileSvg();
+  const alarm = A.clockSvg(10 * 60 + 10, { cls: 'klok-tile-svg' });
+  const small = A.clockSvg(10 * 60 + 10, { small: true, cls: 'klok-tile-svg' });
   useFlags(null);
-  assert.equal(tilePictures().klok, old);
+  assert.equal(tile, alarm, 'the redrawn alarm clock with its bells, not the small answer clock');
+  assert.notEqual(tile, small);
+  assert.equal(tilePictures().klok, tile);
+  assert.ok(readFileSync(new URL('../web/js/tile-art.js', import.meta.url), 'utf8').includes(JSON.stringify(tile)), 'web/js/tile-art.js made again (npm run tiles)');
 });
 
 test('the new pictures keep the viewBoxes, ids and classes the game relies on', () => {

@@ -1142,7 +1142,8 @@ def play_klok(page, name, say, problems):
     if page.is_visible("#overlay"):
         page.click("#ov-buttons button")
     page.screenshot(path=str(SHOTS / f"{name}-k6-day.png"))
-    for i in range(10):
+    # ten questions, or five with 'klok-kunst' (live since Mark's mail of 17 Dec 2026: a part of the day a round)
+    for i in range(page.evaluate("window.__bubbels.klok.state().len")):
         klok_answer(page)
         klok_next(page, i)
     page.wait_for_selector("#overlay:not([hidden])", timeout=4000)
