@@ -102,7 +102,7 @@ export function createSchuif(shell) {
         pressed: isLocked ? undefined : a === age,
         locked: isLocked,
         cls: 'wide sf-age',
-        label: isLocked ? t('schuif.lockedAria', { age: t(`schuif.age.${a}`) }) : t('schuif.ageAria', { age: t(`schuif.age.${a}`), sub: t(`schuif.sub.${a}`), n: k }),
+        label: isLocked ? t('schuif.lockedAria', { age: t(`schuif.age.${a}`) }) : '', // unlocked: the card's own words are its name
       });
       card.dataset.age = a;
       tagAges(RANGE[a], card); // Leeftijden (ages.js): an age outside a parent's ages hides
@@ -273,7 +273,6 @@ export function createSchuif(shell) {
       const c = (i % w) + 1;
       const label = !tiles[i] && !done ? t('schuif.sq.gap', { r, c }) : !done && canSlide(tiles, w, i) ? t('schuif.sq.tileCan', { n: piece, r, c }) : t('schuif.sq.tile', { n: piece, r, c });
       b.setAttribute('aria-label', label);
-      b.setAttribute('aria-disabled', String(done || !tiles[i] || !canSlide(tiles, w, i)));
     }
     const screen = $('#screen-schuif');
     screen.dataset.age = game.age;
