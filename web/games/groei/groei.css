@@ -40,6 +40,7 @@
 #gr-boardbox {
   flex: 1;
   min-height: 0;
+  min-width: 0;
   width: 100%;
   display: flex;
   align-items: center;
@@ -109,7 +110,7 @@
 @media (orientation: landscape) {
   #gr-stage {
     display: grid;
-    grid-template-columns: minmax(220px, 300px) 1fr;
+    grid-template-columns: minmax(220px, 300px) minmax(0, 1fr);
     grid-template-rows: 1fr auto;
     grid-template-areas: "status board" "pad board";
     align-items: center;
@@ -123,4 +124,5 @@
 /* short sideways phones: the bar stands up on the left too (the HUD is Dogudoku's) */
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-groei { flex-direction: row; }
+  #gr-stage { min-width: 0; }
 }

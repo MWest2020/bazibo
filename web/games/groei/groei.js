@@ -170,9 +170,13 @@ export function createGroei(shell) {
   // phone); the click that follows a handled pointerup on the same button is skipped, a click without a pointer
   // (the keyboard, a switch) always acts.
   let lastUp = null; // { el, at }
+  let downOn = null; // the button a finger went down on: a press counts only where it started
   function button(el, fn) {
+    el.addEventListener('pointerdown', () => (downOn = el));
     el.addEventListener('pointerup', (e) => {
-      if ((e.button ?? 0) > 0 || el.disabled) return;
+      const started = downOn === el;
+      downOn = null;
+      if (!started || (e.button ?? 0) > 0 || el.disabled) return;
       const r = el.getBoundingClientRect();
       if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) return;
       lastUp = { el, at: e.timeStamp };
@@ -390,9 +394,19 @@ export function createGroei(shell) {
   box.addEventListener('pointerdown', (e) => {
     if (!playing() || (e.button ?? 0) > 0) return;
     swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+    downOn = null;
+    try {
+      box.setPointerCapture(e.pointerId); // a swipe that ends over an arrow is still the board's, never the arrow's
+    } catch {
+      // the pointer is already gone
+    }
+  });
+  box.addEventListener('lostpointercapture', (e) => {
+    if (swipe && swipe.id === e.pointerId && !swipe.up) swipe = null;
   });
   box.addEventListener('pointerup', (e) => {
     if (!swipe || swipe.id !== e.pointerId) return;
+    swipe.up = true;
     const dx = e.clientX - swipe.x;
     const dy = e.clientY - swipe.y;
     swipe = null;
