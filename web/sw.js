@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-854322e9ff';
+const VERSION = 'bubbels-c53424b662';
 const ASSETS = [
   './',
   'index.html',
@@ -540,7 +540,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '28a4e09a71c43956',
   'js/games.js': 'f8a6db5c25604cf3',
-  'js/release.js': '045ba246f357b468',
+  'js/release.js': 'c0cdce5c32cda033',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -551,7 +551,7 @@ const HASHES = {
   'js/home-grid.js': '09d1597b992ef8e7',
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': '0a2f2dc08ae6311e',
-  'js/ages.js': '573ee1216b67d4a4',
+  'js/ages.js': '664fa51d58c9385c',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/voorlezen.js': '78782a47b217d18a',
@@ -617,9 +617,9 @@ const HASHES = {
   'games/picturedoku/meta.js': '05d7ed1f71555bb9',
   'games/picturedoku/generate.js': '6ed0a1bdd9285134',
   'games/picturedoku/picturedoku.css': '04e4996ca52170e5',
-  'games/picturedoku/picturedoku.js': '0d535935c2ff894d',
-  'games/picturedoku/puzzles.json': '381a4c5307c9347a',
-  'games/picturedoku/rules.js': '1aef1d1f9fd83b5f',
+  'games/picturedoku/picturedoku.js': '9ca1fc205a755b99',
+  'games/picturedoku/puzzles.json': '7edd69d5b0dcc9b9',
+  'games/picturedoku/rules.js': 'a5f14aa025af4dd0',
   'games/picturedoku/strings.js': 'e71d9f8c559053a2',
   'games/memory/ai.js': 'd2c716801e1812b6',
   'games/memory/art.js': 'b2f89b8c38fc3bac',

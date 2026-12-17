@@ -20,6 +20,13 @@ export const PLAN = [
   { n: 9, count: 18, free: 2, givens: [44, 28] },
 ];
 
+// Picturedoku from 4 (release flag 'picturedoku-4plus'; the default announced to Mark in the digest of 17 Dec 2026,
+// "build as preview"): three very easy 4×4 starters, 2 to 4 empty squares (14, 13 and 12 starting pictures), all
+// free. They go at the end of puzzles.json with new ids (61-63, `starter: true`), so the 60 puzzles above keep their
+// ids, content and order byte for byte (stars in a save are keyed by id); the game shows them first in the 4×4 list
+// only while the flag is on (rules.js shownPuzzles), and never with it off. Their own seed, so the list above is untouched.
+export const STARTERS = { n: 4, count: 3, givens: [14, 12], seed: 20261217 };
+
 export function generate(seed = 20261108) {
   const rand = mulberry32(seed);
   const seen = new Set();
@@ -37,6 +44,14 @@ export function generate(seed = 20261108) {
       const { count, hidden, ...rest } = p;
       out.push({ id: out.length + 1, ...rest, free: i < step.free });
     });
+  }
+  // the starters: their own random stream, never the same board as one above
+  const srand = mulberry32(STARTERS.seed);
+  const [sEasy, sHard] = STARTERS.givens;
+  for (let i = 0; i < STARTERS.count; i++) {
+    const target = Math.round(sEasy + ((sHard - sEasy) * i) / Math.max(1, STARTERS.count - 1));
+    const { count, hidden, ...rest } = makePuzzle(STARTERS.n, target, srand, seen);
+    out.push({ id: out.length + 1, ...rest, free: true, starter: true });
   }
   for (const p of out) {
     const problems = validate(p);

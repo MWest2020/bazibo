@@ -4,16 +4,18 @@ import { readFileSync } from 'node:fs';
 import {
   TIERS, tierOf, boxOf, units, peers, boxIndex, parse, format, conflicts, candidates, solve, solveWithSingles, nextHint, starsFor, isSolved, validate,
 } from '../web/games/picturedoku/rules.js';
-import { generate, PLAN } from '../tools/gen-picturedoku.mjs';
+import { generate, PLAN, STARTERS } from '../tools/gen-picturedoku.mjs';
 import { PICTURES } from '../web/games/picturedoku/art.js';
 import { AGE, HINTS } from '../web/games/picturedoku/picturedoku.js';
 import * as store from '../web/js/storage.js';
 
-const PUZZLES = JSON.parse(readFileSync(new URL('../web/games/picturedoku/puzzles.json', import.meta.url), 'utf8'));
+const ALL = JSON.parse(readFileSync(new URL('../web/games/picturedoku/puzzles.json', import.meta.url), 'utf8'));
+// the 60 puzzles as before; the starters of 'picturedoku-4plus' (ids 61-63) have their own test, tests/picturedoku-4plus.test.js
+const PUZZLES = ALL.filter((p) => !p.starter);
 const givensOf = (p) => [...p.givens].filter((ch) => ch !== '.').length;
 
 test('every committed puzzle is well formed, has exactly one solution (the stored one) and needs only singles', () => {
-  for (const p of PUZZLES) {
+  for (const p of ALL) {
     assert.deepEqual(validate(p), [], `puzzle ${p.id}`);
     const { count, solution } = solve(p.n, p.givens, 3);
     assert.equal(count, 1, `puzzle ${p.id} has ${count} solutions`);
@@ -26,7 +28,7 @@ test('the age ladder: 4×4 with 2×2 boxes, 6×6 with 2×3, 9×9 with 3×3', () 
   assert.deepEqual(TIERS.tiny, { n: 4, box: [2, 2] });
   assert.deepEqual(TIERS.small, { n: 6, box: [2, 3] });
   assert.deepEqual(TIERS.full, { n: 9, box: [3, 3] });
-  for (const p of PUZZLES) assert.equal(p.tier, tierOf(p.n), `puzzle ${p.id}`);
+  for (const p of ALL) assert.equal(p.tier, tierOf(p.n), `puzzle ${p.id}`);
   assert.deepEqual(boxOf(6), [2, 3]);
   assert.deepEqual(AGE, { 4: 3, 6: 6, 9: 8 });
   assert.equal(HINTS.tiny, Infinity);
@@ -50,8 +52,9 @@ test('60 puzzles, ids 1..60 in order, 10 free with a taste of every size, easy t
 });
 
 test('puzzles.json is exactly what tools/gen-picturedoku.mjs makes (no hand edits)', () => {
-  assert.deepEqual(generate(), PUZZLES);
+  assert.deepEqual(generate(), ALL);
   assert.equal(PLAN.reduce((s, x) => s + x.count, 0), PUZZLES.length);
+  assert.equal(ALL.length, PUZZLES.length + STARTERS.count);
 });
 
 test('units and peers: rows, columns and boxes of the right size', () => {

@@ -38,6 +38,9 @@ export const GAME_AGES = Object.freeze({
  *  off (a kill brings back the 4×4, so 3-10 again). */
 export const FLAG_AGES = Object.freeze({
   dogudoku: Object.freeze({ flag: 'dogudoku-6plus', ages: Object.freeze([5, 10]), off: Object.freeze([3, 10]) }),
+  // Picturedoku from 4 ('picturedoku-4plus', the default announced to Mark in the digest of 17 Dec 2026, "build as
+  // preview"): the 4×4 says 4, three very easy starters first; off: 3-10 as GAME_AGES says
+  picturedoku: Object.freeze({ flag: 'picturedoku-4plus', ages: Object.freeze([4, 10]), off: Object.freeze([3, 10]) }),
 });
 
 /** Game `id`'s ages now: FLAG_AGES's while its flag is on (its `off` while it is off), else GAME_AGES's (null: for all;

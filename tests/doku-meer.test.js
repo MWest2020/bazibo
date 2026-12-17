@@ -42,9 +42,10 @@ test('every size with a random card has free puzzles, so each can open', () => {
 });
 
 test('both games ask freshOpen for the card, the play and the win card; the full version as before', () => {
+  // Picturedoku counts the free puzzles without the starters of 'picturedoku-4plus' (tests/picturedoku-4plus.test.js)
   for (const g of ['dogudoku', 'picturedoku']) {
     const src = readFileSync(new URL(`../web/games/${g}/${g}.js`, import.meta.url), 'utf8');
-    assert.match(src, /const freshOpen = \(n\) => shell\.unlock\.owned \|\| \(isOn\('doku-meer'\) && freeSizeDone\(puzzles, store\.loadProgress\(meta\.id\)\.stars, n\)\);/, g);
+    assert.match(src, /const freshOpen = \(n\) => shell\.unlock\.owned \|\| \(isOn\('doku-meer'\) && freeSizeDone\((?:puzzles|shownPuzzles\(all, false\)), store\.loadProgress\(meta\.id\)\.stars, n\)\);/, g);
     assert.match(src, /locked: !freshOpen\(n\),/, `${g}: the card`);
     assert.match(src, /if \(!freshOpen\(sizeOf\(key\)\)\) \{/, `${g}: playRandom`);
     assert.match(src, /nav === token && freshOpen\(sizeOf\(key\)\)/, `${g}: a puzzle made in the background is kept only while still open`);
