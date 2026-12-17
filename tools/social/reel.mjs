@@ -51,7 +51,9 @@ export function cardSeconds(scene) {
   };
 }
 
-const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string', wait: 'number', card: 'boolean', scroll: 'string', say: 'string', unsay: 'boolean' };
+const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string', wait: 'number', card: 'boolean', scroll: 'string', say: 'string', unsay: 'boolean', lang: 'string' };
+/** The languages a `lang` step can pick: the buttons of Settings › Taal (web/index.html). */
+export const REEL_LANGS = Object.freeze(['nl', 'en', 'de', 'fr', 'es']);
 
 /**
  * Problems with a scene (empty when fine). A scene: { id (the queue post id, also its folder under
@@ -75,6 +77,10 @@ const STEP_KEYS = { open: 'string', tap: 'string', drag: 'string', path: 'string
  *   { unsay: true }                        it fades away, but never before it was up `hold` ms
  *                                          (default: the reading rule, readSeconds of its text;
  *                                          with pace 'steady' 2-2.5 s, sayHold)
+ *   { lang: 'nl'|'en'|'de'|'fr'|'es' }   the app's language, as Settings › Taal sets it (a click on that
+ *                                          button, which need not be on screen): only under a say card, so
+ *                                          the screen that shows changes language unseen (an open game
+ *                                          stays open: its onLangChange draws it again)
  *   { wait: <ms> }
  * and every step may also have `wait` (ms after it). Optional: `maxSeconds` (at most 60) for a
  * scene of several games, `pace: 'calm'` (CALM: cards by the reading rule, pauses around each tap)
@@ -117,12 +123,15 @@ export function sceneProblems(scene) {
     if ('quick' in s && !('tap' in s && s.quick === true)) errs.push(`${at}: quick is true on a tap step`);
     if ('hold' in s && !('say' in s && Number.isFinite(s.hold) && s.hold >= 0 && s.hold <= 10000)) errs.push(`${at}: hold is 0-10000 ms on a say step`);
     if ('say' in s && !s.say.trim()) errs.push(`${at}: say needs a text`);
+    if ('lang' in s && !REEL_LANGS.includes(s.lang)) errs.push(`${at}: lang is one of ${REEL_LANGS.join(', ')}`);
   });
   // a say card must be taken away again, or the reel ends on it
   let up = false;
   scene.steps.forEach((s, n) => {
     // a second say over the first would cut the first one's reading time short
     if ('say' in s && up) errs.push(`step ${n + 1}: a say card is already up: unsay it first`);
+    // the switch itself is not filmed: the viewer never sees a button pressed that no finger touched
+    if ('lang' in s && !up) errs.push(`step ${n + 1}: a lang step only runs under a say card`);
     if ('say' in s) up = true;
     if (s.unsay) up = false;
   });
