@@ -26142,6 +26142,348 @@ def codeer_sets(browser, base, problems):
         ctx.close()
 
 
+ELASTIEK_ON = {"elastiek": True}
+
+
+def ek_state(page):
+    return page.evaluate("window.__bubbels.elastiek.state()")
+
+
+def ek_at(page, x, y):
+    return page.evaluate(f"window.__bubbels.elastiek.at({x}, {y})")
+
+
+def ek_drag(cdp, page, pins, steps=8):
+    """One real finger from pin to pin (touch events), then up."""
+    bz_finger(cdp, page, [tuple(ek_at(page, x, y)) for x, y in pins], steps=steps)
+    page.wait_for_timeout(700)  # the browser's gesture after a drag ends before the next tap counts as a click
+
+
+def ek_tap(page, x, y):
+    px, py = ek_at(page, x, y)
+    page.touchscreen.tap(px, py)
+    page.wait_for_timeout(60)
+
+
+def ek_how_ok(page):
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+
+
+def elastiek_hidden(browser, base, problems):
+    """Elastiekjesbord while its release flag is off ('test' in release.js; web/ as served here is no test build), at
+    390x844 under the real CSP: no tile, Leren as before (Kralenketting in it), no way in by #elastiek-menu or
+    ?game=elastiek, and without ?test the smoke test's own flags do nothing."""
+    label = "elastiek hidden"
+    off = flag_off("elastiek")
+    for url in ("/index.html?test", "/index.html#elastiek-menu", "/index.html?game=elastiek#elastiek", "/index.html?test#elastiek-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"elastiek": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(ELASTIEK_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='elastiek']").count():
+            problems.append(f"{label} {url}: an Elastiekjesbord tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "elastiek" in learning or "kralen" not in learning:
+            problems.append(f"{label} {url}: Leren shows {learning}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def elastiek_flow(browser, base, problems):
+    """Elastiekjesbord at 390x844 by real touch under the real CSP, the flag on: the tile in Leren right after
+    Kralenketting; the menu (Vrij spelen's two boards and 3-5's ten shapes open, 6-7 and 8-10 in the fold offering only
+    OK on the web; axe); Vrij spelen on the small board after the how-to card: a band stretched by one real finger round
+    three corners and closed on its first pin; one laid pin by pin by taps (back on the first pin too soon: the line
+    says one more); the keyboard (Enter on a pin, an arrow key, Enter); Terug; another colour; Eraf halen by a tap on a
+    band, Terug bringing it back; Alles eraf asked first (Nee first and focused, Nee keeps them, Ja clears, Terug brings
+    them back); axe; Menu and Verder spelen keep the board; shape t1-2 by a real drag that does not fit yet (the kind
+    line with the orange pin, nothing red), then made by a real drag elsewhere: the win card (2 stars, saved; axe);
+    the last free shape (t1-10) offers Meer vormen, which offers only OK; no clock, no voice, nothing from outside."""
+    label = "elastiek"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=ELASTIEK_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+    if "elastiek" not in tiles or tiles.index("elastiek") != tiles.index("kralen") + 1:
+        problems.append(f"{label}: Leren is {tiles}, Elastiekjesbord not right after Kralenketting")
+    bz_tile(page, "elastiek", "Elastiekjesbord", "Leren", label, problems)
+    if where(page) != ["elastiek-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#elastiek-menu .level-cell[data-round]", "els => els.map((e) => [e.dataset.round, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if len(cells) != 30 or any(rid.startswith("t1-") == lock for rid, lock, _ in cells) or any(lock != fold for _, lock, fold in cells):
+        problems.append(f"{label}: the menu cells {cells[:12]}")
+    if page.locator("#elastiek-menu .ek-free").count() != 2 or page.locator("#elastiek-menu .ek-free.locked").count():
+        problems.append(f"{label}: Vrij spelen's cards {page.locator('#elastiek-menu .ek-free').count()}")
+    page.screenshot(path=str(SHOTS / "elastiek-menu-390x844.png"), full_page=True)
+    vm_axe(page, "elastiek-menu", problems)
+    bz_locked_offers_ok(page, "#elastiek-menu .level-cell[data-round='t2-1']", "elastiek-menu", label, problems)
+    # Vrij spelen, the small board
+    page.locator("#elastiek-menu .ek-free[data-size='s5']").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["elastiek", True] or page.inner_text("#ov-title").strip() != "Elastiekjesbord":
+        problems.append(f"{label}: no how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "elastiek-how-390x844.png"))
+    ek_how_ok(page)
+    st = ek_state(page)
+    if st["mode"] != "free" or st["n"] != 5 or page.locator("#ek-pins .ek-pin").count() != 25:
+        problems.append(f"{label}: Vrij spelen is {st['mode']} {st['n']}, {page.locator('#ek-pins .ek-pin').count()} pins")
+    for sel in ("#ek-colours button", "#ek-take", "#ek-undo", "#ek-clear", "#elastiek-back"):
+        for b in page.eval_on_selector_all(sel, "els => els.map((e) => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })"):
+            if min(b) < 47.5:
+                problems.append(f"{label}: {sel} is {b} px")
+    pin = page.locator("#ek-pins .ek-pin").first.bounding_box()
+    if min(pin["width"], pin["height"]) < 47.5:
+        problems.append(f"{label}: a pin on the small board is {pin} px")
+    if page.evaluate("getComputedStyle(document.querySelector('#ek-board')).touchAction") != "none":
+        problems.append(f"{label}: the board scrolls under a finger")
+    # one real finger round three corners and back
+    ek_drag(cdp, page, [(1, 1), (3, 1), (3, 3), (1, 1)])
+    st = ek_state(page)
+    band = st["bands"][0] if st["bands"] else {}
+    if len(st["bands"]) != 1 or not band.get("closed") or not all(p in band["pins"] for p in ([1, 1], [3, 1], [3, 3])):
+        problems.append(f"{label}: the stretched band is {st['bands']}")
+    if "Dicht" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: after closing the line says {page.inner_text('#ek-status')!r}")
+    # pin by pin by taps
+    ek_tap(page, 0, 4)
+    ek_tap(page, 4, 4)
+    ek_tap(page, 0, 4)
+    if "Nog een spijkertje" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: closing on two pins says {page.inner_text('#ek-status')!r}")
+    ek_tap(page, 4, 2)
+    ek_tap(page, 0, 4)
+    st = ek_state(page)
+    if len(st["bands"]) != 2 or not st["bands"][1]["closed"] or st["bands"][1]["pins"] != [[0, 4], [4, 4], [4, 2]]:
+        problems.append(f"{label}: the tapped band is {st['bands'][1:]}")
+    page.screenshot(path=str(SHOTS / "elastiek-free-390x844.png"))
+    # the keyboard: Enter on a pin, an arrow key, Enter; Terug twice
+    page.locator("#ek-pins .ek-pin[data-i='0']").focus()
+    page.keyboard.press("Enter")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("ArrowRight")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(60)
+    st = ek_state(page)
+    if len(st["bands"]) != 3 or st["bands"][2]["pins"] != [[0, 0], [2, 0]] or page.evaluate("document.activeElement.dataset.i") != "2":
+        problems.append(f"{label}: the keyboard laid {st['bands'][2:]} (focus on {page.evaluate('document.activeElement.dataset.i')})")
+    page.locator("#ek-undo").tap()
+    page.locator("#ek-undo").tap()
+    page.wait_for_timeout(60)
+    if len(ek_state(page)["bands"]) != 2:
+        problems.append(f"{label}: Terug twice left {ek_state(page)['bands']}")
+    # another colour
+    page.locator("#ek-colours button[data-colour='green']").tap()
+    page.wait_for_timeout(60)
+    if ek_state(page)["colour"] != "green" or page.get_attribute("#ek-colours button[data-colour='green']", "aria-pressed") != "true":
+        problems.append(f"{label}: green is not picked")
+    # Eraf halen: a tap on the first band's top side
+    page.locator("#ek-take").tap()
+    page.wait_for_timeout(60)
+    if "Tik op een elastiekje" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: Eraf halen says {page.inner_text('#ek-status')!r}")
+    ek_tap(page, 2, 1)
+    st = ek_state(page)
+    if len(st["bands"]) != 1 or st["bands"][0]["pins"][0] != [0, 4] or "eraf" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: Eraf halen left {st['bands']} ({page.inner_text('#ek-status')!r})")
+    page.locator("#ek-undo").tap()
+    page.wait_for_timeout(60)
+    if len(ek_state(page)["bands"]) != 2:
+        problems.append(f"{label}: Terug did not bring the band back")
+    page.locator("#ek-take").tap()  # the tool off again
+    # Alles eraf: asked first
+    page.locator("#ek-clear").tap()
+    page.wait_for_timeout(120)
+    if card_buttons(page) != ["Nee", "Ja"] or page.evaluate("document.activeElement.textContent") != "Nee":
+        problems.append(f"{label}: Alles eraf asks {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "elastiek-clear-390x844.png"))
+    page.locator("#ov-buttons button", has_text="Nee").tap()
+    page.wait_for_timeout(100)
+    if len(ek_state(page)["bands"]) != 2:
+        problems.append(f"{label}: Nee cleared the board")
+    page.locator("#ek-clear").tap()
+    page.wait_for_timeout(600)
+    page.locator("#ov-buttons button", has_text="Ja").tap()
+    page.wait_for_timeout(100)
+    if ek_state(page)["bands"]:
+        problems.append(f"{label}: Ja left {ek_state(page)['bands']}")
+    page.locator("#ek-undo").tap()
+    page.wait_for_timeout(60)
+    if len(ek_state(page)["bands"]) != 2:
+        problems.append(f"{label}: Terug after Alles eraf: {len(ek_state(page)['bands'])} bands")
+    vm_axe(page, "elastiek-free", problems)
+    # Menu and Verder spelen keep the board
+    page.locator("#elastiek-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["elastiek-menu", False] or not page.locator("#elastiek-continue").is_visible():
+        problems.append(f"{label}: Menu during free play: {where(page)}")
+    page.locator("#elastiek-continue").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["elastiek", False] or len(ek_state(page)["bands"]) != 2:
+        problems.append(f"{label}: Verder spelen: {where(page)} {len(ek_state(page)['bands'])} bands")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(120)
+    if where(page) != ["elastiek-menu", False]:
+        problems.append(f"{label}: the back button went to {where(page)}")
+    # shape t1-2 (a triangle with a square corner): a square first, then the triangle elsewhere
+    page.locator("#elastiek-menu .level-cell[data-round='t1-2']").scroll_into_view_if_needed()
+    page.locator("#elastiek-menu .level-cell[data-round='t1-2']").tap()
+    page.wait_for_timeout(200)
+    ek_how_ok(page)
+    st = ek_state(page)
+    if st["id"] != "t1-2" or not page.locator("#ek-target svg").is_visible() or "Maak deze vorm na" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: shape t1-2: {st['id']}, the line {page.inner_text('#ek-status')!r}")
+    ek_drag(cdp, page, [(0, 0), (1, 0), (1, 1), (0, 1), (0, 0)])
+    st = ek_state(page)
+    line = page.inner_text("#ek-status")
+    if st["misses"] != 1 or st["help"] != 1 or "Bijna" not in line or "oranje" not in line or page.locator("#ek-pins .ek-next").count() != 1:
+        problems.append(f"{label}: a square for the triangle: misses {st['misses']}, help {st['help']}, line {line!r}")
+    colour = page.evaluate("getComputedStyle(document.querySelector('#ek-status')).color")
+    rgb = [int(v) for v in re.findall(r"\d+", colour)[:3]]
+    if len(rgb) == 3 and rgb[0] > 180 and rgb[1] < 90 and rgb[2] < 90:
+        problems.append(f"{label}: the kind line is red: {colour}")
+    page.screenshot(path=str(SHOTS / "elastiek-almost-390x844.png"))
+    vm_axe(page, "elastiek-almost", problems)
+    ek_drag(cdp, page, [(2, 2), (4, 2), (2, 4), (2, 2)])
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000):
+        problems.append(f"{label}: no win card ({ek_state(page)})")
+    if not ek_state(page)["done"] or page.locator("#ov-art .star.on").count() != 2:
+        problems.append(f"{label}: the win card: done {ek_state(page)['done']}, {page.locator('#ov-art .star.on').count()} stars (one try: 2)")
+    if card_buttons(page) != ["Volgende vorm", "Nog een keer", "Vormen"]:
+        problems.append(f"{label}: the win card offers {card_buttons(page)}")
+    if page.evaluate("window.__bubbels.elastiek.stars()").get("t1-2") != 2:
+        problems.append(f"{label}: saved {page.evaluate('window.__bubbels.elastiek.stars()')}")
+    page.screenshot(path=str(SHOTS / "elastiek-win-390x844.png"))
+    vm_axe(page, "elastiek-win", problems)
+    page.locator("#ov-buttons button", has_text="Volgende vorm").click()
+    page.wait_for_timeout(200)
+    if ek_state(page)["id"] != "t1-3" or where(page) != ["elastiek", False]:
+        problems.append(f"{label}: Volgende vorm opened {ek_state(page)['id']} {where(page)}")
+    # the last free shape: Meer vormen offers only OK on the web
+    page.evaluate("window.__bubbels.elastiek.startRound('t1-10')")
+    page.wait_for_timeout(200)
+    target = ek_state(page)["target"]
+    for x, y in target + [target[0]]:
+        ek_tap(page, x, y)
+    bz_wait(page, "!document.querySelector('#overlay').hidden", 4000)
+    if card_buttons(page)[:1] != ["Meer vormen"] or "laatste gratis" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the last free shape's card offers {card_buttons(page)}")
+    page.locator("#ov-buttons button", has_text="Meer vormen").click()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: Meer vormen offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    if where(page) != ["elastiek-menu", False]:
+        problems.append(f"{label}: after the offer {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def elastiek_rounds(browser, base, problems):
+    """Elastiekjesbord in the full version at 390x844 by real touch: the 6-7 house by a real drag to its win card; the
+    first 8-10 mirror round (t3-2) with its how-to card, the grey half and the dotted line: the grey half copied gets
+    "Een spiegelbeeld staat net andersom", the light bulb shows the whole shape dotted, followed pin by pin by taps to
+    the win card; then shape t3-1 (the plus) at 320x568, 390x844 dark, 768x1024 in English and 844x390: no sideways
+    scroll, the board whole and on screen, every tool 48 px and on screen, laid by taps to its win card."""
+    label = "elastiek rounds"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=ELASTIEK_ON)
+    page.locator("#tile-elastiek").scroll_into_view_if_needed()
+    page.locator("#tile-elastiek").tap()
+    page.wait_for_timeout(150)
+    if page.locator("#elastiek-menu .locked").count():
+        problems.append(f"{label}: locked choices in the full version")
+    page.locator("#elastiek-menu .level-cell[data-round='t2-1']").scroll_into_view_if_needed()
+    page.locator("#elastiek-menu .level-cell[data-round='t2-1']").tap()
+    page.wait_for_timeout(200)
+    ek_how_ok(page)
+    st = ek_state(page)
+    if st["id"] != "t2-1" or st["n"] != 7:
+        problems.append(f"{label}: the house round is {st['id']} on {st['n']}")
+    house = [[x + 1, y + 1] for x, y in st["target"]]
+    ek_drag(cdp, page, [tuple(p) for p in house + [house[0]]])
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000) or page.locator("#ov-art .star.on").count() != 3:
+        problems.append(f"{label}: the house: {ek_state(page)}")
+    page.screenshot(path=str(SHOTS / "elastiek-house-win-390x844.png"))
+    page.locator("#ov-buttons button", has_text="Vormen").click()
+    page.wait_for_timeout(150)
+    # a mirror round
+    page.evaluate("window.__bubbels.elastiek.startRound('t3-2')")
+    page.wait_for_timeout(200)
+    if page.inner_text("#ov-title").strip() != "Spiegelen":
+        problems.append(f"{label}: no mirror how-to card ({page.inner_text('#ov-title')!r})")
+    page.screenshot(path=str(SHOTS / "elastiek-mirror-how-390x844.png"))
+    ek_how_ok(page)
+    st = ek_state(page)
+    if st["kind"] != "mirror" or page.locator("#ek-target").is_visible() or "spiegelbeeld" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: the mirror round: {st['kind']}, the line {page.inner_text('#ek-status')!r}")
+    for x, y in [(0, 1), (2, 1), (0, 4), (0, 1)]:  # the grey half itself
+        ek_tap(page, x, y)
+    if "andersom" not in page.inner_text("#ek-status"):
+        problems.append(f"{label}: the grey half copied says {page.inner_text('#ek-status')!r}")
+    page.locator("#ek-help").tap()
+    page.wait_for_timeout(80)
+    st = ek_state(page)
+    if st["help"] != 2 or st["asked"] != 1:
+        problems.append(f"{label}: the bulb after one try: help {st['help']}, asked {st['asked']}")
+    page.screenshot(path=str(SHOTS / "elastiek-mirror-help-390x844.png"))
+    vm_axe(page, "elastiek-mirror", problems)
+    for _ in range(12):
+        st = ek_state(page)
+        if st["done"]:
+            break
+        h = st["hint"]
+        if h.get("undo"):
+            page.locator("#ek-undo").tap()
+        else:
+            ek_tap(page, *h["pin"])
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 4000) or "spiegelbeeld" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the mirror round by the help: {ek_state(page)}")
+    page.screenshot(path=str(SHOTS / "elastiek-mirror-win-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for w, h, lang, dark in ((320, 568, "nl", False), (390, 844, "nl", True), (768, 1024, "en", False), (844, 390, "nl", False)):
+        lab = f"{label} {w}x{h}{' ' + lang if lang != 'nl' else ''}{' dark' if dark else ''}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang=lang, owned=True, release=ELASTIEK_ON)
+        if dark:
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        page.evaluate("window.__bubbels.elastiek.startRound('t3-1')")
+        page.wait_for_timeout(250)
+        ek_how_ok(page)
+        if page.evaluate("document.documentElement.scrollWidth") > w + 1:
+            problems.append(f"{lab}: sideways scroll ({page.evaluate('document.documentElement.scrollWidth')} px)")
+        board = page.locator("#ek-board").bounding_box()
+        if not bz_on_screen(board, w, h) or board["width"] < 7 * 30:
+            problems.append(f"{lab}: the board {board}")
+        for sel in ("#ek-colours button", "#ek-take", "#ek-undo", "#ek-clear", "#ek-help", "#elastiek-back"):
+            for k in range(page.locator(sel).count()):
+                bb = page.locator(sel).nth(k).bounding_box()
+                if min(bb["width"], bb["height"]) < 47.5 or not bz_on_screen(bb, w, h):
+                    problems.append(f"{lab}: {sel} #{k} {bb}")
+        if lang == "en" and page.inner_text("#ek-undo").strip() != "Back":
+            problems.append(f"{lab}: Terug in English says {page.inner_text('#ek-undo')!r}")
+        target = ek_state(page)["target"]
+        for x, y in target[:6]:
+            ek_tap(page, x, y)
+        page.screenshot(path=str(SHOTS / f"elastiek-{w}x{h}{'-' + lang if lang != 'nl' else ''}{'-dark' if dark else ''}.png"))
+        for x, y in target[6:] + [target[0]]:
+            ek_tap(page, x, y)
+        if not bz_wait(page, "window.__bubbels.elastiek.state().done", 3000):
+            problems.append(f"{lab}: the plus by taps: {ek_state(page)['bands']}")
+        if real_errors(page, errors):
+            problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+        ctx.close()
+
+
 def schenken_lost(browser, base, problems):
     """Always finishable (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te spelen"):
     in the full version at 390x844, level 8-10 #8, three pours by real taps leave nothing to pour; the
@@ -32252,6 +32594,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
          "codeer": (codeer_hidden, codeer_flow, codeer_sets),
+         "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds),
+         "elastiek-rounds": (elastiek_rounds,),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "sps": (sps_flow, sps_layouts),
@@ -32422,6 +32766,9 @@ FULL_RUN = [
     ("codeer_hidden", codeer_hidden),
     ("codeer_flow", codeer_flow),
     ("codeer_sets", codeer_sets),
+    ("elastiek_hidden", elastiek_hidden),
+    ("elastiek_flow", elastiek_flow),
+    ("elastiek_rounds", elastiek_rounds),
     ("blokken_flow", blokken_flow),
     ("blokken_layouts", blokken_layouts),
     ("mollen_flow", mollen_flow),
