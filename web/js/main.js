@@ -25,7 +25,7 @@ import { enterFreeOnly, isFreeOnly, setFreeChoice } from './free-only.js';
 import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
-import { PLAY_URL, INSTAGRAM_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
+import { PLAY_URL, APP_STORE_URL, INSTAGRAM_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
 import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, extractCode, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
 import { narrowConnect, APP_ID } from './code-devices.js';
 import { setupCodeDevices } from './code-devices-ui.js';
@@ -538,22 +538,25 @@ $('#btn-transfer').addEventListener('click', () => {
   askParent(() => show('transfer'));
 });
 
-// The Google Play link under the home tiles (website only, see store-links.js) leaves the game, so
-// a parent opens it: the same gate as buying. It stays a real link for keyboards and screen readers.
-$('#store-play').addEventListener('click', (e) => {
-  e.preventDefault();
-  if (starting()) return;
-  tap();
-  askParent(() => {
-    hideOverlay();
-    const w = window.open(PLAY_URL, '_blank');
-    if (w) w.opener = null;
-    else location.href = PLAY_URL; // a blocked new tab: go there in this one
+// The Google Play and App Store links under the home tiles (website only, see store-links.js) leave
+// the game, so a parent opens them: the same gate as buying. They stay real links for keyboards and
+// screen readers.
+for (const [sel, url] of [['#store-play', PLAY_URL], ['#store-apple', APP_STORE_URL]]) {
+  $(sel).addEventListener('click', (e) => {
+    e.preventDefault();
+    if (starting()) return;
+    tap();
+    askParent(() => {
+      hideOverlay();
+      const w = window.open(url, '_blank');
+      if (w) w.opener = null;
+      else location.href = url; // a blocked new tab: go there in this one
+    });
   });
-});
-// A middle click or a long press ("open in new tab", Android Chrome) would pass the gate: no menu.
-for (const ev of ['auxclick', 'contextmenu']) {
-  $('#store-play').addEventListener(ev, (e) => e.preventDefault());
+  // A middle click or a long press ("open in new tab", Android Chrome) would pass the gate: no menu.
+  for (const ev of ['auxclick', 'contextmenu']) {
+    $(sel).addEventListener(ev, (e) => e.preventDefault());
+  }
 }
 
 // "© 2026 westerweel.work" at the foot of the home screen and of Settings (Mark, 4 Dec 2026) leaves

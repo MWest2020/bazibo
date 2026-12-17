@@ -65,15 +65,16 @@ edited by hand (`npm run site`; `npm run stamp` runs it too):
   page; "Speel nu" opens the home screen in that language (`?lang=`); the games by group with the app's own names
   (linked to the game pages in Dutch and English; German, French and Spanish link the English pages and say so), the
   word games that wait for their words in that language named apart. Only the languages a player can choose now
-  (`siteLangs`, the `taal-*` flags; a killed language's page is removed by the generator). The Android app is named (no store link:
-  those live only in `data-store-links` blocks) only for the languages the store version speaks (`STORE_LANGS` in `gen-site.mjs`: nl, en, de while the stores have
+  (`siteLangs`, the `taal-*` flags; a killed language's page is removed by the generator). The apps are named, and Google Play and the App Store linked (in a `data-store-links` block that ships hidden
+  and that `js/store-links.js`, the one script these pages run, shows on the website), only for the languages the store version speaks (`STORE_LANGS` in `gen-site.mjs`: nl, en, de while the stores have
   1.19.2; add fr and es once a store version with them is out). The home's own hreflang (`?lang=nl`, `?lang=en`) is
   unchanged.
 - `web/llms.txt` and `web/llms-full.txt` (llmstxt.org): the facts and a link per game; what they do and do
   not do is in [AI search](ai-search.md).
 
 They have the same head as the parents' pages (title with the brand, description, canonical, hreflang
-nl/en/x-default, Open Graph except the print page), the strict CSP and no script at all. They are **website
+nl/en/x-default, Open Graph except the print page), the strict CSP and no script at all (the language pages
+in the apps' languages only `js/store-links.js`, for their store links). They are **website
 only** (`tools/site-only.mjs`): not in the service worker's ASSETS (players do not download them for offline
 play; they still count in its VERSION so a changed page is never served stale), and not in the apps (the
 npm hook `capacitor:copy:after` runs `tools/strip-site-only.mjs` after every `cap copy` / `cap sync`). The

@@ -1,6 +1,7 @@
 // The website's own pages (tools/gen-site.mjs): a page per game in Dutch and English, All games, For
 // teachers, the privacy summary for schools and llms.txt. They follow the games in the menu, load
-// nothing from elsewhere, run no script, and stay out of the service worker and the apps
+// nothing from elsewhere, run no script (the language pages only js/store-links.js, which shows their store
+// links), and stay out of the service worker and the apps
 // (tools/site-only.mjs). The heads (titles, descriptions, canonical, hreflang, Open Graph) are checked
 // in seo.test.js with the other pages.
 import { test } from 'node:test';
@@ -12,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 import { GAMES } from '../web/js/games.js';
 import { released } from '../web/js/release.js';
 import { siteFiles, siteGames, siteLangs, slugOf, groepen, readmeAges, rel, LANG_DIRS, LANG_SELF, STORE_LANGS } from '../tools/gen-site.mjs';
-import { PLAY_URL } from '../web/js/store-links.js';
+import { PLAY_URL, APP_STORE_URL } from '../web/js/store-links.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { SITE_ONLY, isSiteOnly } from '../tools/site-only.mjs';
 import { assets, webFiles, siteFiles as swSiteFiles } from '../tools/sw-version.mjs';
@@ -100,12 +101,16 @@ test('ages come from the README table, the groep from the age', () => {
   assert.equal(rel('nl/spellen/klok-kijken/', 'css/site.css'), '../../../css/site.css');
 });
 
-test('the pages load nothing from elsewhere, run no script and keep a strict CSP', () => {
+test('the pages load nothing from elsewhere, run no script (but store-links.js) and keep a strict CSP', () => {
   for (const p of pages) {
     const html = files[p];
     const csp = html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/)?.[1];
     assert.equal(csp, "default-src 'self'; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'self'; form-action 'none'", p);
-    assert.doesNotMatch(html, /<script(?![^>]*type="application\/ld\+json")/, `${p}: a script that runs`);
+    // the one script allowed: js/store-links.js on a language page in a language the apps speak (it shows the
+    // store links on the website; Mark, 17 Dec 2026: "bazibo.nl needs the link to the apple appstore")
+    const own = Object.values(LANG_DIRS).includes(p.replace(/index\.html$/, '')) && STORE_LANGS.includes(p.slice(0, 2));
+    const scripts = html.replace(own ? '<script type="module" src="../js/store-links.js"></script>' : '\0', '');
+    assert.doesNotMatch(scripts, /<script(?![^>]*type="application\/ld\+json")/, `${p}: a script that runs`);
     assert.doesNotMatch(html, /\sstyle="/, `${p}: an inline style`);
     assert.doesNotMatch(html, /<(?:iframe|object|embed|form|video|audio)\b/, p);
     assert.doesNotMatch(html, /mailto:/, `${p}: email addresses are plain text`);
@@ -163,15 +168,15 @@ test('schema.org: one VideoGame per game page, free with a €1 full version, it
         assert.equal(ld.typicalAgeRange, `${a[0]}-${a[1]}`);
         assert.equal(ld.audience.suggestedMinAge, a[0]);
       }
-      assert.deepEqual(ld.gamePlatform, g.webOnly ? ['Web browser'] : ['Web browser', 'Android'], 'the App Store app is not in the EU yet; a website-only game (Lachspiegel) not in the apps');
+      assert.deepEqual(ld.gamePlatform, g.webOnly ? ['Web browser'] : ['Web browser', 'Android', 'iOS'], 'the apps on Google Play and the App Store (in the EU since Dec 2026); a website-only game (Lachspiegel) not in the apps');
       if (ld.image) assert.ok(existsSync(join(WEB, ld.image.replace('https://bazibo.nl/', ''))), ld.image);
     }
   }
 });
 
-test('the pages say only what is true: no App Store, no deep link, no claims the privacy page does not make', () => {
+test('the pages say only what is true: the App Store only by its own address, no deep link, no claims the privacy page does not make', () => {
   const all = pages.map((p) => files[p]).join('\n') + files['llms.txt'] + files['llms-full.txt'];
-  assert.doesNotMatch(all, /apps\.apple\.com/);
+  assert.doesNotMatch(all.split(APP_STORE_URL).join(''), /apps\.apple\.com/, 'an App Store address but Bazibo\'s own');
   assert.doesNotMatch(all, /\bMemory\b/, 'never "Memory" (AGENTS.md: names and looks)');
   // the literal "no personal data" would not be true of the web server's logs (IP addresses)
   assert.doesNotMatch(all, /geen persoonsgegevens|no personal data/i);
@@ -296,8 +301,12 @@ test('a page per language: its own title and description, hreflang for all of th
     const picker = html.match(/<nav class="langs"[^>]*>([\s\S]*?)<\/nav>/)[1];
     for (const l of langs) assert.ok(picker.includes(`href="../${LANG_DIRS[l]}" lang="${l}" hreflang="${l}"`) && picker.includes(LANG_SELF[l]), `${p}: picker ${l}`);
     assert.equal((picker.match(/aria-current="page"/g) || []).length, 1, `${p}: the picker marks this page`);
-    // the apps in the stores do not speak French or Spanish yet: only the other pages name the Android app; no store link
-    assert.ok(!html.includes(PLAY_URL), `${p}: a store link outside a data-store-links block`);
+    // the apps in the stores do not speak French or Spanish yet: only the other pages name the apps and link the
+    // stores, inside a data-store-links block that ships hidden (tests/store-links.test.js)
+    const store = html.match(/<p class="store-links" data-store-links hidden>.*<\/p>/)?.[0] ?? '';
+    assert.equal(Boolean(store), STORE_LANGS.includes(lang), `${p}: the store links only where the apps speak ${lang}`);
+    if (store) assert.ok(store.includes(`href="${PLAY_URL}"`) && store.includes(`href="${APP_STORE_URL}"`), `${p}: ${store}`);
+    assert.equal(html.split(PLAY_URL).length - 1, store ? 1 : 0, `${p}: a store link outside a data-store-links block`);
     assert.equal(/Android/.test(html.slice(html.indexOf('<body>'))), STORE_LANGS.includes(lang), `${p}: the Android app only where it speaks ${lang}`);
     assert.ok(files['sitemap.xml'].includes(`<loc>https://bazibo.nl/${LANG_DIRS[lang]}</loc>`), `${p}: not in the sitemap`);
     assert.ok(files['llms.txt'].includes(`(https://bazibo.nl/${LANG_DIRS[lang]})`), `${p}: not in llms.txt`);

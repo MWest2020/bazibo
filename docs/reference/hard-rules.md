@@ -86,13 +86,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   numbered steps (`code.step1`-`4`, Mark: "als de flow maar duidelijk is") and one line where
   the code works and where not (`code.where`; Mark, 3 Dec 2026: "dat de code enkel werkt voor het
   type device"; the terms pages have the table "Waar werkt mijn aankoop?"). The privacy page shows the email address as plain text, not as a link.
-- The store links on bazibo.nl ("Download in Google Play", "App Store: binnenkort"; on the home
-  screen under the tiles and on Plannen / Roadmap) are for parents on the website only: they ship
+- The store links on bazibo.nl ("Download in Google Play", "Download in de App Store"; on the home
+  screen under the tiles, on Plannen / Roadmap and on the language pages /nl/, /en/, /de/) are for parents on the website only: they ship
   `hidden` inside a `data-store-links` block and `web/js/store-links.js` shows them only when it is
   not the app (`inApp`: the Capacitor bridge, https://localhost or capacitor://localhost). The same
   goes for `data-web-only` blocks (the web code on the privacy and terms pages). The
-  home screen's link goes through the parental gate too. `tests/store-links.test.js` checks that
-  every Play link in `web/` ships hidden; an App Store link waits until the app is live there.
+  home screen's links go through the parental gate too. `tests/store-links.test.js` checks that
+  every Play and App Store link in `web/` ships hidden. The App Store link (`APP_STORE_URL`,
+  https://apps.apple.com/app/id6842174422, since 17 Dec 2026) has no country (Apple sends a visitor to
+  their own store) and, like the Play link, no tracking parameters.
 - Screen readers work (Mark, 3 Dec 2026: "dit is uniek dit moeten we ook houden"): real buttons
   with names, pictures `aria-hidden`, `aria-live` for what changes in play, visible focus, reduced
   motion, inactive text in `--bz-ink-quiet` (never faded text). The smoke part `a11y` (axe-core)

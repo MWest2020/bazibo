@@ -1,4 +1,4 @@
-// The store links on bazibo.nl ("Download in Google Play", "App Store: coming soon"). They are for
+// The store links on bazibo.nl ("Download in Google Play", "Download in de App Store"). They are for
 // parents on the website only: inside the Android or iOS app a child must never get a link to a
 // store. So every element marked `data-store-links` ships `hidden` and is only shown when this
 // script runs on the website. In the app (Capacitor's bridge, or the app's own address
@@ -16,6 +16,9 @@ import { partnerFullOn } from './unlock.js';
 import { showReleased } from './release.js';
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=work.westerweel.bazibo';
+// Bazibo in the App Store (live since Dec 2026; Mark, 17 Dec 2026: "bazibo.nl needs the link to the apple appstore").
+// The address without a country: Apple sends a visitor to the store of their own country. No tracking parameters.
+export const APP_STORE_URL = 'https://apps.apple.com/app/id6842174422';
 
 // Settings › Voor ouders: "Volg Bazibo op Instagram" (Mark, 9 Dec 2026: "misschien in de settings
 // pagina doorverwijzen naar onze instagram? eventueel achter ouder lock?"; flag 'ouders-instagram').

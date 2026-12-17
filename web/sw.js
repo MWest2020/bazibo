@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-3a0f40134e';
+const VERSION = 'bubbels-854322e9ff';
 const ASSETS = [
   './',
   'index.html',
@@ -527,18 +527,18 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '8194e8c739ce24ac',
-  'index.html': '8194e8c739ce24ac',
-  'css/style.css': '753b0efa84ad649e',
-  'css/groot.css': '37a6f7661710b4a9',
+  './': 'a8cdb609aa0c87c8',
+  'index.html': 'a8cdb609aa0c87c8',
+  'css/style.css': '567549a42a3fab3b',
+  'css/groot.css': '961feed8d93ae441',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '1f20ef32780ce15b',
+  'js/main.js': 'c251c698e2d9fa69',
   'js/brand.js': 'fe1029b178e778c8',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '69daa7725b605f52',
+  'js/i18n.js': '28a4e09a71c43956',
   'js/games.js': 'f8a6db5c25604cf3',
   'js/release.js': '045ba246f357b468',
   'js/endboard.js': '24aaa0f50be71cd0',
@@ -1028,9 +1028,9 @@ const HASHES = {
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
   'sitemap.xml': '5acbef8993e457e2',
-  'css/legal.css': '8ddb3afc820903b1',
+  'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
-  'js/store-links.js': '07e769837c286085',
+  'js/store-links.js': '8a461a961cdeec51',
   'nl/privacy/index.html': '5a24ae9b3af99b4e',
   'en/privacy/index.html': 'd6aade5ca8c32384',
   'nl/voorwaarden/index.html': 'abd3af786857a442',
@@ -1041,8 +1041,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': 'f5b3c88d7632d984',
-  'en/roadmap/index.html': '6256b8880aa34d1c',
+  'nl/plannen/index.html': '046db342d2a82262',
+  'en/roadmap/index.html': '6063ce5ccf01fc42',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

@@ -143,7 +143,7 @@
 }
 
 /* the shell's translucent white veils (paper showing through) as night veils: the cards' colour, see-through */
-:root[data-theme="dark"] :is(.tagline, .promise, .store-soon, .setting, .menu-age) { background: rgba(35, 32, 67, 0.88); }
+:root[data-theme="dark"] :is(.tagline, .promise, .setting, .menu-age) { background: rgba(35, 32, 67, 0.88); }
 :root[data-theme="dark"] .tile-group { background: rgba(35, 32, 67, 0.5); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.07); }
 :root[data-theme="dark"] .tile-group[data-group] { background: var(--bz-group-tint); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.06); }
 :root[data-theme="dark"] :is(.tile.soon, .option-card.locked, .option-box.locked, .seg-card.locked, .player-slot.kind-off, .player-slot.locked, .level-cell.locked, .full-fold-head) { background: rgba(35, 32, 67, 0.6); }
@@ -323,14 +323,6 @@ html, body {
 .site-links { margin: 12px 0 0; font-weight: 700; color: var(--bz-ink-soft); }
 .site-links[hidden] { display: none; }
 .site-links a { display: inline-flex; align-items: center; min-height: 48px; padding: 0 6px; color: var(--bz-brand-dark); }
-.store-soon {
-  margin: 0;
-  padding: 8px 16px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.75);
-  font-weight: 700;
-  color: var(--ink-soft);
-}
 
 /* ---------- home: brand and game tiles ---------- */
 .home-top {
