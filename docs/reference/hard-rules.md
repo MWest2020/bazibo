@@ -179,7 +179,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   tracking parameters) only through `askParent`, then `openOutside` like the maker's line (in the app the system browser
   or the Instagram app). Nothing of Instagram is embedded or loaded (no script, picture, logo or SDK; the CSP does not
   name it) and nothing counts the tap. The account it opens must never link a GoFundMe (Bazibo never asks for
-  donations; 9 Dec 2026 the bio's website was a gofund.me link, so the flag stays `'test'` until that is gone).
+  donations; 9 Dec 2026 the bio's website was a gofund.me link, so the flag stayed `'test'` until that was gone; gone and
+  the flag `true` on 17 Dec 2026, Mark's "go live"; if a GoFundMe link comes back, kill the flag).
   `tests/ouders-instagram.test.js`, smoke part `ouders_instagram`.
 - **Every level can be finished** (Mark, 1 Dec 2026, after Treintje's walls in #137 shipped
   puzzles that could not be solved). Every game with levels, puzzles or rounds has a completability

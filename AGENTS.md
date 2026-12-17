@@ -165,8 +165,8 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - Leaving the app is a button through `askParent`, then a top-level navigation (the system browser in
   the app), never `window.open` or a bare link: the westerweel.work footer, and Instagram
   (`INSTAGRAM_URL`, exactly `https://www.instagram.com/bazibo_app/`, no tracking parameters; nothing of
-  Instagram embedded or loaded, the tap not counted; the account must never link a GoFundMe, and
-  `'ouders-instagram'` stays `'test'` until the bio's gofund.me link is gone).
+  Instagram embedded or loaded, the tap not counted; the account must never link a GoFundMe: `'ouders-instagram'` is `true` since the
+  bio's link was gone (17 Dec 2026) and is killed if one comes back).
 - Store links are for the website only: they ship `hidden` in `data-store-links`, shown by
   `store-links.js` only outside the app (`inApp`); the same for `data-web-only` blocks. The home
   screen's store links go through the gate. Both stores are linked (Google Play, and the App Store since
