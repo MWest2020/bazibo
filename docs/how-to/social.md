@@ -154,6 +154,15 @@ outlines (no Apple photos, logos or badge) around screenshots of a copy of produ
 as the free iOS app (a Capacitor `ios` stand-in that owns nothing, so the padlocks show what € 1 opens;
 the caption has no "volledige versie" line); the Christmas snow stays, as 1.19.2 has it too.
 
+On 17 Dec Mark answered the five-language reel (`reel-klok-talen`) with "ik denk een post/carrousel met screens met
+verschillende talen voldoende? En welke taal wil je zien? Vraag aan user. We werken aan Zweeds en Tsjechisch." So the
+reel left the queue (with its video and its scene; the `lang` step stays in the recorder) and `dec-17-talen` (a carousel
+of 6 on cream, not before 18 Dec) goes right behind `dec-16-appstore`, in front of the reels for the same reason as the
+Kerstsfeer carousel: the same clock of Klok kijken (Hoe laat is het?, round 1 of the half hours, the free part) in Dutch,
+English, German, French and Spanish, one slide each, and a last slide asking "Welke taal wil jij in Bazibo?". The caption
+asks followers which language they would like next and says Swedish and Czech are being worked on. The screenshots are
+of a copy of production served locally as the free web version (nothing locked), rendered with `tools/social/layout.mjs`.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
@@ -732,9 +741,10 @@ about 36 s, with `maxSeconds: 40`.
 One more step for a reel about the languages (the five-language reel of 17 Dec 2026, Mark's mail: one game switching
 through the five languages): `{ lang: 'fr' }` picks the app's language as Settings › Taal does (a click on that button,
 which need not be on screen), only under a say card (`sceneProblems` refuses it elsewhere: the viewer never sees a button
-change that no finger touched). An open game stays open and is drawn again in that language, so `reel-klok-talen` shows
-the same clock of Klok kijken in Dutch, English, German, French and Spanish without leaving the round; the outro says
-where a parent picks the language.
+change that no finger touched). An open game stays open and is drawn again in that language, so the reel showed
+the same clock of Klok kijken in Dutch, English, German, French and Spanish without leaving the round; the outro said
+where a parent picks the language. That reel (`reel-klok-talen`) was withdrawn on 17 Dec 2026 for the carousel
+`dec-17-talen` (Mark's mail); its scene is in git history (`tools/social/reels/klok-talen.mjs`).
 
 `dy` lets go that many pixels below the target, for a game that lifts a dragged piece above the
 finger (Kaartpuzzel: 44). Pick a fixed round, so the pieces come in the same order every time. Play it
