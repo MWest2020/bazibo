@@ -1,0 +1,134 @@
+/* Elastiekjesbord (Rubber Band Board): home tile, the menu pictures, the board (a drawing with a button over every
+   pin), the round's example shape, the line of help, and the tools (four band colours, Eraf halen, Terug, Alles
+   eraf). Shared look lives in css/style.css; the HUD is Dogudoku's. */
+
+/* ---------- home tile and menu ---------- */
+#tile-elastiek .tile-art { display: flex; align-items: center; justify-content: center; }
+.ek-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; }
+.ek-shape-svg { width: 100%; height: 100%; display: block; }
+.ek-head .menu-head-art svg, .ek-free .option-art svg { border-radius: 8px; }
+.ek-how-svg { width: min(100%, 200px); height: auto; display: block; margin: 0 auto; }
+.ek-ov { display: block; width: min(100%, 200px); margin: 0 auto; }
+.ek-ov .ek-shape-svg { width: 100%; height: auto; }
+.ek-ov-end { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ek-ov-end .ek-ov { width: min(100%, 150px); }
+.ek-ov-stars { display: flex; gap: 6px; justify-content: center; }
+
+/* ---------- the board ---------- */
+#ek-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 10px;
+}
+.ek-top { flex: none; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; gap: 10px; }
+.ek-target {
+  flex: none;
+  width: 88px;
+  height: 88px;
+  padding: 4px;
+  border-radius: 14px;
+  background: var(--bz-surface, #fff);
+  box-shadow: 0 0 0 3px var(--bz-group-acc), var(--bz-shadow-s);
+}
+.ek-target[hidden] { display: none; }
+.ek-target-svg { width: 100%; height: 100%; display: block; }
+.ek-status {
+  flex: 1;
+  margin: 0;
+  min-height: 3.75em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 4px;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.ek-status.said { color: var(--bz-group-ink); }
+#ek-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+#ek-board {
+  --ek-size: 300px;
+  position: relative;
+  width: var(--ek-size);
+  height: var(--ek-size);
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+#ek-art, #ek-art .ek-board-svg { width: 100%; height: 100%; display: block; }
+#ek-art { filter: drop-shadow(0 3px 0 rgba(122, 84, 48, 0.35)); }
+#ek-pins {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--ek-n, 5), 1fr);
+  grid-template-rows: repeat(var(--ek-n, 5), 1fr);
+}
+.ek-pin {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.ek-pin:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: -6px; }
+.ek-pin:disabled { cursor: default; }
+/* the help: an orange ring round the next pin (as Treintje's ring), still with reduced motion */
+.ek-glow { animation: ek-help 1.1s ease-in-out infinite; }
+@keyframes ek-help { 50% { opacity: 0.45; } }
+.ek-glow-btn { box-shadow: 0 0 0 4px #f08a2c, var(--bz-shadow-s) !important; animation: ek-help-btn 1.1s ease-in-out infinite; }
+@keyframes ek-help-btn { 50% { box-shadow: 0 0 0 4px rgba(240, 138, 44, 0.45), var(--bz-shadow-s); } }
+@media (prefers-reduced-motion: reduce) {
+  .ek-glow, .ek-glow-btn { animation: none; }
+}
+
+/* ---------- the tools ---------- */
+.ek-tools { flex: none; width: min(100%, 560px); display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ek-colours, .ek-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.ek-swatch { width: 56px; height: 56px; min-height: 56px; padding: 4px; border-radius: 50%; }
+.ek-swatch svg { width: 100%; height: 100%; display: block; }
+.ek-swatch[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bz-group-acc), var(--bz-shadow-s); background: var(--bz-group-tint); }
+.ek-actions .btn { min-height: 52px; padding: 0 12px 0 8px; gap: 4px; font-size: var(--bz-text-s, 0.95rem); font-weight: var(--bz-weight-head); }
+.ek-actions .btn[aria-pressed="true"] { background: var(--bz-group-tint); color: var(--bz-group-ink); box-shadow: 0 0 0 3px var(--bz-group-acc), var(--bz-shadow-s); }
+.ek-tool-art { display: flex; width: 28px; height: 28px; }
+.ek-tool-art svg { width: 100%; height: 100%; }
+#ek-help[aria-pressed="true"] { color: var(--bz-group-ink); }
+#ek-help[hidden] { display: none; }
+
+/* short phones: smaller swatches, the tools as pictures only (each button keeps its name), so the board stays big */
+@media (orientation: portrait) and (max-height: 700px) {
+  .ek-swatch { width: 48px; height: 48px; min-height: 48px; }
+  .ek-tools { gap: 6px; }
+  .ek-actions .btn { min-width: 64px; min-height: 48px; padding: 0 10px; justify-content: center; }
+  .ek-tool-name { display: none; }
+  .ek-target { width: 72px; height: 72px; }
+  .ek-status { min-height: 3.75em; font-size: var(--bz-text-s); }
+}
+
+/* short sideways phones: the bar at the side (as Mollentuin), the line of help left of the board, the tools right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-elastiek { flex-direction: row; }
+  #ek-stage { flex-direction: row; align-items: center; padding: 4px 8px 4px 0; gap: 10px; }
+  .ek-top { flex-direction: column; width: auto; flex: 1 1 160px; min-width: 120px; }
+  .ek-target { width: 72px; height: 72px; }
+  .ek-status { flex: none; font-size: var(--bz-text-s); }
+  #ek-boardbox { flex: 0 1 auto; width: auto; height: 100%; aspect-ratio: 1; }
+  .ek-tools { width: auto; flex: 0 0 auto; flex-direction: row; align-items: center; }
+  .ek-colours { display: grid; grid-template-columns: repeat(2, 48px); gap: 6px; }
+  .ek-swatch { width: 48px; height: 48px; min-height: 48px; }
+  .ek-actions { flex-direction: column; gap: 6px; }
+  .ek-actions .btn { min-width: 56px; min-height: 48px; padding: 0 8px; justify-content: center; }
+  .ek-tool-name { display: none; }
+}

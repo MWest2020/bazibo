@@ -457,3 +457,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   car's doors swing open on their hinges at their front edge, the seats showing through the openings, instead of a lid at
   the back; a friend stays in the car ([Speelplek](../games/speelplek.md#playing)). Off (a kill): all three exactly as
   before. Tests in `tests/speelplek.test.js`; smoke part `speelplek_fijn` (on and off).
+  `'test'` since 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
+  flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
+  Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
+  (3-5 free; 6-7 and 8-10 in the full version), gentle checks, never wrong ([Elastiekjesbord](../games/elastiek.md)).
+  Off: no tile, Leren as before, its Plannen / Roadmap line hidden (`data-release`), no website page. On: Leren has one
+  tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the line
+  names only the game's own page as its source; no school-year claim). Smoke parts `elastiek_hidden` (no tile and no
+  way in while it is off), `elastiek_flow` and `elastiek_rounds` (part `elastiek`, the flag forced on).

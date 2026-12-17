@@ -128,6 +128,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | treintje | Treintje | Eisenbahn* |
 | codeer | Code | Code (Reihenfolge, Äpfel sammeln, Wiederholen, Wenn-dann; Egeltje keeps its name) |
 | puntjes | Verbind de puntjes | Verbinde die Punkte (1 bis 10, Bis 20, Bis 30, A bis Z, Weiterzählen) |
+| elastiek | Elastiekjesbord | Gummibandbrett (the pins are Stifte) |
 | mollen | Mollentuin | Maulwurfsgarten |
 | schenken | Limonade | Limonade |
 | woordzoeker | Woordzoeker | Wortsuche (hidden in step 1) |
