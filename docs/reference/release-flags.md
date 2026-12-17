@@ -74,8 +74,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   pictures after the thirteen, four of them free; off: the thirteen as before); smoke parts `kleuren-achtergrond` and
   `kleuren-meer`; every other part that opens the app with `?test` starts with both off, `DEFAULTS_OFF` and `KLEUR_OFF` in
   `tests/smoke.py`, and `kleuren_meer` also checks the page as shipped without `?test`) ([Kleurplaten](../games/kleuren.md#achtergrond-en-meer-kleurplaten)).
-  `'test'` too, waiting for his "live" (his chat of 9 Dec 2026) and for the GoFundMe link to leave the account's bio:
-  `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
+  On since 17 Dec 2026 (his "go live" in his answer to the digest of 17 Dec 2026, and "ja, gedaan" on the GoFundMe
+  link; on bazibo.nl with the promote after it), `'test'` before (his chat of 9 Dec 2026), waiting for his "live" and for
+  the GoFundMe link to leave the account's bio (checked gone on 17 Dec 2026: the bio and website through the Graph API
+  and the public profile page): `'ouders-instagram'`, Settings › Voor ouders › Volg Bazibo op Instagram (smoke part `ouders_instagram`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his answer to the digest of 14 Dec 2026 on German, #262): `'afval-de'`, Afval sorteren
   the German way while the app speaks German: the Biotonne, Papier, the Gelbe Tonne, the Glascontainer, the Restmüll and
   back to the shop in Germany's names and colours, styrofoam packaging and the orange net in the Gelbe Tonne, after the
@@ -372,7 +374,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/release.test.js`); `tests/peuter.test.js` (200 seeds per tier, every trimmed question finishable); smoke part
   `peuterregel`. Off: every round as before. Since it is `true`, `keuken_flow` forces it off (it counts the classic 3-5 fill). In the apps from the
   first store version built with these thirteen `true`.
-  `'test'` since 15 Dec 2026 (Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?"): `'kralen-willekeurig'`,
+  On since 17 Dec 2026 (Mark's "go live" in his answer to the digest of 17 Dec 2026; on bazibo.nl with the promote after
+  it), `'test'` from 15 Dec 2026 (Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?"): `'kralen-willekeurig'`,
   Kralenketting's Willekeurig per age: a card at the end of every age's rounds, each press a new round of new strings
   for that age, the toddler rule included; 3-5 free like its rounds, 6-7 and 8-10 the full version's
   ([Kralenketting](../games/kralen.md#willekeurig-per-age-kralen-willekeurig)). Off: the one Willekeurig card for the

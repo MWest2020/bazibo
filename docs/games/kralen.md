@@ -55,7 +55,7 @@ Behind the release flag `'peuterregel'` (#366, live since Mark's "alles mag live
 ## Willekeurig per age ('kralen-willekeurig')
 
 Mark's mail of 15 Dec 2026: "Randomizer op kralenketting?". Behind the release flag `'kralen-willekeurig'`
-(`'test'`, on the acceptance site only; [release flags](../reference/release-flags.md)): instead of the one
+(`true` since Mark's "go live" of 17 Dec 2026, `'test'` before; [release flags](../reference/release-flags.md)): instead of the one
 Willekeurig card for the last age above the rounds, every age has its own card at the end of its rounds
 (Willekeurig · 3-5, · 6-7, · 8-10, a whole row like the random cards of the other games). Each press, and Nog een on
 the end card, is a new round of six new strings for that age from a new seed (`makeRound` with `newSeed()`), so the

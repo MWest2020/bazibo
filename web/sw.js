@@ -572,7 +572,7 @@ const HASHES = {
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': 'eb6482a4cafdc782',
   'js/back.js': '7bb325eb2d62313b',
-  'js/random.js': '7925a4ad89e1e660',
+  'js/random.js': 'bfb4aa51cb675cd2',
   'js/fold.js': 'e296d62afe54f1e2',
   'js/menu.js': '28fac5459d1643ed',
   'js/transfer.js': 'd6ceea2c6620d2e6',

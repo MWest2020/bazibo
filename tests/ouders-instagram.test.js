@@ -34,11 +34,15 @@ test('the address is exactly the account, https, without tracking parameters or 
   assert.ok(!/utm_|igsh|fbclid|ref=/i.test(INSTAGRAM_URL));
 });
 
-test('behind the flag ouders-instagram: on in the test builds only, off for players', () => {
-  assert.equal(RELEASE['ouders-instagram'], TEST);
-  assert.equal(released('ouders-instagram'), false, 'off where players are');
-  assert.equal(resolveFlags(RELEASE, false)['ouders-instagram'], false);
-  assert.equal(resolveFlags(RELEASE, true)['ouders-instagram'], true, 'on on the acceptance site and the previews');
+// 'test' from 9 Dec 2026 until the bio's GoFundMe link was gone; live on Mark's "go live" (digest answer of 17 Dec
+// 2026): true, or false after a kill (promote.yml), never back to 'test'
+test("behind the flag ouders-instagram: live (true), or false after a kill; never 'test' again", () => {
+  assert.ok([true, false].includes(RELEASE['ouders-instagram']));
+  assert.notEqual(RELEASE['ouders-instagram'], TEST);
+  if (RELEASE['ouders-instagram'] === true) {
+    assert.equal(released('ouders-instagram'), true, 'on where players are');
+    assert.equal(resolveFlags(RELEASE, false)['ouders-instagram'], true, 'on for players and in the apps');
+  }
   // main.js shows the block by the flag, and the block ships hidden (with scripts off, or the flag off, nothing)
   assert.match(MAIN, /\$\('#setting-parents'\)\.hidden = !isOn\('ouders-instagram'\);/);
   assert.match(HTML, /<div id="setting-parents" class="setting" hidden>/);
