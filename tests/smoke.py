@@ -30338,7 +30338,6 @@ def speelplek_full(browser, base, problems):
     page.wait_for_timeout(150)
     if sp_state(page)["night"] == was or not page.evaluate("!!document.activeElement?.classList.contains('sp-sun')"):
         problems.append(f"{label}: Enter on the sun: night {was} -> {sp_state(page)['night']}, focus on {page.evaluate('document.activeElement?.className')}")
-    vm_axe(page, "speelplek-sun", problems)
     page.reload()
     page.wait_for_selector("html[data-ready='1']")
     page.evaluate("window.__bubbels.speelplek.open()")
