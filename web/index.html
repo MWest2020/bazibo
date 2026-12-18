@@ -99,6 +99,7 @@
   <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/codeer/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/puntjes/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/elastiek/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/vier/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/meta.js" fetchpriority="low">
@@ -218,6 +219,7 @@
   <link rel="modulepreload" href="games/verstop/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/codeer/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/puntjes/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/elastiek/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
@@ -282,6 +284,7 @@
   <link rel="stylesheet" href="games/doolhof/doolhof.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/treintje/treintje.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/codeer/codeer.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/puntjes/puntjes.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/elastiek/elastiek.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
@@ -1801,6 +1804,65 @@
           <div id="cd-program" class="cd-program" role="group"></div>
           <div id="cd-box" class="cd-box" role="group"></div>
           <button id="cd-run" class="btn big primary cd-run" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verbind de puntjes: the sets of pictures (1 tot 10, Tot 20, Tot 30, A tot Z, Verder tellen) -->
+    <section id="screen-puntjes-menu" class="screen" data-i18n-aria="games.puntjes" aria-label="Verbind de puntjes">
+      <header class="bar">
+        <button id="puntjes-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="puntjes.menu">Verbind de puntjes</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="puntjes-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Verbind de puntjes: tap the dots in order (or drag from dot to dot); a line joins them (no voice, no timer) -->
+    <section id="screen-puntjes" class="screen" data-i18n-aria="games.puntjes" aria-label="Verbind de puntjes">
+      <header class="bar dogu-hud pj-hud">
+        <button id="puntjes-back" class="btn icon" type="button" data-i18n-aria="puntjes.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="pj-sub" class="hud-level"></div>
+          <div id="pj-title" class="dogu-title"></div>
+        </div>
+        <button id="pj-help" class="btn icon" type="button" data-i18n-aria="puntjes.aria.help" aria-label="Hulp"></button>
+      </header>
+      <div id="pj-stage">
+        <p id="pj-status" class="pj-status" aria-live="polite"></p>
+        <div id="pj-boardbox"><div id="pj-board" class="pj-board" role="group" aria-label="De punten"></div></div>
+        <button id="pj-colour" class="btn big primary pj-colour" type="button" hidden><span></span></button>
+      </div>
+    </section>
+
+    <!-- Verbind de puntjes: colour the drawing in with Kleurplaten's palette (kleuren/colour-in.js) -->
+    <section id="screen-puntjes-kleur" class="screen" data-i18n-aria="games.puntjes" aria-label="Verbind de puntjes">
+      <header class="bar dogu-hud pj-hud">
+        <button id="pj-kleur-back" class="btn icon" type="button" data-i18n-aria="puntjes.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="pj-kleur-sub" class="hud-level"></div>
+          <div id="pj-kleur-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="pj-kleur-stage" class="ak-kleur-stage">
+        <div class="ak-kleur-pics">
+          <div id="pj-kleur-page" class="ak-kleur-page" role="group" aria-label="Kies een kleur en tik op een stukje"></div>
+        </div>
+        <p id="pj-kleur-say" class="ak-say" aria-live="polite"></p>
+        <div class="kleur-side ak-kleur-side">
+          <div id="pj-palette" class="kleur-palette" role="group" data-i18n-aria="kleur.palette" aria-label="Kleuren"></div>
+          <div id="pj-parts" class="ak-parts" role="group" aria-label="Stukjes"></div>
+          <div class="kleur-tools pj-tools" role="group" data-i18n-aria="kleur.tools" aria-label="Gereedschap">
+            <button id="pj-undo" class="btn icon tool" type="button" aria-label="Ongedaan maken"></button>
+            <button id="pj-done" class="btn big primary pj-done" type="button"><span>Klaar</span></button>
+          </div>
         </div>
       </div>
     </section>

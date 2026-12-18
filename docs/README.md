@@ -18,6 +18,7 @@ row in the README's games table.
 - [Verstoppertje / Hide and Seek](games/verstop.md) (`verstop`)
 - [Treintje / Train Tracks](games/treintje.md) (`treintje`)
 - [Code / Code](games/codeer.md) (`codeer`)
+- [Verbind de puntjes / Connect the Dots](games/puntjes.md) (`puntjes`)
 - [Elastiekjesbord / Rubber Band Board](games/elastiek.md) (`elastiek`)
 - [Mollentuin / Mole Garden](games/mollen.md) (`mollen`)
 - [Vier op een rij / Four in a Row](games/vier.md) (`vier`)

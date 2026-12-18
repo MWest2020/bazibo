@@ -26402,6 +26402,334 @@ def codeer_sets(browser, base, problems):
         ctx.close()
 
 
+PUNTJES_ON = {"puntjes": True}
+
+
+def pj_state(page):
+    return page.evaluate("window.__bubbels.puntjes.state()")
+
+
+def pj_tap_dot(page, i, dx=0, dy=0):
+    """A real tap (touch) where dot `i` is drawn, `dx`/`dy` px beside it."""
+    x, y = page.evaluate(f"window.__bubbels.puntjes.dotAt({i})")
+    page.touchscreen.tap(x + dx, y + dy)
+    page.wait_for_timeout(60)
+
+
+def pj_no_scroll(page, label, size, problems):
+    if page.evaluate("document.documentElement.scrollWidth > window.innerWidth + 1"):
+        problems.append(f"{label} {size}: sideways scroll")
+
+
+def puntjes_hidden(browser, base, problems):
+    """Verbind de puntjes while its release flag is off ('test' in release.js; web/ as served here is no test build), at
+    390x844 under the real CSP: no tile, Leren as before (Code in it), no way in by #puntjes-menu or ?game=puntjes, and
+    without ?test the smoke test's own flags do nothing."""
+    label = "puntjes hidden"
+    off = flag_off("puntjes")
+    for url in ("/index.html?test", "/index.html#puntjes-menu", "/index.html?game=puntjes#puntjes", "/index.html?test#puntjes-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"puntjes": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(PUNTJES_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='puntjes']").count():
+            problems.append(f"{label} {url}: a Verbind de puntjes tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        learning = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+        if "puntjes" in learning or "doolhof" not in learning:
+            problems.append(f"{label} {url}: Leren shows {learning}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def puntjes_flow(browser, base, problems):
+    """Verbind de puntjes at 390x844 by real taps under the real CSP, the flag on: the tile in Leren; the menu (1 tot 10's
+    six pictures free, Tot 20, Tot 30, A tot Z and Verder tellen in the fold offering only OK on the web; axe); the
+    vlieger (1 tot 10, picture 1) after the how-to card: dot 1 and 2 by real taps; a tap on dot 5 gives the calm orange
+    ring on 3 and the kind line (never red, counted once); 3 joined by a real finger dragged from 2; the rest by taps,
+    one of them a little beside its dot (the nearest dot); a dot as a keyboard button (Enter); the drawing closes and
+    shows what it is (axe); Inkleuren; two parts coloured by real taps with two colours of Kleurplaten's palette, a part
+    by its button, undo; Klaar: the win card with the coloured picture and 3 stars (one miss), saved; Volgende tekening;
+    Menu and Verder spelen keep the picture; the Android back; the last free picture's card offers Meer tekeningen,
+    which offers only OK; no clock, no voice, nothing from outside."""
+    label = "puntjes"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=PUNTJES_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=learning] .tile')].map((t) => t.dataset.game)")
+    if "puntjes" not in tiles:
+        problems.append(f"{label}: Leren is {tiles}, no Verbind de puntjes")
+    bz_tile(page, "puntjes", "Verbind de puntjes", "Leren", label, problems)
+    if where(page) != ["puntjes-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cells = page.eval_on_selector_all("#puntjes-menu .level-cell[data-pic]", "els => els.map((e) => [e.dataset.pic, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if len(cells) != 30 or any(pid.startswith("s10-") == lock for pid, lock, _ in cells) or any(lock != fold for _, lock, fold in cells):
+        problems.append(f"{label}: the menu cells {cells[:8]}")
+    page.screenshot(path=str(SHOTS / "puntjes-menu-390x844.png"), full_page=True)
+    vm_axe(page, "puntjes-menu", problems)
+    bz_locked_offers_ok(page, "#puntjes-menu .level-cell[data-pic='abc-1']", "puntjes-menu", label, problems)
+    page.locator("#puntjes-menu .level-cell[data-pic='s10-1']").scroll_into_view_if_needed()
+    page.locator("#puntjes-menu .level-cell[data-pic='s10-1']").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["puntjes", True] or page.inner_text("#ov-title").strip() != "Verbind de puntjes":
+        problems.append(f"{label}: no how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "puntjes-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = pj_state(page)
+    if st["id"] != "s10-1" or st["shape"] != "vlieger" or st["labels"] != ["1", "2", "3", "4", "5", "6"]:
+        problems.append(f"{label}: picture 1 is {st}")
+    if "Begin bij 1" not in page.inner_text("#pj-status"):
+        problems.append(f"{label}: the line says {page.inner_text('#pj-status')!r}")
+    for sel in ("#pj-help", "#puntjes-back"):
+        bb = page.locator(sel).bounding_box()
+        if min(bb["width"], bb["height"]) < 48:
+            problems.append(f"{label}: {sel} is {bb} px")
+    if page.eval_on_selector("#pj-board", "e => getComputedStyle(e).touchAction") != "none":
+        problems.append(f"{label}: the board scrolls under a finger")
+    page.screenshot(path=str(SHOTS / "puntjes-start-390x844.png"))
+    vm_axe(page, "puntjes-play", problems)
+    pj_tap_dot(page, 0)
+    pj_tap_dot(page, 1)
+    st = pj_state(page)
+    if st["next"] != 2:
+        problems.append(f"{label}: after taps on 1 and 2 next is {st['next']}")
+    # another dot: the kind hint, an orange ring on 3, counted once
+    pj_tap_dot(page, 4)
+    pj_tap_dot(page, 4)
+    st = pj_state(page)
+    ring = page.eval_on_selector_all("#pj-board .pj-dot.ring", "els => els.map((e) => e.dataset.i)")
+    if st["next"] != 2 or st["misses"] != 1 or ring != ["2"]:
+        problems.append(f"{label}: a tap on dot 5: next {st['next']}, misses {st['misses']}, ring {ring}")
+    line = page.inner_text("#pj-status")
+    if "oranje ring" not in line or "3" not in line or re.search(r"fout|mis|nee", line, re.I):
+        problems.append(f"{label}: the hint says {line!r}")
+    ring_colour = page.eval_on_selector("#pj-board .pj-dot.ring", "e => getComputedStyle(e, '::before').borderTopColor")
+    rgb = [int(x) for x in re.findall(r"\d+", ring_colour or "")[:3]]
+    if len(rgb) != 3 or not (rgb[0] > 200 and 100 <= rgb[1] <= 180 and rgb[2] < 100):
+        problems.append(f"{label}: the ring is not the calm orange: {ring_colour}")
+    page.screenshot(path=str(SHOTS / "puntjes-hint-390x844.png"))
+    # dot 3 by a real finger dragged from dot 2
+    a = page.evaluate("window.__bubbels.puntjes.dotAt(1)")
+    b = page.evaluate("window.__bubbels.puntjes.dotAt(2)")
+    bz_finger(cdp, page, [(a[0], a[1]), ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), (b[0], b[1])], steps=8)
+    page.wait_for_timeout(500)
+    st = pj_state(page)
+    if st["next"] != 3 or st["ring"] != -1:
+        problems.append(f"{label}: a finger dragged to 3: next {st['next']}, ring {st['ring']}")
+    # dot 4 a little beside it (the nearest dot), dot 5 by the keyboard
+    pj_tap_dot(page, 3, dx=9, dy=-7)
+    page.locator("#pj-board .pj-dot[data-i='4']").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(80)
+    st = pj_state(page)
+    if st["next"] != 5:
+        problems.append(f"{label}: a tap beside 4 and Enter on 5: next {st['next']}")
+    if page.get_attribute("#pj-board .pj-dot[data-i='4']", "aria-label") != "Punt 5, verbonden":
+        problems.append(f"{label}: dot 5 is named {page.get_attribute('#pj-board .pj-dot[data-i=\"4\"]', 'aria-label')!r}")
+    pj_tap_dot(page, 5)
+    page.wait_for_timeout(900)
+    st = pj_state(page)
+    if not st["done"] or st["phase"] != "shown" or st["stars"] != 3:
+        problems.append(f"{label}: after the last dot {st}")
+    if "Het is een vlieger" not in page.inner_text("#pj-status") or not page.locator("#pj-colour").is_visible():
+        problems.append(f"{label}: closed: the line {page.inner_text('#pj-status')!r}, Inkleuren {page.locator('#pj-colour').is_visible()}")
+    if page.evaluate("window.__bubbels.puntjes.stars()").get("s10-1") != 3:
+        problems.append(f"{label}: saved {page.evaluate('window.__bubbels.puntjes.stars()')}")
+    page.screenshot(path=str(SHOTS / "puntjes-closed-390x844.png"))
+    vm_axe(page, "puntjes-closed", problems)
+    page.locator("#pj-colour").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["puntjes-kleur", False]:
+        problems.append(f"{label}: Inkleuren opened {where(page)}")
+    page.locator("#pj-palette .swatch[data-c='0']").tap()
+    page.locator("#pj-kleur-page path[data-r='kite1']").tap()
+    page.locator("#pj-palette .swatch[data-c='7']").tap()
+    page.locator("#pj-kleur-page path[data-r='kite3']").tap()
+    page.locator("#pj-parts .ak-part[data-part='bow1']").tap()
+    page.wait_for_timeout(100)
+    fills = pj_state(page)["fills"]
+    if fills != {"kite1": 0, "kite3": 7, "bow1": 7}:
+        problems.append(f"{label}: coloured {fills}")
+    if page.get_attribute("#pj-kleur-page path[data-r='kite1']", "fill") != "#e5484d":
+        problems.append(f"{label}: kite1 is drawn {page.get_attribute('#pj-kleur-page path[data-r=\"kite1\"]', 'fill')}")
+    page.locator("#pj-undo").tap()
+    page.wait_for_timeout(80)
+    if pj_state(page)["fills"] != {"kite1": 0, "kite3": 7}:
+        problems.append(f"{label}: undo left {pj_state(page)['fills']}")
+    page.screenshot(path=str(SHOTS / "puntjes-colour-390x844.png"))
+    vm_axe(page, "puntjes-colour", problems)
+    pj_no_scroll(page, label, "colour", problems)
+    page.locator("#pj-done").tap()
+    if not bz_wait(page, "!document.querySelector('#overlay').hidden", 3000):
+        problems.append(f"{label}: no win card")
+    if page.locator("#ov-art .star.on").count() != 3 or not page.locator("#ov-art .pj-ov-pic").count():
+        problems.append(f"{label}: the win card: {page.locator('#ov-art .star.on').count()} stars, picture {page.locator('#ov-art .pj-ov-pic').count()}")
+    if card_buttons(page) != ["Volgende tekening", "Nog een keer", "Tekeningen"]:
+        problems.append(f"{label}: the win card offers {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "puntjes-win-390x844.png"))
+    vm_axe(page, "puntjes-win", problems)
+    page.locator("#ov-buttons button", has_text="Volgende tekening").click()
+    page.wait_for_timeout(200)
+    st = pj_state(page)
+    if st["id"] != "s10-2" or where(page) != ["puntjes", False]:
+        problems.append(f"{label}: Volgende tekening opened {st and st['id']} {where(page)}")
+    # Menu keeps the picture: Verder spelen; the Android back from the board goes to the menu
+    pj_tap_dot(page, 0)
+    page.locator("#puntjes-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["puntjes-menu", False] or not page.locator("#puntjes-continue").count():
+        problems.append(f"{label}: Menu: {where(page)}, Verder spelen {page.locator('#puntjes-continue').count()}")
+    page.locator("#puntjes-continue").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["puntjes", False] or pj_state(page)["next"] != 1:
+        problems.append(f"{label}: Verder spelen: {where(page)} next {pj_state(page)['next']}")
+    page.evaluate("window.__bubbels.back()")  # the Android back button
+    page.wait_for_timeout(150)
+    if where(page) != ["puntjes-menu", False]:
+        problems.append(f"{label}: the Android back went to {where(page)}")
+    # the last free picture: Meer tekeningen offers only OK and leaves the child on the menu
+    page.evaluate("window.__bubbels.puntjes.start('s10-6')")
+    page.wait_for_timeout(150)
+    n = pj_state(page)["count"]
+    for i in range(n):
+        pj_tap_dot(page, i)
+    page.wait_for_timeout(300)
+    page.locator("#pj-colour").tap()
+    page.wait_for_timeout(200)
+    page.locator("#pj-done").tap()
+    bz_wait(page, "!document.querySelector('#overlay').hidden", 3000)
+    if card_buttons(page) != ["Meer tekeningen", "Nog een keer", "Tekeningen"] or "laatste gratis" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the last free picture's card: {card_buttons(page)} {page.inner_text('#ov-text')!r}")
+    page.locator("#ov-buttons button", has_text="Meer tekeningen").click()
+    page.wait_for_timeout(200)
+    if card_buttons(page) != [TEXT["nl"]["ok"]] or where(page)[0] != "puntjes-menu":
+        problems.append(f"{label}: Meer tekeningen: {card_buttons(page)} on {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def puntjes_sets(browser, base, problems):
+    """Verbind de puntjes in the full version: A tot Z (the how-to cards: first ever, then the letters; the line asks
+    what comes after the letter; a tap on another letter: the ring and "Na B komt C") and Verder tellen (the jumps' how-to
+    card; 5, 10, 15 …; the line asks what comes after) played to the drawing by real taps; then the biggest picture
+    (Tot 30's castle, 30 dots) at 320x568, 390x844 in the dark look, 768x1024 in English, 844x390 sideways and 360x640 in
+    German: no sideways scroll, the board whole on screen, every dot and name on the board, no name over another, axe at
+    390x844; its colouring screen at 320x568 and 844x390 (Klaar on screen)."""
+    label = "puntjes sets"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=PUNTJES_ON)
+    page.evaluate("window.__bubbels.puntjes.start('abc-1')")
+    page.wait_for_timeout(200)
+    titles = []
+    for _ in range(3):
+        if not where(page)[1]:
+            break
+        titles.append(page.inner_text("#ov-title").strip())
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if titles != ["Verbind de puntjes", "Van A tot Z"]:
+        problems.append(f"{label}: the how-to cards {titles}")
+    st = pj_state(page)
+    if st["labels"][:3] != ["A", "B", "C"] or st["labels"][-1] != "L":
+        problems.append(f"{label}: A tot Z's labels {st['labels']}")
+    pj_tap_dot(page, 0)
+    pj_tap_dot(page, 1)
+    if "Wat komt na B?" not in page.inner_text("#pj-status"):
+        problems.append(f"{label}: after B the line says {page.inner_text('#pj-status')!r}")
+    pj_tap_dot(page, 6)
+    if "Na B komt C" not in page.inner_text("#pj-status"):
+        problems.append(f"{label}: the letters' hint {page.inner_text('#pj-status')!r}")
+    page.screenshot(path=str(SHOTS / "puntjes-abc-390x844.png"))
+    vm_axe(page, "puntjes-abc", problems)
+    for i in range(2, st["count"]):
+        pj_tap_dot(page, i)
+    page.wait_for_timeout(300)
+    st = pj_state(page)
+    if not st["done"] or st["stars"] != 3 or "Het is een kroon" not in page.inner_text("#pj-status"):
+        problems.append(f"{label}: A tot Z's crown: {st['done']} {st['stars']} {page.inner_text('#pj-status')!r}")
+    page.evaluate("window.__bubbels.puntjes.start('skip-2')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        if page.inner_text("#ov-title").strip() != "Verder tellen":
+            problems.append(f"{label}: the jumps' card {page.inner_text('#ov-title')!r}")
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    else:
+        problems.append(f"{label}: no how-to card for Verder tellen")
+    st = pj_state(page)
+    if st["labels"][:4] != ["5", "10", "15", "20"] or st["labels"][-1] != "60":
+        problems.append(f"{label}: Verder tellen's labels {st['labels']}")
+    for i in range(st["count"]):
+        pj_tap_dot(page, i)
+        if i == 2 and "Wat komt na 15?" not in page.inner_text("#pj-status"):
+            problems.append(f"{label}: after 15 the line says {page.inner_text('#pj-status')!r}")
+    page.wait_for_timeout(300)
+    if not pj_state(page)["done"]:
+        problems.append(f"{label}: Verder tellen's fish not closed {pj_state(page)}")
+    page.screenshot(path=str(SHOTS / "puntjes-skip-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for (w, h, lang, theme) in ((320, 568, "nl", None), (390, 844, "nl", "dark"), (768, 1024, "en", None), (844, 390, "nl", None), (360, 640, "de", None)):
+        size = f"{w}x{h}"
+        ctx, page, cdp, errors2, foreign2 = bz_page(browser, base, w, h, lang=lang, owned=True, release=dict(PUNTJES_ON, **({"donker-instelling": True} if theme else {})))
+        page.evaluate("window.__bubbels.puntjes.start('s30-6')")
+        page.wait_for_timeout(200)
+        while where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        if theme:
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+            page.wait_for_timeout(100)
+        geo = page.evaluate("""() => {
+          const b = document.querySelector('#pj-board').getBoundingClientRect();
+          const out = { board: [b.left, b.top, b.right, b.bottom], off: 0, overlap: 0 };
+          const labs = [...document.querySelectorAll('#pj-board .pj-label')].map((e) => e.getBoundingClientRect());
+          const dots = [...document.querySelectorAll('#pj-board .pj-dot-mark')].map((e) => e.getBoundingClientRect());
+          for (const r of [...labs, ...dots]) if (r.left < b.left - 1 || r.top < b.top - 1 || r.right > b.right + 1 || r.bottom > b.bottom + 1) out.off++;
+          for (let i = 0; i < labs.length; i++) for (let j = i + 1; j < labs.length; j++) {
+            const a = labs[i], c = labs[j];
+            if (Math.min(a.right, c.right) - Math.max(a.left, c.left) > 1 && Math.min(a.bottom, c.bottom) - Math.max(a.top, c.top) > 1) out.overlap++;
+          }
+          return out;
+        }""")
+        bx = geo["board"]
+        if bx[0] < 0 or bx[1] < 0 or bx[2] > w + 0.5 or bx[3] > h + 0.5 or geo["off"] or geo["overlap"]:
+            problems.append(f"{label} {size}: board {bx}, {geo['off']} off the board, {geo['overlap']} names over each other")
+        pj_no_scroll(page, label, size, problems)
+        page.screenshot(path=str(SHOTS / f"puntjes-castle-{size}{'-dark' if theme else ''}{'-' + lang if lang != 'nl' else ''}.png"))
+        if size == "390x844":
+            vm_axe(page, f"puntjes-castle-{size}", problems)
+        if size in ("320x568", "844x390"):
+            st = pj_state(page)
+            for i in range(st["count"]):
+                pj_tap_dot(page, i)
+            page.wait_for_timeout(300)
+            if not pj_state(page)["done"]:
+                problems.append(f"{label} {size}: the castle by taps: {pj_state(page)['next']} of {st['count']}")
+            page.locator("#pj-colour").tap()
+            page.wait_for_timeout(200)
+            bb = page.locator("#pj-done").bounding_box()
+            if not bb or bb["y"] + bb["height"] > h + 0.5 or bb["x"] + bb["width"] > w + 0.5:
+                # the side panel scrolls sideways: Klaar must be reachable by scrolling it into view
+                page.locator("#pj-done").scroll_into_view_if_needed()
+                bb = page.locator("#pj-done").bounding_box()
+                if not bb or bb["y"] + bb["height"] > h + 0.5 or bb["x"] + bb["width"] > w + 0.5:
+                    problems.append(f"{label} {size}: Klaar is off screen {bb}")
+            pj_no_scroll(page, label, f"{size} colour", problems)
+            page.screenshot(path=str(SHOTS / f"puntjes-colour-{size}.png"))
+        bz_done(f"{label} {size}", page, errors2, foreign2, problems)
+        ctx.close()
+
+
 ELASTIEK_ON = {"elastiek": True}
 
 
@@ -32857,6 +33185,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
          "codeer": (codeer_hidden, codeer_flow, codeer_sets),
+         "puntjes": (puntjes_hidden, puntjes_flow, puntjes_sets),
          "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds),
          "elastiek-rounds": (elastiek_rounds,),
          "blokken": (blokken_flow, blokken_layouts),
@@ -33032,6 +33361,9 @@ FULL_RUN = [
     ("codeer_hidden", codeer_hidden),
     ("codeer_flow", codeer_flow),
     ("codeer_sets", codeer_sets),
+    ("puntjes_hidden", puntjes_hidden),
+    ("puntjes_flow", puntjes_flow),
+    ("puntjes_sets", puntjes_sets),
     ("elastiek_hidden", elastiek_hidden),
     ("elastiek_flow", elastiek_flow),
     ("elastiek_rounds", elastiek_rounds),

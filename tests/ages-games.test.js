@@ -7,7 +7,7 @@ import { applyAges } from '../web/js/ages.js';
 // hide the ones outside a parent's ages; a random card or remembered level never plays a hidden one (shownOr).
 
 const src = (id) => readFileSync(new URL(`../web/games/${id}/${id}.js`, import.meta.url), 'utf8');
-const TAGGED = ['afval', 'gevoelens', 'kangoeroe', 'kermis', 'keuken', 'kralen', 'kaart', 'klok', 'letters', 'doolhof', 'planeten', 'schenken', 'verf', 'verstop', 'winkel', 'woordzoeker', 'zweeds', 'blokken', 'mollen', 'schuif', 'treintje', 'codeer', 'elastiek', 'dogudoku', 'picturedoku', 'slang', 'kleuren'];
+const TAGGED = ['afval', 'gevoelens', 'kangoeroe', 'kermis', 'keuken', 'kralen', 'kaart', 'klok', 'letters', 'doolhof', 'planeten', 'schenken', 'verf', 'verstop', 'winkel', 'woordzoeker', 'zweeds', 'blokken', 'mollen', 'schuif', 'treintje', 'codeer', 'puntjes', 'elastiek', 'dogudoku', 'picturedoku', 'slang', 'kleuren'];
 const LAST_TIER = ['kangoeroe', 'kermis', 'keuken', 'kralen', 'verf', 'verstop', 'winkel', 'woordzoeker', 'zweeds', 'klok', 'letters', 'doolhof'];
 
 test('every game menu with levels per age tags them', () => {

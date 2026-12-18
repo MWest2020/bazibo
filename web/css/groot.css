@@ -2657,6 +2657,37 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .cd-status { grid-area: status; min-height: 2.2em; font-size: var(--bz-text-s); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #cd-board-wrap { grid-area: board; height: auto; min-height: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .cd-controls { grid-area: controls; width: 100%; max-height: 100%; } }
+/* games/puntjes/puntjes.css */
+:where(html.groot-scherm) .pj-tile-svg { width: 100%; height: 100%; max-width: calc(112px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-head .menu-head-art svg { width: calc(72px * var(--bz-ui)); height: auto; }
+:where(html.groot-scherm) .pj-grid { grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--bz-ui)), 1fr)); }
+:where(html.groot-scherm) .pj-ov-end { flex-direction: column; gap: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-ov-stars { gap: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-ov-stars .star { width: calc(34px * var(--bz-ui)); height: calc(34px * var(--bz-ui)); stroke: var(--bz-star-empty); stroke-width: 1.6; }
+:where(html.groot-scherm) .pj-ov-stars .star.on { stroke: var(--bz-star-edge); }
+:where(html.groot-scherm) .pj-ov-pic { width: calc(132px * var(--bz-ui)); height: calc(132px * var(--bz-ui)); border-radius: calc(12px * var(--bz-ui)); background: #fff; }
+:where(html.groot-scherm) #pj-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(6px * var(--bz-ui)); padding: calc(2px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(12px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-status { flex: none; margin: 0; min-height: 2.6em; width: min(100%, calc(560px * var(--bz-ui))); padding: 0 calc(8px * var(--bz-ui)); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) #pj-boardbox { flex: 1; min-height: calc(160px * var(--bz-ui)); width: 100%; }
+:where(html.groot-scherm) .pj-board { width: calc(280px * var(--bz-ui)); height: calc(280px * var(--bz-ui)); flex: none; border-radius: calc(16px * var(--bz-ui)); background: #fffdf8; box-shadow: 0 0 0 calc(3px * var(--bz-ui)) #d9d2f0, var(--bz-shadow-s); -webkit-user-select: none; --pj-dot: calc(12px * var(--bz-ui)); --pj-font: calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-lines { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) .pj-reveal { inset: 0; }
+:where(html.groot-scherm) .pj-reveal-svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .pj-dot { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); }
+:where(html.groot-scherm) .pj-dot:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-dot-mark { width: var(--pj-dot); height: var(--pj-dot); border-radius: 50%; background: #3a2f6b; flex: none; }
+:where(html.groot-scherm) .pj-dot.joined .pj-dot-mark { background: #4f43c4; }
+:where(html.groot-scherm) .pj-dot.ring::before { left: 50%; top: 50%; width: calc(var(--pj-dot) + calc(16px * var(--bz-ui))); height: calc(var(--pj-dot) + calc(16px * var(--bz-ui))); border-radius: 50%; border: calc(3px * var(--bz-ui)) solid #f08a2c; transform: translate(-50%, -50%); }
+:where(html.groot-scherm) .pj-label { transform: translate(-50%, -50%); font-size: var(--pj-font); line-height: 1; font-weight: 800; }
+:where(html.groot-scherm) .pj-colour { flex: none; min-width: calc(200px * var(--bz-ui)); gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-colour svg { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-done { gap: calc(6px * var(--bz-ui)); min-width: calc(120px * var(--bz-ui)); }
+:where(html.groot-scherm) .pj-done svg { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-puntjes { flex-direction: row; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #pj-stage { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(calc(170px * var(--bz-ui)), 36%); grid-template-rows: minmax(0, 1fr) auto; gap: calc(6px * var(--bz-ui)) calc(12px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(8px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #pj-boardbox { grid-column: 1; grid-row: 1 / 3; height: auto; min-height: 0; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .pj-status { grid-column: 2; grid-row: 1; width: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .pj-colour { grid-column: 2; grid-row: 2; min-width: 0; width: 100%; } }
 /* games/elastiek/elastiek.css */
 :where(html.groot-scherm) .ek-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
 :where(html.groot-scherm) .ek-shape-svg { width: 100%; height: 100%; }

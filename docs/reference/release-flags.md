@@ -389,6 +389,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
+  `'test'` since 17 Dec 2026, waiting for Mark's live (his mails of 17 Dec 2026, 22:07 and 22:22: four new games, each
+  behind its own flag): the game `puntjes` (Verbind de puntjes / Connect the Dots, in Leren right after Code): numbered
+  dots, later letters A-Z and counting on in jumps, that make our own drawings, then coloured in with Kleurplaten's
+  colour-in; five sets of six pictures, 1 tot 10 (3-5) free ([Verbind de puntjes](../games/puntjes.md); smoke part
+  `puntjes`: `puntjes_hidden` checks there is no tile and no way in while it is off, the other parts force it on). Off:
+  no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On: Leren has one
+  tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the
+  line there names only the game's own page as its source; no school-year claim).
   `'test'` since 17 Dec 2026, waiting for Mark's playtest and live (his mail of 17 Dec 2026, 22:07): the game `schuif`
   (Schuifpuzzel / Sliding Puzzle, in Puzzels right after Legpuzzel): our own pictures (Legpuzzel's scenes) in 3 by 3 or
   4 by 4 to slide back whole, every shuffle solvable, the eye shows the whole picture, the light bulb rings the next
