@@ -27,7 +27,9 @@ Android Studio brings the JDK and the SDK.
 2. After changing anything under `web/`, run `npm run stamp` (the cache name and the per-file hashes in `web/sw.js`).
    Write what is new for children and parents in `store/release-notes.md`, Dutch and English, at
    most 500 characters each (`tests/store.test.js`). The notes go up with the release through the
-   Play API (`releaseNotes`); fastlane's lanes skip changelogs.
+   Play API (`releaseNotes`); fastlane's lanes skip changelogs. In App Store Connect, set each language's
+   "What's New" of a new iOS version from that file too, never leaving what App Store Connect carries over:
+   iOS 1.20.0 went to review with the first fr-FR and es-ES wording, before agy's proofread of 18 Dec 2026.
 3. The version:
    - Android: `fastlane android internal` asks Play for the highest version code and builds with
      the next one. By hand: `./gradlew bundlePlayRelease -PbubbelsVersionCode=<n> -PbubbelsVersionName=<x.y.z>`
