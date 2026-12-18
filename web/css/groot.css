@@ -609,6 +609,33 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (max-width: 400px) { :where(html.groot-scherm) .puzzel-hud { gap: calc(8px * var(--bz-ui)); } }
 @media (max-width: 400px) { :where(html.groot-scherm) .puzzel-hud .btn.icon { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); } }
 @media (max-width: 400px) { :where(html.groot-scherm) .puzzel-hud .dogu-title { font-size: 1.05rem; line-height: 1.15; } }
+/* games/schuif/schuif.css */
+:where(html.groot-scherm) .sf-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-age .option-art > svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .sf-pic .option-art > svg { border-radius: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-how-svg { width: min(100%, calc(220px * var(--bz-ui))); height: auto; margin: 0 auto; }
+:where(html.groot-scherm) #sf-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(6px * var(--bz-ui)); padding: 0 calc(8px * var(--bz-ui)) calc(12px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-status { flex: none; margin: 0; min-height: 2.5em; width: min(100%, calc(560px * var(--bz-ui))); padding: 0 calc(8px * var(--bz-ui)); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.25; }
+:where(html.groot-scherm) #sf-boardbox { flex: 1; min-height: 0; width: 100%; }
+:where(html.groot-scherm) .sf-boardwrap { padding: calc(6px * var(--bz-ui)); border-radius: calc(18px * var(--bz-ui)); background: #3a2f6b; box-shadow: var(--bz-shadow-s); }
+:where(html.groot-scherm) #sf-board { --sf-cell: calc(96px * var(--bz-ui)); grid-template-columns: repeat(var(--sf-cols, 3), var(--sf-cell)); grid-auto-rows: var(--sf-cell); -webkit-user-select: none; -webkit-touch-callout: none; }
+:where(html.groot-scherm) .sf-sq { width: var(--sf-cell); height: var(--sf-cell); margin: 0; padding: 0; border: calc(2px * var(--bz-ui)) solid rgba(255, 255, 255, 0.9); border-radius: calc(8px * var(--bz-ui)); background-color: #fff; background-repeat: no-repeat; background-origin: border-box; -webkit-tap-highlight-color: transparent; }
+:where(html.groot-scherm) .sf-sq.gap { background: #e9e4f7; border-color: #e9e4f7; box-shadow: inset 0 calc(3px * var(--bz-ui)) calc(8px * var(--bz-ui)) rgba(58, 47, 107, 0.35); }
+:where(html.groot-scherm) .sf-sq:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(-4px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-sq.sf-hint { outline: calc(5px * var(--bz-ui)) solid #f08a2c; outline-offset: calc(-5px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-sq.sf-hint:focus-visible { outline-color: #f08a2c; box-shadow: 0 0 0 calc(4px * var(--bz-ui)) var(--bz-focus); }
+:where(html.groot-scherm) .sf-num { left: calc(3px * var(--bz-ui)); top: calc(3px * var(--bz-ui)); min-width: 1.6em; padding: calc(1px * var(--bz-ui)) calc(4px * var(--bz-ui)); border-radius: calc(8px * var(--bz-ui)); background: rgba(255, 255, 255, 0.92); font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.3; }
+:where(html.groot-scherm) .sf-done .sf-sq { border-color: transparent; border-radius: 0; }
+:where(html.groot-scherm) #sf-peek-pic { inset: calc(6px * var(--bz-ui)); border-radius: calc(8px * var(--bz-ui)); background-size: 100% 100%; background-repeat: no-repeat; }
+:where(html.groot-scherm) .sf-tools { flex: none; gap: calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-tools .btn { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); min-height: calc(60px * var(--bz-ui)); padding: 0; }
+:where(html.groot-scherm) .sf-tools .btn svg { width: calc(32px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); }
+:where(html.groot-scherm) .sf-tools .btn[aria-pressed='true'] { background: var(--bz-group-tint, #ece6fa); box-shadow: inset 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc, #5b3fa8); }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-schuif { flex-direction: row; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #sf-stage { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(calc(150px * var(--bz-ui)), 38%); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "board status" "board tools"; gap: calc(6px * var(--bz-ui)) calc(12px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(8px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .sf-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-s); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #sf-boardbox { grid-area: board; height: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .sf-tools { grid-area: tools; flex-wrap: wrap; } }
 /* games/vier/vier.css */
 :where(html.groot-scherm) .mini-vier-tile { width: calc(90px * var(--bz-ui)); height: calc(70px * var(--bz-ui)); grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr); gap: calc(3px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); border-radius: calc(14px * var(--bz-ui)); background: #7b6cf0; box-shadow: inset 0 calc(-3px * var(--bz-ui)) 0 rgba(43, 35, 112, 0.25); }
 :where(html.groot-scherm) .mini-vier-tile span { border-radius: 50%; background: #f4f0ff; }

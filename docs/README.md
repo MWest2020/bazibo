@@ -14,6 +14,7 @@ row in the README's games table.
 - [Picturedoku / Picturedoku](games/picturedoku.md) (`picturedoku`)
 - [Paartjes / Pairs](games/memory.md) (`memory`)
 - [Legpuzzel / Jigsaw](games/legpuzzel.md) (`legpuzzel`)
+- [Schuifpuzzel / Sliding Puzzle](games/schuif.md) (`schuif`)
 - [Verstoppertje / Hide and Seek](games/verstop.md) (`verstop`)
 - [Treintje / Train Tracks](games/treintje.md) (`treintje`)
 - [Code / Code](games/codeer.md) (`codeer`)

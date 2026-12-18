@@ -14,6 +14,7 @@ import { pictureSvg } from '../web/games/picturedoku/art.js';
 import { tokenSvg } from '../web/games/vier/art.js';
 import { tileSvg as memory } from '../web/games/memory/art.js';
 import { tileSvg as legpuzzel } from '../web/games/legpuzzel/art.js';
+import { tileSvg as schuif } from '../web/games/schuif/art.js';
 import { tileSvg as dammen } from '../web/games/dammen/art.js';
 import { tileSvg as baghchal } from '../web/games/baghchal/art.js';
 import { tileSvg as kamertje } from '../web/games/kamertje/art.js';
@@ -100,6 +101,7 @@ function drawTilePictures() {
     vier: `<span class="mini-vier-tile">${board.map((s) => `<span>${s}</span>`).join('')}</span>`,
     memory: memory(),
     legpuzzel: legpuzzel(),
+    schuif: schuif(),
     dammen: dammen(),
     baghchal: baghchal(),
     kamertje: kamertje(),

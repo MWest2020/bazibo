@@ -45,6 +45,7 @@ no age band of its own.
 | [Picturedoku / Picturedoku](docs/games/picturedoku.md) | Puzzles | 3-10 | Sudoku with pictures, 4×4 to 9×9; 60 puzzles. |
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
+| [Schuifpuzzel / Sliding Puzzle](docs/games/schuif.md) | Puzzles | 3-10 | Slide the pieces of one of our pictures until it is whole; the eye shows it, the bulb helps (on acceptance first). |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
@@ -81,14 +82,8 @@ no age band of its own.
 
 ## Foto → kleurplaat
 
-Kleurplaten › Van een foto (release flag `kleuren-foto`: `'test'`, on the acceptance site only,
-off for players until Mark's "live"): after the parental gate the child takes a photo, and the app turns it into a very simple
-colouring page to colour on screen, print on A4 (also as a puzzle of 6, 12 or 24 pieces) or copy
-and download. Everything happens on the device: a camera stream, one frame averaged down to a tiny
-grid, k-means to 3-5 colours, a majority filter, small parts away from the edge dissolved and small
-parts merged (so eyes, nose and mouth go), then the photo is wiped and the shared borders become thick, smooth,
-closed lines. No library and no model: our own code, MIT. Nothing is stored or sent. Details, the
-acceptance results, the privacy text and the open questions: [Van een foto](docs/games/kleuren.md#van-een-foto).
+Kleurplaten › Van een foto (release flag `kleuren-foto`, `'test'`): a photo turned into a simple colouring page on the
+device, nothing stored or sent; details in [Van een foto](docs/games/kleuren.md#van-een-foto).
 
 ## Run and test
 
