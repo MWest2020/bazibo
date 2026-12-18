@@ -6,8 +6,8 @@ One page per language for a partner who preloads Bazibo on their devices.
 
 ## Nederlands
 
-**Wat Bazibo is.** Een verzameling van 44 rustige speel- en leerspelletjes voor kinderen van 3 tot
-10 jaar: leren, puzzels, bordspellen, creatief en actie. In het Nederlands, Engels en Duits (de app
+**Wat Bazibo is.** Een verzameling van 44 rustige speel- en leerspelletjes vanaf 3 jaar, voor
+kinderen van alle leeftijden: leren, puzzels, bordspellen, creatief en actie. In het Nederlands, Engels en Duits (de app
 volgt de taal van het apparaat; de woordspelletjes zijn er nog niet in het Duits). Geen reclame,
 geen tracking, geen account, en alles werkt offline. Ongeveer 5 MB. Meer:
 [bazibo.nl](https://bazibo.nl/) en de [perspagina](https://westerweel.work/bazibo-pers/).
@@ -56,7 +56,7 @@ daarvoor niets van het kind en stuurt niets.
 
 ## English
 
-**What Bazibo is.** A collection of 44 calm play-and-learn games for children aged 3 to 10:
+**What Bazibo is.** A collection of 44 calm play-and-learn games from age 3, for kids of all ages:
 learning, puzzles, board games, creative and action. In Dutch, English and German (the app follows
 the device's language; the word games are not in German yet). No ads, no tracking, no account, and
 everything works offline. About 5 MB. More: [bazibo.nl](https://bazibo.nl/) and the

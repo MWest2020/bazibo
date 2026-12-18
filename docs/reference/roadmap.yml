@@ -6,7 +6,7 @@
 # Optional `nl:` (goal, phase, next): the Dutch text for westerweel.work/nu/,
 # written in the first person, without issue numbers, names or client names.
 project: bubbels
-goal: "One app of play-and-learn games for children of 3 to 10: no ads, no trackers, one €1 purchase that opens every game."
+goal: "One app of play-and-learn games from age 3, for kids of all ages: no ads, no trackers, one €1 purchase that opens every game."
 current: launch
 phases:
   - {id: game, name: "Bubbels, the first game", summary: "the bubble shooter: 30 levels, pop sounds, offline, playable on the web"}
@@ -242,7 +242,7 @@ done_means:
   - {item: "Picturedoku from 4 (the default announced to Mark in the digest of 17 Dec 2026: build it as a preview): the 4x4 says \"vanaf 4 jaar\" and the game is 4-10 in Leeftijden, three very easy 4x4 starters (2 to 4 empty squares, free) first in the list, so 13 of 63 free; the 60 puzzles keep their ids and stars; off exactly as before; merged 17 Dec 2026 (#484, 2da3f76) behind picturedoku-4plus, 'test' (acceptance only), waiting for Mark's playtest and live", status: open, evidence: "https://github.com/MWest2020/bazibo/pull/484, tests/picturedoku-4plus.test.js"}
   - {item: "Speelplek fijner (Mark's mail of 17 Dec 2026, 19:49): the day-and-night button as big as the back button, by night what opens dims with the room while the open fridge and lamps that are on keep their light, the car's doors swing open on their hinges; off exactly as before; merged 17 Dec 2026 (#486, 7a27ce3) behind speelplek-fijn, 'test' (acceptance only), waiting for Mark's playtest and live", status: open, evidence: "https://github.com/MWest2020/bazibo/pull/486, tests/speelplek.test.js"}
 nl:
-  goal: "Eén app met speel-en-leerspelletjes voor kinderen van 3 tot 10: geen reclame, geen trackers, één aankoop van €1 die elk spel opent."
+  goal: "Eén app met speel-en-leerspelletjes vanaf 3 jaar, voor kinderen van alle leeftijden: geen reclame, geen trackers, één aankoop van €1 die elk spel opent."
   phase: "De app in de stores"
   next:
     - "Versie 1.20.0 voor de iPhone, in vijf talen en met de mooiere tekeningen: hij staat klaar, ik stuur hem in"

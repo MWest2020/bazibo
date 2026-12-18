@@ -1,8 +1,8 @@
 # AGENTS.md
 
-**Bazibo** (repo and package still called bubbels): play-and-learn games for children of 3 to 10,
-one €1 purchase for everything. A static web app in `web/` (shell in `web/js/`, each game in
-`web/games/<id>/`), wrapped with Capacitor for Android and iOS.
+**Bazibo** (repo and package still called bubbels): play-and-learn games from age 3, for kids of
+all ages (each game keeps its own age levels), one €1 purchase for everything. A static web app in
+`web/` (shell in `web/js/`, each game in `web/games/<id>/`), wrapped with Capacitor for Android and iOS.
 
 The rules every change must keep; a rule here wins over a doc. Detail and history are in `docs/`
 (index at the end): read the page for what you touch. Each hard rule in full, with its date and

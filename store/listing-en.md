@@ -15,11 +15,11 @@ No ads. Ever.
 
 ## Short description, Play only (80)
 
-Kids games with no ads: puzzles, letters, maths, telling time. Works offline.
+Kids games from age 3, no ads: puzzles, letters, maths, telling time. Offline.
 
 ## Promotional text, App Store only (170)
 
-Over 40 games, like Bubble Shooter, Pairs, Jigsaw, Disco, DJ Set, Checkers, Piano and Telling Time: play and learn, ages 3 to 10, no ads.
+Over 40 games, like Bubble Shooter, Pairs, Jigsaw, Disco, DJ Set, Checkers, Piano and Telling Time: play and learn, from age 3, no ads.
 
 ## Keywords, App Store only (100, commas without spaces)
 
@@ -27,7 +27,7 @@ jigsaw,pairs,quartets,piano,sudoku,four in a row,checkers,colouring,telling time
 
 ## Description (4000)
 
-Kids games with no ads and no tracking: over 40 games for toddlers, preschoolers and children up to 10. Puzzles, board games, drawing, music and learning games for letters, maths, money, telling time, feelings and the planets. Works offline.
+Kids games with no ads and no tracking: over 40 games from age 3, for toddlers, preschoolers and kids of all ages. Puzzles, board games, drawing, music and learning games for letters, maths, money, telling time, feelings and the planets. Works offline.
 
 LEARNING GAMES
 • Telling Time: set the clock to "half past two" or pick what time it is, from the daily routine to the 24-hour clock.

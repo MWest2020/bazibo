@@ -1,11 +1,12 @@
 # About Bazibo
 
-**[bazibo.nl](https://bazibo.nl/)**: kids' games with no ads and no tracking, ages 3 to 10
+**[bazibo.nl](https://bazibo.nl/)**: kids' games with no ads and no tracking, from age 3, for kids of all ages
 (kinderspelletjes zonder reclame). Get it on
 [Google Play](https://play.google.com/store/apps/details?id=work.westerweel.bazibo).
 
-An app of play-and-learn games for children of 3 to 10. No ads, no trackers, no accounts, one
-€1 purchase that opens every game. It is a plain web app (HTML, CSS and JavaScript on a canvas),
+An app of play-and-learn games from age 3, for kids of all ages (Mark, 18 Dec 2026: "vanaf 3,
+voor kinderen van alle leeftijden"; the games keep their own age levels). No ads, no trackers, no
+accounts, one €1 purchase that opens every game. It is a plain web app (HTML, CSS and JavaScript on a canvas),
 wrapped with Capacitor as an Android and an iOS app. The games: the bubble shooter
 ("Bubbels schieten" / "Bubble Shooter"), Dogudoku (a logic puzzle with puppies), Picturedoku (a
 sudoku with pictures), Paartjes ("Pairs", turn over two cards and find the pairs), Legpuzzel ("Jigsaw", 9 to 60 pieces), Verstoppertje ("Hide and Seek", find the little animal behind a stone, a bush or a little door), Treintje ("Train Tracks", lay one railway through every square past the stations in order, then the little train rides it), Vier op een rij ("Four in a Row", together or against the computer), Dammen ("Checkers"), Tijgers en geitjes ("Tigers and Goats", Bagh-Chal from Nepal), Schaken ("Chess"), Ganzenbord ("Game of the Goose"), Ludo (the race game with one die, with Pachisi, the original from India, as a second mode), Kwartet ("Quartets", the Dutch card game of asking for cards),
@@ -35,9 +36,9 @@ and the storage keys keep the name `bubbels`.
   sound, the full version, Voortgang overzetten, Over Bazibo, privacy, terms.
 - Over Bazibo / About Bazibo (Mark, 2 Dec 2026, his wife's idea: "bij settings pas een over ons"):
   a short page in Mark's own words, taken from his answers to a journalist: why (the ads in a kids'
-  game), what (calm learning games for 3 to 10), who builds it (Mark, with his own AI agents), his
-  son and the clock, Bagh-Chal from Nepal, no ads, tracking or account, where the €1 goes and the
-  wish for a foundation and to give back to open source. The strings are `about.*` in
+  game), what (calm learning games, from age 3 and for all ages since 18 Dec 2026), who builds it
+  (Mark, with his own AI agents), his son and the clock, Bagh-Chal from Nepal, no ads, tracking or
+  account, where the €1 goes and the wish for a foundation and to give back to open source. The strings are `about.*` in
   `web/js/i18n.js`; keep them to his words, his first name only, and the mail address as plain
   text (no `mailto:` link: a link that leaves the app needs the parental gate).
 
