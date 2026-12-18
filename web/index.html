@@ -95,6 +95,7 @@
   <link rel="modulepreload" href="games/kleuren/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/picturedoku/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dogudoku/art.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/schuif/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/codeer/meta.js" fetchpriority="low">
@@ -197,6 +198,7 @@
   <link rel="modulepreload" href="games/picturedoku/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/memory/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/legpuzzel/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/schuif/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/vier/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/baghchal/strings.js" fetchpriority="low">
@@ -255,6 +257,7 @@
   <link rel="stylesheet" href="games/picturedoku/picturedoku.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/memory/memory.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/schuif/schuif.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/vier/vier.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/dammen/dammen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/baghchal/baghchal.css" media="print" data-app-styles>
@@ -672,6 +675,44 @@
           <div id="legpuzzel-world" class="puzzel-world"><div id="legpuzzel-board" class="puzzel-board"></div></div>
         </div>
         <p id="legpuzzel-status" class="puzzel-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Schuifpuzzel: choose an age, then a picture (an endless stream of shuffles) -->
+    <section id="screen-schuif-menu" class="screen" data-i18n-aria="games.schuif" aria-label="Schuifpuzzel">
+      <header class="bar">
+        <button id="schuif-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="schuif.menu">Schuifpuzzel</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="schuif-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Schuifpuzzel: slide the pieces into the empty spot until the picture is whole (no timer) -->
+    <section id="screen-schuif" class="screen" data-i18n-aria="games.schuif" aria-label="Schuifpuzzel">
+      <header class="bar dogu-hud sf-hud">
+        <button id="schuif-back" class="btn icon" type="button" data-i18n-aria="schuif.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="sf-sub" class="hud-level"></div>
+          <div id="sf-title" class="dogu-title"></div>
+        </div>
+        <button id="schuif-new" class="btn icon" type="button" data-i18n-aria="schuif.newBtn" aria-label="Opnieuw schudden">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div id="sf-stage">
+        <p id="sf-status" class="sf-status" aria-live="polite"></p>
+        <p id="sf-say" class="sr-only" aria-live="polite"></p>
+        <div id="sf-boardbox"><div class="sf-boardwrap"><div id="sf-board" role="group" aria-label="Het plaatje in stukjes"></div><div id="sf-peek-pic" hidden></div></div></div>
+        <div class="sf-tools" role="group">
+          <button id="sf-peek" class="btn secondary" type="button" aria-pressed="false" data-i18n-aria="schuif.peek" aria-label="Het hele plaatje"></button>
+          <button id="sf-hint" class="btn secondary" type="button" data-i18n-aria="schuif.hint" aria-label="Hulp"></button>
+          <button id="sf-nums" class="btn secondary" type="button" aria-pressed="false" data-i18n-aria="schuif.numbers" aria-label="Cijfertjes"></button>
+        </div>
       </div>
     </section>
 

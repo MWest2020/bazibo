@@ -1,0 +1,130 @@
+/* Schuifpuzzel (Sliding Puzzle): home tile, the age cards, the board (a grid of buttons, one per place, each showing
+   its slice of the picture), the line of help, and the eye, the light bulb and the little numbers. Shared look lives
+   in css/style.css; the HUD is Dogudoku's. */
+
+/* ---------- home tile and menu ---------- */
+#tile-schuif .tile-art { display: flex; align-items: center; justify-content: center; }
+.sf-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; }
+.sf-age .option-art > svg { width: 100%; height: 100%; display: block; }
+.sf-pic .option-art > svg { border-radius: 8px; }
+.sf-how-svg { width: min(100%, 220px); height: auto; display: block; margin: 0 auto; }
+
+/* ---------- the board ---------- */
+#sf-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 12px;
+}
+.sf-status {
+  flex: none;
+  margin: 0;
+  min-height: 2.5em;
+  width: min(100%, 560px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+#sf-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+.sf-boardwrap { position: relative; padding: 6px; border-radius: 18px; background: #3a2f6b; box-shadow: var(--bz-shadow-s); }
+#sf-board {
+  --sf-cell: 96px;
+  display: grid;
+  grid-template-columns: repeat(var(--sf-cols, 3), var(--sf-cell));
+  grid-auto-rows: var(--sf-cell);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.sf-sq {
+  position: relative;
+  width: var(--sf-cell);
+  height: var(--sf-cell);
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  border: 2px solid rgba(255, 255, 255, 0.9);
+  border-radius: 8px;
+  background-color: #fff;
+  background-repeat: no-repeat;
+  background-origin: border-box;
+  cursor: default;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.sf-sq.can { cursor: pointer; }
+.sf-sq.gap { background: #e9e4f7; border-color: #e9e4f7; box-shadow: inset 0 3px 8px rgba(58, 47, 107, 0.35); }
+.sf-sq.glide { transition: transform 0.16s ease-out; }
+.sf-sq:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: -4px; z-index: 2; }
+/* the light bulb's ring: the next square of the way home, orange (as Treintje's and Mollentuin's help) */
+.sf-sq.sf-hint { outline: 5px solid #f08a2c; outline-offset: -5px; z-index: 1; animation: sf-help 1.1s ease-in-out infinite; }
+.sf-sq.sf-hint:focus-visible { outline-color: #f08a2c; box-shadow: 0 0 0 4px var(--bz-focus); }
+@keyframes sf-help { 50% { outline-color: rgba(240, 138, 44, 0.45); } }
+@media (prefers-reduced-motion: reduce) {
+  .sf-sq.sf-hint { animation: none; }
+  .sf-sq.glide { transition: none; }
+}
+/* the little numbers in a corner (a choice; on by default on the 4 by 4 board) */
+.sf-num {
+  display: none;
+  position: absolute;
+  left: 3px;
+  top: 3px;
+  min-width: 1.6em;
+  padding: 1px 4px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.92);
+  color: #3a2f6b;
+  font-size: var(--bz-text-s);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.3;
+  text-align: center;
+}
+.sf-numbers .sf-sq:not(.gap) .sf-num { display: block; }
+.sf-done .sf-sq { border-color: transparent; border-radius: 0; }
+.sf-done .sf-num { display: none !important; }
+/* the eye: the whole picture over the board (a tap on it, or the eye again, puts the pieces back) */
+#sf-peek-pic {
+  position: absolute;
+  inset: 6px;
+  border-radius: 8px;
+  background-size: 100% 100%;
+  background-repeat: no-repeat;
+  cursor: pointer;
+  z-index: 3;
+}
+#sf-peek-pic[hidden] { display: none; }
+.sf-tools { flex: none; display: flex; gap: 14px; justify-content: center; }
+.sf-tools .btn { width: 60px; height: 60px; min-height: 60px; padding: 0; }
+.sf-tools .btn svg { width: 32px; height: 32px; }
+.sf-tools .btn[aria-pressed='true'] { background: var(--bz-group-tint, #ece6fa); color: var(--bz-group-ink, #3a2f6b); box-shadow: inset 0 0 0 3px var(--bz-group-acc, #5b3fa8); }
+
+/* short sideways phones: the bar a column on the left (as in the other games), the board, then the line and the
+   tools on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-schuif { flex-direction: row; }
+  #sf-stage {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 38%);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "board status" "board tools";
+    align-items: center;
+    gap: 6px 12px;
+    padding: 4px 12px 8px;
+  }
+  .sf-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-s); }
+  #sf-boardbox { grid-area: board; height: 100%; }
+  .sf-tools { grid-area: tools; flex-wrap: wrap; }
+}

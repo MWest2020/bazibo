@@ -89,6 +89,7 @@ export const PLAY_LINES = Object.freeze({
   picturedoku: ['#pdoku-status'],
   memory: ['#memory-status'],
   legpuzzel: ['#legpuzzel-status'],
+  schuif: ['#sf-status'],
   vier: ['#vier-status'],
   dammen: ['#dammen-status'],
   baghchal: ['#baghchal-status'],

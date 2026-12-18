@@ -40,6 +40,7 @@ import '../games/dogudoku/strings.js';
 import '../games/picturedoku/strings.js';
 import '../games/memory/strings.js';
 import '../games/legpuzzel/strings.js';
+import '../games/schuif/strings.js';
 import '../games/vier/strings.js';
 import '../games/dammen/strings.js';
 import '../games/baghchal/strings.js';
@@ -874,6 +875,7 @@ function drawMemoryTile() {
 
 function drawPuzzelTile() {
   tileArt('legpuzzel').innerHTML = TILE_ART.legpuzzel;
+  tileArt('schuif').innerHTML = TILE_ART.schuif; // Schuifpuzzel (flag schuif)
 }
 
 function drawVierTile() {
@@ -1872,6 +1874,7 @@ async function boot() {
       pdoku: games.picturedoku.testHook(),
       memory: games.memory.testHook(),
       puzzel: games.legpuzzel.testHook(),
+      schuif: games.schuif.testHook(),
       vier: games.vier.testHook(),
       dam: games.dammen.testHook(),
       bagh: games.baghchal.testHook(),
@@ -1973,6 +1976,7 @@ function onBack() {
   else if (action === 'picturedoku-levels') games.picturedoku.leave();
   else if (action === 'memory-menu') games.memory.leave();
   else if (action === 'legpuzzel-menu') games.legpuzzel.leave();
+  else if (action === 'schuif-menu') games.schuif.leave();
   else if (action === 'vier-menu') games.vier.leave();
   else if (action === 'vier-coop-back') games.vier.coopBack();
   else if (action === 'dammen-menu') games.dammen.leave();

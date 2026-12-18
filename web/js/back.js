@@ -8,6 +8,7 @@
 //   a Dogudoku or Picturedoku puzzle   -> its puzzle list (the board is kept for this session)
 //   a Paartjes (Memory) game           -> its menu (the game is kept: "keep playing")
 //   a jigsaw (Legpuzzel)               -> its menu (the puzzle is kept: "keep puzzling")
+//   a Schuifpuzzel (or its card)       -> its menu (the puzzle is kept: "keep playing")
 //   a Vier op een rij game             -> its menu (the game is kept: "keep playing")
 //   Vier op een rij on two phones      -> its menu (the connection closes; spike, ?test&coop)
 //   a Dammen game                      -> its menu (the game is kept: "keep playing")
@@ -72,12 +73,13 @@
 //   the home screen                    -> leave the app
 export function backAction({ screen, overlay = 'none' }) {
   if (overlay === 'busy') return 'ignore';
-  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'tafels' ? 'tafels-menu' : screen === 'tafels-bord' ? 'tafels-bord-menu' : screen === 'tafels-blik' ? 'tafels-blik-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'weetjes' ? 'weetjes-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'codeer' ? 'codeer-menu' : screen === 'elastiek' ? 'elastiek-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
+  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'tafels' ? 'tafels-menu' : screen === 'tafels-bord' ? 'tafels-bord-menu' : screen === 'tafels-blik' ? 'tafels-blik-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'weetjes' ? 'weetjes-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'schuif' ? 'schuif-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'codeer' ? 'codeer-menu' : screen === 'elastiek' ? 'elastiek-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
   if (screen === 'game') return 'pause';
   if (screen === 'dogudoku') return 'dogudoku-levels';
   if (screen === 'picturedoku') return 'picturedoku-levels';
   if (screen === 'memory') return 'memory-menu';
   if (screen === 'legpuzzel') return 'legpuzzel-menu';
+  if (screen === 'schuif') return 'schuif-menu'; // the puzzle is kept: Verder spelen
   if (screen === 'vier') return 'vier-menu';
   if (screen === 'vier-coop') return 'vier-coop-back';
   if (screen === 'dammen') return 'dammen-menu';
