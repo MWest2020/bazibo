@@ -131,6 +131,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | puntjes | Verbind de puntjes | Verbinde die Punkte (1 bis 10, Bis 20, Bis 30, A bis Z, Weiterzählen) |
 | elastiek | Elastiekjesbord | Gummibandbrett (the pins are Stifte) |
 | mollen | Mollentuin | Maulwurfsgarten |
+| groei | Groeitegels | Wachsende Plättchen (Brett, Punkte, Schritt zurück) |
 | schenken | Limonade | Limonade |
 | woordzoeker | Woordzoeker | Wortsuche (hidden in step 1) |
 | zweeds | Zweedse puzzel | Schwedenrätsel (hidden in step 1) |

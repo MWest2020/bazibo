@@ -19952,6 +19952,275 @@ def mollen_layouts(browser, base, problems):
 
 # ---------- Steen, papier, schaar (Rock, Paper, Scissors) ----------
 
+GROEI_ON = {"groei": True}
+
+
+def gr_state(page):
+    return page.evaluate("window.__bubbels.groei.state()")
+
+
+def gr_swipe(page, cdp, d):
+    """One real finger across the board in direction d."""
+    x, y, w = page.evaluate("window.__bubbels.groei.centre()")
+    dx, dy = {"up": (0, -1), "down": (0, 1), "left": (-1, 0), "right": (1, 0)}[d]
+    r = w * 0.3
+    bz_finger(cdp, page, [(x - dx * r / 2, y - dy * r / 2), (x + dx * r / 2, y + dy * r / 2)], steps=5)
+    page.wait_for_timeout(60)
+
+
+def gr_arrow(page, d):
+    page.locator(f"#gr-pad [data-dir='{d}']").tap()
+    page.wait_for_timeout(60)
+
+
+def groei_hidden(browser, base, problems):
+    """Groeitegels while its release flag is off ('test' in release.js; web/ as served here is no test build), at
+    390x844 under the real CSP: no tile, Puzzels as before (Mollentuin in it), no way in by #groei-menu or
+    ?game=groei, and without ?test the smoke test's own flags do nothing."""
+    label = "groei hidden"
+    off = flag_off("groei")
+    for url in ("/index.html?test", "/index.html#groei-menu", "/index.html?game=groei#groei", "/index.html?test#groei-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"groei": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(GROEI_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='groei']").count():
+            problems.append(f"{label} {url}: a Groeitegels tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+        if "groei" in puzzles or "mollen" not in puzzles:
+            problems.append(f"{label} {url}: Puzzels shows {puzzles}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def groei_flow(browser, base, problems):
+    """Groeitegels at 390x844 by real swipes and taps under the real CSP, the flag on: the tile in Puzzels right after
+    Mollentuin; the menu (3-5 free, 6-7 and 8-10 in the fold offering only OK on the web; axe); 3-5 after the how-to
+    card: a slide that moves nothing says so and changes nothing, a real swipe and an arrow tap slide the board, an
+    arrow key slides too, Stap terug takes a slide back (axe on the board); played by real swipes and arrow taps to the
+    flower with 8 dots, never stuck on the way: the win card (3 stars), saved per age with the last age; Nog een bord,
+    Menu and Verder spelen keep the board; no clock, no voice, nothing from outside."""
+    label = "groei"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=GROEI_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+    if "groei" not in tiles or tiles.index("groei") != tiles.index("mollen") + 1:
+        problems.append(f"{label}: Puzzels is {tiles}, Groeitegels not right after Mollentuin")
+    bz_tile(page, "groei", "Groeitegels", "Puzzels", label, problems)
+    if where(page) != ["groei-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#groei-menu .gr-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if ages != [["a3", False, False], ["a6", True, True], ["a8", True, True]]:
+        problems.append(f"{label}: the age cards are {ages}")
+    page.screenshot(path=str(SHOTS / "groei-menu-390x844.png"), full_page=True)
+    vm_axe(page, "groei-menu", problems)
+    for age in ("a6", "a8"):
+        bz_locked_offers_ok(page, f"#groei-menu .gr-age[data-age='{age}']", "groei-menu", label, problems)
+    page.locator("#groei-menu .gr-age[data-age='a3']").tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or page.inner_text("#ov-title").strip() != "Groeitegels":
+        problems.append(f"{label}: the first board opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "groei-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = gr_state(page)
+    if st["size"] != 3 or sum(1 for s in st["stages"] if s) != 2 or st["cell"] < 72 or st["steps"] != 0:
+        problems.append(f"{label}: the 3-5 board starts as {st}")
+    if page.locator("#gr-undo").is_enabled():
+        problems.append(f"{label}: Stap terug is there before any slide")
+    page.screenshot(path=str(SHOTS / "groei-start-390x844.png"))
+    # a slide that moves nothing
+    moves = page.evaluate("window.__bubbels.groei.moves()")
+    still = [d for d in ("up", "down", "left", "right") if d not in moves]
+    if still:
+        before = gr_state(page)["stages"]
+        gr_arrow(page, still[0])
+        if gr_state(page)["stages"] != before or "kan niets schuiven" not in page.inner_text("#gr-status"):
+            problems.append(f"{label}: a slide {still[0]} that moves nothing: {gr_state(page)['stages']} says {page.inner_text('#gr-status')!r}")
+    # a real swipe, then Stap terug
+    before = gr_state(page)["stages"]
+    d = page.evaluate("window.__bubbels.groei.moves()")[0]
+    gr_swipe(page, cdp, d)
+    st = gr_state(page)
+    if st["slides"] != 1 or st["stages"] == before:
+        problems.append(f"{label}: a swipe {d} did not slide: {st}")
+    page.locator("#gr-undo").tap()
+    page.wait_for_timeout(120)
+    st = gr_state(page)
+    if st["stages"] != before or st["slides"] != 0 or st["undos"] != 1 or "stap terug" not in page.inner_text("#gr-status").lower():
+        problems.append(f"{label}: Stap terug gave {st}, says {page.inner_text('#gr-status')!r}")
+    # an arrow key slides too
+    d = page.evaluate("window.__bubbels.groei.moves()")[0]
+    page.keyboard.press({"up": "ArrowUp", "down": "ArrowDown", "left": "ArrowLeft", "right": "ArrowRight"}[d])
+    page.wait_for_timeout(80)
+    if gr_state(page)["slides"] != 1:
+        problems.append(f"{label}: the arrow key {d} did not slide")
+    vm_axe(page, "groei-board", problems)
+    # play to the flower: swipes and arrow taps by turns, never stuck
+    k = 0
+    while not gr_state(page)["done"] and k < 120:
+        st = gr_state(page)
+        if st["stuck"]:
+            problems.append(f"{label}: the 3-5 board got stuck: {st['stages']}")
+            break
+        d = page.evaluate("window.__bubbels.groei.hint()")
+        if k % 2:
+            gr_arrow(page, d)
+        else:
+            gr_swipe(page, cdp, d)
+        if k == 4:
+            page.screenshot(path=str(SHOTS / "groei-play-390x844.png"))
+        k += 1
+    st = gr_state(page)
+    if not st["done"] or 4 not in st["stages"]:
+        problems.append(f"{label}: the board did not reach the flower: {st}")
+    try:
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    except Exception:
+        problems.append(f"{label}: no win card")
+    if page.inner_text("#ov-title").strip() != "Super!" or card_buttons(page) != ["Nog een bord", "Menu"] or "bloem met 8 stippen" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the win card {page.inner_text('#ov-title')!r} {card_buttons(page)} {page.inner_text('#ov-text')!r}")
+    page.screenshot(path=str(SHOTS / "groei-win-390x844.png"))
+    vm_axe(page, "groei-win", problems)
+    saved = page.evaluate("window.__bubbels.save().games.groei")
+    if saved.get("random") != {"a3": 1} or saved.get("lastAge") != "a3" or not saved.get("howSeen", {}).get("a3"):
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    st = gr_state(page)
+    if where(page) != ["groei", False] or st["n"] != 2 or st["slides"] != 0:
+        problems.append(f"{label}: Nog een bord opened {where(page)} {st}")
+    gr_arrow(page, page.evaluate("window.__bubbels.groei.moves()")[0])
+    kept = gr_state(page)["stages"]
+    page.locator("#groei-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["groei-menu", False] or not page.locator("#groei-continue").count():
+        problems.append(f"{label}: back from a board went to {where(page)} without Verder spelen")
+    elif "Klaar: 1" not in page.inner_text("#groei-menu .gr-age[data-age='a3']"):
+        problems.append(f"{label}: the 3-5 card does not count the board")
+    if page.locator("#groei-continue").count():
+        page.locator("#groei-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["groei", False] or gr_state(page)["stages"] != kept:
+            problems.append(f"{label}: Verder spelen opened {where(page)} without the board")
+    if page.locator("#gr-status").get_attribute("aria-live") != "polite":
+        problems.append(f"{label}: the line is not live")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def groei_more(browser, base, problems):
+    """Groeitegels in the full version: 6-7's board (4 by 4, numbers) after its how-to card, slid by real swipes; a
+    full board: the calm card "Even kijken" (Stap terug first, Opnieuw), Stap terug glowing on the screen, the card's
+    Stap terug back to a board that slides; the goal 64 to the win card with 2 stars (a step back); 8-10's board.
+    Then the layouts: 320x568, 390x844 in English, 844x390 sideways, 768x1024 and the dark look: the board, the four
+    arrows and Stap terug (48 px or more) on screen and clear of the board, the line on screen, no sideways scroll,
+    a real swipe that slides (`shots/groei-*`)."""
+    label = "groei more"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=GROEI_ON)
+    page.click("#tile-groei")
+    page.wait_for_timeout(150)
+    if page.locator("#groei-menu .locked").count():
+        problems.append(f"{label}: something is locked in the full version")
+    page.evaluate("window.__bubbels.groei.start('a6', 7)")
+    page.wait_for_timeout(200)
+    if not where(page)[1] or "1 en 1 is 2" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: 6-7 opens without its how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = gr_state(page)
+    if st["size"] != 4 or st["cell"] < 56:
+        problems.append(f"{label}: the 6-7 board is {st}")
+    for _ in range(6):
+        gr_swipe(page, cdp, page.evaluate("window.__bubbels.groei.hint()"))
+    if gr_state(page)["slides"] != 6:
+        problems.append(f"{label}: six swipes gave {gr_state(page)['slides']} slides")
+    page.screenshot(path=str(SHOTS / "groei-a6-390x844.png"))
+    full = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 2, 1]
+    page.evaluate(f"window.__bubbels.groei.setBoard({full})")
+    page.wait_for_timeout(150)
+    if not gr_state(page)["stuck"] or page.inner_text("#ov-title").strip() != "Even kijken" or card_buttons(page) != ["Stap terug", "Opnieuw"]:
+        problems.append(f"{label}: a full board shows {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    if "gr-glow" not in (page.get_attribute("#gr-undo", "class") or ""):
+        problems.append(f"{label}: Stap terug does not glow on a full board")
+    page.screenshot(path=str(SHOTS / "groei-full-390x844.png"))
+    vm_axe(page, "groei-full", problems)
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = gr_state(page)
+    if where(page) != ["groei", False] or st["stuck"] or "gr-glow" in (page.get_attribute("#gr-undo", "class") or ""):
+        problems.append(f"{label}: Stap terug from the card gave {where(page)} {st}")
+    page.evaluate("window.__bubbels.groei.setBoard([6, 6, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2])")
+    page.wait_for_timeout(100)
+    gr_arrow(page, "left")
+    st = gr_state(page)
+    if not st["done"] or 7 not in st["stages"]:
+        problems.append(f"{label}: two 32s did not make 64: {st}")
+    try:
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    except Exception:
+        problems.append(f"{label}: no win card for 64")
+    if page.inner_text("#ov-title").strip() != "Goed geschoven!" or "64" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the 6-7 win card {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r}")
+    page.screenshot(path=str(SHOTS / "groei-a6-win-390x844.png"))
+    page.evaluate("window.__bubbels.groei.start('a8', 3)")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        problems.append(f"{label}: 8-10 shows the how-to card again (seen in 6-7)")
+        page.click("#ov-buttons button")
+    st = gr_state(page)
+    if st["size"] != 4 or st["age"] != "a8" or "256" not in page.get_attribute("#gr-goal", "aria-label"):
+        problems.append(f"{label}: the 8-10 board {st}, goal {page.get_attribute('#gr-goal', 'aria-label')!r}")
+    for _ in range(12):
+        gr_arrow(page, page.evaluate("window.__bubbels.groei.hint()"))
+    page.screenshot(path=str(SHOTS / "groei-a8-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    for w, h, lang, dark in ((320, 568, "nl", False), (390, 844, "en", False), (844, 390, "nl", False), (768, 1024, "nl", False), (390, 844, "nl", True), (390, 844, "de", False)):
+        lab = f"groei {w}x{h} {lang}{' dark' if dark else ''}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, csp=(w, h) == (768, 1024), release=GROEI_ON)
+        if dark:
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        if lang == "en" and page.inner_text("#tile-groei .tile-name").strip() != "Grow Tiles":
+            problems.append(f"{lab}: the tile says {page.inner_text('#tile-groei .tile-name')!r}")
+        page.click("#tile-groei")
+        page.wait_for_timeout(150)
+        for age in ("a3", "a8"):
+            page.evaluate(f"window.__bubbels.groei.start('{age}', 11)")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            board = page.locator("#gr-board").bounding_box()
+            if not bz_on_screen(board, w, h) or gr_state(page)["cell"] < 44:
+                problems.append(f"{lab} {age}: the board {board}, squares {gr_state(page)['cell']} px")
+            for sel in ("#groei-back", "#groei-new", "#gr-pad [data-dir='up']", "#gr-pad [data-dir='down']", "#gr-pad [data-dir='left']", "#gr-pad [data-dir='right']", "#gr-undo"):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{lab} {age}: {sel} is {b}")
+                elif bz_overlap(b, board):
+                    problems.append(f"{lab} {age}: {sel} covers the board")
+            if not bz_on_screen(page.locator("#gr-status").bounding_box(), w, h):
+                problems.append(f"{lab} {age}: the line is off screen")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{lab} {age}: the page scrolls sideways")
+            gr_swipe(page, cdp, page.evaluate("window.__bubbels.groei.hint()"))
+            if gr_state(page)["slides"] != 1:
+                problems.append(f"{lab} {age}: a swipe did not slide")
+            page.screenshot(path=str(SHOTS / f"groei-{age}-{w}x{h}-{lang}{'-dark' if dark else ''}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 def sps_state(page):
     return page.evaluate("window.__bubbels.sps.state()")
 
@@ -33190,6 +33459,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "elastiek-rounds": (elastiek_rounds,),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
+         "groei": (groei_hidden, groei_flow, groei_more),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
@@ -33371,6 +33641,9 @@ FULL_RUN = [
     ("blokken_layouts", blokken_layouts),
     ("mollen_flow", mollen_flow),
     ("mollen_layouts", mollen_layouts),
+    ("groei_hidden", groei_hidden),
+    ("groei_flow", groei_flow),
+    ("groei_more", groei_more),
     ("sps_flow", sps_flow),
     ("sps_layouts", sps_layouts),
     ("kralen_flow", kralen_flow),

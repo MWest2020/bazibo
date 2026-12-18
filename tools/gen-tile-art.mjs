@@ -37,6 +37,7 @@ import { tileSvg as puntjes } from '../web/games/puntjes/art.js';
 import { tileSvg as elastiek } from '../web/games/elastiek/art.js';
 import { tileSvg as blokken } from '../web/games/blokken/art.js';
 import { tileSvg as mollen } from '../web/games/mollen/art.js';
+import { tileSvg as groei } from '../web/games/groei/art.js';
 import { tileSvg as sps } from '../web/games/sps/art.js';
 import { tileSvg as verf } from '../web/games/verf/art.js';
 import { tileSvg as kralen } from '../web/games/kralen/art.js';
@@ -124,6 +125,7 @@ function drawTilePictures() {
     elastiek: elastiek(),
     blokken: blokken(),
     mollen: mollen(),
+    groei: groei(),
     sps: sps(),
     verf: verf(),
     kralen: kralen(),

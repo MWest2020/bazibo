@@ -63,6 +63,7 @@ import '../web/games/blokken/strings.js';
 import { AGE_IDS as BLOKKEN_AGES } from '../web/games/blokken/rules.js';
 import '../web/games/mollen/strings.js';
 import { AGE_IDS as MOLLEN_AGES } from '../web/games/mollen/rules.js';
+import '../web/games/groei/strings.js';
 import '../web/games/sps/strings.js';
 import { HANDS as SPS_HANDS, FRIENDS as SPS_FRIENDS, BEST as SPS_BEST, WHY as SPS_WHY } from '../web/games/sps/rules.js';
 import '../web/games/verf/strings.js';
@@ -246,6 +247,11 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['dig', 'sign']) used.add(`mollen.tool.${k}`);
   for (const k of ['grass', 'sign', 'open', 'mole']) used.add(`mollen.sq.${k}`);
   for (const n of [1, 2, 3]) used.add(`mollen.win${n}`);
+  // Groeitegels: built as t(`groei.age.${age}`), t(`groei.sub.${age}`), t(`groei.how.${kind}`), t(`groei.dir.${dir}`), t(`groei.win${n}`)
+  for (const id of ['a3', 'a6', 'a8']) used.add(`groei.age.${id}`).add(`groei.sub.${id}`);
+  for (const k of ['a3', 'a6']) used.add(`groei.how.${k}`);
+  for (const d of ['up', 'down', 'left', 'right']) used.add(`groei.dir.${d}`);
+  for (const n of [1, 2, 3]) used.add(`groei.win${n}`);
   for (const h of SPS_HANDS) used.add(`sps.hand.${h}`);
   for (const f of SPS_FRIENDS) used.add(`sps.friend.${f}`).add(`sps.friendSub.${f}`);
   for (const n of SPS_BEST) used.add(`sps.best.${n}`).add(`sps.bestSub.${n}`);

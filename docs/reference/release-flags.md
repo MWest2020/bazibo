@@ -389,6 +389,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
+  `'test'` since 17 Dec 2026, waiting for Mark's live (his mails of 17 Dec 2026, 22:07 and 22:22: an easy merge-tiles
+  game for kids, each new game behind its own flag, accept only): the game `groei` (Groeitegels / Grow Tiles, in
+  Puzzels right after Mollentuin): slide the board, two the same grow into one; 3-5 free (3 by 3, dots up to a flower
+  of 8, never stuck), 6-7 and 8-10 on 4 by 4 with numbers up to 64 and 256, Stap terug always
+  ([Groeitegels](../games/groei.md); smoke part `groei`: `groei_hidden` checks there is no tile and no way in while it
+  is off, `groei_flow` and `groei_more` force it on). Off: no tile, Puzzels as before, its line on Plannen / Roadmap
+  hidden (`data-release`), no website page. On: Puzzels has one tile more (`tools/prod-facts.mjs` counts it), and the
+  website gets its game page from `tools/site/learn.mjs` (the line names only the game's own page as its source).
   `'test'` since 17 Dec 2026, waiting for Mark's live (his mails of 17 Dec 2026, 22:07 and 22:22: four new games, each
   behind its own flag): the game `puntjes` (Verbind de puntjes / Connect the Dots, in Leren right after Code): numbered
   dots, later letters A-Z and counting on in jumps, that make our own drawings, then coloured in with Kleurplaten's

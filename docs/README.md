@@ -21,6 +21,7 @@ row in the README's games table.
 - [Verbind de puntjes / Connect the Dots](games/puntjes.md) (`puntjes`)
 - [Elastiekjesbord / Rubber Band Board](games/elastiek.md) (`elastiek`)
 - [Mollentuin / Mole Garden](games/mollen.md) (`mollen`)
+- [Groeitegels / Grow Tiles](games/groei.md) (`groei`)
 - [Vier op een rij / Four in a Row](games/vier.md) (`vier`)
 - [Dammen / Checkers](games/dammen.md) (`dammen`)
 - [Tijgers en geitjes (Bagh-Chal) / Tigers and Goats (Bagh-Chal)](games/baghchal.md) (`baghchal`)

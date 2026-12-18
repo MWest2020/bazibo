@@ -115,6 +115,7 @@ export const PLAY_LINES = Object.freeze({
   elastiek: ['#ek-status'],
   blokken: ['#bk-status'],
   mollen: ['#ml-status'],
+  groei: ['#gr-status'],
   sps: ['#sps-status'],
   woordzoeker: ['#wz-status'],
   aankleden: ['#ak-say'],
