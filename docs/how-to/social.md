@@ -163,6 +163,17 @@ English, German, French and Spanish, one slide each, and a last slide asking "We
 asks followers which language they would like next and says Swedish and Czech are being worked on. The screenshots are
 of a copy of production served locally as the free web version (nothing locked), rendered with `tools/social/layout.mjs`.
 
+On 18 Dec Mark asked for the Sunday recap by mail ("voor zondag wordt er gewerkt aan een mooie terugblik? timers, talen,
+schuifpuzzel, tafels, vrije speelplek dacht ik zo."). So `recap-2026-12-20` (a carousel of 6 on ink, `not_before` and
+`expires` 20 Dec) goes right behind `dec-17-talen`, in front of the reels for the same reason as the Kerstsfeer carousel. It
+was made by hand rather than by `weekly-recap`, from the recap's own slides (`coverHtml`, `topicHtml` in
+`tools/social/recap.mjs`): the cover, Speeltijd (Settings › Voor ouders › Speeltijd with 20 minutes and the zandlopertje),
+the five languages (Settings › Taal), Tafels (a sum of the table of 2 with the dots open) and Speelplek, and an end card with
+bazibo.nl and both stores instead of "We bouwen in het open". The screenshots are of a copy of production (31607b36) as the
+free web version, except Speelplek: its free version shows padlocks on the garden and the street in the bar, so that one
+is the full version, and the caption says so. Schuifpuzzel is left out: it is `'test'` on production (#488) and Mark has
+not said "live" for it; the approval mail says how to add it.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
