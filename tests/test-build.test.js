@@ -224,7 +224,7 @@ test("the guard: every 'test' release flag is off in web/, and the acceptance co
     const main = join(copy, 'js/main.js');
     const src = readFileSync(main, 'utf8');
     if (tests.length) {
-      for (const bad of [src.replace(/, TEST_ON\);/, ', true);'), src.replace(/^const TEST_ON = testBuildOn\(TEST_BUILD,[^\n]*$/m, 'const TEST_ON = true;'), src.replace(/^(const RELEASE_FLAGS = resolveFlags\()/m, '// $1'), src.replace('useFlags(RELEASE_FLAGS);', 'useFlags(RELEASE);')]) {
+      for (const bad of [src.replace(/, TEST_ON\);/, ', true);'), src.replace(/^const TEST_ON = testBuildOn\(TEST_BUILD,[^\n]*$/m, 'const TEST_ON = true;'), src.replace(/^(const RELEASE_FLAGS = resolveFlags\()/m, '// $1'), src.replace('useFlags(RELEASE_FLAGS, TEST_ON);', 'useFlags(RELEASE);'), src.replace('useFlags(RELEASE_FLAGS, TEST_ON);', 'useFlags(RELEASE_FLAGS, true);')]) {
         assert.notEqual(bad, src);
         writeFileSync(main, bad);
         assert.match((await checkFlags(copy)).join('\n'), /main\.js/, bad.slice(0, 0));

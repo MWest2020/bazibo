@@ -199,7 +199,7 @@ export function showReleased(doc, flags = RELEASE) {
     el.hidden = !released(el.dataset.release, flags);
     if (!el.hidden) shown += 1;
     // the acceptance site (useFlags with TEST_ON): a block shown because of a 'test' flag gets the red mark
-    if (!el.hidden) markTest(el, el.dataset.release);
+    setMark(el, !el.hidden && RELEASE[el.dataset.release] === TEST ? [el.dataset.release] : []);
   }
   for (const el of doc.querySelectorAll('[data-release-off]')) el.hidden = released(el.dataset.releaseOff, flags);
   return shown;

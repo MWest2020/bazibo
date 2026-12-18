@@ -1393,7 +1393,7 @@ function askCode(lead = '') {
   input = showOverlay({
     title: t('code.title'),
     text: [lead, t('code.text'), codeDevices?.entryLine()].filter(Boolean).join(' '),
-    marks: { text: codeDevices?.entryLine() && 'apparaten-vergeten' }, // the devices line ('apparaten-vergeten')
+    marks: { text: FORGET_ON && !!codeDevices && 'apparaten-vergeten' }, // the devices line ('apparaten-vergeten')
     field: { label: t('code.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
@@ -1539,7 +1539,7 @@ function askParent(onPass) {
 
 // ---------- overlay ----------
 
-function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null, speak = false, marks = {} }) {
+function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null, marks = {}, speak = false }) {
   $('#ov-art').innerHTML = art;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;

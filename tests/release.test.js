@@ -227,5 +227,5 @@ test('TEST_ON is never true where players are: the shipped test-build.js is null
   const flags = main.indexOf('const RELEASE_FLAGS = resolveFlags(');
   assert.ok(on > 0 && flags > on, 'TEST_ON first, then RELEASE_FLAGS = resolveFlags(..., TEST_ON)');
   assert.match(main.slice(flags, main.indexOf('\n', flags)), /, TEST_ON\);$/);
-  assert.ok(main.indexOf('useFlags(RELEASE_FLAGS)') > flags);
+  assert.ok(main.indexOf('useFlags(RELEASE_FLAGS, TEST_ON)') > flags);
 });

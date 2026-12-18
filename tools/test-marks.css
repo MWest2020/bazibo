@@ -54,7 +54,7 @@ body::after {
   position: absolute;
   top: 0;
   right: 0;
-  z-index: 50;
+  z-index: 2; /* above the element's own content, under the cards and the gate (#overlay is 10) */
   padding: 1px 5px 2px;
   border-radius: 0 0 0 6px;
   background: #c8102e;
@@ -79,9 +79,6 @@ li[data-test-flag]::after {
   margin-left: 0.35em;
   border-radius: 4px;
   vertical-align: 0.1em;
-}
-span[data-test-flag] {
-  outline-offset: 1px !important;
 }
 /* a level square is narrower than the flag's name: "test" there, the name on its section's heading */
 .level-cell[data-test-flag]::after {
@@ -109,4 +106,20 @@ span[data-test-flag] {
 h2[data-test-flag],
 h3[data-test-flag] {
   outline-offset: 2px !important;
+}
+/* keyboard focus stays visible on a marked control: the border turns solid, thicker and just outside it */
+[data-test-flag]:focus-visible {
+  outline: 4px solid #c8102e !important;
+  outline-offset: 2px !important;
+}
+/* a printout (the teachers' privacy page, a colouring page) carries none of it */
+@media print {
+  body::before,
+  body::after,
+  [data-test-flag]::after {
+    display: none !important;
+  }
+  [data-test-flag] {
+    outline: none !important;
+  }
 }

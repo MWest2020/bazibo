@@ -489,7 +489,8 @@ features, zodat we niets vergeten. Lukt dat?" On the acceptance site and the PR 
 there only because a flag is `'test'` has a dashed red border (3 px, inside its edge) and a small label "test: &lt;flag&gt;"
 in a corner; every page has a thin red line across the top with a tab "Acceptatie — rood = nog niet live", so a screenshot
 from acceptance is recognisable. Nothing moves or resizes: an outline takes no room, and the label and the bar let every
-tap through (`pointer-events: none`).
+tap through (`pointer-events: none`); the label stays under the cards and the gate, keyboard focus turns the border solid,
+and a printout carries none of it.
 
 How it works, in one place:
 
@@ -506,8 +507,9 @@ How it works, in one place:
   `css/test-marks.css` in the acceptance copy only, and `acceptLook` (`web/js/test-unlock.js`) links it. The website's own
   pages run no script: `tools/gen-site.mjs --accept` links it and writes the marks itself (`textOn` records which `'test'`
   flags a text needed; `testUsed`).
-- Production has none of it: `tools/check-no-test-build.mjs` fails a build with `css/test-marks.css` or the stylesheet's
-  marker, and main.js must call `useFlags(RELEASE_FLAGS, TEST_ON)`; `tests/accept-marks.test.js` proves that with
+- Production has none of it: `tools/check-no-test-build.mjs` fails a build with `css/test-marks.css`, the stylesheet's
+  marker, or a page with `data-test-flag` or a link to it, and main.js must call `useFlags(RELEASE_FLAGS, TEST_ON)` (or,
+  in a commit from before 18 Dec 2026 that a roll back or a partner APK builds, `useFlags(RELEASE_FLAGS)`: no marks); `tests/accept-marks.test.js` proves that with
   `TEST_ON` false nothing is marked for any flag, that `web/` and the website's production pages carry no mark and no
   link to the stylesheet, and that every `'test'` flag has its mark (a new `'test'` flag that is not a game needs a line
   in its `SITES`, so nothing is forgotten). The smoke part `test_build` checks both in a browser.

@@ -82,6 +82,8 @@ export function checkDir(dir) {
   const look = needles().map((n) => [n, Buffer.from(n, 'utf8')]);
   for (const f of files(dir, problems)) {
     const buf = readFileSync(f);
+    // a page of the acceptance copy (gen-site.mjs --accept) that landed here: its marks or the link to their stylesheet
+    if (f.endsWith('.html') && /data-test-flag|test-marks\.css/.test(buf.toString('utf8'))) problems.push(`${show(f)}: carries the acceptance site's red marks`);
     for (const [n, b] of look) if (buf.includes(b)) problems.push(`${show(f)}: carries the test build (${JSON.stringify(n)})`);
   }
   const sw = join(dir, 'sw.js');
@@ -126,7 +128,7 @@ export async function checkFlags(dir) {
   const main = join(dir, 'js', 'main.js');
   // main.js: TEST_ON from the build's own test-build.js, the page's flags resolved with it, and used
   const src = existsSync(main) ? readFileSync(main, 'utf8') : '';
-  const wired = /^const TEST_ON = testBuildOn\(TEST_BUILD, /m.test(src) && /^const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/m.test(src) && /^useFlags\(RELEASE_FLAGS, TEST_ON\);/m.test(src);
+  const wired = /^const TEST_ON = testBuildOn\(TEST_BUILD, /m.test(src) && /^const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/m.test(src) && /^useFlags\(RELEASE_FLAGS(?:, TEST_ON)?\);/m.test(src); // the second argument (the red marks) since 18 Dec 2026; an older commit (a roll back, a partner APK) has none
   if (!wired) problems.push(`${show(main)}: the release flags are not resolved with TEST_ON (const TEST_ON = testBuildOn(TEST_BUILD, …), const RELEASE_FLAGS = resolveFlags(…, TEST_ON), useFlags(RELEASE_FLAGS, TEST_ON))`);
   return [...new Set(problems)];
 }
