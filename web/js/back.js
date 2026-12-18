@@ -67,13 +67,14 @@
 //   Mijn tuintje                       -> the home screen (the garden is kept)
 //   colouring an own flower            -> the garden (the colours are kept)
 //   Speelplek                          -> the home screen (every place is kept as it was left)
+//   Verbind de puntjes, its colouring (or its card) -> its menu (the picture is kept: "keep playing")
 //   Voortgang overzetten               -> the settings (a card there: cancel, or reload after "Klaar")
 //   Over Bazibo                        -> the settings
 //   a level or puzzle list, settings   -> the home screen
 //   the home screen                    -> leave the app
 export function backAction({ screen, overlay = 'none' }) {
   if (overlay === 'busy') return 'ignore';
-  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'tafels' ? 'tafels-menu' : screen === 'tafels-bord' ? 'tafels-bord-menu' : screen === 'tafels-blik' ? 'tafels-blik-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'weetjes' ? 'weetjes-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'groei' ? 'groei-menu' : screen === 'schuif' ? 'schuif-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'codeer' ? 'codeer-menu' : screen === 'elastiek' ? 'elastiek-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
+  if (overlay === 'card') return screen === 'game' ? 'levels' : screen === 'slang' ? 'slang-menu' : screen === 'kwartet' ? 'kwartet-menu' : screen === 'klok' ? 'klok-menu' : screen === 'letters' ? 'letters-menu' : screen === 'doolhof' ? 'doolhof-menu' : screen === 'verstop' ? 'verstop-menu' : screen === 'treintje' ? 'treintje-menu' : screen === 'kangoeroe' ? 'kangoeroe-menu' : screen === 'tafels' ? 'tafels-menu' : screen === 'tafels-bord' ? 'tafels-bord-menu' : screen === 'tafels-blik' ? 'tafels-blik-menu' : screen === 'keuken' ? 'keuken-menu' : screen === 'kermis' ? 'kermis-menu' : screen === 'kralen' ? 'kralen-menu' : screen === 'planeten' ? 'planeten-menu' : screen === 'verhalen' ? 'verhalen-menu' : screen === 'weetjes' ? 'weetjes-menu' : screen === 'verf' ? 'verf-menu' : screen === 'woordzoeker' ? 'woordzoeker-menu' : screen === 'zweeds' ? 'zweeds-menu' : screen === 'sps' ? 'sps-menu' : screen === 'mollen' ? 'mollen-menu' : screen === 'groei' ? 'groei-menu' : screen === 'schuif' ? 'schuif-menu' : screen === 'blokken' ? 'blokken-menu' : screen === 'afval' ? 'afval-menu' : screen === 'gevoelens' ? 'gevoelens-menu' : screen === 'schenken' ? 'schenken-menu' : screen === 'codeer' ? 'codeer-menu' : screen === 'puntjes' ? 'puntjes-menu' : screen === 'puntjes-kleur' ? 'puntjes-menu' : screen === 'elastiek' ? 'elastiek-menu' : screen === 'beweeg' ? 'beweeg-menu' : screen === 'winkel' ? 'winkel-menu' : screen === 'kaart' ? 'kaart-menu' : screen === 'piano' ? 'piano-songs' : screen === 'drums' ? 'drums-list' : screen === 'transfer' ? 'transfer-card' : 'close';
   if (screen === 'game') return 'pause';
   if (screen === 'dogudoku') return 'dogudoku-levels';
   if (screen === 'picturedoku') return 'picturedoku-levels';
@@ -131,6 +132,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'gevoelens-vandaag' || screen === 'gevoelens-teken') return 'gevoelens-menu'; // nothing is kept
   if (screen === 'schenken') return 'schenken-menu';
   if (screen === 'codeer') return 'codeer-menu'; // the puzzle is kept: Verder spelen
+  if (screen === 'puntjes' || screen === 'puntjes-kleur') return 'puntjes-menu'; // the picture is kept: Verder spelen
   if (screen === 'elastiek') return 'elastiek-menu'; // the board is kept: Verder spelen
   if (screen === 'beweeg') return 'beweeg-menu';
   if (screen === 'doolhof') return 'doolhof-menu';
