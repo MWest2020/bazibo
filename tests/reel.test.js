@@ -102,7 +102,9 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
   // 17 Dec 2026: the languages carousel (Mark's mail, instead of the reel reel-klok-talen) right behind it, in front of the reels
   assert.equal(ids.indexOf('dec-17-talen'), ids.indexOf('dec-16-appstore') + 1, 'the languages carousel after the App Store carousel');
   assert.ok(!ids.includes('reel-klok-talen'), 'the five-language reel is withdrawn (Mark, 17 Dec 2026: a carousel instead)');
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-17-talen') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  // 18 Dec 2026: the Sunday recap of 20 Dec (Mark's mail of 18 Dec) right behind it, in front of the reels too
+  assert.equal(ids.indexOf('recap-2026-12-20'), ids.indexOf('dec-17-talen') + 1, 'the Sunday recap after the languages carousel');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('recap-2026-12-20') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');
