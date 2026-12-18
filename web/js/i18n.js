@@ -1409,7 +1409,7 @@ addStrings({
     'about.title': 'Sobre {brand}',
     'about.hello': 'Hola, soy Mark. Soy padre y hago {brand}.',
     'about.why': 'Todo empezó con un juego de burbujas de Google Play y sus anuncios de siempre: un tanque en un puente que lo destroza todo, y una madre y su hija en el frío, donde había que tomar decisiones. No quiero que mi hijo vea eso. Así que hice mi propio juego.',
-    'about.what': '{brand} es a partir de 3 años, para todas las edades: juegos tranquilos y, cuando se puede, educativos. También hay un juego que conocí viajando con la mochila por Nepal: Tigres y cabras (Bagh-Chal).',
+    'about.what': '{brand} es para niños y niñas de todas las edades, desde los 3 años: juegos tranquilos y, cuando se puede, educativos. Y un juego que conocí de mochilero por Nepal: Tigres y cabras (Bagh-Chal).',
     'about.son': 'A mi hijo le encanta. Cree que mi trabajo es hacer juegos para él. Y de verdad aprende: ya lee él solo las horas en punto y las medias horas.',
     'about.how': 'Hago {brand} sobre todo con agentes de IA que he configurado yo mismo y que funcionan en mis propios ordenadores.',
     'about.privacy': 'Sin anuncios, sin estadísticas, sin rastreadores y sin cuenta. El progreso y los ajustes se quedan en el dispositivo o en el navegador. Así que no veo nada de tu hijo o hija.',
