@@ -8,7 +8,8 @@
 // the branch `production` gives bazibo.nl), android/app/src/main/assets/public after `cap sync
 // android` (the fastlane build lane), ios/App/App/public after `cap sync ios` (ios.yml). It fails when
 //   - js/test-build.js is anything but `export const TEST_BUILD = null;` and `//` comment lines;
-//   - any file carries the test build's marker or its words (the badge, the Settings text);
+//   - any file carries the test build's marker or its words (the badge, the Settings text), or the red marks of the
+//     acceptance site (css/test-marks.css, or its marker bazibo-accept-marks);
 //   - js/partner-build.js (if there) is anything but `export const PARTNER_BUILD = null;` and comments:
 //     the partner flavour's full version (docs/how-to/partner-apk.md) never reaches the web or Play;
 //   - sw.js has the test build's cache name (…-test);
@@ -28,10 +29,14 @@ const show = (f) => (relative(ROOT, f).startsWith('..') ? f : relative(ROOT, f))
 // its own sentences (the short toggle words, "Op slot" / "Locked", are everyday words in the games)
 const TELLS = ['testBuild.badge', 'testBuild.badgeLocked', 'testBuild.text'];
 
-/** What gives the test build away: its marker, and its badge and Settings text in both languages. */
+// the red marks' stylesheet (tools/test-marks.css, css/test-marks.css in the acceptance copy only) and its own marker
+export const MARKS_FILE = join('css', 'test-marks.css');
+export const MARKS_MARKER = 'bazibo-accept-marks';
+
+/** What gives the test build away: its marker, its badge and Settings text in both languages, and the red marks'. */
 export function needles() {
   const words = Object.values(ON.strings).flatMap((table) => TELLS.map((k) => table[k]));
-  return [ON.marker, ...words];
+  return [ON.marker, ...words, MARKS_MARKER];
 }
 
 // every file, a symlinked file too (read through the link); a symlinked folder is a problem of its own
@@ -73,9 +78,12 @@ export function checkDir(dir) {
   const partner = join(dir, 'js', 'partner-build.js');
   // a build from before the partner build (9 Dec 2026) has no such file
   if (existsSync(partner) && !flagFileOk(readFileSync(partner, 'utf8'), PARTNER_NULL)) problems.push(`${show(partner)}: must be exactly \`${PARTNER_NULL}\` in a build that ships (the partner's copy lives only in the partner flavour)`);
+  if (existsSync(join(dir, MARKS_FILE))) problems.push(`${show(join(dir, MARKS_FILE))}: the acceptance site's red marks in a build that ships`);
   const look = needles().map((n) => [n, Buffer.from(n, 'utf8')]);
   for (const f of files(dir, problems)) {
     const buf = readFileSync(f);
+    // a page of the acceptance copy (gen-site.mjs --accept) that landed here: its marks or the link to their stylesheet
+    if (f.endsWith('.html') && /data-test-flag|test-marks\.css/.test(buf.toString('utf8'))) problems.push(`${show(f)}: carries the acceptance site's red marks`);
     for (const [n, b] of look) if (buf.includes(b)) problems.push(`${show(f)}: carries the test build (${JSON.stringify(n)})`);
   }
   const sw = join(dir, 'sw.js');
@@ -120,8 +128,8 @@ export async function checkFlags(dir) {
   const main = join(dir, 'js', 'main.js');
   // main.js: TEST_ON from the build's own test-build.js, the page's flags resolved with it, and used
   const src = existsSync(main) ? readFileSync(main, 'utf8') : '';
-  const wired = /^const TEST_ON = testBuildOn\(TEST_BUILD, /m.test(src) && /^const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/m.test(src) && /^useFlags\(RELEASE_FLAGS\);/m.test(src);
-  if (!wired) problems.push(`${show(main)}: the release flags are not resolved with TEST_ON (const TEST_ON = testBuildOn(TEST_BUILD, …), const RELEASE_FLAGS = resolveFlags(…, TEST_ON), useFlags(RELEASE_FLAGS))`);
+  const wired = /^const TEST_ON = testBuildOn\(TEST_BUILD, /m.test(src) && /^const RELEASE_FLAGS = resolveFlags\([^\n]*, TEST_ON\);/m.test(src) && /^useFlags\(RELEASE_FLAGS(?:, TEST_ON)?\);/m.test(src); // the second argument (the red marks) since 18 Dec 2026; an older commit (a roll back, a partner APK) has none
+  if (!wired) problems.push(`${show(main)}: the release flags are not resolved with TEST_ON (const TEST_ON = testBuildOn(TEST_BUILD, …), const RELEASE_FLAGS = resolveFlags(…, TEST_ON), useFlags(RELEASE_FLAGS, TEST_ON))`);
   return [...new Set(problems)];
 }
 

@@ -51,3 +51,22 @@ export function withTestUnlock(unlock) {
     },
   });
 }
+
+// The look of the red marks (release.js markShownBy; Mark, 18 Dec 2026: "een rode border met css ... voor geteste
+// features, zodat we niets vergeten"): css/test-marks.css exists only in the acceptance copy (tools/stage-accept.sh
+// copies tools/test-marks.css there; tools/check-no-test-build.mjs fails a build that ships with it), and only a page
+// with TEST_ON links it: a thin red bar "Acceptatie — rood = nog niet live" and the red border with its label.
+export const MARKS_CSS = 'css/test-marks.css';
+
+/** Links the red marks' stylesheet into `doc` (once). Only for a page whose TEST_ON is true. Returns the link. */
+export function acceptLook(doc, base = new URL('..', import.meta.url).href) {
+  if (!doc?.head) return null;
+  const href = new URL(MARKS_CSS, base).href;
+  const had = [...doc.head.querySelectorAll('link[rel="stylesheet"]')].find((l) => l.href === href);
+  if (had) return had;
+  const link = doc.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = href;
+  doc.head.append(link);
+  return link;
+}

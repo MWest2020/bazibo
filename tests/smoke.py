@@ -16395,7 +16395,10 @@ def test_build(browser, base, problems):
     in Settings, every level open with no fold and no code; the Settings toggle locks it again, so the
     offer can be tested, and unlocks it again. A release flag set to 'test' (release.js; Tekenen's
     Verfemmer and Gladde lijnen) is off in web/ as it ships and on in the acceptance copy, with no
-    release flag set by the test (?test only for the hook that opens the game). Screenshots `shots/test-build-*`."""
+    release flag set by the test (?test only for the hook that opens the game). The red marks (Mark, 18 Dec 2026;
+    docs/reference/release-flags.md#red-marks-on-acceptance): web/ as it ships has no data-test-flag, no
+    css/test-marks.css and no bar, on the home screen and on Plannen; the acceptance copy marks each 'test' game's tile
+    and Plannen line with its flag, a live game's not, and shows the bar. Screenshots `shots/test-build-*`."""
     import shutil
     import subprocess
     import tempfile
@@ -16428,6 +16431,19 @@ def test_build(browser, base, problems):
     if test_flag_shown(base) != [shipped, shipped]:
         problems.append(f"test build: web/ as it ships {'hides' if shipped else 'shows'} Tekenen's Verfemmer or Gladde lijnen (release.js: {'on' if shipped else 'off'})")
 
+    src = (ROOT / "web" / "js" / "release.js").read_text()
+    test_flags = re.findall(r"^\s*['\"]?([a-z0-9-]+)['\"]?:\s*'test',", src, re.M)
+    live_games = [g for g in re.findall(r"^\s*['\"]?([a-z0-9-]+)['\"]?:\s*true,", src, re.M) if "-" not in g]
+
+    def red_marks(page):
+        """The red marks a page shows: [flag, ...] of the visible marked elements, the bar's text, the stylesheet."""
+        return page.evaluate("""() => ({
+          marks: [...document.querySelectorAll('[data-test-flag]')].filter((e) => e.getClientRects().length).map((e) => e.dataset.testFlag),
+          any: document.querySelectorAll('[data-test-flag]').length,
+          bar: getComputedStyle(document.body, '::after').content,
+          css: !!document.querySelector('link[href*="test-marks.css"]'),
+        })""")
+
     # production: none of it
     ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
     page = ctx.new_page()
@@ -16435,8 +16451,16 @@ def test_build(browser, base, problems):
     page.wait_for_selector("html[data-ready='1']")
     if page.locator(".test-badge, #test-setting, [data-test-unlock]").count():
         problems.append("test build: web/ as it ships shows the test badge or toggle")
+    rm = red_marks(page)
+    if rm["any"] or rm["css"] or "Acceptatie" in rm["bar"]:
+        problems.append(f"test build: web/ as it ships has red marks {rm}")
     if not bubbels_fold(page):
         problems.append("test build: web/ as it ships has Bubbels unlocked")
+    page.goto(base + "/nl/plannen/")
+    page.wait_for_timeout(300)
+    rm = red_marks(page)
+    if rm["any"] or rm["css"] or "Acceptatie" in rm["bar"]:
+        problems.append(f"test build: Plannen in web/ as it ships has red marks {rm}")
     ctx.close()
 
     tmp = Path(tempfile.mkdtemp(prefix="bazibo-testbuild-"))
@@ -16477,6 +16501,13 @@ def test_build(browser, base, problems):
             page.wait_for_selector("html[data-ready='1']")
             if not page.is_visible("#test-badge-home") or page.inner_text("#test-badge-home") != badge:
                 problems.append(f"{label}: no badge under the home screen ({page.locator('#test-badge-home').count()})")
+            # the red marks: every 'test' game's tile names its flag, a live game's tile has none, and the bar is up
+            marked = page.evaluate("(ids) => Object.fromEntries(ids.map((id) => [id, document.querySelector('#tile-' + id)?.dataset.testFlag ?? null]))", test_flags + live_games)
+            wrong = {g: v for g, v in marked.items() if g in test_flags and page.locator(f"#tile-{g}").count() and v != g}
+            wrong.update({g: v for g, v in marked.items() if g in live_games and v is not None})
+            rm = red_marks(page)
+            if wrong or "Acceptatie" not in rm["bar"] or not rm["css"]:
+                problems.append(f"{label}: red marks wrong {wrong}, bar {rm['bar']!r}, stylesheet {rm['css']}")
             page.locator("#test-badge-home").scroll_into_view_if_needed()
             page.screenshot(path=str(SHOTS / f"test-build-home-{lang}.png"))
             if bubbels_fold(page):
@@ -16522,6 +16553,18 @@ def test_build(browser, base, problems):
             if errors or foreign:
                 problems.append(f"{label}: page errors {errors[:3]} or requests outside the server {foreign[:3]}")
             ctx.close()
+        # Plannen on acceptance: a 'test' game's line shows, marked with its flag; a live one's is not marked
+        c = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+        pg = c.new_page()
+        pg.goto(f"http://127.0.0.1:{port}/nl/plannen/")
+        pg.wait_for_timeout(400)
+        lines = pg.evaluate("() => [...document.querySelectorAll('[data-release]')].filter((e) => !e.hidden).map((e) => [e.dataset.release, e.dataset.testFlag ?? null])")
+        bad = [(f, m) for f, m in lines if (f in test_flags) != (m == f)]
+        missing = [f for f in test_flags if pg.locator(f'[data-release="{f}"]').count() and f not in [x for x, _ in lines]]
+        if bad or missing or "Acceptatie" not in red_marks(pg)["bar"]:
+            problems.append(f"test build: Plannen on acceptance: marks wrong {bad}, 'test' lines not shown {missing}")
+        pg.screenshot(path=str(SHOTS / "test-build-plannen.png"))
+        c.close()
     finally:
         httpd.shutdown()
         shutil.rmtree(tmp, ignore_errors=True)

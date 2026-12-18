@@ -135,12 +135,59 @@ export function resolveFlags(flags = RELEASE, testOn = false) {
 export const testFlags = (flags = RELEASE) => Object.keys(flags).filter((k) => flags[k] === TEST);
 
 let current = RELEASE;
-/** main.js: the flags of this page (RELEASE, or with ?test the smoke test's own on top). */
-export function useFlags(flags) {
+// The red marks of the acceptance site (Mark, 18 Dec 2026: "een goed idee om op accept pages een rode border met css te
+// maken voor geteste features, zodat we niets vergeten"): on only where the 'test' flags are on, with exactly the same
+// TEST_ON (main.js useFlags(RELEASE_FLAGS, TEST_ON); store-links.js on the parents' pages). Everywhere players are it
+// stays false, and markShownBy() and markTest() then touch nothing. The look is tools/test-marks.css, copied into the
+// acceptance copy only (tools/stage-accept.sh; docs/reference/release-flags.md#red-marks-on-acceptance).
+let marks = false;
+/** main.js: the flags of this page (RELEASE, or with ?test the smoke test's own on top), and `testOn` (TEST_ON, the same
+ *  value resolveFlags got): the red marks on the acceptance site only when it is exactly true. */
+export function useFlags(flags, testOn = false) {
   current = flags && typeof flags === 'object' ? flags : RELEASE;
+  marks = testOn === true;
 }
 /** Whether a game or a part of one is on for players now (the flags main.js set, else RELEASE). */
 export const isOn = (id) => released(id, current);
+
+/** Whether this page shows the red marks (the acceptance site; never where players are). */
+export const testMarks = () => marks;
+
+/** Sets the red mark of `el` to `flags` (none: no mark). The one place that writes `data-test-flag`. */
+function setMark(el, flags) {
+  if (!marks || !el?.dataset) return;
+  if (flags.length) el.dataset.testFlag = flags.join(' ');
+  else delete el.dataset.testFlag;
+}
+
+/**
+ * The red mark on the acceptance site: `el` is shown only because a flag set to 'test' in RELEASE is on. `shown(on)` is
+ * the check that decides whether `el` is there (with `on`: isOn, or isOn with flags taken off); each 'test' flag
+ * without which it would not be shown is named in `data-test-flag` (shown by either of two: both), and an element that
+ * no longer depends on one (a language changed) loses its mark. Nowhere but the acceptance site does this do anything. Returns `el`.
+ */
+export function markShownBy(el, shown) {
+  if (!marks || !el) return el;
+  if (!shown(isOn)) return setMark(el, []), el;
+  const tests = testFlags(RELEASE).filter((f) => isOn(f));
+  const without = (off) => (id) => !off.includes(id) && isOn(id);
+  // each flag it needs; or, shown by either of two (Settings' code block), every one that alone would show it
+  let flags = tests.filter((f) => !shown(without([f])));
+  if (!flags.length && !shown(without(tests))) flags = tests.filter((f) => shown(without(tests.filter((x) => x !== f))));
+  setMark(el, flags);
+  return el;
+}
+
+/** markShownBy for the plain case: `el` exists only while flag `flag` is on (a falsy `flag`: no mark). Returns `el`. */
+export const markTest = (el, flag) => markShownBy(el, (on) => !flag || on(flag));
+
+/** Settings' tiles: a tile takes the mark of the element it presses (or a block around it). */
+export function copyMark(from, to) {
+  if (!marks || !to) return to;
+  const f = from?.closest?.('[data-test-flag]')?.dataset.testFlag;
+  setMark(to, f ? f.split(' ') : []);
+  return to;
+}
 
 /** On a parents' page: shows each `data-release` block of a released game; the rest stay hidden. A
  *  `data-release-off` block is the other way round: what the page says while that flag is off (the
@@ -151,6 +198,8 @@ export function showReleased(doc, flags = RELEASE) {
   for (const el of doc.querySelectorAll('[data-release]')) {
     el.hidden = !released(el.dataset.release, flags);
     if (!el.hidden) shown += 1;
+    // the acceptance site (useFlags with TEST_ON): a block shown because of a 'test' flag gets the red mark
+    setMark(el, !el.hidden && RELEASE[el.dataset.release] === TEST ? [el.dataset.release] : []);
   }
   for (const el of doc.querySelectorAll('[data-release-off]')) el.hidden = released(el.dataset.releaseOff, flags);
   return shown;

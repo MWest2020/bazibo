@@ -18,7 +18,7 @@ import { hiddenForLang } from '../../js/games.js';
 import { letterName } from '../letters/alphabet.js';
 // the language a random letters round picks its words by: German with woorden-de-2, French with woorden-fr, else the bank's
 const lexLang = (L) => (L === 'de' && isOn('woorden-de-2') ? 'de' : L === 'fr' && isOn('woorden-fr') ? 'fr' : 'nl');
-import { isOn } from '../../js/release.js';
+import { isOn, markShownBy } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import { makeRandom, newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -126,6 +126,7 @@ export function createSlang(shell) {
       if (!ofMode.length || hiddenForLang(`slang-${mode}`, getLang())) continue; // the letter levels wait for German words
       const head = menuHead(t(`slang.mode.${mode}`), { art: modeSvg(mode), sub: t(`slang.mode.${mode}Sub`), cls: 'slang-mode' });
       head.dataset.mode = mode;
+      markShownBy(head, (on) => !hiddenForLang(`slang-${mode}`, getLang(), on)); // acceptance only: French letters ('woorden-fr')
       // Leeftijden: the kind of round hides with its last level (from the youngest of its tiers, every tier "from N")
       tagAges(Math.min(...ofMode.map((l) => parseRange(TIERS[l.tier].age)?.[0] ?? 3)), head);
       box.appendChild(head);

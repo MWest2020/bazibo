@@ -14,7 +14,7 @@ import { foldLocked } from '../../js/fold.js';
 import { menuHead, withTrash, askThrowAway } from '../../js/menu.js';
 import { renderPalette as renderPaletteButtons } from './colour-in.js';
 import { createFoto, FOTO_FLAG, CAMERA_ART } from './foto.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markTest } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
 import { tagAges } from '../../js/ages.js';
 
@@ -165,6 +165,7 @@ export function createKleuren(shell) {
         tap();
         foto.open();
       });
+      markTest(c, FOTO_FLAG); // acceptance only: the red mark while 'kleuren-foto' is 'test' (release.js)
       grid.appendChild(c);
     }
     foldLocked(box);

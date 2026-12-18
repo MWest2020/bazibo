@@ -10,7 +10,8 @@
 // Never read: the gate (askParent's card has no `speak`), an offer, a price, Settings. Speech stops whenever the card
 // closes, the screen changes, the language changes or the app goes to the background.
 
-import { CHOICES, PLAY_LINES, createReader, joinText, readChoice, registerSpeaker } from './voorlezen.js';
+import { CHOICES, PLAY_LINES, READ_ALOUD, createReader, joinText, readChoice, registerSpeaker } from './voorlezen.js';
+import { markTest } from './release.js';
 import { createClipPlayer } from './voorlezen-clips.js';
 
 // a speaker with its sound waves, and a square for Stop (no ids, url(#), <use>, styles or text)
@@ -86,6 +87,7 @@ export function setupVoorlezen(deps) {
       b.append(w);
     }
     mark(b, false);
+    markTest(b, READ_ALOUD); // acceptance only: the red mark while 'voorlezen' is 'test' (release.js)
     b.addEventListener('click', (e) => {
       e.stopPropagation(); // a menu's card around it never opens a game
       tap();
@@ -98,6 +100,7 @@ export function setupVoorlezen(deps) {
   const block = document.createElement('div');
   block.className = 'setting';
   block.id = 'setting-voorlezen';
+  markTest(block, READ_ALOUD);
   const head = document.createElement('h3');
   const blockText = document.createElement('p');
   blockText.className = 'setting-text';
