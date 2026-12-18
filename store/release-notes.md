@@ -6,38 +6,34 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
-## 1.20.0 (iOS 1.20.0 prepared 17 Dec 2026; not submitted)
+## 1.20.0 (version code 25, 18 Dec 2026; iOS 1.20.0)
 
-Prepared on Mark's mail of 17 Dec 2026 ("zet de iOS-versie live in de EU, met dezelfde vijf taalversies"): the iOS
-version in App Store Connect with the five store localizations (nl-NL, en-US, de-DE, fr-FR, es-ES) and their
-screenshots, built from `production`; it goes to App Review only on Mark's own click (submitting a store version is
-his). Android stays 1.19.2 until Mark asks for its store release. The notes name only what a child or parent sees in
-the app since 1.19.2, and nothing about buying anywhere but in the app.
+Mark's mail of 18 Dec 2026, 16:10, answering "bazibo stores ja": "En ja, de laatste versie mag door, inclusief een
+partner-apk bouw en een mailtje naar tygo." Built from `production` 31607b3 (`prod/2026-12-18T111148Z`, #492 "vanaf 3 jaar";
+what bazibo.nl players have), so Tafels, Français and Español, the play time with the hourglass and "vanaf 3 jaar" are in.
+Android version code 25 to internal and production (full rollout) in one Play edit with the fr-FR and es-ES listing
+(#478); iOS 1.20.0, the version prepared on 17 Dec 2026 (#479), with the new build from the same commit, submitted for
+App Review. Earlier 1.20.0 builds from fd0b117 (AAB code 25 never uploaded, iOS build 12.1) never reached a store.
 
 nl-NL:
 
-> Bazibo spreekt nu ook Frans en Spaans: kies je taal bij Instellingen. De woordspellen zijn er nu ook in het Duits.
-> Voor ouders: een rustige speeltijd met een zandlopertje, en spellen per leeftijd. Klok kijken heeft nieuwe tekeningen en Dogudoku begint vanaf 5 jaar.
+> Nieuw: Tafels oefenen, ook met Tafelbord en Blikjes spuiten. Bazibo spreekt nu ook Frans en Spaans: kies je taal bij Instellingen. Voor ouders: een speeltijd met een rustig zandlopertje. Bazibo is er vanaf 3 jaar, voor kinderen van alle leeftijden.
 
 en-US:
 
-> Bazibo now speaks French and Spanish too: pick your language in Settings. The word games are in German now as well.
-> For parents: a calm play time with a little hourglass, and games by age. Telling Time has new pictures and Dogudoku starts from age 5.
+> New: practise the times tables, also with Times board and Can splash. Bazibo now speaks French and Spanish too: pick your language in Settings. For parents: a play time with a calm little hourglass. Bazibo is from age 3, for kids of all ages.
 
 de-DE:
 
-> Bazibo spricht jetzt auch Französisch und Spanisch: Wähl deine Sprache in den Einstellungen. Die Wortspiele gibt es jetzt auch auf Deutsch.
-> Für Eltern: eine ruhige Spielzeit mit einer kleinen Sanduhr und Spiele nach Alter. Uhr lesen hat neue Bilder, und Dogudoku ist jetzt ab 5 Jahren.
+> Neu: das Einmaleins üben, auch mit Einmaleins-Brett und Dosen spritzen. Bazibo spricht jetzt auch Französisch und Spanisch: Wähl deine Sprache in den Einstellungen. Für Eltern: eine Spielzeit mit einer ruhigen kleinen Sanduhr. Bazibo ist ab 3 Jahren, für Kinder jeden Alters.
 
 fr-FR:
 
-> Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages.
-> Pour les parents : un temps de jeu calme avec un petit sablier, et des jeux selon l’âge. Lire l’heure a de nouveaux dessins et Dogudoku commence maintenant à 5 ans.
+> Nouveau : les tables de multiplication, aussi avec Plateau des tables et Arrose les canettes. Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages. Pour les parents : un temps de jeu avec un petit sablier tout calme. Bazibo, c’est dès 3 ans, pour les enfants de tous âges.
 
 es-ES:
 
-> Bazibo ya habla francés y español: elige tu idioma en Ajustes.
-> Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena, y juegos por edad. Leer la hora tiene dibujos nuevos y Dogudoku ahora es a partir de los 5 años.
+> Novedad: las tablas de multiplicar, también con Tablero de multiplicar y Moja las latas. Bazibo ya habla francés y español: elige tu idioma en Ajustes. Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena. Bazibo es desde los 3 años, para niños y niñas de todas las edades.
 
 ## 1.19.2 (version code 24, 14 Dec 2026; iOS 1.19.2)
 
