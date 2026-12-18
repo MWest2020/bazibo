@@ -10,6 +10,7 @@ export const LOADERS = Object.freeze({
   picturedoku: () => import('../games/picturedoku/picturedoku.js').then((m) => m.createPicturedoku),
   memory: () => import('../games/memory/memory.js').then((m) => m.createMemory),
   legpuzzel: () => import('../games/legpuzzel/legpuzzel.js').then((m) => m.createLegpuzzel),
+  schuif: () => import('../games/schuif/schuif.js').then((m) => m.createSchuif),
   vier: () => import('../games/vier/vier.js').then((m) => m.createVier),
   dammen: () => import('../games/dammen/dammen.js').then((m) => m.createDammen),
   baghchal: () => import('../games/baghchal/baghchal.js').then((m) => m.createBaghchal),

@@ -397,6 +397,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On: Leren has one
   tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the
   line there names only the game's own page as its source; no school-year claim).
+  `'test'` since 17 Dec 2026, waiting for Mark's playtest and live (his mail of 17 Dec 2026, 22:07): the game `schuif`
+  (Schuifpuzzel / Sliding Puzzle, in Puzzels right after Legpuzzel): our own pictures (Legpuzzel's scenes) in 3 by 3 or
+  4 by 4 to slide back whole, every shuffle solvable, the eye shows the whole picture, the light bulb rings the next
+  square of a sure way home; 3-5 free ([Schuifpuzzel](../games/schuif.md); smoke part `schuif`: `schuif_hidden` checks
+  there is no tile and no way in while it is off, `schuif_flow` and `schuif_layouts` force it on). Off: no tile,
+  Puzzels as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On: Puzzels has one tile
+  more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the line
+  there names only the game's own page as its source; no school-year claim).
   `true` since 16 Dec 2026 (Mark's "ja, zet live", with the drawings redrawn in #461), `'test'` from 15 Dec 2026 (Mark's mail of 15 Dec 2026: "nog gewerkt aan bazibo draw!", on the
   proposal of 14 Dec 2026 for Bazibo Draw with its defaults: first as a game inside Bazibo behind `'test'`, 20 drawings, 6
   free): `'tekenles'`, the game Leren tekenen / Learn to draw in Creatief: twenty drawings step by step, an example

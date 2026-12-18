@@ -8014,6 +8014,266 @@ def legpuzzel_big(browser, base, problems):
         ctx.close()
 
 
+# ---------- Schuifpuzzel (Sliding Puzzle) ----------
+
+SCHUIF_ON = {"schuif": True}
+
+
+def sf_state(page):
+    return page.evaluate("window.__bubbels.schuif.state()")
+
+
+def sf_tap(page, i):
+    """A real tap on the place `i` of the board."""
+    page.locator("#sf-board .sf-sq").nth(i).tap()
+    page.wait_for_timeout(60)
+
+
+def sf_solve(page, label, problems, limit=400):
+    """Follow the light bulb's way by real taps (the test hook names the place) until the picture is whole."""
+    k = 0
+    while not sf_state(page)["done"] and k < limit:
+        i = page.evaluate("window.__bubbels.schuif.next()")
+        if i < 0:
+            break
+        sf_tap(page, i)
+        k += 1
+    if not sf_state(page)["done"]:
+        problems.append(f"{label}: the picture is not whole after {k} taps")
+    return k
+
+
+def schuif_hidden(browser, base, problems):
+    """Schuifpuzzel while its release flag is off ('test' in release.js; web/ as served here is no test build), at
+    390x844 under the real CSP: no tile, Puzzels as before (Legpuzzel in it), no way in by #schuif-menu or
+    ?game=schuif, and without ?test the smoke test's own flags do nothing."""
+    label = "schuif hidden"
+    off = flag_off("schuif")
+    for url in ("/index.html?test", "/index.html#schuif-menu", "/index.html?game=schuif#schuif", "/index.html?test#schuif-menu"):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"schuif": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(SCHUIF_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='schuif']").count():
+            problems.append(f"{label} {url}: a Schuifpuzzel tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+        if "schuif" in puzzles or "legpuzzel" not in puzzles:
+            problems.append(f"{label} {url}: Puzzels shows {puzzles}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def schuif_flow(browser, base, problems):
+    """Schuifpuzzel at 390x844 by real taps under the real CSP, the flag on: the tile in Puzzels right after Legpuzzel;
+    the menu (3-5 chosen, 6-7 and 8-10 in the fold offering only OK on the web, eight pictures; axe); the garden after
+    the how-to card; a 3 by 3 of a known seed: a tap on a square not in line with the gap moves nothing, a tap in
+    line slides the row; the eye shows the whole picture and a tap on it puts the pieces back; the light bulb rings
+    the next square in orange (the line says so; axe) and that square slid by a tap; the rest by real taps along the
+    bulb's way: the whole picture, the end card (2 stars: one hint), saved per age; Nog een keer; an arrow key slides
+    a square; Menu and Verder spelen (the same board); the Android back button; no voice, nothing from outside."""
+    label = "schuif"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=SCHUIF_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+    if "schuif" not in tiles or tiles.index("schuif") != tiles.index("legpuzzel") + 1:
+        problems.append(f"{label}: Puzzels is {tiles}, Schuifpuzzel not right after Legpuzzel")
+    bz_tile(page, "schuif", "Schuifpuzzel", "Puzzels", label, problems)
+    if where(page) != ["schuif-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#schuif-menu .sf-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold'), e.getAttribute('aria-pressed')])")
+    if ages != [["a3", False, False, "true"], ["a6", True, True, None], ["a8", True, True, None]]:
+        problems.append(f"{label}: the age cards are {ages}")
+    pics = page.eval_on_selector_all("#schuif-menu .sf-pic", "els => els.map(e => e.dataset.picture)")
+    if len(pics) != 8 or pics[0] != "garden":
+        problems.append(f"{label}: the pictures are {pics}")
+    page.screenshot(path=str(SHOTS / "schuif-menu-390x844.png"), full_page=True)
+    vm_axe(page, "schuif-menu", problems)
+    bz_locked_offers_ok(page, "#schuif-menu .sf-age[data-age='a6']", "schuif-menu", label, problems)
+    page.locator("#schuif-menu .sf-pic[data-picture='garden']").scroll_into_view_if_needed()
+    page.locator("#schuif-menu .sf-pic[data-picture='garden']").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["schuif", True] or page.inner_text("#ov-title").strip() != "Schuifpuzzel":
+        problems.append(f"{label}: the first puzzle opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "schuif-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = sf_state(page)
+    if st["age"] != "a3" or st["picture"] != "garden" or st["w"] != 3 or st["cell"] < 64 or st["done"]:
+        problems.append(f"{label}: the first puzzle is {st}")
+    # a known board: seed 4242
+    page.evaluate("window.__bubbels.schuif.start('a3', 'garden', 4242)")
+    page.wait_for_timeout(150)
+    if where(page) != ["schuif", False]:
+        problems.append(f"{label}: the how-to card came again ({where(page)})")
+    st = sf_state(page)
+    if "Tik op een stukje" not in page.inner_text("#sf-status"):
+        problems.append(f"{label}: the line says {page.inner_text('#sf-status')!r}")
+    for sel in ("#schuif-back", "#schuif-new", "#sf-peek", "#sf-hint", "#sf-nums"):
+        b = page.locator(sel).bounding_box()
+        if not b or min(b["width"], b["height"]) < 48:
+            problems.append(f"{label}: {sel} is {b}")
+    gap = st["tiles"].index(0)
+    still = [i for i in range(9) if i // 3 != gap // 3 and i % 3 != gap % 3]
+    sf_tap(page, still[0])
+    if sf_state(page)["tiles"] != st["tiles"]:
+        problems.append(f"{label}: a square not in line with the gap moved")
+    page.screenshot(path=str(SHOTS / "schuif-board-390x844.png"))
+    # the eye: the whole picture, then a tap on it puts the pieces back
+    page.locator("#sf-peek").tap()
+    page.wait_for_timeout(120)
+    if not sf_state(page)["peek"] or page.get_attribute("#sf-peek", "aria-pressed") != "true" or not page.locator("#sf-peek-pic").is_visible():
+        problems.append(f"{label}: the eye did not show the picture")
+    if "Zo ziet het plaatje" not in page.inner_text("#sf-status"):
+        problems.append(f"{label}: peeking, the line says {page.inner_text('#sf-status')!r}")
+    page.screenshot(path=str(SHOTS / "schuif-peek-390x844.png"))
+    page.locator("#sf-peek-pic").tap()
+    page.wait_for_timeout(120)
+    if sf_state(page)["peek"] or page.locator("#sf-peek-pic").is_visible() or sf_state(page)["tiles"] != st["tiles"]:
+        problems.append(f"{label}: a tap on the picture did not put the pieces back")
+    # the light bulb: an orange ring on the next square of the way
+    page.locator("#sf-hint").tap()
+    page.wait_for_timeout(120)
+    st = sf_state(page)
+    ring = page.evaluate("[...document.querySelectorAll('#sf-board .sf-sq')].findIndex((b) => b.classList.contains('sf-hint') && getComputedStyle(b).outlineColor.includes('240, 138, 44'))")
+    if not st["hinting"] or st["hints"] != 1 or ring != st["way"][0] or "oranje rand" not in page.inner_text("#sf-status"):
+        problems.append(f"{label}: the bulb: hinting {st['hinting']} hints {st['hints']} ring {ring} way {st['way'][:3]} says {page.inner_text('#sf-status')!r}")
+    page.screenshot(path=str(SHOTS / "schuif-hint-390x844.png"))
+    vm_axe(page, "schuif-play", problems)
+    sf_tap(page, ring)
+    st2 = sf_state(page)
+    if st2["hinting"] or st2["tiles"] == st["tiles"] or page.locator("#sf-board .sf-hint").count():
+        problems.append(f"{label}: the ringed square did not slide or the ring stayed ({st2})")
+    if not page.inner_text("#sf-say").strip():
+        problems.append(f"{label}: a screen reader hears nothing after a move")
+    # a whole row slides: a square two places from the gap in its row or column
+    gap = st2["tiles"].index(0)
+    far = [i for i in range(9) if i != gap and (i // 3 == gap // 3 or i % 3 == gap % 3) and abs(i // 3 - gap // 3) + abs(i % 3 - gap % 3) == 2]
+    if far and not sf_state(page)["done"]:
+        before = sf_state(page)["tiles"]
+        sf_tap(page, far[0])
+        after = sf_state(page)["tiles"]
+        if after[far[0]] != 0 or sum(1 for a, b in zip(before, after) if a != b) != 3:
+            problems.append(f"{label}: a tap two places from the gap slid {before} -> {after}")
+    sf_solve(page, label, problems)
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.inner_text("#ov-title") != "Knap geschoven!" or card_buttons(page) != ["Nog een keer", "Ander plaatje"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "schuif-win-390x844.png"))
+    vm_axe(page, "schuif-win", problems)
+    saved = page.evaluate("window.__bubbels.save().games.schuif")
+    if saved.get("random") != {"a3": 1} or not saved.get("howSeen", {}).get("a3"):
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = sf_state(page)
+    if where(page) != ["schuif", False] or st["done"] or st["n"] != 2 or st["hints"] != 0:
+        problems.append(f"{label}: Nog een keer opened {where(page)} {st}")
+    # an arrow key slides the square on that side of the gap
+    gap = st["tiles"].index(0)
+    key = "ArrowRight" if gap % 3 > 0 else "ArrowLeft"
+    page.keyboard.press(key)
+    page.wait_for_timeout(100)
+    moved = sf_state(page)["tiles"]
+    if moved == st["tiles"] or moved.index(0) == gap:
+        problems.append(f"{label}: {key} moved nothing")
+    page.locator("#schuif-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["schuif-menu", False] or not page.locator("#schuif-continue").count():
+        problems.append(f"{label}: back from a puzzle went to {where(page)} without Verder spelen")
+    elif "Klaar: 1" not in page.inner_text("#schuif-menu .sf-age[data-age='a3']"):
+        problems.append(f"{label}: the 3-5 card does not count the puzzle")
+    if page.locator("#schuif-continue").count():
+        page.locator("#schuif-continue").tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["schuif", False] or sf_state(page)["tiles"] != moved:
+            problems.append(f"{label}: Verder spelen opened {where(page)} with another board")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["schuif-menu", False]:
+        problems.append(f"{label}: the Android back button in a puzzle went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def schuif_layouts(browser, base, problems):
+    """Every age in the full version on phones (320x568, 390x844 in English, 568x320, 844x390), a tablet (768x1024,
+    the real CSP) and desktop: every square on screen and 44 px or more, the tools 48 px or more and clear of the
+    board, no sideways scroll; the English names (Sliding Puzzle); the 4 by 4 with its little numbers played to its
+    end card by real taps along the bulb's way at 390x844 in English; dark at 390x844."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (768, 1024, "nl"), (1280, 800, "en")):
+        mobile = w < 1100
+        label = f"schuif {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, csp=(w, h) == (768, 1024), release=SCHUIF_ON)
+        if lang == "en" and page.inner_text("#tile-schuif .tile-name").strip() != "Sliding Puzzle":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-schuif .tile-name')!r}")
+        page.click("#tile-schuif")
+        page.wait_for_timeout(150)
+        if page.locator("#schuif-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"schuif-menu-{w}x{h}-{lang}.png"))
+        for age in ("a3", "a6", "a8"):
+            page.evaluate(f"window.__bubbels.schuif.start('{age}', 'sea', 5)")
+            page.wait_for_timeout(150)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            st = sf_state(page)
+            if st["cell"] < 44:
+                problems.append(f"{label} {age}: squares of {st['cell']} px")
+            board = page.locator("#sf-board").bounding_box()
+            if not bz_on_screen(board, w, h):
+                problems.append(f"{label} {age}: the board is off screen ({board})")
+            for sel in ("#schuif-back", "#schuif-new", "#sf-peek", "#sf-hint", "#sf-nums"):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{label} {age}: {sel} is {b}")
+                elif bz_overlap(b, board):
+                    problems.append(f"{label} {age}: {sel} covers the board")
+            if not bz_on_screen(page.locator("#sf-status").bounding_box(), w, h):
+                problems.append(f"{label} {age}: the line of help is off screen")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {age}: the page scrolls sideways")
+            nums = page.evaluate("[...document.querySelectorAll('#sf-board .sf-num')].filter((n) => getComputedStyle(n).display !== 'none').length")
+            if (nums > 0) != (age == "a8"):
+                problems.append(f"{label} {age}: {nums} little numbers show")
+            page.screenshot(path=str(SHOTS / f"schuif-{age}-{w}x{h}-{lang}.png"))
+            if (w, h) == (390, 844) and age == "a8":
+                n = sf_solve(page, label, problems, limit=600)
+                page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+                if page.inner_text("#ov-title") != "Super!":
+                    problems.append(f"{label}: the 4 by 4 end card says {page.inner_text('#ov-title')!r} after {n} taps")
+                page.screenshot(path=str(SHOTS / f"schuif-a8-win-{w}x{h}-{lang}.png"))
+                page.click("#ov-buttons button:nth-child(2)")
+                page.wait_for_timeout(150)
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(100)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the dark look
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release={**SCHUIF_ON, "donker-instelling": True})
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    page.click("#tile-schuif")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.schuif.start('a6', 'space', 9)")
+    page.wait_for_timeout(150)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "schuif-dark-390x844.png"))
+    vm_axe(page, "schuif-dark", problems)
+    bz_done("schuif dark", page, errors, foreign, problems)
+    ctx.close()
+
+
 # ---------- Piano ----------
 
 # Counts the oscillators the page starts, so the test can tell a key made a sound (or, with the
@@ -32907,6 +33167,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kwartet": (kwartet_flow, kwartet_layouts, kwartet_tien),
          "kwartet-tien": (kwartet_tien,),
          "legpuzzel": (legpuzzel_flow, legpuzzel_layouts, legpuzzel_big),
+         "schuif": (schuif_hidden, schuif_flow, schuif_layouts),
+         "schuif-flow": (schuif_flow,),
+         "schuif-layouts": (schuif_layouts,),
          "piano": (piano_flow, piano_layouts, piano_big, piano_bars),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
@@ -33079,6 +33342,9 @@ FULL_RUN = [
     ("legpuzzel_flow", legpuzzel_flow),
     ("legpuzzel_layouts", legpuzzel_layouts),
     ("legpuzzel_big", legpuzzel_big),
+    ("schuif_hidden", schuif_hidden),
+    ("schuif_flow", schuif_flow),
+    ("schuif_layouts", schuif_layouts),
     ("piano_flow", piano_flow),
     ("piano_layouts", piano_layouts),
     ("piano_big", piano_big),
