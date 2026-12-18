@@ -15,6 +15,13 @@ Android version code 25 to internal and production (full rollout) in one Play ed
 (#478); iOS 1.20.0, the version prepared on 17 Dec 2026 (#479), with the new build from the same commit, submitted for
 App Review. Earlier 1.20.0 builds from fd0b117 (AAB code 25 never uploaded, iOS build 12.1) never reached a store.
 
+The fr-FR and es-ES notes below were proofread by agy (Gemini, a second model) on 18 Dec 2026; the first wording had not
+been. On Google Play the corrected texts replaced the first ones in edit 16254205291388236968 (18 Dec 2026): only the
+fr-FR and es-ES `releaseNotes` of the completed release [25] on production and internal, nothing else, committed with
+`ERROR_IF_IN_REVIEW`. **iOS 1.20.0 keeps the first fr/es wording**: it was WAITING_FOR_REVIEW and a version in review is
+never pulled for this. The next iOS version sets its French and Spanish "What's New" from this file (its own notes),
+never from what App Store Connect carries over from 1.20.0.
+
 nl-NL:
 
 > Nieuw: Tafels oefenen, ook met Tafelbord en Blikjes spuiten. Bazibo spreekt nu ook Frans en Spaans: kies je taal bij Instellingen. Voor ouders: een speeltijd met een rustig zandlopertje. Bazibo is er vanaf 3 jaar, voor kinderen van alle leeftijden.
@@ -29,11 +36,11 @@ de-DE:
 
 fr-FR:
 
-> Nouveau : les tables de multiplication, aussi avec Plateau des tables et Arrose les canettes. Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages. Pour les parents : un temps de jeu avec un petit sablier tout calme. Bazibo, c’est dès 3 ans, pour les enfants de tous âges.
+> Nouveau : les tables de multiplication, avec notamment « Plateau des tables » et « Arrose les canettes ». Bazibo parle maintenant français et espagnol : choisis ta langue dans les Réglages. Pour les parents : un temps de jeu calme avec un petit sablier. Bazibo, c’est dès 3 ans, pour les enfants de tous âges.
 
 es-ES:
 
-> Novedad: las tablas de multiplicar, también con Tablero de multiplicar y Moja las latas. Bazibo ya habla francés y español: elige tu idioma en Ajustes. Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena. Bazibo es desde los 3 años, para niños y niñas de todas las edades.
+> Novedad: las tablas de multiplicar, también en «Tablero de multiplicar» y «Moja las latas». Bazibo ya habla francés y español: elige tu idioma en Ajustes. Para madres y padres: un tiempo de juego tranquilo con un pequeño reloj de arena. Bazibo, a partir de los 3 años, para niños y niñas de todas las edades.
 
 ## 1.19.2 (version code 24, 14 Dec 2026; iOS 1.19.2)
 
