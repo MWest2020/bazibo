@@ -83,7 +83,7 @@ like any other language; without such a voice the buttons are not there, as for 
 
 ## Tone and the glossary
 
-Children of 3 to 10: always **tu** / **tú** (also in the parents' texts, as German uses du), short, warm, simple.
+Children from age 3: always **tu** / **tú** (also in the parents' texts, as German uses du), short, warm, simple.
 Never "faux", "perdu", "incorrecto", "perdiste": "Regarde encore", "Presque !", "Mira otra vez", "¡Casi!". French
 typography: a non-breaking space before ? ! : ; and inside « », the curly apostrophe. Spanish: Spain's Spanish as
 the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders may change are marked *.

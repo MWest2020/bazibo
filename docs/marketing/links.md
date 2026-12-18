@@ -32,8 +32,8 @@ who uses them (check each page first; only ask where a page for that exists):
 - **AlternativeTo** (alternativeto.net): free entry; its outbound links are usually nofollow, so
   this is for parents who search "alternative to ...", not for ranking. Proposed entry:
   - Name: Bazibo
-  - Short: "Kids' games with no ads and no tracking, ages 3 to 10. Open source."
-  - Description: "Bazibo is one app of 24 play-and-learn games for children aged 3 to 10:
+  - Short: "Kids' games with no ads and no tracking, from age 3, for kids of all ages. Open source."
+  - Description: "Bazibo is one app of 24 play-and-learn games from age 3, for kids of all ages:
     puzzles, board games (checkers, chess, ludo, quartets), drawing and colouring, a toy piano
     and drums, and learning games for letters, maths, telling time and geography. No ads, no
     account, no trackers; it works offline and collects nothing. Every game has a free part; one
@@ -82,6 +82,6 @@ in Dutch on Tweakers. Each links to bazibo.nl and the repository.
 
 ## Pitch line (to adapt)
 
-> Bazibo is een app met 24 kinderspelletjes voor 3 tot 10 jaar, zonder reclame, zonder account
+> Bazibo is een app met 24 kinderspelletjes vanaf 3 jaar, voor kinderen van alle leeftijden, zonder reclame, zonder account
 > en zonder tracking; hij werkt offline en verzamelt niets. Elk spel heeft een gratis deel, één
 > keer €1 opent alles. De code is open source. https://bazibo.nl/

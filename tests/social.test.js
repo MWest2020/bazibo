@@ -131,7 +131,7 @@ test('slides: one game is one post, two or three a carousel, in the kit\'s style
     assert.match(s.html, /class="post dark"/);
     assert.ok(s.html.includes(ASSETS.mark) && s.html.includes(ASSETS.wordmarkDark), 'the mark and the light wordmark on ink');
     assert.ok(s.html.includes(`<span class="tag" style="background:${C.creative}">Nieuw</span>`));
-    assert.ok(s.html.includes('<span class="url">bazibo.nl</span><span class="promise">3–10 jaar · zonder reclame</span>'));
+    assert.ok(s.html.includes('<span class="url">bazibo.nl</span><span class="promise">vanaf 3 jaar · zonder reclame</span>'));
     assert.match(s.html, /class="scrap"/, 'the cut-paper block behind the phone');
     assert.ok(s.html.includes('file:///shot.png'));
   }

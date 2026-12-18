@@ -1,7 +1,7 @@
 // The Bazibo Instagram style as HTML (from the style kit Mark liked on 2 Dec 2026): 1080x1350
 // posts on paper (cream) or ink, the header (the mark, the wordmark and a coloured tag), 84 px
 // side margins, Fredoka for headings and Nunito for text, a cut-paper colour block behind the
-// phone, and the footer "bazibo.nl · 3–10 jaar · zonder reclame". Pure: it only builds strings, so
+// phone, and the footer "bazibo.nl · vanaf 3 jaar · zonder reclame". Pure: it only builds strings, so
 // tests/social.test.js checks it without a browser; tools/social/social.mjs renders it.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -89,7 +89,7 @@ const arrow = (color) => `<svg width="34" height="24" viewBox="0 0 34 24" style=
 
 export const hdr = (dark, tag, tagColor) => `<div class="hdr"><img class="mk" src="${ASSETS.mark}"><img class="wm" src="${dark ? ASSETS.wordmarkDark : ASSETS.wordmark}">${tag ? `<span class="tag" style="background:${tagColor}">${txt(tag)}</span>` : ''}</div>`;
 export const FOOTER_URL = 'bazibo.nl';
-export const FOOTER_PROMISE = '3–10 jaar · zonder reclame';
+export const FOOTER_PROMISE = 'vanaf 3 jaar · zonder reclame';
 export const ftr = () => `<div class="ftr"><span class="url">${FOOTER_URL}</span><span class="promise">${FOOTER_PROMISE}</span></div>`;
 export const post = (dark, tag, tagColor, body) => `<div class="post${dark ? ' dark' : ''}">${hdr(dark, tag, tagColor)}<div class="main">${body}</div>${ftr()}</div>`;
 

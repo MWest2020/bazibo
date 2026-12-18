@@ -56,7 +56,7 @@ daarvoor niets van het kind en stuurt niets.
 
 ## English
 
-**What Bazibo is.** A collection of 44 calm play-and-learn games for children aged 3 to 10:
+**What Bazibo is.** A collection of 44 calm play-and-learn games from age 3, for kids of all ages:
 learning, puzzles, board games, creative and action. In Dutch, English and German (the app follows
 the device's language; the word games are not in German yet). No ads, no tracking, no account, and
 everything works offline. About 5 MB. More: [bazibo.nl](https://bazibo.nl/) and the

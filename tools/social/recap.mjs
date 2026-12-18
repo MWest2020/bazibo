@@ -164,7 +164,7 @@ export function recapCaption({ week, intro, topics, store }) {
 }
 
 const BG = 'Donkerblauwe afbeelding';
-const FOOT = 'Onderaan: bazibo.nl, 3–10 jaar, zonder reclame.';
+const FOOT = 'Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame.';
 const SHOT_ALT = {
   dark: 'het beginscherm van de Bazibo-app in donker: speltegels op een donkerblauwe achtergrond',
   german: 'het beginscherm van de Bazibo-app in het Duits',

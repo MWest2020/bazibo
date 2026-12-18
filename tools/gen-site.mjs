@@ -113,7 +113,7 @@ function ageLine(g, lang) {
     if (lang === 'nl') return `${ages[0]}–${ages[1]} jaar · op school in groep ${s}`;
     return `ages ${ages[0]}–${ages[1]} · taught in Dutch school groep ${s}`;
   }
-  if (!ages) return lang === 'nl' ? 'geen eigen leeftijdsniveaus, voor heel Bazibo (3–10 jaar)' : 'no age levels of its own, for all of Bazibo (ages 3–10)';
+  if (!ages) return lang === 'nl' ? 'geen eigen leeftijdsniveaus, voor heel Bazibo (vanaf 3 jaar)' : 'no age levels of its own, for all of Bazibo (from age 3)';
   const { peuters, from, to } = groepen(ages);
   const gr = from === to ? `${from}` : `${from}–${to}`;
   if (lang === 'nl') return `${ages[0]}–${ages[1]} jaar · ${peuters ? 'peuters en ' : ''}groep ${gr}`;
@@ -264,7 +264,7 @@ const UI = {
     oneEuro: '<strong>€1 voor alles.</strong> Eén keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je kind.',
     howOpen: (n, gr, books, webOnly) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. ${webOnly ? 'Alleen op de website, nog niet in de apps.' : 'Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android, iPhone en iPad.'}`,
     areaNote: 'Onze eigen indeling op onderwerp, naar de leergebieden van de kerndoelen; niet door SLO beoordeeld.',
-    footerLine: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
+    footerLine: 'Bazibo: spelletjes vanaf 3 jaar, voor kinderen van alle leeftijden. Geen reclame, geen tracking, geen account. Open source.',
   },
   en: {
     back: '← Play Bazibo',
@@ -289,7 +289,7 @@ const UI = {
     oneEuro: '<strong>€1 for everything.</strong> Pay once and everything in every game opens. No separate packs, no subscription. Bazibo collects nothing about your child.',
     howOpen: (n, gr, books, webOnly) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. ${webOnly ? 'On the website only, not in the apps yet.' : 'It works in the browser, offline too after the first visit, and as an app for Android, iPhone and iPad.'}`,
     areaNote: 'Our own reading by topic, after the learning areas of the Dutch core objectives (kerndoelen); not reviewed by SLO.',
-    footerLine: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
+    footerLine: 'Bazibo: games from age 3, for kids of all ages. No ads, no tracking, no account. Open source.',
   },
 };
 
@@ -389,7 +389,7 @@ function gameDescription(g, lang) {
 }
 
 function gameLd(g, lang, dir, img) {
-  const audience = agesOf(g, lang) ?? [3, 10];
+  const ages = agesOf(g, lang);
   const ld = {
     '@context': 'https://schema.org',
     '@type': 'VideoGame',
@@ -407,12 +407,13 @@ function gameLd(g, lang, dir, img) {
       { '@type': 'Offer', price: '0', priceCurrency: 'EUR', description: lang === 'nl' ? 'Gratis deel van het spel' : 'Free part of the game' },
       { '@type': 'Offer', price: '1.00', priceCurrency: 'EUR', description: lang === 'nl' ? 'Volledige versie: alles in alle spellen, eenmalig' : 'Full version: everything in every game, once' },
     ],
-    audience: { '@type': 'PeopleAudience', suggestedMinAge: audience[0], suggestedMaxAge: audience[1] },
+    // a game without age levels of its own is for all of Bazibo: from age 3, no upper age (Mark, 18 Dec 2026)
+    audience: ages ? { '@type': 'PeopleAudience', suggestedMinAge: ages[0], suggestedMaxAge: ages[1] } : { '@type': 'PeopleAudience', suggestedMinAge: 3 },
     contentRating: 'PEGI 3',
     isPartOf: { '@type': 'MobileApplication', name: BRAND.name, url: SITE },
     publisher: { '@type': 'Organization', name: 'Westerweel Work', url: 'https://westerweel.work/' },
   };
-  if (agesOf(g, lang)) ld.typicalAgeRange = `${audience[0]}-${audience[1]}`;
+  if (ages) ld.typicalAgeRange = `${ages[0]}-${ages[1]}`;
   return ld;
 }
 
@@ -471,13 +472,13 @@ ${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title
   </ul>`;
   }).filter(Boolean).join('\n');
   const body = `  <h1>${nl ? 'Alle spellen in Bazibo' : 'All games in Bazibo'}</h1>
-  <p class="meta">${nl ? `${games.length} spellen voor kinderen van 3 tot 10 jaar · bijgewerkt ${UPDATED.nl}` : `${games.length} games for children aged 3 to 10 · updated ${UPDATED.en}`}</p>
+  <p class="meta">${nl ? `${games.length} spellen vanaf 3 jaar, voor kinderen van alle leeftijden · bijgewerkt ${UPDATED.nl}` : `${games.length} games from age 3, for kids of all ages · updated ${UPDATED.en}`}</p>
   <p>${nl
     ? `${groupList('nl')}, in één app. Zonder reclame, zonder account en zonder tracking, en het werkt zonder internet. Elk spel heeft een gratis deel; één keer €1 opent alles.`
     : `${groupList('en')}, in one app. No ads, no account and no tracking, and it works offline. Every game has a free part; paying €1 once opens everything.`}</p>
 ${textOn('site-een-euro') ? `  <p class="lead">${u.oneEuro}</p>\n` : ''}  <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
 ${groups}`;
-  const title = nl ? `Alle spellen: kinderspelletjes 3–10 jaar – ${BRAND.name}` : `All games: kids' games for ages 3–10 – ${BRAND.name}`;
+  const title = nl ? `Alle spellen: kinderspelletjes vanaf 3 jaar – ${BRAND.name}` : `All games: kids' games from age 3 – ${BRAND.name}`;
   const description = nl
     ? `Alle ${games.length} spellen van Bazibo per groep, met leeftijd en schoolgroep: ${groupList('nl').toLowerCase()}. Zonder reclame of tracking.`
     : `All ${games.length} Bazibo games by group, with ages: ${groupList('en').toLowerCase()}. No ads or tracking, works offline.`;
@@ -537,7 +538,7 @@ function teachersPage(lang, games) {
   const body = nl
     ? `  <h1>Bazibo in de klas</h1>
   <p class="meta">Voor leerkrachten en ICT-coördinatoren · bijgewerkt ${UPDATED.nl}</p>
-  <p>Bazibo is een verzameling van ${games.length} spelletjes voor kinderen van 3 tot 10 jaar: leren (klok kijken, letters, rekenen met geld en de getallenlijn, topografie, gevoelens), puzzels, bordspellen, creatief en bewegen. Het draait in de browser, ook op een digibord, en als app voor Android, iPhone en iPad.</p>
+  <p>Bazibo is een verzameling van ${games.length} spelletjes voor kinderen vanaf 3 jaar: leren (klok kijken, letters, rekenen met geld en de getallenlijn, topografie, gevoelens), puzzels, bordspellen, creatief en bewegen. Het draait in de browser, ook op een digibord, en als app voor Android, iPhone en iPad.</p>
 
   <h2 id="waarom">Waarom het past op school</h2>
   <ul>
@@ -579,7 +580,7 @@ ${areas}
   <p>Elk spel heeft een gratis deel, dat je in de klas kunt gebruiken zonder iets te kopen of in te vullen. De volledige versie (eenmalig €1) is bedoeld voor ouders en staat achter een vraag voor volwassenen. Vragen over Bazibo op school: mail hallo@bazibo.nl.</p>`
     : `  <h1>Bazibo in the classroom</h1>
   <p class="meta">For teachers and school IT staff · updated ${UPDATED.en}</p>
-  <p>Bazibo is a collection of ${games.length} games for children aged 3 to 10: learning (telling time, letters, money and the number line, geography, feelings), puzzles, board games, creative play and movement. It runs in the browser, on an interactive whiteboard too, and as an app for Android, iPhone and iPad.</p>
+  <p>Bazibo is a collection of ${games.length} games for children from age 3: learning (telling time, letters, money and the number line, geography, feelings), puzzles, board games, creative play and movement. It runs in the browser, on an interactive whiteboard too, and as an app for Android, iPhone and iPad.</p>
 
   <h2 id="why">Why it suits a school</h2>
   <ul>
@@ -708,7 +709,7 @@ const LP = {
     back: '← Speel Bazibo',
     picker: 'Taal',
     menu: 'Menu',
-    count: (n) => `${n} spellen voor kinderen van 3 tot 10 jaar`,
+    count: (n) => `${n} spellen, vanaf 3 jaar`,
     play: 'Speel nu',
     how: 'Zo werkt Bazibo',
     ads: '<strong>Geen reclame, geen trackers, geen account.</strong> Bazibo verzamelt niets over je kind.',
@@ -720,13 +721,13 @@ const LP = {
     wait: null,
     more: 'Meer over Bazibo',
     links: { games: 'Alle spellen, met wat je kind oefent', teachers: 'Voor leerkrachten', privacy: 'Privacy', help: 'Vragen en klachten' },
-    footer: 'Bazibo: spelletjes voor kinderen van 3 tot 10 jaar. Geen reclame, geen tracking, geen account. Open source.',
+    footer: 'Bazibo: spelletjes vanaf 3 jaar, voor kinderen van alle leeftijden. Geen reclame, geen tracking, geen account. Open source.',
   },
   en: {
     back: '← Play Bazibo',
     picker: 'Language',
     menu: 'Menu',
-    count: (n) => `${n} games for children aged 3 to 10`,
+    count: (n) => `${n} games, from age 3`,
     play: 'Play now',
     how: 'How Bazibo works',
     ads: '<strong>No ads, no trackers, no account.</strong> Bazibo collects nothing about your child.',
@@ -738,13 +739,13 @@ const LP = {
     wait: null,
     more: 'More about Bazibo',
     links: { games: 'All games, with what your child practises', teachers: 'For teachers', privacy: 'Privacy', help: 'Questions and complaints' },
-    footer: 'Bazibo: games for children aged 3 to 10. No ads, no tracking, no account. Open source.',
+    footer: 'Bazibo: games from age 3, for kids of all ages. No ads, no tracking, no account. Open source.',
   },
   de: {
     back: '← Bazibo spielen',
     picker: 'Sprache',
     menu: 'Menü',
-    count: (n) => `${n} Spiele für Kinder von 3 bis 10 Jahren`,
+    count: (n) => `${n} Spiele, ab 3 Jahren`,
     play: 'Jetzt spielen',
     how: 'So ist Bazibo',
     ads: '<strong>Keine Werbung, keine Tracker, kein Konto.</strong> Bazibo sammelt nichts über dein Kind.',
@@ -757,13 +758,13 @@ const LP = {
     more: 'Mehr über Bazibo',
     links: { games: 'Alle Spiele und was dein Kind dabei übt', teachers: 'Für Lehrkräfte', privacy: 'Datenschutz', help: 'Fragen und Beschwerden' },
     inEnglish: ' (auf Englisch)',
-    footer: 'Bazibo: Spiele für Kinder von 3 bis 10 Jahren. Keine Werbung, kein Tracking, kein Konto. Open Source.',
+    footer: 'Bazibo: Spiele ab 3 Jahren, für Kinder jeden Alters. Keine Werbung, kein Tracking, kein Konto. Open Source.',
   },
   fr: {
     back: '← Jouer à Bazibo',
     picker: 'Langue',
     menu: 'Menu',
-    count: (n) => `${n} jeux pour les enfants de 3 à 10 ans`,
+    count: (n) => `${n} jeux, dès 3 ans`,
     play: 'Jouer maintenant',
     how: 'Bazibo en bref',
     ads: '<strong>Sans pub, sans traceurs, sans compte.</strong> Bazibo ne collecte rien sur ton enfant.',
@@ -776,13 +777,13 @@ const LP = {
     more: 'En savoir plus',
     links: { games: 'Tous les jeux, et ce que ton enfant y travaille', teachers: 'Pour les enseignants', privacy: 'Confidentialité', help: 'Questions et réclamations' },
     inEnglish: ' (en anglais)',
-    footer: `Bazibo${NBSP}: des jeux pour les enfants de 3 à 10 ans. Sans pub, sans pistage, sans compte. Open source.`,
+    footer: `Bazibo${NBSP}: des jeux dès 3 ans, pour les enfants de tous âges. Sans pub, sans pistage, sans compte. Open source.`,
   },
   es: {
     back: '← Jugar a Bazibo',
     picker: 'Idioma',
     menu: 'Menú',
-    count: (n) => `${n} juegos para niños y niñas de 3 a 10 años`,
+    count: (n) => `${n} juegos, desde los 3 años`,
     play: 'Jugar ahora',
     how: 'Así es Bazibo',
     ads: '<strong>Sin anuncios, sin rastreadores, sin cuenta.</strong> Bazibo no recoge nada sobre tu hijo o hija.',
@@ -795,7 +796,7 @@ const LP = {
     more: 'Más sobre Bazibo',
     links: { games: 'Todos los juegos y lo que practica tu hijo o hija', teachers: 'Para docentes', privacy: 'Privacidad', help: 'Preguntas y reclamaciones' },
     inEnglish: ' (en inglés)',
-    footer: 'Bazibo: juegos para niños y niñas de 3 a 10 años. Sin anuncios, sin rastreo, sin cuenta. Código abierto.',
+    footer: 'Bazibo: juegos desde los 3 años, para niños y niñas de todas las edades. Sin anuncios, sin rastreo, sin cuenta. Código abierto.',
   },
 };
 export const LANG_PAGE_TEXT = LP;
@@ -880,11 +881,11 @@ function llms(games, full) {
   const lines = [
     `# ${BRAND.name}`,
     '',
-    `> ${BRAND.name} (bazibo.nl) is a collection of ${games.length} play-and-learn games for children aged 3 to 10, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}. Open source (MIT).`,
+    `> ${BRAND.name} (bazibo.nl) is a collection of ${games.length} play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}. Open source (MIT).`,
     '',
     'Facts, each checkable on the pages linked below and in the public source code:',
     '',
-    `- Ages 3 to 10. Many games have levels for ages 3-5, 6-7 and 8-10. Dutch: kinderspelletjes en leerspelletjes voor peuters, kleuters en groep 1 tot 7.`,
+    `- From age 3, for kids of all ages. Many games have levels for ages 3-5, 6-7 and 8-10. Dutch: kinderspelletjes en leerspelletjes vanaf 3 jaar, voor peuters, kleuters en kinderen van alle leeftijden.`,
     '- No ads, no analytics, no trackers, no cookies, no account. The games make no network requests outside the site itself; a Content Security Policy enforces it. The one exception, on the website: when an adult enters a code for the full version, the code and a random device number are sent once, to count on how many devices it works.',
     "- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.",
     '- Works offline: the website after the first visit, the app always.',

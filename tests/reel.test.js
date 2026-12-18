@@ -976,7 +976,7 @@ test('the title cards: 1920 high, the kit\'s header, title and footer; the scrip
   assert.match(intro, /\.post\.reel \{ height: 1920px;/);
   assert.match(intro, /De provincies &lt;op&gt; hun plek/);
   assert.match(intro, /<img class="reel-tile" src="file:\/\/\/t\.png">/);
-  assert.match(intro, /bazibo\.nl<\/span><span class="promise">3–10 jaar · zonder reclame/);
+  assert.match(intro, /bazibo\.nl<\/span><span class="promise">vanaf 3 jaar · zonder reclame/);
   const outro = outroCard({ title: 'Speel gratis op bazibo.nl', lead: 'Leerspelletjes' });
   assert.match(outro, /class="post dark reel"/);
   assert.match(outro, /Speel gratis op bazibo\.nl/);

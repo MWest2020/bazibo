@@ -18,11 +18,11 @@ Sans pub. Jamais.
 
 ## Description courte, Play seulement (80)
 
-Jeux pour enfants sans pub : casse-têtes, calcul, l’heure, dessin. Hors ligne.
+Jeux pour enfants dès 3 ans, sans pub : casse-têtes, calcul, dessin et l’heure.
 
 ## Texte promotionnel, App Store seulement (170)
 
-Plus de 40 jeux, comme Tir aux bulles, Paires, Puzzle, Disco, Platines DJ, Dames, Piano et Lire l’heure : jouer et apprendre, de 3 à 10 ans, sans pub.
+Plus de 40 jeux, comme Tir aux bulles, Paires, Puzzle, Disco, Platines DJ, Dames, Piano et Lire l’heure : jouer et apprendre, dès 3 ans, sans pub.
 
 ## Mots-clés, App Store seulement (100, virgules sans espaces)
 
@@ -30,7 +30,7 @@ puzzle,paires,jeu des familles,piano,sudoku,dames,échecs,coloriage,lire l’heu
 
 ## Description complète (4000)
 
-Des jeux pour enfants sans pub et sans pistage : plus de 40 jeux pour les enfants de 3 à 10 ans. Casse-têtes, jeux de société, dessin, musique et jeux pour apprendre les nombres, l’argent, les émotions et l’heure. Fonctionne hors ligne.
+Des jeux pour enfants sans pub ni pistage : plus de 40 jeux dès 3 ans, pour tous les âges. Casse-têtes, jeux de société, dessin, musique et jeux pour apprendre les nombres, l’argent, les émotions et l’heure. Fonctionne hors ligne.
 
 APPRENDRE
 • Lire l’heure : règle l’horloge sur « deux heures et demie » ou dis quelle heure il est, du rythme de la journée au format 24 heures.

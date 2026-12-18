@@ -11,8 +11,8 @@ Punt from Disco (`web/games/disco/art.js`), and a real screen of bazibo.nl. No s
 The layout is one file, [`tools/flyer/flyer.html`](../../tools/flyer/flyer.html), for both sizes:
 
 - the mark and the wordmark, and Blokje, Bol and Punt;
-- the tagline "Spelen en leren, zonder reclame" (`web/js/brand.js`) and "Rustige spelletjes voor
-  kinderen van 3 tot 10 jaar";
+- the tagline "Spelen en leren, zonder reclame" (`web/js/brand.js`) and "Rustige spelletjes vanaf
+  3 jaar, voor kinderen van alle leeftijden";
 - Geen reclame, Geen tracking, Geen account; "€ 1 voor alles", "Eén keer betalen. Elk spel heeft een
   gratis deel."; tablet, telefoon, computer en digibord; Nederlands, Engels en Duits;
 - the home screen of bazibo.nl on a tablet;

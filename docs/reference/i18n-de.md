@@ -75,7 +75,7 @@ The German words are spoken as German writes them: "3 · 4" is "3 mal 4", "=" is
 
 ## Tone
 
-For children of 3 to 10: always **du**, never Sie. Short, warm and simple, like the Dutch. Never
+For children from age 3: always **du**, never Sie. Short, warm and simple, like the Dutch. Never
 "falsch" or "verloren": "Schau noch mal", "Fast!", "Probier es noch mal". Parents' words (the offer,
 the gate, the code, Voortgang overzetten) are also *du*, friendly and plain. Numbers as digits,
 ages as "3–5 Jahre" or the bare "3–5" where the Dutch has the bare range.

@@ -18,11 +18,11 @@ Sin anuncios. Nunca.
 
 ## Descripción breve, solo Play (80)
 
-Juegos infantiles sin anuncios: puzles, números, la hora, dibujo. Sin internet.
+Juegos infantiles desde los 3 años, sin anuncios: puzles, números, la hora.
 
 ## Texto promocional, solo App Store (170)
 
-Más de 40 juegos, como Dispara burbujas, Parejas, Puzle, Disco, Mesa de DJ, Damas, Piano y Leer la hora: jugar y aprender, de 3 a 10 años, sin anuncios.
+Más de 40 juegos, como Dispara burbujas, Parejas, Puzle, Disco, Mesa de DJ, Damas, Piano y Leer la hora: jugar y aprender, desde los 3 años, sin anuncios.
 
 ## Palabras clave, solo App Store (100, comas sin espacios)
 
@@ -30,7 +30,7 @@ puzle,parejas,juego de las familias,piano,sudoku,damas,ajedrez,colorear,leer la 
 
 ## Descripción completa (4000)
 
-Juegos infantiles sin anuncios y sin rastreo: más de 40 juegos para niños y niñas de 3 a 10 años. Puzles, juegos de mesa, dibujo, música y juegos para aprender los números, el dinero, las emociones y la hora. Funciona sin internet.
+Juegos infantiles sin anuncios ni rastreo: más de 40 juegos desde los 3 años, para niños y niñas de todas las edades. Puzles, juegos de mesa, dibujo, música y juegos para aprender los números, el dinero, las emociones y la hora. Funciona sin internet.
 
 APRENDER
 • Leer la hora: pon el reloj en «las dos y media» o di qué hora es, desde los momentos del día hasta el reloj de 24 horas.

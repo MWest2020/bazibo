@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-bfc23033b2';
+const VERSION = 'bubbels-83f9a47a6c';
 const ASSETS = [
   './',
   'index.html',
@@ -553,8 +553,8 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'ca027dbffc42e558',
-  'index.html': 'ca027dbffc42e558',
+  './': '5faaf8476043c6af',
+  'index.html': '5faaf8476043c6af',
   'css/style.css': '57cb5d7cdcf3f5b3',
   'css/groot.css': '1a616f28d63073e9',
   'css/splash.css': 'b97cdeb2fba0b485',
@@ -564,7 +564,7 @@ const HASHES = {
   'js/main.js': 'f7beff344a5e2b57',
   'js/brand.js': 'fe1029b178e778c8',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': 'c3f4555a80d3b7d4',
+  'js/i18n.js': '51a8ae34e5d0e822',
   'js/games.js': '65b8f7e6f7101e01',
   'js/release.js': '41e699a948914ddb',
   'js/endboard.js': '24aaa0f50be71cd0',
@@ -1071,7 +1071,7 @@ const HASHES = {
   'games/beweeg/meta.js': 'a6d1aa1be4f86317',
   'games/beweeg/plan.js': '8828aa879227c8d3',
   'games/beweeg/strings.js': 'b6ac064caf5165e4',
-  'manifest.webmanifest': '9f589c4b443b3cfa',
+  'manifest.webmanifest': 'ab099af0f0937d8a',
   'icons/favicon-32.png': '60683993f9782918',
   'icons/apple-touch-icon.png': 'b5d1b40fee6ff9e5',
   'icons/icon-192.png': '45e6db48795318ba',

@@ -6,7 +6,7 @@ Plak deze teksten in Play Console (Hoofdvermelding in de winkel) en App Store Co
 
 ## Naam (30)
 
-Bazibo: kinderspelletjes 3-10
+Bazibo: kinderspelletjes 3+
 
 Google staat woorden als "gratis" of "geen reclame" niet toe in de titel; daarom staat de
 belofte in de korte beschrijving en de ondertitel.
@@ -17,11 +17,11 @@ Geen reclame. Nooit.
 
 ## Korte beschrijving, alleen Play (80)
 
-Kinderspelletjes zonder reclame: puzzels, letters, rekenen, klok kijken. Offline
+Kinderspelletjes vanaf 3 jaar, zonder reclame: puzzels, letters, klok kijken.
 
 ## Promotietekst, alleen App Store (170)
 
-Meer dan 40 spellen, zoals Bubbels schieten, Paartjes, Legpuzzel, Disco, DJ-set, Dammen, Piano en Klok kijken: spelen en leren, 3-10 jaar. Geen reclame.
+Meer dan 40 spellen, zoals Bubbels schieten, Paartjes, Legpuzzel, Disco, DJ-set, Dammen, Piano en Klok kijken: spelen en leren, vanaf 3 jaar. Geen reclame.
 
 ## Trefwoorden, alleen App Store (100, komma's zonder spaties)
 
@@ -29,7 +29,7 @@ legpuzzel,paartjes,kwartet,piano,sudoku,vier op een rij,dammen,ganzenbord,kleurp
 
 ## Beschrijving (4000)
 
-Kinderspelletjes zonder reclame en zonder tracking: meer dan 40 spelletjes voor peuters, kleuters en kinderen tot 10 jaar. Puzzels, bordspellen, tekenen, muziek en leerspelletjes voor letters, rekenen, geld, klok kijken, gevoelens en de planeten. Werkt offline.
+Kinderspelletjes zonder reclame en zonder tracking: meer dan 40 spelletjes vanaf 3 jaar, voor peuters, kleuters en kinderen van alle leeftijden. Puzzels, bordspellen, tekenen, muziek en leerspelletjes voor letters, rekenen, geld, klok kijken, gevoelens en de planeten. Werkt offline.
 
 LEERSPELLETJES
 • Klok kijken: zet de klok op "half drie" of kies hoe laat het is, van dagritme tot de 24-uursklok.

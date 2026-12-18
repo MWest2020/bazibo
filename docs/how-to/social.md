@@ -680,7 +680,7 @@ timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySw
 4. The sound is the game's own: every Web Audio context the app makes also feeds a tap that keeps
    its samples and when they played. No other music, ever. A scene with no sound gets a silent track.
 5. ffmpeg puts a title card before (2.2 s, or its reading time with `pace: 'calm'`, or 3 s with `pace: 'steady'`: the kit's header,
-   the game's tile, the title, the footer "bazibo.nl · 3–10 jaar · zonder reclame"; also the cover)
+   the game's tile, the title, the footer "bazibo.nl · vanaf 3 jaar · zonder reclame"; also the cover)
    and a card after (2.6 s, or its reading time, or 3 s, on ink: "Speel gratis op bazibo.nl"), and encodes H.264 High (yuv420p, BT.709, 30 fps, closed GOPs of 2 s,
    CRF 22, at most 6 Mbit/s), AAC 128 kbps 48 kHz stereo, `+faststart`, no edit list. The whole reel
    must be 15-30 s (a scene may set `maxSeconds`, at most 60), or the tool stops and names the length.
@@ -697,7 +697,7 @@ export default {
   id: 'reel-kaart-nl',                 // the queue post id and its folder under social/img/
   games: ['kaart'],                     // home tiles that must be on the site (live)
   intro: { tag: 'Leren', group: 'learning', title: 'De provincies op hun plek', lead: 'Kaartpuzzel: Nederland' },
-  outro: { title: 'Speel gratis op bazibo.nl', lead: 'Leerspelletjes voor 3 tot 10 jaar' },
+  outro: { title: 'Speel gratis op bazibo.nl', lead: 'Spelletjes vanaf 3 jaar, voor alle leeftijden' },
   steps: [
     { open: 'kaart', wait: 800 },                            // from home: scroll to its tile, tap it
     { tap: "#kaart-tiers [data-round='nl-t1-1']", wait: 900 }, // tap the first visible match

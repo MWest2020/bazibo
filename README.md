@@ -1,9 +1,9 @@
 # Bazibo
 
-**[bazibo.nl](https://bazibo.nl/)**: kids' games with no ads and no tracking, ages 3 to 10
+**[bazibo.nl](https://bazibo.nl/)**: kids' games with no ads and no tracking, from age 3, for kids of all ages
 (kinderspelletjes zonder reclame). Get it on [Google Play](https://play.google.com/store/apps/details?id=work.westerweel.bazibo).
 
-An app of play-and-learn games for children of 3 to 10. It is a plain web app (HTML, CSS and
+An app of play-and-learn games from age 3, for kids of all ages. It is a plain web app (HTML, CSS and
 JavaScript on a canvas), wrapped with Capacitor as an Android and an iOS app. Every game has a free
 part; one €1 purchase opens every game. More in [About Bazibo](docs/explanation/about.md).
 
