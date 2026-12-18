@@ -265,6 +265,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 - `'test'` = on on the acceptance site and PR previews, off for players and never on in an app (an
   app feature ships only once its flag is `true`). Nothing goes live before Mark has seen it on
   acceptance. Pages that differ by a flag carry both versions (`data-release` / `data-release-off`).
+  On acceptance only, what a `'test'` flag shows carries a red mark (Mark, 18 Dec 2026): written only through
+  `release.js` `markShownBy` / `markTest` where the flag is checked, on only with `useFlags(…, TEST_ON)`, the look in
+  `tools/test-marks.css` (never in `web/`); a new `'test'` flag gets its mark ([red marks](docs/reference/release-flags.md#red-marks-on-acceptance)).
 - Something live broken: switch its flag off with promote `kill=<flag>` (production's own commit with
   that one flag false, unit tests and a browser start, no smoke run; then land the flag off on `main`),
   or roll back with promote `sha=<an earlier prod/* tag>`

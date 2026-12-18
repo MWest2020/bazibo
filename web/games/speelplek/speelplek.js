@@ -13,7 +13,7 @@
 import { meta } from './meta.js';
 import { SCENES, SCENE_IDS, W, H, sceneById, thingOf, fixedOf, holderOf, startState, resolve, dropAt, putInto, step, toggle, drawOrder, targetAt, encode, decode, encodeOpen, unknownEntries, unknownOpen } from './rules.js';
 import { sceneSvg, fixedArt, lightArt, frontArt, thingSvg, hatOnSvg, drawnSize, placeIcon, howSvg, SUN_ICON, MOON_ICON, RESET_ICON, HAT_VB, FRIEND_VB, SUN_AT, SUN_R } from './art.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markTest } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { uiScale } from '../../js/groot.js';
@@ -169,6 +169,7 @@ export function createSpeelplek(shell) {
   function renderAll() {
     $('#sp-title').textContent = t('speelplek.title');
     $('#screen-speelplek').classList.toggle('sp-fijn', fijn()); // the bigger day-and-night button (speelplek.css)
+    markTest($('#sp-night'), FIJN_FLAG); // acceptance only: the red mark while 'speelplek-fijn' is 'test' (release.js)
     $('#sp-night').setAttribute('aria-label', t('speelplek.night'));
     $('#sp-night').setAttribute('aria-pressed', String(night));
     $('#sp-night').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${night ? MOON_ICON : SUN_ICON}</svg>`;

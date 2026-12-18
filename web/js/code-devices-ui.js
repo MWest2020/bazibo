@@ -11,6 +11,7 @@
 // 'Dit apparaat vergeten' takes the code off this device too (the honest, simple choice: a device the server no
 // longer counts does not keep what the code opened); a store purchase in the app stays as it is.
 import { claimCode, forgetDevices, appName, APP_ID, DEVICE_LIMIT, OTHER_APP_LIMIT } from './code-devices.js';
+import { markTest } from './release.js';
 
 /**
  * deps: $, t, askParent, showOverlay, hideOverlay, tap, starting,
@@ -70,6 +71,10 @@ export function setupCodeDevices(deps) {
     mine.hidden = !showMine();
     devices.hidden = !showDevices();
     block.hidden = mine.hidden && devices.hidden;
+    // acceptance only (release.js): the red marks, while these flags are 'test'
+    markTest(mine, 'app-code-ophalen');
+    markTest(devices, 'apparaten-vergeten');
+    markTest(text, text.textContent && 'apparaten-vergeten');
   }
 
   mine.addEventListener('click', () => {

@@ -16,7 +16,7 @@ import * as input from './input.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { makeRandom, newSeed, randomCard, freeSizeDone } from '../../js/random.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markTest } from '../../js/release.js';
 import { RANDOM_TIERS } from './generate.js';
 import { foldLocked } from '../../js/fold.js';
 import { levelCell, menuHead } from '../../js/menu.js';
@@ -114,6 +114,8 @@ export function createPicturedoku(shell) {
       const head = box.appendChild(menuHead(t('pdoku.size', { n }), { age: t('pdoku.age', { age: ageOf(n) }) }));
       const grid = document.createElement('div');
       tagAges(ageOf(n), head, grid); // Leeftijden (ages.js): a size for older children than a parent's ages hides
+      // acceptance only (release.js): "vanaf 4 jaar" on the 4×4 is there because of 'picturedoku-4plus'
+      if (AGE[n] !== AGE_4PLUS[n]) markTest(head, FOUR_PLUS);
       grid.className = 'level-grid dogu-grid';
       const tier = RANDOM_TIERS.find((x) => x.n === n);
       if (tier) {
@@ -136,6 +138,7 @@ export function createPicturedoku(shell) {
         const num = list.indexOf(p) + 1;
         const b = levelCell({ num, stars, locked: isLocked, next: !!(nextOpen && nextOpen.id === p.id) });
         b.dataset.puzzle = String(p.id);
+        if (p.starter) markTest(b, FOUR_PLUS); // acceptance only: the three starters of 'picturedoku-4plus'
         if (isLocked) {
           b.setAttribute('aria-label', t('pdoku.puzzleLocked', { n: num }));
           b.addEventListener('click', () => {

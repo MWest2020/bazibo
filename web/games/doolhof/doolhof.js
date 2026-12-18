@@ -22,7 +22,7 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markShownBy } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
 import { tagAges, shownOr } from '../../js/ages.js';
 
@@ -133,6 +133,7 @@ export function createDoolhof(shell) {
       for (const mode of modes()) {
         const b = optionCard({ art: modeSvg(mode), title: t(`doolhof.mode.${mode}`), sub: t(`doolhof.mode.${mode}Sub`), age: t('doolhof.ages', { age: '4-8' }), cls: 'wide' });
         b.dataset.mode = mode;
+        markShownBy(b, (on) => !hiddenForLang(`doolhof-${mode}`, getLang(), on)); // acceptance only: French words ('woorden-fr')
         b.addEventListener('click', () => {
           tap();
           menuMode = mode;

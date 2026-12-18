@@ -4,7 +4,7 @@ import { BRAND } from './brand.js';
 import { settingsTiles } from './settings-tiles.js';
 import { markSvg, wordmarkSvg } from './logo.js';
 import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
-import { RELEASE, released, useFlags, isOn, resolveFlags } from './release.js';
+import { RELEASE, released, useFlags, isOn, resolveFlags, markShownBy, markTest } from './release.js';
 import { useLargeScreens, largeSheets, uiScale, tileScale } from './groot.js';
 import { watchTheme } from './theme.js';
 import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
@@ -31,7 +31,7 @@ import { narrowConnect, APP_ID } from './code-devices.js';
 import { setupCodeDevices } from './code-devices-ui.js';
 import { REVOKED } from './revoked.js';
 import { TEST_BUILD } from './test-build.js'; // null in every build that ships; the acceptance copy only (tools/stage-accept.sh)
-import { testBuildOn, withTestUnlock } from './test-unlock.js';
+import { acceptLook, testBuildOn, withTestUnlock } from './test-unlock.js';
 import { TILE_ART } from './tile-art.js'; // the tiles' pictures, made from each game's art by tools/gen-tile-art.mjs
 import { LOADERS, loadCode } from './game-loaders.js'; // each game's code, loaded on demand (loadGame)
 import { urlLang, setCanonical } from './seo.js';
@@ -162,7 +162,11 @@ if (PARTNER_FULL) document.documentElement.classList.add('partner-full');
 // flag set to 'test' is on in the test build only (TEST_ON), off everywhere players are.
 // Only with ?test the smoke test may turn a flag on with an init script (a link cannot set it).
 const RELEASE_FLAGS = resolveFlags(TESTING && window.__baziboRelease && typeof window.__baziboRelease === 'object' ? { ...RELEASE, ...window.__baziboRelease } : RELEASE, TEST_ON);
-useFlags(RELEASE_FLAGS); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
+useFlags(RELEASE_FLAGS, TEST_ON); // for the parts of games that check isOn() (Aankleden's prints, the friend in other games)
+// The acceptance site only (TEST_ON, as the 'test' flags above): what a 'test' flag shows gets a red border and its name
+// (release.js markShownBy; Mark, 18 Dec 2026: "een rode border met css ... voor geteste features, zodat we niets vergeten"),
+// the page a thin red bar; the stylesheet exists in the acceptance copy only (tools/stage-accept.sh)
+if (TEST_ON) acceptLook(document);
 // 'kunst-polish' (Mark's mail of 11 Dec 2026: "Iets meer refined images"): the art redrawn in code checks isOn(); the
 // few fixes that are CSS (art that vanished on a dark card) hang on this attribute, so with the flag off nothing changes
 if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
@@ -781,6 +785,8 @@ function showTilesForLang() {
     const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game);
     if (tile.hidden !== hide) changed = true;
     tile.hidden = hide;
+    // acceptance only: the red mark of a tile that is there because of a 'test' flag (its game's, or a language's words)
+    markShownBy(tile, (on) => on(tile.dataset.game) && !hiddenForLang(tile.dataset.game, lang, on));
   }
   // Onderdelen op het beginscherm (flag 'ouders-secties'): a section a parent switched off hides too
   const on = sectionsUi ? shownSections(presentSections(), sectionsUi.hidden()) : null;
@@ -1368,6 +1374,7 @@ function showWebFull() {
     text: t('code.buyText'),
     steps: [t('code.step1'), t('code.step2', price), t('code.step3'), t('code.step4')],
     note: t(isOn('app-code-ios-site') ? 'code.whereIos' : 'code.where'), // where the code works, before paying (Mark, 3 Dec 2026; the iOS app from 1.19.2 once Apple approved it, #163)
+    marks: { note: isOn('app-code-ios-site') && 'app-code-ios-site' },
     buttons: [[t('code.buy', price), 'big primary', openPayPage], [t('code.have'), 'big secondary', () => askCode()], later],
   });
 }
@@ -1386,6 +1393,7 @@ function askCode(lead = '') {
   input = showOverlay({
     title: t('code.title'),
     text: [lead, t('code.text'), codeDevices?.entryLine()].filter(Boolean).join(' '),
+    marks: { text: codeDevices?.entryLine() && 'apparaten-vergeten' }, // the devices line ('apparaten-vergeten')
     field: { label: t('code.label'), onEnter: submit, kind: 'code' },
     buttons: [
       [t('code.ok'), 'big primary', submit],
@@ -1531,11 +1539,14 @@ function askParent(onPass) {
 
 // ---------- overlay ----------
 
-function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null, speak = false }) {
+function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null, speak = false, marks = {} }) {
   $('#ov-art').innerHTML = art;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;
   $('#ov-note').textContent = note; // a line under the steps (empty: not shown)
+  // acceptance only: a line that says what it says because of a 'test' flag (`marks`: { text, note } flag names)
+  markTest($('#ov-text'), text && marks.text);
+  markTest($('#ov-note'), note && marks.note);
   const list = $('#ov-steps');
   list.textContent = '';
   list.hidden = !steps;

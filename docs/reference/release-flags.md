@@ -481,3 +481,48 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the line
   names only the game's own page as its source; no school-year claim). Smoke parts `elastiek_hidden` (no tile and no
   way in while it is off), `elastiek_flow` and `elastiek_rounds` (part `elastiek`, the flag forced on).
+
+## Red marks on acceptance
+
+Mark, mail of 18 Dec 2026, 19:21: "een goed idee om op accept pages een rode border met css te maken voor geteste
+features, zodat we niets vergeten. Lukt dat?" On the acceptance site and the PR previews (only there) everything that is
+there only because a flag is `'test'` has a dashed red border (3 px, inside its edge) and a small label "test: &lt;flag&gt;"
+in a corner; every page has a thin red line across the top with a tab "Acceptatie — rood = nog niet live", so a screenshot
+from acceptance is recognisable. Nothing moves or resizes: an outline takes no room, and the label and the bar let every
+tap through (`pointer-events: none`).
+
+How it works, in one place:
+
+- `release.js` writes `data-test-flag="<flag>"` and nothing else does. `markShownBy(el, shown)` runs the check that
+  decides whether `el` is there (`shown(on)`) once with the page's flags and once per `'test'` flag taken off; each flag
+  without which it would not be shown is named (shown by either of two: both); an element that no longer depends on one
+  (the language changed) loses its mark. `markTest(el, flag)` is the plain case, `copyMark` lets a Settings tile take the
+  mark of what it presses, `showReleased` marks a parents' page block (`data-release`) shown by a `'test'` flag.
+- The marks are on only with `useFlags(flags, TEST_ON)` where `TEST_ON` is exactly true: the same value that turns the
+  `'test'` flags on (`resolveFlags`). main.js: `useFlags(RELEASE_FLAGS, TEST_ON)`, `if (TEST_ON) acceptLook(document)`;
+  the parents' pages: `store-links.js` with `testBuildOn(TEST_BUILD, …)`, so on acceptance their `'test'` blocks now
+  show (marked), as everywhere else on acceptance. Where players are, `TEST_ON` is false and the helpers touch nothing.
+- The look is `tools/test-marks.css`, outside `web/` like `tools/test-build.on.js`: `tools/stage-accept.sh` copies it to
+  `css/test-marks.css` in the acceptance copy only, and `acceptLook` (`web/js/test-unlock.js`) links it. The website's own
+  pages run no script: `tools/gen-site.mjs --accept` links it and writes the marks itself (`textOn` records which `'test'`
+  flags a text needed; `testUsed`).
+- Production has none of it: `tools/check-no-test-build.mjs` fails a build with `css/test-marks.css` or the stylesheet's
+  marker, and main.js must call `useFlags(RELEASE_FLAGS, TEST_ON)`; `tests/accept-marks.test.js` proves that with
+  `TEST_ON` false nothing is marked for any flag, that `web/` and the website's production pages carry no mark and no
+  link to the stylesheet, and that every `'test'` flag has its mark (a new `'test'` flag that is not a game needs a line
+  in its `SITES`, so nothing is forgotten). The smoke part `test_build` checks both in a browser.
+
+A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); a part or a text where it shows. The
+`'test'` flags of 18 Dec 2026 and where their mark is:
+
+| Flag | Marked on acceptance |
+| --- | --- |
+| `groei`, `codeer`, `puntjes`, `elastiek`, `schuif` | the game's home tile; its Plannen / Roadmap line |
+| `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
+| `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
+| `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
+| `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
+| `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
+| `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
+| `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
+| `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |

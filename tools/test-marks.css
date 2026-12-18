@@ -1,0 +1,112 @@
+/* bazibo-accept-marks: the red marks of the acceptance site (Mark, 18 Dec 2026: "een goed idee om op accept pages een
+   rode border met css te maken voor geteste features, zodat we niets vergeten").
+   This file lives outside web/ on purpose, like tools/test-build.on.js: tools/stage-accept.sh copies it to
+   css/test-marks.css in the copy for bazibo-accept.pages.dev and the PR previews, and nowhere else, so bazibo.nl,
+   bazibo-prod.pages.dev and the store apps cannot carry it (tools/check-no-test-build.mjs fails a build that does).
+   Only a page whose TEST_ON is true links it (js/test-unlock.js acceptLook; the website's own pages from
+   tools/gen-site.mjs --accept), and only there does release.js write data-test-flag="<flag>" on what a 'test' flag
+   shows (markShownBy, markTest). docs/reference/release-flags.md#red-marks-on-acceptance.
+   Nothing here moves or resizes anything: an outline takes no room, the label and the bar float over the page and
+   let every tap through. */
+
+/* the whole page: a thin red line across the top, with a small tab in the middle, so a screenshot says where it is from */
+body::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #c8102e;
+  z-index: 2147483600;
+  pointer-events: none;
+}
+body::after {
+  content: "Acceptatie \2014  rood = nog niet live";
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0 8px 1px;
+  border-radius: 0 0 6px 6px;
+  background: #c8102e;
+  color: #fff;
+  font: 700 10px/14px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  white-space: nowrap;
+  z-index: 2147483600;
+  pointer-events: none;
+}
+
+/* what is there only because a 'test' flag is on: a dashed red border inside its edge, and "test: <flag>" in its
+   top-right corner (where left-aligned words and centred pictures leave room). :where() keeps position: relative weaker than any rule of the element's own (an absolute or fixed
+   element stays where it is). */
+:where([data-test-flag]) {
+  position: relative;
+}
+[data-test-flag] {
+  outline: 3px dashed #c8102e !important;
+  outline-offset: -3px !important;
+}
+[data-test-flag]::after {
+  content: "test: " attr(data-test-flag);
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 50;
+  padding: 1px 5px 2px;
+  border-radius: 0 0 0 6px;
+  background: #c8102e;
+  color: #fff;
+  font: 700 10px/12px system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  letter-spacing: 0;
+  text-transform: none;
+  text-align: left;
+  white-space: nowrap;
+  pointer-events: none;
+}
+/* a run of marked level squares (Picturedoku's starters) names its flag once */
+.level-cell[data-test-flag] + .level-cell[data-test-flag]::after {
+  content: none;
+}
+/* a line of text (a sentence or a list item on a parents' page): the label follows the words instead of covering them */
+span[data-test-flag]::after,
+a[data-test-flag]::after,
+li[data-test-flag]::after {
+  position: static;
+  display: inline-block;
+  margin-left: 0.35em;
+  border-radius: 4px;
+  vertical-align: 0.1em;
+}
+span[data-test-flag] {
+  outline-offset: 1px !important;
+}
+/* a level square is narrower than the flag's name: "test" there, the name on its section's heading */
+.level-cell[data-test-flag]::after {
+  content: "test";
+}
+
+/* the parents' pages and the website's own pages (legal.css): blocks of text, so the border goes just outside the
+   words and the label sits on top of the border, above the block, never over a heading */
+:root:has(link[href$="legal.css"]) [data-test-flag] {
+  outline-offset: 3px !important;
+}
+:root:has(link[href$="legal.css"]) [data-test-flag]:not(span, a, li)::after {
+  top: auto;
+  bottom: calc(100% + 3px);
+  right: -3px;
+  border-radius: 6px 6px 0 0;
+}
+/* Settings' tiles carry their "ouder" label top right: the flag's name goes top left there */
+.stile[data-test-flag]::after {
+  right: auto;
+  left: 0;
+  border-radius: 0 0 6px 0;
+}
+/* a heading's border just outside its words */
+h2[data-test-flag],
+h3[data-test-flag] {
+  outline-offset: 2px !important;
+}

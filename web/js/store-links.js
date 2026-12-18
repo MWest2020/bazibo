@@ -13,7 +13,9 @@
 import { IOS_STORE_PURCHASE } from './billing-native.js';
 import { PARTNER_BUILD } from './partner-build.js';
 import { partnerFullOn } from './unlock.js';
-import { showReleased } from './release.js';
+import { RELEASE, resolveFlags, showReleased, useFlags } from './release.js';
+import { TEST_BUILD } from './test-build.js';
+import { acceptLook, testBuildOn } from './test-unlock.js';
 
 export const PLAY_URL = 'https://play.google.com/store/apps/details?id=work.westerweel.bazibo';
 // Bazibo in the App Store (live since Dec 2026; Mark, 17 Dec 2026: "bazibo.nl needs the link to the apple appstore").
@@ -62,5 +64,12 @@ export function hideSales(doc, win, iosOn = IOS_STORE_PURCHASE, partner = PARTNE
 if (globalThis.document && globalThis.window) {
   showStoreLinks(document, window);
   hideSales(document, window);
-  showReleased(document); // Plannen / Roadmap: a game's line only once its release flag is on
+  // Plannen / Roadmap and the other parents' pages: a line only once its release flag is on. A flag set to 'test' is on
+  // here exactly as in the app (main.js TEST_ON): in the test build on the acceptance host, never where players are;
+  // there its block gets the red mark (release.js markTest) and the page the thin red bar (acceptLook)
+  const testOn = testBuildOn(TEST_BUILD, { host: window.location?.hostname, native: inApp(window) });
+  const flags = resolveFlags(RELEASE, testOn);
+  useFlags(flags, testOn);
+  showReleased(document, flags);
+  if (testOn) acceptLook(document);
 }

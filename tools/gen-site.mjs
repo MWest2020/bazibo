@@ -40,7 +40,37 @@ let ACCEPT = false;
 let FLAGS = RELEASE;
 /** Whether a website text behind flag `f` is on: for players (true), or in the acceptance copy ('test'). `flags`,
  *  `accept`: for the tests (a killed flag is false: off everywhere). */
-export const textOn = (f, flags = FLAGS, accept = ACCEPT) => released(f, flags) || (accept && flags[f] === TEST);
+export const textOn = (f, flags = FLAGS, accept = ACCEPT) => {
+  if (released(f, flags)) return true;
+  const on = accept && flags[f] === TEST;
+  if (on) USED?.add(f);
+  return on;
+};
+
+// The red marks of the acceptance site (Mark, 18 Dec 2026; docs/reference/release-flags.md#red-marks-on-acceptance): in
+// the acceptance copy every page links css/test-marks.css (copied there by tools/stage-accept.sh, never in web/), and
+// what a page shows because of a 'test' flag carries data-test-flag="<flag>". Without --accept none of it is written.
+let USED = null; // the 'test' flags textOn turned on while testUsed() listens
+/** The 'test' flags that `fn` needed textOn to turn on (only in the acceptance copy; else none). */
+export function testUsed(fn) {
+  const was = USED;
+  USED = new Set();
+  try {
+    fn();
+    return [...USED];
+  } finally {
+    USED = was;
+  }
+}
+/** ` data-test-flag="…"` for an element that shows because of those flags, or ''. */
+const testAttr = (flags) => (flags.length ? ` data-test-flag="${flags.join(' ')}"` : '');
+/** `html` in a span with the red mark when `fn` needed a 'test' flag. */
+const testSpan = (fn, html) => {
+  const used = testUsed(fn);
+  return used.length ? `<span${testAttr(used)}>${html}</span>` : html;
+};
+/** The red marks' stylesheet, in the acceptance copy only. */
+const marksLink = (dir) => (ACCEPT ? [`  <link rel="stylesheet" href="${rel(dir, 'css/test-marks.css')}">`] : []);
 
 // bump when the text of the pages changes (not for a new game: its page says what Plannen says)
 export const UPDATED = { nl: '16 december 2026', en: '16 December 2026' };
@@ -356,7 +386,7 @@ function page({ dir, lang, twin, title, description, body, og = true, ld = null,
     );
   }
   if (ld) head.push('  <!-- schema.org data for search engines: a data block, never run -->', `  <script type="application/ld+json">\n${JSON.stringify(ld, null, 2)}\n  </script>`);
-  head.push(`  <link rel="stylesheet" href="${rel(dir, 'css/legal.css')}">`, `  <link rel="stylesheet" href="${rel(dir, 'css/site.css')}">`, '</head>');
+  head.push(`  <link rel="stylesheet" href="${rel(dir, 'css/legal.css')}">`, `  <link rel="stylesheet" href="${rel(dir, 'css/site.css')}">`, ...marksLink(dir), '</head>');
   return `${head.join('\n')}
 <body${print ? ' class="print-page"' : ''}>
 <main>
@@ -548,7 +578,7 @@ function teachersPage(lang, games) {
     <li><strong>Werkt zonder internet.</strong> Na het eerste bezoek werkt de website ook als de wifi wegvalt; de app werkt altijd offline.</li>
     <li><strong>Rustig.</strong> Geen timers en nooit "fout". De enige race (in Kleurenkermis) moet je zelf kiezen.</li>
     <li><strong>Toegankelijk.</strong> Echte knoppen met namen voor een schermlezer, minder beweging als het apparaat daarom vraagt, en een vorm of teken naast de kleur waar kleur ertoe doet.</li>
-    <li>${langsLine('nl')}</li>
+    <li${testAttr(testUsed(wordsWait))}>${langsLine('nl')}</li>
     <li><strong>Open source.</strong> De code is openbaar (MIT), dus iedereen kan nakijken wat de app doet.</li>
   </ul>
   <p>${privacyLink}: wat Bazibo wel en niet doet met gegevens, om te printen voor de school of de privacyfunctionaris.</p>
@@ -590,7 +620,7 @@ ${areas}
     <li><strong>Works offline.</strong> After the first visit the website works when the wifi drops; the app always works offline.</li>
     <li><strong>Calm.</strong> No timers and never "wrong". The one race (in Colour Fair) has to be chosen.</li>
     <li><strong>Accessible.</strong> Real buttons with names for a screen reader, less motion when the device asks for it, and a shape or sign beside the colour where colour matters.</li>
-    <li>${langsLine('en')}</li>
+    <li${testAttr(testUsed(wordsWait))}>${langsLine('en')}</li>
     <li><strong>Open source.</strong> The code is public (MIT), so anyone can check what the app does.</li>
   </ul>
   <p>${privacyLink}: what Bazibo does and does not do with data, to print for the school or its data protection officer.</p>
@@ -819,7 +849,8 @@ function langPage(lang, games) {
   const own = lang === 'nl' || lang === 'en'; // the languages with their own game pages
   const here = games.filter((g) => g.langs.includes(lang));
   const name = (g) => (own ? g.title[lang] : nameIn(g.id, lang));
-  const item = (g) => (own ? `<a href="${rel(dir, gameDir(g, lang))}">${esc(name(g))}</a>` : esc(name(g)));
+  // a game here because of a 'test' flag (its words in this language): the red mark in the acceptance copy
+  const item = (g) => testSpan(() => playedIn(g.id, lang), own ? `<a href="${rel(dir, gameDir(g, lang))}">${esc(name(g))}</a>` : esc(name(g)));
   const groups = GROUPS.map((gr) => {
     const list = here.filter((g) => g.group === gr.id);
     if (!list.length) return '';
@@ -834,7 +865,7 @@ function langPage(lang, games) {
   setLang(lang);
   const h1 = clean(`${BRAND.name}${lang === 'fr' ? NBSP : ''}: ${BRAND.tagline[lang].replace(/^./, (c) => c.toLowerCase())}`);
   const body = `  <h1>${esc(h1)}</h1>
-  <p class="meta">${esc(u.count(here.length))}</p>
+  <p class="meta"${testAttr(testUsed(() => games.forEach((g) => playedIn(g.id, lang))))}>${esc(u.count(here.length))}</p>
   <p class="lead">${esc(clean(t('meta.description')))}</p>
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
 ${app ? `${storeBlock()}
@@ -845,7 +876,7 @@ ${app ? `${storeBlock()}
     <li>${u.calm(race)}</li>
     <li>${u.offline(app)}</li>
     <li>${u.price}</li>
-    <li>${langsLine(lang)}</li>
+    <li${testAttr(testUsed(wordsWait))}>${langsLine(lang)}</li>
     <li>${u.open}</li>
   </ul>
 

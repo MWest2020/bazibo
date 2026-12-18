@@ -16,6 +16,11 @@
 // where `[data-sales]` is hidden).
 //
 // The drawings: line icons in currentColor, aria-hidden, no ids, url(#), <use>, styles or text.
+//
+// On the acceptance site a tile takes the red mark of what it presses (release.js copyMark): Voorlezen, Mijn code and
+// Apparaten while their flags are 'test'.
+
+import { copyMark } from './release.js';
 
 const icon = (d) => `<svg class="stile-ico" viewBox="0 0 48 48" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 export const ICONS = Object.freeze({
@@ -142,6 +147,7 @@ export function settingsTiles(scroll, { $, t, brandName, owned, showStatus }) {
       for (const tile of group.tiles) {
         const b = scroll.querySelector(`.stile[data-tile="${tile.id}"]`);
         b.hidden = !available($, tile);
+        copyMark(target($, tile), b); // acceptance only: the red mark of what it presses (a 'test' flag's block)
         b.querySelector('.stile-name').textContent = t(tile.name, { brand: brandName });
         const sub = tile.id === 'full' ? t(owned() ? 'settings.tile.fullOwned' : 'settings.tile.fullFree') : tile.sub ? t(tile.sub) : '';
         b.querySelector('.stile-sub').textContent = sub;
