@@ -278,30 +278,31 @@ test('one approval mail at a time; approve only after asking; auto-approve off b
   assert.throws(() => transition(q, s, '01-welkom', 'approved', { by: 'mark', hash: 'x' }), /ask Mark first/);
   // approved for later in the queue: the draft before it may be asked (10 Dec 2026, the reel swap)
   const later = clone(F);
+  const AT = new Date('2026-12-19T12:00:00+01:00'); // the queue as it stood then: the recap of 20 Dec expires after that day
   const ls = fresh();
   for (const id of ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13']) transition(later, ls, id, 'awaiting-approval'), transition(later, ls, id, 'rejected');
   transition(later, ls, 'reel-aankleden-disco', 'awaiting-approval');
-  assert.match(nextToAsk(later, ls).reason, /reel-aankleden-disco is still awaiting approval/);
+  assert.match(nextToAsk(later, ls, AT).reason, /reel-aankleden-disco is still awaiting approval/);
   transition(later, ls, 'reel-aankleden-disco', 'approved', { by: 'mark', hash: 'x' });
   // 14 Dec 2026: the Kerstsfeer carousel goes in front of the reels (they go to Mark by mail)
-  assert.equal(nextToAsk(later, ls).post.id, 'dec-14-kerstsfeer');
+  assert.equal(nextToAsk(later, ls, AT).post.id, 'dec-14-kerstsfeer');
   transition(later, ls, 'dec-14-kerstsfeer', 'awaiting-approval'), transition(later, ls, 'dec-14-kerstsfeer', 'rejected');
   // 16 Dec 2026: the App Store carousel right behind it
-  assert.equal(nextToAsk(later, ls).post.id, 'dec-16-appstore');
+  assert.equal(nextToAsk(later, ls, AT).post.id, 'dec-16-appstore');
   transition(later, ls, 'dec-16-appstore', 'awaiting-approval'), transition(later, ls, 'dec-16-appstore', 'rejected');
   // 17 Dec 2026: the languages carousel (instead of the five-language reel) right behind that
-  assert.equal(nextToAsk(later, ls).post.id, 'dec-17-talen');
+  assert.equal(nextToAsk(later, ls, AT).post.id, 'dec-17-talen');
   transition(later, ls, 'dec-17-talen', 'awaiting-approval'), transition(later, ls, 'dec-17-talen', 'rejected');
   // 18 Dec 2026: the Sunday recap of 20 Dec (Mark's mail of 18 Dec) right behind that, in front of the reels
-  assert.equal(nextToAsk(later, ls).post.id, 'recap-2026-12-20');
+  assert.equal(nextToAsk(later, ls, AT).post.id, 'recap-2026-12-20');
   transition(later, ls, 'recap-2026-12-20', 'awaiting-approval'), transition(later, ls, 'recap-2026-12-20', 'rejected');
-  assert.equal(nextToAsk(later, ls).post.id, 'reel-kaart-nl');
+  assert.equal(nextToAsk(later, ls, AT).post.id, 'reel-kaart-nl');
   transition(later, ls, 'reel-kaart-nl', 'awaiting-approval');
-  assert.match(nextToAsk(later, ls).reason, /reel-kaart-nl is still awaiting approval/);
+  assert.match(nextToAsk(later, ls, AT).reason, /reel-kaart-nl is still awaiting approval/);
   transition(later, ls, 'reel-kaart-nl', 'approved', { by: 'mark', hash: 'y' });
-  assert.match(nextToAsk(later, ls).reason, /reel-kaart-nl is approved and not posted yet/);
+  assert.match(nextToAsk(later, ls, AT).reason, /reel-kaart-nl is approved and not posted yet/);
   transition(later, ls, 'reel-kaart-nl', 'posted', { extra: { posted_at: '2026-12-11T18:05:00Z' } });
-  assert.match(nextToAsk(later, ls).reason, /reel-aankleden-disco is approved and not posted yet/, 'nothing after it is asked until it is out');
+  assert.match(nextToAsk(later, ls, AT).reason, /reel-aankleden-disco is approved and not posted yet/, 'nothing after it is asked until it is out');
   assert.throws(() => transition(q, s, '01-welkom', 'posted'), /draft; it cannot become posted/);
   const rel = q.posts.find((p) => p.id === 'dec-8-update');
   assert.equal(autoApproves(q, rel), false);
