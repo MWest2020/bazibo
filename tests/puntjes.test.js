@@ -106,7 +106,7 @@ test('meta: in Leren, 1 tot 10 free, the rest in the full version; the flag; age
     assert.equal(meta.isLocked({ set }, true), false, set);
   }
   assert.ok(GAMES.some((g) => g.id === 'puntjes'));
-  assert.equal(RELEASE.puntjes, 'test');
+  assert.ok([true, false].includes(RELEASE.puntjes)); // live on Mark's word of 21 Dec 2026 (false after a kill)
   assert.deepEqual(GAME_AGES.puntjes, [3, 10]);
 });
 

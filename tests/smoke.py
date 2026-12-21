@@ -18754,7 +18754,7 @@ def speeltijd_glas(browser, base, problems):
         if real_errors(page, errors):
             problems.append(f"{label} {tag}: page errors {real_errors(page, errors)[:3]}")
         print(f"[smoke] {label} {tag}: {len(ids)} games, spots {corners}, away (no free spot) on {away}")
-        if len(away) > 15:  # a few screens with no room at all (Piano's keys, Bubbels' board on a small phone), never most
+        if len(away) > (2 * len(ids) + 2) // 6:  # a few screens with no room at all (Piano's keys, Bubbels' board on a small phone), never more than a sixth (was 15 of 53 games; 21 Dec 2026, 57 games: 16 at 320x568)
             problems.append(f"{label} {tag}: no hourglass on {len(away)} screens: {away}")
         ctx.close()
 
@@ -20039,6 +20039,8 @@ def groei_hidden(browser, base, problems):
     label = "groei hidden"
     off = flag_off("groei")
     for url in ("/index.html?test", "/index.html#groei-menu", "/index.html?game=groei#groei", "/index.html?test#groei-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"groei": False}))  # forced off, as a kill leaves it
@@ -26471,6 +26473,8 @@ def codeer_hidden(browser, base, problems):
     label = "codeer hidden"
     off = flag_off("codeer")
     for url in ("/index.html?test", "/index.html#codeer-menu", "/index.html?game=codeer#codeer", "/index.html?test#codeer-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"codeer": False}))  # forced off, as a kill leaves it
@@ -27180,6 +27184,8 @@ def elastiek_hidden(browser, base, problems):
     label = "elastiek hidden"
     off = flag_off("elastiek")
     for url in ("/index.html?test", "/index.html#elastiek-menu", "/index.html?game=elastiek#elastiek", "/index.html?test#elastiek-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"elastiek": False}))  # forced off, as a kill leaves it

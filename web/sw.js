@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-dd1c1a44f3';
+const VERSION = 'bubbels-ad66152845';
 const ASSETS = [
   './',
   'index.html',
@@ -571,7 +571,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '67fbcd7a67615ff7',
   'js/games.js': '37dbed4d1335e49f',
-  'js/release.js': '02ba44e44f687415',
+  'js/release.js': 'e54e5c2502cf8815',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -846,7 +846,7 @@ const HASHES = {
   'games/elastiek/meta.js': '2a9a87f2acffcb60',
   'games/elastiek/rounds.js': '1056166e5589bffd',
   'games/elastiek/rules.js': 'ba129d729aea0aa6',
-  'games/elastiek/strings.js': '32d453b268f2b9a4',
+  'games/elastiek/strings.js': '76848a64e43ad15b',
   'games/blokken/art.js': '866130fe772cf4f6',
   'games/blokken/blokken.css': '6ef12f6699d4a856',
   'games/blokken/blokken.js': 'e9f9d11bf889fcec',
@@ -1089,7 +1089,7 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': '5acbef8993e457e2',
+  'sitemap.xml': '027484e56a9bb723',
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',

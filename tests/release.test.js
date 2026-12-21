@@ -113,7 +113,7 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // preview of 15 Dec 2026; puntjes (Verbind de puntjes) a new game of Mark's mails of 17 Dec 2026; elastiek (Elastiekjesbord) a preview of 17 Dec 2026; schuif (Schuifpuzzel) a new game of the same mail; groei (Groeitegels) too.
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
 // safety and App Store App Privacy (store/forms.md).
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'codeer', 'puntjes', 'elastiek', 'schuif', 'groei', 'app-code-ophalen', 'apparaten-vergeten'];
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'schuif', 'app-code-ophalen', 'apparaten-vergeten'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -183,9 +183,12 @@ const LIVE_16_DEC = ['woorden-de-2', 'ouders-leeftijd', 'tekenles', 'speelplek']
 // Live on 17 Dec 2026, on Mark's "go live" (his answer to the digest of 17 Dec 2026): Kralenketting's Willekeurig per
 // age (#446), and Volg Bazibo op Instagram (#288) once the account's bio no longer linked a donation page ("ja, gedaan").
 const LIVE_17_DEC = ['kralen-willekeurig', 'ouders-instagram'];
+// Live on 21 Dec 2026, on Mark's "live, met kanttekening zie connect the dots" (mail of 21 Dec 2026, after the accept
+// feedback of #500): Groeitegels, Code, Verbind de puntjes and Elastiekjesbord.
+const LIVE_21_DEC = ['groei', 'codeer', 'puntjes', 'elastiek'];
 
-test("the parts Mark said live on 11, 12, 13, 14, 15, 16 and 17 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17 and 21 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of [...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

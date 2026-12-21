@@ -387,7 +387,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   for that age, the toddler rule included; 3-5 free like its rounds, 6-7 and 8-10 the full version's
   ([Kralenketting](../games/kralen.md#willekeurig-per-age-kralen-willekeurig)). Off: the one Willekeurig card for the
   last age, full version only, as before. Smoke part `kralen_willekeurig` (forces it on, and off once).
-  `'test'` since 15 Dec 2026, waiting for Mark's live (his mail of 15 Dec 2026: "nog gewerkt aan ... Bazibo Code!", and
+  `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 15 Dec 2026 (his mail of 15 Dec 2026: "nog gewerkt aan ... Bazibo Code!", and
   the defaults of the analysis of 14 Dec 2026 he did not answer: in Bazibo, Egeltje, Volgorde free): the game `codeer`
   (Code, in Leren right after Egeltje; in Puzzels after Treintje until Mark's mail of 16 Dec 2026: "Het is voor mij learning of actie, niet echt een puzzel"): Egeltje walks the arrow cards a child lays, step by step; Herhaal and the
   jump card (als-dan) in the later sets; four sets of twelve puzzles, Volgorde (3-5) free ([Code](../games/codeer.md);
@@ -396,7 +396,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Leren has one tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from
   `tools/site/learn.mjs` (the line there names only the game's own page as its source; no school-year claim). The id
   is `codeer`, not `code`: the shell's `code.*` strings and screens are the unlock code's.
-  `'test'` since 17 Dec 2026, waiting for Mark's live (his mails of 17 Dec 2026, 22:07 and 22:22: an easy merge-tiles
+  `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (his mails of 17 Dec 2026, 22:07 and 22:22: an easy merge-tiles
   game for kids, each new game behind its own flag, accept only): the game `groei` (Groeitegels / Grow Tiles, in
   Puzzels right after Mollentuin): slide the board, two the same grow into one; 3-5 free (3 by 3, dots up to a flower
   of 8, never stuck), 6-7 and 8-10 on 4 by 4 with numbers up to 64 and 256, Stap terug always
@@ -404,7 +404,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   is off, `groei_flow` and `groei_more` force it on). Off: no tile, Puzzels as before, its line on Plannen / Roadmap
   hidden (`data-release`), no website page. On: Puzzels has one tile more (`tools/prod-facts.mjs` counts it), and the
   website gets its game page from `tools/site/learn.mjs` (the line names only the game's own page as its source).
-  `'test'` since 17 Dec 2026, waiting for Mark's live (his mails of 17 Dec 2026, 22:07 and 22:22: four new games, each
+  `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (his mails of 17 Dec 2026, 22:07 and 22:22: four new games, each
   behind its own flag): the game `puntjes` (Verbind de puntjes / Connect the Dots, in Leren right after Code): numbered
   dots, later letters A-Z and counting on in jumps, that make our own drawings, then coloured in with Kleurplaten's
   colour-in; five sets of six pictures, 1 tot 10 (3-5) free ([Verbind de puntjes](../games/puntjes.md); smoke part
@@ -480,7 +480,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   car's doors swing open on their hinges at their front edge, the seats showing through the openings, instead of a lid at
   the back; a friend stays in the car ([Speelplek](../games/speelplek.md#playing)). Off (a kill): all three exactly as
   before. Tests in `tests/speelplek.test.js`; smoke part `speelplek_fijn` (on and off).
-  `'test'` since 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
+  `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
   Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
   (3-5 free; 6-7 and 8-10 in the full version), gentle checks, never wrong ([Elastiekjesbord](../games/elastiek.md)).
@@ -526,7 +526,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `groei`, `codeer`, `puntjes`, `elastiek`, `schuif` | the game's home tile; its Plannen / Roadmap line |
+| `schuif` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |

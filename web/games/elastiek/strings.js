@@ -144,7 +144,7 @@ addStrings({
 
 addStrings({
   de: {
-    'games.elastiek': 'Gummibandbrett',
+    'games.elastiek': 'Gummiband­brett',
     'elastiek.menu': 'Gummibandbrett',
     'elastiek.freeHead': 'Frei spielen',
     'elastiek.size.s5': 'Kleines Brett',
