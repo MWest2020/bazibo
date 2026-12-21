@@ -5595,6 +5595,11 @@ window.Capacitor = { isNativePlatform: () => true, getPlatform: () => 'android',
     store: { verbosity: 0, register() {},
       when() { const o = { approved: () => o, finished: (fn) => (done.push(fn), o), receiptUpdated: () => o }; return o; },
       initialize: async () => [], owned: () => owned, get: () => ({ pricing: { price: '€ 1,00' }, getOffer: () => ({}) }),
+      // the plugin's own record of it: the iOS app counts only a real App Store transaction, approved or finished (#501)
+      get localReceipts() {
+        const platform = window.Capacitor.getPlatform() === 'ios' ? 'as' : 'gp';
+        return owned ? [{ platform, transactions: [{ transactionId: '1000000000000001', state: 'finished', products: [{ id: 'unlock_all' }] }] }] : [];
+      },
       order: async () => {
         const next = window.__storeNext;
         if (next === 'cancel') return { code: 1 };
@@ -17089,7 +17094,11 @@ def web_unlock_ios_code(browser, base, problems):
     # a restore that finds nothing: Apple's plain answer, no "Code invullen"
     page.click("#ov-buttons button >> nth=1")
     solve_gate(page, "nl")
-    page.wait_for_timeout(400)
+    # the iOS restore waits up to RESTORE_SETTLE_MS (1.5 s, billing-native.js, #501) for a purchase the plugin files late
+    try:
+        page.wait_for_function("document.querySelectorAll('#ov-buttons button').length > 0", timeout=4000)
+    except Exception:
+        pass
     labels = page.locator("#ov-buttons button").all_inner_texts()
     if labels != ["Oké"] or "Bazibo-code" in page.inner_text("#ov-text"):
         problems.append(f"ios code: a restore that found nothing shows {labels} with {page.inner_text('#ov-text')!r}")
