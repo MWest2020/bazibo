@@ -33,8 +33,14 @@ drawings, the names, the look and every line are our own (no puzzle book, app or
   (or a part's button, named, for the keyboard), undo. The background is a part too. **Klaar** gives the win card.
 - **Stars** count the taps on another dot and the light bulb, never time: three with at most one miss and no bulb,
   two with up to three, else one.
-- **The win card:** the stars and the coloured drawing, Volgende tekening, Nog een keer, Tekeningen; after the last
-  free picture a line and Meer tekeningen (the offer over the menu).
+- **The win card:** the stars and the coloured drawing, Volgende tekening, **Bewaar bij mijn tekeningen**, Nog een
+  keer, Tekeningen; after the last free picture a line and Meer tekeningen (the offer over the menu).
+- **Bewaar bij mijn tekeningen** (Mark, 19 Dec 2026: "Tekening opslaan in connect the dots moet zichtbaar worden in
+  tekeningen. Ik zie die nu niet."): the coloured picture is kept as a drawing in Tekenen's album, Mijn tekeningen,
+  with its thumbnail, as Leren tekenen keeps a lesson's drawing: "Bewaard! Je vindt je tekening bij Tekenen, in Mijn
+  tekeningen.", then the win card's other ways on. Tekenen's own limits (`mayKeep`: three in the free version, then the
+  offer, or "Je map is vol" when there is nothing to buy); Bewaar opnieuw updates the same drawing (a new one if it was
+  thrown away since). There it opens in Tekenen to draw on, goes in the bin and travels like any drawing.
 - **How-to cards** (each once, saved in `howSeen`): the first time ever (`num`), the first A tot Z picture (`abc`) and
   the first Verder tellen picture (`skip`). Each has Voorlezen's speaker button (`speak: true`), and the status line
   is the play screen's line to read (`PLAY_LINES.puntjes`).
@@ -85,9 +91,15 @@ language does not know. Lower-case letters are not used: the capitals are the on
 - Leeftijden (`'ouders-leeftijd'`, `web/js/ages.js`): each set's heading and grid are tagged with its ages (`tagAges`);
   `GAME_AGES.puntjes` is 3-10.
 - Saved under `games.puntjes`: stars per picture (`recordStars`, only ever raised), `howSeen` (`num`, `abc`, `skip`)
-  and `lastSet`; all shapes `sanitizePayload` already knows. The colours are not kept (a picture played again starts
-  with its dots), and nothing goes into Tekenen's album: its album keeps drawings made of strokes, and a coloured page
-  is not one (Kleurplaten keeps its own pages). A picture in progress is kept in memory only (Verder spelen).
+  and `lastSet`; all shapes `sanitizePayload` already knows. The colours are not kept in the game (a picture played
+  again starts with its dots); a picture the child keeps goes into Tekenen's album as a drawing (`saveDrawing('tekenen',
+  …)`, `isDrawingText`, nothing in `games.puntjes`). A picture in progress is kept in memory only (Verder spelen).
+- `keep.js` (pure) turns a finished page into Tekenen's drawing format (`drawingOf`): first every part's outline where
+  no later part covers it, as unsmoothed ink strokes (`h` = the page's ink, Tekenen's middle brush); then, on a
+  400 x 400 raster of the page (later parts on top, minus the pixels under those lines), one paint-bucket fill per
+  piece of a coloured part at its deepest pixel, so Tekenen's flood stops at the outlines just as the colour does on
+  the page; then the deco on top (lines as strokes, dots as dots or rings of the thick brush). Paths are flattened
+  from their `M L H V Q T C S A Z` commands. A few hundred characters a picture.
 - Never: a clock, a timer, lives, "fout", a red flash, a spoken voice (only Voorlezen, when a grown-up turned it on),
   a picture or character from a book, an app or a franchise.
 

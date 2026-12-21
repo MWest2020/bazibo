@@ -26789,7 +26789,8 @@ def puntjes_flow(browser, base, problems):
     ring on 3 and the kind line (never red, counted once); 3 joined by a real finger dragged from 2; the rest by taps,
     one of them a little beside its dot (the nearest dot); a dot as a keyboard button (Enter); the drawing closes and
     shows what it is (axe); Inkleuren; two parts coloured by real taps with two colours of Kleurplaten's palette, a part
-    by its button, undo; Klaar: the win card with the coloured picture and 3 stars (one miss), saved; Volgende tekening;
+    by its button, undo; Klaar: the win card with the coloured picture and 3 stars (one miss), saved; Bewaar bij mijn
+    tekeningen (Bewaard!, then found in Tekenen's Mijn tekeningen at the end with its colours); Volgende tekening;
     Menu and Verder spelen keep the picture; the Android back; the last free picture's card offers Meer tekeningen,
     which offers only OK; no clock, no voice, nothing from outside."""
     label = "puntjes"
@@ -26903,10 +26904,16 @@ def puntjes_flow(browser, base, problems):
         problems.append(f"{label}: no win card")
     if page.locator("#ov-art .star.on").count() != 3 or not page.locator("#ov-art .pj-ov-pic").count():
         problems.append(f"{label}: the win card: {page.locator('#ov-art .star.on').count()} stars, picture {page.locator('#ov-art .pj-ov-pic').count()}")
-    if card_buttons(page) != ["Volgende tekening", "Nog een keer", "Tekeningen"]:
+    if card_buttons(page) != ["Volgende tekening", "Bewaar bij mijn tekeningen", "Nog een keer", "Tekeningen"]:
         problems.append(f"{label}: the win card offers {card_buttons(page)}")
     page.screenshot(path=str(SHOTS / "puntjes-win-390x844.png"))
     vm_axe(page, "puntjes-win", problems)
+    # Bewaar bij mijn tekeningen (Mark, 19 Dec 2026): kept in Tekenen's album, checked there at the end
+    page.locator("#ov-buttons button", has_text="Bewaar bij mijn tekeningen").click()
+    page.wait_for_timeout(250)
+    if page.inner_text("#ov-title").strip() != "Bewaard!" or "Mijn tekeningen" not in page.inner_text("#ov-text") or card_buttons(page) != ["Volgende tekening", "Nog een keer", "Tekeningen"]:
+        problems.append(f"{label}: keeping it: {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "puntjes-kept-390x844.png"))
     page.locator("#ov-buttons button", has_text="Volgende tekening").click()
     page.wait_for_timeout(200)
     st = pj_state(page)
@@ -26937,12 +26944,34 @@ def puntjes_flow(browser, base, problems):
     page.wait_for_timeout(200)
     page.locator("#pj-done").tap()
     bz_wait(page, "!document.querySelector('#overlay').hidden", 3000)
-    if card_buttons(page) != ["Meer tekeningen", "Nog een keer", "Tekeningen"] or "laatste gratis" not in page.inner_text("#ov-text"):
+    if card_buttons(page) != ["Meer tekeningen", "Bewaar bij mijn tekeningen", "Nog een keer", "Tekeningen"] or "laatste gratis" not in page.inner_text("#ov-text"):
         problems.append(f"{label}: the last free picture's card: {card_buttons(page)} {page.inner_text('#ov-text')!r}")
     page.locator("#ov-buttons button", has_text="Meer tekeningen").click()
     page.wait_for_timeout(200)
     if card_buttons(page) != [TEXT["nl"]["ok"]] or where(page)[0] != "puntjes-menu":
         problems.append(f"{label}: Meer tekeningen: {card_buttons(page)} on {where(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    # the kept kite in Tekenen's Mijn tekeningen, with its thumbnail in its own colours (red and blue parts, ink lines)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    page.locator("#tile-tekenen").scroll_into_view_if_needed()
+    page.locator("#tile-tekenen").tap()
+    if not bz_wait(page, "document.querySelector('#screen-tekenen-list').classList.contains('active')", 4000):
+        problems.append(f"{label}: Tekenen opened {where(page)}")
+    page.wait_for_timeout(600)  # the thumbnails are drawn after the list
+    if page.locator("#teken-list .teken-card").count() != 1:
+        problems.append(f"{label}: Mijn tekeningen shows {page.locator('#teken-list .teken-card').count()} drawings, not the kept kite")
+    else:
+        seen = page.evaluate("""(() => {
+          const c = document.querySelector('#teken-list .teken-card canvas');
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          const near = (r, g, b) => { let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - r) < 12 && Math.abs(d[i + 1] - g) < 12 && Math.abs(d[i + 2] - b) < 12) n++; return n / (d.length / 4); };
+          return { red: near(0xe5, 0x48, 0x4d), blue: near(0x3a, 0x6f, 0xe8), ink: near(0x3a, 0x2f, 0x6b) };
+        })()""")
+        if seen["red"] < 0.02 or seen["blue"] < 0.02 or seen["ink"] < 0.005:
+            problems.append(f"{label}: the kept kite's thumbnail has {seen}")
+    page.screenshot(path=str(SHOTS / "puntjes-in-tekenen-390x844.png"))
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 

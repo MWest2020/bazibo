@@ -15,6 +15,10 @@ import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { GAME_AGES } from '../web/js/ages.js';
 import { sanitizePayload } from '../web/js/transfer.js';
+import { drawingOf, flatten, colourOf } from '../web/games/puntjes/keep.js';
+import { pack, decode, isDrawingText, GRID, MAX_FILLS } from '../web/games/tekenen/drawing.js';
+import { PALETTE, WHITE } from '../web/games/kleuren/art.js';
+import { INK } from '../web/games/kleuren/pictures.js';
 import '../web/games/puntjes/strings.js';
 import '../web/games/kleuren/strings.js';
 
@@ -171,16 +175,69 @@ test("colouring in is Kleurplaten's: colour-in.js and pageSvg, never a palette o
   }
 });
 
-test('save: stars, howSeen and lastSet travel; the colours are not kept', () => {
+test('save: stars, howSeen and lastSet travel; the colours are not kept in the game, only as a drawing in Tekenen', () => {
   const out = sanitizePayload(JSON.parse('{"games":{"puntjes":{"stars":{"s10-1":3,"x":"y"},"howSeen":{"num":true},"lastSet":"abc"}}}'));
   assert.deepEqual(out.games.puntjes.stars, { 's10-1': 3 });
   assert.deepEqual(out.games.puntjes.howSeen, { num: true });
   assert.equal(out.games.puntjes.lastSet, 'abc');
-  assert.doesNotMatch(read('puntjes.js'), /saveArt|saveDrawing/);
+  const src = read('puntjes.js');
+  assert.doesNotMatch(src, /saveArt|saveGameOption\(meta\.id, '(fills|art)'/);
+  assert.equal((src.match(/store\.saveDrawing\(/g) || []).length, 1, 'one saveDrawing: Bewaar bij mijn tekeningen');
+  assert.match(src, /store\.saveDrawing\(TEKENEN, id, text\)/, "only into Tekenen's album");
+  assert.match(src, /const TEKENEN = 'tekenen'/);
+  assert.match(src, /mayKeep\(\{ owned: owned\(\), count: store\.countDrawings\(TEKENEN\)/, "Tekenen's own limits");
+});
+
+test('Bewaar bij mijn tekeningen: every picture, in any colours, becomes a drawing Tekenen can keep (Mark, 19 Dec 2026)', () => {
+  const ink = colourOf(INK);
+  assert.equal(ink.h, INK);
+  assert.deepEqual(colourOf('#fff'), { c: WHITE });
+  assert.deepEqual(colourOf(PALETTE[3]), { c: 3 });
+  // a path's curves become points on them
+  const [circle] = flatten('M90 100A10 10 0 1 0 110 100A10 10 0 1 0 90 100Z');
+  assert.ok(circle.length > 12 && circle.every(([x, y]) => Math.abs(Math.hypot(x - 100, y - 100) - 10) < 1e-6));
+  const [rr] = flatten('M10 0H30Q40 0 40 10V30H0V10Q0 0 10 0Z');
+  assert.ok(rr.some(([x, y]) => x > 36 && y < 4) && rr.every(([x, y]) => x >= 0 && x <= 40 && y >= 0 && y <= 30));
+  assert.ok(flatten('M0 0Q10 10 20 0T40 0')[0].some(([x, y]) => x > 25 && x < 35 && y < -4), 'T mirrors the last control point');
+  let n = 0;
+  for (const shape of SHAPE_IDS) {
+    const page = R.pageOf(shape);
+    const parts = page.regions.filter((r) => r.line !== false);
+    for (const scheme of [0, 1, 2]) {
+      // three ways to colour: nothing, every part another colour (the background too), and white here and there
+      const fills = {};
+      if (scheme) page.regions.forEach((r, i) => (fills[r.id] = scheme === 2 && i % 3 === 1 ? WHITE : (i * 5 + scheme) % WHITE));
+      const items = drawingOf(shape, fills);
+      const text = pack(items);
+      assert.ok(isDrawingText(text), `${shape} ${scheme}: a drawing Tekenen keeps`);
+      assert.ok(text.length < 4000, `${shape}: small (${text.length})`);
+      const back = decode(text);
+      const strokes = back.filter((it) => it.k === 's');
+      const fillItems = back.filter((it) => it.k === 'f');
+      assert.ok(strokes.length >= parts.length, `${shape}: every part's outline`);
+      assert.ok(strokes.slice(0, 3).every((it) => it.h === INK && it.r === 1), `${shape}: outlines in the page's ink, unsmoothed`);
+      assert.ok(fillItems.length <= MAX_FILLS);
+      assert.ok(back.every((it) => (it.pts || [[it.x, it.y]]).every(([x, y]) => x >= 0 && y >= 0 && x < GRID && y < GRID)));
+      // the colours: one fill or more for each coloured part, in its colour, and none for a white or blank one
+      const want = new Set(Object.entries(fills).filter(([, c]) => c !== WHITE).map(([, c]) => c));
+      const got = new Set(fillItems.map((it) => it.c));
+      for (const c of got) assert.ok(want.has(c), `${shape} ${scheme}: a fill in ${c} that no part has`);
+      for (const r of page.regions) {
+        const c = fills[r.id];
+        if (Number.isInteger(c) && c !== WHITE) assert.ok(got.has(c), `${shape} ${scheme}: ${r.id} in ${c} has no fill`);
+      }
+      if (!scheme) assert.equal(fillItems.length, 0, `${shape}: nothing coloured, nothing filled`);
+      // the fills come after the outlines (the flood stops at them) and before the deco
+      const firstFill = back.findIndex((it) => it.k === 'f');
+      if (firstFill >= 0) assert.ok(back.slice(0, firstFill).length >= parts.length && back.slice(0, firstFill).every((it) => it.k === 's'));
+      n++;
+    }
+  }
+  console.log(`puntjes: ${n} coloured pictures made into drawings`);
 });
 
 test('calm and private: no red, no network, no storage but storage.js, no timer that hurries; touch-action none', () => {
-  const code = ['puntjes.js', 'rules.js', 'art.js', 'meta.js', 'pictures.js'].map(read).join('\n');
+  const code = ['puntjes.js', 'rules.js', 'art.js', 'meta.js', 'pictures.js', 'keep.js'].map(read).join('\n');
   assert.doesNotMatch(code, /fetch\(|XMLHttpRequest|localStorage|sessionStorage|indexedDB|speechSynthesis|new Audio|setInterval/);
   assert.match(read('puntjes.js'), /from '\.\.\/\.\.\/js\/storage\.js'/);
   assert.equal((read('puntjes.js').match(/setTimeout\(/g) || []).length, 1, 'one timeout: the win card after Klaar');
