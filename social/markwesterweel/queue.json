@@ -97,6 +97,36 @@
       ],
       "ig_media_id": "17982808890168636",
       "posted_at": "2026-12-09T18:05:40.172Z"
+    },
+    {
+      "id": "dec-23-cortibo-beta",
+      "title": "Cortibo is er (beta)",
+      "kind": "kit",
+      "not_before": "2026-12-23",
+      "expires": "2026-12-24",
+      "status": "draft",
+      "note": "Op je mail van 21 december 2026 (19:26): een post op je eigen account dat Cortibo er is en werkt, in beta, met jouw zin over de review. In jouw stem, in de ik-vorm. Carrousel van 4 in Cortibo's eigen stijl (papier, inkt, de letters en het icoon van Cortibo; gemaakt in ~/markwesterweel-insta-kit, src/cortibo.html), met schermafbeeldingen van productie cortibo.nl op 21 december: het beginscherm, Honeybomb, Sudoku en Kruiswoord. De stores staan er als 'binnenkort' (iOS 1.0 en Play 1.1.0 zijn nog in review). Geen prijs. Bazibo's post over Cortibo (zelfde id in social/queue.json) is geen Collab met jou, zodat hij niet twee keer op je profiel staat. Vroegst woensdag 23 december om 19:00; vervalt na 24 december.",
+      "caption": "Ik heb Cortibo gemaakt: rustige puzzels voor volwassenen. Het staat nu in beta op cortibo.nl.\n\nNa Bazibo, de spelletjes-app die ik voor mijn kind begon, nu iets voor volwassenen: puzzels zonder reclame en zonder account, zo vaak je wilt. Honeybomb is mijn eigen woordspel in een honingraat. Daarnaast Woordzoeker, Kruiswoord, Woordraden, Sudoku en Sterren, elk met een puzzel van de dag.\n\nBinnenkort ook in de App Store en Google Play.\n\nLaat een review achter als je blij bent, vertel het ons als het anders kan.\n\n#cortibo #puzzels #woordzoeker #sudoku #kruiswoord #zonderreclame #indiedev",
+      "images": [
+        {
+          "file": "dec-23-cortibo-beta/1.jpg",
+          "alt": "Lichte afbeelding in de stijl van Cortibo met bovenaan het icoon en de naam Cortibo en 1/4. Grote kop: Cortibo, met een geel label Nu in beta. Tekst: Ik heb een puzzelapp gemaakt voor volwassenen: rustige puzzels, zonder reclame, zo vaak je wilt. Rechts een telefoon met het beginscherm van Cortibo: tegels onder Woorden (Honeybomb, Woordzoeker, Kruiswoord, Woordraden) en Logica (Sudoku, Sterren). Onderaan: cortibo.nl, van de maker van Bazibo."
+        },
+        {
+          "file": "dec-23-cortibo-beta/2.jpg",
+          "alt": "Lichte afbeelding met de kop Woorden en 2/4. Tekst: Honeybomb is mijn eigen woordspel in een honingraat. Daarnaast Woordzoeker, Kruiswoord en Woordraden. Rechts een telefoon met het startscherm van Honeybomb: Snuffel alle woorden op, zo snel als je kunt, de niveaus Makkelijk, Normaal en Moeilijk en een gele knop Spelen. Onderaan: cortibo.nl, zonder reclame."
+        },
+        {
+          "file": "dec-23-cortibo-beta/3.jpg",
+          "alt": "Lichte afbeelding met de kop Logica en 3/4. Tekst: Sudoku en Sterren, in je eigen tempo. Elk spel heeft een puzzel van de dag. Rechts een telefoon met een makkelijke sudoku in Cortibo en de cijfers 1 tot en met 9 eronder. Onderaan: cortibo.nl, zonder account."
+        },
+        {
+          "file": "dec-23-cortibo-beta/4.jpg",
+          "alt": "Lichte afbeelding met de kop Probeer het en 4/4. Tekst: Op cortibo.nl, en binnenkort in de App Store en Google Play. In een kaart: Laat een review achter als je blij bent, vertel het ons als het anders kan. Rechts een telefoon met Kruiswoord in Cortibo: een leeg kruiswoordrooster, de omschrijving 1 horizontaal: Wat de boer van het land haalt (5), en een toetsenbord. Onderaan: cortibo.nl, beta."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
     }
   ]
 }

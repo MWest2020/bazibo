@@ -174,6 +174,15 @@ free web version, except Speelplek: its free version shows padlocks on the garde
 is the full version, and the caption says so. Schuifpuzzel is left out: it is `'test'` on production (#488) and Mark has
 not said "live" for it; the approval mail says how to add it.
 
+On 21 Dec Mark asked for a post on both accounts that Cortibo is there and works, in beta, before Christmas ("Laat
+een review achter als je blij bent, vertel het ons als het anders kan."). So `dec-23-cortibo-beta` is in both queues
+(`not_before` 23 Dec, `expires` 24 Dec): on `bazibo_app` a carousel of 4 on cream in the kit's style with `cortibo.nl`
+in the footer, right behind `recap-2026-12-20` and in front of the reels for the same reason as the Kerstsfeer
+carousel, with `collab_skip` (Mark has his own post, so no Collab and no story on his account) and an `x_caption`
+(the X text must carry bazibo.nl); on `markwesterweel` a carousel of 4 in Cortibo's own face, in his voice, made in
+`~/markwesterweel-insta-kit` (`src/cortibo.html`). The screenshots are of production cortibo.nl (light, Dutch); the
+stores are "binnenkort", as neither app was approved yet, and there is no price.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
