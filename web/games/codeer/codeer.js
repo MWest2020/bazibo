@@ -13,7 +13,7 @@
 //
 // Saved (games.codeer): stars per puzzle (only ever raised), the how-to cards seen and the last set.
 import { meta } from './meta.js';
-import { SETS, SET_IDS, PUZZLES_PER_SET, HOP, BODY_MAX, parseBoard, run, size, isLoop, addCard, dropCard, removeAt, eraseLast, cycleCount, footprints, starsFor, helpAfter, copyProgram, programText } from './rules.js';
+import { SETS, SET_IDS, PUZZLES_PER_SET, HOP, BODY_MAX, LOOP_COUNTS, parseBoard, run, size, isLoop, addCard, dropCard, removeAt, eraseLast, cycleCount, footprints, starsFor, helpAfter, copyProgram, programText } from './rules.js';
 import { PUZZLES } from './puzzles.js';
 import { cardFace, icon, gardenSvg, hogPicture, setSvg, howSvg, appleSvg, ERASE_PATH, PLAY_PATH, STOP_PATH, BULB_PATH } from './art.js';
 import * as store from '../../js/storage.js';
@@ -259,13 +259,15 @@ export function createCodeer(shell) {
   }
 
   const cardName = (kind) => t(`codeer.aria.card.${kind}`);
+  /** A card's face; Herhaal in the box is "2×" (it starts at 2), never a round arrow. */
+  const face = (kind) => cardFace(kind, kind === 'loop' ? t('codeer.times', { n: LOOP_COUNTS[0] }) : '');
   const cardClass = (kind) => `k-${kind}`;
 
   function cardButton(kind, { i, j, placed }) {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = `cd-card ${cardClass(kind)}`;
-    b.innerHTML = cardFace(kind);
+    b.innerHTML = face(kind);
     b.dataset.kind = kind;
     if (placed) {
       b.dataset.i = String(i);
@@ -313,7 +315,7 @@ export function createCodeer(shell) {
       head.dataset.i = String(i);
       const round = cur && cur.at[0] === i && cur.at.length === 2 ? cur.round : 0;
       const pips = Array.from({ length: it.n }, (_, k) => `<span class="cd-pip${k < round ? ' on' : ''}"></span>`).join('');
-      head.innerHTML = `${cardFace('loop')}<span class="cd-times">${t('codeer.times', { n: it.n })}</span><span class="cd-pips" aria-hidden="true">${pips}</span>`;
+      head.innerHTML = `<span class="cd-times">${t('codeer.times', { n: it.n })}</span><span class="cd-pips" aria-hidden="true">${pips}</span>`;
       head.setAttribute('aria-label', t('codeer.aria.count', { n: it.n }));
       loop.appendChild(head);
       loop.classList.toggle('now', round > 0);
@@ -373,7 +375,7 @@ export function createCodeer(shell) {
     el.setAttribute('aria-label', t('codeer.aria.show'));
     const mini = (kind) => `<span class="cd-mini ${cardClass(kind)}" role="img" aria-label="${cardName(kind)}">${cardFace(kind)}</span>`;
     const items = game.pz.way
-      .map((it) => (isLoop(it) ? `<span class="cd-mini-loop">${mini('loop')}<span class="cd-times">${t('codeer.times', { n: it.n })}</span>${it.body.map(mini).join('')}</span>` : mini(it)))
+      .map((it) => (isLoop(it) ? `<span class="cd-mini-loop"><span class="cd-times" role="img" aria-label="${t('codeer.countLine', { n: it.n })}">${t('codeer.times', { n: it.n })}</span>${it.body.map(mini).join('')}</span>` : mini(it)))
       .join('');
     el.innerHTML = `<span class="cd-show-label">${t('codeer.showLabel')}</span><span class="cd-show-cards">${items}</span>`;
   }
@@ -422,7 +424,8 @@ export function createCodeer(shell) {
 
   /** After any change to the row: Egeltje back on the start, the orange ring and the why line gone. */
   function edited(res) {
-    if (res.why) setLine(res.why === 'full' ? 'codeer.full' : 'codeer.nest');
+    if (res.why === 'count') setLine('codeer.countLine', { n: res.program[res.cursor.loop].n });
+    else if (res.why) setLine(res.why === 'full' ? 'codeer.full' : 'codeer.nest');
     else setLine(null);
     game.program = res.program;
     game.cursor = res.cursor;
@@ -482,7 +485,7 @@ export function createCodeer(shell) {
     if (count) {
       tap();
       game.program = cycleCount(game.program, Number(count.dataset.i));
-      setLine(null);
+      setLine('codeer.countLine', { n: game.program[Number(count.dataset.i)].n });
       if (game.result) {
         toStart();
         placeHog(true);
@@ -549,7 +552,7 @@ export function createCodeer(shell) {
       const g = document.createElement('div');
       g.className = `cd-ghost cd-card ${cardClass(drag.el.dataset.kind)}`;
       g.setAttribute('aria-hidden', 'true');
-      g.innerHTML = cardFace(drag.el.dataset.kind);
+      g.innerHTML = face(drag.el.dataset.kind);
       document.body.appendChild(g);
       drag.ghost = g;
     }

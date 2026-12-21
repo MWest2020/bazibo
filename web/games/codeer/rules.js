@@ -291,9 +291,14 @@ export function footprints(board, program, face = 'R') {
 /**
  * Where the next card goes: `{ loop: -1 }` at the end of the row, `{ loop: i }` at the end of Herhaal i. A tap on a
  * card in the box adds it there; returns { program, cursor, why } (why: 'full' when every place is used, 'nest' for a
- * Herhaal inside a Herhaal: it goes at the end of the row instead).
+ * Herhaal inside a Herhaal: it goes at the end of the row instead, 'count' when Herhaal is tapped again while the
+ * glowing place is in a Herhaal that is still empty: that one counts one more, 2× then 3× (Mark, 19 Dec 2026: "een x
+ * beginnend met 2x, nog een keer klikken is 3x")).
  */
 export function addCard(program, cursor, card, slots) {
+  if (card === 'loop' && cursor && cursor.loop >= 0 && isLoop(program[cursor.loop]) && !program[cursor.loop].body.length) {
+    return { program: cycleCount(program, cursor.loop), cursor, why: 'count' };
+  }
   if (size(program) >= slots) return { program, cursor, why: 'full' };
   const p = copyProgram(program);
   const inLoop = cursor && cursor.loop >= 0 && isLoop(p[cursor.loop]) && p[cursor.loop].body.length < BODY_MAX;

@@ -26610,8 +26610,8 @@ def codeer_flow(browser, base, problems):
 
 
 def codeer_sets(browser, base, problems):
-    """Code in the full version, by real taps: Herhalen 3 (the how-to cards: first ever, then Herhaal; a Herhaal laid,
-    its count set by taps on its number, its two cards; walked with the round dots to the win card) and Als-dan 4 (the
+    """Code in the full version, by real taps: Herhalen 3 (the how-to cards: first ever, then Herhaal; Herhaal shows
+    2× in the box, no round arrow, and a second tap makes it 3×; its two cards; walked with the round dots to the win card) and Als-dan 4 (the
     jump card's how-to card; a Herhaal with the jump card that jumps once and looks twice; the win card). Then the
     biggest puzzle (Als-dan 12, 6x6, eight places) laid at 320x568, 390x844, 768x1024 in English and 844x390 sideways,
     and in the dark look: no sideways scroll, the garden, every card of the box and the row 48 px or more and on screen
@@ -26634,7 +26634,24 @@ def codeer_sets(browser, base, problems):
     st = cd_state(page)
     if st["way"] != [{"n": 3, "body": ["U", "L"]}]:
         problems.append(f"{label}: Herhalen 3 is {st['way']}")
-    cd_lay(page, st["way"])
+    # Herhaal as Mark asked (19 Dec 2026): the card in the box says 2×, tapped again it makes 3×; no round arrow
+    pick = page.locator("#cd-box .cd-pick[data-kind='loop']")
+    if pick.inner_text().strip() != "2×" or pick.locator("svg").count():
+        problems.append(f"{label}: Herhaal in the box shows {pick.inner_text()!r} ({pick.locator('svg').count()} pictures)")
+    pick.tap()
+    page.wait_for_timeout(40)
+    pick.tap()
+    page.wait_for_timeout(40)
+    st = cd_state(page)
+    head = page.locator("#cd-program .cd-count")
+    if st["program"] != [{"n": 3, "body": []}] or head.inner_text().split()[:1] != ["3×"] or head.locator("svg").count():
+        problems.append(f"{label}: Herhaal tapped twice gave {st['program']}, its head {head.inner_text()!r}")
+    if "Herhaal 3 keer" not in page.inner_text("#cd-status"):
+        problems.append(f"{label}: after 3× the line says {page.inner_text('#cd-status')!r}")
+    for c in ("U", "L"):
+        page.locator(f"#cd-box .cd-pick[data-kind='{c}']").tap()
+        page.wait_for_timeout(30)
+    page.screenshot(path=str(SHOTS / "codeer-3x-390x844.png"))
     st = cd_state(page)
     if st["program"] != st["way"] or page.locator("#cd-program .cd-loop").count() != 1:
         problems.append(f"{label}: laid {st['text']}")

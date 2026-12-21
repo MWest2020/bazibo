@@ -124,7 +124,25 @@ test('laying cards: a tap adds where the next card goes; Herhaal takes the next 
   // a cursor on a full Herhaal: the card goes at the end of the row
   s = R.addCard([{ n: 2, body: ['U', 'U', 'U'] }], { loop: 0 }, 'R', 9);
   assert.deepEqual(s.program, [{ n: 2, body: ['U', 'U', 'U'] }, 'R']);
+  // Herhaal tapped again while its own place still glows and it is empty: 2× becomes 3× (Mark, 19 Dec 2026)
+  s = R.addCard(['R'], { loop: -1 }, 'loop', 5);
+  assert.deepEqual(s.program, ['R', { n: 2, body: [] }]);
+  const counts = [];
+  for (let k = 0; k < 5; k++) {
+    s = R.addCard(s.program, s.cursor, 'loop', 5);
+    assert.equal(s.why, 'count');
+    counts.push(s.program[1].n);
+  }
+  assert.deepEqual(counts, [3, 4, 5, 2, 3], 'one more each tap, round again after 5');
+  assert.equal(s.program.length, 2, 'no second Herhaal');
+  assert.deepEqual(s.cursor, { loop: 1 }, 'the arrows still go into it');
+  s = R.addCard(s.program, s.cursor, 'U', 5);
+  assert.deepEqual(s.program, ['R', { n: 3, body: ['U'] }]);
+  assert.equal(R.addCard([{ n: 2, body: [] }, 'R', 'R'], { loop: 0 }, 'loop', 3).why, 'count', 'also when every place is used');
   // the input is never changed
+  const empty = [{ n: 2, body: [] }];
+  R.addCard(empty, { loop: 0 }, 'loop', 9);
+  assert.deepEqual(empty, [{ n: 2, body: [] }]);
   const keep = [{ n: 2, body: ['U'] }];
   R.addCard(keep, { loop: 0 }, 'R', 9);
   assert.deepEqual(keep, [{ n: 2, body: ['U'] }]);
@@ -196,12 +214,21 @@ test('meta: in Leren (Mark, 16 Dec 2026: "learning of actie, niet echt een puzze
 });
 
 test('the pictures: drawn in code, no ids, url(#), <use>, style or text', () => {
-  const svgs = [tileSvg(), howSvg(), ...['t1', 't2', 't3', 't4'].map(setSvg), ...['U', 'D', 'L', 'R', 'H', 'loop'].map(cardFace)];
+  const svgs = [tileSvg(), howSvg(), ...['t1', 't2', 't3', 't4'].map(setSvg), ...['U', 'D', 'L', 'R', 'H', 'loop'].map((k) => cardFace(k))];
   for (const set of Object.keys(PUZZLES)) for (const pz of PUZZLES[set]) svgs.push(gardenSvg(R.parseBoard(pz.rows), { paws: [[0, 0]] }));
   for (const s of svgs) {
     assert.doesNotMatch(s, /\sid=|url\(#|<use|\sstyle=|<text/, s.slice(0, 80));
     assert.match(s, /aria-hidden="true"/);
   }
+});
+
+test('Herhaal is "2×", never a round arrow (Mark, 19 Dec 2026: "niet een boogpijltje, maar een x beginnend met 2x")', () => {
+  const face = cardFace('loop', '2×');
+  assert.match(face, /^<span class="cd-glyph cd-x" aria-hidden="true">2×<\/span>$/);
+  assert.doesNotMatch(cardFace('loop') + setSvg('t3'), /A7 7/, 'no round arrow in the drawn Herhaal either');
+  const js = readFileSync(new URL('../web/games/codeer/codeer.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(js, /cardFace\('loop'\)/, 'the row shows the count, not a picture beside it');
+  for (const lang of ['nl', 'en', 'de', 'fr', 'es']) assert.match(allStrings()[lang]['codeer.howLoop'], /2×.*3×/, lang);
 });
 
 test('strings: every key in all five languages, the familiar form, no "wrong", Egeltje never he or she', () => {
