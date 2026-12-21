@@ -27,7 +27,9 @@ drawings, the names, the look and every line are our own (no puzzle book, app or
   oranje ring."). It counts as one miss per dot waited for, however often the child taps. A dot already joined does
   nothing. The light bulb in the bar rings the next dot too (counted once per dot as help).
 - **The drawing:** after the last dot the line closes back to the first, the dots fade and the finished drawing
-  shows ("Het is een vlieger! Tik op Inkleuren."); the stars are saved now. **Inkleuren** opens the colouring screen.
+  shows ("Het is een vlieger! Tik op Inkleuren."); the stars are saved now. With `'puntjes-glad'` (Mark, 21 Dec 2026:
+  "Connect the dots is bij een oplossing blokkerig. Dat mag smooth, met de dots in lichtgrijs.") the round pictures are
+  drawn smooth, the joined line fades under the drawing and the dots stay in light grey (`#cbc9d1`) on its line. **Inkleuren** opens the colouring screen.
 - **Colouring in** is Kleurplaten's (`web/games/kleuren/colour-in.js` and `pageSvg`, the same palette, names and
   white as eraser), on the same screen layout as Aankleden's and Mijn tuintje's own pieces: tap a colour, tap a part
   (or a part's button, named, for the keyboard), undo. The background is a part too. **Klaar** gives the win card.
@@ -71,7 +73,15 @@ language does not know. Lower-case letters are not used: the capitals are the on
   (along its corner's bisector), else turned a bit or a little further, never on a line, a dot or another name and
   always on the page; `tapDot`, `askHelp`, `starsFor`, `nearestDot`, `nextId`; `pageOf` the colouring page (the
   background, then the parts), `partKey` a part's name key (`window2` -> `window`, shown as "Raam 2").
-- `tests/puntjes.solvable.test.js` (the completability proof): for all 30 pictures the names are the right sequence,
+- `'puntjes-glad'` (`true`): `ROUND` in `pictures.js` names the round pictures and the corners of their outline;
+  `smoothSegs` makes one cubic curve per side (handles a third of the side, along the line through the neighbours, or
+  along the side itself at a corner, so a side between two corners stays straight) and `smoothPath` draws it.
+  `boardFor(id, { smooth: true })` puts the dots between two corners on that side's curve, evenly along it (`dotsFor`'s
+  `curve`, `alongCubic`; as many on each side as before, the corners where they were), and `SMOOTH` redraws the round
+  parts along the very same line (the heart, all of whose outline points are dots, with its own finer points), so every
+  dot sits on the drawing (`tests/puntjes.test.js`: within half a page unit). `pageOf`, `drawingOf` and `finishedSvg`
+  take it too. Off: every board, page and kept drawing byte for byte as before.
+- `tests/puntjes.solvable.test.js` (the completability proof, run as before and with `'puntjes-glad'`): for all 30 pictures the names are the right sequence,
   every dot is on the page, no two dots are closer than `MIN_GAP` (12 page units, about 17 px on the smallest board),
   every name found a free spot, every dot is the nearest at its own centre, the drawing is finished by tapping the dots
   in order, and also after a tap on every other dot first and the light bulb (the ring is always on the next dot);

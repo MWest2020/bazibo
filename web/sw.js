@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ad66152845';
+const VERSION = 'bubbels-97bafe48f2';
 const ASSETS = [
   './',
   'index.html',
@@ -561,7 +561,7 @@ const HASHES = {
   './': '936618d3da838045',
   'index.html': '936618d3da838045',
   'css/style.css': '56a02a3051224c5c',
-  'css/groot.css': '73249a09f17b6c51',
+  'css/groot.css': 'e918b1026ee225a3',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -571,7 +571,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '67fbcd7a67615ff7',
   'js/games.js': '37dbed4d1335e49f',
-  'js/release.js': 'e54e5c2502cf8815',
+  'js/release.js': 'cd0f850ead8a9175',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -832,13 +832,13 @@ const HASHES = {
   'games/codeer/puzzles.js': '098db31bee7b5ff3',
   'games/codeer/rules.js': 'e0965a03ef4244ba',
   'games/codeer/strings.js': '769aa6bfb36c3554',
-  'games/puntjes/art.js': '189c43d066a315b4',
-  'games/puntjes/keep.js': '7e24e12395ae0844',
+  'games/puntjes/art.js': '87aabf6fcbd1d823',
+  'games/puntjes/keep.js': 'ed0b91f58f7e150f',
   'games/puntjes/meta.js': 'd1a59a9de182e21c',
-  'games/puntjes/pictures.js': '03fe2c6acf5b2488',
-  'games/puntjes/puntjes.css': 'b1129a95e8a9f217',
-  'games/puntjes/puntjes.js': 'ab12e29282caf359',
-  'games/puntjes/rules.js': 'c82011a4aeb21768',
+  'games/puntjes/pictures.js': '62ee099c6ca8ceb7',
+  'games/puntjes/puntjes.css': 'b75152be64689618',
+  'games/puntjes/puntjes.js': '36510a935f3f20a5',
+  'games/puntjes/rules.js': 'bcb1a86e11686b33',
   'games/puntjes/strings.js': 'f9da61e663448679',
   'games/elastiek/art.js': '9a43ab7b65a687d6',
   'games/elastiek/elastiek.css': '3b1c4da134c1e9a8',
