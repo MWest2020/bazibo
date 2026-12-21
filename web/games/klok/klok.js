@@ -45,6 +45,7 @@ import {
   phrase24,
   partWord,
   partAlone,
+  phraseWithPart,
   dayPart,
   stepDigit,
   ALARM_TIERS,
@@ -432,7 +433,7 @@ export function createKlok(shell) {
       grid.setAttribute('role', 'group');
       grid.setAttribute('aria-label', t('klok.options'));
       it.options.forEach((o, k) => {
-        const b = button('', 'klok-option clock', () => answer(k), `${phrase(o.t, lang)} ${dayPartWord(o.t)}`);
+        const b = button('', 'klok-option clock', () => answer(k), phraseWithPart(o.t, lang));
         b.innerHTML = clockSvg(o.t, { dayPart: true, small: true });
         b.dataset.option = String(k);
         grid.appendChild(b);
@@ -608,7 +609,7 @@ export function createKlok(shell) {
     const it = q();
     const lang = getLang();
     const dig = isDig() || isAlarm() ? digWhy(it, lang) : null;
-    const time = game.mode === 'day' ? `${phrase(it.target, lang)} ${dayPartWord(it.target)}` : tierInfo().digital24 ? digital(it.target, { h24: true }) : phrase(it.target, lang);
+    const time = game.mode === 'day' ? phraseWithPart(it.target, lang) : tierInfo().digital24 ? digital(it.target, { h24: true }) : phrase(it.target, lang);
     const text = dig ? dig.text : game.mode === 'day' ? t('klok.whyDay', { what: t(`klok.act.${it.activity}`), time }) : `${t('klok.itIs', { time })} ${explain(it.target)}`;
     const token = plays;
     // a moment to see the right answer on the clock or the buttons, then the explanation
@@ -645,11 +646,6 @@ export function createKlok(shell) {
       why = `${why} ${t('klok.why24', { a: digital(am, { h24: true }), aPart: partAlone(am, getLang()), b: digital(pm, { h24: true }), bPart: partAlone(pm, getLang()) })}`;
     }
     return why;
-  }
-
-  /** "’s middags": the parts of the day are in time.js (dayPart), 0-6 night, 6-12 morning, 12-18 afternoon. */
-  function dayPartWord(time) {
-    return partWord(time, getLang());
   }
 
   function nextQuestion() {
@@ -1039,6 +1035,11 @@ export function createKlok(shell) {
   };
 }
 
+/** The first letter as a capital: by the language's own rules for Czech, Swedish and Turkish (Turkish i is İ), the
+ *  plain way, as always, for the others. */
+const CAPITAL_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
 function capital(s) {
+  const locale = CAPITAL_LOCALE[getLang()];
+  if (s && locale) return s[0].toLocaleUpperCase(locale) + s.slice(1);
   return s ? s[0].toUpperCase() + s.slice(1) : s;
 }

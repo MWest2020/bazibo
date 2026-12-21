@@ -104,6 +104,16 @@ test('money in German: the sign after the number, with a decimal comma (2,50 €
   assert.equal(money(250, 'de', { currency: 'usd' }), '2,50\u00a0$');
 });
 
+test('money in Czech, Swedish and Turkish: the sign after the number, with a decimal comma (2,50 €, 3 €, 2,50 $)', () => {
+  for (const lang of ['cs', 'sv', 'tr']) {
+    assert.equal(money(250, lang), '2,50\u00a0€', lang);
+    assert.equal(money(300, lang), '3\u00a0€', lang);
+    assert.equal(money(300, lang, { decimals: true }), '3,00\u00a0€', lang);
+    assert.equal(money(5, lang), '0,05\u00a0€', lang);
+    assert.equal(money(250, lang, { currency: 'usd' }), '2,50\u00a0$', lang);
+  }
+});
+
 test('US dollars (winkel-dollar): written "$2.50" in English and "$ 2,50" in Dutch; anything else saved is euro', () => {
   assert.equal(money(250, 'en', { currency: 'usd' }), '$2.50');
   assert.equal(money(250, 'nl', { currency: 'usd' }), '$ 2,50');

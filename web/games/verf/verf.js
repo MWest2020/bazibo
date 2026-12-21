@@ -22,6 +22,7 @@ import { potSvg, paletteSvg, swatchSvg, dropSvg, wheelSvg, thingSvg, tierArt, ho
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
+import { getLang } from '../../js/i18n.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell, optionCard } from '../../js/menu.js';
 import { tagAges, shownOr, levelShown } from '../../js/ages.js';
@@ -31,7 +32,10 @@ const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-
 const NEXT_MS = 2000;
 const WIPE_MS = 1700;
 const DRAG_PX = 8;
-const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+// a capital in the language's own way (Turkish i -> İ); nl/en/de/fr/es as before
+const UPPER_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+const upper = (ch) => (UPPER_LOCALE[getLang()] ? ch.toLocaleUpperCase(UPPER_LOCALE[getLang()]) : ch.toUpperCase());
+const cap = (s) => (s ? upper(s[0]) + s.slice(1) : s);
 
 export function createVerf(shell) {
   const { t, tap } = shell;

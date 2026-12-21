@@ -12,7 +12,8 @@
 .sp-fijn .sp-hud #sp-night svg { width: 40px; height: 40px; }
 .sp-fijn .sp-hud .sp-tools { align-items: center; }
 .sp-hud .sp-tool[aria-pressed="true"] { background: var(--bz-group-tint, #fae4ef); box-shadow: 0 0 0 3px var(--bz-group-acc, #c8508a); }
-html:lang(de) .sp-hud .dogu-title, html:lang(fr) .sp-hud .dogu-title, html:lang(es) .sp-hud .dogu-title { white-space: normal; text-align: center; }
+html:lang(de) .sp-hud .dogu-title, html:lang(fr) .sp-hud .dogu-title, html:lang(es) .sp-hud .dogu-title,
+html:lang(cs) .sp-hud .dogu-title, html:lang(sv) .sp-hud .dogu-title, html:lang(tr) .sp-hud .dogu-title { white-space: normal; text-align: center; }
 
 .sp-room { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 6px; padding: 0 12px 10px; }
 .sp-room.side { flex-direction: row; }

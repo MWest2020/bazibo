@@ -19,6 +19,7 @@ import { meta } from './meta.js';
 import { TABS, ITEMS, OWN_KINDS, OWN_IDS, MAX_OWN, MAX_PLANTS, removeAll, itemById, tabItems, tabOf, plant, move, remove, freeSpot, drawOrder, depthScale, encode, decode, unknownPlants, unknownOwnKinds, cleanOwnKinds, nextOwnId, clampSpot, isOwnId, FREE_ITEMS, lookOf, pondOf, swims } from './garden.js';
 import { sceneSvg, skySvg, firefliesSvg, MOON_ICON, itemSvg, itemBox, howSvg, OWN_PAGES, ownRegions } from './art.js';
 import { isOn } from '../../js/release.js';
+import { getLang } from '../../js/i18n.js';
 import { renderPalette, markPalette, paintPart, undoPart, cleanFills, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -82,7 +83,12 @@ export function createTuintje(shell) {
 
   const nameOf = (id) => (isOwnId(id) ? t('tuintje.ownFlower', { n: OWN_IDS.indexOf(id) + 1 }) : t(`tuintje.item.${id}`));
   const theOf = (id) => (isOwnId(id) ? t('tuintje.ownThe', { n: OWN_IDS.indexOf(id) + 1 }) : t(`tuintje.the.${id}`));
-  const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
+  // Czech, Swedish and Turkish capitalise with their own locale (Turkish i -> İ); the others as before
+  const CAP_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+  const cap = (s) => {
+    const locale = CAP_LOCALE[getLang()];
+    return locale ? s.charAt(0).toLocaleUpperCase(locale) + s.slice(1) : s.charAt(0).toUpperCase() + s.slice(1);
+  };
   const ownArt = (id) => (isOwnId(id) ? { kind: kinds[id], fills: own[id] } : null);
   /** What this device may show: a thing locked after a refund is kept but not drawn. */
   const visible = () => garden.map((p, i) => [p, i]).filter(([p]) => !locked(p.id));

@@ -89,8 +89,8 @@ export function createPlaneten(shell) {
   const pname = (p) => t(`planeten.p.${p}`);
   const the = (p) => t(`planeten.the.${p}`);
   const vars = (p, more = {}) => ({ name: pname(p), the: the(p), The: cap(the(p)), ...more });
-  const num = (n) => (getLang() === 'en' ? String(n) : String(n).replace('.', ',')); // a decimal comma in Dutch, German, French and Spanish
-  const big = (n) => n.toLocaleString({ nl: 'nl-NL', de: 'de-DE', fr: 'fr-FR', es: 'es-ES' }[getLang()] || 'en-GB');
+  const num = (n) => (getLang() === 'en' ? String(n) : String(n).replace('.', ',')); // a decimal comma in Dutch, German, French, Spanish, Czech, Swedish and Turkish
+  const big = (n) => n.toLocaleString({ nl: 'nl-NL', de: 'de-DE', fr: 'fr-FR', es: 'es-ES', cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' }[getLang()] || 'en-GB');
   const height = (cm) => (cm >= 100 ? t('planeten.m', { n: num(Math.round(cm / 10) / 10) }) : t('planeten.cm', { n: cm }));
 
   /** The fact a question is about, for planet p. */

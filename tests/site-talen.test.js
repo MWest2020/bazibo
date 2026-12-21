@@ -57,3 +57,29 @@ test('the word games in German (woorden-de, woorden-de-2): German leaves the wai
     assert.doesNotMatch(live['llms.txt'], /not in German/);
   }
 });
+
+// Czech, Swedish and Turkish (docs/reference/i18n-cs-sv-tr.md): false in release.js, so on no page for players or on
+// accept; the separate preview's copy (tools/stage-accept.sh --preview: 'test' with --accept) has their language pages.
+test('Czech, Swedish and Turkish: no page while false; eight languages when on; the preview copy has /cs/ /sv/ /tr/', () => {
+  const three = { 'taal-cs': true, 'taal-sv': true, 'taal-tr': true };
+  const off = siteFiles({ flags: as(['de', 'fr', 'es']) });
+  for (const d of ['cs', 'sv', 'tr']) assert.equal(off[`${d}/index.html`], undefined, d);
+  assert.doesNotMatch(off['llms.txt'], /Czech|Swedish|Turkish/);
+  const f = siteFiles({ flags: { ...as(['de', 'fr', 'es']), ...three } });
+  assert.match(f[NL], /<strong>Acht talen\.<\/strong> Nederlands, Engels, Duits, Frans, Spaans, Tsjechisch, Zweeds en Turks \(in het Duits, Frans, Spaans, Tsjechisch, Zweeds en Turks nog zonder de woordspellen\)\./);
+  assert.match(f[EN], /<strong>Eight languages\.<\/strong> Dutch, English, German, French, Spanish, Czech, Swedish and Turkish /);
+  assert.deepEqual(inLanguage(f['nl/spellen/kralenketting/index.html']), ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr']);
+  assert.deepEqual(inLanguage(f['nl/spellen/woordzoeker/index.html']), ['nl', 'en']);
+  const want = { cs: /<html lang="cs">/, sv: /<html lang="sv">/, tr: /<html lang="tr">/ };
+  for (const [d, re] of Object.entries(want)) {
+    assert.match(f[`${d}/index.html`], re, d);
+    assert.match(f[`${d}/index.html`], new RegExp(`href="\\?lang=${d}"|href="\\.\\./\\?lang=${d}"`), d);
+  }
+  assert.match(f['cs/index.html'], /<strong>Jazyky: 8\.<\/strong> Nizozemština, angličtina, němčina, francouzština, španělština, čeština, švédština a turečtina/);
+  assert.match(f['tr/index.html'], /<strong>Sekiz dil\.<\/strong> Felemenkçe, İngilizce, Almanca, Fransızca, İspanyolca, Çekçe, İsveççe ve Türkçe/);
+  // the preview's copy: 'test' counts there (and only there), with its red mark
+  const preview = siteFiles({ accept: true, flags: { ...RELEASE, 'taal-cs': 'test', 'taal-sv': 'test', 'taal-tr': 'test' } });
+  for (const d of ['cs', 'sv', 'tr']) assert.ok(preview[`${d}/index.html`], d);
+  const plain = siteFiles({ flags: { ...RELEASE, 'taal-cs': 'test' } });
+  assert.equal(plain['cs/index.html'], undefined);
+});

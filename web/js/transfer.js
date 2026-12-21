@@ -500,7 +500,7 @@ export function sanitizePayload(doc) {
     games[id] = out;
   }
   const s = isObj(doc.settings) ? doc.settings : {};
-  const lang = ['nl', 'en', 'de', 'fr', 'es'].includes(s.lang) ? s.lang : null; // 'de', 'fr', 'es' only count while their language is on (i18n.js pickLang)
+  const lang = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'].includes(s.lang) ? s.lang : null; // 'de', 'fr', 'es', 'cs', 'sv', 'tr' only count while their language is on (i18n.js pickLang)
   const out = { games, settings: { muted: s.muted === true, lang }, noArt: doc.noArt === true, noDrawings: doc.noDrawings === true };
   // Mijn spelletjes (keptList): an empty list never clears the receiver's (payloadOf sends none)
   const kept = keptList(s.favorites);

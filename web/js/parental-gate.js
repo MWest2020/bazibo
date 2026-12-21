@@ -1,6 +1,7 @@
 // Parental gate: an adult question before buying, restoring or leaving the app. Google's
 // Families policy and Apple's Kids category both ask for one. The sum is written out in words
-// ("zeven keer acht", "seven times eight", "sieben mal acht", "sept fois huit", "siete por ocho"), so a child who cannot read yet cannot even see what is asked, and the
+// ("zeven keer acht", "seven times eight", "sieben mal acht", "sept fois huit", "siete por ocho", "sedm krát osm",
+// "sju gånger åtta", "yedi kere sekiz"), so a child who cannot read yet cannot even see what is asked, and the
 // answer is typed, so tapping around never gets through. Every wrong answer brings a new
 // question; after MAX_TRIES wrong answers the gate closes.
 
@@ -11,6 +12,9 @@ const WORDS = {
   de: ['null', 'eins', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun', 'zehn', 'elf', 'zwölf'],
   fr: ['zéro', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf', 'dix', 'onze', 'douze'],
   es: ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce'],
+  cs: ['nula', 'jedna', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'],
+  sv: ['noll', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'],
+  tr: ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki'],
 };
 const ASK = {
   nl: (a, b) => `Hoeveel is ${a} keer ${b}?`,
@@ -18,6 +22,9 @@ const ASK = {
   de: (a, b) => `Wie viel ist ${a} mal ${b}?`,
   fr: (a, b) => `Combien font ${a} fois ${b}\u00a0?`,
   es: (a, b) => `¿Cuánto es ${a} por ${b}?`,
+  cs: (a, b) => `Kolik je ${a} krát ${b}?`,
+  sv: (a, b) => `Vad är ${a} gånger ${b}?`,
+  tr: (a, b) => `${a.replace(/^./, (c) => c.toLocaleUpperCase('tr-TR'))} kere ${b} kaç eder?`,
 };
 
 /** A random number in [0, 1), from the crypto source when there is one. */
@@ -45,6 +52,9 @@ const UNITS = {
   de: ['', 'ein', 'zwei', 'drei', 'vier', 'fünf', 'sechs', 'sieben', 'acht', 'neun'],
   fr: ['', 'un', 'deux', 'trois', 'quatre', 'cinq', 'six', 'sept', 'huit', 'neuf'],
   es: ['', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve'],
+  cs: ['', 'jedna', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět'],
+  sv: ['', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio'],
+  tr: ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'],
 };
 const TEENS = {
   nl: ['tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien'],
@@ -52,6 +62,9 @@ const TEENS = {
   de: ['zehn', 'elf', 'zwölf', 'dreizehn', 'vierzehn', 'fünfzehn', 'sechzehn', 'siebzehn', 'achtzehn', 'neunzehn'],
   fr: ['dix', 'onze', 'douze', 'treize', 'quatorze', 'quinze', 'seize', 'dix-sept', 'dix-huit', 'dix-neuf'],
   es: ['diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve'],
+  cs: ['deset', 'jedenáct', 'dvanáct', 'třináct', 'čtrnáct', 'patnáct', 'šestnáct', 'sedmnáct', 'osmnáct', 'devatenáct'],
+  sv: ['tio', 'elva', 'tolv', 'tretton', 'fjorton', 'femton', 'sexton', 'sjutton', 'arton', 'nitton'],
+  tr: ['on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz'],
 };
 const TENS = {
   nl: ['', '', 'twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig'],
@@ -59,7 +72,13 @@ const TENS = {
   de: ['', '', 'zwanzig', 'dreißig', 'vierzig', 'fünfzig', 'sechzig', 'siebzig', 'achtzig', 'neunzig'],
   fr: ['', '', 'vingt', 'trente', 'quarante', 'cinquante', 'soixante', 'soixante', 'quatre-vingt', 'quatre-vingt'], // 70 and 90 count on from 60 and 80
   es: ['', '', 'veinte', 'treinta', 'cuarenta', 'cincuenta', 'sesenta', 'setenta', 'ochenta', 'noventa'],
+  cs: ['', '', 'dvacet', 'třicet', 'čtyřicet', 'padesát', 'šedesát', 'sedmdesát', 'osmdesát', 'devadesát'],
+  sv: ['', '', 'tjugo', 'trettio', 'fyrtio', 'femtio', 'sextio', 'sjuttio', 'åttio', 'nittio'],
+  tr: ['', '', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'],
 };
+// Czech hundreds and the word for thousand after 1, 2-4 and 5-9 (sto, dvě stě, tři sta, pět set; tisíc, dva tisíce, pět tisíc)
+const CS_HUNDREDS = ['', 'sto', 'dvě stě', 'tři sta', 'čtyři sta', 'pět set', 'šest set', 'sedm set', 'osm set', 'devět set'];
+const csThousands = (n) => (n === 1 ? 'tisíc' : `${UNITS.cs[n]} ${n <= 4 ? 'tisíce' : 'tisíc'}`);
 // Spanish writes 21..29 as one word
 const ES_VEINTI = ['veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
 const ES_HUNDREDS = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
@@ -75,6 +94,8 @@ function under100(n, l) {
   if (l === 'en') return `${TENS.en[t]}-${UNITS.en[u]}`;
   if (l === 'de') return `${UNITS.de[u]}und${TENS.de[t]}`;
   if (l === 'es') return t === 2 ? ES_VEINTI[u] : `${TENS.es[t]} y ${UNITS.es[u]}`; // veintitrés, cincuenta y siete
+  if (l === 'cs' || l === 'tr') return `${TENS[l][t]} ${UNITS[l][u]}`; // padesát sedm, elli yedi
+  if (l === 'sv') return `${TENS.sv[t]}${UNITS.sv[u]}`; // femtiosju
   return `${UNITS.nl[u]}${UNITS.nl[u].endsWith('e') ? 'ën' : 'en'}${TENS.nl[t]}`; // tweeëntwintig, drieëntwintig
 }
 
@@ -116,6 +137,13 @@ export function numberWords(n, lang = 'nl') {
     if (rest) parts.push(under100(rest, 'es'));
     return parts.join(' ');
   }
+  if (l === 'cs') return [csThousands(th), CS_HUNDREDS[h], rest ? under100(rest, 'cs') : ''].filter(Boolean).join(' '); // osm tisíc čtyři sta padesát sedm
+  if (l === 'tr') return [th === 1 ? 'bin' : `${UNITS.tr[th]} bin`, h ? (h === 1 ? 'yüz' : `${UNITS.tr[h]} yüz`) : '', rest ? under100(rest, 'tr') : ''].filter(Boolean).join(' '); // sekiz bin dört yüz elli yedi
+  if (l === 'sv') { // åttatusen fyrahundrafemtiosju (one word for each group, a space after tusen, as Språkrådet allows)
+    const tail = `${h ? `${UNITS.sv[h]}hundra` : ''}${rest ? under100(rest, 'sv') : ''}`;
+    const head = th === 1 ? 'ettusen' : `${UNITS.sv[th]}tusen`;
+    return tail ? `${head} ${tail}` : head;
+  }
   if (l === 'de') return `${UNITS.de[th]}tausend${h ? `${UNITS.de[h]}hundert` : ''}${rest ? under100(rest, 'de') : ''}`;
   const head = `${th === 1 ? '' : UNITS.nl[th]}duizend`;
   const tail = `${h ? `${h === 1 ? '' : UNITS.nl[h]}honderd` : ''}${rest ? under100(rest, 'nl') : ''}`;
@@ -128,6 +156,9 @@ const ASK_NUMBER = {
   de: (w) => `Welche Zahl ist das: ${w}?`,
   fr: (w) => `Quel est ce nombre\u00a0: ${w}\u00a0?`,
   es: (w) => `¿Qué número es este: ${w}?`,
+  cs: (w) => `Které číslo to je: ${w}?`,
+  sv: (w) => `Vilket tal är det här: ${w}?`,
+  tr: (w) => `Bu hangi sayı: ${w}?`,
 };
 
 /** A number 2000..9999 with no zero digit (every part of it is said), written out in words. */

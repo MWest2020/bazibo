@@ -188,13 +188,16 @@ test('(a) the tower: "can make someone really angry", NL "iemand", DE "jemanden"
 
 test('(a) the lines of a story speak about someone, never to the child (#239: the questions are about a friend)', () => {
   const s = allStrings();
-  const you = { nl: /(^|[^\p{L}])(je|jij|jou|jouw|jezelf)(?![\p{L}])/iu, en: /\b(you|your|yours|yourself)\b/i, de: /(^|[^\p{L}])(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)(?![\p{L}])/iu };
+  const you = { nl: /(^|[^\p{L}])(je|jij|jou|jouw|jezelf)(?![\p{L}])/iu, en: /\b(you|your|yours|yourself)\b/i, de: /(^|[^\p{L}])(du|dich|dir|dein|deine|deinen|deinem|deiner|deines)(?![\p{L}])/iu,
+    cs: /(^|[^\p{L}])(ty|tě|tebe|ti|tobě|tebou|tvůj|tvoje|tvá|tvé|tvého|tvému|tvým|tvých)(?![\p{L}])/iu,
+    sv: /(^|[^\p{L}])(du|dig|din|ditt|dina|dej)(?![\p{L}])/iu,
+    tr: /(^|[^\p{L}])(sen|seni|sana|senin|sende|senden|seninle)(?![\p{L}])/iu };
   // the story parts: what happens, the line after, the hints, the thermometer's stories, what helps, the
   // answers. Not the free corners (Hoe voel jij je vandaag?, Teken een gevoel), which are the child's own
   // moment, nor the how-to cards and cues, which tell the child what to do and look at.
   const story = /^gevoelens\.(story|why|mixed|mixedHint|mixedWhy|m|helps|helper|meterLead|lead|yes|yesOk|yesAlso|yesWord|okAlways|calmer|mixedOne|mixedDone|meterDone|meterCalm)(\.|$)/;
   let n = 0;
-  for (const l of ['nl', 'en', 'de']) {
+  for (const l of ['nl', 'en', 'de', 'cs', 'sv', 'tr']) {
     for (const [k, v] of Object.entries(s[l])) {
       if (!story.test(k)) continue;
       n++;

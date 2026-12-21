@@ -99,7 +99,11 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   English and German (`de` table at the end of each strings file); `npm test` fails on a missing key.
   German shows only while `'taal-de'` is on, always "du", never "Sie" ([Deutsch](docs/reference/i18n-de.md)).
   French and Spanish (an `fr`/`es` block in every strings file) show only while `'taal-fr'` / `'taal-es'` is on, always
-  "tu" / "tú", the word games hidden ([Français and Español](docs/reference/i18n-fr-es.md)); a new string needs all five.
+  "tu" / "tú", the word games hidden ([Français and Español](docs/reference/i18n-fr-es.md)). Czech, Swedish and Turkish (a `cs`/`sv`/`tr`
+  block in every strings file) show only while `'taal-cs'` / `'taal-sv'` / `'taal-tr'` is on (false: only the separate preview
+  https://preview.bazibo-accept.pages.dev turns them on, `tools/preview-flags.txt`), always "ty" / "du" / "sen", the word games
+  hidden, never a Turkish suffix or a Czech case ending on a `{placeholder}` ([Čeština, Svenska, Türkçe](docs/reference/i18n-cs-sv-tr.md));
+  a new string needs all eight.
   The word games stay hidden in German (`hiddenForLang`) until they have German words (Woordzoeker has them
   behind `'woorden-de'`, `DE_WORDS_READY`; Letters, Zweedse puzzel, Slangetje's letters and Egeltje's words behind
   `'woorden-de-2'`, `DE_WORDS_READY_2`, from our own CC0 lexicon `lexicon-de.js` ([German words](docs/reference/words-de.md));

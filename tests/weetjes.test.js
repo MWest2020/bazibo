@@ -66,6 +66,9 @@ test('kind words only: nothing hunted, eaten, hurt or dying, no "fout", no press
     de: /\b(Beute|jag\w*|tötet|stirbt|tot|Schmerz\w*|falsch|frisst (?:andere|Tiere|Mäuse|Insekten))\b/i,
     fr: /(?<!\p{L})(proies?|chass\p{L}*|tue|meurt|mort|morte|douleur|faux|mange (?:d’autres|les animaux|des souris|des insectes))(?!\p{L})/iu,
     es: /(?<!\p{L})(presas?|caza\p{L}*|mata|muere|muerto|dolor|incorrecto|come (?:otros|animales|ratones|insectos))(?!\p{L})/iu,
+    cs: /(?<!\p{L})(kořist\p{L}*|loví|lovit|zabíj\p{L}*|zabi\p{L}*|umír\p{L}*|umře|mrtv\p{L}*|smrt\p{L}*|bolest\p{L}*|špatně|žere (?:jiná|zvířata|myši|hmyz))(?!\p{L})/iu,
+    sv: /(?<!\p{L})(byte|jagar|jaga|dödar|dör|död|döda|smärta|fel|äter (?:andra|djur|möss|insekter))(?!\p{L})/iu,
+    tr: /(?<!\p{L})(av|avlar|avlanır|avcı\p{L}*|öldür\p{L}*|ölür|ölü|ölüm\p{L}*|acı|acıtır|yanlış|(?:başka hayvanları|fareleri|böcekleri) yer)(?!\p{L})/iu,
   };
   for (const lang of LANGS) {
     setLang(lang);

@@ -170,29 +170,39 @@ function booksOf(g) {
   });
 }
 
-/** The app's languages a player can choose now: Dutch and English, and German, French and Spanish while their release
- *  flag is on (textOn: a killed 'taal-fr' leaves French out of every page again). */
-export const siteLangs = () => ['nl', 'en', ...['de', 'fr', 'es'].filter((l) => textOn(`taal-${l}`))];
+/** The app's languages a player can choose now: Dutch and English, and German, French, Spanish, Czech, Swedish and
+ *  Turkish while their release flag is on (textOn: a killed 'taal-fr' leaves French out of every page again; Czech,
+ *  Swedish and Turkish are false, on only in the separate preview's copy, tools/stage-accept.sh --preview). */
+export const siteLangs = () => ['nl', 'en', ...['de', 'fr', 'es', 'cs', 'sv', 'tr'].filter((l) => textOn(`taal-${l}`))];
 /** Whether game `id` is played in language `lang` on these pages: a word game only once its words in that language are
  *  on (games.js hiddenForLang with textOn: 'woorden-de', 'woorden-de-2', 'woorden-fr'; a kill takes it off again). */
 const playedIn = (id, lang) => !hiddenForLang(id, lang, (f) => textOn(f));
 /** The site's languages (beyond Dutch and English) in which some word game still waits for its words. */
 const wordsWait = () => siteLangs().filter((l) => l !== 'nl' && l !== 'en' && WORD_GAMES.some((id) => !playedIn(id, l)));
 const LANG_NAME = {
-  nl: { nl: 'Nederlands', en: 'Engels', de: 'Duits', fr: 'Frans', es: 'Spaans' },
-  en: { nl: 'Dutch', en: 'English', de: 'German', fr: 'French', es: 'Spanish' },
-  de: { nl: 'Niederländisch', en: 'Englisch', de: 'Deutsch', fr: 'Französisch', es: 'Spanisch' },
-  fr: { nl: 'néerlandais', en: 'anglais', de: 'allemand', fr: 'français', es: 'espagnol' },
-  es: { nl: 'neerlandés', en: 'inglés', de: 'alemán', fr: 'francés', es: 'español' },
+  nl: { nl: 'Nederlands', en: 'Engels', de: 'Duits', fr: 'Frans', es: 'Spaans', cs: 'Tsjechisch', sv: 'Zweeds', tr: 'Turks' },
+  en: { nl: 'Dutch', en: 'English', de: 'German', fr: 'French', es: 'Spanish', cs: 'Czech', sv: 'Swedish', tr: 'Turkish' },
+  de: { nl: 'Niederländisch', en: 'Englisch', de: 'Deutsch', fr: 'Französisch', es: 'Spanisch', cs: 'Tschechisch', sv: 'Schwedisch', tr: 'Türkisch' },
+  fr: { nl: 'néerlandais', en: 'anglais', de: 'allemand', fr: 'français', es: 'espagnol', cs: 'tchèque', sv: 'suédois', tr: 'turc' },
+  es: { nl: 'neerlandés', en: 'inglés', de: 'alemán', fr: 'francés', es: 'español', cs: 'checo', sv: 'sueco', tr: 'turco' },
+  cs: { nl: 'nizozemština', en: 'angličtina', de: 'němčina', fr: 'francouzština', es: 'španělština', cs: 'čeština', sv: 'švédština', tr: 'turečtina' },
+  sv: { nl: 'nederländska', en: 'engelska', de: 'tyska', fr: 'franska', es: 'spanska', cs: 'tjeckiska', sv: 'svenska', tr: 'turkiska' },
+  tr: { nl: 'Felemenkçe', en: 'İngilizce', de: 'Almanca', fr: 'Fransızca', es: 'İspanyolca', cs: 'Çekçe', sv: 'İsveççe', tr: 'Türkçe' },
 };
 const COUNT = {
-  nl: ['', '', 'Twee', 'Drie', 'Vier', 'Vijf'],
-  en: ['', '', 'Two', 'Three', 'Four', 'Five'],
-  de: ['', '', 'Zwei', 'Drei', 'Vier', 'Fünf'],
-  fr: ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq'],
-  es: ['', '', 'Dos', 'Tres', 'Cuatro', 'Cinco'],
+  nl: ['', '', 'Twee', 'Drie', 'Vier', 'Vijf', 'Zes', 'Zeven', 'Acht'],
+  en: ['', '', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven', 'Eight'],
+  de: ['', '', 'Zwei', 'Drei', 'Vier', 'Fünf', 'Sechs', 'Sieben', 'Acht'],
+  fr: ['', '', 'Deux', 'Trois', 'Quatre', 'Cinq', 'Six', 'Sept', 'Huit'],
+  es: ['', '', 'Dos', 'Tres', 'Cuatro', 'Cinco', 'Seis', 'Siete', 'Ocho'],
+  // Czech: "Jazyky: 8." keeps the noun the same for every count (2-4 jazyky, 5+ jazyků), see LANGS_HEAD
+  cs: ['', '', '2', '3', '4', '5', '6', '7', '8'],
+  sv: ['', '', 'Två', 'Tre', 'Fyra', 'Fem', 'Sex', 'Sju', 'Åtta'],
+  tr: ['', '', 'İki', 'Üç', 'Dört', 'Beş', 'Altı', 'Yedi', 'Sekiz'],
 };
-const LANGS_WORD = { nl: 'talen', en: 'languages', de: 'Sprachen', fr: 'langues', es: 'idiomas' };
+const LANGS_WORD = { nl: 'talen', en: 'languages', de: 'Sprachen', fr: 'langues', es: 'idiomas', cs: 'jazyky', sv: 'språk', tr: 'dil' };
+/** The head of the languages line ("Vijf talen."); Czech as "Jazyky: 8." so the noun never has to agree with the count. */
+const LANGS_HEAD = (lang, n) => (lang === 'cs' ? `Jazyky: ${n}.` : `${COUNT[lang][n]} ${LANGS_WORD[lang]}.`);
 /** "(in German still without the word games)" in each language; `x`: the names of the languages that wait. */
 const WAIT_WORDS = {
   nl: (x) => `in het ${listOf(x, 'nl')} nog zonder de woordspellen`,
@@ -200,8 +210,11 @@ const WAIT_WORDS = {
   de: (x) => `auf ${listOf(x, 'de')} noch ohne die Wortspiele`,
   fr: (x) => `pour l’instant sans les jeux de mots ${listOf(x.map((n) => `en ${n}`), 'fr')}`,
   es: (x) => `${listOf(x.map((n) => `en ${n}`), 'es')}, todavía sin los juegos de palabras`,
+  cs: (x) => `bez slovních her zatím: ${listOf(x, 'cs')}`,
+  sv: (x) => `på ${listOf(x, 'sv')} ännu utan ordspelen`,
+  tr: (x) => `${listOf(x, 'tr')} dillerinde kelime oyunları henüz yok`,
 };
-const AND = { nl: 'en', en: 'and', de: 'und', fr: 'et', es: 'y' };
+const AND = { nl: 'en', en: 'and', de: 'und', fr: 'et', es: 'y', cs: 'a', sv: 'och', tr: 've' };
 /** "A, B or C" in English. */
 const orList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} or ${items.at(-1)}`);
 /** The teachers' pages' line on the languages ("Vijf talen. Nederlands, Engels, ... (in het Duits, ... nog zonder de
@@ -209,9 +222,9 @@ const orList = (items) => (items.length < 2 ? items.join('') : `${items.slice(0,
 function langsLine(lang) {
   const langs = siteLangs();
   const names = langs.map((l) => LANG_NAME[lang][l]);
-  names[0] = names[0].replace(/^./, (c) => c.toUpperCase());
+  names[0] = names[0].replace(/^./, (c) => c.toLocaleUpperCase(lang === 'tr' ? 'tr-TR' : 'en'));
   const waits = wordsWait().map((l) => LANG_NAME[lang][l]);
-  const head = `<strong>${COUNT[lang][langs.length]} ${LANGS_WORD[lang]}.</strong> ${listOf(names, lang)}`;
+  const head = `<strong>${LANGS_HEAD(lang, langs.length)}</strong> ${listOf(names, lang)}`;
   if (!waits.length) return `${head}.`;
   return `${head} (${WAIT_WORDS[lang](waits)}).`;
 }
@@ -346,7 +359,7 @@ function footer(dir, lang) {
 </footer>`;
 }
 
-const OG_LOCALE = { nl: 'nl_NL', en: 'en_GB', de: 'de_DE', fr: 'fr_FR', es: 'es_ES' };
+const OG_LOCALE = { nl: 'nl_NL', en: 'en_GB', de: 'de_DE', fr: 'fr_FR', es: 'es_ES', cs: 'cs_CZ', sv: 'sv_SE', tr: 'tr_TR' };
 
 /** A page's head and frame. `alts`: { hreflang: dir } of its language versions, x-default the English one (a Dutch and
  *  English twin when not given); `navHtml`: its own navigation (the language pages). */
@@ -722,9 +735,9 @@ function privacyPage(lang) {
 // title and description (the home's meta.title and meta.description through t()), hreflang for every language, a link
 // that opens the game in that language (?lang=) and a language picker. Only the languages a player can choose now
 // (siteLangs: German, French and Spanish by their taal-* flags). Website only, no script, like the other pages here.
-export const LANG_DIRS = Object.freeze({ nl: 'nl/', en: 'en/', de: 'de/', fr: 'fr/', es: 'es/' });
+export const LANG_DIRS = Object.freeze({ nl: 'nl/', en: 'en/', de: 'de/', fr: 'fr/', es: 'es/', cs: 'cs/', sv: 'sv/', tr: 'tr/' });
 /** Each language by its own name, for the picker. */
-export const LANG_SELF = Object.freeze({ nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español' });
+export const LANG_SELF = Object.freeze({ nl: 'Nederlands', en: 'English', de: 'Deutsch', fr: 'Français', es: 'Español', cs: 'Čeština', sv: 'Svenska', tr: 'Türkçe' });
 /** The languages the apps in the stores speak now (store/1.19.2: Dutch, English and German; French and Spanish came to
  *  the app after it). A language page names the Android app only in these, so nobody is pointed to an app that does not
  *  speak their language yet; add French and Spanish once a store version with them is out. These pages also get the
@@ -827,6 +840,63 @@ const LP = {
     links: { games: 'Todos los juegos y lo que practica tu hijo o hija', teachers: 'Para docentes', privacy: 'Privacidad', help: 'Preguntas y reclamaciones' },
     inEnglish: ' (en inglés)',
     footer: 'Bazibo: juegos desde los 3 años, para niños y niñas de todas las edades. Sin anuncios, sin rastreo, sin cuenta. Código abierto.',
+  },
+  cs: {
+    back: '← Hrát Bazibo',
+    picker: 'Jazyk',
+    menu: 'Menu',
+    count: (n) => `Počet her: ${n}, od 3 let`,
+    play: 'Hrát hned',
+    how: 'Jak Bazibo funguje',
+    ads: '<strong>Žádné reklamy, žádné sledování, žádný účet.</strong> Bazibo o tvém dítěti nic nesbírá.',
+    calm: (race) => `<strong>V klidu.</strong> Žádné stopky a nikdy „špatně“.${race ? ` Jediný závod (ve hře ${race}) se zapíná, jen když chceš.` : ''}`,
+    offline: (app) => `<strong>Funguje bez internetu.</strong> V prohlížeči po první návštěvě${app ? ', a v aplikaci pro Android, iPhone a iPad vždy' : ''}.`,
+    price: `<strong>1${NBSP}€ za všechno.</strong> Každá hra má část zdarma. Zaplatíš jednou a otevře se všechno ve všech hrách. Žádné předplatné.`,
+    open: '<strong>Otevřený zdrojový kód.</strong> Kód je veřejný (MIT): kdokoli si může ověřit, co aplikace dělá.',
+    games: 'Hry',
+    wait: (names) => `Slovní hry (${names}) na česká slova ještě čekají.`,
+    more: 'Více o Bazibo',
+    links: { games: 'Všechny hry a co v nich tvoje dítě procvičuje', teachers: 'Pro učitele', privacy: 'Soukromí', help: 'Dotazy a stížnosti' },
+    inEnglish: ' (anglicky)',
+    footer: 'Bazibo: hry od 3 let, pro děti každého věku. Žádné reklamy, žádné sledování, žádný účet. Otevřený zdrojový kód.',
+  },
+  sv: {
+    back: '← Spela Bazibo',
+    picker: 'Språk',
+    menu: 'Meny',
+    count: (n) => `${n} spel, från 3 år`,
+    play: 'Spela nu',
+    how: 'Så fungerar Bazibo',
+    ads: '<strong>Ingen reklam, inga spårare, inget konto.</strong> Bazibo samlar inte in något om ditt barn.',
+    calm: (race) => `<strong>Lugnt.</strong> Ingen tidtagning och aldrig ”fel”.${race ? ` Det enda loppet (i ${race}) väljer du själv.` : ''}`,
+    offline: (app) => `<strong>Fungerar utan internet.</strong> I webbläsaren efter första besöket${app ? ', och alltid i appen för Android, iPhone och iPad' : ''}.`,
+    price: `<strong>1${NBSP}€ för allt.</strong> Varje spel har en gratis del. Betala en gång så öppnas allt i alla spel. Ingen prenumeration.`,
+    open: '<strong>Öppen källkod.</strong> Koden är offentlig (MIT): vem som helst kan kontrollera vad appen gör.',
+    games: 'Spelen',
+    wait: (names) => `Ordspelen (${names}) väntar fortfarande på sina svenska ord.`,
+    more: 'Mer om Bazibo',
+    links: { games: 'Alla spel och vad ditt barn övar på', teachers: 'För lärare', privacy: 'Integritet', help: 'Frågor och klagomål' },
+    inEnglish: ' (på engelska)',
+    footer: 'Bazibo: spel från 3 år, för barn i alla åldrar. Ingen reklam, ingen spårning, inget konto. Öppen källkod.',
+  },
+  tr: {
+    back: '← Bazibo oyna',
+    picker: 'Dil',
+    menu: 'Menü',
+    count: (n) => `${n} oyun, 3 yaşından itibaren`,
+    play: 'Hemen oyna',
+    how: 'Bazibo nasıl çalışır',
+    ads: '<strong>Reklam yok, takip yok, hesap yok.</strong> Bazibo çocuğun hakkında hiçbir şey toplamaz.',
+    calm: (race) => `<strong>Sakin.</strong> Süre tutulmaz ve asla “yanlış” denmez.${race ? ` Tek yarışı (${race} oyununda) sen seçersin.` : ''}`,
+    offline: (app) => `<strong>İnternetsiz çalışır.</strong> Tarayıcıda ilk ziyaretten sonra${app ? ', Android, iPhone ve iPad uygulamasında ise her zaman' : ''}.`,
+    price: `<strong>Her şey için 1${NBSP}€.</strong> Her oyunun ücretsiz bir bölümü var. Bir kez öde, tüm oyunlarda her şey açılsın. Abonelik yok.`,
+    open: '<strong>Açık kaynak.</strong> Kod herkese açık (MIT): uygulamanın ne yaptığını herkes kontrol edebilir.',
+    games: 'Oyunlar',
+    wait: (names) => `Kelime oyunları (${names}) Türkçe kelimelerini henüz bekliyor.`,
+    more: 'Bazibo hakkında daha fazlası',
+    links: { games: 'Tüm oyunlar ve çocuğunun neler çalıştığı', teachers: 'Öğretmenler için', privacy: 'Gizlilik', help: 'Sorular ve şikâyetler' },
+    inEnglish: ' (İngilizce)',
+    footer: 'Bazibo: 3 yaşından itibaren, her yaştan çocuk için oyunlar. Reklam yok, takip yok, hesap yok. Açık kaynak.',
   },
 };
 export const LANG_PAGE_TEXT = LP;
@@ -1052,7 +1122,7 @@ function writeAll() {
  *  whose language was switched off). */
 function stale(files) {
   const out = [];
-  for (const l of ['de', 'fr', 'es']) {
+  for (const l of ['de', 'fr', 'es', 'cs', 'sv', 'tr']) {
     if (existsSync(join(WEB, LANG_DIRS[l], 'index.html')) && !files[`${LANG_DIRS[l]}index.html`]) out.push(LANG_DIRS[l]);
   }
   for (const lang of LANGS) {
@@ -1073,7 +1143,11 @@ if (process.argv[1] === fileURLToPath(import.meta.url) && process.argv.includes(
     console.error('usage: node tools/gen-site.mjs --accept <a staged copy of web/, never web/ itself>');
     process.exit(2);
   }
-  for (const [p, content] of Object.entries(siteFiles({ accept: true }))) {
+  // --preview-flags a,b (tools/stage-accept.sh --preview): those flags count as 'test' too, in the preview's copy only
+  const pi = process.argv.indexOf('--preview-flags');
+  const previewFlags = pi > 0 ? String(process.argv[pi + 1] || '').split(',').filter((f) => f && RELEASE[f] === false) : [];
+  const flags = { ...RELEASE, ...Object.fromEntries(previewFlags.map((f) => [f, TEST])) };
+  for (const [p, content] of Object.entries(siteFiles({ accept: true, flags }))) {
     mkdirSync(dirname(join(out, p)), { recursive: true });
     writeFileSync(join(out, p), content);
   }

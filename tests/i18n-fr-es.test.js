@@ -313,7 +313,7 @@ test('Winkeltje and the website price write the euro sign after the number in Fr
     assert.equal(money(250, l, { currency: 'usd' }), '2,50 $');
   }
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /\['de', 'fr', 'es'\]\.includes\(getLang\(\)\) \? WEB_PRICE\.replace/);
+  assert.match(main, /\['de', 'fr', 'es'(, 'cs', 'sv', 'tr')?\]\.includes\(getLang\(\)\) \? WEB_PRICE\.replace/);
 });
 
 test('Kaartpuzzel names places in French and Spanish, the English name where it is the same', () => {

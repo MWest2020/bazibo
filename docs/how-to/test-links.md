@@ -10,6 +10,15 @@ and no purchase. Production (bazibo.nl, bazibo-prod.pages.dev) and the store app
 | --- | --- |
 | https://bazibo-accept.pages.dev | what is merged to `main`, after the tests pass: the next release |
 | `https://<branch>.bazibo-accept.pages.dev` | one PR, updated on every push; the exact link is in the PR's comment "Preview of this PR" |
+| https://preview.bazibo-accept.pages.dev | the separate preview: what is on accept, plus the flags in `tools/preview-flags.txt` (now Czech, Swedish and Turkish), for proofreaders; updated with every merge to `main` |
+
+The separate preview (Mark, 21 Dec 2026: "Kun je die op aparte preview-url maken?") is for parts Mark wants to show
+to someone before they go on accept: each flag listed in `tools/preview-flags.txt` is `false` in `web/js/release.js`
+and becomes `'test'` only in the copy `tools/stage-accept.sh <dir> --preview` stages (and in the website pages it
+writes into it), with its red mark. ci.yml's `accept` job deploys that copy to the Pages branch `preview` right after
+accept; `preview-cleanup` never deletes it and no PR branch may take the alias. To try it locally:
+`tools/stage-accept.sh /tmp/preview --preview && python3 -m http.server 8080 --directory /tmp/preview`
+(on 127.0.0.1 the test build is on).
 
 Open the link on a phone or tablet and play. Under the home screen and at the top of Settings a
 dashed badge says **Testversie: alles ontgrendeld** (in English: **Test build: everything
@@ -65,7 +74,7 @@ easy testing. It is kept small:
   `gh pr merge --delete-branch` does it too).
 - The workflow `preview-cleanup` deletes the branch's preview deployments on Cloudflare Pages, and
   with them its `<branch>.bazibo-accept.pages.dev` alias, when a PR is merged or closed. It never
-  touches the acceptance site itself (branch `main`) or the Instagram image hosts (`ig-*`). Run it
+  touches the acceptance site itself (branch `main`), the separate preview (branch `preview`) or the Instagram image hosts (`ig-*`). Run it
   by hand (Actions > preview-cleanup > Run workflow) with an empty branch to sweep the previews of
   every branch that has no open PR, for example after a preview that was still deploying when its
   PR closed.

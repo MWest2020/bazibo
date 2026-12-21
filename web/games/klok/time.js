@@ -11,6 +11,12 @@
 // minutes after the half are said as they are ("trois heures trente-sept"). Spanish likewise with "y" and
 // "menos" ("las tres y cuarto", "las cuatro menos cuarto"), for every minute after the half ("las cuatro menos
 // veintitrés"), and "en punto" on the hour (docs/reference/i18n-fr-es.md).
+// Czech, as Czech schools teach it: whole hours with their own noun form ("jedna hodina", "tři hodiny", "pět hodin"),
+// "čtvrt na čtyři" (3:15), "půl čtvrté" (3:30), "tři čtvrtě na čtyři" (3:45), every other minute as the hour and the
+// minutes ("tři hodiny a\u00a0pět minut"). Swedish counts past the hour up to twenty, around the half hour and to the
+// next hour, like German ("fem i halv fyra", "tjugo i fyra"). Turkish says "saat üçü beş geçiyor" up to the half,
+// "saat üç buçuk", then "saat dörde yirmi beş var"; the hour takes the accusative or the dative, from tables, never
+// from a glued suffix (docs/reference/i18n-cs-sv-tr.md).
 
 export const DAY = 1440;
 export const FACE = 720;
@@ -36,6 +42,30 @@ const frNum = (n) => (n <= 20 ? FR_NUM[n] : n % 10 === 0 ? FR_TENS[n / 10] : `${
 const ES_NUM = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez', 'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
 const EN_NUM = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'eleven', 'twelve', 'thirteen', 'fourteen', 'fifteen', 'sixteen', 'seventeen', 'eighteen', 'nineteen', 'twenty', 'twenty-one', 'twenty-two', 'twenty-three', 'twenty-four', 'twenty-five', 'twenty-six', 'twenty-seven', 'twenty-eight', 'twenty-nine'];
 
+// Czech: the hour as said on its own (nominative, with its noun), after "na" (accusative) and after "půl" (the genitive
+// of the ordinal, feminine: "půl čtvrté" is half way to the fourth hour). Index 1..12.
+const CS_HOUR = [null, 'jedna hodina', 'dvě hodiny', 'tři hodiny', 'čtyři hodiny', 'pět hodin', 'šest hodin', 'sedm hodin', 'osm hodin', 'devět hodin', 'deset hodin', 'jedenáct hodin', 'dvanáct hodin'];
+const CS_NA = [null, 'jednu', 'dvě', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'];
+const CS_HALF = [null, 'jedné', 'druhé', 'třetí', 'čtvrté', 'páté', 'šesté', 'sedmé', 'osmé', 'deváté', 'desáté', 'jedenácté', 'dvanácté'];
+/** Czech minutes, feminine (minuta): 0..20 and the tens. */
+const CS_NUM = ['nula', 'jedna', 'dvě', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct', 'třináct', 'čtrnáct', 'patnáct', 'šestnáct', 'sedmnáct', 'osmnáct', 'devatenáct', 'dvacet'];
+const CS_TENS = { 2: 'dvacet', 3: 'třicet', 4: 'čtyřicet', 5: 'padesát' };
+/** 1..59 minutes in Czech with the noun in the form the number asks for: "jedna minuta", "dvě minuty", "dvacet dvě
+ *  minuty", "sedmnáct minut", and "dvacet jedna minut" (after a compound with jedna the genitive plural). */
+function csMinutes(n) {
+  const word = n <= 20 ? CS_NUM[n] : n % 10 === 0 ? CS_TENS[n / 10] : `${CS_TENS[Math.floor(n / 10)]} ${CS_NUM[n % 10]}`;
+  const unit = n < 20 ? n : n % 10;
+  return `${word} ${n === 1 ? 'minuta' : unit >= 2 && unit <= 4 ? 'minuty' : 'minut'}`;
+}
+// Swedish: the hours ("klockan är ett") and the minutes up to twenty ("en minut").
+const SV_HOUR = [null, 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'];
+const SV_NUM = ['noll', 'en', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv', 'tretton', 'fjorton', 'femton', 'sexton', 'sjutton', 'arton', 'nitton', 'tjugo'];
+// Turkish: the hour as it is (nominative), as the object of "geçiyor" (accusative) and with "var" (dative). Index 1..12.
+const TR_HOUR = [null, 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki'];
+const TR_ACC = [null, 'biri', 'ikiyi', 'üçü', 'dördü', 'beşi', 'altıyı', 'yediyi', 'sekizi', 'dokuzu', 'onu', 'on biri', 'on ikiyi'];
+const TR_DAT = [null, 'bire', 'ikiye', 'üçe', 'dörde', 'beşe', 'altıya', 'yediye', 'sekize', 'dokuza', 'ona', 'on bire', 'on ikiye'];
+const TR_NUM = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz', 'yirmi', 'yirmi bir', 'yirmi iki', 'yirmi üç', 'yirmi dört', 'yirmi beş', 'yirmi altı', 'yirmi yedi', 'yirmi sekiz', 'yirmi dokuz'];
+
 const mod = (a, n) => ((a % n) + n) % n;
 
 /** The hour as it is written on the clock face: 1..12. */
@@ -56,6 +86,9 @@ export function phrase(t, lang = 'nl') {
   const m = minuteOf(t);
   if (lang === 'fr') return phraseFr(frHour(h === 12 ? 'midi' : h), frHour(next12(h) === 12 ? 'midi' : next12(h)), m); // 12 is midi on the face too
   if (lang === 'es') return phraseEs(h, m);
+  if (lang === 'cs') return phraseCs(h, m);
+  if (lang === 'sv') return phraseSv(h, m);
+  if (lang === 'tr') return phraseTr(h, m);
   return lang === 'en' ? phraseEn(h, m) : lang === 'de' ? phraseDe(h, m) : phraseNl(h, m);
 }
 
@@ -84,6 +117,40 @@ function phraseEs(h, m) {
   if (m === 45) return `${N} menos cuarto`;
   if (m < 30) return `${H} y ${mins(m)}`; // "las tres y diez", "las tres y siete"
   return `${N} menos ${mins(60 - m)}`; // "las cuatro menos veinte", "las cuatro menos veintitrés"
+}
+
+function phraseCs(h, m) {
+  const N = next12(h);
+  if (m === 0) return CS_HOUR[h]; // "tři hodiny"
+  if (m === 15) return `čtvrt na ${CS_NA[N]}`; // "čtvrt na čtyři"
+  if (m === 30) return `půl ${CS_HALF[N]}`; // "půl čtvrté"
+  if (m === 45) return `tři čtvrtě na ${CS_NA[N]}`; // "tři čtvrtě na čtyři"
+  return `${CS_HOUR[h]} a\u00a0${csMinutes(m)}`; // "tři hodiny a pět minut", "jedna hodina a sedmnáct minut"
+}
+
+function phraseSv(h, m) {
+  const H = SV_HOUR[h];
+  const N = SV_HOUR[next12(h)];
+  const mins = (n) => (n % 5 === 0 ? SV_NUM[n] : n === 1 ? 'en minut' : `${SV_NUM[n]} minuter`);
+  if (m === 0) return H; // "(klockan är) tre"
+  if (m === 15) return `kvart över ${H}`;
+  if (m === 30) return `halv ${N}`;
+  if (m === 45) return `kvart i ${N}`;
+  if (m <= 20) return `${mins(m)} över ${H}`; // 1..20: "tio över tre", "tjugo över tre"
+  if (m < 30) return `${mins(30 - m)} i halv ${N}`; // 21..29: "fem i halv fyra"
+  if (m < 40) return `${mins(m - 30)} över halv ${N}`; // 31..39: "fem över halv fyra"
+  return `${mins(60 - m)} i ${N}`; // 40..59: "tjugo i fyra", "fem i fyra"
+}
+
+function phraseTr(h, m) {
+  const N = next12(h);
+  const mins = (n) => (n % 5 === 0 ? TR_NUM[n] : `${TR_NUM[n]} dakika`);
+  if (m === 0) return `saat ${TR_HOUR[h]}`; // "saat üç"
+  if (m === 15) return `saat ${TR_ACC[h]} çeyrek geçiyor`;
+  if (m === 30) return `saat ${TR_HOUR[h]} buçuk`; // "saat üç buçuk", "saat on iki buçuk"
+  if (m === 45) return `saat ${TR_DAT[N]} çeyrek var`;
+  if (m < 30) return `saat ${TR_ACC[h]} ${mins(m)} geçiyor`; // "saat üçü beş geçiyor", "saat üçü on yedi dakika geçiyor"
+  return `saat ${TR_DAT[N]} ${mins(60 - m)} var`; // "saat dörde yirmi beş var", "saat dörde yirmi üç dakika var"
 }
 
 function phraseDe(h, m) {
@@ -156,7 +223,19 @@ const PART_WORDS = Object.freeze({
   de: Object.freeze({ night: 'nachts', morning: 'morgens', afternoon: 'nachmittags', evening: 'abends' }),
   fr: Object.freeze({ night: 'de la nuit', morning: 'du matin', afternoon: 'de l’après-midi', evening: 'du soir' }),
   es: Object.freeze({ night: 'de la madrugada', morning: 'de la mañana', afternoon: 'de la tarde', evening: 'de la noche' }),
+  // Czech and Swedish say the morning in two words: until 9 "ráno" / "på morgonen", from 9 to 12 "dopoledne" /
+  // "på förmiddagen" (EARLY_MORNING below); it is still the one part of the day. Turkish puts the part before the
+  // time ("akşam saat yedi", phrase24).
+  cs: Object.freeze({ night: 'v\u00a0noci', morning: 'ráno', afternoon: 'odpoledne', evening: 'večer' }),
+  sv: Object.freeze({ night: 'på natten', morning: 'på morgonen', afternoon: 'på eftermiddagen', evening: 'på kvällen' }),
+  tr: Object.freeze({ night: 'gece', morning: 'sabah', afternoon: 'öğleden sonra', evening: 'akşam' }),
 });
+/** The late morning, 9:00-11:59, in Czech and Swedish (after a time and on its own). */
+const LATE_MORNING = Object.freeze({
+  cs: Object.freeze({ word: 'dopoledne' }),
+  sv: Object.freeze({ word: 'på förmiddagen', alone: 'förmiddag' }),
+});
+const lateMorning = (t) => dayPart(t) === 'morning' && Math.floor(mod(t, DAY) / 60) >= 9;
 
 /** The part of the day of a time: 'night', 'morning', 'afternoon' or 'evening'. */
 export function dayPart(t) {
@@ -166,6 +245,7 @@ export function dayPart(t) {
 
 /** The part of the day in words: "’s middags", "in the afternoon". */
 export function partWord(t, lang = 'nl') {
+  if (LATE_MORNING[lang] && lateMorning(t)) return LATE_MORNING[lang].word;
   return (PART_WORDS[lang] || PART_WORDS.nl)[dayPart(t)];
 }
 
@@ -175,10 +255,13 @@ export function partWord(t, lang = 'nl') {
 const PART_ALONE = Object.freeze({
   fr: Object.freeze({ night: 'la nuit', morning: 'le matin', afternoon: 'l’après-midi', evening: 'le soir' }),
   es: Object.freeze({ night: 'de madrugada', morning: 'por la mañana', afternoon: 'por la tarde', evening: 'por la noche' }),
+  // Swedish names it ("Det är natt."); Czech and Turkish say it as after a time ("Je to v noci.", "Şimdi gece.").
+  sv: Object.freeze({ night: 'natt', morning: 'morgon', afternoon: 'eftermiddag', evening: 'kväll' }),
 });
 
-/** The part of the day said on its own: partWord, but for French and Spanish ("l’après-midi", "por la tarde"). */
+/** The part of the day said on its own: partWord, but for French, Spanish and Swedish ("l’après-midi", "natt"). */
 export function partAlone(t, lang = 'nl') {
+  if (lang === 'sv' && lateMorning(t)) return LATE_MORNING.sv.alone;
   return PART_ALONE[lang] ? PART_ALONE[lang][dayPart(t)] : partWord(t, lang);
 }
 
@@ -201,6 +284,30 @@ export function phrase24(t, lang = 'nl') {
   if (lang === 'es' && mod(t, DAY) === 12 * 60) return 'las doce del mediodía';
   if (lang === 'es' && mod(t, DAY) === 0) return 'las doce de la noche'; // not "de la madrugada"
   if (lang === 'es' && minuteOf(t) === 0) return `${esHour(hour12(t))} ${partWord(t, lang)}`; // "las tres de la tarde", no "en punto"
+  if (mod(t, DAY) === 12 * 60 && MIDDAY[lang]) return MIDDAY[lang]; // not "in the afternoon"
+  if (lang === 'tr') return `${trPart(t)} ${phrase(t, lang)}`; // the part first: "akşam saat yedi"
+  return `${phrase(t, lang)} ${partWord(t, lang)}`;
+}
+/**
+ * Turkish names the part of the day of the hour it says, as French does with midi and minuit: 17:40 is "akşam saat
+ * altıya yirmi var" (six is evening), 05:59 "sabah saat altıya bir dakika var", 11:45 "öğlen saat on ikiye çeyrek
+ * var" and 12:30 "öğlen saat on iki buçuk", 23:55 "gece saat on ikiye beş var". The four parts of the day themselves
+ * (dayPart, the day strip, partWord) do not change.
+ */
+function trPart(t) {
+  const m = minuteOf(t);
+  const said = mod(m > 30 ? t + 60 - m : t - m, DAY); // the whole hour the phrase names
+  return said === 12 * 60 ? 'öğlen' : partWord(said, 'tr');
+}
+const MIDDAY = Object.freeze({ cs: 'dvanáct hodin v\u00a0poledne', sv: 'tolv mitt på dagen', tr: 'öğlen saat on iki' });
+
+/**
+ * A time on the 12-hour face with its part of the day, as the daily rhythm says it: the 12-hour phrase and the part
+ * after it ("zeven uur ’s ochtends", exactly as before); for Czech, Swedish and Turkish the 24-hour phrase, so the
+ * part stands where the language puts it ("sabah saat yedi") and midday is midday ("dvanáct hodin v poledne").
+ */
+export function phraseWithPart(t, lang = 'nl') {
+  if (lang === 'cs' || lang === 'sv' || lang === 'tr') return phrase24(t, lang);
   return `${phrase(t, lang)} ${partWord(t, lang)}`;
 }
 

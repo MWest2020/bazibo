@@ -39,6 +39,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` before (previews, Mark's mail of 15 Dec 2026, "laaghangend fruit eerst"): `'taal-fr'` and `'taal-es'`, the app in
   French and in Spanish, one flag per language, the word games hidden ([Français and Español](i18n-fr-es.md)); the website
   names them with the flags (`siteLangs` in `tools/gen-site.mjs`: game pages' `inLanguage`, the teachers' pages, `llms.txt`).
+  `false` on `main`, on only in the separate preview https://preview.bazibo-accept.pages.dev (Mark's mail of 21 Dec 2026, 15:39:
+  "Tsjechisch, Zweeds en Turks zijn gevraagd. Kun je die op aparte preview-url maken? Laat ik die proeflezen."): `'taal-cs'`,
+  `'taal-sv'` and `'taal-tr'`, the app in Czech, Swedish and Turkish, one flag per language, the word games hidden
+  ([Čeština, Svenska, Türkçe](i18n-cs-sv-tr.md)). Neither players nor the acceptance site see them: the flags listed in
+  `tools/preview-flags.txt` are written as `'test'` only into the copy `tools/stage-accept.sh --preview` stages, which ci.yml's
+  `accept` job deploys after every merge to the Pages branch `preview` (so they carry their red marks there). To show one on
+  accept too, set it to `'test'` and take it off the list; for players, `true` on Mark's "live".
   On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
   On since his "Kermis en kaart ook live" (8 Dec 2026): Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`), and Kaartpuzzel's `'kaart-nl'` (the Netherlands

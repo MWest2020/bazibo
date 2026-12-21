@@ -365,6 +365,9 @@ html:lang(de) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 
 /* French and Spanish (release flags 'taal-fr', 'taal-es'; docs/reference/i18n-fr-es.md): the same, by the
    browser's French or Spanish dictionary */
 html:lang(fr), html:lang(es) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
+/* Czech, Swedish and Turkish (release flags 'taal-cs', 'taal-sv', 'taal-tr'; docs/reference/i18n-cs-sv-tr.md): long
+   Czech and Turkish words and Swedish compounds the same way */
+html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
 
 .tile-group {
   flex: 1 1 100%;
