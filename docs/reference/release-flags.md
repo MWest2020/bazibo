@@ -412,6 +412,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   no tile, Leren as before, its line on Plannen / Roadmap hidden (`data-release`), no website page. On: Leren has one
   tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the
   line there names only the game's own page as its source; no school-year claim).
+  `true` since 21 Dec 2026 (Mark's mail of 21 Dec 2026, 21:20: "Connect the dots is bij een oplossing blokkerig. Dat mag
+  smooth, met de dots in lichtgrijs.", his kanttekening on the game's live): `'puntjes-glad'`, Verbind de puntjes once a
+  drawing is closed. The round pictures (heart, ice cream, mushroom, cat, butterfly, fish; `ROUND` in `pictures.js`) have
+  their dots on a smooth line through the outline's corners and their round parts drawn along that same line (`SMOOTH`,
+  `pageOf(shape, { smooth: true })`, also on the colouring screen, the win card and the drawing kept in Tekenen); once
+  closed, the joined line fades under the drawing and the dots stay, light grey ([Verbind de
+  puntjes](../games/puntjes.md#rules-and-internals)). Off: every board, page and drawing exactly as before (the dots
+  fade). A plain `true`, not `'test'`: a fix Mark asked for on a live game, killable with promote `kill=puntjes-glad`.
   `'test'` since 17 Dec 2026, waiting for Mark's playtest and live (his mail of 17 Dec 2026, 22:07): the game `schuif`
   (Schuifpuzzel / Sliding Puzzle, in Puzzels right after Legpuzzel): our own pictures (Legpuzzel's scenes) in 3 by 3 or
   4 by 4 to slide back whole, every shuffle solvable, the eye shows the whole picture, the light bulb rings the next

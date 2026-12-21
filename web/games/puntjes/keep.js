@@ -407,9 +407,10 @@ function deco(svg) {
   return out;
 }
 
-/** A finished picture with its colours (`fills`: part id -> palette number) as the items of a Tekenen drawing. */
-export function drawingOf(shapeId, colours = {}) {
-  const page = pageOf(shapeId);
+/** A finished picture with its colours (`fills`: part id -> palette number) as the items of a Tekenen drawing;
+ *  `smooth`: the page as 'puntjes-glad' draws it. */
+export function drawingOf(shapeId, colours = {}, { smooth = false } = {}) {
+  const page = pageOf(shapeId, { smooth });
   const regions = page.regions.map((r) => ({ ...r, subs: flatten(r.d) }));
   const lines = outlines(regions);
   const items = [...lines, ...fills(regions, colours, lines), ...deco(page.deco)];

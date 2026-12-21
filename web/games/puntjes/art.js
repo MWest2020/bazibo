@@ -6,6 +6,7 @@ import { SHAPES } from './pictures.js';
 import { dotsFor } from './rules.js';
 import { pageSvg } from '../kleuren/art.js';
 import { pageOf } from './rules.js';
+import { isOn } from '../../js/release.js';
 
 export const RING = '#f08a2c'; // the calm orange ring of a hint (never red)
 export const LINE = '#4f43c4'; // the line the child draws: the brand's purple
@@ -68,7 +69,8 @@ export function howSvg() {
   </svg>`;
 }
 
-/** A picture as its finished colouring page (the win card, and the board once the last dot is joined). */
+/** A picture as its finished colouring page (the win card, and the board once the last dot is joined); its round
+ *  parts smooth with 'puntjes-glad'. */
 export function finishedSvg(shapeId, fills = {}, cls = '') {
-  return pageSvg(pageOf(shapeId), fills, { cls });
+  return pageSvg(pageOf(shapeId, { smooth: isOn('puntjes-glad') }), fills, { cls });
 }

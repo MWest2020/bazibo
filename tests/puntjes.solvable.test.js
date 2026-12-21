@@ -3,7 +3,8 @@
 // no two dots are closer than MIN_GAP (they stay apart at the smallest board), every name found a free spot (on the
 // board, never on a line, a dot or another name), and tapping the dots in order, as a child does, joins them all and
 // closes the drawing. Whatever a child taps first, the next dot is always one tap away and the light bulb rings it, so
-// no picture can get stuck. The colouring page that follows has closed parts with unique ids.
+// no picture can get stuck. The colouring page that follows has closed parts with unique ids. All of it twice: as
+// before, and with 'puntjes-glad' (a round picture's dots on its smooth line, its round parts drawn smooth).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { SETS, SET_IDS, ALL_IDS, PICS_PER_SET } from '../web/games/puntjes/pictures.js';
@@ -11,8 +12,8 @@ import { boardFor, pageOf, newPlay, tapDot, askHelp, nearestDot, LETTERS, MIN_GA
 
 test('every picture: a proper sequence of names, dots on the board and apart, every name in a free spot', () => {
   let n = 0;
-  for (const id of ALL_IDS) {
-    const b = boardFor(id);
+  for (const id of ALL_IDS) for (const smooth of [false, true]) {
+    const b = boardFor(id, { smooth }); // 'puntjes-glad': a round picture's dots on its smooth line
     const { kind, step, count } = b.pic;
     assert.equal(b.dots.length, count, id);
     const want = Array.from({ length: count }, (_, i) => (kind === 'abc' ? LETTERS[i] : String((i + 1) * (kind === 'skip' ? step : 1))));
@@ -25,13 +26,13 @@ test('every picture: a proper sequence of names, dots on the board and apart, ev
     b.dots.forEach(([x, y], i) => assert.equal(nearestDot(b.dots, x, y, TAP_R), i, `${id}: dot ${i + 1}`));
     n++;
   }
-  assert.equal(n, SET_IDS.length * PICS_PER_SET);
+  assert.equal(n, SET_IDS.length * PICS_PER_SET * 2);
   console.log(`puntjes: ${n} pictures, ${ALL_IDS.reduce((a, id) => a + boardFor(id).dots.length, 0)} dots, every one with its name in a free spot`);
 });
 
 test('every picture is finished by tapping its dots in order, also after taps on other dots and the light bulb', () => {
-  for (const id of ALL_IDS) {
-    const b = boardFor(id);
+  for (const id of ALL_IDS) for (const smooth of [false, true]) {
+    const b = boardFor(id, { smooth });
     let p = newPlay(b.dots.length);
     for (let i = 0; i < b.dots.length; i++) {
       const r = tapDot(p, i);
@@ -59,11 +60,13 @@ test('every picture is finished by tapping its dots in order, also after taps on
 test('the colouring page after every picture: closed parts with unique ids, the background first', () => {
   for (const set of SET_IDS) {
     for (const [shape] of SETS[set].pics) {
-      const page = pageOf(shape);
-      assert.equal(page.regions[0].id, 'bg');
-      const ids = page.regions.map((r) => r.id);
-      assert.equal(new Set(ids).size, ids.length, shape);
-      for (const r of page.regions) assert.match(r.d.trim(), /Z$/, `${shape} ${r.id} closed`);
+      for (const smooth of [false, true]) {
+        const page = pageOf(shape, { smooth });
+        assert.equal(page.regions[0].id, 'bg');
+        const ids = page.regions.map((r) => r.id);
+        assert.equal(new Set(ids).size, ids.length, shape);
+        for (const r of page.regions) assert.match(r.d.trim(), /Z$/, `${shape} ${r.id} closed`);
+      }
     }
   }
 });

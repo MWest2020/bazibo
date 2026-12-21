@@ -15,6 +15,7 @@ import { boardFor, pageOf, tapDot, askHelp, starsFor, nearestDot, nextId, partKe
 import { setSvg, howSvg, finishedSvg, icon, BULB_PATH, UNDO_PATH, DONE_PATH, BRUSH_PATH, LINE } from './art.js';
 import { renderPalette, markPalette, paintPart, undoPart, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
 import { drawingOf } from './keep.js';
+import { isOn } from '../../js/release.js';
 import { pack, mayKeep, newId, FREE_DRAWINGS, MAX_DRAWINGS } from '../tekenen/drawing.js';
 import { isFreeOnly } from '../../js/free-only.js';
 import * as store from '../../js/storage.js';
@@ -132,7 +133,7 @@ export function createPuntjes(shell) {
     }
     endDrag();
     if (store.loadGameOption(meta.id, 'lastSet', 's10') !== pic.set) store.saveGameOption(meta.id, 'lastSet', pic.set);
-    const b = boardFor(id);
+    const b = boardFor(id, { smooth: isOn('puntjes-glad') });
     game = { id, pic, b, play: { count: b.dots.length, next: 0, misses: 0, help: 0, ring: -1, done: false }, phase: 'dots', fills: {}, undo: [], stars: 0, said: '', savedId: null };
     buildBoard();
     render();
@@ -196,6 +197,9 @@ export function createPuntjes(shell) {
     const board = $('#pj-board');
     board.textContent = '';
     board.dataset.size = game.b.size;
+    // 'puntjes-glad' (Mark, 21 Dec 2026: "Dat mag smooth, met de dots in lichtgrijs"): once closed, the smooth drawing
+    // without the joined line under it, the dots staying in light grey (puntjes.css)
+    board.classList.toggle('glad', isOn('puntjes-glad'));
     board.insertAdjacentHTML('beforeend', `<svg class="pj-lines" viewBox="0 0 ${SIZE} ${SIZE}" aria-hidden="true"><polyline class="pj-line" fill="none" stroke="${LINE}" stroke-linecap="round" stroke-linejoin="round"/><line class="pj-pull" stroke="${LINE}" stroke-linecap="round" visibility="hidden"/></svg>`);
     const reveal = document.createElement('div');
     reveal.className = 'pj-reveal';
@@ -410,7 +414,7 @@ export function createPuntjes(shell) {
 
   function renderColour() {
     if (!game) return;
-    const page = pageOf(game.pic.shape);
+    const page = pageOf(game.pic.shape, { smooth: isOn('puntjes-glad') });
     $('#pj-kleur-title').textContent = t(`puntjes.pic.${game.pic.shape}`);
     $('#pj-kleur-sub').textContent = t('puntjes.colourSub');
     $('#pj-kleur-page').innerHTML = pageSvg(page, game.fills, { live: true, cls: 'ak-kleur-svg' });
@@ -563,7 +567,7 @@ export function createPuntjes(shell) {
     }
     let text = null;
     try {
-      text = pack(drawingOf(g.pic.shape, g.fills));
+      text = pack(drawingOf(g.pic.shape, g.fills, { smooth: isOn('puntjes-glad') }));
     } catch {
       text = null; // a picture that would not turn into a drawing: said kindly below, nothing half kept
     }
