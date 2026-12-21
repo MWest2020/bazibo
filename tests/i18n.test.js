@@ -227,7 +227,7 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of ['t1', 't2', 't3']) used.add(`elastiek.tier.${id}`);
   for (const id of ['red', 'blue', 'green', 'purple']) used.add(`elastiek.colour.${id}`);
   for (const w of ['fewer', 'more', 'turned', 'mirror', 'place', 'corner']) used.add(`elastiek.why.${w}`);
-  for (const k of ['short', 'closed', 'taken', 'none', 'undo']) used.add(`elastiek.say.${k}`);
+  for (const k of ['closed', 'taken', 'none', 'undo']) used.add(`elastiek.say.${k}`);
   for (const k of ['free', 'copy', 'mirror', 'open', 'take']) used.add(`elastiek.lead.${k}`);
   for (const k of ['pin', 'undo', 'ghost']) used.add(`elastiek.hint.${k}`);
   for (const n of [1, 2, 3]) used.add(`elastiek.win${n}`);

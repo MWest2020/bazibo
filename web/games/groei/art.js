@@ -17,8 +17,14 @@ export const STAGE = Object.freeze([
   Object.freeze({ fill: '#e3ecc2', edge: '#687f1c' }), // 8 olive
   Object.freeze({ fill: '#f3d6f6', edge: '#943aa1' }), // 9 violet
   Object.freeze({ fill: '#d9e1f5', edge: '#3a55a6' }), // 10 indigo
+  // Vrij spelen goes on past 512 (19 Dec 2026): five more, then round again from sky blue (the numeral tells them apart)
+  Object.freeze({ fill: '#fde3c4', edge: '#a85d12' }), // 11 apricot
+  Object.freeze({ fill: '#d3f1dc', edge: '#2e7d4a' }), // 12 mint
+  Object.freeze({ fill: '#f9d9de', edge: '#a8394f' }), // 13 coral
+  Object.freeze({ fill: '#dbe7ea', edge: '#3d6b78' }), // 14 slate
+  Object.freeze({ fill: '#efe2c6', edge: '#7a5a1e' }), // 15 sand
 ]);
-const stageColour = (s) => STAGE[Math.min(s, STAGE.length - 1)];
+const stageColour = (s) => STAGE[s < STAGE.length ? s : ((s - 1) % (STAGE.length - 1)) + 1];
 
 /** Where the dots sit for 1, 2, 4 and 8. */
 const DOTS = {
@@ -53,7 +59,7 @@ export function tileSvgOf(s, pips) {
     return `<rect x="2" y="2" width="96" height="96" rx="20" fill="#ffffff" stroke="${c.edge}" stroke-width="3"/>${shape(s, c)}${dots}`;
   }
   const v = String(2 ** (s - 1));
-  const size = v.length >= 4 ? 34 : v.length === 3 ? 42 : 54;
+  const size = v.length >= 5 ? Math.floor(135 / v.length) : v.length === 4 ? 34 : v.length === 3 ? 42 : 54; // Vrij spelen goes on: long numbers get smaller
   return `<rect x="2" y="2" width="96" height="96" rx="20" fill="${c.fill}" stroke="${c.edge}" stroke-width="5"/><rect x="10" y="10" width="80" height="22" rx="11" fill="#ffffff" opacity="0.45"/><text x="50" y="${50 + size * 0.36}" text-anchor="middle" font-size="${size}" font-weight="900" fill="${INK}" class="gr-num">${v}</text>`;
 }
 
@@ -79,8 +85,9 @@ const board = (n, stages, pips, cls) => {
   return `<svg class="${cls}" viewBox="0 0 ${n * 100 + 16} ${n * 100 + 16}" aria-hidden="true">${s}</svg>`;
 };
 
-/** The age pictures in the menu. */
+/** The age pictures in the menu (and Vrij spelen's: big numbers on a board that goes on). */
 export function ageArt(age) {
+  if (age === 'vrij') return board(4, [1, 0, 2, 1, 0, 4, 0, 2, 8, 16, 0, 1, 512, 256, 64, 32].map((v) => (v ? Math.log2(v) + 1 : 0)), false, 'gr-age-svg');
   if (age === 'a3') return board(3, [1, 0, 2, 0, 1, 1, 3, 0, 4], true, 'gr-age-svg');
   if (age === 'a6') return board(4, [1, 2, 0, 1, 0, 4, 2, 0, 1, 0, 8, 0, 0, 1, 16, 32].map((v) => (v ? Math.log2(v) + 1 : 0)), false, 'gr-age-svg');
   return board(4, [2, 0, 1, 4, 0, 8, 2, 1, 16, 0, 32, 4, 64, 128, 0, 2].map((v) => (v ? Math.log2(v) + 1 : 0)), false, 'gr-age-svg');

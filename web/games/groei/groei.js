@@ -5,10 +5,14 @@
 // board is full from 6, a calm card offers Stap terug (glowing) or Opnieuw, never an end. No timers, no score, no
 // voice; the sounds are the shell's. Stars count only the steps taken back from 6 (3-5 always three).
 //
+// Vrij spelen (Mark, 19 Dec 2026: "moet ook een vrije modus hebben die oneindig doorgaat"): 4 by 4 with numbers, no
+// goal and no stars, never stuck (rules.js), so it goes on as long as the child likes; at the top the biggest tile.
+//
 // Saved (games.groei): boards finished per age (`random`, through recordRandomSolved), the how-to cards seen
-// (`howSeen`) and the last age (`lastAge`). The board in hand is kept while the app stays open ("keep playing").
+// (`howSeen`) and the last age (`lastAge`; Vrij spelen is never one). Nothing of Vrij spelen's board is saved. The
+// board in hand is kept while the app stays open ("keep playing").
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, DIRS, valueOf, starsFor, newGame, move, movesNow, stuck, hint } from './rules.js';
+import { TIERS, TIER_IDS, FREE_ID, DIRS, valueOf, starsFor, newGame, move, movesNow, stuck, hint, best } from './rules.js';
 import { tileSvgOf, emptySvg, arrowSvg, undoSvg, ageArt, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
@@ -35,6 +39,7 @@ export function createGroei(shell) {
     return TIER_IDS.includes(v) ? v : 'a3';
   };
   const locked = (age) => meta.isLocked({ age }, shell.unlock.owned);
+  const endless = (age) => !!TIERS[age]?.endless;
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   const still = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -106,6 +111,26 @@ export function createGroei(shell) {
       row.appendChild(card);
     }
     box.appendChild(row);
+    // Vrij spelen: one board that goes on for ever
+    box.appendChild(menuHead(t('groei.freeHead')));
+    const freeRow = document.createElement('div');
+    freeRow.className = 'option-row';
+    const free = optionCard({
+      art: ageArt(FREE_ID),
+      title: t('groei.age.vrij'),
+      sub: t('groei.sub.vrij'),
+      locked: locked(FREE_ID),
+      cls: 'wide gr-age gr-free',
+      label: locked(FREE_ID) ? t('groei.lockedAria', { age: t('groei.age.vrij') }) : '',
+    });
+    free.dataset.age = FREE_ID;
+    free.addEventListener('click', () => {
+      tap();
+      if (locked(FREE_ID)) shell.offerUnlock(t('groei.lockedLead'));
+      else begin(FREE_ID, newSeed());
+    });
+    freeRow.appendChild(free);
+    box.appendChild(freeRow);
     foldLocked(box);
   }
 
@@ -122,7 +147,7 @@ export function createGroei(shell) {
       shell.offerUnlock(t('groei.lockedLead'));
       return;
     }
-    if (store.loadGameOption(meta.id, 'lastAge', null) !== age) store.saveGameOption(meta.id, 'lastAge', age);
+    if (!endless(age) && store.loadGameOption(meta.id, 'lastAge', null) !== age) store.saveGameOption(meta.id, 'lastAge', age);
     clearTimeout(sayTimer);
     sayTimer = null;
     game = { age, st: newGame(age, seed >>> 0), hist: [], undos: 0, n: (solved()[age] || 0) + 1 };
@@ -131,7 +156,7 @@ export function createGroei(shell) {
     buildBoard();
     render(null, true);
     layout();
-    const kind = age === 'a3' ? 'a3' : 'a6';
+    const kind = age === 'a3' ? 'a3' : endless(age) ? FREE_ID : 'a6';
     if (!seenHow()[kind]) {
       shell.showOverlay({
         art: howSvg(age === 'a3'),
@@ -276,13 +301,23 @@ export function createGroei(shell) {
     });
     for (const [id, el] of els) if (!keep.has(id)) el.remove();
     board.setAttribute('aria-label', describe());
-    const goal = TIERS[game.age].goal;
-    $('#gr-goal-art').innerHTML = `<svg viewBox="0 0 100 100">${tileSvgOf(goal, pips)}</svg>`;
-    $('#gr-goal-text').textContent = t('groei.goal');
-    $('#gr-goal').setAttribute('aria-label', pips ? t('groei.goalDots', { n: valueOf(goal) }) : t('groei.goalNum', { n: valueOf(goal) }));
+    if (endless(game.age)) {
+      // no goal: the biggest tile so far, beside Omhoog where the goal is
+      const top = best(st);
+      $('#gr-goal-art').innerHTML = `<svg viewBox="0 0 100 100">${tileSvgOf(top, false)}</svg>`;
+      $('#gr-goal-text').textContent = t('groei.best');
+      $('#gr-goal').setAttribute('aria-label', t('groei.bestNum', { n: valueOf(top) }));
+      $('#gr-sub').textContent = t('groei.sub.vrij');
+      $('#gr-title').textContent = t('groei.age.vrij');
+    } else {
+      const goal = TIERS[game.age].goal;
+      $('#gr-goal-art').innerHTML = `<svg viewBox="0 0 100 100">${tileSvgOf(goal, pips)}</svg>`;
+      $('#gr-goal-text').textContent = t('groei.goal');
+      $('#gr-goal').setAttribute('aria-label', pips ? t('groei.goalDots', { n: valueOf(goal) }) : t('groei.goalNum', { n: valueOf(goal) }));
+      $('#gr-sub').textContent = t(`groei.age.${game.age}`);
+      $('#gr-title').textContent = t('groei.title', { n: game.n });
+    }
     $('#screen-groei').dataset.age = game.age;
-    $('#gr-sub').textContent = t(`groei.age.${game.age}`);
-    $('#gr-title').textContent = t('groei.title', { n: game.n });
     for (const b of document.querySelectorAll('#gr-pad [data-dir]')) b.setAttribute('aria-label', t(`groei.dir.${b.dataset.dir}`));
     $('#gr-undo').setAttribute('aria-label', t('groei.undo'));
     $('#gr-undo').disabled = !game.hist.length || st.done;
@@ -466,6 +501,7 @@ export function createGroei(shell) {
             steps: game.hist.length,
             slides: game.st.slides,
             n: game.n,
+            best: best(game.st),
             cell,
           },
         start: (age, seed) => {

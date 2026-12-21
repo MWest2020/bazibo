@@ -20052,7 +20052,10 @@ def groei_flow(browser, base, problems):
     card: a slide that moves nothing says so and changes nothing, a real swipe and an arrow tap slide the board, an
     arrow key slides too, Stap terug takes a slide back (axe on the board); played by real swipes and arrow taps to the
     flower with 8 dots, never stuck on the way: the win card (3 stars), saved per age with the last age; Nog een bord,
-    Menu and Verder spelen keep the board; no clock, no voice, nothing from outside."""
+    Menu and Verder spelen keep the board; Vrij spelen (free, its how-to card, 4 by 4 with Grootste: instead of a goal,
+    a board one square from full that goes on (no tile where it would leave no slide), 40 more slides never stuck or
+    over, never the last age; axe); no clock,
+    no voice, nothing from outside."""
     label = "groei"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=GROEI_ON)
     tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
@@ -20062,7 +20065,7 @@ def groei_flow(browser, base, problems):
     if where(page) != ["groei-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
     ages = page.eval_on_selector_all("#groei-menu .gr-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
-    if ages != [["a3", False, False], ["a6", True, True], ["a8", True, True]]:
+    if ages != [["a3", False, False], ["vrij", False, False], ["a6", True, True], ["a8", True, True]]:
         problems.append(f"{label}: the age cards are {ages}")
     page.screenshot(path=str(SHOTS / "groei-menu-390x844.png"), full_page=True)
     vm_axe(page, "groei-menu", problems)
@@ -20157,6 +20160,43 @@ def groei_flow(browser, base, problems):
             problems.append(f"{label}: Verder spelen opened {where(page)} without the board")
     if page.locator("#gr-status").get_attribute("aria-live") != "polite":
         problems.append(f"{label}: the line is not live")
+    # Vrij spelen (Mark, 19 Dec 2026: "moet ook een vrije modus hebben die oneindig doorgaat"): free, 4 by 4, no goal
+    page.locator("#groei-back").tap()
+    page.wait_for_timeout(150)
+    free = page.locator("#groei-menu .gr-age[data-age='vrij']")
+    free.scroll_into_view_if_needed()
+    free.tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or "geen einde" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: Vrij spelen opens {where(page)} without its how-to card")
+    page.screenshot(path=str(SHOTS / "groei-vrij-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = gr_state(page)
+    if st["age"] != "vrij" or st["size"] != 4 or page.inner_text("#gr-goal-text").strip() != "Grootste:" or page.inner_text("#gr-title").strip() != "Vrij spelen":
+        problems.append(f"{label}: Vrij spelen is {st}, {page.inner_text('#gr-goal-text')!r} {page.inner_text('#gr-title')!r}")
+    for _ in range(8):
+        gr_swipe(page, cdp, page.evaluate("window.__bubbels.groei.hint()"))
+    # a board one square from full, where a 1 on the last square would leave no slide: no present, it goes on
+    page.evaluate("window.__bubbels.groei.setBoard([1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 0, 3])")
+    page.wait_for_timeout(100)
+    gr_arrow(page, "left")
+    st = gr_state(page)
+    if st["stuck"] or st["done"] or where(page)[1] or st["stages"].count(0) > 1 or not page.evaluate("window.__bubbels.groei.moves()"):
+        problems.append(f"{label}: Vrij spelen with a full board: {st}, a card {where(page)[1]}")
+    for _ in range(40):
+        moves = page.evaluate("window.__bubbels.groei.moves()")
+        if not moves:
+            problems.append(f"{label}: Vrij spelen got stuck: {gr_state(page)}")
+            break
+        gr_arrow(page, moves[0])
+    st = gr_state(page)
+    if st["done"] or where(page)[1] or "Grootste" not in (page.get_attribute("#gr-goal", "aria-label") or "").replace("De grootste", "Grootste"):
+        problems.append(f"{label}: after 40 more slides Vrij spelen is {st}, a card {where(page)[1]}")
+    if page.evaluate("window.__bubbels.save().games.groei").get("lastAge") != "a3":
+        problems.append(f"{label}: Vrij spelen became the last age")
+    page.screenshot(path=str(SHOTS / "groei-vrij-390x844.png"))
+    vm_axe(page, "groei-vrij", problems)
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 

@@ -3,7 +3,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TIERS, TIER_IDS, DIRS, valueOf, starsFor, step, lines, slideCells, spawn, newGame, move, canMoveCells, stuck, movesNow, hint } from '../web/games/groei/rules.js';
+import { TIERS, TIER_IDS, FREE_ID, DIRS, valueOf, starsFor, step, lines, slideCells, spawn, newGame, move, canMoveCells, stuck, movesNow, hint, best } from '../web/games/groei/rules.js';
 import { STAGE, tileSvgOf, ageArt, tileSvg, howSvg } from '../web/games/groei/art.js';
 import { meta } from '../web/games/groei/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
@@ -150,6 +150,42 @@ test('the strings: never "fout", "verloren", "game over" or a lost word', () => 
       assert.doesNotMatch(v, /\b(fout|verloren|verlies|wrong|lost|lose|game over|falsch|verloren|perdu|perdido|faute|error)\b/i, `${lang} ${k}`);
     }
   }
+});
+
+test('Vrij spelen: 4 by 4 with numbers, no goal, never done, free; colours and numerals past 512 (Mark, 19 Dec 2026)', () => {
+  assert.equal(FREE_ID, 'vrij');
+  assert.ok(!TIER_IDS.includes(FREE_ID), 'not an age');
+  assert.deepEqual([TIERS.vrij.size, TIERS.vrij.goal, TIERS.vrij.pips, TIERS.vrij.gentle, TIERS.vrij.endless], [4, Infinity, false, false, true]);
+  // the last empty square, where a new tile would leave no slide: nothing grows, the square stays empty (no present)
+  const check = [1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 3, 0].map((v, i) => (v ? { id: i + 1, s: v } : null));
+  const sp = spawn(check, 4, FREE_ID, 12345, 99);
+  assert.equal(sp.at, -1);
+  assert.equal(sp.cells, check);
+  assert.ok(canMoveCells(sp.cells, 4));
+  const roomy = spawn([...check.slice(0, 14), null, null], 4, FREE_ID, 12345, 99);
+  assert.ok(roomy.at >= 0 && roomy.cells[roomy.at].s <= 2, 'with room, a small tile grows as before');
+  assert.equal(meta.isLocked({ age: FREE_ID }, false), false, 'free, like Elastiekjesbord\'s Vrij spelen');
+  // a board with big tiles: a slide that makes 1024 does not end it, and a new tile still grows
+  let st = newGame(FREE_ID, 7);
+  const cells = Object.freeze([10, 10, 0, 0, 1, 2, 3, 4, 0, 0, 0, 0, 0, 0, 0, 0].map((v, i) => (v ? { id: 100 + i, s: v } : null)));
+  st = Object.freeze({ ...st, cells, nextId: 200 });
+  const r = move(st, 'left');
+  assert.ok(r.moved && !r.st.done && r.at >= 0);
+  assert.equal(best(r.st), 11);
+  assert.match(tileSvgOf(11, false), />1024</);
+  assert.match(tileSvgOf(15, false), />16384</);
+  assert.match(tileSvgOf(18, false), />131072<.*/);
+  for (let s2 = 14; s2 <= 34; s2++) {
+    const digits = String(2 ** (s2 - 1)).length;
+    const size = Number(tileSvgOf(s2, false).match(/font-size="(\d+)"/)[1]);
+    assert.ok(digits * size * 0.62 <= 90, `stage ${s2}: ${digits} digits at ${size} fit the tile`);
+  }
+  for (const s2 of [11, 12, 13, 14, 15, 16, 20]) assert.ok(tileSvgOf(s2, false).includes('fill="#'), `stage ${s2} has a colour`);
+  for (let s2 = 2; s2 <= 20; s2++) assert.notEqual(tileSvgOf(s2, false).match(/fill="(#[0-9a-f]{6})"/)[1], tileSvgOf(s2 - 1, false).match(/fill="(#[0-9a-f]{6})"/)[1], `stage ${s2} differs from the one before`);
+  const art = ageArt(FREE_ID);
+  assert.doesNotMatch(art, /\bid=|url\(#|<use|style=/);
+  const T = allStrings();
+  for (const lang of ['nl', 'en', 'de', 'fr', 'es']) for (const k of ['groei.freeHead', 'groei.age.vrij', 'groei.sub.vrij', 'groei.best', 'groei.bestNum', 'groei.how.vrij']) assert.ok(T[lang][k], `${lang} ${k}`);
 });
 
 test('the free part is ages 3-5; a transfer keeps the boards per age', () => {

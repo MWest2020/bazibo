@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6f5f9c6227';
+const VERSION = 'bubbels-20d19977de';
 const ASSETS = [
   './',
   'index.html',
@@ -852,12 +852,12 @@ const HASHES = {
   'games/mollen/mollen.js': '0d863d2a0c50768e',
   'games/mollen/rules.js': '9429fa5b516cdc4c',
   'games/mollen/strings.js': '910c1c1d0b5e3767',
-  'games/groei/art.js': '62ea894fe3f49f96',
+  'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c04e42f4b3ed00e8',
-  'games/groei/groei.js': 'bd3f3883aa3aada6',
-  'games/groei/meta.js': 'f7a751b8e97fef5b',
-  'games/groei/rules.js': 'e0e600d9d500f28e',
-  'games/groei/strings.js': '26604bf30279dbe3',
+  'games/groei/groei.js': '44cdca67fec31a85',
+  'games/groei/meta.js': 'eaafeba3e0db5d14',
+  'games/groei/rules.js': 'c05cb3069bf883db',
+  'games/groei/strings.js': '7ef95f52ab618443',
   'games/sps/art.js': '5784e357b7f9882c',
   'games/sps/meta.js': 'b0a1e6a6cf11849f',
   'games/sps/rules.js': '0261d5f094557d29',

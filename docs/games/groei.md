@@ -18,6 +18,15 @@ reaches the age's goal (shown at the top: "Maak:" and the goal tile).
   tile is a 1, now and then a 2. The board can fill up: then a calm card ("Even kijken": the board is full, take a
   step back and pick another way, or start again) with Stap terug first, and Stap terug glows orange on the screen.
   Never an end, never "game over". Stars count only the steps taken back (none 3, up to three 2, more 1).
+- **Vrij spelen** (Mark, 19 Dec 2026: "moet ook een vrije modus hebben die oneindig doorgaat"): a card of its own under
+  the ages, free (like Elastiekjesbord's Vrij spelen): 4 by 4 with numbers, no goal, no stars, no win card; at the top
+  "Grootste:" and the biggest tile instead of "Maak:". It never gets stuck: when the new tile on the last empty square
+  would leave no slide, no tile grows that time and the square stays empty, so a tile can always slide into it. No
+  present of a big tile (3-5's neighbour rule would hand out ever bigger ones on a full board): the numbers grow only by
+  the child's own merges. Stap terug and Nieuw bord as everywhere; the board is kept while the app is open (Verder
+  spelen), nothing of it is saved and it is never the last age. Its own how-to card (`howSeen.vrij`). Past 512 the
+  stages get five more colours (apricot, mint, coral, slate, sand), then go round again; long numbers get smaller
+  (`135 / digits`) so they always fit the tile.
 - Stap terug: every slide can be taken back, as often as you like. The random source is part of the board, so a
   slide taken back and done again grows the same tile; another slide may grow another.
 - Never called by or drawn like any existing number-merge game: no beige-and-orange numbered tiles, no number in the
@@ -32,7 +41,8 @@ reaches the age's goal (shown at the top: "Maak:" and the goal tile).
 
 ## Rules and internals
 
-- `rules.js`: `TIERS` (size, goal stage, pips, the chance of a 2, gentle), `slideCells` (the slide, each tile keeps
+- `rules.js`: `TIERS` (size, goal stage, pips, the chance of a 2, gentle; `vrij` with `goal: Infinity` and `endless`,
+  `FREE_ID`, not in `TIER_IDS`), `slideCells` (the slide, each tile keeps
   its id so it can glide; `merges` names the tile that goes), `spawn` (the new tile: where a slide stays possible if
   it can; for the gentle tier on the last square a neighbour's lowest stage), `move` (slide, then the new tile, the
   goal ends the round without one), `canMove`, `stuck`, `hint` (the helper the tests use: keeps the biggest tile in a
@@ -49,12 +59,14 @@ reaches the age's goal (shown at the top: "Maak:" and the goal tile).
   stage, four 3-5 shapes, the dots, no beige look, no franchise name), no loss words in five languages, the free part
   and a transfer.
 - `tests/groei.solvable.test.js` (completability): 3-5 is never stuck for 2000 children sliding at random, and each
-  of them grows the flower; every age reaches its goal on every seed tried (400 / 120 / 40; `SOLVABLE_SEEDS` for
+  of them grows the flower; Vrij spelen is never stuck or over for 200 children sliding at random 3000 times each and
+  for the helper over 2500 slides, and grows nothing huge by itself; every age reaches its goal on every seed tried (400 / 120 / 40; `SOLVABLE_SEEDS` for
   more) by a helper who follows `hint` and takes a step back when the board is full.
 - Smoke (`tests/smoke.py groei`, the flag forced on): `groei_hidden` (no tile and no way in while the flag is off),
   `groei_flow` (390x844 by real swipes and taps: the tile in Puzzels after Mollentuin, the menu with 6-7 and 8-10
   folded offering only OK, the how-to card, a swipe, an arrow, Stap terug, a slide that moves nothing, played to the
-  flower and the win card, saved, Nog een bord, Verder spelen; axe on the menu, the board and the win card),
+  flower and the win card, saved, Nog een bord, Verder spelen; Vrij spelen free, a board one square from full that
+  goes on, 40 more slides; axe on the menu, the board, the win card and Vrij spelen),
   `groei_more` (the full version: a 6-7 board, a full board's card with the glowing Stap terug and its way back,
   8-10's board; the layouts at 320x568, 390x844 in English, 844x390 and 768x1024, dark; `shots/groei-*`).
 
