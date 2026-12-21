@@ -253,8 +253,9 @@ test('no import cycle: billing-native.js reaches the proof through a module that
   // store-links.js imports billing-native.js, and unlock-code.js imports store-links.js: billing-native.js importing
   // code-devices.js made a cycle that broke the app's start on the emulator (CI, PR #467)
   const imports = (f) => [...read(f).matchAll(/^import [^;]*? from '([^']+)'/gm)].map((m) => m[1]);
-  assert.deepEqual(imports('js/billing-native.js').sort(), ['./store-proof.js', './unlock.js']);
+  assert.deepEqual(imports('js/billing-native.js').sort(), ['./apple-receipt.js', './store-proof.js', './unlock.js']);
   assert.deepEqual(imports('js/store-proof.js'), []);
+  assert.deepEqual(imports('js/apple-receipt.js'), [], 'the app receipt reader (#501) imports nothing either');
   assert.deepEqual(imports('js/unlock.js'), ['./partner-build.js']);
 });
 

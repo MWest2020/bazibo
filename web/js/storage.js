@@ -34,7 +34,8 @@
 //                 playEnded: 1797…,       // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
 //                 playGlass: false,       // Rustig stoppen's hourglass switched off by a parent (none/true = it shows); this device only
 //                 readAloud: 'aan' | 'auto' },  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
-//     purchase: { owned: false },          // last store answer, only a cache (see unlock.js)
+//     purchase: { owned: false,            // last store answer, only a cache (see unlock.js)
+//                 apple: true },           // the iOS app: the App Store confirmed it here (appleCache, #501)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
 //                                          // the website's code (unlock-code.js), checked again at
 //                                          // every start; travels in a transfer (the store purchase never)
@@ -279,6 +280,7 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
     }
   }
   out.purchase = { ...out.purchase, owned: out.purchase?.owned === true || session.purchase?.owned === true };
+  if (session.purchase?.apple === true) out.purchase.apple = true; // the App Store confirmed it meanwhile (#501)
   if (!isWebUnlock(out.webUnlock) && isWebUnlock(session.webUnlock)) out.webUnlock = clone(session.webUnlock); // a code entered meanwhile
   if (sessionSettingsChanged) out.settings = { ...out.settings, muted: !!session.settings.muted, lang: session.settings.lang || null };
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
@@ -875,6 +877,21 @@ export function saveWebUnlock(entry) {
   else delete save.webUnlock;
   persist();
 }
+
+/** The iOS app: the App Store confirmed the full version on this device (billing-native.js `kept`, bazibo #501).
+ *  StoreKit 1 never reports a finished purchase again at a later start, so this is what keeps it open. Beside
+ *  `owned` in `purchase`, which never travels in a transfer: it is this device's. */
+export const appleCache = {
+  get() {
+    return save.purchase?.apple === true;
+  },
+  set(on) {
+    if ((save.purchase?.apple === true) === !!on) return;
+    const { apple: _was, ...rest } = save.purchase || {};
+    save.purchase = on ? { ...rest, apple: true } : rest;
+    persist();
+  },
+};
 
 export const fullCache = {
   get() {

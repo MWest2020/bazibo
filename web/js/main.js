@@ -1656,7 +1656,7 @@ async function boot() {
       verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
       ...opts,
     }));
-  const nativeStore = () => (nativeBilling = createNativeBilling());
+  const nativeStore = () => (nativeBilling = createNativeBilling({ kept: store.appleCache })); // the iOS app: what the App Store confirmed here (#501)
   // the one activation call (unlock-code.js): the code and a random device id, once; our server away
   // never keeps a child out (it opens, and is tried once more on a later start)
   const counted = {
