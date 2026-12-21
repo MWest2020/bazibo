@@ -151,9 +151,11 @@ const copyBoard = (b) => ({ bands: b.bands.map((x) => ({ ...x, pins: x.pins.map(
 
 /**
  * A pin touched (a tap, or a finger that comes over it while stretching): starts a band, hooks the band onto it,
- * or closes the band when it comes back to its first pin with three pins or more.
- * Returns { board, event }: 'start', 'add', 'close', or nothing changed: 'same' (the pin it is on now), 'short'
- * (back to the first pin too soon), 'used' (a pin the band already goes round).
+ * or closes the band when it comes back to its first pin with three pins or more. The band's last pin is the one
+ * the child holds (Mark, 19 Dec 2026: "moet gewoon altijd laatste punt op te pakken zijn. terug naar voorlaatste is
+ * dan de undo"): back on the pin before it takes the last pin off again, nothing more.
+ * Returns { board, event }: 'start', 'add', 'close', 'back' (the last pin taken off: back on the pin before it), or
+ * nothing changed: 'same' (the pin it is on now), 'used' (a pin the band already goes round).
  */
 export function touchPin(board, pin, colour = COLOURS[0]) {
   const open = openBand(board);
@@ -164,8 +166,8 @@ export function touchPin(board, pin, colour = COLOURS[0]) {
   }
   const pins = open.pins;
   if (samePin(pins[pins.length - 1], pin)) return { board, event: 'same' };
+  if (pins.length >= 2 && samePin(pins[pins.length - 2], pin)) return { board: dropLast(board), event: 'back' };
   if (samePin(pins[0], pin)) {
-    if (pins.length < 3) return { board, event: 'short' };
     const next = copyBoard(board);
     openBand(next).closed = true;
     return { board: next, event: 'close' };
@@ -175,6 +177,23 @@ export function touchPin(board, pin, colour = COLOURS[0]) {
   openBand(next).pins.push([pin[0], pin[1]]);
   return { board: next, event: 'add' };
 }
+
+/** The open band without its last pin (one pin left stays a band that has just started). */
+export function dropLast(board) {
+  const open = openBand(board);
+  if (!open || open.pins.length < 2) return board;
+  const next = copyBoard(board);
+  openBand(next).pins.pop();
+  return next;
+}
+
+/** Two boards with the same bands (pins, closed, colour). */
+export const sameBoard = (a, b) =>
+  a.bands.length === b.bands.length &&
+  a.bands.every((x, i) => {
+    const y = b.bands[i];
+    return x.closed === y.closed && x.colour === y.colour && x.pins.length === y.pins.length && x.pins.every((p, k) => samePin(p, y.pins[k]));
+  });
 
 /** A band taken off the board. */
 export function removeBand(board, i) {

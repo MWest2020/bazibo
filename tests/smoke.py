@@ -27105,8 +27105,8 @@ def elastiek_flow(browser, base, problems):
     """Elastiekjesbord at 390x844 by real touch under the real CSP, the flag on: the tile in Leren right after
     Kralenketting; the menu (Vrij spelen's two boards and 3-5's ten shapes open, 6-7 and 8-10 in the fold offering only
     OK on the web; axe); Vrij spelen on the small board after the how-to card: a band stretched by one real finger round
-    three corners and closed on its first pin; one laid pin by pin by taps (back on the first pin too soon: the line
-    says one more); the keyboard (Enter on a pin, an arrow key, Enter); Terug; another colour; Eraf halen by a tap on a
+    three corners and closed on its first pin; one laid pin by pin by taps (back on the pin before the last takes the
+    last off), its last pin picked up by a finger that goes down nearer a neighbour, stretched on and reeled back one pin; the keyboard (Enter on a pin, an arrow key, Enter); Terug; another colour; Eraf halen by a tap on a
     band, Terug bringing it back; Alles eraf asked first (Nee first and focused, Nee keeps them, Ja clears, Terug brings
     them back); axe; Menu and Verder spelen keep the board; shape t1-2 by a real drag that does not fit yet (the kind
     line with the orange pin, nothing red), then made by a real drag elsewhere: the win card (2 stars, saved; axe);
@@ -27154,16 +27154,26 @@ def elastiek_flow(browser, base, problems):
         problems.append(f"{label}: the stretched band is {st['bands']}")
     if "Dicht" not in page.inner_text("#ek-status"):
         problems.append(f"{label}: after closing the line says {page.inner_text('#ek-status')!r}")
-    # pin by pin by taps
+    # pin by pin by taps; back on the pin before the last takes the last off (Mark, 19 Dec 2026)
     ek_tap(page, 0, 4)
     ek_tap(page, 4, 4)
     ek_tap(page, 0, 4)
-    if "Nog een spijkertje" not in page.inner_text("#ek-status"):
-        problems.append(f"{label}: closing on two pins says {page.inner_text('#ek-status')!r}")
-    ek_tap(page, 4, 2)
+    b1 = (ek_state(page)["bands"] + [{}, {}])[1]
+    if "stapje terug" not in page.inner_text("#ek-status") or b1.get("pins") != [[0, 4]] or b1.get("closed"):
+        problems.append(f"{label}: back on the first of two pins: {b1}, {page.inner_text('#ek-status')!r}")
+    ek_tap(page, 4, 4)
+    # the last pin picked up by a finger that goes down nearer its neighbour (3,4) than to it: up to (4,1), back to (4,2)
+    (lx, ly), (nx, ny) = ek_at(page, 4, 4), ek_at(page, 3, 4)
+    grab = (lx + (nx - lx) * 0.55, ly + (ny - ly) * 0.55)
+    bz_finger(cdp, page, [grab, tuple(ek_at(page, 4, 4)), tuple(ek_at(page, 4, 2)), tuple(ek_at(page, 4, 1)), tuple(ek_at(page, 4, 2))], steps=8)
+    page.wait_for_timeout(700)
+    b1 = (ek_state(page)["bands"] + [{}, {}])[1]
+    if b1.get("pins") != [[0, 4], [4, 4], [4, 3], [4, 2]] or b1.get("closed"):
+        problems.append(f"{label}: the last pin picked up and back: {b1}")
+    page.screenshot(path=str(SHOTS / "elastiek-pickup-390x844.png"))
     ek_tap(page, 0, 4)
     st = ek_state(page)
-    if len(st["bands"]) != 2 or not st["bands"][1]["closed"] or st["bands"][1]["pins"] != [[0, 4], [4, 4], [4, 2]]:
+    if len(st["bands"]) != 2 or not st["bands"][1]["closed"] or st["bands"][1]["pins"] != [[0, 4], [4, 4], [4, 3], [4, 2]]:
         problems.append(f"{label}: the tapped band is {st['bands'][1:]}")
     page.screenshot(path=str(SHOTS / "elastiek-free-390x844.png"))
     # the keyboard: Enter on a pin, an arrow key, Enter; Terug twice

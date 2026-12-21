@@ -15,8 +15,13 @@ Band Board, DE Gummibandbrett, FR Planche à élastiques, ES Tablero de gomas.
 
 - **Stretching a band.** A finger on a pin and a drag: the band follows the finger and hooks onto every pin it comes
   close to (`HOOK`, 0.36 of a step). Or tap the pins one by one. Back on the band's first pin (with three pins or
-  more) closes it; with two it says "Nog een spijkertje verder, dan kan het dicht." A pin the band already goes round
-  is skipped. A band can start on a pin of another band.
+  more) closes it. A pin the band already goes round is skipped. A band can start on a pin of another band.
+- **The last pin can always be picked up** (Mark, 19 Dec 2026: "moet gewoon altijd laatste punt op te pakken zijn.
+  terug naar voorlaatste is dan de undo. hoeft niet moeilijker gemaakt te worden dan dat."). A stretch that starts
+  near the open band's last pin (`GRAB`, 0.7 of a step, so also on the 9 x 9 board where its neighbours are close)
+  picks that pin up and carries on from it. Back on the pin before the last (by the finger or a tap) takes the last
+  pin off: the undo of that pin ("Een stapje terug."; when it was Terug's last step it is that step, so Terug does
+  not bring it back). A finger can reel a band back pin by pin that way. Nothing else: no other pin moves.
 - **Taps after drags** are handled on pointerup (a finger that moves less than `DRAG_PX`, 8 px, is a tap); the board
   is `touch-action: none`. Every pin is a real button with its name ("Spijkertje, rij 2, plek 3"; the open band's first
   pin says "hier begint het elastiekje"); one is in the tab order and the arrow keys go from pin to pin. On the 9 x 9
@@ -50,7 +55,9 @@ Band Board, DE Gummibandbrett, FR Planche à élastiques, ES Tablero de gomas.
 ## Rules and internals
 
 - A pin is `[x, y]` from the top left; a band `{ pins, closed, colour }`; the board `{ bands }` is never changed in
-  place (`touchPin`, `removeBand`, `recolour` return a new one), so Terug is a stack of boards.
+  place (`touchPin`, `removeBand`, `recolour`, `dropLast` return a new one), so Terug is a stack of boards. `touchPin`
+  on the pin before the open band's last gives `'back'` (the board with `dropLast`); the screen pops Terug's stack
+  when its top is that board (`sameBoard`), else pushes it as a step of its own.
 - `corners` drops repeated pins and pins on a straight line; `canon` is one text for a list of corners from any start
   either way; `sameShape(a, b, { move })`; `turnedShape` tries the eight turns and flips; `placements(round, n)` every
   place a copy shape fits (the middle first), or the one mirror image.

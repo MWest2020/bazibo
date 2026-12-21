@@ -91,7 +91,7 @@ function followHelp(round, n, pins = [], board = newBoard()) {
     const r = touchPin(board, h.pin, 'blue');
     assert.notEqual(r.event, 'same', 'the help never points at the pin the band is on');
     assert.notEqual(r.event, 'used', 'the help never points at a pin the band already goes round');
-    assert.notEqual(r.event, 'short', 'the help never closes too soon');
+    assert.notEqual(r.event, 'back', 'the help never points back at the pin before the last');
     history.push(board);
     board = r.board;
     if (r.event === 'close') return check(board.bands[board.bands.length - 1].pins, round);

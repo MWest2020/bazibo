@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { corners, canon, toOrigin, sameShape, turnedShape, check, touchPin, newBoard, openBand, removeBand, recolour, bandAt, bandWithPin, starsFor, helpAfter, nextHint, placements, mirror, COLOURS, FREE, TIERS } from '../web/games/elastiek/rules.js';
+import { corners, canon, toOrigin, sameShape, turnedShape, check, touchPin, dropLast, sameBoard, newBoard, openBand, removeBand, recolour, bandAt, bandWithPin, starsFor, helpAfter, nextHint, placements, mirror, COLOURS, FREE, TIERS } from '../web/games/elastiek/rules.js';
 import { ROUNDS } from '../web/games/elastiek/rounds.js';
 import { BAND } from '../web/games/elastiek/art.js';
 import { meta } from '../web/games/elastiek/meta.js';
@@ -57,9 +57,11 @@ test('stretching a band: start, hook pins, close on the first pin with three or 
   assert.equal(touchPin(b, [0, 0]).event, 'same');
   b = touchPin(b, [2, 0]).board;
   r = touchPin(b, [0, 0]);
-  assert.equal(r.event, 'short', 'two pins: not closed yet');
-  assert.equal(r.board, b, 'nothing changes');
+  assert.equal(r.event, 'back', 'two pins: back on the first takes the last off, never closes');
+  assert.deepEqual(openBand(r.board).pins, [[0, 0]]);
+  assert.deepEqual(openBand(b).pins, [[0, 0], [2, 0]], 'the board before is never changed');
   b = touchPin(b, [2, 2]).board;
+  b = touchPin(b, [1, 2]).board;
   assert.equal(touchPin(b, [2, 0]).event, 'used');
   r = touchPin(b, [0, 0]);
   assert.equal(r.event, 'close');
@@ -68,6 +70,31 @@ test('stretching a band: start, hook pins, close on the first pin with three or 
   r = touchPin(r.board, [0, 0], 'green');
   assert.equal(r.event, 'start', 'a new band can start on a pin of another');
   assert.equal(r.board.bands.length, 2);
+});
+
+test('the last pin can always be picked up: back on the pin before it is the undo of that pin (Mark, 19 Dec)', () => {
+  let b = newBoard();
+  for (const p of [[0, 0], [2, 0], [2, 2], [0, 2]]) b = touchPin(b, p, 'blue').board;
+  let r = touchPin(b, [2, 2]);
+  assert.equal(r.event, 'back');
+  assert.deepEqual(openBand(r.board).pins, [[0, 0], [2, 0], [2, 2]]);
+  assert.equal(openBand(r.board).colour, 'blue');
+  r = touchPin(r.board, [2, 0]);
+  assert.equal(r.event, 'back', 'pin by pin, a finger reels the band back');
+  r = touchPin(r.board, [0, 0]);
+  assert.equal(r.event, 'back');
+  assert.deepEqual(openBand(r.board).pins, [[0, 0]], 'one pin stays: the band has just started');
+  assert.equal(touchPin(r.board, [0, 0]).event, 'same');
+  assert.equal(dropLast(r.board), r.board, 'nothing to drop from a band of one pin');
+  // the pin before the last only: an older pin is still 'used', the first one still closes
+  assert.equal(touchPin(b, [2, 0]).event, 'used');
+  assert.equal(touchPin(b, [0, 0]).event, 'close');
+  // the screen pops Terug's stack when its top is that board
+  const before = touchPin(touchPin(touchPin(newBoard(), [0, 0]).board, [2, 0]).board, [2, 2]).board;
+  const after = touchPin(before, [4, 4]).board;
+  assert.ok(sameBoard(touchPin(after, [2, 2]).board, before));
+  assert.ok(!sameBoard(touchPin(after, [2, 2]).board, recolour(before, 0, 'green')));
+  assert.equal(dropLast(lay([[0, 0], [2, 0], [2, 2]])).bands[0].pins.length, 3, 'a closed band keeps its pins');
 });
 
 test('taking a band off: the one under the finger, the top one first; by a pin for the keyboard', () => {

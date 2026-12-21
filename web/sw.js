@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-e7f97077c8';
+const VERSION = 'bubbels-2693ddad74';
 const ASSETS = [
   './',
   'index.html',
@@ -835,11 +835,11 @@ const HASHES = {
   'games/puntjes/strings.js': '24b270541aace68e',
   'games/elastiek/art.js': '9a43ab7b65a687d6',
   'games/elastiek/elastiek.css': '3b1c4da134c1e9a8',
-  'games/elastiek/elastiek.js': '6c5cc3db58357a29',
+  'games/elastiek/elastiek.js': 'a1974ba3ad7e2b0e',
   'games/elastiek/meta.js': '2a9a87f2acffcb60',
   'games/elastiek/rounds.js': '1056166e5589bffd',
-  'games/elastiek/rules.js': '0aeb6158282836b3',
-  'games/elastiek/strings.js': '15c6e43993168926',
+  'games/elastiek/rules.js': 'ba129d729aea0aa6',
+  'games/elastiek/strings.js': 'e94bf99e2ce3b48d',
   'games/blokken/art.js': '866130fe772cf4f6',
   'games/blokken/blokken.css': '6ef12f6699d4a856',
   'games/blokken/blokken.js': 'e9f9d11bf889fcec',
