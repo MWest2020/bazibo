@@ -1,0 +1,7 @@
+# The flags the separate preview turns on (https://preview.bazibo-accept.pages.dev): each is false in web/js/release.js,
+# so players and the acceptance site never see it; tools/stage-accept.sh --preview writes it as 'test' into the staged
+# copy only (so it also gets its red mark there), and ci.yml deploys that copy after every merge to main, next to accept.
+# One flag per line; # starts a comment. Empty list: the preview shows what accept shows. docs/how-to/test-links.md.
+taal-cs
+taal-sv
+taal-tr

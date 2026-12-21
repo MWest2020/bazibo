@@ -92,6 +92,17 @@ test('the words: calm, never "fout", never "zijn" or "haar" for a friend, never 
       if (l === 'en') assert.ok(!/\b(he|she|his|her|him)\b/i.test(v), `en ${k}: ${v}`);
       if (l === 'de') assert.ok(!/(^|[^\p{L}])(er|ihm|ihn|seine|seinen|seinem|seiner|ihre|ihren|ihrem|ihrer)(?![\p{L}])/iu.test(v), `de ${k}: ${v}`);
     }
+  }
+  // Czech, Swedish and Turkish (docs/reference/i18n-cs-sv-tr.md): Swedish "hen" or the name, Turkish "o" is neutral; Czech
+  // never on/ona/jeho/její for a friend
+  for (const l of ['cs', 'sv', 'tr']) {
+    for (const [k, v] of Object.entries(s[l])) {
+      if (!k.startsWith('gevoelens.') && k !== 'games.gevoelens') continue;
+      assert.ok(!/(^|[^\p{L}])(špatně|chyba|fel|yanlış|hata)(?![\p{L}])/iu.test(v), `${l} ${k}: ${v}`);
+      assert.ok(!/(^|[^\p{L}])(kluci|holky|chlapci|dívky|pojkar|flickor|oğlanlar|kızlar)(?![\p{L}])/iu.test(v), `${l} ${k}`);
+      if (l === 'sv') assert.ok(!/(^|[^\p{L}])(han|hon|honom|henne|hans|hennes)(?![\p{L}])/iu.test(v), `sv ${k}: ${v}`);
+      if (l === 'cs') assert.ok(!/(^|[^\p{L}])(on|ona|jeho|její|jemu|jí|ho)(?![\p{L}])/iu.test(v), `cs ${k}: ${v}`);
+    }
     // nothing asks how the child feels: the questions are about a friend
     for (const k of ['lead.face', 'lead.word', 'lead.help', 'lead.mixed']) assert.ok(s[l][`gevoelens.${k}`].includes('{name}'), `${l} ${k}`);
   }

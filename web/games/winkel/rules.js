@@ -10,6 +10,7 @@
 // (the same from the shop's till: `paid` minus `price`), or `ask: 'basket'` (pick `pick` things
 // that together cost no more than `budget`). Nothing is ever "wrong": `judge` says what is missing
 // or what is over, so the screen can show it.
+import { getLang } from '../../js/i18n.js';
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({
@@ -202,8 +203,8 @@ export function money(cents, lang = 'nl', { decimals = false, currency = 'eur' }
   const r = c % 100;
   const usd = cleanCurrency(currency) === 'usd';
   const num = r === 0 && !decimals ? `${e}` : `${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
-  // German, French and Spanish write the sign after the number, for dollars too ("2,50 $")
-  if (lang === 'de' || lang === 'fr' || lang === 'es') return `${num}\u00a0${usd ? '$' : '€'}`;
+  // German, French, Spanish, Czech, Swedish and Turkish write the sign after the number, for dollars too ("2,50 $")
+  if (lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'cs' || lang === 'sv' || lang === 'tr') return `${num}\u00a0${usd ? '$' : '€'}`;
   // dollars: "$2.50" in English, "$\u00a02,50" in Dutch (as a Dutch shop writes a foreign price)
   const sign = usd ? (lang === 'en' ? '$' : '$\u00a0') : '€\u00a0';
   return `${sign}${num}`;
@@ -575,5 +576,5 @@ export function lineText(line, t, fmt) {
   const vars = {};
   for (const [k, v] of Object.entries(line.vars)) vars[k] = v === null ? '' : typeof v === 'number' ? fmt(v) : t(v);
   const s = t(line.key, vars).replace(/ {2,}/g, ' ').trim();
-  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase());
+  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase(getLang() === 'tr' ? 'tr-TR' : undefined)); // Turkish i → İ
 }

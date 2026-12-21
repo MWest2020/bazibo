@@ -170,9 +170,39 @@ test('preview-cleanup deletes only previews, never the acceptance site or the In
   const wf = read('.github/workflows/preview-cleanup.yml');
   assert.match(wf, /types: \[closed\]/);
   assert.match(wf, /\?env=preview&/);
-  assert.match(wf, /for n in "\$1" "\$alias"; do\n\s+case "\$n" in ''\|main\|accept\|production\|ig-\*\) return 0;;/);
+  assert.match(wf, /for n in "\$1" "\$alias"; do\n\s+case "\$n" in ''\|main\|accept\|production\|preview\|ig-\*\) return 0;;/);
   assert.match(wf, /select\(\.environment == "preview"\)/);
   assert.match(wf, /head\.repo\.full_name == github\.repository/);
+});
+
+// The separate preview (Mark, 21 Dec 2026: "Kun je die op aparte preview-url maken?"): the flags in tools/preview-flags.txt are
+// false in web/ (players and accept never see them) and 'test' only in the copy tools/stage-accept.sh --preview stages.
+test('the separate preview: its flags are false in web/, on only in the --preview copy, deployed after accept to branch preview', () => {
+  const flags = read('tools/preview-flags.txt').split('\n').map((l) => l.replace(/#.*/, '').trim()).filter(Boolean);
+  for (const f of flags) assert.equal(RELEASE[f], false, `${f} must be false in release.js (the preview turns it on)`);
+  const out = mkdtempSync(join(tmpdir(), 'bazibo-preview-'));
+  try {
+    const site = join(out, 'site');
+    execFileSync('sh', [join(ROOT, 'tools/stage-accept.sh'), site, '--preview']);
+    const rel = readFileSync(join(site, 'js/release.js'), 'utf8');
+    for (const f of flags) assert.match(rel, new RegExp(`^  '${f}': 'test',`, 'm'), f);
+    // nothing else changed in release.js, and the rest of the app is web/'s own
+    const strip = (x) => x.replace(new RegExp(`^  '(${flags.join('|')})': (false|'test'),`, 'gm'), '');
+    assert.equal(strip(rel), strip(read('web/js/release.js')));
+    assert.equal(readFileSync(join(site, 'js/main.js'), 'utf8'), read('web/js/main.js'));
+    const swSrc = readFileSync(join(site, 'sw.js'), 'utf8');
+    assert.deepEqual(currentHashes(swSrc), expectedHashes(assets(swSrc), site));
+    // the plain acceptance copy keeps them false
+    const acc = join(out, 'accept');
+    execFileSync('sh', [join(ROOT, 'tools/stage-accept.sh'), acc]);
+    assert.equal(readFileSync(join(acc, 'js/release.js'), 'utf8'), read('web/js/release.js'));
+    assert.throws(() => execFileSync('sh', [join(ROOT, 'tools/stage-accept.sh'), join(out, 'x'), '--other'], { stdio: 'ignore' }));
+  } finally {
+    rmSync(out, { recursive: true, force: true });
+  }
+  const ci = read('.github/workflows/ci.yml');
+  assert.match(ci, /tools\/stage-accept\.sh "\$RUNNER_TEMP\/preview" --preview\n\s+npx --yes wrangler@[\d.]+ pages deploy "\$RUNNER_TEMP\/preview" --project-name bazibo-accept \\\n\s+--branch preview /);
+  assert.match(ci, /case "\$alias" in ig-\*\|preview\)/);
 });
 
 test('the flag file passes only as the one line and // comments (no block-comment tricks)', () => {

@@ -15,7 +15,7 @@ import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections } from './sections.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
-import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
+import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
@@ -291,8 +291,9 @@ function renderLanguage() {
   $('#games-link').href = nl ? 'nl/spellen/' : 'en/games/'; // the website's own pages (website only, data-web-only)
   $('#teachers-link').href = nl ? 'nl/leerkrachten/' : 'en/teachers/';
   for (const b of document.querySelectorAll('[data-lang]')) {
-    b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch, Français, Español only while their flag is on (release.js 'taal-de', 'taal-fr', 'taal-es')
+    b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch, Français, Español, Čeština, Svenska, Türkçe only while their flag is on (release.js 'taal-de', 'taal-fr', 'taal-es', 'taal-cs', 'taal-sv', 'taal-tr')
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    markTest(b, LANG_FLAGS[b.dataset.lang]); // the red mark where a language is shown by a 'test' flag (acceptance, the separate preview)
   }
   showTilesForLang();
 }
@@ -404,7 +405,7 @@ try {
 }
 
 /** The website's price as the language writes it: "€1", in German, French and Spanish "1 €". */
-const webPrice = () => (['de', 'fr', 'es'].includes(getLang()) ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
+const webPrice = () => (['de', 'fr', 'es', 'cs', 'sv', 'tr'].includes(getLang()) ? WEB_PRICE.replace(/^€\s?([\d.,]+)$/, '$1\u00a0€') : WEB_PRICE);
 
 // ---------- the partner build (partner-build.js; docs/how-to/partner-apk.md) ----------
 

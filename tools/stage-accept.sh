@@ -17,20 +17,35 @@
 #               its per-file HASHES are written for the staged files (tools/stamp-sw.mjs --hashes).
 #               Production never runs this script (promote.yml stages with tools/stage-prod.sh), and
 #               tools/check-no-test-build.mjs fails a build that ships with the test build in it.
-# Usage: tools/stage-accept.sh <out dir>
+# With --preview (the separate preview, https://preview.bazibo-accept.pages.dev; ci.yml after accept): the same copy, and
+# every flag listed in tools/preview-flags.txt (false in release.js: off for players and on accept) written as 'test' into
+# the copy's js/release.js and given to gen-site.mjs, so the preview shows it, with its red mark. web/ is never touched.
+# Usage: tools/stage-accept.sh <out dir> [--preview]
 set -eu
-out=${1:?usage: tools/stage-accept.sh <out dir>}
+out=${1:?usage: tools/stage-accept.sh <out dir> [--preview]}
+mode=${2:-}
 cd "$(dirname "$0")/.."
 rm -rf "$out"
 cp -R web "$out"
+preview=''
+if [ "$mode" = "--preview" ]; then
+  preview=$(sed 's/#.*//' tools/preview-flags.txt | tr -d ' \t' | grep -v '^$' | paste -sd, -) || preview=''
+  for f in $(printf '%s' "$preview" | tr ',' ' '); do
+    # only a flag that is exactly false on its own line (a 'test' or live flag needs no preview; a typo fails here)
+    grep -q "^  '$f': false," "$out/js/release.js" || { echo "stage-accept: $f is not a false flag in release.js" >&2; exit 1; }
+    sed -i.bak "s/^  '$f': false,/  '$f': 'test',/" "$out/js/release.js" && rm "$out/js/release.js.bak"
+  done
+elif [ -n "$mode" ]; then
+  echo "usage: tools/stage-accept.sh <out dir> [--preview]" >&2; exit 2
+fi
 cp tools/test-build.on.js "$out/js/test-build.js"
 # the red marks (Mark, 18 Dec 2026): what a 'test' flag shows gets a red border and a label, the page a thin red bar;
 # only a page with TEST_ON links this file (js/test-unlock.js acceptLook, gen-site.mjs --accept)
 cp tools/test-marks.css "$out/css/test-marks.css"
 # the website's own pages again with the texts of 'test' flags in (tools/gen-site.mjs --accept): they run no script,
 # so a site text behind a flag shows here only this way; production never gets this
-node tools/gen-site.mjs --accept "$out"
-on=$(cat tools/test-build.on.js tools/test-marks.css tools/gen-site.mjs | cksum | cut -d' ' -f1)  # a new badge text or website text alone is a new cache too
+node tools/gen-site.mjs --accept "$out" ${preview:+--preview-flags "$preview"}
+on=$(cat tools/test-build.on.js tools/test-marks.css tools/gen-site.mjs tools/preview-flags.txt | cksum | cut -d' ' -f1)  # a new badge text or website text alone is a new cache too
 sed -i.bak "s/^const VERSION = '\([^']*\)';/const VERSION = '\1-$on-test';/" "$out/sw.js" && rm "$out/sw.js.bak"
 grep -q "^const VERSION = '[^']*-test';" "$out/sw.js" || { echo "stage-accept: could not mark the cache name in sw.js" >&2; exit 1; }
 printf '# The acceptance copy of Bazibo (bazibo-accept.pages.dev): never crawled. The real site is bazibo.nl.\nUser-agent: *\nDisallow: /\n' > "$out/robots.txt"

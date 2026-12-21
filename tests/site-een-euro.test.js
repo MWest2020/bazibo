@@ -65,7 +65,7 @@ test('--accept writes into a staged copy only, never into web/ or anything insid
   }
   const stage = readFileSync(new URL('../tools/stage-accept.sh', import.meta.url), 'utf8');
   assert.match(stage, /node tools\/gen-site\.mjs --accept "\$out"/);
-  assert.match(stage, /cat tools\/test-build\.on\.js tools\/test-marks\.css tools\/gen-site\.mjs \| cksum/, 'a new website text (or a new look of the red marks) alone is a new cache on accept');
+  assert.match(stage, /cat tools\/test-build\.on\.js tools\/test-marks\.css tools\/gen-site\.mjs( tools\/preview-flags\.txt)? \| cksum/, 'a new website text (or a new look of the red marks) alone is a new cache on accept');
   assert.doesNotMatch(readFileSync(new URL('../tools/stage-prod.sh', import.meta.url), 'utf8'), /--accept/);
 });
 

@@ -4,7 +4,8 @@
 # deleted by GitHub ("Automatically delete head branches" is on) or by `gh pr merge --delete-branch`.
 # By hand (Actions > preview-cleanup > Run workflow): one branch, or empty for every preview branch
 # that has no open PR. Never the acceptance site itself (branch main, the production environment of
-# the Pages project) and never the Instagram image hosts (ig-*, social-media.yml).
+# the Pages project), never the separate preview (branch preview, ci.yml's accept job) and never the Instagram image
+# hosts (ig-*, social-media.yml).
 # Without the Cloudflare secrets it skips, like ci.yml's preview job. docs/how-to/test-links.md.
 name: preview-cleanup
 on:
@@ -57,7 +58,7 @@ jobs:
           keep() {  # the acceptance site, the Instagram hosts, and anything without a branch name
             alias=$(printf '%s' "$1" | tr '[:upper:]' '[:lower:]' | sed 's/[^a-z0-9]/-/g; s/^-*//; s/-*$//' | cut -c1-28)
             for n in "$1" "$alias"; do
-              case "$n" in ''|main|accept|production|ig-*) return 0;; esac
+              case "$n" in ''|main|accept|production|preview|ig-*) return 0;; esac
             done
             return 1
           }

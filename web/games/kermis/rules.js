@@ -15,6 +15,10 @@
 // taps (one on Ja/Nee, two of four colours) that child is out of the question; when everyone is out
 // the answer is shown and nobody gets the point. Alone, a child races the little turtle (turtlePlan).
 import { INKS, WORD_COLOURS, WORD_COLOURS_MORE, STROOP_COLOURS, THINGS, THING_IDS, THING_IDS_MORE } from './colours.js';
+import { getLang } from '../../js/i18n.js';
+
+// a capital in the language's own way (Turkish i -> İ); undefined keeps nl/en/de/fr/es as before
+const UPPER_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({
@@ -382,5 +386,5 @@ export function lineText(line, t) {
   let s = t(line.key, vars);
   if (line.help) s = `${s} ${t('kermis.help')}`;
   s = s.replace(/ {2,}/g, ' ').trim();
-  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase());
+  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase(UPPER_LOCALE[getLang()]));
 }

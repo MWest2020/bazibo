@@ -440,3 +440,33 @@ test('kaart: German names (names-de.js) are keyed by an English name that exists
   assert.equal(nameIn({ nl: 'Oostenrijk', en: 'Austria' }, 'de'), 'Österreich');
   assert.equal(nameIn({ nl: 'Parijs', en: 'Paris' }, 'de'), 'Paris');
 });
+
+test('kaart: Czech, Swedish and Turkish names (names-cs/sv/tr.js), by an English name that exists in a pack', async () => {
+  const { CS_NAMES, CS_POINT_NAMES } = await import('../web/games/kaart/names-cs.js');
+  const { SV_NAMES } = await import('../web/games/kaart/names-sv.js');
+  const { TR_NAMES } = await import('../web/games/kaart/names-tr.js');
+  const all = new Set(Object.values(packs).flatMap((p) => [...p.regions, ...(p.points?.list || [])].map((x) => x.en)));
+  for (const table of [CS_NAMES, CS_POINT_NAMES, SV_NAMES, TR_NAMES]) for (const en of Object.keys(table)) assert.ok(all.has(en), `${en} is in no pack`);
+  const x = (en) => ({ nl: 'nl', en });
+  assert.equal(nameIn(x('Netherlands'), 'cs'), 'Nizozemsko');
+  assert.equal(nameIn(x('Netherlands'), 'sv'), 'Nederländerna');
+  assert.equal(nameIn(x('Netherlands'), 'tr'), 'Hollanda');
+  assert.equal(nameIn(x('Bavaria'), 'cs'), 'Bavorsko');
+  assert.equal(nameIn(x('London'), 'tr'), 'Londra');
+  assert.equal(nameIn(x('Groningen'), 'tr'), 'Groningen');
+  assert.equal(nameIn(x('Oslo'), 'sv'), 'Oslo');
+  // Czech: the country Lucembursko, its capital (a point, it has `at`) Lucemburk; the other languages unchanged
+  const lux = packs.europe.points.list.find((p) => p.en === 'Luxembourg');
+  assert.equal(nameIn(lux, 'cs'), 'Lucemburk');
+  assert.equal(nameIn(packs.europe.regions.find((g) => g.en === 'Luxembourg'), 'cs'), 'Lucembursko');
+  for (const [l, name] of [['nl', 'Luxemburg'], ['en', 'Luxembourg'], ['de', 'Luxemburg'], ['sv', 'Luxemburg'], ['tr', 'Lüksemburg']]) assert.equal(nameIn(lux, l), name, l);
+  // every region of every pack has its own name in these languages too
+  for (const l of ['cs', 'sv', 'tr']) {
+    for (const pack of Object.values(packs)) {
+      const names = pack.regions.map((g) => nameIn(g, l));
+      assert.equal(new Set(names).size, names.length, `${pack.id}: a ${l} name twice`);
+    }
+  }
+  // a Czech, Swedish or Turkish device gets no country pushed on it: the menu starts on the world
+  for (const tag of ['cs', 'cs-CZ', 'sv', 'sv-SE', 'sv-FI', 'tr', 'tr-TR']) assert.equal(defaultCountry(tag, () => true), null, tag);
+});

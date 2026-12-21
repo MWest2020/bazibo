@@ -148,12 +148,18 @@ WORDS = {
     "de": ["null", "eins", "zwei", "drei", "vier", "fünf", "sechs", "sieben", "acht", "neun", "zehn", "elf", "zwölf"],
     "fr": ["zéro", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze"],
     "es": ["cero", "uno", "dos", "tres", "cuatro", "cinco", "seis", "siete", "ocho", "nueve", "diez", "once", "doce"],
+    "cs": ["nula", "jedna", "dva", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět", "deset", "jedenáct", "dvanáct"],
+    "sv": ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv"],
+    "tr": ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir", "on iki"],
 }
 # what the page must say, per language (German: only what its smoke parts use, deutsch_*)
 TEXT = {
     "de": {"ask": r"Wie viel ist (\w+) mal (\w+)\?"},
     "fr": {"ask": r"Combien font (\w+) fois (\w+)\s\?"},
     "es": {"ask": r"¿Cuánto es (\w+) por (\w+)\?"},
+    "cs": {"ask": r"Kolik je (\w+) krát (\w+)\?"},
+    "sv": {"ask": r"Vad är (\w+) gånger (\w+)\?"},
+    "tr": {"ask": r"(\w+(?: \w+)?) kere (\w+) kaç eder\?"},  # "On iki kere dokuz kaç eder?" (a capital first)
     "nl": {"ok": "Oké", "promise": "Geen reclame. Nooit.", "tile": "Bubbels schieten", "soon": "Komt eraan!",
            "more": "Meer levels", "wrong": "Dat klopt niet", "ask": r"Hoeveel is (\w+) keer (\w+)\?",
            "settings": "Instellingen", "puzzles": "Puzzels", "stars3": "3 van 3", "dogWin": "Super!",
@@ -395,7 +401,7 @@ def run(browser, base, name, context_args, problems, lang="nl"):
         problems.append(f"{name}: gate question not understood: {question!r}")
     else:
         words = WORDS[lang]
-        page.fill(".gate-input", str(words.index(m.group(1)) * words.index(m.group(2))))
+        page.fill(".gate-input", str(words.index(m.group(1).lower()) * words.index(m.group(2))))
         page.keyboard.press("Enter")
         page.wait_for_timeout(100)
         if page.evaluate("document.documentElement.dataset.gate") != "passed":
@@ -3684,7 +3690,7 @@ def solve_gate(page, lang):
     page.wait_for_selector(".gate-input")
     m = re.search(TEXT[lang]["ask"], page.inner_text("#ov-text"))
     words = WORDS[lang]
-    page.fill(".gate-input", str(words.index(m.group(1)) * words.index(m.group(2))))
+    page.fill(".gate-input", str(words.index(m.group(1).lower()) * words.index(m.group(2))))
     page.keyboard.press("Enter")
 
 
@@ -33138,13 +33144,14 @@ FR_ES_ON = {"taal-fr": True, "taal-es": True}
 WORD_GAMES_ALL = ("letters", "woordzoeker", "zweeds")  # all three: German's own words (woorden-de) never show one in French or Spanish
 
 
-def talen_off(browser, base, problems):
+def talen_off(browser, base, problems, langs=FR_ES, flags_off=None):
     """While 'taal-fr' and 'taal-es' are off (what players get while they are 'test'): a French or Spanish
     device gets the old fallback, ?lang=fr and ?lang=es do nothing, Settings shows no Français or Español,
     and the word games keep their tiles."""
-    for lang, locale in FR_ES:
+    codes = [l for l, _ in langs]
+    for lang, locale in langs:
         ctx = browser.new_context(locale=locale, viewport={"width": 390, "height": 844})
-        ctx.add_init_script(release_on({"taal-fr": False, "taal-es": False}))
+        ctx.add_init_script(release_on(flags_off or {"taal-fr": False, "taal-es": False}))
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -33159,24 +33166,25 @@ def talen_off(browser, base, problems):
                 problems.append(f"{lang} off: {gid} has no tile while the flag is off")
         page.click("#btn-settings")
         page.wait_for_selector("#screen-settings.active")
-        langs = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => b.dataset.lang)")
-        if "fr" in langs or "es" in langs:
-            problems.append(f"{lang} off: Settings shows the languages {langs}")
+        shown_langs = page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => b.dataset.lang)")
+        if any(c in shown_langs for c in codes):
+            problems.append(f"{lang} off: Settings shows the languages {shown_langs}")
         if errors:
             problems.append(f"{lang} off: page errors {errors[:2]}")
         ctx.close()
 
 
-def talen_layouts(browser, base, problems):
+def talen_layouts(browser, base, problems, langs=FR_ES, flags_on=FR_ES_ON):
     """The app in French and in Spanish (flags on) on a French or Spanish device, under the real CSP: the html
     lang; Settings shows Français and Español, the device's one pressed, and (at 390) switches to Dutch and back
     (the word games' tiles come back, then leave again); no word game has a tile; at 320x568 the home screen,
     Settings, Over Bazibo, every game's first card and menu (the fold opened), the parental gate (answered in
     words), the offer and Bubbels' win card: no word sticks out of its box or past the screen, nothing scrolls
     sideways; no CSP complaint. Screenshots shots/fr-*.png, shots/es-*.png."""
-    for lang, locale in FR_ES:
+    codes = [l for l, _ in langs]
+    for lang, locale in langs:
         for w, h in ((320, 568), (390, 844)):
-            ctx = de_context(browser, w, h, flags=FR_ES_ON, locale=locale)
+            ctx = de_context(browser, w, h, flags=flags_on, locale=locale)
             ctx.add_init_script(DE_CSP)
             page = ctx.new_page()
             errors = []
@@ -33195,7 +33203,7 @@ def talen_layouts(browser, base, problems):
             page.click("#btn-settings")
             page.wait_for_selector("#screen-settings.active")
             pressed = dict(page.evaluate("[...document.querySelectorAll('[data-lang]')].filter((b) => b.offsetParent).map((b) => [b.dataset.lang, b.getAttribute('aria-pressed')])"))
-            if pressed.get(lang) != "true" or "fr" not in pressed or "es" not in pressed:
+            if pressed.get(lang) != "true" or any(c not in pressed for c in codes):
                 problems.append(f"{at}: the language buttons are {pressed}")
             de_fit(page, f"{at} settings", problems, shot=f"settings-{w}", lang=lang)
             if w == 390:
@@ -33253,6 +33261,35 @@ def talen_layouts(browser, base, problems):
             ctx.close()
 
 
+# ---------- Čeština, Svenska, Türkçe (release flags taal-cs, taal-sv, taal-tr; docs/reference/i18n-cs-sv-tr.md) ----------
+# false in web/, on only in the separate preview (tools/preview-flags.txt); the same checks as French and Spanish, one
+# part per language so the shards stay balanced.
+CS_SV_TR = (("cs", "cs-CZ"), ("sv", "sv-SE"), ("tr", "tr-TR"))
+CS_SV_TR_ON = {"taal-cs": True, "taal-sv": True, "taal-tr": True}
+CS_SV_TR_OFF = {"taal-cs": False, "taal-sv": False, "taal-tr": False}
+
+
+def talen3_off(browser, base, problems):
+    """With 'taal-cs', 'taal-sv' and 'taal-tr' off (what players and the acceptance site get): a Czech, Swedish or
+    Turkish device gets the old fallback, ?lang= does nothing, Settings shows none of the three."""
+    talen_off(browser, base, problems, langs=CS_SV_TR, flags_off=CS_SV_TR_OFF)
+
+
+def talen3_cs(browser, base, problems):
+    """talen_layouts for Czech (cs-CZ): every screen at 320x568 and 390x844, shots/cs-*.png."""
+    talen_layouts(browser, base, problems, langs=CS_SV_TR[:1], flags_on=CS_SV_TR_ON)
+
+
+def talen3_sv(browser, base, problems):
+    """talen_layouts for Swedish (sv-SE), shots/sv-*.png."""
+    talen_layouts(browser, base, problems, langs=CS_SV_TR[1:2], flags_on=CS_SV_TR_ON)
+
+
+def talen3_tr(browser, base, problems):
+    """talen_layouts for Turkish (tr-TR), shots/tr-*.png."""
+    talen_layouts(browser, base, problems, langs=CS_SV_TR[2:], flags_on=CS_SV_TR_ON)
+
+
 def deutsch_a11y(browser, base, problems):
     """axe-core on the app in German: the home screen, Settings, Over Bazibo, the gate, the offer and
     every game's first screen, each with the html lang "de" (and every lang attribute a real
@@ -33277,7 +33314,7 @@ def deutsch_a11y(browser, base, problems):
 
     def check(name):
         langs = page.evaluate("[document.documentElement.lang, ...[...document.querySelectorAll('[lang]')].map((e) => e.lang)]")
-        if langs[0] != "de" or any(l not in ("nl", "en", "de", "fr", "es") for l in langs):
+        if langs[0] != "de" or any(l not in ("nl", "en", "de", "fr", "es", "cs", "sv", "tr") for l in langs):
             problems.append(f"deutsch a11y {name}: lang attributes {sorted(set(langs))}, the page's {langs[0]!r}")
         axe_check(page, name, src, found)
 
@@ -33565,6 +33602,7 @@ def groot_scherm_4k(browser, base, problems):
 
 
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (talen_off, talen_layouts),
+         "talen3": (talen3_off, talen3_cs, talen3_sv, talen3_tr), "talen3-cs": (talen3_cs,), "talen3-sv": (talen3_sv,), "talen3-tr": (talen3_tr,),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "groot-breed": (groot_scherm_unchanged, groot_breed_1080p, groot_breed_4k, groot_breed_portrait),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
@@ -33948,6 +33986,10 @@ FULL_RUN = [
     ("deutsch_a11y", deutsch_a11y),
     ("talen_off", talen_off),
     ("talen_layouts", talen_layouts),
+    ("talen3_off", talen3_off),
+    ("talen3_cs", talen3_cs),
+    ("talen3_sv", talen3_sv),
+    ("talen3_tr", talen3_tr),
     ("groot_scherm_unchanged", groot_scherm_unchanged),
     ("groot_scherm_1080p", groot_scherm_1080p),
     ("groot_scherm_4k_2x", groot_scherm_4k_2x),

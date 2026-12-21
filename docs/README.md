@@ -130,6 +130,11 @@ row in the README's games table.
   phonics of Letters, what French cannot do well, the review, and what Spanish needs (flag `woorden-fr`).
 - [Français and Español](reference/i18n-fr-es.md): French and Spanish as previews behind `taal-fr` and `taal-es`,
   what is hidden or left as it is, the glossary, what the proofreaders check first.
+- [Čeština, Svenska, Türkçe](reference/i18n-cs-sv-tr.md): Czech, Swedish and Turkish behind `taal-cs`, `taal-sv` and
+  `taal-tr` (false), shown only on the separate preview, the glossary, the grammar around placeholders, what is hidden,
+  the second-model review and the proofreading sheets.
+- [Translation review: Czech](reference/translation-review-cs.md), [Swedish](reference/translation-review-sv.md),
+  [Turkish](reference/translation-review-tr.md): the second model's findings per group, what changed, what not, the open doubts.
 - [Translation review, December 2026](reference/translation-review-2026-12.md): every English, German, French and Spanish string read by a second model (Gemini) against the Dutch, what changed, what not, the open doubts.
 - [Large screens](reference/large-screens.md): classroom displays of 24" and up, 1080p and 4K: the
   large-screen tier behind the flag `groot-scherm`, the audit and its before and after.
