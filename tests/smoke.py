@@ -17096,7 +17096,7 @@ def web_unlock_ios_code(browser, base, problems):
     solve_gate(page, "nl")
     # the iOS restore waits up to RESTORE_SETTLE_MS (1.5 s, billing-native.js, #501) for a purchase the plugin files late
     try:
-        page.wait_for_function("document.querySelectorAll('#ov-buttons button').length > 0", timeout=4000)
+        page.wait_for_function("!document.querySelector('.gate-input') && document.querySelectorAll('#ov-buttons button').length > 0", timeout=4000)
     except Exception:
         pass
     labels = page.locator("#ov-buttons button").all_inner_texts()
