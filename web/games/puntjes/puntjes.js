@@ -574,7 +574,8 @@ export function createPuntjes(shell) {
       art: endArt(g, false),
       title: ok ? t('puntjes.kept') : t('puntjes.notKept'),
       text: ok ? t('puntjes.keptText', { game: t('games.tekenen'), album: t('teken.mine') }) : t('puntjes.notKeptText'),
-      buttons: onButtons(g),
+      // kept: the ways on; not kept: try again first (nothing was half kept)
+      buttons: ok ? onButtons(g) : [[t('puntjes.keepAgain'), 'big primary', () => keep(g)], ...onButtons(g).map(([a, , f]) => [a, 'big secondary', f])],
     });
     if (ok) sfx.plink(1);
   }

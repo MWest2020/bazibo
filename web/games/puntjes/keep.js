@@ -90,7 +90,8 @@ export function flatten(d) {
     }
   };
   const arc = (rx, ry, rot, large, sweep, x2, y2) => {
-    // the SVG way: from the end points to the centre (SVG 1.1, appendix F.6)
+    // the SVG way: from the end points to the centre (SVG 1.1, appendix F.6); no arc to the point it starts at
+    if (x === x2 && y === y2) return undefined;
     if (!rx || !ry) return add(x2, y2);
     rx = Math.abs(rx);
     ry = Math.abs(ry);

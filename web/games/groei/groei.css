@@ -95,7 +95,7 @@
 .gr-pad [data-dir="down"] { grid-column: 2; grid-row: 2; }
 .gr-pad [data-dir="right"] { grid-column: 3; grid-row: 2; }
 .gr-goal { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; margin: 0; }
-.gr-goal-text { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.1; }
+.gr-goal-text { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink); line-height: 1.1; white-space: nowrap; }
 .gr-goal-art { display: flex; width: 36px; height: 36px; }
 .gr-goal-art svg { width: 100%; height: 100%; display: block; }
 .gr-undo { grid-column: 3; grid-row: 1; }

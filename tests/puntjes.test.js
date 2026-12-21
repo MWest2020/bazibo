@@ -199,6 +199,7 @@ test('Bewaar bij mijn tekeningen: every picture, in any colours, becomes a drawi
   const [rr] = flatten('M10 0H30Q40 0 40 10V30H0V10Q0 0 10 0Z');
   assert.ok(rr.some(([x, y]) => x > 36 && y < 4) && rr.every(([x, y]) => x >= 0 && x <= 40 && y >= 0 && y <= 30));
   assert.ok(flatten('M0 0Q10 10 20 0T40 0')[0].some(([x, y]) => x > 25 && x < 35 && y < -4), 'T mirrors the last control point');
+  assert.deepEqual(flatten('M10 10A5 5 0 0 1 10 10L20 10'), [[[10, 10], [20, 10]]], 'an arc to its own start is nothing (never NaN)');
   let n = 0;
   for (const shape of SHAPE_IDS) {
     const page = R.pageOf(shape);
@@ -227,6 +228,21 @@ test('Bewaar bij mijn tekeningen: every picture, in any colours, becomes a drawi
         if (Number.isInteger(c) && c !== WHITE) assert.ok(got.has(c), `${shape} ${scheme}: ${r.id} in ${c} has no fill`);
       }
       if (!scheme) assert.equal(fillItems.length, 0, `${shape}: nothing coloured, nothing filled`);
+      // every fill starts clear of every outline (half the brush and a little more), so its flood is the piece's
+      const outlines = items.filter((it) => it.k === 's' && it.h === INK && it.z === 1);
+      for (const f of fillItems) {
+        for (const o of outlines) {
+          for (let k = 0; k < o.pts.length; k++) {
+            const [ax, ay] = o.pts[k];
+            const [bx, by] = o.pts[Math.min(k + 1, o.pts.length - 1)];
+            const dx = bx - ax;
+            const dy = by - ay;
+            const l2 = dx * dx + dy * dy;
+            const t = l2 ? Math.max(0, Math.min(1, ((f.x - ax) * dx + (f.y - ay) * dy) / l2)) : 0;
+            assert.ok(Math.hypot(f.x - ax - t * dx, f.y - ay - t * dy) > 33 + 8, `${shape} ${scheme}: a fill on a line at ${f.x},${f.y}`);
+          }
+        }
+      }
       // the fills come after the outlines (the flood stops at them) and before the deco
       const firstFill = back.findIndex((it) => it.k === 'f');
       if (firstFill >= 0) assert.ok(back.slice(0, firstFill).length >= parts.length && back.slice(0, firstFill).every((it) => it.k === 's'));
