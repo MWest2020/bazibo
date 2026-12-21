@@ -2674,6 +2674,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .pj-lines { inset: 0; width: 100%; height: 100%; }
 :where(html.groot-scherm) .pj-reveal { inset: 0; }
 :where(html.groot-scherm) .pj-reveal-svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .pj-board.glad.done .pj-dot .pj-dot-mark { background: #cbc9d1; }
 :where(html.groot-scherm) .pj-dot { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); margin: 0; padding: 0; border: 0; border-radius: 50%; background: transparent; transform: translate(-50%, -50%); }
 :where(html.groot-scherm) .pj-dot:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
 :where(html.groot-scherm) .pj-dot-mark { width: var(--pj-dot); height: var(--pj-dot); border-radius: 50%; background: #3a2f6b; flex: none; }

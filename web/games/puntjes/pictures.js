@@ -37,6 +37,59 @@ function heartPts(cx, cy, s, k) {
   return out;
 }
 
+/**
+ * A closed, smooth line through `pts`: one cubic curve per side, each handle a third of its side long, along the line
+ * through the point's neighbours, or along its own side at a corner (the indices in `corners`), so between two corners
+ * a side stays straight. Returns [[a, c1, c2, b]] per side, from point i to point i + 1 (the last back to the first).
+ */
+export function smoothSegs(pts, corners = []) {
+  const k = pts.length;
+  const mod = (i) => ((i % k) + k) % k;
+  const sharp = new Set(corners.map(mod));
+  const at = (i) => pts[mod(i)];
+  const unit = (a, b) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const l = Math.hypot(dx, dy) || 1;
+    return [dx / l, dy / l];
+  };
+  const dirOut = (i) => (sharp.has(mod(i)) ? unit(at(i), at(i + 1)) : unit(at(i - 1), at(i + 1)));
+  const dirIn = (i) => (sharp.has(mod(i)) ? unit(at(i - 1), at(i)) : unit(at(i - 1), at(i + 1)));
+  return pts.map((a, i) => {
+    const b = at(i + 1);
+    const third = Math.hypot(b[0] - a[0], b[1] - a[1]) / 3;
+    const [ox, oy] = dirOut(i);
+    const [ix, iy] = dirIn(i + 1);
+    return [a, [a[0] + ox * third, a[1] + oy * third], [b[0] - ix * third, b[1] - iy * third], b];
+  });
+}
+
+/**
+ * `smoothSegs` as a closed path, for the parts that are round in the picture: drawn as a polygon they looked blocky
+ * once the dots were joined (Mark, 21 Dec 2026: "Connect the dots is bij een oplossing blokkerig. Dat mag smooth").
+ */
+export function smoothPath(pts, corners = []) {
+  const segs = smoothSegs(pts, corners);
+  const f = ([x, y]) => `${n1(x)} ${n1(y)}`;
+  return `M${f(pts[0])}${segs.map(([, c1, c2, b]) => `C${f(c1)} ${f(c2)} ${f(b)}`).join('')}Z`;
+}
+
+/**
+ * 'puntjes-glad' (Mark, 21 Dec 2026: "Dat mag smooth, met de dots in lichtgrijs"): the pictures whose outline is round,
+ * with the corners of their outline (indices into `outline`; every other point is passed through smoothly). With the
+ * flag on, rules.js puts the dots on that smooth line (`boardFor(id, { smooth: true })`) and the round parts are drawn
+ * along the very same line (`SMOOTH`, `pageOf(shape, { smooth: true })`), so every dot stays on the drawing. The
+ * heart's outline points are all dots, so its parts keep their own finer points. Off: every picture as before.
+ */
+export const ROUND = Object.freeze({
+  vis: [2, 3, 4, 5, 6], // the tail sharp, the body round
+  ijsje: [0, 1, 8], // the cone sharp, the scoop round
+  kat: [4, 5, 6, 7], // the ears sharp, the head round
+  paddenstoel: [0, 1, 2, 10, 11, 12], // the stem sharp, the cap round
+  hart: [0, 11], // the dip and the tip
+  vlinder: [0, 4, 8, 12], // where the wings meet the body, and between each pair
+});
+
 /** The pictures: `outline` the corners in dot order (the first dot is the first corner), `parts` the colouring
  *  regions (drawn in this order, later on top), `deco` small details on top (eyes, lines; never a part). */
 export const SHAPES = Object.freeze({
@@ -189,6 +242,17 @@ export const SHAPES = Object.freeze({
   },
 });
 export const SHAPE_IDS = Object.freeze(Object.keys(SHAPES));
+
+/** The round parts redrawn along the smooth line of `ROUND` (the same ids), for `pageOf(shape, { smooth: true })`. */
+const outlineOf = (id) => SHAPES[id].outline;
+export const SMOOTH = Object.freeze({
+  vis: { fish: smoothPath(outlineOf('vis'), ROUND.vis) },
+  ijsje: { scoop: smoothPath(outlineOf('ijsje').slice(1), [0, 7]) },
+  kat: { cat: smoothPath(outlineOf('kat'), ROUND.kat) },
+  paddenstoel: { cap: smoothPath(outlineOf('paddenstoel').slice(2, 11), [0, 8]) },
+  hart: { heart: smoothPath(heartPts(100, 104, 4.8, 44), [0, 22]), heart2: smoothPath(heartPts(100, 102, 2.2, 36), [0, 18]) },
+  vlinder: { butterfly: smoothPath(outlineOf('vlinder'), ROUND.vlinder) },
+});
 
 /**
  * The sets in the menu: what the dots are called, for which ages, and per picture its shape and how many dots.

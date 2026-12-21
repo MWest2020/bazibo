@@ -3,7 +3,7 @@
 // another name), and what a tap does: the next dot joins the line; another dot only shows the next one with a calm
 // orange ring and a kind line (never "wrong"); the last dot closes the drawing. Stars count the taps on another dot
 // and the light bulb, never time.
-import { SHAPES, SETS, pictureFor } from './pictures.js';
+import { SHAPES, SETS, SMOOTH, ROUND, smoothSegs, pictureFor } from './pictures.js';
 
 export const SIZE = 200; // the page, in its own units
 export const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'; // the same order in all five languages (no Ñ, IJ or umlauts: docs/games/puntjes.md)
@@ -29,9 +29,11 @@ export const sizeOf = (pic) => (pic.set === 's10' ? 'big' : 'small');
 
 /**
  * The dots: every corner of the outline, and the rest spread over its sides (each next one on the side whose dots are
- * furthest apart), in the order they are joined. Always `count` dots, never fewer than the corners.
+ * furthest apart), in the order they are joined. Always `count` dots, never fewer than the corners. With `curve`
+ * (smoothSegs of the outline, 'puntjes-glad') the dots between two corners sit on that side's curve, evenly along it,
+ * instead of on the straight side; how many go on each side stays the same.
  */
-export function dotsFor(outline, count) {
+export function dotsFor(outline, count, curve = null) {
   const k = outline.length;
   if (count < k) throw new Error(`${count} dots for ${k} corners`);
   const len = outline.map((p, i) => dist(p, outline[(i + 1) % k]));
@@ -48,10 +50,28 @@ export function dotsFor(outline, count) {
     out.push([p[0], p[1]]);
     for (let s = 1; s <= per[i]; s++) {
       const f = s / (per[i] + 1);
-      out.push([r1(p[0] + (q[0] - p[0]) * f), r1(p[1] + (q[1] - p[1]) * f)]);
+      if (curve) out.push(alongCubic(curve[i], f).map(r1));
+      else out.push([r1(p[0] + (q[0] - p[0]) * f), r1(p[1] + (q[1] - p[1]) * f)]);
     }
   });
   return out;
+}
+
+/** The point a fraction `f` of the way along the cubic curve [a, c1, c2, b], measured along the curve. */
+export function alongCubic([a, c1, c2, b], f) {
+  const at = (t) => {
+    const u = 1 - t;
+    return [0, 1].map((k) => u * u * u * a[k] + 3 * u * u * t * c1[k] + 3 * u * t * t * c2[k] + t * t * t * b[k]);
+  };
+  const N = 200;
+  const pts = Array.from({ length: N + 1 }, (_, i) => at(i / N));
+  const len = [0];
+  for (let i = 1; i <= N; i++) len.push(len[i - 1] + dist(pts[i - 1], pts[i]));
+  const want = len[N] * f;
+  let i = 1;
+  while (i < N && len[i] < want) i++;
+  const g = (want - len[i - 1]) / (len[i] - len[i - 1] || 1);
+  return [pts[i - 1][0] + (pts[i][0] - pts[i - 1][0]) * g, pts[i - 1][1] + (pts[i][1] - pts[i - 1][1]) * g];
 }
 
 /** A name's size as a circle (page units) for a name of `len` characters at font size `f`. */
@@ -135,12 +155,14 @@ export function inside(p, poly) {
   return inn;
 }
 
-/** Everything a picture needs on the board: { pic, shape, dots, labels, spots, size }. */
-export function boardFor(id) {
+/** Everything a picture needs on the board: { pic, shape, dots, labels, spots, size }. `smooth` ('puntjes-glad'): a
+ *  round picture's dots on its smooth line (ROUND), the line its finished drawing follows. */
+export function boardFor(id, { smooth = false } = {}) {
   const pic = pictureFor(id);
   if (!pic) return null;
   const shape = SHAPES[pic.shape];
-  const dots = dotsFor(shape.outline, pic.count);
+  const curve = smooth && ROUND[pic.shape] ? smoothSegs(shape.outline, ROUND[pic.shape]) : null;
+  const dots = dotsFor(shape.outline, pic.count, curve);
   const labels = dots.map((_, i) => labelOf(pic.kind, i, pic.step));
   const size = sizeOf(pic);
   const { spots, ok } = placeLabels(dots, labels, size);
@@ -148,13 +170,14 @@ export function boardFor(id) {
 }
 
 /** The colouring page of a picture, for Kleurplaten's pageSvg: the background (no outline) and the parts. */
-export function pageOf(shapeId) {
+export function pageOf(shapeId, { smooth = false } = {}) {
   const s = SHAPES[shapeId];
+  const fix = (smooth && SMOOTH[shapeId]) || {}; // 'puntjes-glad': the round parts drawn smooth, the same ids
   return {
     id: `puntjes-${shapeId}`,
     viewBox: `0 0 ${SIZE} ${SIZE}`,
     stroke: 3,
-    regions: [{ id: 'bg', d: `M0 0H${SIZE}V${SIZE}H0Z`, line: false }, ...s.parts.map(([id, d]) => ({ id, d }))],
+    regions: [{ id: 'bg', d: `M0 0H${SIZE}V${SIZE}H0Z`, line: false }, ...s.parts.map(([id, d]) => ({ id, d: fix[id] || d }))],
     deco: s.deco || '',
   };
 }

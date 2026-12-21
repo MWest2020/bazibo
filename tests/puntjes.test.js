@@ -164,8 +164,8 @@ test("colouring in is Kleurplaten's: colour-in.js and pageSvg, never a palette o
   const src = read('puntjes.js');
   assert.match(src, /from '\.\.\/kleuren\/colour-in\.js'/);
   assert.doesNotMatch(src + read('art.js') + read('puntjes.css'), /PALETTE\s*=\s*\[|const COLOURS/);
-  for (const s of SHAPE_IDS) {
-    const page = R.pageOf(s);
+  for (const s of SHAPE_IDS) for (const smooth of [false, true]) {
+    const page = R.pageOf(s, { smooth });
     const ids = page.regions.map((r) => r.id);
     assert.equal(new Set(ids).size, ids.length, `${s}: unique part ids`);
     for (const r of page.regions) {
@@ -201,14 +201,14 @@ test('Bewaar bij mijn tekeningen: every picture, in any colours, becomes a drawi
   assert.ok(flatten('M0 0Q10 10 20 0T40 0')[0].some(([x, y]) => x > 25 && x < 35 && y < -4), 'T mirrors the last control point');
   assert.deepEqual(flatten('M10 10A5 5 0 0 1 10 10L20 10'), [[[10, 10], [20, 10]]], 'an arc to its own start is nothing (never NaN)');
   let n = 0;
-  for (const shape of SHAPE_IDS) {
-    const page = R.pageOf(shape);
+  for (const shape of SHAPE_IDS) for (const smooth of [false, true]) {
+    const page = R.pageOf(shape, { smooth });
     const parts = page.regions.filter((r) => r.line !== false);
     for (const scheme of [0, 1, 2]) {
       // three ways to colour: nothing, every part another colour (the background too), and white here and there
       const fills = {};
       if (scheme) page.regions.forEach((r, i) => (fills[r.id] = scheme === 2 && i % 3 === 1 ? WHITE : (i * 5 + scheme) % WHITE));
-      const items = drawingOf(shape, fills);
+      const items = drawingOf(shape, fills, { smooth });
       const text = pack(items);
       assert.ok(isDrawingText(text), `${shape} ${scheme}: a drawing Tekenen keeps`);
       assert.ok(text.length < 4000, `${shape}: small (${text.length})`);
@@ -261,4 +261,69 @@ test('calm and private: no red, no network, no storage but storage.js, no timer 
   assert.doesNotMatch(css, /#f[0-9a-f]0{4}\b|#e[0-9a-f]0{4}\b|#f00\b|\bred\b/i, 'no red');
   assert.match(css, /prefers-reduced-motion: reduce/);
   assert.match(css, /\.pj-board \{[^}]*touch-action: none/);
+});
+
+test("'puntjes-glad' (Mark, 21 Dec 2026: \"Dat mag smooth, met de dots in lichtgrijs\"): round parts smooth, every dot on the drawing, the dots light grey", async () => {
+  const { ROUND, SMOOTH, smoothPath } = await import('../web/games/puntjes/pictures.js');
+  assert.equal(RELEASE['puntjes-glad'], true);
+  // off: every board and every page exactly as before
+  for (const id of ALL_IDS) assert.deepEqual(R.boardFor(id, { smooth: false }), R.boardFor(id), id);
+  for (const s of SHAPE_IDS) {
+    assert.deepEqual(R.pageOf(s, { smooth: false }), R.pageOf(s), s);
+    assert.deepEqual(R.pageOf(s).regions.slice(1).map((r) => r.d), SHAPES[s].parts.map(([, d]) => d), `${s}: off, the parts as drawn`);
+  }
+  // on: only the round parts change, to curves, with the same ids; the straight pictures stay as they are
+  for (const s of SHAPE_IDS) {
+    const before = R.pageOf(s).regions;
+    const after = R.pageOf(s, { smooth: true }).regions;
+    assert.deepEqual(after.map((r) => r.id), before.map((r) => r.id), `${s}: the same parts`);
+    after.forEach((r, i) => {
+      if (SMOOTH[s] && SMOOTH[s][r.id]) assert.match(r.d, /^M[\d. ]+(C[\d. -]+)+Z$/, `${s} ${r.id}: curves`);
+      else assert.equal(r.d, before[i].d, `${s} ${r.id}: unchanged`);
+    });
+    if (!ROUND[s]) assert.ok(!SMOOTH[s], `${s}: no round outline, nothing redrawn`);
+  }
+  for (const s of ['hart', 'ijsje', 'paddenstoel', 'kat', 'vlinder', 'vis']) assert.ok(ROUND[s] && SMOOTH[s], `${s} is drawn smooth`);
+  // a smooth line through two corners is the straight side between them
+  assert.equal(smoothPath([[0, 0], [30, 0], [30, 30]], [0, 1, 2]), 'M0 0C10 0 20 0 30 0C30 10 30 20 30 30C20 20 10 10 0 0Z');
+  // every dot of every round picture lies on its drawing's line (within half a page unit), and the board still works
+  const segD = (p, a, b) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy || 1)));
+    return Math.hypot(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy);
+  };
+  let checked = 0;
+  for (const id of ALL_IDS) {
+    const b = R.boardFor(id, { smooth: true });
+    if (!ROUND[b.pic.shape]) {
+      assert.deepEqual(b, R.boardFor(id), `${id}: not round, the same board`);
+      continue;
+    }
+    const lines = R.pageOf(b.pic.shape, { smooth: true }).regions.slice(1).flatMap((r) => flatten(r.d));
+    b.dots.forEach((d, i) => {
+      let m = Infinity;
+      for (const s of lines) for (let k = 1; k < s.length; k++) m = Math.min(m, segD(d, s[k - 1], s[k]));
+      assert.ok(m < 0.5, `${id}: dot ${i + 1} is ${m.toFixed(2)} off the drawing`);
+    });
+    // the corners stay where they were
+    const corners = R.boardFor(id).dots.filter((p) => SHAPES[b.pic.shape].outline.some((q) => q[0] === p[0] && q[1] === p[1]));
+    for (const c of corners) assert.ok(b.dots.some((p) => p[0] === c[0] && p[1] === c[1]), `${id}: corner ${c} kept`);
+    checked++;
+  }
+  assert.ok(checked >= 12, `${checked} round pictures checked`);
+  // the board: the flag read where the board and the page are made; once closed the line goes and the dots stay, light grey
+  const src = read('puntjes.js');
+  assert.match(src, /boardFor\(id, \{ smooth: isOn\('puntjes-glad'\) \}\)/);
+  assert.match(src, /pageOf\(game\.pic\.shape, \{ smooth: isOn\('puntjes-glad'\) \}\)/);
+  assert.match(src, /drawingOf\(g\.pic\.shape, g\.fills, \{ smooth: isOn\('puntjes-glad'\) \}\)/);
+  assert.match(src, /classList\.toggle\('glad', isOn\('puntjes-glad'\)\)/);
+  assert.match(read('art.js'), /pageOf\(shapeId, \{ smooth: isOn\('puntjes-glad'\) \}\)/);
+  const css = read('puntjes.css');
+  assert.match(css, /\.pj-board\.glad\.done \.pj-lines \{ opacity: 0; \}/);
+  assert.match(css, /\.pj-board\.glad\.done \.pj-dot \{ opacity: 1; \}/);
+  const grey = /\.pj-board\.glad\.done \.pj-dot \.pj-dot-mark \{ background: #([0-9a-f]{6})/.exec(css);
+  assert.ok(grey, 'the dots in light grey');
+  const [r, g, bl] = [1, 3, 5].map((i) => parseInt(grey[1].slice(i - 1, i + 1), 16));
+  assert.ok(Math.min(r, g, bl) >= 0xb0 && Math.max(r, g, bl) - Math.min(r, g, bl) <= 0x10, `#${grey[1]} is a light grey`);
 });
