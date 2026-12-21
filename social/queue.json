@@ -354,6 +354,38 @@
       "posted_at": null
     },
     {
+      "id": "dec-23-cortibo-beta",
+      "title": "Cortibo is er (beta)",
+      "kind": "release",
+      "not_before": "2026-12-23",
+      "expires": "2026-12-24",
+      "status": "draft",
+      "note": "Op je mail van 21 december 2026 (19:26): \"Liefst nog voor kerst een Instagram-post op mijn en Bazibo's account dat dit er nu is en werkt (in beta). 'Laat een review achter als je blij bent, vertel het ons als het anders kan.'\" Deze is voor @bazibo_app; je eigen account krijgt een eigen post in jouw stem (dezelfde id in de rij van @markwesterweel). Daarom geen Collab en geen story op je account (collab_skip), anders staat hij twee keer bij jou. Carrousel van 4 op crème (de post ervoor, recap-2026-12-20, was donkerblauw), in de Bazibo-stijl maar met cortibo.nl in de voet. De schermafbeeldingen zijn van productie cortibo.nl op 21 december (licht, Nederlands): het beginscherm, Woordzoeker, Sudoku en het startscherm van Honeybomb. De stores staan er als 'binnenkort': iOS 1.0 en Play 1.1.0 zijn nog in review. Geen prijs in de tekst. Hij staat vóór de reels (die via jou per mail gaan), anders wacht hij op die reels. Vroegst woensdag 23 december om 19:00; is hij op 24 december niet geplaatst, dan vervalt hij.",
+      "collab_skip": "Mark krijgt een eigen post over Cortibo op @markwesterweel (dec-23-cortibo-beta in zijn rij); een Collab of story zou hem daar twee keer zetten.",
+      "caption": "Cortibo is er, in beta.\n\nVan de maker van Bazibo: rustige puzzels voor volwassenen, zonder reclame en zonder account. Woordzoeker, Kruiswoord, Woordraden en Honeybomb voor wie van woorden houdt, Sudoku en Sterren voor wie van logica houdt. Elk spel heeft een puzzel van de dag.\n\nHeb je Bazibo met een code? Die code opent ook Cortibo.\n\nSpeel op cortibo.nl. Binnenkort ook in de App Store en Google Play.\n\nLaat een review achter als je blij bent, vertel het ons als het anders kan.\n\n#cortibo #bazibo #puzzels #woordzoeker #sudoku #kruiswoord #zonderreclame",
+      "x_caption": "Cortibo is er, in beta: rustige puzzels voor volwassenen, zonder reclame. Van de maker van bazibo.nl.\n\nSpeel op cortibo.nl. Binnenkort ook in de App Store en Google Play.\n\nLaat een review achter als je blij bent, vertel het ons als het anders kan.",
+      "images": [
+        {
+          "file": "dec-23-cortibo-beta/1.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan het Bazibo-logo en een paars label Beta. De kop: Cortibo is er, in beta. Daaronder: Rustige puzzels voor volwassenen, van de maker van Bazibo. Zonder reclame, op cortibo.nl. Rechts een telefoon met het beginscherm van Cortibo: het logo, de regel Puzzels zonder reclame, zo vaak je wilt, en tegels onder Woorden (Honeybomb, Woordzoeker, Kruiswoord, Woordraden) en Logica (Sudoku, Sterren). Linksonder: Swipe voor meer. Onderaan: cortibo.nl, voor volwassenen, zonder reclame."
+        },
+        {
+          "file": "dec-23-cortibo-beta/2.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Woorden. Daaronder: Woordzoeker, Kruiswoord, Woordraden en Honeybomb. Elk spel heeft een puzzel van de dag. Rechts een telefoon met Woordzoeker in Cortibo: het thema Bomen en planten, een rooster van letters en tien woorden om te zoeken, zoals brandnetel, esdoorn, kastanje en plataan. Onderaan: cortibo.nl, voor volwassenen, zonder reclame."
+        },
+        {
+          "file": "dec-23-cortibo-beta/3.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Logica. Daaronder: Sudoku en Sterren, rustig in je eigen tempo. Zonder account en zonder reclame. Rechts een telefoon met een makkelijke sudoku in Cortibo, met de cijfers 1 tot en met 9 eronder om in te vullen. Onderaan: cortibo.nl, voor volwassenen, zonder reclame."
+        },
+        {
+          "file": "dec-23-cortibo-beta/4.jpg",
+          "alt": "Crèmekleurige afbeelding met de kop Vertel het ons. Daaronder: Binnenkort ook in de App Store en Google Play. En: Laat een review achter als je blij bent, vertel het ons als het anders kan. Rechts een telefoon met het startscherm van Honeybomb in Cortibo: Snuffel alle woorden op, zo snel als je kunt, de niveaus Makkelijk, Normaal en Moeilijk en de knop Spelen. Onderaan: cortibo.nl, voor volwassenen, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
