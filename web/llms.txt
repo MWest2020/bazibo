@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 51 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French and Spanish. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 55 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French and Spanish. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -21,6 +21,8 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Telling Time (Klok kijken)](https://bazibo.nl/en/games/telling-time/): ages 5-10; taught in Dutch school groep 3-5. Telling the time: whole and half hours, quarters, minutes, digital and the 24-hour clock.
 - [Letters](https://bazibo.nl/en/games/letters/): ages 4-7. Recognising letters, the first and middle letter of a word and building a word.
 - [Little Hedgehog (Egeltje)](https://bazibo.nl/en/games/little-hedgehog/): ages 4-8. The alphabet, the letters of a word and numbers in order.
+- [Code](https://bazibo.nl/en/games/code/): ages 3-10. A first step in coding: cards in the right order, later repeating and if-then.
+- [Connect the Dots (Verbind de puntjes)](https://bazibo.nl/en/games/connect-the-dots/): ages 3-10. Counting, the alphabet and counting on in jumps: joining dots in order into a picture, then colouring it in.
 - [Kangaroo Hops (Kangoeroe op de getallenlijn)](https://bazibo.nl/en/games/kangaroo-hops/): ages 5-8. Adding and taking away on the number line, up to 10, 20 and 100.
 - [Times Tables (Tafels)](https://bazibo.nl/en/games/times-tables/): ages 6-10. Practising the times tables 1 to 10 without a clock: with dots and a helping sum when it is not there yet.
 - [Little Kitchen (Keukentje)](https://bazibo.nl/en/games/little-kitchen/): ages 3-10. What goes into a dish, where it comes from and the steps of a recipe.
@@ -29,6 +31,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Colour Fair (Kleurenkermis)](https://bazibo.nl/en/games/colour-fair/): ages 3-10. Colours and colour words; from age 8 the colour of the letters, not the word.
 - [Map Puzzle (Kaartpuzzel)](https://bazibo.nl/en/games/map-puzzle/): ages 6-12 (3-12 with the Dutch map). Geography: continents, Europe and your own country, with provinces, countries and capitals.
 - [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
+- [Rubber Band Board (Elastiekjesbord)](https://bazibo.nl/en/games/rubber-band-board/): ages 3-10. Shapes and corners: stretching rubber bands round pins, copying a shape and later mirroring it.
 - [Feelings (Gevoelens)](https://bazibo.nl/en/games/feelings/): ages 3-10. Recognising and naming feelings, and what helps when you feel like that.
 - [Planets (Planeten)](https://bazibo.nl/en/games/planets/): ages 3-10. The solar system: the planets in order, big and small, warm and cold, moons.
 
@@ -46,6 +49,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Hide and Seek (Verstoppertje)](https://bazibo.nl/en/games/hide-and-seek/): ages 3-7. Looking carefully and remembering where you already searched.
 - [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
 - [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
+- [Grow Tiles (Groeitegels)](https://bazibo.nl/en/games/grow-tiles/): ages 3-10. Counting and doubling: two of the same tiles become one, 1 and 1 make 2, 2 and 2 make 4.
 - [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
 - [Word Search (Woordzoeker)](https://bazibo.nl/en/games/word-search/): ages 4-10. Finding words in a grid of letters: first for a picture, later from the written word.
 - [Picture Crossword (Zweedse puzzel)](https://bazibo.nl/en/games/picture-crossword/): ages 4-10. Making little words for a picture from letters on big keys; later spelling, for a short sentence too.

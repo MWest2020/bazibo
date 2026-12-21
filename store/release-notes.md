@@ -9,27 +9,30 @@ the app; web-only changes (the website's code card, the acceptance site) stay ou
 ## 1.20.1 (iOS only, #501)
 
 The App Store purchase stays open after the app is closed (#501: since 1.19.x every iOS buyer was locked again at the
-next start). Google Play is not affected and gets no 1.20.1. Prepared on 21 Dec 2026; submitted only on Mark's word.
+next start). Google Play is not affected and gets no 1.20.1. Prepared on 21 Dec 2026; submitted on Mark's "dan zsm, live naar
+Apple Store" (mail of 21 Dec 2026). Built from `production` with the four games that went live the same day (Mark's "live, met
+kanttekening zie connect the dots", #500): Groeitegels, Code, Verbind de puntjes and Elastiekjesbord, so the notes name them.
+The added sentence in de, en, fr and es was proofread by agy (Gemini) on 21 Dec 2026.
 
 nl-NL:
 
-> Opgelost: de volledige versie die je in de App Store kocht, blijft nu open, ook nadat je de app helemaal hebt gesloten. Was hij weer op slot? Open de app opnieuw. Blijft hij dicht, tik dan op een slotje en kies Aankoop herstellen.
+> Opgelost: de volledige versie die je in de App Store kocht, blijft nu open, ook nadat je de app helemaal hebt gesloten. Was hij weer op slot? Open de app opnieuw. Blijft hij dicht, tik dan op een slotje en kies Aankoop herstellen. Vier nieuwe spelletjes: Groeitegels, Code, Verbind de puntjes en Elastiekjesbord.
 
 en-US:
 
-> Fixed: the full version you bought in the App Store now stays unlocked, even after you close the app completely. Was it locked again? Open the app again. If it stays locked, tap a padlock and choose Restore purchase.
+> Fixed: the full version you bought in the App Store now stays unlocked, even after you close the app completely. Was it locked again? Open the app again. If it stays locked, tap a padlock and choose Restore purchase. Four new games: Grow Tiles, Code, Connect the Dots, and Rubber Band Board.
 
 de-DE:
 
-> Behoben: Die im App Store gekaufte Vollversion bleibt jetzt freigeschaltet, auch nachdem du die App ganz geschlossen hast. War sie wieder gesperrt? Öffne die App noch einmal. Bleibt sie gesperrt, tippe auf ein Schloss und wähle Kauf wiederherstellen.
+> Behoben: Die im App Store gekaufte Vollversion bleibt jetzt freigeschaltet, auch nachdem du die App ganz geschlossen hast. War sie wieder gesperrt? Öffne die App noch einmal. Bleibt sie gesperrt, tippe auf ein Schloss und wähle Kauf wiederherstellen. Vier neue Spiele: Wachsende Plättchen, Code, Verbinde die Punkte und Gummibandbrett.
 
 fr-FR:
 
-> Corrigé : la version complète achetée sur l’App Store reste désormais débloquée, même après avoir complètement fermé l’appli. Elle s’est de nouveau verrouillée ? Rouvre l’appli. Si elle reste verrouillée, touche un cadenas et choisis Restaurer l’achat.
+> Corrigé : la version complète achetée sur l’App Store reste désormais débloquée, même après avoir complètement fermé l’appli. Elle s’est de nouveau verrouillée ? Rouvre l’appli. Si elle reste verrouillée, touche un cadenas et choisis Restaurer l’achat. Quatre nouveaux jeux : « Tuiles qui poussent », « Code », « Relie les points » et « Planche à élastiques ».
 
 es-ES:
 
-> Corregido: la versión completa que compraste en el App Store ahora permanece desbloqueada, incluso después de cerrar la app del todo. ¿Se volvió a bloquear? Abre la app de nuevo. Si sigue bloqueada, toca un candado y elige Restaurar la compra.
+> Corregido: la versión completa que compraste en el App Store ahora permanece desbloqueada, incluso después de cerrar la app del todo. ¿Se volvió a bloquear? Abre la app de nuevo. Si sigue bloqueada, toca un candado y elige Restaurar la compra. Cuatro nuevos juegos: «Fichas que crecen», «Código», «Une los puntos» y «Tablero de gomas».
 
 ## 1.20.0 (version code 25, 18 Dec 2026; iOS 1.20.0)
 

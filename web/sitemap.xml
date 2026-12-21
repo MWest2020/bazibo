@@ -203,6 +203,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/mole-garden/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/groeitegels/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/groeitegels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/grow-tiles/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/grow-tiles/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/grow-tiles/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/groeitegels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/grow-tiles/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/grow-tiles/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/limonade/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/limonade/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/lemonade/"/>
@@ -575,6 +587,30 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-hedgehog/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/code/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/code/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/code/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/code/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/verbind-de-puntjes/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verbind-de-puntjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/connect-the-dots/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verbind-de-puntjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
@@ -669,6 +705,18 @@
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kralenketting/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bead-patterns/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bead-patterns/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/elastiekjesbord/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/elastiekjesbord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/rubber-band-board/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/elastiekjesbord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rubber-band-board/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/gevoelens/</loc>
