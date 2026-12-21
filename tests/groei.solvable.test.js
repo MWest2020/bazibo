@@ -4,10 +4,12 @@
 // - Every age reaches its goal: a helper who slides the way rules.js `hint` says, and takes a step back (Stap terug,
 //   always there) when the board is full, reaches the goal on every seed tried, under the game's own rules (the new
 //   tile after a step back and another slide is the one the game itself would grow).
+// - Vrij spelen (no goal) never gets stuck: children sliding at random and the helper go on for thousands of slides,
+//   with a slide that moves something after every new tile, and the round never ends.
 // SOLVABLE_SEEDS=500 node --test tests/groei.solvable.test.js for a bigger run.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, DIRS, newGame, move, movesNow, canMove, stuck, hint, judge } from '../web/games/groei/rules.js';
+import { TIERS, TIER_IDS, FREE_ID, DIRS, newGame, move, movesNow, canMove, stuck, hint, judge, best } from '../web/games/groei/rules.js';
 import { rng } from '../web/games/mollen/rules.js';
 
 const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 0;
@@ -70,3 +72,30 @@ for (const tier of TIER_IDS) {
     console.log(`groei ${tier}: ${PER_TIER[tier]} boards to the goal, ${(slides / PER_TIER[tier]).toFixed(0)} slides on average, ${hard} needed a step back (${backs} in all)`);
   });
 }
+
+test('Vrij spelen: never stuck and never over, for a child sliding at random and for the helper', () => {
+  const PLAYS = SEEDS || 200;
+  const LONG = 3000;
+  let top = 0;
+  for (let seed = 1; seed <= PLAYS; seed++) {
+    const r = rng(seed * 15485863);
+    let st = newGame(FREE_ID, seed * 7919);
+    for (let k = 0; k < LONG; k++) {
+      assert.ok(canMove(st) && !stuck(st) && !st.done, `seed ${seed}: stuck or over after ${k} slides`);
+      st = move(st, DIRS[Math.floor(r() * 4)]).st;
+    }
+    top = Math.max(top, best(st));
+  }
+  let helped = 0;
+  for (let seed = 1; seed <= 12; seed++) {
+    let st = newGame(FREE_ID, seed * 104729);
+    for (let k = 0; k < 2500; k++) {
+      assert.ok(canMove(st) && !st.done, `helper seed ${seed}: stuck or over after ${k} slides`);
+      st = move(st, hint(st)).st;
+    }
+    helped = Math.max(helped, best(st));
+  }
+  assert.ok(helped >= 10, `the helper grows to 512 and more (${2 ** (helped - 1)})`);
+  assert.ok(top <= 14, `no presents: a child sliding at random grows nothing huge (${2 ** (top - 1)})`);
+  console.log(`groei vrij: ${PLAYS} random children slid ${LONG} times each, never stuck (biggest ${2 ** (top - 1)}); the helper reached ${2 ** (helped - 1)}`);
+});

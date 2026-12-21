@@ -20052,7 +20052,10 @@ def groei_flow(browser, base, problems):
     card: a slide that moves nothing says so and changes nothing, a real swipe and an arrow tap slide the board, an
     arrow key slides too, Stap terug takes a slide back (axe on the board); played by real swipes and arrow taps to the
     flower with 8 dots, never stuck on the way: the win card (3 stars), saved per age with the last age; Nog een bord,
-    Menu and Verder spelen keep the board; no clock, no voice, nothing from outside."""
+    Menu and Verder spelen keep the board; Vrij spelen (free, its how-to card, 4 by 4 with Grootste: instead of a goal,
+    a board one square from full that goes on (no tile where it would leave no slide), 40 more slides never stuck or
+    over, never the last age; axe); no clock,
+    no voice, nothing from outside."""
     label = "groei"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=GROEI_ON)
     tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
@@ -20062,7 +20065,7 @@ def groei_flow(browser, base, problems):
     if where(page) != ["groei-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
     ages = page.eval_on_selector_all("#groei-menu .gr-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
-    if ages != [["a3", False, False], ["a6", True, True], ["a8", True, True]]:
+    if ages != [["a3", False, False], ["vrij", False, False], ["a6", True, True], ["a8", True, True]]:
         problems.append(f"{label}: the age cards are {ages}")
     page.screenshot(path=str(SHOTS / "groei-menu-390x844.png"), full_page=True)
     vm_axe(page, "groei-menu", problems)
@@ -20157,6 +20160,43 @@ def groei_flow(browser, base, problems):
             problems.append(f"{label}: Verder spelen opened {where(page)} without the board")
     if page.locator("#gr-status").get_attribute("aria-live") != "polite":
         problems.append(f"{label}: the line is not live")
+    # Vrij spelen (Mark, 19 Dec 2026: "moet ook een vrije modus hebben die oneindig doorgaat"): free, 4 by 4, no goal
+    page.locator("#groei-back").tap()
+    page.wait_for_timeout(150)
+    free = page.locator("#groei-menu .gr-age[data-age='vrij']")
+    free.scroll_into_view_if_needed()
+    free.tap()
+    page.wait_for_timeout(200)
+    if not where(page)[1] or "geen einde" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: Vrij spelen opens {where(page)} without its how-to card")
+    page.screenshot(path=str(SHOTS / "groei-vrij-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = gr_state(page)
+    if st["age"] != "vrij" or st["size"] != 4 or page.inner_text("#gr-goal-text").strip() != "Grootste:" or page.inner_text("#gr-title").strip() != "Vrij spelen":
+        problems.append(f"{label}: Vrij spelen is {st}, {page.inner_text('#gr-goal-text')!r} {page.inner_text('#gr-title')!r}")
+    for _ in range(8):
+        gr_swipe(page, cdp, page.evaluate("window.__bubbels.groei.hint()"))
+    # a board one square from full, where a 1 on the last square would leave no slide: no present, it goes on
+    page.evaluate("window.__bubbels.groei.setBoard([1, 2, 1, 2, 2, 1, 2, 1, 1, 2, 1, 2, 2, 1, 0, 3])")
+    page.wait_for_timeout(100)
+    gr_arrow(page, "left")
+    st = gr_state(page)
+    if st["stuck"] or st["done"] or where(page)[1] or st["stages"].count(0) > 1 or not page.evaluate("window.__bubbels.groei.moves()"):
+        problems.append(f"{label}: Vrij spelen with a full board: {st}, a card {where(page)[1]}")
+    for _ in range(40):
+        moves = page.evaluate("window.__bubbels.groei.moves()")
+        if not moves:
+            problems.append(f"{label}: Vrij spelen got stuck: {gr_state(page)}")
+            break
+        gr_arrow(page, moves[0])
+    st = gr_state(page)
+    if st["done"] or where(page)[1] or "Grootste" not in (page.get_attribute("#gr-goal", "aria-label") or "").replace("De grootste", "Grootste"):
+        problems.append(f"{label}: after 40 more slides Vrij spelen is {st}, a card {where(page)[1]}")
+    if page.evaluate("window.__bubbels.save().games.groei").get("lastAge") != "a3":
+        problems.append(f"{label}: Vrij spelen became the last age")
+    page.screenshot(path=str(SHOTS / "groei-vrij-390x844.png"))
+    vm_axe(page, "groei-vrij", problems)
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 
@@ -26610,8 +26650,8 @@ def codeer_flow(browser, base, problems):
 
 
 def codeer_sets(browser, base, problems):
-    """Code in the full version, by real taps: Herhalen 3 (the how-to cards: first ever, then Herhaal; a Herhaal laid,
-    its count set by taps on its number, its two cards; walked with the round dots to the win card) and Als-dan 4 (the
+    """Code in the full version, by real taps: Herhalen 3 (the how-to cards: first ever, then Herhaal; Herhaal shows
+    2× in the box, no round arrow, and a second tap makes it 3×; its two cards; walked with the round dots to the win card) and Als-dan 4 (the
     jump card's how-to card; a Herhaal with the jump card that jumps once and looks twice; the win card). Then the
     biggest puzzle (Als-dan 12, 6x6, eight places) laid at 320x568, 390x844, 768x1024 in English and 844x390 sideways,
     and in the dark look: no sideways scroll, the garden, every card of the box and the row 48 px or more and on screen
@@ -26634,7 +26674,24 @@ def codeer_sets(browser, base, problems):
     st = cd_state(page)
     if st["way"] != [{"n": 3, "body": ["U", "L"]}]:
         problems.append(f"{label}: Herhalen 3 is {st['way']}")
-    cd_lay(page, st["way"])
+    # Herhaal as Mark asked (19 Dec 2026): the card in the box says 2×, tapped again it makes 3×; no round arrow
+    pick = page.locator("#cd-box .cd-pick[data-kind='loop']")
+    if pick.inner_text().strip() != "2×" or pick.locator("svg").count():
+        problems.append(f"{label}: Herhaal in the box shows {pick.inner_text()!r} ({pick.locator('svg').count()} pictures)")
+    pick.tap()
+    page.wait_for_timeout(40)
+    pick.tap()
+    page.wait_for_timeout(40)
+    st = cd_state(page)
+    head = page.locator("#cd-program .cd-count")
+    if st["program"] != [{"n": 3, "body": []}] or head.inner_text().split()[:1] != ["3×"] or head.locator("svg").count():
+        problems.append(f"{label}: Herhaal tapped twice gave {st['program']}, its head {head.inner_text()!r}")
+    if "Herhaal 3 keer" not in page.inner_text("#cd-status"):
+        problems.append(f"{label}: after 3× the line says {page.inner_text('#cd-status')!r}")
+    for c in ("U", "L"):
+        page.locator(f"#cd-box .cd-pick[data-kind='{c}']").tap()
+        page.wait_for_timeout(30)
+    page.screenshot(path=str(SHOTS / "codeer-3x-390x844.png"))
     st = cd_state(page)
     if st["program"] != st["way"] or page.locator("#cd-program .cd-loop").count() != 1:
         problems.append(f"{label}: laid {st['text']}")
@@ -26772,7 +26829,8 @@ def puntjes_flow(browser, base, problems):
     ring on 3 and the kind line (never red, counted once); 3 joined by a real finger dragged from 2; the rest by taps,
     one of them a little beside its dot (the nearest dot); a dot as a keyboard button (Enter); the drawing closes and
     shows what it is (axe); Inkleuren; two parts coloured by real taps with two colours of Kleurplaten's palette, a part
-    by its button, undo; Klaar: the win card with the coloured picture and 3 stars (one miss), saved; Volgende tekening;
+    by its button, undo; Klaar: the win card with the coloured picture and 3 stars (one miss), saved; Bewaar bij mijn
+    tekeningen (Bewaard!, then found in Tekenen's Mijn tekeningen at the end with its colours); Volgende tekening;
     Menu and Verder spelen keep the picture; the Android back; the last free picture's card offers Meer tekeningen,
     which offers only OK; no clock, no voice, nothing from outside."""
     label = "puntjes"
@@ -26886,10 +26944,16 @@ def puntjes_flow(browser, base, problems):
         problems.append(f"{label}: no win card")
     if page.locator("#ov-art .star.on").count() != 3 or not page.locator("#ov-art .pj-ov-pic").count():
         problems.append(f"{label}: the win card: {page.locator('#ov-art .star.on').count()} stars, picture {page.locator('#ov-art .pj-ov-pic').count()}")
-    if card_buttons(page) != ["Volgende tekening", "Nog een keer", "Tekeningen"]:
+    if card_buttons(page) != ["Volgende tekening", "Bewaar bij mijn tekeningen", "Nog een keer", "Tekeningen"]:
         problems.append(f"{label}: the win card offers {card_buttons(page)}")
     page.screenshot(path=str(SHOTS / "puntjes-win-390x844.png"))
     vm_axe(page, "puntjes-win", problems)
+    # Bewaar bij mijn tekeningen (Mark, 19 Dec 2026): kept in Tekenen's album, checked there at the end
+    page.locator("#ov-buttons button", has_text="Bewaar bij mijn tekeningen").click()
+    page.wait_for_timeout(250)
+    if page.inner_text("#ov-title").strip() != "Bewaard!" or "Mijn tekeningen" not in page.inner_text("#ov-text") or card_buttons(page) != ["Volgende tekening", "Nog een keer", "Tekeningen"]:
+        problems.append(f"{label}: keeping it: {page.inner_text('#ov-title')!r} {page.inner_text('#ov-text')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "puntjes-kept-390x844.png"))
     page.locator("#ov-buttons button", has_text="Volgende tekening").click()
     page.wait_for_timeout(200)
     st = pj_state(page)
@@ -26920,12 +26984,34 @@ def puntjes_flow(browser, base, problems):
     page.wait_for_timeout(200)
     page.locator("#pj-done").tap()
     bz_wait(page, "!document.querySelector('#overlay').hidden", 3000)
-    if card_buttons(page) != ["Meer tekeningen", "Nog een keer", "Tekeningen"] or "laatste gratis" not in page.inner_text("#ov-text"):
+    if card_buttons(page) != ["Meer tekeningen", "Bewaar bij mijn tekeningen", "Nog een keer", "Tekeningen"] or "laatste gratis" not in page.inner_text("#ov-text"):
         problems.append(f"{label}: the last free picture's card: {card_buttons(page)} {page.inner_text('#ov-text')!r}")
     page.locator("#ov-buttons button", has_text="Meer tekeningen").click()
     page.wait_for_timeout(200)
     if card_buttons(page) != [TEXT["nl"]["ok"]] or where(page)[0] != "puntjes-menu":
         problems.append(f"{label}: Meer tekeningen: {card_buttons(page)} on {where(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(120)
+    # the kept kite in Tekenen's Mijn tekeningen, with its thumbnail in its own colours (red and blue parts, ink lines)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    page.locator("#tile-tekenen").scroll_into_view_if_needed()
+    page.locator("#tile-tekenen").tap()
+    if not bz_wait(page, "document.querySelector('#screen-tekenen-list').classList.contains('active')", 4000):
+        problems.append(f"{label}: Tekenen opened {where(page)}")
+    page.wait_for_timeout(600)  # the thumbnails are drawn after the list
+    if page.locator("#teken-list .teken-card").count() != 1:
+        problems.append(f"{label}: Mijn tekeningen shows {page.locator('#teken-list .teken-card').count()} drawings, not the kept kite")
+    else:
+        seen = page.evaluate("""(() => {
+          const c = document.querySelector('#teken-list .teken-card canvas');
+          const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+          const near = (r, g, b) => { let n = 0; for (let i = 0; i < d.length; i += 4) if (Math.abs(d[i] - r) < 12 && Math.abs(d[i + 1] - g) < 12 && Math.abs(d[i + 2] - b) < 12) n++; return n / (d.length / 4); };
+          return { red: near(0xe5, 0x48, 0x4d), blue: near(0x3a, 0x6f, 0xe8), ink: near(0x3a, 0x2f, 0x6b) };
+        })()""")
+        if seen["red"] < 0.02 or seen["blue"] < 0.02 or seen["ink"] < 0.005:
+            problems.append(f"{label}: the kept kite's thumbnail has {seen}")
+    page.screenshot(path=str(SHOTS / "puntjes-in-tekenen-390x844.png"))
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 
@@ -27105,8 +27191,8 @@ def elastiek_flow(browser, base, problems):
     """Elastiekjesbord at 390x844 by real touch under the real CSP, the flag on: the tile in Leren right after
     Kralenketting; the menu (Vrij spelen's two boards and 3-5's ten shapes open, 6-7 and 8-10 in the fold offering only
     OK on the web; axe); Vrij spelen on the small board after the how-to card: a band stretched by one real finger round
-    three corners and closed on its first pin; one laid pin by pin by taps (back on the first pin too soon: the line
-    says one more); the keyboard (Enter on a pin, an arrow key, Enter); Terug; another colour; Eraf halen by a tap on a
+    three corners and closed on its first pin; one laid pin by pin by taps (back on the pin before the last takes the
+    last off), its last pin picked up by a finger that goes down nearer a neighbour, stretched on and reeled back one pin; the keyboard (Enter on a pin, an arrow key, Enter); Terug; another colour; Eraf halen by a tap on a
     band, Terug bringing it back; Alles eraf asked first (Nee first and focused, Nee keeps them, Ja clears, Terug brings
     them back); axe; Menu and Verder spelen keep the board; shape t1-2 by a real drag that does not fit yet (the kind
     line with the orange pin, nothing red), then made by a real drag elsewhere: the win card (2 stars, saved; axe);
@@ -27154,16 +27240,26 @@ def elastiek_flow(browser, base, problems):
         problems.append(f"{label}: the stretched band is {st['bands']}")
     if "Dicht" not in page.inner_text("#ek-status"):
         problems.append(f"{label}: after closing the line says {page.inner_text('#ek-status')!r}")
-    # pin by pin by taps
+    # pin by pin by taps; back on the pin before the last takes the last off (Mark, 19 Dec 2026)
     ek_tap(page, 0, 4)
     ek_tap(page, 4, 4)
     ek_tap(page, 0, 4)
-    if "Nog een spijkertje" not in page.inner_text("#ek-status"):
-        problems.append(f"{label}: closing on two pins says {page.inner_text('#ek-status')!r}")
-    ek_tap(page, 4, 2)
+    b1 = (ek_state(page)["bands"] + [{}, {}])[1]
+    if "stapje terug" not in page.inner_text("#ek-status") or b1.get("pins") != [[0, 4]] or b1.get("closed"):
+        problems.append(f"{label}: back on the first of two pins: {b1}, {page.inner_text('#ek-status')!r}")
+    ek_tap(page, 4, 4)
+    # the last pin picked up by a finger that goes down nearer its neighbour (3,4) than to it: up to (4,1), back to (4,2)
+    (lx, ly), (nx, ny) = ek_at(page, 4, 4), ek_at(page, 3, 4)
+    grab = (lx + (nx - lx) * 0.55, ly + (ny - ly) * 0.55)
+    bz_finger(cdp, page, [grab, tuple(ek_at(page, 4, 4)), tuple(ek_at(page, 4, 2)), tuple(ek_at(page, 4, 1)), tuple(ek_at(page, 4, 2))], steps=8)
+    page.wait_for_timeout(700)
+    b1 = (ek_state(page)["bands"] + [{}, {}])[1]
+    if b1.get("pins") != [[0, 4], [4, 4], [4, 3], [4, 2]] or b1.get("closed"):
+        problems.append(f"{label}: the last pin picked up and back: {b1}")
+    page.screenshot(path=str(SHOTS / "elastiek-pickup-390x844.png"))
     ek_tap(page, 0, 4)
     st = ek_state(page)
-    if len(st["bands"]) != 2 or not st["bands"][1]["closed"] or st["bands"][1]["pins"] != [[0, 4], [4, 4], [4, 2]]:
+    if len(st["bands"]) != 2 or not st["bands"][1]["closed"] or st["bands"][1]["pins"] != [[0, 4], [4, 4], [4, 3], [4, 2]]:
         problems.append(f"{label}: the tapped band is {st['bands'][1:]}")
     page.screenshot(path=str(SHOTS / "elastiek-free-390x844.png"))
     # the keyboard: Enter on a pin, an arrow key, Enter; Terug twice

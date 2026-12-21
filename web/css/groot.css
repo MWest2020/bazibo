@@ -2609,6 +2609,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .cd-program.drop, :where(html.groot-scherm) .cd-loop.drop { box-shadow: inset 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc); }
 :where(html.groot-scherm) .cd-card { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: 0; border-radius: calc(12px * var(--bz-ui)); border: calc(2px * var(--bz-ui)) solid currentColor; box-shadow: 0 calc(3px * var(--bz-ui)) 0 currentColor; }
 :where(html.groot-scherm) .cd-glyph { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); }
+:where(html.groot-scherm) .cd-card .cd-glyph.cd-x { width: auto; height: auto; font-weight: var(--bz-weight-brand); font-size: var(--bz-text-l); line-height: 1; }
 :where(html.groot-scherm) .k-U { background: #dff1ee; }
 :where(html.groot-scherm) .k-D { background: #e2edf9; }
 :where(html.groot-scherm) .k-L { background: #fbe6db; }
@@ -2620,8 +2621,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .cd-card.stop { box-shadow: 0 0 0 calc(4px * var(--bz-ui)) #f08a2c; }
 :where(html.groot-scherm) .cd-loop { flex-wrap: wrap; gap: calc(4px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); border-radius: calc(16px * var(--bz-ui)); border: calc(2px * var(--bz-ui)) solid #7d5606; background: #f7edd4; }
 :where(html.groot-scherm) .cd-loop.now { box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc); }
-:where(html.groot-scherm) .cd-count { height: calc(48px * var(--bz-ui)); min-width: calc(64px * var(--bz-ui)); padding: 0 calc(6px * var(--bz-ui)); grid-template-columns: auto auto; grid-template-rows: 1fr auto; column-gap: calc(2px * var(--bz-ui)); border: 0; border-radius: calc(12px * var(--bz-ui)); background: #fff; font: inherit; font-weight: var(--bz-weight-brand); font-size: var(--bz-text-l); }
-:where(html.groot-scherm) .cd-count .cd-glyph { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); }
+:where(html.groot-scherm) .cd-count { height: calc(48px * var(--bz-ui)); min-width: calc(64px * var(--bz-ui)); padding: 0 calc(6px * var(--bz-ui)); grid-template-columns: auto; grid-template-rows: 1fr auto; column-gap: calc(2px * var(--bz-ui)); border: 0; border-radius: calc(12px * var(--bz-ui)); background: #fff; font: inherit; font-weight: var(--bz-weight-brand); font-size: var(--bz-text-l); }
 :where(html.groot-scherm) .cd-pips { grid-column: 1 / -1; gap: calc(3px * var(--bz-ui)); padding-bottom: calc(3px * var(--bz-ui)); }
 :where(html.groot-scherm) .cd-pip { width: calc(7px * var(--bz-ui)); height: calc(7px * var(--bz-ui)); border-radius: 50%; border: calc(1.5px * var(--bz-ui)) solid #7d5606; }
 :where(html.groot-scherm) .cd-pip.on { background: #7d5606; }

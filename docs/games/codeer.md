@@ -28,10 +28,14 @@ puzzel." Leren, his first word, is where Egeltje's own maze already is; a new se
   **Herhaal**, from Als-dan also the **jump card**; and the wis button (takes the card before the glowing place
   away). A **tap** on a card puts it in the glowing place (what a 3-year-old does); a **drag** puts it where it is
   let go: before a card of the row, at its end, or inside a Herhaal. A tap on a card in the row takes it away.
-- **Herhaal:** a framed group in the row with a round arrow and a number (2×); a tap on the number goes 2, 3, 4, 5
-  and round again. After a tap on Herhaal the next cards go into it (up to three), then into the row again; a tap
-  on an empty place in a Herhaal or at the end of the row moves the glowing place there. No Herhaal inside a
-  Herhaal (it goes at the end of the row, and the line says so).
+- **Herhaal:** in the box the card says **2×**; in the row a framed group headed by its number (2×). No round arrow
+  anywhere (Mark, 19 Dec 2026: "de 2x moet niet een boogpijltje worden, maar een x beginnend met 2x, nog een keer
+  klikken is 3x"). Tapping 2× again while the new Herhaal is still empty makes it 3× (then 4×, 5× and round to 2×;
+  the line says "Herhaal 3 keer."), and so does a tap on the number in the row, also later. After a tap on Herhaal
+  the next cards go into it (up to three), then into the row again; a tap on an empty place in a Herhaal or at the
+  end of the row moves the glowing place there. No Herhaal inside a Herhaal (with cards in the open one, a tap on 2×
+  puts a new one at the end of the row, and the line says so). The menu's and how-to's drawings show 2× drawn as
+  lines (a drawing holds no text).
 - **The jump card** is the condition ("als-dan"): when Egeltje stands in front of a puddle (in the way of its last
   step; at the start it faces right), Egeltje jumps over it to the square behind; no puddle, nothing happens. In a
   Herhaal the same card jumps in one round and only looks in another: that is where it is needed.
@@ -69,7 +73,7 @@ puzzel." Leren, his first word, is where Egeltje's own maze already is; a new se
 - `rules.js` is pure and has everything: `parseBoard` (rows of `S` Egeltje, `A` apple, `#` hedge, `P` puddle, `.`),
   `run` (every step with its card, round, kind `step` / `jump` / `look` / `stop` and the end: `win`, `short`,
   `empty`, `hedge`, `edge`, `puddle`), the editing (`addCard`, `dropCard`, `removeAt`, `eraseLast`, `cycleCount`;
-  they never change their input), `starsFor`, `helpAfter`, `footprints`.
+  they never change their input; `addCard` of Herhaal on an empty Herhaal's glowing place is `cycleCount`, why `count`), `starsFor`, `helpAfter`, `footprints`.
 - `solve` is a shortest path (Dijkstra with a bucket queue) over Egeltje's states (square, facing, apples picked up),
   where each item the set allows is an edge costing its cards: the four arrows, the jump card, and every Herhaal
   with every count and every body of one to three cards. It gives the fewest cards and one way.

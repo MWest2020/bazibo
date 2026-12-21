@@ -12,16 +12,24 @@
 // - Every slide can be taken back (`undo` in groei.js keeps every state); the random source is part of the state,
 //   so a slide taken back and done again grows the same tile, and another slide may grow another.
 // - From 6 the board can fill up; then the game shows a calm card with a glowing Stap terug, never an end.
+// - Vrij spelen (`FREE_ID`; Mark, 19 Dec 2026: "moet ook een vrije modus hebben die oneindig doorgaat"): 4 by 4 with
+//   numbers and no goal. It never gets stuck: when a new tile on the last empty square would leave no slide, no tile
+//   grows that time (the square stays empty, so a tile can always slide into it). No present of a big tile (3-5's
+//   rule would hand out ever bigger ones on a full board), so the numbers grow only by the child's own merges.
+//   Proved in tests/groei.solvable.test.js.
 // No clock, no score: stars count only the steps taken back from 6 (3-5 always gets three).
 
 export const DIRS = Object.freeze(['up', 'down', 'left', 'right']);
 export const TIER_IDS = Object.freeze(['a3', 'a6', 'a8']);
+/** Vrij spelen: not an age (TIER_IDS stays the three ages), a board with no goal that never gets stuck. */
+export const FREE_ID = 'vrij';
 /** size: squares per side; goal: the stage to reach; pips: dots instead of numbers; two: the chance that a new
  *  tile starts at stage 2; gentle: the never-stuck rule. */
 export const TIERS = Object.freeze({
   a3: Object.freeze({ size: 3, goal: 4, pips: true, two: 0, gentle: true }),
   a6: Object.freeze({ size: 4, goal: 7, pips: false, two: 0.1, gentle: false }),
   a8: Object.freeze({ size: 4, goal: 9, pips: false, two: 0.1, gentle: false }),
+  vrij: Object.freeze({ size: 4, goal: Infinity, pips: false, two: 0.1, gentle: false, endless: true }),
 });
 
 /** What a stage shows: 1, 2, 4, 8, ... (dots for 3-5, the numeral from 6). */
@@ -116,7 +124,8 @@ export function slideCells(cells, size, dir) {
 }
 
 /** Grow one new tile on an empty square: where a slide stays possible if it can; for a gentle tier on the last
- *  square, with a neighbour's stage if a stage-1 tile there would leave no slide. Returns { cells, at, r, nextId }. */
+ *  square, with a neighbour's stage if a stage-1 tile there would leave no slide; for an endless tier (Vrij spelen)
+ *  no tile at all then (at -1: the square stays empty). Returns { cells, at, r, nextId }. */
 export function spawn(cells, size, tier, r, nextId) {
   const empties = [];
   for (let i = 0; i < cells.length; i++) if (!cells[i]) empties.push(i);
@@ -129,7 +138,12 @@ export function spawn(cells, size, tier, r, nextId) {
     c[i] = { id: 0, s: stage };
     return canMoveCells(c, size);
   };
-  const good = empties.filter((i) => fits(i, s));
+  let good = empties.filter((i) => fits(i, s));
+  if (!good.length && TIERS[tier].endless && s > 1) {
+    s = 1;
+    good = empties.filter((i) => fits(i, s));
+  }
+  if (!good.length && TIERS[tier].endless) return { cells, at: -1, r, nextId };
   const pool = good.length ? good : empties;
   [r, x] = step(r);
   const at = pool[Math.floor(x * pool.length)];

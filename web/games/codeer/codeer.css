@@ -127,6 +127,8 @@
   transition: transform 0.12s ease;
 }
 .cd-glyph { width: 30px; height: 30px; display: block; }
+/* Herhaal's face: its count in words ("2×"), never a round arrow (Mark, 19 Dec 2026) */
+.cd-card .cd-glyph.cd-x { width: auto; height: auto; display: block; font-weight: var(--bz-weight-brand); font-size: var(--bz-text-l); line-height: 1; white-space: nowrap; }
 .k-U { color: #1d6b66; background: #dff1ee; }
 .k-D { color: #2a5f94; background: #e2edf9; }
 .k-L { color: #9d4524; background: #fbe6db; }
@@ -153,7 +155,7 @@
   min-width: 64px;
   padding: 0 6px;
   display: inline-grid;
-  grid-template-columns: auto auto;
+  grid-template-columns: auto;
   grid-template-rows: 1fr auto;
   align-items: center;
   column-gap: 2px;
@@ -167,7 +169,6 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.cd-count .cd-glyph { width: 24px; height: 24px; }
 .cd-pips { grid-column: 1 / -1; display: flex; justify-content: center; gap: 3px; padding-bottom: 3px; }
 .cd-pip { width: 7px; height: 7px; border-radius: 50%; border: 1.5px solid #7d5606; }
 .cd-pip.on { background: #7d5606; }

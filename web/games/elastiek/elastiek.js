@@ -14,7 +14,7 @@
 // Saved (games.elastiek): stars per round (only ever raised), the how-to cards seen and the last age. Free play is
 // kept while the app stays open ("Verder spelen"), never saved.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, removeBand, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent } from './rules.js';
+import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, sameBoard, removeBand, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent } from './rules.js';
 import { ROUNDS, ROUNDS_PER_TIER } from './rounds.js';
 import { boardSvg, shapeSvg, swatchSvg, tierSvg, freeSvg, howSvg, icon, UNDO_PATH, TAKE_PATH, BULB_PATH } from './art.js';
 import * as store from '../../js/storage.js';
@@ -28,6 +28,7 @@ const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const DRAG_PX = 8; // a finger that moves this far is a stretch, not a tap
 const HOOK = 0.36; // a stretching finger hooks a pin this close (board units: one step between pins is 1)
+const GRAB = 0.7; // a stretch that starts this close to the open band's last pin picks that pin up (also on 9 x 9)
 const MAX_PX = 112; // a step between pins at most this big (times uiScale)
 const WIN_CARD_MS = 700;
 const CLEAR_WAIT = 400; // Ja on the Alles eraf card listens only after this (a double tap never clears)
@@ -371,9 +372,13 @@ export function createElastiek(shell) {
     }
     const res = touchPin(game.board, pin, game.colour);
     if (res.event === 'same' || res.event === 'used') return res.event;
-    if (res.event === 'short') {
-      game.line = ['elastiek.say.short'];
-      sfx.boop();
+    if (res.event === 'back') {
+      // back on the pin before the last: the undo of that pin (Terug's own step when it was the last one taken)
+      const top = game.history[game.history.length - 1];
+      if (top && sameBoard(top, res.board)) game.board = game.history.pop();
+      else apply(res.board);
+      game.line = ['elastiek.say.undo'];
+      sfx.click();
       render();
       return res.event;
     }
@@ -487,6 +492,13 @@ export function createElastiek(shell) {
     return [((e.clientX - r.left) / r.width) * n - 0.5, ((e.clientY - r.top) / r.height) * n - 0.5];
   }
   const nearest = (q) => [Math.max(0, Math.min(game.n - 1, Math.round(q[0]))), Math.max(0, Math.min(game.n - 1, Math.round(q[1])))];
+  /** Where a stretch starts: the open band's last pin whenever the finger went down near it (it can always be picked
+   *  up, even on the big board where its neighbours are close), else the nearest pin. */
+  function grabAt(q) {
+    const open = openBand(game.board);
+    const last = open?.pins[open.pins.length - 1];
+    return last && Math.hypot(q[0] - last[0], q[1] - last[1]) < GRAB ? last : nearest(q);
+  }
   function endDrag() {
     if (!drag) return;
     drag = null;
@@ -499,7 +511,7 @@ export function createElastiek(shell) {
     if (!playing() || (e.button ?? 0) > 0) return;
     sfx.unlock();
     const q = unitsAt(e);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, q, start: nearest(q), last: null, moved: false, take: game.take };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, q, start: nearest(q), grab: grabAt(q), last: null, moved: false, take: game.take };
     try {
       board.setPointerCapture(e.pointerId);
     } catch {
@@ -511,9 +523,9 @@ export function createElastiek(shell) {
     if (!drag.moved) {
       if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
       drag.moved = true;
-      // the stretch starts at the pin under the first touch (or carries on the open band from its last pin)
-      drag.last = drag.start;
-      if (touch(drag.start) === 'close') drag.closed = true;
+      // the stretch starts at the pin under the first touch, or picks up the open band's last pin and carries on
+      drag.last = drag.grab;
+      if (touch(drag.grab) === 'close') drag.closed = true;
     }
     if (drag.closed) return; // a band closed in this stretch: the finger starts nothing new before it is lifted
     const q = unitsAt(e);

@@ -25,9 +25,11 @@ export function arrowPath(d) {
   return `<g transform="rotate(${ROT[d]} 12 12)"><path d="M12 3.5 4.5 11h4.6v9.5h5.8V11h4.6z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/></g>`;
 }
 
-/** Herhaal: a round arrow (24 x 24). */
+/** Herhaal in a picture: "2×" drawn as lines (24 x 24; a drawing holds no text), never a round arrow (Mark, 19 Dec
+ *  2026: "de 2x moet niet een boogpijltje worden, maar een x beginnend met 2x"). The cards on the screen show the
+ *  count as words (codeer.times). */
 export const LOOP_PATH =
-  '<path d="M18.5 9.5A7 7 0 1 0 19 14" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/><path d="M20.8 4.2 19.6 11l-6.4-2.4z" fill="currentColor"/>';
+  '<path d="M3.6 8.6a3.6 3.6 0 0 1 7.2 0c0 2.6-3.4 4.6-7.2 9.6h7.6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/><path d="m14.4 10.6 6 6m0-6-6 6" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>';
 /** The jump card: a drop of water with a jump over it (24 x 24). */
 export const HOP_PATH =
   '<path d="M3.5 15C6 5.5 18 5.5 20.5 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="0.1 4.2"/><path d="M17.4 13.6 20.8 16l1-4z" fill="currentColor"/><ellipse cx="12" cy="19.2" rx="5.6" ry="2.6" fill="currentColor" opacity=".55"/>';
@@ -38,8 +40,10 @@ export const STOP_PATH = '<rect x="6" y="6" width="12" height="12" rx="2.5" fill
 export const BULB_PATH =
   '<path d="M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.3 1.1 2.2v.5h5v-.5c0-.9.4-1.6 1.1-2.2A6 6 0 0 0 12 3z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.8 19h4.4M10.5 21.4h3" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';
 
-/** A card's face for a button: its picture only (the button's words are its name). */
-export function cardFace(kind) {
+/** A card's face for a button: its picture only (the button's words are its name). Herhaal shows its count
+ *  (`times`, "2×") in the card's own letters instead of a picture. */
+export function cardFace(kind, times = '') {
+  if (kind === 'loop' && times) return `<span class="cd-glyph cd-x" aria-hidden="true">${times}</span>`;
   const path = kind === 'loop' ? LOOP_PATH : kind === 'H' ? HOP_PATH : arrowPath(kind);
   return `<svg class="cd-glyph" viewBox="0 0 24 24" aria-hidden="true">${path}</svg>`;
 }

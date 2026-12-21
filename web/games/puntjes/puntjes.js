@@ -6,12 +6,17 @@
 // the shell's. Always finishable: every dot can always be tapped, and the next one is always the one with the ring.
 //
 // Saved (games.puntjes): the stars per picture (`stars`, through recordStars; they only go up), the how-to cards seen
-// (`howSeen`) and the last set (`lastSet`). The colours are not kept: a picture played again starts with dots.
+// (`howSeen`) and the last set (`lastSet`). The colours are not kept here: a picture played again starts with dots.
+// "Bewaar bij mijn tekeningen" on the win card keeps the coloured picture as a drawing in Tekenen's album (keep.js;
+// Mark, 19 Dec 2026), with Tekenen's own limits, as Leren tekenen does.
 import { meta } from './meta.js';
 import { SETS, SET_IDS, PICS_PER_SET, pictureFor } from './pictures.js';
 import { boardFor, pageOf, tapDot, askHelp, starsFor, nearestDot, nextId, partKey, partNum, segDist, SIZE, DOT_R, FONT, TAP_R, DRAG_R } from './rules.js';
 import { setSvg, howSvg, finishedSvg, icon, BULB_PATH, UNDO_PATH, DONE_PATH, BRUSH_PATH, LINE } from './art.js';
 import { renderPalette, markPalette, paintPart, undoPart, pageSvg, PALETTE, WHITE } from '../kleuren/colour-in.js';
+import { drawingOf } from './keep.js';
+import { pack, mayKeep, newId, FREE_DRAWINGS, MAX_DRAWINGS } from '../tekenen/drawing.js';
+import { isFreeOnly } from '../../js/free-only.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -24,6 +29,7 @@ const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-
 const DRAG_PX = 8; // a finger that moves this far is a drag, not a tap
 const MAX_BOARD = 560;
 const WIN_CARD_MS = 500;
+const TEKENEN = 'tekenen'; // the album a finished picture is kept in
 
 export function createPuntjes(shell) {
   const { t, tap } = shell;
@@ -32,6 +38,7 @@ export function createPuntjes(shell) {
   const locked = (set) => meta.isLocked({ set }, shell.unlock.owned);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
+  const owned = () => shell.unlock.owned;
 
   // { id, pic, b (boardFor), play, phase: 'dots' | 'shown' | 'colour' | 'won', fills, undo, stars }
   let game = null;
@@ -126,7 +133,7 @@ export function createPuntjes(shell) {
     endDrag();
     if (store.loadGameOption(meta.id, 'lastSet', 's10') !== pic.set) store.saveGameOption(meta.id, 'lastSet', pic.set);
     const b = boardFor(id);
-    game = { id, pic, b, play: { count: b.dots.length, next: 0, misses: 0, help: 0, ring: -1, done: false }, phase: 'dots', fills: {}, undo: [], stars: 0, said: '' };
+    game = { id, pic, b, play: { count: b.dots.length, next: 0, misses: 0, help: 0, ring: -1, done: false }, phase: 'dots', fills: {}, undo: [], stars: 0, said: '', savedId: null };
     buildBoard();
     render();
     shell.show('puntjes');
@@ -504,25 +511,73 @@ export function createPuntjes(shell) {
     game.phase = 'won';
     const g = game;
     sfx.chime();
-    const buttons = [];
-    let text = t('puntjes.winText', { what: t(`puntjes.what.${g.pic.shape}`) });
-    const next = nextId(g.id, SET_IDS, PICS_PER_SET);
-    if (next && !locked(next.split('-')[0])) buttons.push([t('puntjes.next'), 'big primary', () => (shell.hideOverlay(), start(next))]);
-    else if (next) {
-      text = `${text} ${t('puntjes.lastFree')}`;
-      buttons.push([t('puntjes.more'), 'big primary', () => (shell.show('puntjes-menu'), offer())]);
-    }
-    buttons.push([t('puntjes.again'), 'big secondary', () => (shell.hideOverlay(), start(g.id))]);
-    buttons.push([t('puntjes.levels'), 'big secondary', () => shell.show('puntjes-menu')]);
     setTimeout(() => {
       if (game !== g || !onScreen('puntjes-kleur')) return;
-      shell.showOverlay({
-        art: `<div class="pj-ov-end"><div class="pj-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < g.stars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div>${finishedSvg(g.pic.shape, g.fills, 'pj-ov-pic')}</div>`,
-        title: t(`puntjes.win${g.stars}`),
-        text,
-        buttons,
-      });
+      winCard(g);
     }, WIN_CARD_MS);
+  }
+
+  const endArt = (g, withStars = true) =>
+    `<div class="pj-ov-end">${withStars ? `<div class="pj-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < g.stars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div>` : ''}${finishedSvg(g.pic.shape, g.fills, 'pj-ov-pic')}</div>`;
+
+  /** The win card's ways on: the next picture (or Meer tekeningen after the last free one), again, the list. */
+  function onButtons(g) {
+    const buttons = [];
+    const next = nextId(g.id, SET_IDS, PICS_PER_SET);
+    if (next && !locked(next.split('-')[0])) buttons.push([t('puntjes.next'), 'big primary', () => (shell.hideOverlay(), start(next))]);
+    else if (next) buttons.push([t('puntjes.more'), 'big primary', () => (shell.show('puntjes-menu'), offer())]);
+    buttons.push([t('puntjes.again'), 'big secondary', () => (shell.hideOverlay(), start(g.id))]);
+    buttons.push([t('puntjes.levels'), 'big secondary', () => shell.show('puntjes-menu')]);
+    return buttons;
+  }
+
+  function winCard(g) {
+    let text = t('puntjes.winText', { what: t(`puntjes.what.${g.pic.shape}`) });
+    const next = nextId(g.id, SET_IDS, PICS_PER_SET);
+    if (next && locked(next.split('-')[0])) text = `${text} ${t('puntjes.lastFree')}`;
+    const buttons = onButtons(g);
+    // Bewaar bij mijn tekeningen, right after the first way on (Mark, 19 Dec 2026: "moet zichtbaar worden in tekeningen")
+    buttons.splice(1, 0, [g.savedId ? t('puntjes.keepAgain') : t('puntjes.keep'), 'big secondary pj-keep', () => keep(g)]);
+    shell.showOverlay({ art: endArt(g), title: t(`puntjes.win${g.stars}`), text, buttons });
+  }
+
+  /** Keep the picture in Tekenen's album (Tekenen's own limits); keeping again updates the same drawing. */
+  function keep(g) {
+    if (game !== g) return;
+    tap();
+    if (g.savedId && !store.loadDrawing(TEKENEN, g.savedId)) g.savedId = null; // thrown away in Tekenen since
+    if (!g.savedId && !mayKeep({ owned: owned(), count: store.countDrawings(TEKENEN), saved: false })) {
+      // owned, the app that sells nothing or a parent's Alleen gratis spellen: no offer, the album is just full
+      if (owned() || isFreeOnly()) {
+        shell.showOverlay({
+          art: endArt(g, false),
+          title: t('puntjes.fullTitle'),
+          text: t('puntjes.fullText', { max: owned() ? MAX_DRAWINGS : FREE_DRAWINGS, game: t('games.tekenen') }),
+          buttons: [[t('common.ok'), 'big primary', () => winCard(g)]],
+        });
+      } else {
+        shell.show('puntjes-menu');
+        shell.offerUnlock(t('puntjes.fullLead', { free: FREE_DRAWINGS }));
+      }
+      return;
+    }
+    let text = null;
+    try {
+      text = pack(drawingOf(g.pic.shape, g.fills));
+    } catch {
+      text = null; // a picture that would not turn into a drawing: said kindly below, nothing half kept
+    }
+    const id = g.savedId || newId();
+    const ok = !!text && store.saveDrawing(TEKENEN, id, text);
+    if (ok) g.savedId = id;
+    shell.showOverlay({
+      art: endArt(g, false),
+      title: ok ? t('puntjes.kept') : t('puntjes.notKept'),
+      text: ok ? t('puntjes.keptText', { game: t('games.tekenen'), album: t('teken.mine') }) : t('puntjes.notKeptText'),
+      // kept: the ways on; not kept: try again first (nothing was half kept)
+      buttons: ok ? onButtons(g) : [[t('puntjes.keepAgain'), 'big primary', () => keep(g)], ...onButtons(g).map(([a, , f]) => [a, 'big secondary', f])],
+    });
+    if (ok) sfx.plink(1);
   }
 
   return {
