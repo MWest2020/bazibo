@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f2bdec8ab2';
+const VERSION = 'bubbels-afe9e30293';
 const ASSETS = [
   './',
   'index.html',
@@ -36,6 +36,7 @@ const ASSETS = [
   'js/code-devices.js',
   'js/code-devices-ui.js',
   'js/store-proof.js',
+  'js/apple-receipt.js',
   'js/favorites.js',
   'js/home-favorites.js',
   'js/bubble-art.js',
@@ -554,15 +555,15 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '639ebf568f611147',
-  'index.html': '639ebf568f611147',
+  './': '171e4784308bc7c0',
+  'index.html': '171e4784308bc7c0',
   'css/style.css': '57cb5d7cdcf3f5b3',
   'css/groot.css': '2ad554c8a58a9277',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '23b59aaa445b5ee5',
+  'js/main.js': '8cd4bb86d170da81',
   'js/brand.js': 'fe1029b178e778c8',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'd5c90f68820bcc3f',
@@ -587,15 +588,16 @@ const HASHES = {
   'js/code-devices.js': 'e31bdba53dcfc337',
   'js/code-devices-ui.js': '59ff7c4f2fe7ff06',
   'js/store-proof.js': '4c598d8920fac9a3',
+  'js/apple-receipt.js': '8900f391cd1653cb',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
   'js/audio.js': 'c506d56be8864a3c',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': 'cf7cedd9387106fd',
+  'js/storage.js': '2bd64d39717abaf6',
   'js/unlock.js': '1be01c6a0ac678ae',
-  'js/billing-native.js': 'b05eff1f9935ab71',
+  'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': 'eb6482a4cafdc782',
   'js/back.js': '6316fe575ed78a7a',

@@ -81,7 +81,17 @@ at Apple's price point closest to € 1.
   - the product is `APPLE_APPSTORE`, `unlock_all`, `NON_CONSUMABLE`;
   - the purchase is delivered and finished on the device, with no receipt server
     (`needAppReceipt: false`);
-  - ownership comes from the store's own record, and "Aankoop herstellen" is `restorePurchases`.
+  - ownership comes from the store's own record, and "Aankoop herstellen" is `restorePurchases`;
+  - **but StoreKit 1 does not report a finished purchase again at a later launch** (the plugin's
+    Cordova build is StoreKit 1, and without a receipt server `store.owned()` knows only this
+    launch). 1.19.x and 1.20.0 took that "not owned" as the answer and locked every buyer again at
+    the next start (#501). Since then the iOS app owns the full version when this launch has a real
+    App Store transaction of it, approved or finished (never the plugin's `virtual.unlock_all`
+    placeholder of an open payment sheet or Ask to Buy, which `store.owned()` also counts), or the app receipt on the device lists `unlock_all` (`apple-receipt.js`, read only,
+    never sent), or this device already saw the App Store confirm it (`purchase.apple` in the save,
+    `storage.js appleCache`). Only a receipt that lists the purchase as cancelled (a refund) takes
+    that mark away; a restore that finds nothing never does. `tests/ios-purchase.test.js` runs the
+    plugin's own `store.js` against a StoreKit 1 fake (`tests/fixtures/storekit1.js`) across launches.
 - The in-app purchase exists since 3 Dec 2026 (App Store Connect id `6842342153`, state Ready to
   Submit): Non-Consumable `unlock_all`, € 0,99 (Apple has no € 1,00 point in the Netherlands; the
   other countries are equalised by Apple), Family Sharing on, the same countries as the app, NL and
@@ -119,8 +129,10 @@ at Apple's price point closest to € 1.
     iOS; `tests/store.test.js` asks for it while the switch is off);
   - `tests/free-only.test.js` and the smoke part `ios` check it.
 - Testing the purchase in TestFlight: a TestFlight build buys in Apple's sandbox, free, with the
-  tester's own Apple ID. Buy, close the app fully and open it again (the full version stays), then
-  delete and reinstall it and use "Aankoop herstellen".
+  tester's own Apple ID. Buy, close the app fully (swipe it away) and open it again: the full
+  version must stay open (it did not before #501, and nobody had done this step). Then delete and
+  reinstall it: it should open at the first start from the app receipt; if not, "Aankoop herstellen"
+  must open it and it must stay open after closing the app fully again.
 
 ### The code in the iOS app (#163)
 

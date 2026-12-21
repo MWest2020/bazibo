@@ -25,6 +25,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      # the locked packages: tests/ios-purchase.test.js runs cordova-plugin-purchase's own www/store.js, the file the
+      # iOS app ships (#501); no install scripts
+      - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npm test
       # what production ships (promote.yml uploads web/ of a commit that passed here) and what the
       # apps are built from is never the test build of the acceptance site (docs/how-to/test-links.md)

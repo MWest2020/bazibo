@@ -269,7 +269,7 @@ test('native hidden: main.js builds the website\'s code adapter only on the webs
   // the Android app: the same offline check, only next to its store purchase; the activation call only
   // with the release flag 'app-code-tellen' (#174), otherwise none
   assert.match(main, /appCodeAllowed\(window, isOn\('app-code-ios'\)\) \? withCodeEntry\(nativeStore\(\), codeBilling\(APP_COUNTS \? appCounted : offlineOnly\)\) : nativeStore\(\)/);
-  assert.match(main, /const nativeStore = \(\) => \(nativeBilling = createNativeBilling\(\)\);/);
+  assert.match(main, /const nativeStore = \(\) => \(nativeBilling = createNativeBilling\(\{ kept: store\.appleCache \}\)\);/);
   assert.match(main, /const offlineOnly = \{ activate: async \(\) => 'offline', online: \(\) => false \};/);
   assert.match(main, /const APP_COUNTS = isOn\('app-code-tellen'\);/);
   assert.match(main, /const appCounted = \{ \.\.\.counted, onlyPending: true \};/);

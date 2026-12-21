@@ -6,6 +6,31 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.20.1 (iOS only, #501)
+
+The App Store purchase stays open after the app is closed (#501: since 1.19.x every iOS buyer was locked again at the
+next start). Google Play is not affected and gets no 1.20.1. Prepared on 21 Dec 2026; submitted only on Mark's word.
+
+nl-NL:
+
+> Opgelost: de volledige versie die je in de App Store kocht, blijft nu open, ook nadat je de app helemaal hebt gesloten. Was hij weer op slot? Open de app opnieuw. Blijft hij dicht, tik dan op een slotje en kies Aankoop herstellen.
+
+en-US:
+
+> Fixed: the full version you bought in the App Store now stays unlocked, even after you close the app completely. Was it locked again? Open the app again. If it stays locked, tap a padlock and choose Restore purchase.
+
+de-DE:
+
+> Behoben: Die im App Store gekaufte Vollversion bleibt jetzt freigeschaltet, auch nachdem du die App ganz geschlossen hast. War sie wieder gesperrt? Öffne die App noch einmal. Bleibt sie gesperrt, tippe auf ein Schloss und wähle Kauf wiederherstellen.
+
+fr-FR:
+
+> Corrigé : la version complète achetée sur l’App Store reste désormais débloquée, même après avoir complètement fermé l’appli. Elle s’est de nouveau verrouillée ? Rouvre l’appli. Si elle reste verrouillée, touche un cadenas et choisis Restaurer l’achat.
+
+es-ES:
+
+> Corregido: la versión completa que compraste en el App Store ahora permanece desbloqueada, incluso después de cerrar la app del todo. ¿Se volvió a bloquear? Abre la app de nuevo. Si sigue bloqueada, toca un candado y elige Restaurar la compra.
+
 ## 1.20.0 (version code 25, 18 Dec 2026; iOS 1.20.0)
 
 Mark's mail of 18 Dec 2026, 16:10, answering "bazibo stores ja": "En ja, de laatste versie mag door, inclusief een
