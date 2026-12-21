@@ -15,7 +15,7 @@ import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections } from './sections.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
-import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs } from './i18n.js';
+import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
@@ -293,6 +293,7 @@ function renderLanguage() {
   for (const b of document.querySelectorAll('[data-lang]')) {
     b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch, Français, Español, Čeština, Svenska, Türkçe only while their flag is on (release.js 'taal-de', 'taal-fr', 'taal-es', 'taal-cs', 'taal-sv', 'taal-tr')
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
+    markTest(b, LANG_FLAGS[b.dataset.lang]); // the red mark where a language is shown by a 'test' flag (acceptance, the separate preview)
   }
   showTilesForLang();
 }

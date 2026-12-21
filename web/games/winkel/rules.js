@@ -10,6 +10,7 @@
 // (the same from the shop's till: `paid` minus `price`), or `ask: 'basket'` (pick `pick` things
 // that together cost no more than `budget`). Nothing is ever "wrong": `judge` says what is missing
 // or what is over, so the screen can show it.
+import { getLang } from '../../js/i18n.js';
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({
@@ -575,5 +576,5 @@ export function lineText(line, t, fmt) {
   const vars = {};
   for (const [k, v] of Object.entries(line.vars)) vars[k] = v === null ? '' : typeof v === 'number' ? fmt(v) : t(v);
   const s = t(line.key, vars).replace(/ {2,}/g, ' ').trim();
-  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase());
+  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase(getLang() === 'tr' ? 'tr-TR' : undefined)); // Turkish i → İ
 }

@@ -15,6 +15,7 @@ import { CARD_IDS, DO_TASKS } from './cards.js';
 import { AGES, AGE_IDS, dayNumber, dailyStack, weekCards, doTask } from './rules.js';
 import { pictureSvg, ageSvg, weekSvg } from './art.js';
 import * as store from '../../js/storage.js';
+import { getLang } from '../../js/i18n.js';
 import { optionCard, menuHead, menuLine } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
 
@@ -64,7 +65,9 @@ export function createWeetjes(shell) {
   });
 
   const name = (id) => t(`weetjes.c.${id}.name`);
-  const cap = (s) => (s ? s[0].toLocaleUpperCase() + s.slice(1) : s);
+  // Czech, Swedish and Turkish by their own rules (Turkish i → İ: inek → İnek); the others exactly as before
+  const UPPER = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+  const cap = (s) => (s ? s[0].toLocaleUpperCase(UPPER[getLang()]) + s.slice(1) : s);
 
   // ---------- the menu ----------
 

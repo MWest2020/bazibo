@@ -10,6 +10,7 @@
 // ingredient the picked dish lacks, what the picked source gives). After MAX_TRIES the answer glows.
 import { PREFERRED, DISHES, DISH_IDS, INGREDIENT_IDS, LOOKALIKES, lookalikesOf, MADE_OF, ORIGINS, ORIGIN_IDS, SOURCE_IDS, GROUPS, GROUP_IDS, RECIPES, RECIPE_IDS } from './dishes.js';
 import { peuterOptions } from '../../js/peuter.js';
+import { getLang } from '../../js/i18n.js';
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({
@@ -325,7 +326,7 @@ export function lineText(line, t) {
   let s = t(form ? `${line.key}.${FORMS.includes(form) ? form : 'sg'}` : line.key, vars);
   if (line.help) s = `${s} ${t('keuken.help')}`;
   s = s.replace(/ {2,}/g, ' ').trim();
-  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase());
+  return s.replace(/(^|[.!?] )(\p{Ll})/gu, (_, a, b) => a + b.toLocaleUpperCase(getLang() === 'tr' ? 'tr-TR' : undefined)); // Turkish i → İ
 }
 
 export { LOOKALIKES };

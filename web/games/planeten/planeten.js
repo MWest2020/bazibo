@@ -85,7 +85,7 @@ export function createPlaneten(shell) {
 
   // ---------- words ----------
 
-  const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+  const cap = (s) => (s ? s[0].toLocaleUpperCase(getLang() === 'tr' ? 'tr-TR' : undefined) + s.slice(1) : s); // Turkish i → İ
   const pname = (p) => t(`planeten.p.${p}`);
   const the = (p) => t(`planeten.the.${p}`);
   const vars = (p, more = {}) => ({ name: pname(p), the: the(p), The: cap(the(p)), ...more });

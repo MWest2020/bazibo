@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6afcc5b125';
+const VERSION = 'bubbels-da9c76497d';
 const ASSETS = [
   './',
   'index.html',
@@ -565,7 +565,7 @@ const HASHES = {
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '889a1e1cafd22bef',
+  'js/main.js': 'fde65b3897290bb6',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '67fbcd7a67615ff7',
@@ -889,7 +889,7 @@ const HASHES = {
   'games/planeten/orbit.js': '5c3ff67aa6e4423b',
   'games/planeten/planet-art.js': 'ae809849c3d758cb',
   'games/planeten/planeten.css': '1649db4dbeec9b28',
-  'games/planeten/planeten.js': '4ea91648a18fd405',
+  'games/planeten/planeten.js': '1c7eba4939b390eb',
   'games/planeten/rules.js': '0e399c11fabcb61e',
   'games/planeten/strings.js': 'd91bcb7bec984ba5',
   'games/verhalen/art-esopet.js': 'a7b11f108039930a',
@@ -908,7 +908,7 @@ const HASHES = {
   'games/weetjes/rules.js': 'a8e92e9c8006562f',
   'games/weetjes/strings.js': '136b75996bfb2b39',
   'games/weetjes/weetjes.css': '545d87c9cdbd1fff',
-  'games/weetjes/weetjes.js': '2397e1d5996b6c6f',
+  'games/weetjes/weetjes.js': 'a8cfdbc7caa3ebf5',
   'games/verf/art.js': 'd05855e4b6463877',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',
@@ -966,7 +966,7 @@ const HASHES = {
   'games/keuken/keuken.css': '8196b6d82f41dfac',
   'games/keuken/keuken.js': 'e42a225179751991',
   'games/keuken/meta.js': 'c9da0cd7dc932da0',
-  'games/keuken/rules.js': '857c94a186629cc9',
+  'games/keuken/rules.js': '914e7e864a81f67e',
   'games/keuken/strings.js': 'b98a0a7d9053fe19',
   'games/kangoeroe/art.js': 'efebcd9fa1fe5183',
   'games/kangoeroe/hops.js': 'af9569a8fa1ae62b',
@@ -986,7 +986,7 @@ const HASHES = {
   'games/tafels/tafels.js': 'bb4fa6e9a5321a85',
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',
-  'games/winkel/rules.js': '0f8ab6e96076b389',
+  'games/winkel/rules.js': '038ef636151e19db',
   'games/winkel/strings.js': '8a718ca7e9b649d2',
   'games/winkel/winkel.css': '35fee98a2da5d815',
   'games/winkel/winkel.js': '041c37e995d21122',
