@@ -452,7 +452,7 @@ addStrings({
     'puntjes.lastFree': 'C’était le dernier dessin gratuit.',
     'puntjes.keep': 'Garder dans mes dessins',
     'puntjes.keepAgain': 'Enregistrer à nouveau',
-    'puntjes.kept': 'Gardé !',
+    'puntjes.kept': 'Gardé\u00a0!',
     'puntjes.keptText': 'Tu trouves ton dessin dans {game}, sous {album}.',
     'puntjes.notKept': 'Ça n’a pas marché',
     'puntjes.notKeptText': 'Ton dessin n’a pas pu être gardé. Réessaie plus tard.',
