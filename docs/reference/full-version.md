@@ -247,6 +247,11 @@ too behind the release flag `'app-code-ios'` (#163, Mark 10 Dec 2026), in Settin
   - The kept code is checked first at start (a few ms), then the store.
   - The store saying "not owned" (a receipt update, a restore that finds nothing) never relocks a
     valid code. A code that no longer verifies never relocks a store purchase.
+  - On the iPhone and iPad the App Store's "not owned" at a start says nothing: StoreKit 1 (the
+    plugin's Cordova build, no receipt server) reports only this launch's purchases and restores.
+    The iOS adapter is owned when the store says so, the app receipt on the device lists the
+    purchase, or the device already saw Apple confirm it (`purchase.apple`); only a receipt that
+    lists it as cancelled closes it again (#501, `docs/how-to/ios.md`).
 - **When Google Play cannot be reached.** This covers a restricted profile without Play and a
   device that is offline at start. The store's start answers `no-plugin`, `error` or `no-product`
   (`storeDown`; also when a buy or restore waited `START_TIMEOUT_MS`, 15 s, for it; a slow start at

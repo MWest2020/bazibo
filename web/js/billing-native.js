@@ -5,6 +5,10 @@
 // on the web this file finds no plugin and the game uses `noBilling` from unlock.js.
 import { PRODUCT_ID } from './unlock.js';
 import { purchaseProof } from './store-proof.js'; // no imports of its own: code-devices.js would make a cycle through store-links.js
+import { appleReceiptState } from './apple-receipt.js'; // no imports of its own either
+
+/** The iOS app's bundle id: the app receipt must be this app's (capacitor.config.json appId). */
+export const APPLE_BUNDLE_ID = 'work.westerweel.bazibo';
 
 export function isNativeApp(win = window) {
   return !!win?.Capacitor?.isNativePlatform?.();
@@ -60,16 +64,77 @@ function pluginReady(timeoutMs = 8000) {
 
 /** How long a start may take before it counts as "no store" (the plugin waits 8 s for itself). */
 export const START_TIMEOUT_MS = 15000;
+/** The iOS app: how long a restore waits for the plugin to file what StoreKit restored. */
+export const RESTORE_SETTLE_MS = 1500;
 
-export function createNativeBilling() {
+/**
+ * The store adapter of the apps. `kept` ({ get() -> boolean, set(boolean) }, storage.js `appleCache`): on the iPhone
+ * and iPad, that the App Store confirmed the full version on this device (bazibo #501).
+ *
+ * Why the iOS app needs it: cordova-plugin-purchase's Cordova build talks StoreKit 1, and without a receipt server
+ * (we have none) `store.owned()` only knows the purchases and restores of this launch: StoreKit 1 never reports a
+ * finished purchase again. Google Play lists every owned purchase at each start; the App Store does not. So on iOS
+ * "not owned" at a start says nothing, and believing it relocked every buyer at the next start (1.19.x, 1.20.0).
+ * On iOS the full version is therefore owned when the store says so this launch, or the app receipt on the device
+ * lists the purchase (apple-receipt.js), or this device already saw the App Store confirm it (`kept`). Only the
+ * receipt listing the purchase as cancelled (a refund) takes `kept` away again; a restore that finds nothing does not
+ * (a parent signed in with another Apple ID must never close what was bought here).
+ */
+export function createNativeBilling({ kept = null } = {}) {
   const listeners = [];
   let C = null;
   let store = null;
   let platform = null;
   let ready = false;
   let starting = null;
+  let apple = false;
 
-  const owned = () => !!store?.owned({ id: PRODUCT_ID, platform });
+  const keptOwned = () => {
+    try {
+      return kept?.get?.() === true;
+    } catch {
+      return false;
+    }
+  };
+  const keep = (value) => {
+    try {
+      if (keptOwned() !== value) kept?.set?.(value);
+    } catch {
+      /* not kept: the receipt or a restore answers next time */
+    }
+  };
+  // the app receipt as the plugin loaded it (base64); read again only when it changed
+  let lastReceipt = null;
+  let lastState = 'none';
+  const receiptState = () => {
+    let b64 = null;
+    try {
+      for (const r of store.localReceipts || []) {
+        if (r?.platform === platform && typeof r.nativeData?.appStoreReceipt === 'string' && r.nativeData.appStoreReceipt) b64 = r.nativeData.appStoreReceipt;
+      }
+    } catch {
+      b64 = null;
+    }
+    if (!b64) return 'none';
+    if (b64 !== lastReceipt) {
+      lastReceipt = b64;
+      lastState = appleReceiptState(b64, PRODUCT_ID, APPLE_BUNDLE_ID);
+    }
+    return lastState;
+  };
+  const storeOwned = () => !!store?.owned({ id: PRODUCT_ID, platform });
+  const owned = () => {
+    const now = storeOwned();
+    if (!apple) return now;
+    if (now) {
+      keep(true);
+      return true;
+    }
+    const receipt = receiptState();
+    if (receipt === 'owned') keep(true);
+    else if (receipt === 'cancelled') keep(false);
+    return keptOwned();
+  };
   const product = () => store?.get(PRODUCT_ID, platform);
   // Only report after initialize() finished, so a half-loaded store never relocks a paid game.
   const emit = () => {
@@ -98,6 +163,7 @@ export function createNativeBilling() {
         store.verbosity = C.LogLevel.WARNING;
         const ios = window.Capacitor?.getPlatform?.() === 'ios';
         platform = ios ? C.Platform.APPLE_APPSTORE : C.Platform.GOOGLE_PLAY;
+        apple = ios;
         store.register([{ id: PRODUCT_ID, type: C.ProductType.NON_CONSUMABLE, platform }]);
         store
           .when()
@@ -153,7 +219,11 @@ export function createNativeBilling() {
       const s = await settle(start());
       if (!s.ok) return s;
       const err = await store.restorePurchases();
-      if (err) return { ok: false, reason: 'failed' };
+      // StoreKit 1 may say "restore finished" a moment before the plugin has filed the restored purchase
+      for (let i = 0; apple && !owned() && i < RESTORE_SETTLE_MS / 100; i++) await new Promise((r) => setTimeout(r, 100));
+      // on iOS the plugin also refreshes the app receipt after a restore, which can fail (offline, a sign-in
+      // cancelled) after the purchase itself came back: what came back counts
+      if (err && !(apple && owned())) return { ok: false, reason: 'failed' };
       return { ok: true, owned: owned() };
     },
     price() {
