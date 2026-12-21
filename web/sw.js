@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-551e9d4c5d';
+const VERSION = 'bubbels-afe9e30293';
 const ASSETS = [
   './',
   'index.html',
@@ -588,7 +588,7 @@ const HASHES = {
   'js/code-devices.js': 'e31bdba53dcfc337',
   'js/code-devices-ui.js': '59ff7c4f2fe7ff06',
   'js/store-proof.js': '4c598d8920fac9a3',
-  'js/apple-receipt.js': '15ab89013d7dbb6f',
+  'js/apple-receipt.js': '8900f391cd1653cb',
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
@@ -597,7 +597,7 @@ const HASHES = {
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': '2bd64d39717abaf6',
   'js/unlock.js': '1be01c6a0ac678ae',
-  'js/billing-native.js': '82fdd3cd5508a6f0',
+  'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': 'eb6482a4cafdc782',
   'js/back.js': '6316fe575ed78a7a',

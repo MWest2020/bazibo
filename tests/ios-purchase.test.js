@@ -135,6 +135,50 @@ test('ios: a refund in the app receipt closes it again; a restore that finds not
   t.close();
 });
 
+test('ios: a payment sheet that stays open and is then cancelled, or Ask to Buy, never opens anything for good', async () => {
+  for (const answer of ['cancel', 'deferred']) {
+    const account = appleAccount();
+    account.answer = answer;
+    account.sheetMs = 1200; // the plugin's placeholder transaction is in its receipt meanwhile
+    const cache = memory(false);
+    const kept = memory(false);
+    const one = await start(account, { cache, kept, receipt: () => receipt({ purchases: [] }) });
+    try {
+      const r = await one.unlock.buy();
+      assert.equal(one.unlock.owned, false, `${answer}: not open`);
+      assert.equal(kept.get(), false, `${answer}: nothing kept`);
+      if (answer === 'deferred') assert.deepEqual(r, { ok: true, owned: false, pending: true });
+      else assert.equal(r.reason, 'cancelled');
+      await new Promise((done) => setTimeout(done, 800));
+      assert.equal(one.unlock.owned, false, `${answer}: still not open after the plugin's receipt updates`);
+    } finally {
+      one.close();
+    }
+    const two = await start(account, { cache, kept });
+    assert.equal(two.unlock.owned, false, `${answer}: not open at the next start`);
+    two.close();
+  }
+});
+
+test('ios: the receipt alone opens it even when the device cannot keep the mark', async () => {
+  const account = appleAccount();
+  const broken = { get: () => false, set() { throw new Error('storage full'); } };
+  for (const kept of [broken, undefined]) {
+    const s = await start(account, { cache: memory(false), kept, receipt: () => receipt({ purchases: [inApp()] }) });
+    assert.equal(s.unlock.owned, true);
+    s.close();
+  }
+});
+
+test('ios: a restore that fails and brought nothing back says so', async () => {
+  const account = appleAccount();
+  account.refreshFails = true;
+  const s = await start(account, { cache: memory(false), kept: memory(false), receipt: () => receipt({ purchases: [] }) });
+  assert.deepEqual(await s.unlock.restore(), { ok: false, reason: 'failed' });
+  assert.equal(s.unlock.owned, false);
+  s.close();
+});
+
 test('android: unchanged, the store\'s "not owned" at a start still closes it (Google Play lists every purchase)', async () => {
   const kept = memory(true);
   const store = {
@@ -179,10 +223,20 @@ test('apple receipt: reads Apple\'s BER container and plain DER; owned, cancelle
   for (const junk of [null, undefined, '', 'not base64 !!', 42, Buffer.from(new Uint8Array(500).fill(0x30)).toString('base64'), Buffer.from([0x30, 0x80, 0x31, 0x80]).toString('base64')]) {
     assert.equal(appleReceiptState(junk, 'unlock_all'), 'none');
   }
-  // cut short anywhere: never throws, never "owned" from half a record
-  const whole = Buffer.from(receipt({ purchases: [inApp()] }), 'base64');
-  for (let n = 1; n < whole.length; n += 7) {
-    const s = appleReceiptState(whole.subarray(0, n).toString('base64'), 'unlock_all');
-    assert.ok(s === 'none' || s === 'owned');
+  // cut short anywhere: never throws, never "owned" from part of a receipt
+  for (const ber of [true, false]) {
+    const whole = Buffer.from(receipt({ ber, purchases: [inApp()] }), 'base64');
+    for (let n = 12; n < whole.length; n += 3) assert.equal(appleReceiptState(whole.subarray(0, n).toString('base64'), 'unlock_all'), 'none', `${ber ? 'BER' : 'DER'} cut at ${n}`);
   }
+  // a real receipt often has no cancellation date at all (attribute 1712 absent)
+  assert.equal(appleReceiptState(receipt({ purchases: [inApp({ noCancelField: true })] }), 'unlock_all'), 'owned');
+  // hostile shapes: deep indefinite nesting, endless children, a chunk that is not an OCTET STRING
+  const deep = Buffer.concat([Buffer.alloc(4000, 0).fill(Buffer.from([0x30, 0x80])), Buffer.alloc(4000, 0)]);
+  assert.equal(appleReceiptState(deep.toString('base64'), 'unlock_all'), 'none');
+  const wide = Buffer.concat([Buffer.from([0x30, 0x80]), Buffer.alloc(200000).fill(Buffer.from([0x05, 0x00])), Buffer.from([0, 0])]);
+  const t0 = Date.now();
+  assert.equal(appleReceiptState(wide.toString('base64'), 'unlock_all'), 'none');
+  assert.ok(Date.now() - t0 < 1000, 'a garbled receipt is given up on quickly');
+  const badChunk = Buffer.from([0x24, 0x80, 0x84, 0x02, 0x31, 0x00, 0x00, 0x00, 0x30, 0x00, 0x30, 0x00, 0x30, 0x00]);
+  assert.equal(appleReceiptState(badChunk.toString('base64'), 'unlock_all'), 'none');
 });

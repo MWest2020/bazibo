@@ -11,23 +11,35 @@
 // UTF8String), 1712 the cancellation date (an IA5String, empty or absent when the purchase stands).
 // Its own module without imports (billing-native.js reads it).
 
-const MAX_NODES = 20000; // a receipt has a few hundred; a garbled one never loops long
-const MAX_DEPTH = 16;
+const MAX_NODES = 20000; // elements read per receipt; a receipt has a few hundred, a garbled one stops here
+const MAX_DEPTH = 24; // nesting, counted through indefinite lengths, chunks and OCTET STRING contents
+
+/** Thrown when a receipt needs more than MAX_NODES elements or MAX_DEPTH levels: the answer is then 'none'. */
+const TOO_MUCH = new Error('receipt too large or too deep');
+
+/** A budget shared by every read of one receipt. */
+const budget = () => ({ nodes: 0 });
+function spend(cost, depth) {
+  if (++cost.nodes > MAX_NODES || depth > MAX_DEPTH) throw TOO_MUCH;
+}
 
 /** One BER element at `pos` of `b`: { tag, constructed, start, end, next } (content is b[start, end)), or null. */
-function readTlv(b, pos, limit) {
+function readTlv(b, pos, limit, cost, depth = 0) {
+  spend(cost, depth);
   if (pos + 2 > limit) return null;
   const first = b[pos];
   let p = pos + 1;
   let tag = first;
   if ((first & 0x1f) === 0x1f) {
-    // high tag number form (never in a receipt, but skipped correctly)
+    // high tag number form (never in a receipt): at most three bytes, the last without its high bit
     let n = 0;
-    do {
-      if (p >= limit) return null;
-      n = (n << 7) | (b[p] & 0x7f);
-    } while (b[p++] & 0x80 && n < 1 << 21);
-    tag = 0x1000 | n;
+    for (let i = 0; ; i++) {
+      if (p >= limit || i >= 3) return null;
+      const byte = b[p++];
+      n = (n << 7) | (byte & 0x7f);
+      if (!(byte & 0x80)) break;
+    }
+    tag = 0x100000 | n;
   }
   if (p >= limit) return null;
   const constructed = (first & 0x20) !== 0;
@@ -39,7 +51,7 @@ function readTlv(b, pos, limit) {
     for (;;) {
       if (q + 2 > limit) return null;
       if (b[q] === 0 && b[q + 1] === 0) return { tag, constructed, start: p, end: q, next: q + 2 };
-      const child = readTlv(b, q, limit);
+      const child = readTlv(b, q, limit, cost, depth + 1);
       if (!child) return null;
       q = child.next;
     }
@@ -57,11 +69,11 @@ function readTlv(b, pos, limit) {
 }
 
 /** The children of a constructed element (null when they do not fill it exactly). */
-function children(b, el) {
+function children(b, el, cost, depth) {
   const out = [];
   let p = el.start;
   while (p < el.end) {
-    const c = readTlv(b, p, el.end);
+    const c = readTlv(b, p, el.end, cost, depth + 1);
     if (!c) return null;
     out.push(c);
     p = c.next;
@@ -69,13 +81,15 @@ function children(b, el) {
   return out;
 }
 
-/** The bytes of an OCTET STRING, primitive (0x04) or chunked (0x24, BER). */
-function octets(b, el) {
-  if (!el.constructed) return b.subarray(el.start, el.end);
+/** The bytes of an OCTET STRING, primitive (0x04) or chunked (0x24, BER), or null when it is not a well-formed one. */
+function octets(b, el, cost, depth) {
+  if (el.tag === 0x04) return b.subarray(el.start, el.end);
+  if (el.tag !== 0x24) return null;
+  const list = children(b, el, cost, depth);
+  if (!list) return null;
   const parts = [];
-  for (const c of children(b, el) || []) {
-    if ((c.tag & 0x1f) !== 0x04) return null;
-    const o = octets(b, c);
+  for (const c of list) {
+    const o = octets(b, c, cost, depth + 1);
     if (!o) return null;
     parts.push(o);
   }
@@ -88,25 +102,27 @@ function octets(b, el) {
   return out;
 }
 
+/** A small non-negative INTEGER, or null. */
 function integer(b, el) {
-  if (el.constructed || el.end - el.start < 1 || el.end - el.start > 4) return null;
-  let n = 0;
-  for (let i = el.start; i < el.end; i++) n = n * 256 + b[i];
-  return n;
+  const n = el.end - el.start;
+  if (el.constructed || n < 1 || n > 4 || b[el.start] & 0x80) return null;
+  let v = 0;
+  for (let i = el.start; i < el.end; i++) v = v * 256 + b[i];
+  return v;
 }
 
 /** A SET of receipt attributes as [{ type, value: Uint8Array }], or null when `el` is not one. */
-function attributes(b, el) {
+function attributes(b, el, cost, depth) {
   if (el.tag !== 0x31 || !el.constructed) return null;
-  const list = children(b, el);
+  const list = children(b, el, cost, depth);
   if (!list || !list.length) return null;
   const out = [];
   for (const seq of list) {
     if (seq.tag !== 0x30 || !seq.constructed) return null;
-    const f = children(b, seq);
+    const f = children(b, seq, cost, depth + 1);
     if (!f || f.length !== 3 || f[0].tag !== 0x02 || f[1].tag !== 0x02 || (f[2].tag !== 0x04 && f[2].tag !== 0x24)) return null;
     const type = integer(b, f[0]);
-    const value = octets(b, f[2]);
+    const value = octets(b, f[2], cost, depth + 2);
     if (type === null || !value) return null;
     out.push({ type, value });
   }
@@ -114,8 +130,8 @@ function attributes(b, el) {
 }
 
 /** The string inside an attribute value (a UTF8String or IA5String, DER), or null. */
-function text(value) {
-  const el = readTlv(value, 0, value.length);
+function text(value, cost) {
+  const el = readTlv(value, 0, value.length, cost);
   if (!el || el.constructed || (el.tag !== 0x0c && el.tag !== 0x16)) return null;
   try {
     return new TextDecoder().decode(value.subarray(el.start, el.end));
@@ -137,26 +153,22 @@ function decodeBase64(s) {
 }
 
 /** The receipt's payload: the first SET of attributes that has the bundle id (type 2), searched through the container. */
-function payload(b) {
-  let nodes = 0;
+function payload(b, cost) {
   const walk = (bytes, from, to, depth) => {
     let p = from;
     while (p < to) {
-      if (++nodes > MAX_NODES) return null;
-      const el = readTlv(bytes, p, to);
+      const el = readTlv(bytes, p, to, cost, depth);
       if (!el) return null;
-      const attrs = attributes(bytes, el);
+      const attrs = attributes(bytes, el, cost, depth);
       if (attrs && attrs.some((a) => a.type === 2)) return attrs;
-      if (depth < MAX_DEPTH) {
-        if (el.tag === 0x04 || el.tag === 0x24) {
-          // an OCTET STRING: the signed content (the payload's DER) sits in one
-          const inner = octets(bytes, el);
-          const found = inner && inner.length > 2 ? walk(inner, 0, inner.length, depth + 1) : null;
-          if (found) return found;
-        } else if (el.constructed) {
-          const found = walk(bytes, el.start, el.end, depth + 1);
-          if (found) return found;
-        }
+      if (el.tag === 0x04 || el.tag === 0x24) {
+        // an OCTET STRING: the signed content (the payload's DER) sits in one
+        const inner = octets(bytes, el, cost, depth);
+        const found = inner && inner.length > 2 ? walk(inner, 0, inner.length, depth + 1) : null;
+        if (found) return found;
+      } else if (el.constructed) {
+        const found = walk(bytes, el.start, el.end, depth + 1);
+        if (found) return found;
       }
       p = el.next;
     }
@@ -167,30 +179,31 @@ function payload(b) {
 
 /**
  * What the app receipt (base64) says about `productId`:
- *   'owned'      an in-app purchase of it without a cancellation date
+ *   'owned'      an in-app purchase of it without a cancellation date (the date empty or absent)
  *   'cancelled'  only purchases of it that Apple cancelled (refunded, or Family Sharing withdrawn)
  *   'none'       no purchase of it, a receipt of another bundle, or no readable receipt
- * Never throws.
+ * Never throws; a receipt too large or too deep to read within MAX_NODES / MAX_DEPTH is 'none'.
  */
 export function appleReceiptState(base64, productId, bundleId = null) {
   try {
+    const cost = budget();
     const b = decodeBase64(base64);
-    const attrs = b && payload(b);
+    const attrs = b && payload(b, cost);
     if (!attrs) return 'none';
     if (bundleId) {
       const bundle = attrs.find((a) => a.type === 2);
-      if (!bundle || text(bundle.value) !== bundleId) return 'none';
+      if (!bundle || text(bundle.value, cost) !== bundleId) return 'none';
     }
     let cancelled = false;
     for (const a of attrs) {
       if (a.type !== 17) continue;
-      const el = readTlv(a.value, 0, a.value.length);
-      const iap = el && attributes(a.value, el);
+      const el = readTlv(a.value, 0, a.value.length, cost);
+      const iap = el && el.next === a.value.length && attributes(a.value, el, cost, 1);
       if (!iap) continue;
       const product = iap.find((x) => x.type === 1702);
-      if (!product || text(product.value) !== productId) continue;
+      if (!product || text(product.value, cost) !== productId) continue;
       const cancel = iap.find((x) => x.type === 1712);
-      if (cancel && text(cancel.value)) cancelled = true;
+      if (cancel && text(cancel.value, cost)) cancelled = true;
       else return 'owned';
     }
     return cancelled ? 'cancelled' : 'none';

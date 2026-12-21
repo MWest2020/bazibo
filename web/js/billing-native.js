@@ -112,6 +112,9 @@ export function createNativeBilling({ kept = null } = {}) {
       for (const r of store.localReceipts || []) {
         if (r?.platform === platform && typeof r.nativeData?.appStoreReceipt === 'string' && r.nativeData.appStoreReceipt) b64 = r.nativeData.appStoreReceipt;
       }
+      // the StoreKit 1 bridge's own copy: a receipt that only arrived with a restore's refresh, when there was none at start
+      const own = window.storekit?.appStoreReceipt?.appStoreReceipt;
+      if (!b64 && typeof own === 'string' && own) b64 = own;
     } catch {
       b64 = null;
     }
@@ -123,16 +126,37 @@ export function createNativeBilling({ kept = null } = {}) {
     return lastState;
   };
   const storeOwned = () => !!store?.owned({ id: PRODUCT_ID, platform });
+  // iOS: only a real App Store transaction of the product, approved or finished, counts. The plugin's store.owned()
+  // also says yes for its own placeholder while the payment sheet is open or Ask to Buy waits ('virtual.unlock_all',
+  // initiated or pending): kept, that would open the full version for good after a cancel or a parent's "no".
+  const confirmedByApple = () => {
+    try {
+      for (const r of store.localReceipts || []) {
+        if (r?.platform !== platform) continue;
+        for (const t of r.transactions || []) {
+          const id = typeof t?.transactionId === 'string' ? t.transactionId : '';
+          if (!id || id.startsWith('virtual.') || id === 'appstore.application') continue;
+          if (!(t.products || []).some((x) => x?.id === PRODUCT_ID)) continue;
+          if ((t.state === 'approved' || t.state === 'finished') && !t.isPending && !t.isConsumed) return true;
+        }
+      }
+    } catch {
+      /* nothing confirmed */
+    }
+    return false;
+  };
   const owned = () => {
-    const now = storeOwned();
-    if (!apple) return now;
-    if (now) {
+    if (!apple) return storeOwned();
+    if (confirmedByApple()) {
       keep(true);
       return true;
     }
     const receipt = receiptState();
-    if (receipt === 'owned') keep(true);
-    else if (receipt === 'cancelled') keep(false);
+    if (receipt === 'owned') {
+      keep(true);
+      return true;
+    }
+    if (receipt === 'cancelled') keep(false);
     return keptOwned();
   };
   const product = () => store?.get(PRODUCT_ID, platform);

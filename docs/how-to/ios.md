@@ -85,8 +85,9 @@ at Apple's price point closest to € 1.
   - **but StoreKit 1 does not report a finished purchase again at a later launch** (the plugin's
     Cordova build is StoreKit 1, and without a receipt server `store.owned()` knows only this
     launch). 1.19.x and 1.20.0 took that "not owned" as the answer and locked every buyer again at
-    the next start (#501). Since then the iOS app owns the full version when the store says so this
-    launch, or the app receipt on the device lists `unlock_all` (`apple-receipt.js`, read only,
+    the next start (#501). Since then the iOS app owns the full version when this launch has a real
+    App Store transaction of it, approved or finished (never the plugin's `virtual.unlock_all`
+    placeholder of an open payment sheet or Ask to Buy, which `store.owned()` also counts), or the app receipt on the device lists `unlock_all` (`apple-receipt.js`, read only,
     never sent), or this device already saw the App Store confirm it (`purchase.apple` in the save,
     `storage.js appleCache`). Only a receipt that lists the purchase as cancelled (a refund) takes
     that mark away; a restore that finds nothing never does. `tests/ios-purchase.test.js` runs the

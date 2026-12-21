@@ -17,19 +17,19 @@ nl-NL:
 
 en-US:
 
-> Fixed: the full version you bought in the App Store now stays open, also after you close the app completely. Was it locked again? Open the app once more. If it stays locked, tap a padlock and choose Restore purchase.
+> Fixed: the full version you bought in the App Store now stays unlocked, even after you close the app completely. Was it locked again? Open the app again. If it stays locked, tap a padlock and choose Restore purchase.
 
 de-DE:
 
-> Behoben: Die im App Store gekaufte Vollversion bleibt jetzt offen, auch nachdem du die App ganz geschlossen hast. War sie wieder gesperrt? Öffne die App noch einmal. Bleibt sie gesperrt, tippe auf ein Schloss und wähle Kauf wiederherstellen.
+> Behoben: Die im App Store gekaufte Vollversion bleibt jetzt freigeschaltet, auch nachdem du die App ganz geschlossen hast. War sie wieder gesperrt? Öffne die App noch einmal. Bleibt sie gesperrt, tippe auf ein Schloss und wähle Kauf wiederherstellen.
 
 fr-FR:
 
-> Corrigé : la version complète achetée sur l’App Store reste désormais ouverte, même après avoir complètement fermé l’app. Elle s’est de nouveau verrouillée ? Rouvre l’app. Si elle reste verrouillée, touche un cadenas et choisis Restaurer l’achat.
+> Corrigé : la version complète achetée sur l’App Store reste désormais débloquée, même après avoir complètement fermé l’appli. Elle s’est de nouveau verrouillée ? Rouvre l’appli. Si elle reste verrouillée, touche un cadenas et choisis Restaurer l’achat.
 
 es-ES:
 
-> Corregido: la versión completa que compraste en la App Store ahora sigue abierta, también después de cerrar la app del todo. ¿Se volvió a bloquear? Abre la app de nuevo. Si sigue bloqueada, toca un candado y elige Restaurar la compra.
+> Corregido: la versión completa que compraste en el App Store ahora permanece desbloqueada, incluso después de cerrar la app del todo. ¿Se volvió a bloquear? Abre la app de nuevo. Si sigue bloqueada, toca un candado y elige Restaurar la compra.
 
 ## 1.20.0 (version code 25, 18 Dec 2026; iOS 1.20.0)
 

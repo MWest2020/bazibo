@@ -22,14 +22,14 @@ const OID_SIGNED_DATA = tlv(0x06, [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x0
 const OID_DATA = tlv(0x06, [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x01]);
 
 /** One in-app purchase record (attribute 17). `cancelled`: a cancellation date (a refund). */
-export function inApp({ product = 'unlock_all', transaction = '570002915255446', cancelled = null } = {}) {
+export function inApp({ product = 'unlock_all', transaction = '570002915255446', cancelled = null, noCancelField = false } = {}) {
   const fields = [
     attr(1701, int(1)), // quantity
     attr(1702, utf8(product)),
     attr(1703, utf8(transaction)),
     attr(1705, utf8(transaction)),
     attr(1704, ia5('2026-12-19T18:58:39Z')),
-    attr(1712, ia5(cancelled || '')),
+    ...(noCancelField ? [] : [attr(1712, ia5(cancelled || ''))]),
   ];
   return attr(17, set(fields));
 }

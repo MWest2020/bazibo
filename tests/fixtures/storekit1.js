@@ -75,10 +75,17 @@ export async function launch(account, { receipt = () => null, product = { id: 'u
         case 'purchase': {
           later(() => ok?.());
           const tx = { id: String(account.next++), product: args[0], date: Date.now() };
-          account.purchases.push(tx);
-          account.unfinished.push(tx);
           say('PaymentTransactionStatePurchasing', tx);
-          return say('PaymentTransactionStatePurchased', tx);
+          // account.answer: what the parent does on the payment sheet (after a while, as a person does)
+          const answer = account.answer || 'buy';
+          const wait = account.sheetMs ?? 0;
+          return sandbox.setTimeout(() => {
+            if (answer === 'cancel') return js('PaymentTransactionStateFailed', 6777006, 'Cancelled', null, tx.product, null, null, null, null, 1);
+            if (answer === 'deferred') return js('PaymentTransactionStateDeferred', 0, null, null, tx.product, null, null, null, null, 1);
+            account.purchases.push(tx);
+            account.unfinished.push(tx);
+            return say('PaymentTransactionStatePurchased', tx);
+          }, wait);
         }
         case 'finishTransaction': {
           const tx = account.unfinished.find((t) => t.id === args[0]) || account.restoring?.find((t) => t.id === args[0]);
