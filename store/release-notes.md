@@ -13,6 +13,10 @@ next start). Google Play is not affected and gets no 1.20.1. Prepared on 21 Dec 
 Apple Store" (mail of 21 Dec 2026). Built from `production` with the four games that went live the same day (Mark's "live, met
 kanttekening zie connect the dots", #500): Groeitegels, Code, Verbind de puntjes and Elastiekjesbord, so the notes name them.
 The added sentence in de, en, fr and es was proofread by agy (Gemini) on 21 Dec 2026.
+Built from `production` 541d8da (promote run 50908165658): iOS build 14.1 (ios run 50909451142, VALID), App Store version
+1.20.1 with these five "What's New" texts, review notes on the fix and a fresh review code (`app-review-1.20.1`), submitted
+for App Review through the API on 21 Dec 2026 (review submission d58953ff-7efb-4198-bbca-8caab9eb2433, WAITING_FOR_REVIEW).
+No Android 1.20.1 and no partner APK for it.
 
 nl-NL:
 
