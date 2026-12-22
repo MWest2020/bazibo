@@ -14805,12 +14805,27 @@ def ke_play_right(page, real=True):
             page.evaluate(f"window.__bubbels.keuken.tap('{oid}')")
 
 
-def ke_context(browser, base, w=390, h=844, lang="nl", owned=False, csp=False, flags=None):
+def seeded_random(seed):
+    """An init script that makes the page's randomness one fixed stream: crypto.getRandomValues (random.js newSeed, the
+    parental gate) and Math.random from a mulberry32 seeded with `seed`. For a smoke part whose checks hang on what a
+    fresh seed deals (kermis_eigen: about 1 run in 230 dealt a Rustig round of three words), so it runs the same every time."""
+    return """(() => {
+  let a = %d >>> 0;
+  const next = () => { a = (a + 0x6d2b79f5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return (t ^ (t >>> 14)) >>> 0; };
+  Math.random = () => next() / 4294967296;
+  const c = globalThis.crypto;
+  if (c) Object.defineProperty(c, 'getRandomValues', { configurable: true, value: (arr) => { for (let i = 0; i < arr.length; i++) arr[i] = next(); return arr; } });
+})();""" % seed
+
+
+def ke_context(browser, base, w=390, h=844, lang="nl", owned=False, csp=False, flags=None, seed=None):
     mobile = w < 1000
     args = dict(locale="nl-NL" if lang == "nl" else "en-GB", viewport={"width": w, "height": h}, device_scale_factor=2, is_mobile=mobile, has_touch=mobile)
     if not csp:
         args["bypass_csp"] = True
     ctx = browser.new_context(**args)
+    if seed is not None:
+        ctx.add_init_script(seeded_random(seed))
     if flags:
         ctx.add_init_script(release_on(flags))
     if owned:
@@ -15746,6 +15761,7 @@ def kermis_race(browser, base, problems):
 
 KK_FLAGS = {"kermis-eigen": True, "kermis-meer": True}
 KK_RACE_PLAYS = 8  # a play with no differing question is about 1 in 60, eight in a row about 1 in 10^14
+KK_SEED = 20261222  # kermis_eigen's random stream (seeded_random): the rounds it deals are the same every run
 
 
 def kk_open(page, mode, players, round_id):
@@ -15787,8 +15803,10 @@ def kermis_eigen(browser, base, problems):
         problems.append(f"kermis-eigen off: the race shows {signs} ({st.get('pq')})")
     ctx.close()
 
-    # flags on: the race of two, tier 1
-    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags=KK_FLAGS)
+    # flags on: the race of two, tier 1. kermis-meer deals every play from a fresh seed (newSeed), so the page's random
+    # stream is seeded (KK_SEED): the same rounds every run, and the checks below that hang on what was dealt (a question
+    # where the two answers differ, four words in the Rustig round) are decided once here, not by chance in CI.
+    ctx, page, errors, foreign = ke_context(browser, base, owned=True, flags=KK_FLAGS, seed=KK_SEED)
     cdp = ctx.new_cdp_session(page)
     kk_open(page, "race", 2, "t1-2")
     # kermis-meer gives every play a fresh seed, and about 1 play in 60 has no question where the two
