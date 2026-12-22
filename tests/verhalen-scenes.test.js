@@ -9,13 +9,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { STORIES, scenesOf } from '../web/games/verhalen/stories.js';
-import { SCENES as BASE_SCENES, KUNST_SCENES, FLOORS, MARKS, AFLOAT, AIR_POSES, FAR_SCALE, WALLED } from '../web/games/verhalen/scenes.js';
+import { SCENES as BASE_SCENES, KUNST_SCENES, KUNST2_SCENES, FLOORS, MARKS, AFLOAT, AIR_POSES, FAR_SCALE, WALLED } from '../web/games/verhalen/scenes.js';
 
 // every rule holds for the pages as players see them and for the pages redrawn behind 'verhalen-kunst' (Mark's visual check
 // of 22 Dec 2026), which replace theirs while the flag is on
 const VARIANTS = [
   ['', BASE_SCENES],
   [" ('verhalen-kunst')", Object.freeze({ ...BASE_SCENES, ...KUNST_SCENES })],
+  // and those drawn again behind 'verhalen-kunst-2' (the second look, 23 Dec 2026), on top of 'verhalen-kunst' as the app draws them
+  [" ('verhalen-kunst-2')", Object.freeze({ ...BASE_SCENES, ...KUNST_SCENES, ...KUNST2_SCENES })],
 ];
 import { BACKGROUND_IDS, THINGS } from '../web/games/verhalen/art.js';
 

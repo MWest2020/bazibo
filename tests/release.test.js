@@ -21,6 +21,7 @@ const SHARED = Object.freeze({
   'woorden-fr': ['letters', 'woordzoeker', 'zweeds', 'slang', 'doolhof'],
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
   'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
+  'verhalen-kunst-2': ['verhalen', 'uitleg', 'gevoelens'], // pictures fixed on a second look: Verhalen's pages, Zo zit dat's kneading hands, Gevoelens' butterfly on Blokje's hand
   'egeltje-stekels': ['doolhof', 'codeer'], // Egeltje's spikes grow out of its back (web/games/doolhof/art.js; Code draws the same hedgehog)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
   'kunst-polish': ['kleuren', 'letters', 'memory', 'kwartet', 'legpuzzel', 'picturedoku', 'slang', 'vier', 'keuken', 'verstop', 'klok', 'winkel',

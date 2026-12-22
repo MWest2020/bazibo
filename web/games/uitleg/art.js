@@ -6,6 +6,8 @@
 // characters) and no realistic insides: a soft heart, lungs as two little trees, bones as friendly bone shapes.
 // `<g class="ul-move">` is the part a tap moves (uitleg.css, by the card's `tap` in cards.js).
 
+import { isOn } from '../../js/release.js';
+
 const INK = '#28245c';
 const L = (w = 3) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 const svg = (vb, inner, cls) => `<svg class="${cls}" viewBox="${vb}" aria-hidden="true">${inner}</svg>`;
@@ -162,6 +164,17 @@ const KITCHEN = '<rect width="300" height="300" fill="#fdf0d8"/><rect y="236" wi
 const EAR = (x, y, s = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 80V0" stroke="#b97f0a" stroke-width="4" stroke-linecap="round"/><g fill="#f2c64d" ${L(2.2)}><ellipse cx="0" cy="-6" rx="5" ry="9"/><ellipse cx="-8" cy="6" rx="5" ry="9" transform="rotate(-30 -8 6)"/><ellipse cx="8" cy="6" rx="5" ry="9" transform="rotate(30 8 6)"/><ellipse cx="-8" cy="20" rx="5" ry="9" transform="rotate(-30 -8 20)"/><ellipse cx="8" cy="20" rx="5" ry="9" transform="rotate(30 8 20)"/><ellipse cx="-8" cy="34" rx="5" ry="9" transform="rotate(-30 -8 34)"/><ellipse cx="8" cy="34" rx="5" ry="9" transform="rotate(30 8 34)"/></g></g>`;
 const BOWL = `<path d="M24 196h176c0 44-30 70-88 70S24 240 24 196z" fill="#59b3a6" ${L(3)}/><path d="M42 214q8 30 40 40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.45"/><rect x="16" y="188" width="192" height="15" rx="7.5" fill="#7fcabd" ${L(3)}/>`;
+// the two hands of the dough card: as drawn first, two hands beside the bowl, not touching the dough
+const DEEG_HANDS = `<g fill="#ffc9a8" ${L(3)}><path d="M222 158c18-8 34-4 44 6 6 6 2 14-6 12l-22-4c-8 0-14-8-16-14z"/><path d="M232 186c16-4 30 2 36 12 4 6-2 12-8 10l-20-6c-6-2-10-10-8-16z"/></g>`;
+// 'verhalen-kunst-2' (23 Dec 2026, the second look at Mark's visual check of 22 Dec 2026): the hands knead: both press on
+// the dough, their arms in sleeves coming in from the edge of the picture (they were two hands on their own beside the bowl)
+const kneadingHand = (x, y, r) =>
+  `<g transform="translate(${x} ${y}) rotate(${r})"><path d="M14 0H190" stroke="${INK}" stroke-width="27" stroke-linecap="round"/><path d="M14 0H190" stroke="#56b6e8" stroke-width="21" stroke-linecap="round"/>` +
+  `<rect x="8" y="-13" width="10" height="26" rx="4" fill="#3f86c4" ${L(2.6)}/>` +
+  `<ellipse cx="-8" cy="-12" rx="10" ry="5.5" fill="#ffc9a8" ${L(2.6)}/><path d="M10 -12H-10Q-28 -12 -28 0T-10 12H10z" fill="#ffc9a8" ${L(3)}/>` +
+  `<path d="M-26 -4h12M-27 2h13M-25 8h11" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round"/></g>`;
+const DEEG_HANDS_2 = `${kneadingHand(118, 152, 12)}${kneadingHand(156, 176, 6)}`;
+
 const LOAF = (x, y, s = 1) =>
   `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-70 40c-8-50 24-80 70-80s78 30 70 80z" fill="#d79a4e" ${L(3)}/><path d="M-38 -10q8 10 6 30M-4 -20q8 12 6 34M30 -10q8 10 6 30" fill="none" stroke="#f6dfae" stroke-width="6" stroke-linecap="round"/></g>`;
 
@@ -191,7 +204,7 @@ const BREAD = {
     `<g class="ul-move"><path d="M50 196c-6-34 24-56 62-56s68 22 62 56z" fill="#f3dfb6" ${L(3)}/><path d="M70 162q12-14 32-16" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.7"/></g>` +
     BOWL +
     // two hands at work
-    `<g fill="#ffc9a8" ${L(3)}><path d="M222 158c18-8 34-4 44 6 6 6 2 14-6 12l-22-4c-8 0-14-8-16-14z"/><path d="M232 186c16-4 30 2 36 12 4 6-2 12-8 10l-20-6c-6-2-10-10-8-16z"/></g>`,
+    DEEG_HANDS,
   rijzen:
     `${KITCHEN}` +
     `<g class="ul-move"><path d="M38 196c-12-66 18-118 74-118s86 52 74 118z" fill="#f3dfb6" ${L(3)}/></g><path d="M60 128q14-22 40-24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>` +
@@ -218,7 +231,8 @@ const PICS = { huis: HOUSE, lijf: BODY, brood: BREAD };
 
 /** A card's picture (class `ul-pic`, sized by uitleg.css). Empty for an unknown card. */
 export function pictureSvg(set, card) {
-  const inner = PICS[set]?.[card];
+  let inner = PICS[set]?.[card];
+  if (inner && card === 'deeg' && isOn('verhalen-kunst-2')) inner = inner.replace(DEEG_HANDS, DEEG_HANDS_2);
   return inner ? svg('0 0 300 300', inner, 'ul-pic') : '';
 }
 

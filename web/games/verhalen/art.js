@@ -9,7 +9,7 @@
 // place with a pin on Kaartpuzzel's world map, Natural Earth, public domain).
 import continents from '../kaart/packs/continents.js';
 import nl from '../kaart/packs/nl.js';
-import { SCENES, KUNST_SCENES } from './scenes.js';
+import { SCENES, KUNST_SCENES, KUNST2_SCENES } from './scenes.js';
 import { isOn } from '../../js/release.js';
 import { mapPin, nlPin, storyById } from './stories.js';
 import { LL_THINGS, LL_BACKGROUNDS } from './art-ll.js';
@@ -19,6 +19,9 @@ import { INK, S, S2, CHEEK, SKIN, n1, place, eye, shut, smile, laugh, oh, cheek,
 
 /** 'verhalen-kunst' (Mark's visual check of 22 Dec 2026): the redrawn pages and the heron's wings. */
 const KUNST = () => isOn('verhalen-kunst');
+/** 'verhalen-kunst-2' (the doubtful ones of that check, fixed on a second look, 23 Dec 2026): more pages drawn again and
+ *  the small flying bird's wing at its shoulders. */
+const KUNST2 = () => isOn('verhalen-kunst-2');
 
 // ---------- the animals ----------
 
@@ -76,8 +79,11 @@ function tortoise(pose = 'walk') {
 function bird(colour = '#4f8fe0', pose = 'stand') {
   const belly = '#ffe08a';
   const fly = pose === 'fly';
+  // flying: the wing is raised from the shoulders, on top of the body behind the head ('verhalen-kunst-2'; it grew from the tail)
   const wing = fly
-    ? `<path d="M-4 -18q-10 -22 -24 -20q6 14 18 24z" fill="${colour}" ${S}/>`
+    ? KUNST2()
+      ? `<path d="M5 -26q-3 -24 -19 -34q-6 20 5 36z" fill="${colour}" ${S}/>`
+      : `<path d="M-4 -18q-10 -22 -24 -20q6 14 18 24z" fill="${colour}" ${S}/>`
     : `<ellipse cx="-4" cy="-14" rx="9" ry="6" transform="rotate(-20 -4 -14)" fill="${colour}" ${S}/>`;
   return `${fly ? '' : `<path d="M-3 -2v4M3 -2v4" ${S2}/>`}<path d="M-12 -16l-12 -4 3 10z" fill="${colour}" ${S}/>
     <circle cx="0" cy="-16" r="14" fill="${colour}" ${S}/><ellipse cx="4" cy="-11" rx="8" ry="7" fill="${belly}"/>${wing}
@@ -131,7 +137,7 @@ function mouse(pose = 'stand', fur = '#b8b3cc') {
     <path d="M-4 -35h-12M-4 -33l-11 3M4 -35h12M4 -33l11 3" stroke="${INK}" stroke-width="1.2" stroke-linecap="round"/>${cheek(-8, -34, 2.6)}${cheek(8, -34, 2.6)}`;
 }
 
-/** Anansi (or little Ntikuma: `small`), a friendly spider facing us. `pot`: 'front' or 'back'. Poses: stand, wave, climb, oops, laugh. */
+/** Anansi (or little Ntikuma: `small`), a friendly spider facing us. `pot`: 'front', 'back' or 'cracked' (on his back, open). Poses: stand, wave, climb, oops, laugh. */
 function spider(pose = 'stand', { pot: carry = '', small = false } = {}) {
   const body = small ? '#b9875a' : '#8a5a3b';
   const leg = small ? '#8a5a3b' : '#5e3a22';
@@ -155,7 +161,7 @@ function spider(pose = 'stand', { pot: carry = '', small = false } = {}) {
       : pose === 'laugh'
         ? `${shut(-8, -36, 4)}${shut(8, -36, 4)}${laugh(0, -26, 6)}`
         : `<circle cx="-8" cy="-35" r="7" fill="#fff" ${S2}/><circle cx="8" cy="-35" r="7" fill="#fff" ${S2}/>${eye(-7, -34, 3.4)}${eye(9, -34, 3.4)}${smile(0, -24, 5)}`;
-  const jar = carry === 'back' ? place(pot(), 16, -40, 0.7, false, 14) : '';
+  const jar = carry === 'back' ? place(pot(), 16, -40, 0.7, false, 14) : carry === 'cracked' ? place(potOpen(), 16, -40, 0.7, false, 14) : '';
   const front = carry === 'front' ? place(pot(), 0, 10, 0.62) : '';
   return `${jar}${legs}<circle cx="0" cy="-30" r="22" fill="${body}" ${S}/><ellipse cx="0" cy="-20" rx="12" ry="8" fill="${small ? '#d6aa7d' : '#a8744d'}"/>${face}${cheek(-14, -26, 3.6)}${cheek(14, -26, 3.6)}${front}`;
 }
@@ -392,6 +398,12 @@ function finish() {
 const startLine = () => `<path d="M-60 0h120" stroke="#fff" stroke-width="6" stroke-linecap="round"/><path d="M-60 0h120" stroke="${INK}" stroke-width="1.4" stroke-dasharray="6 6"/>`;
 /** A little house (Rijstbal 1). */
 const house = () => `<rect x="-30" y="-40" width="60" height="40" fill="#f3e3c6" ${S}/><path d="M-40 -38l40 -30 40 30z" fill="#b5674a" ${S}/><rect x="-8" y="-26" width="16" height="26" rx="2" fill="#a0703f" ${S2}/><rect x="14" y="-30" width="12" height="12" fill="#cfe8ff" ${S2}/>`;
+/** The old man's red bundle of rice balls (Rijstbal; the one he carries walking, `person` 'walk'), put down on the grass;
+ *  `open`: its cloth spread out, a rice ball on it ('verhalen-kunst-2'). */
+const bundle = ({ open = false } = {}) =>
+  open
+    ? `<path d="M-26 0q-4 -8 6 -10h40q10 2 6 10z" fill="#e85d75" ${S2}/><path d="M-12 -9l-6 -6M12 -9l6 -6" stroke="#ffd166" stroke-width="2.4" stroke-linecap="round"/>${place(riceball(), 0, -7, 0.45)}`
+    : `<path d="M-12 0q-4 -14 4 -16q4 -6 8 0q8 2 4 16z" fill="#e85d75" ${S2}/><path d="M-4 -16q4 -6 8 0" fill="none" stroke="#ffd166" stroke-width="2.4"/>`;
 /** A hole in the ground; `front`: only its front lip (drawn over someone sliding in). */
 const hole = (front = false) => (front ? `<path d="M-34 0q34 16 68 0v14h-68z" fill="#a8d68a"/><path d="M-34 0q34 16 68 0" fill="none" ${S}/>` : `<ellipse cx="0" cy="0" rx="30" ry="10" fill="#4a3426" ${S}/>`);
 /** Anansi's web between two branches: `tie` adds the threads that hold it to the trees either side. */
@@ -462,6 +474,7 @@ export const THINGS = Object.freeze({
   finish,
   startLine,
   house,
+  bundle,
   hole,
   web,
   vines,
@@ -530,6 +543,9 @@ export const BACKGROUND_IDS = Object.freeze(Object.keys(BACKGROUNDS));
 /** Is page `id` drawn differently with 'verhalen-kunst' on (a redrawn page, or one with the flying heron)? For its red mark. */
 export const kunstPage = (id) => !!KUNST_SCENES[id] || !!SCENES[id]?.items.some(([k, , , , o = {}]) => k === 'heron' && o.pose === 'fly');
 
+/** Is page `id` drawn differently with 'verhalen-kunst-2' on (a redrawn page, or one with the small flying bird)? For its red mark. */
+export const kunst2Page = (id) => !!KUNST2_SCENES[id] || !!(KUNST_SCENES[id] || SCENES[id])?.items.some(([k, , , , o = {}]) => k === 'bird' && o.pose === 'fly');
+
 /** One scene as SVG (scenes.js): its background, then its things in order. */
 export function sceneSvg(id, { cls = 'vh-art' } = {}) {
   const body = sceneBody(id);
@@ -539,7 +555,8 @@ export function sceneSvg(id, { cls = 'vh-art' } = {}) {
 
 /** A scene's inside: its background, then its things in order ('' for no such scene). */
 function sceneBody(id) {
-  const sc = (KUNST() && KUNST_SCENES[id]) || SCENES[id];
+  // 'verhalen-kunst-2' builds on 'verhalen-kunst': its pages hold that flag's fixes too (De berg's door)
+  const sc = (KUNST2() && KUNST2_SCENES[id]) || (KUNST() && KUNST_SCENES[id]) || SCENES[id];
   if (!sc) return '';
   return BACKGROUNDS[sc.bg]() + sc.items.map(([kind, x, y, s = 1, opts = {}]) => place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)).join('');
 }
@@ -583,6 +600,8 @@ function drawThing(kind, o) {
       return tree(o.kind);
     case 'hole':
       return hole(o.front);
+    case 'bundle':
+      return bundle(o);
     case 'vines':
       return vines(o.w, o.h, o.cut);
     case 'lily':
