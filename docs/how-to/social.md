@@ -183,6 +183,14 @@ carousel, with `collab_skip` (Mark has his own post, so no Collab and no story o
 `~/markwesterweel-insta-kit` (`src/cortibo.html`). The screenshots are of production cortibo.nl (light, Dutch); the
 stores are "binnenkort", as neither app was approved yet, and there is no price.
 
+On 21 Dec Groeitegels, Code, Verbind de puntjes and Elastiekjesbord went live on bazibo.nl (production 541d8da), and on
+22 Dec iOS 1.20.1, built from that commit, was in the App Store. So `dec-24-vier-spellen` (a carousel of 4 on ink, one
+slide per game, `not_before` 24 Dec) goes right behind `dec-23-cortibo-beta`, in front of the reels for the same reason as
+the Kerstsfeer carousel. The screenshots are of a copy of production 541d8da served locally as the free web version (each
+game's free 3-5 part, nothing locked), rendered with `tools/social/layout.mjs`. Google Play has 1.20.0 without the four
+and no Android release is planned yet, so the caption says the Android app gets them "met de volgende update", not
+"binnenkort". It has an `x_caption`: the derived one kept only the first game.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
