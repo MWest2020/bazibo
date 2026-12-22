@@ -564,3 +564,35 @@ test("Esopet's art: its own things and backgrounds, none hiding one of another s
   const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8');
   assert.ok(sw.includes("'games/verhalen/art-esopet.js'"), 'offline: in the service worker');
 });
+
+// Mark's visual check of 22 Dec 2026 ("Waar is de taart heen gegaan en waar kwam de kast vandaan?", "Waarom heeft hij kont
+// vleugels"): behind 'verhalen-kunst' some pages are drawn again (scenes.js KUNST_SCENES) and the flying heron's wings sit at
+// its shoulders; off, every picture is exactly as before (tests/verhalen-golden.test.js holds those).
+test("'verhalen-kunst': the redrawn pages replace theirs only with the flag on; the heron's wings at its shoulders", async () => {
+  const { KUNST_SCENES } = await import('../web/games/verhalen/scenes.js');
+  const { useFlags } = await import('../web/js/release.js');
+  const pages = new Set(STORIES.flatMap((s) => scenesOf(s)));
+  try {
+    for (const id of Object.keys(KUNST_SCENES)) {
+      assert.ok(pages.has(id) && SCENES[id], `${id}: a page of a story`);
+      useFlags({ ...RELEASE, 'verhalen-kunst': false });
+      const off = sceneSvg(id);
+      useFlags({ ...RELEASE, 'verhalen-kunst': true });
+      assert.notEqual(sceneSvg(id), off, `${id}: redrawn with the flag on`);
+      assert.doesNotMatch(sceneSvg(id), /\sid=|url\(#|<use|\sstyle=|<text/, id);
+    }
+    // the room of De stadsmuis keeps its things: the same table, cake, treats and cupboard on pages 4 and 5
+    const things = (id) => KUNST_SCENES[id].items.filter(([k]) => ['table', 'cake', 'cakes', 'cupboard'].includes(k)).map(([k, x, y, s]) => `${k} ${x} ${y} ${s}`).sort();
+    assert.deepEqual(things('stadsmuis.4'), things('stadsmuis.5'));
+    assert.equal(things('stadsmuis.4').length, 4);
+    // De berg: the door is in the mountain on every page
+    for (let n = 1; n <= 5; n++) assert.ok(((KUNST_SCENES[`berg.${n}`] || SCENES[`berg.${n}`]).items.some(([k]) => k === 'door')), `berg.${n}`);
+    // the flying heron: both wings start in the front half of the body (the body is centred at x 0, the head at the right)
+    useFlags({ ...RELEASE, 'verhalen-kunst': true });
+    const wings = THINGS.heron('fly').match(/<path d="M(-?[\d.]+) -?[\d.]+C/g) || [];
+    assert.equal(wings.length, 2, 'two wings');
+    for (const w of wings) assert.ok(+w.match(/M(-?[\d.]+)/)[1] >= -2, `a wing starts at the tail: ${w}`);
+  } finally {
+    useFlags(null);
+  }
+});

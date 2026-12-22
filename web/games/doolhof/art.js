@@ -3,6 +3,8 @@
 // friendly crows (walking, or fluttering off) on the board canvas, and small SVG pictures for the
 // home tile, the menu and the cards. A brown hedgehog seen from the side and black-blue birds with
 // an orange beak, in a green garden: nothing round and yellow, no ghosts.
+import { isOn } from '../../js/release.js';
+
 const TAU = Math.PI * 2;
 export const INK = '#2b2370';
 export const HOG = Object.freeze({ spines: '#7a4a2a', spinesDark: '#4f2d17', spinesLight: '#a8714a', face: '#f3d2a2', nose: '#2b1a10', cheek: '#ff9fb8' });
@@ -18,13 +20,18 @@ export const glyphPx = (cell, value) => cell * (String(value).length > 1 ? GLYPH
 /** The hedgehog, for the tile, the menu and the cards (looking right). */
 export function hogSvg({ cls = '' } = {}) {
   const spikes = [];
+  // 'egeltje-stekels' (Mark, 22 Dec 2026: "Egeltje heeft niet zijn stekels los"): the spikes' feet sat on an ellipse
+  // outside the body, so a band of the background showed between the body and the spikes; now they start inside the
+  // body (drawn behind it) and their feet overlap, so the spikes grow out of the back
+  const fix = isOn('egeltje-stekels');
+  const [bx, by, half] = fix ? [17, 8, 6.5] : [21, 18, 5];
   for (let k = 0; k <= 8; k++) {
     const a = Math.PI * (0.98 + (k / 8) * 1.04);
-    const x = 30 + Math.cos(a) * 21;
-    const y = 40 + Math.sin(a) * 18;
+    const x = 30 + Math.cos(a) * bx;
+    const y = 40 + Math.sin(a) * by;
     const x2 = 30 + Math.cos(a) * 30;
     const y2 = 40 + Math.sin(a) * 27;
-    spikes.push(`<path d="M${(x - Math.sin(a) * 5).toFixed(1)} ${(y + Math.cos(a) * 5).toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${(x + Math.sin(a) * 5).toFixed(1)} ${(y - Math.cos(a) * 5).toFixed(1)}z"/>`);
+    spikes.push(`<path d="M${(x - Math.sin(a) * half).toFixed(1)} ${(y + Math.cos(a) * half).toFixed(1)}L${x2.toFixed(1)} ${y2.toFixed(1)}L${(x + Math.sin(a) * half).toFixed(1)} ${(y - Math.cos(a) * half).toFixed(1)}z"/>`);
   }
   return `<svg class="hog-pic ${cls}" viewBox="0 0 64 56" aria-hidden="true">
     <g fill="${HOG.spinesDark}">${spikes.join('')}</g>
@@ -195,14 +202,16 @@ export function drawHog(ctx, x, y, cell, face = 'right', { walk = 0, curl = 0 } 
   }
   // spines: a fan of points over the back
   ctx.fillStyle = HOG.spinesDark;
+  // 'egeltje-stekels': the spikes' feet inside the body (drawn behind it), as in hogSvg: no band between body and spikes
+  const [rx, ry, half] = isOn('egeltje-stekels') ? [15, 6, 6.5] : [19, 15, 5];
   for (let k = 0; k <= 8; k++) {
     const a = Math.PI * (0.98 + (k / 8) * 1.04);
-    const bx = -4 + Math.cos(a) * 19;
-    const by = 6 + Math.sin(a) * 15;
+    const bx = -4 + Math.cos(a) * rx;
+    const by = 6 + Math.sin(a) * ry;
     ctx.beginPath();
-    ctx.moveTo(bx - Math.sin(a) * 5, by + Math.cos(a) * 5);
+    ctx.moveTo(bx - Math.sin(a) * half, by + Math.cos(a) * half);
     ctx.lineTo(-4 + Math.cos(a) * 27, 6 + Math.sin(a) * 23);
-    ctx.lineTo(bx + Math.sin(a) * 5, by - Math.cos(a) * 5);
+    ctx.lineTo(bx + Math.sin(a) * half, by - Math.cos(a) * half);
     ctx.fill();
   }
   ctx.fillStyle = HOG.spines;

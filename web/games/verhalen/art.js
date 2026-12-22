@@ -9,12 +9,16 @@
 // place with a pin on Kaartpuzzel's world map, Natural Earth, public domain).
 import continents from '../kaart/packs/continents.js';
 import nl from '../kaart/packs/nl.js';
-import { SCENES } from './scenes.js';
+import { SCENES, KUNST_SCENES } from './scenes.js';
+import { isOn } from '../../js/release.js';
 import { mapPin, nlPin, storyById } from './stories.js';
 import { LL_THINGS, LL_BACKGROUNDS } from './art-ll.js';
 import { ES_THINGS, ES_BACKGROUNDS, bookSvg } from './art-esopet.js';
 
 import { INK, S, S2, CHEEK, SKIN, n1, place, eye, shut, smile, laugh, oh, cheek, blob, tube, star4, note } from './draw.js';
+
+/** 'verhalen-kunst' (Mark's visual check of 22 Dec 2026): the redrawn pages and the heron's wings. */
+const KUNST = () => isOn('verhalen-kunst');
 
 // ---------- the animals ----------
 
@@ -213,9 +217,9 @@ function heron(pose = 'stand', { carry = false, tilt = 0, peek = false } = {}) {
     const toes = `<path d="M1 10q5 -2 9 3M13 10q5 -2 9 3" fill="none" stroke="#e0b24a" stroke-width="3" stroke-linecap="round"/>`;
     const g = carry ? `<g transform="rotate(${tilt} 12 14)">${feet}${place(guitar(peek), -40, 14, 0.62, false, 90)}${toes}</g>` : '';
     return `${carry ? '' : `<path d="M-22 -14l-30 6" stroke="#e0b24a" stroke-width="3" stroke-linecap="round"/>`}${g}
-      <path d="M-8 -20q-22 -46 -56 -48q16 30 40 56z" fill="${grey}" ${S}/>
+      ${KUNST() ? `<path d="M-2 -20C-8 -42 -22 -60 -40 -70C-30 -50 -4 -40 12 -20z" fill="${grey}" ${S}/>` : `<path d="M-8 -20q-22 -46 -56 -48q16 30 40 56z" fill="${grey}" ${S}/>`}
       <ellipse cx="0" cy="-12" rx="30" ry="13" fill="${white}" ${S}/>
-      <path d="M-4 -18q-6 -40 -34 -52q2 30 22 54z" fill="${white}" ${S}/>
+      ${KUNST() ? `<path d="M2 -16C-2 -40 -10 -60 -22 -78C2 -68 22 -46 24 -16z" fill="${white}" ${S}/><path d="M-4 -50q8 4 12 12M-10 -62q8 4 12 10" fill="none" stroke="${grey}" stroke-width="2" stroke-linecap="round"/>` : `<path d="M-4 -18q-6 -40 -34 -52q2 30 22 54z" fill="${white}" ${S}/>`}
       ${tube('M24 -16q14 -4 18 -14', white, 9)}<circle cx="44" cy="-32" r="10" fill="${white}" ${S}/><path d="M52 -34l26 3 -26 5z" fill="${beak}" ${S2}/>${eye(46, -35, 2.6)}${cheek(44, -28, 2.6)}`;
   }
   const dance = pose === 'dance';
@@ -523,6 +527,9 @@ const BACKGROUNDS = Object.freeze({
 });
 export const BACKGROUND_IDS = Object.freeze(Object.keys(BACKGROUNDS));
 
+/** Is page `id` drawn differently with 'verhalen-kunst' on (a redrawn page, or one with the flying heron)? For its red mark. */
+export const kunstPage = (id) => !!KUNST_SCENES[id] || !!SCENES[id]?.items.some(([k, , , , o = {}]) => k === 'heron' && o.pose === 'fly');
+
 /** One scene as SVG (scenes.js): its background, then its things in order. */
 export function sceneSvg(id, { cls = 'vh-art' } = {}) {
   const body = sceneBody(id);
@@ -532,7 +539,7 @@ export function sceneSvg(id, { cls = 'vh-art' } = {}) {
 
 /** A scene's inside: its background, then its things in order ('' for no such scene). */
 function sceneBody(id) {
-  const sc = SCENES[id];
+  const sc = (KUNST() && KUNST_SCENES[id]) || SCENES[id];
   if (!sc) return '';
   return BACKGROUNDS[sc.bg]() + sc.items.map(([kind, x, y, s = 1, opts = {}]) => place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)).join('');
 }

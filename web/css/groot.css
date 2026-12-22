@@ -2596,6 +2596,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .cd-board { width: calc(280px * var(--bz-ui)); height: calc(280px * var(--bz-ui)); border-radius: calc(14px * var(--bz-ui)); box-shadow: 0 0 0 calc(3px * var(--bz-ui)) #b9d79d, var(--bz-shadow-s); background: #e3f2cf; }
 :where(html.groot-scherm) .cd-garden { inset: 0; width: 100%; height: 100%; }
 :where(html.groot-scherm) .cd-hog { left: 0; top: 0; width: calc(100% / var(--cd-w, 4)); height: calc(100% / var(--cd-h, 4)); transform: translate(calc(var(--cd-c, 0) * 100%), calc(var(--cd-r, 0) * 100%)); }
+:where(html.groot-scherm) .cd-bump { left: 0; top: 0; width: calc(100% / var(--cd-w, 4)); height: calc(100% / var(--cd-h, 4)); transform: translate(calc((var(--cd-c, 0) + var(--cd-dx, 0) * var(--cd-off)) * 100%), calc((var(--cd-r, 0) + var(--cd-dy, 0) * var(--cd-off)) * 100%)); }
+:where(html.groot-scherm) .cd-bump-pic { width: 32%; height: auto; }
+:where(html.groot-scherm) .cd-bump-badge { top: calc(-11px * var(--bz-ui)); right: calc(-11px * var(--bz-ui)); width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); }
 :where(html.groot-scherm) .cd-hog-in { width: 100%; height: 100%; }
 :where(html.groot-scherm) .cd-hog-pic { width: 88%; height: auto; }
 :where(html.groot-scherm) .cd-controls { flex: none; width: min(100%, calc(560px * var(--bz-ui))); flex-direction: column; gap: calc(8px * var(--bz-ui)); }

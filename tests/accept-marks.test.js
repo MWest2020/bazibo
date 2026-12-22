@@ -46,6 +46,10 @@ const SITES = {
   'picturedoku-willekeurig': ['web/games/picturedoku/picturedoku.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
   'legpuzzel-willekeurig': ['web/games/legpuzzel/legpuzzel.js', /rgrid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
   'schenken-willekeurig': ['web/games/schenken/schenken.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  // Mark's visual check of 22 Dec 2026: Code's line and garden, Egeltje's board, a redrawn page of Verhalen
+  'codeer-hulp': ['web/games/codeer/codeer.js', /markTest\(\$\('#cd-status'\), HULP\)/],
+  'egeltje-stekels': ['web/games/doolhof/doolhof.js', /markTest\(canvas, 'egeltje-stekels'\)/],
+  'verhalen-kunst': ['web/games/verhalen/verhalen.js', /markShownBy\(scene, \(on\) => !kunstPage\(key\) \|\| on\('verhalen-kunst'\)\)/],
 };
 
 test("every flag set to 'test' has its red mark: a game on its home tile, any other flag where it shows", () => {

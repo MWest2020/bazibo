@@ -104,3 +104,12 @@ Behind the release flag `'doolhof-willekeurig'` (`'test'` since 22 Dec 2026; the
 youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
 voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: in each kind of round, a Willekeurig card at the end of every age's rounds ("Willekeurig · 4-5", 5-6, 6-8), each press a new garden of that age; 4-5's is free like its rounds (counting to 5, a to e, words with every letter faint), the rest with the full version. Off: exactly as before.
 Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.
+
+## The spikes (`egeltje-stekels`)
+
+Mark's visual check of 22 Dec 2026, on Code's win card: "Egeltje heeft niet zijn stekels los": the spikes' feet sat on an
+ellipse outside the body, so a band of the background showed between body and spikes. Behind the shared release flag
+`'egeltje-stekels'` (`'test'`, Egeltje and Code; [release flags](../reference/release-flags.md)) the feet sit inside the
+body, drawn behind it, and overlap, in the SVG (`hogSvg`: tile, menus, Code's garden and cards) and on the board canvas
+(`drawHog`). Off: exactly as before (`tests/doolhof.test.js` keeps the old picture's hash). The other hedgehogs of the
+app (Tuintje, Verstoppertje, Letters, Kermis) were looked at too and have no such gap.

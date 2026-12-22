@@ -83,11 +83,24 @@ export function pawSquare(x, y, k) {
   return `<g class="cd-paw" data-k="${k}" transform="translate(${x} ${y})" fill="${HOG.spines}" opacity=".55">${paw(36, 40)}${paw(62, 64)}</g>`;
 }
 
+/** 'codeer-hulp': two paw prints stepping the way Egeltje goes on from this square (toes pointing that way). */
+export function pawStep(x, y, way, k) {
+  const paw = (px, py) => `<g transform="translate(${px} ${py})"><ellipse cx="0" cy="4" rx="7" ry="6"/><circle cx="-7" cy="-5" r="3"/><circle cx="0" cy="-8" r="3"/><circle cx="7" cy="-5" r="3"/></g>`;
+  return `<g class="cd-paw" data-k="${k}" data-way="${way}" transform="translate(${x} ${y}) rotate(${ROT[way]} 50 50)" fill="${HOG.spines}" opacity=".6">${paw(38, 66)}${paw(62, 38)}</g>`;
+}
+
+/** 'codeer-hulp': the bump, an orange star (24 x 24 around 0, 0): where Egeltje bumped, and on the card it stopped on. */
+export const BUMP = '#f08a2c';
+export const bumpPath = () =>
+  `<path d="M0-11.5v4M0 7.5v4M-11.5 0h4M7.5 0h4M-8.1-8.1l2.8 2.8M5.3 5.3l2.8 2.8M-8.1 8.1l2.8-2.8M5.3-5.3l2.8-2.8" stroke="${BUMP}" stroke-width="2.6" stroke-linecap="round"/><circle r="5.4" fill="${BUMP}" stroke="#fff" stroke-width="1.6"/>`;
+export const bumpSvg = (cls = 'cd-bump-pic') => `<svg class="${cls}" viewBox="-12 -12 24 24" aria-hidden="true">${bumpPath()}</svg>`;
+
 /**
  * The garden as an SVG: grass squares in two greens, hedges, puddles, the apples (`picked`: the indexes already
  * picked up, drawn faint), and the footprints (`paws`: [r, c] squares). Egeltje is drawn apart (hogSvg), on top.
  */
 export function gardenSvg(board, { picked = [], paws = [] } = {}) {
+  // paws: [r, c] squares, or ('codeer-hulp') [r, c, way] with the way the prints point
   const { h, w } = board;
   const parts = [];
   for (let r = 0; r < h; r++) {
@@ -97,7 +110,7 @@ export function gardenSvg(board, { picked = [], paws = [] } = {}) {
       parts.push(`<rect x="${x}" y="${y}" width="100" height="100" fill="${(r + c) % 2 ? GARDEN.grass2 : GARDEN.grass}"/>`);
     }
   }
-  paws.forEach(([r, c], k) => parts.push(pawSquare(c * 100, r * 100, k)));
+  paws.forEach(([r, c, way], k) => parts.push(way ? pawStep(c * 100, r * 100, way, k) : pawSquare(c * 100, r * 100, k)));
   for (const i of board.puddle) parts.push(puddleSquare((i % w) * 100, Math.floor(i / w) * 100));
   for (const i of board.hedge) parts.push(hedgeSquare((i % w) * 100, Math.floor(i / w) * 100));
   board.apples.forEach(([r, c], k) => parts.push(appleSvg(c * 100 + 50, r * 100 + 54, 26, { cls: picked.includes(k) ? 'picked' : '' })));

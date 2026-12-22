@@ -66,6 +66,29 @@
   pointer-events: none;
 }
 .cd-hog.instant { transition: none; }
+/* 'codeer-hulp': the orange star on the side of Egeltje's square it bumped into, and the same star on its card */
+.cd-bump {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: calc(100% / var(--cd-w, 4));
+  height: calc(100% / var(--cd-h, 4));
+  /* on the line between Egeltje's square and the hedge or puddle; at the garden's end just inside its edge */
+  --cd-off: 0.5;
+  transform: translate(calc((var(--cd-c, 0) + var(--cd-dx, 0) * var(--cd-off)) * 100%), calc((var(--cd-r, 0) + var(--cd-dy, 0) * var(--cd-off)) * 100%));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.cd-bump[data-why='edge'] { --cd-off: 0.4; }
+.cd-bump[hidden] { display: none; }
+.cd-bump-pic { width: 32%; height: auto; display: block; animation: cd-bump-in 0.3s ease-out 1; }
+@keyframes cd-bump-in { from { scale: 0.4; } to { scale: 1; } }
+@media (prefers-reduced-motion: reduce) { .cd-bump-pic { animation: none; } }
+.cd-card.stop { position: relative; }
+.cd-bump-badge { position: absolute; top: -11px; right: -11px; width: 24px; height: 24px; display: block; pointer-events: none; }
 .cd-hog-in { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; transition: transform 0.2s ease; }
 .cd-hog-pic { width: 88%; height: auto; display: block; }
 .cd-hog.jump .cd-hog-pic { animation: cd-jump 0.42s ease-out 1; }

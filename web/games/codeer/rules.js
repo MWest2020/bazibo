@@ -286,6 +286,41 @@ export function footprints(board, program, face = 'R') {
     .map((s) => [s.r, s.c]);
 }
 
+/**
+ * The footprints as a trail ('codeer-hulp', Mark, 22 Dec 2026: "Change a card?"): Egeltje's start square first, then every
+ * square of the way, each with the way Egeltje goes on from it (the last one: the way it came in), so the paw prints
+ * start where Egeltje started and point where to go. [[r, c, way], ...]; [] for a way that never moves.
+ */
+export function pawTrail(board, program, face = 'R') {
+  const moves = run(board, program, face).steps.filter((s) => s.kind === 'step' || s.kind === 'jump');
+  if (!moves.length) return [];
+  const [r0, c0] = board.start;
+  return [[r0, c0, moves[0].face], ...moves.map((s, k) => [s.r, s.c, (moves[k + 1] || s).face])];
+}
+
+/**
+ * The key of the line after a miss (`result.many`: more than one apple). With 'codeer-hulp' (`short`) the short lines that name the arrow ("Verander het oranje
+ * pijltje", "Leg er een pijltje bij") where an arrow is what to change: a bump on an arrow card, too few cards in a set of
+ * arrows only (Volgorde, Appels rapen); the lines of before elsewhere (a bump on the jump card, too short with Herhaal).
+ */
+export function missKey(set, program, result, short = false) {
+  const end = result.end === 'short' ? (result.many ? 'shortMany' : 'short') : result.end;
+  let oops = false;
+  if (short && result.end === 'short') oops = SETS[set].cards.length === 1;
+  else if (short && result.at) {
+    const [i, j] = result.at;
+    const it = j === undefined ? program[i] : program[i].body[j];
+    oops = ARROWS.includes(it);
+  }
+  return `codeer.${oops ? 'oops' : 'why'}.${end}`;
+}
+
+/** Where a run bumped ('codeer-hulp'): the square Egeltje stopped on and the way it wanted to go, or null. */
+export function bumpOf(result) {
+  const last = result && result.steps[result.steps.length - 1];
+  return last && last.kind === 'stop' ? { r: last.r, c: last.c, face: last.face, why: last.why } : null;
+}
+
 // ---------- laying cards ----------
 
 /**

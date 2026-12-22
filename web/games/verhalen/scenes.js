@@ -686,3 +686,98 @@ export const SCENES = Object.freeze({
   'berg.4': { bg: 'mountain', items: [['door', 200, 238, 1.1], ['mouse', 200, 238, 0.42, { pose: 'wave' }], ['tortoise', 80, 266, 0.8], ['hare', 300, 266, 0.9, { pose: 'wake', flip: true }]] },
   'berg.5': { bg: 'mountain', items: [['door', 200, 238, 1.1], ['mouse', 200, 262, 0.7, { pose: 'wave' }], ['tortoise', 90, 266, 0.85, { pose: 'happy' }], ['hare', 300, 266, 0.95, { pose: 'laugh', flip: true }], ['frog', 360, 266, 0.8, { pose: 'cheer' }], ['bird', 120, 170, 0.9, { colour: '#4f8fe0', pose: 'fly', on: 'air' }]] },
 });
+
+// 'verhalen-kunst' (Mark's visual check of 22 Dec 2026): these pages drawn again so a place keeps its things from page to
+// page; while the flag is on they replace the scenes above (art.js sceneBody), off every page is exactly as before.
+// tests/verhalen-scenes.test.js holds them to the same rules as SCENES.
+export const KUNST_SCENES = Object.freeze({
+  // De stadsmuis: one room on both pages: the table with the cake and the treats, the cupboard by the wall (Mark: "Waar is de
+  // taart heen gegaan en waar kwam de kast vandaan?"); the cat comes in past the cupboard, then sits by the table
+  'stadsmuis.4': {
+    bg: 'room',
+    items: [
+      ['cupboard', 330, 284, 1],
+      ['table', 150, 268, 1.4],
+      ['cake', 120, 240, 1],
+      ['cakes', 190, 240, 0.8],
+      ['mouse', 85, 240, 0.5, { pose: 'wonder', on: 'on', by: 'table' }],
+      ['mouse', 222, 240, 0.5, { pose: 'wonder', fur: '#cdb8a4', on: 'on', by: 'table' }],
+      ['cat', 282, 284, 1],
+    ],
+  },
+  'stadsmuis.5': {
+    bg: 'room',
+    items: [
+      ['mouse', 372, 284, 0.7, { pose: 'wonder' }],
+      ['mouse', 288, 284, 0.7, { pose: 'wonder', fur: '#cdb8a4' }],
+      ['cupboard', 330, 284, 1],
+      ['table', 150, 268, 1.4],
+      ['cake', 120, 240, 1],
+      ['cakes', 190, 240, 0.8],
+      ['cat', 236, 284, 0.95, { pose: 'sit' }],
+    ],
+  },
+  // De berg en het muisje: the little door is in the mountain from the first page (it opens on page 4)
+  'berg.1': { bg: 'mountain', items: [['door', 200, 238, 1.1, { open: false }], ['rumble', 190, 110, 1.4], ['shake', 200, 150, 1.4], ['tree', 340, 236, 0.8, { kind: 'pine' }]] },
+  'berg.2': { bg: 'mountain', items: [['door', 200, 238, 1.1, { open: false }], ['bird', 70, 190, 1, { colour: '#4f8fe0', pose: 'fly', on: 'air' }], ['tortoise', 90, 262, 0.9], ['hare', 290, 266, 1, { flip: true }], ['frog', 360, 266, 0.9]] },
+  'berg.3': { bg: 'mountain', items: [['door', 200, 238, 1.1, { open: false }], ['rumble', 190, 110, 1.6], ['stomp', 120, 262, 1.4], ['stomp', 280, 262, 1.4], ['tortoise', 80, 266, 0.85], ['hare', 300, 266, 0.95, { pose: 'wake', flip: true }], ['frog', 360, 266, 0.85]] },
+  // Het feest in de wolken: Toad jumps out of the guitar, so the guitar lies under Toad (it stood by the parrot)
+  'feest.5': {
+    bg: 'party',
+    items: [
+      ['parrot', 310, 232, 1.2, { pose: 'wow' }],
+      ['toucan', 80, 232, 1.1, { pose: 'wow' }],
+      ['confetti', 200, 120, 1.3],
+      ['guitar', 214, 226, 0.75, { r: -90 }],
+      ['toad', 200, 214, 1.5, { pose: 'jump', on: 'air' }],
+    ],
+  },
+  // De rollende rijstbal, deel 2: the three boxes the neighbour looks at stay where they are while he plays the cat
+  'rijstbal2.6': {
+    bg: 'burrow',
+    items: [
+      ['box', 290, 272, 0.8],
+      ['box', 336, 272, 0.8],
+      ['box', 313, 250, 0.8, { on: 'on', by: 'box' }],
+      ['person', 180, 268, 1.1, { who: 'neighbour', pose: 'meow' }],
+      ['mouse', 70, 274, 0.9, { pose: 'wonder' }],
+      ['mouse', 378, 276, 0.75, { pose: 'wonder', fur: '#cdb8a4' }],
+    ],
+  },
+  'rijstbal2.7': {
+    bg: 'burrowDark',
+    items: [
+      ['box', 290, 274, 0.8],
+      ['box', 336, 274, 0.8],
+      ['box', 313, 252, 0.8, { on: 'on', by: 'box' }],
+      ['mouse', 336, 252, 0.6, { pose: 'hide', fur: '#cdb8a4', on: 'on', by: 'box' }],
+      ['person', 180, 270, 1.05, { who: 'neighbour', pose: 'lost' }],
+      ['mouse', 70, 276, 0.7, { pose: 'hide' }],
+    ],
+  },
+  // De Kamper steur: the fishers keep carrying the sturgeon on the pole until it goes into the river on page 7 (it swam in
+  // the river on page 4 and was gone on page 5)
+  'steur.4': {
+    bg: 'river',
+    items: [
+      ['folk', 70, 290, 1.05, { who: 'mayor', pose: 'point' }],
+      ['yoke', 255, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk', behind: true }],
+      ['folk', 180, 292, 0.9, { who: 'fisherA', pose: 'point', face: 'oh' }],
+      ['folk', 330, 292, 0.9, { who: 'fisherB', pose: 'point', face: 'oh', flip: true }],
+      ['sturgeon', 255, 283, 0.8, { pose: 'held', on: 'held', by: 'yoke' }],
+      ['sling', 255, 238, 1, { h: 8, fh: 36 }],
+    ],
+  },
+  'steur.5': {
+    bg: 'river',
+    items: [
+      ['folk', 70, 290, 1.05, { who: 'mayor', pose: 'think' }],
+      ['bulb', 106, 186, 1.4],
+      ['yoke', 255, 238, 1, { w: 150, h: 8, on: 'held', by: 'folk', behind: true }],
+      ['folk', 180, 292, 0.9, { who: 'fisherA', pose: 'point' }],
+      ['folk', 330, 292, 0.9, { who: 'fisherB', pose: 'point', flip: true }],
+      ['sturgeon', 255, 283, 0.8, { pose: 'held', on: 'held', by: 'yoke' }],
+      ['sling', 255, 238, 1, { h: 8, fh: 36 }],
+    ],
+  },
+});

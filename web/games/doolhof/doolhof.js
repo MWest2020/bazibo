@@ -73,6 +73,7 @@ export function createDoolhof(shell) {
   const fx = { bump: 0, bumpDir: null, shake: 0, parts: [] };
   const canvas = $('#doolhof-canvas');
   const ctx = canvas.getContext('2d');
+  markTest(canvas, 'egeltje-stekels'); // acceptance only: the red mark while the redrawn spikes are 'test' (release.js)
 
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
