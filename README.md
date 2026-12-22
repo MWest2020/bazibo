@@ -41,6 +41,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Planeten / Planets](docs/games/planeten.md) | Learning | 3-10 | A touchable solar system: the planets in order, big and small, warm and cold, moons, how high you jump on Mars. |
 | [Verhalen / Stories](docs/games/verhalen.md) | Bookshelf | 3-8 | Short picture stories from around the world, page by page: swipe or tap the arrows (a trial). |
 | [Dierenweetjes / Animal facts](docs/games/weetjes.md) | Bookshelf | 3-10 | A small stack of fact cards a day, every fact with its source; no endless scrolling. |
+| [Zo zit dat / That's How](docs/games/uitleg.md) | Bookshelf | 3-10 | How things work, step by step in short card sets: a house, your body, from grain to bread (on acceptance first). |
 | [Dogudoku / Dogudoku](docs/games/dogudoku.md) | Puzzles | 5-10 | A Queens / Star Battle logic puzzle with puppies; 48 puzzles. |
 | [Picturedoku / Picturedoku](docs/games/picturedoku.md) | Puzzles | 3-10 | Sudoku with pictures, 4×4 to 9×9; 60 puzzles. |
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |

@@ -70,6 +70,7 @@ import '../games/kralen/strings.js';
 import '../games/planeten/strings.js';
 import '../games/verhalen/strings.js';
 import '../games/weetjes/strings.js';
+import '../games/uitleg/strings.js';
 import '../games/woordzoeker/strings.js';
 import '../games/aankleden/strings.js';
 import '../games/tuintje/strings.js';
@@ -906,6 +907,7 @@ function drawKamertjeTile() {
 
 function drawWeetjesTile() {
   tileArt('weetjes').innerHTML = TILE_ART.weetjes;
+  tileArt('uitleg').innerHTML = TILE_ART.uitleg; // Zo zit dat (flag uitleg)
 }
 
 function drawSchaakTile() {
@@ -1918,6 +1920,7 @@ async function boot() {
       planeten: games.planeten.testHook(),
       verhalen: games.verhalen.testHook(),
       weetjes: games.weetjes.testHook(),
+      uitleg: games.uitleg.testHook(),
       verf: games.verf.testHook(),
       woordzoeker: games.woordzoeker.testHook(),
       zweeds: games.zweeds.testHook(),
@@ -2030,6 +2033,7 @@ function onBack() {
   else if (action === 'planeten-menu') games.planeten.leave();
   else if (action === 'verhalen-menu') games.verhalen.leave();
   else if (action === 'weetjes-menu') games.weetjes.leave();
+  else if (action === 'uitleg-menu') games.uitleg.leave();
   else if (action === 'verf-menu') games.verf.leave();
   else if (action === 'woordzoeker-menu') games.woordzoeker.leave();
   else if (action === 'zweeds-menu') games.zweeds.leave();

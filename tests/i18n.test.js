@@ -17,6 +17,7 @@ import '../web/games/dammen/strings.js';
 import '../web/games/baghchal/strings.js';
 import '../web/games/kamertje/strings.js';
 import '../web/games/weetjes/strings.js';
+import '../web/games/uitleg/strings.js';
 import '../web/games/schaak/strings.js';
 import '../web/games/ganzen/strings.js';
 import '../web/games/pachisi/strings.js';

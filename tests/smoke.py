@@ -13871,7 +13871,7 @@ MENU_CHECK = r"""
 """
 # Boekenplank (books) right after Leren while 'verhalen' is on (true since 11 Dec 2026); no section at all while it is off
 def home_order():
-    return ["learning", "puzzles", "board", "creative", "action"] if flag_off("verhalen") and flag_off("weetjes") else ["learning", "books", "puzzles", "board", "creative", "action"]
+    return ["learning", "puzzles", "board", "creative", "action"] if flag_off("verhalen") and flag_off("weetjes") and flag_off("uitleg") else ["learning", "books", "puzzles", "board", "creative", "action"]
 
 
 def home_calm(browser, base, problems):
@@ -24490,7 +24490,7 @@ def planeten_layouts(browser, base, problems):
 
 # the world's book alone: the other books' flags forced off (both true since Mark's "ja lage landen live en esopet
 # live", 11 Dec 2026), so this part keeps checking the one book Van over de wereld
-VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False, "verhalen-omusubi2": False, "weetjes": False}  # Rijstbal part 2 off: this part counts the five world covers (verhalen_omusubi has it on); Dierenweetjes off: it counts the Boekenplank
+VERHALEN_ON = {"verhalen": True, "verhalen-lage-landen": False, "verhalen-esopet": False, "verhalen-omusubi2": False, "weetjes": False, "uitleg": False}  # Rijstbal part 2 off: this part counts the five world covers (verhalen_omusubi has it on); Dierenweetjes off: it counts the Boekenplank
 VH_STORIES = ["schildpad", "anansi", "rijstbal", "olifanten", "feest"]
 
 
@@ -24925,6 +24925,292 @@ def weetjes_layouts(browser, base, problems):
     ctx.close()
 
 
+UITLEG_ON = {"uitleg": True}
+
+
+def ul_state(page):
+    return page.evaluate("window.__bubbels.uitleg.state()")
+
+
+def ul_open(page, age, s="huis", tap=True):
+    """From the home screen: the tile, the age by a real tap (a click on a desktop), then the set's cover."""
+    go = (lambda loc: loc.tap()) if tap else (lambda loc: loc.click())
+    page.locator("#tile-uitleg").scroll_into_view_if_needed()
+    go(page.locator("#tile-uitleg"))
+    page.wait_for_timeout(150)
+    go(page.locator(f"#uitleg-menu .ul-age[data-age='{age}']"))
+    page.wait_for_timeout(100)
+    page.locator(f"#uitleg-menu .ul-set[data-set='{s}']").scroll_into_view_if_needed()
+    go(page.locator(f"#uitleg-menu .ul-set[data-set='{s}']"))
+    page.wait_for_timeout(200)
+
+
+def uitleg_hidden(browser, base, problems):
+    """Zo zit dat while its release flag is off, at 390x844 under the real CSP: no tile and the Boekenplank without it,
+    no way in by #uitleg or ?game=uitleg, the flag cannot be turned on without ?test, and its line on Plannen and
+    Roadmap stays hidden. Once it is live, the home screen is checked with it forced off, as a kill leaves it."""
+    label = "uitleg hidden"
+    off = flag_off("uitleg")
+    urls = (("/index.html?test", "/index.html?test#uitleg", "/index.html?game=uitleg#uitleg", "/index.html#uitleg-menu") if off
+            else ("/index.html?test", "/index.html?test#uitleg", "/index.html?test&game=uitleg#uitleg", "/index.html?test#uitleg-menu"))
+    for url in urls:
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"uitleg": False}))
+        elif "test" not in url:
+            ctx.add_init_script(release_on(UITLEG_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='uitleg']").count():
+            problems.append(f"{label} {url}: a Zo zit dat tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}, not the home screen")
+        books = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=books] .tile')].map((t) => t.dataset.game)")
+        if "uitleg" in books or "weetjes" not in books:
+            problems.append(f"{label} {url}: the Boekenplank shows {books}")
+        if "Zo zit dat" in page.inner_text("#screen-home"):
+            problems.append(f"{label} {url}: the home screen names Zo zit dat")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+    if not off:
+        print("uitleg hidden: RELEASE.uitleg is on in web/js/release.js; the home screen checked with it forced off")
+        return
+    ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844})
+    page = ctx.new_page()
+    for path, name in (("nl/plannen/index.html", "Zo zit dat"), ("en/roadmap/index.html", "That’s How")):
+        page.goto(f"{base}/{path}")
+        page.wait_for_timeout(200)
+        if f"{name}:" in page.inner_text("main"):
+            problems.append(f"{label}: {path} shows {name!r}")
+    ctx.close()
+
+
+def uitleg_flow(browser, base, problems):
+    """Zo zit dat at 390x844 by real taps under the real CSP, the flag on, as a player without the full version: the tile
+    on the Boekenplank; the menu with three ages (the choice pressed and kept after a reload) and the three sets, Van
+    graan tot brood in the fold offering only OK on the web over the menu; axe. 3-5: Een huis bouwen card by card, the
+    strip of steps, one short line, a tap on the picture moves its part; the arrows, a swipe and the keys to the end card
+    Klaar! Zo zit dat. with its thing to try and no button for more; back by a swipe; Nog eens bekijken; Terug. 8-10: Je
+    lijf with the longer text and the wrist on the end card; the back button and the Android back. axe on a card and the
+    end card."""
+    label = "uitleg"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=UITLEG_ON)
+    bz_tile(page, "uitleg", "Zo zit dat", "Boekenplank", label, problems)
+    if where(page) != ["uitleg-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#uitleg-menu .ul-age", "els => els.map((e) => [e.dataset.age, e.getAttribute('aria-pressed')])")
+    if ages != [["t1", "true"], ["t2", "false"], ["t3", "false"]]:
+        problems.append(f"{label}: the ages are {ages}")
+    sets = page.eval_on_selector_all("#uitleg-menu .ul-set", "els => els.map((e) => [e.dataset.set, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if sets != [["huis", False, False], ["lijf", False, False], ["brood", True, True]]:
+        problems.append(f"{label}: the sets are {sets} (want huis and lijf free, brood locked in the fold)")
+    page.screenshot(path=str(SHOTS / "uitleg-menu-390x844.png"), full_page=True)
+    vm_axe(page, "uitleg-menu", problems)
+    bz_locked_offers_ok(page, "#uitleg-menu .ul-set[data-set='brood']", "uitleg-menu", label, problems)
+    page.locator("#screen-uitleg-menu #uitleg-menu-back").tap()
+    page.wait_for_timeout(150)
+
+    # 3-5: Een huis bouwen, five cards, a picture and one line each
+    ul_open(page, "t1", "huis")
+    st = ul_state(page)
+    if where(page) != ["uitleg", False] or not st or st["set"] != "huis" or st["n"] != 5 or st["age"] != "t1":
+        problems.append(f"{label}: Een huis bouwen opened {where(page)} {st}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    if not page.locator("#ul-art svg").count() or not page.inner_text("#ul-name").strip() or not page.inner_text("#ul-text").strip():
+        problems.append(f"{label}: the first card has no picture, name or text")
+    if page.is_visible("#ul-more"):
+        problems.append(f"{label}: 3-5 shows the 8-10 text")
+    if page.inner_text("#ul-sub").strip() != "Stap 1 van 5" or page.inner_text("#ul-title").strip() != "Een huis bouwen":
+        problems.append(f"{label}: the bar says {page.inner_text('#ul-title')!r} {page.inner_text('#ul-sub')!r}")
+    steps = page.eval_on_selector_all("#ul-steps .ul-step", "els => els.map((e) => e.className)")
+    if len(steps) != 5 or "now" not in steps[0]:
+        problems.append(f"{label}: the strip is {steps}")
+    page.screenshot(path=str(SHOTS / "uitleg-card-t1-390x844.png"))
+    vm_axe(page, "uitleg-card", problems)
+    page.locator("#ul-next").tap()
+    page.wait_for_timeout(120)
+    page.locator("#ul-art").tap()  # the piles go down a bit
+    page.wait_for_timeout(60)
+    if not page.evaluate("document.querySelector('#ul-art').classList.contains('go')") or page.get_attribute("#ul-art", "data-tap") != "sink":
+        problems.append(f"{label}: a tap on the foundation does not move it ({page.get_attribute('#ul-art', 'data-tap')})")
+    if ul_state(page)["i"] != 1:
+        problems.append(f"{label}: a tap on the picture turned the card")
+    wj_swipe(cdp, page, -180, on="#ul-stage")  # right to left: the next card
+    if ul_state(page)["i"] != 2:
+        problems.append(f"{label}: a swipe went to card {ul_state(page)['i']} (want 2)")
+    wj_swipe(cdp, page, 160, on="#ul-stage")  # back
+    if ul_state(page)["i"] != 1:
+        problems.append(f"{label}: a swipe back went to card {ul_state(page)['i']} (want 1)")
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(80)
+    page.keyboard.press("ArrowRight")
+    page.wait_for_timeout(80)
+    steps = page.eval_on_selector_all("#ul-steps .ul-step", "els => els.map((e) => e.className)")
+    if ul_state(page)["i"] != 3 or not all("done" in c for c in steps[:3]) or "now" not in steps[3]:
+        problems.append(f"{label}: the keys went to {ul_state(page)}, the strip {steps}")
+    for _ in range(2):
+        page.locator("#ul-next").tap()
+        page.wait_for_timeout(100)
+    st = ul_state(page)
+    if not st["done"] or not page.is_visible("#ul-done") or page.is_visible("#ul-card"):
+        problems.append(f"{label}: after the last card {st}, the end card visible {page.is_visible('#ul-done')}")
+    if "toren" not in page.inner_text("#ul-do-text"):
+        problems.append(f"{label}: the end card's thing to try is {page.inner_text('#ul-do-text')!r}")
+    if not page.locator("#ul-next").is_disabled():
+        problems.append(f"{label}: Volgende is on after the end card")
+    buttons = page.locator("#ul-done button").all_inner_texts()
+    if buttons != ["Nog eens bekijken", "Terug"]:
+        problems.append(f"{label}: the end card offers {buttons}")
+    if "Klaar! Zo zit dat." not in page.text_content("#ul-status"):
+        problems.append(f"{label}: the end card is not said aloud ({page.text_content('#ul-status')!r})")
+    page.screenshot(path=str(SHOTS / "uitleg-done-390x844.png"))
+    vm_axe(page, "uitleg-done", problems)
+    wj_swipe(cdp, page, 180, on="#ul-do-text")  # back from the end card
+    if ul_state(page)["done"] or ul_state(page)["i"] != 4:
+        problems.append(f"{label}: a swipe back from the end card went to {ul_state(page)}")
+    page.locator("#ul-next").tap()
+    page.wait_for_timeout(120)
+    page.locator("#ul-again").tap()
+    page.wait_for_timeout(120)
+    if ul_state(page)["i"] != 0 or ul_state(page)["done"]:
+        problems.append(f"{label}: Nog eens bekijken went to {ul_state(page)}")
+    page.locator("#uitleg-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["uitleg-menu", False]:
+        problems.append(f"{label}: Terug went to {where(page)}")
+
+    # 8-10: Je lijf, four cards, the longer text; the end card feels the pulse at the wrist
+    page.locator("#uitleg-menu .ul-age[data-age='t3']").tap()
+    page.wait_for_timeout(100)
+    page.locator("#uitleg-menu .ul-set[data-set='lijf']").tap()
+    page.wait_for_timeout(200)
+    st = ul_state(page)
+    if st["n"] != 4 or not page.is_visible("#ul-more") or len(page.inner_text("#ul-more").split()) < 10:
+        problems.append(f"{label}: 8-10 has {st}, the longer text {page.is_visible('#ul-more')}")
+    page.screenshot(path=str(SHOTS / "uitleg-card-t3-390x844.png"))
+    for _ in range(4):
+        page.locator("#ul-next").tap()
+        page.wait_for_timeout(80)
+    if "pols" not in page.inner_text("#ul-do-text"):
+        problems.append(f"{label}: 8-10's end card says {page.inner_text('#ul-do-text')!r}")
+    page.evaluate("window.__bubbels.back()")  # the Android back: the end card to the menu, the menu home
+    page.wait_for_timeout(150)
+    if where(page) != ["uitleg-menu", False]:
+        problems.append(f"{label}: the Android back from the end card went to {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: the Android back from the menu went to {where(page)}")
+    # the age is kept
+    start_page(page, base + "/index.html?test", label)
+    page.locator("#tile-uitleg").tap()
+    page.wait_for_timeout(150)
+    if page.get_attribute("#uitleg-menu .ul-age[data-age='t3']", "aria-pressed") != "true":
+        problems.append(f"{label}: 8-10 is not kept after a reload")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def uitleg_layouts(browser, base, problems):
+    """Zo zit dat with the full version at every age on 390x844 and 1280x800 (and 320x568 and 844x390 at 8-10): every set
+    card by card, the picture, the name, the strip and the arrows on screen (a long 8-10 text scrolls inside the card), no
+    sideways scroll, every button 48 px or more, the end card; the dark look (the picture on its light card, axe) and
+    German (the tile So geht das, a card in German)."""
+    label = "uitleg layouts"
+    for w, h, ages in ((390, 844, ("t1", "t2", "t3")), (1280, 800, ("t1", "t2", "t3")), (320, 568, ("t3",)), (844, 390, ("t3",))):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, release=UITLEG_ON, touch=w < 1000)
+        for age in ages:
+            for s in ("huis", "lijf", "brood"):
+                lab = f"{label} {w}x{h} {age} {s}"
+                ul_open(page, age, s, tap=w < 1000)
+                st = ul_state(page)
+                if not st or st["set"] != s:
+                    problems.append(f"{lab}: the set did not open ({st})")
+                    page.goto(base + "/index.html?test")
+                    page.wait_for_selector("html[data-ready='1']")
+                    continue
+                for i in range(st["n"]):
+                    for sel in ("#ul-art", "#ul-name", "#ul-prev", "#ul-next", "#uitleg-back"):
+                        r = page.locator(sel).bounding_box()
+                        if not bz_on_screen(r, w, h):
+                            problems.append(f"{lab} card {i}: {sel} off screen ({r})")
+                    for sel in ("#ul-prev", "#ul-next", "#ul-art"):
+                        r = page.locator(sel).bounding_box()
+                        if r and (r["width"] < 48 or r["height"] < 48):
+                            problems.append(f"{lab} card {i}: {sel} is {r['width']}x{r['height']}")
+                    card = page.locator("#ul-card").bounding_box()
+                    nav = page.locator("#ul-nav").bounding_box()
+                    if card and nav and card["y"] + card["height"] > nav["y"] + 0.5:
+                        problems.append(f"{lab} card {i}: the card runs under the arrows")
+                    if page.evaluate("document.documentElement.scrollWidth > innerWidth || document.querySelector('#screen-uitleg').scrollWidth > innerWidth || document.querySelector('#ul-card').scrollWidth > document.querySelector('#ul-card').clientWidth + 1"):
+                        problems.append(f"{lab} card {i}: sideways scroll")
+                    if s == "huis" and age in ("t1", "t3") or (w, h) != (390, 844) and i == 1:
+                        page.screenshot(path=str(SHOTS / f"uitleg-{s}-{age}-{i}-{w}x{h}.png"))
+                    elif (w, h) == (390, 844):
+                        page.screenshot(path=str(SHOTS / f"uitleg-{s}-{age}-{i}-{w}x{h}.png"))
+                    page.locator("#ul-next").tap() if w < 1000 else page.locator("#ul-next").click()
+                    page.wait_for_timeout(60)
+                for sel in ("#ul-again", "#ul-done-back", "#ul-do-text"):
+                    r = page.locator(sel).bounding_box()
+                    if not r or (sel != "#ul-do-text" and r["height"] < 48) or not bz_on_screen(r, w, h):
+                        problems.append(f"{lab} end: {sel} is {r}, not whole on screen")
+                if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                    problems.append(f"{lab} end: sideways scroll")
+                page.screenshot(path=str(SHOTS / f"uitleg-{s}-{age}-end-{w}x{h}.png"))
+                page.locator("#uitleg-back").click()
+                page.wait_for_timeout(100)
+                page.locator("#uitleg-menu-back").click()
+                page.wait_for_timeout(100)
+        if (w, h) == (1280, 800):
+            page.locator("#tile-uitleg").click()
+            page.wait_for_timeout(150)
+            page.screenshot(path=str(SHOTS / "uitleg-menu-1280x800.png"), full_page=True)
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
+    # the dark look, by a real tap in Settings
+    lab = f"{label} dark"
+    ctx, page, errors = donker_ctx(browser, "dark", 390, 844, release={**UITLEG_ON, **DONKER_ON})
+    start_page(page, base + "/index.html?test", lab)
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator("#setting-theme [data-theme-choice='dark']").click()
+    page.wait_for_timeout(300)
+    start_page(page, base + "/index.html?test", lab)
+    if page.evaluate("document.documentElement.getAttribute('data-theme')") != "dark":
+        problems.append(f"{lab}: the page is not dark")
+    ul_open(page, "t2", "lijf")
+    bg = page.evaluate("getComputedStyle(document.querySelector('#ul-art')).backgroundColor")
+    if bg != "rgb(255, 250, 240)":
+        problems.append(f"{lab}: the picture's card is {bg} in the dark")
+    page.screenshot(path=str(SHOTS / "uitleg-dark-390x844.png"))
+    vm_axe(page, "uitleg-dark-card", problems)
+    if real_errors(page, errors):
+        problems.append(f"{lab}: page errors {real_errors(page, errors)[:3]}")
+    ctx.close()
+    # German: the tile, the menu and a card
+    lab = f"{label} de"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 360, 640, lang="de", release=UITLEG_ON)
+    name = page.inner_text("#tile-uitleg .tile-name").strip()
+    if name != "So geht das":
+        problems.append(f"{lab}: the tile says {name!r}")
+    ul_open(page, "t3", "huis")
+    text = page.inner_text("#ul-card")
+    if not text.strip() or "uitleg." in text:
+        problems.append(f"{lab}: the card says {text[:80]!r}")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        problems.append(f"{lab}: sideways scroll")
+    page.screenshot(path=str(SHOTS / "uitleg-de-360x640.png"))
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+
 def verhalen_hidden(browser, base, problems):
     """Verhalen while its release flag is off, at 390x844 under the real CSP: no tile and no Boekenplank
     section (Leren as before, Planeten in it), no way in by #verhalen or ?game=verhalen, the flag cannot be turned on without
@@ -25226,7 +25512,7 @@ def verhalen_layouts(browser, base, problems):
 
 # The books of the Boekenplank (Mark's mail of 11 Dec 2026: "er moeten dus meerdere boeken komen. From the world is een
 # boek, from the low lands is een boek. Esopet is een boek, snap je?"): a tile per collection, drawn as a book.
-BOOKS_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": True, "verhalen-omusubi2": True, "weetjes": False}  # Dierenweetjes off: this part counts the books on the shelf
+BOOKS_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": True, "verhalen-omusubi2": True, "weetjes": False, "uitleg": False}  # Dierenweetjes off: this part counts the books on the shelf
 BOOK_NAMES = {"nl": ["Van over de wereld", "Uit de Lage Landen", "Esopet: fabels van Esopus"],
               "en": ["From around the world", "From the Low Countries", "Esopet: fables of Aesop"],
               "de": ["Aus aller Welt", "Aus den Niederlanden und Flandern", "Esopet: Fabeln von Äsop"]}
@@ -25313,7 +25599,7 @@ def verhalen_books(browser, base, problems):
 
 # Uit de Lage Landen (flag verhalen-lage-landen, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's reply of 11 Dec 2026, "ja, lage landen, en deels
 # betaald. deels vrij"): a second shelf of six stories, two free, the end page on Kaartpuzzel's map of the Netherlands.
-LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False, "verhalen-omusubi2": False, "weetjes": False}  # Esopet and Dierenweetjes off: this part counts the books; Rijstbal part 2 off: and the five world covers
+LL_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": False, "verhalen-omusubi2": False, "weetjes": False, "uitleg": False}  # Esopet and Dierenweetjes off: this part counts the books; Rijstbal part 2 off: and the five world covers
 LL_STORIES = ["stavoren", "steur", "hunebed", "kinderdijk", "aardmannetjes", "beiaard"]
 LL_PLACES = {"stavoren": "Stavoren", "steur": "Kampen", "hunebed": "Drenthe", "kinderdijk": "Kinderdijk", "aardmannetjes": "Limburg", "beiaard": "Dendermonde"}
 
@@ -25743,7 +26029,7 @@ def verhalen_turns(browser, base, problems):
 
 # Esopet (flag verhalen-esopet, true since Mark's "ja lage landen live en esopet live" of 11 Dec 2026; before 'test': Mark's mail of 11 Dec 2026, "Esopet mag een eigen boekje hebben: Esopets
 # fabelbundel"): a booklet of its own on the Boekenplank, seven fables of the Middle Dutch fable book, two free.
-ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False, "verhalen-omusubi2": False, "weetjes": False}  # Lage Landen and Dierenweetjes off: this part counts the books; Rijstbal part 2 off: and the five world covers
+ESOPET_ON = {"verhalen": True, "verhalen-esopet": True, "verhalen-lage-landen": False, "verhalen-omusubi2": False, "weetjes": False, "uitleg": False}  # Lage Landen and Dierenweetjes off: this part counts the books; Rijstbal part 2 off: and the five world covers
 ESOPET_FABLES = ["hond", "vosraaf", "leeuwmuis", "stadsmuis", "kikkers", "ooievaar", "berg"]
 
 
@@ -33812,6 +34098,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kamertje": (kamertje_hidden, kamertje_flow, kamertje_keys, kamertje_layouts, kamertje_touch),
          "kamertje-touch": (kamertje_touch,),
          "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
+         "uitleg": (uitleg_hidden, uitleg_flow, uitleg_layouts),
          "bubbels-stijl": (bubbels_stijl,),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
@@ -33977,6 +34264,9 @@ FULL_RUN = [
     ("weetjes_flow", weetjes_flow),
     ("weetjes_week", weetjes_week),
     ("weetjes_layouts", weetjes_layouts),
+    ("uitleg_hidden", uitleg_hidden),
+    ("uitleg_flow", uitleg_flow),
+    ("uitleg_layouts", uitleg_layouts),
     ("bubbels_stijl", bubbels_stijl),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),

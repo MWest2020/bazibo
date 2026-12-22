@@ -152,6 +152,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | verstop | Verstoppertje | Cache-cache | Escondite |
 | vier | Vier op een rij | Quatre à la suite (never "Puissance 4") | Cuatro en raya (never "Conecta 4") |
 | weetjes | Dierenweetjes | Fiches animaux* | Curiosidades animales* |
+| uitleg | Zo zit dat | Comment ça marche | Así funciona |
 | winkel | Winkeltje | Petite boutique | Tiendita |
 | woordzoeker / zweeds / letters | (hidden) | Mots cachés / Mots fléchés en images / Lettres | Sopa de letras / Crucigrama con dibujos / Letras |
 

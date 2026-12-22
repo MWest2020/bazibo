@@ -420,6 +420,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   closed, the joined line fades under the drawing and the dots stay, light grey ([Verbind de
   puntjes](../games/puntjes.md#rules-and-internals)). Off: every board, page and drawing exactly as before (the dots
   fade). A plain `true`, not `'test'`: a fix Mark asked for on a live game, killable with promote `kill=puntjes-glad`.
+  `'test'` since 22 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, #512, and the defaults of #513:
+  its own tile on the Boekenplank, yeast "piepkleine schimmeltjes"): the game `uitleg` (Zo zit dat / That's How, on the
+  Boekenplank after Dierenweetjes): three sets of explainer cards (Een huis bouwen, Je lijf, Van graan tot brood) at three
+  ages, every fact with two or more sources and agy's fact review; the first set of each theme free ([Zo zit
+  dat](../games/uitleg.md); smoke part `uitleg`: `uitleg_hidden` checks there is no tile and no way in while it is off,
+  `uitleg_flow` and `uitleg_layouts` force it on). Off: no tile, the Boekenplank as before, its line on Plannen / Roadmap
+  hidden (`data-release`), no website page. On: the Boekenplank has one tile more, so the Verhalen parts that count the
+  shelf's books force it off, as they do Dierenweetjes.
   `'test'` since 17 Dec 2026, waiting for Mark's playtest and live (his mail of 17 Dec 2026, 22:07): the game `schuif`
   (Schuifpuzzel / Sliding Puzzle, in Puzzels right after Legpuzzel): our own pictures (Legpuzzel's scenes) in 3 by 3 or
   4 by 4 to slide back whole, every shuffle solvable, the eye shows the whole picture, the light bulb rings the next
@@ -550,7 +558,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `schuif` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| `schuif`, `uitleg` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |

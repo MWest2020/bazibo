@@ -39,6 +39,7 @@ export const LOADERS = Object.freeze({
   planeten: () => import('../games/planeten/planeten.js').then((m) => m.createPlaneten),
   verhalen: () => import('../games/verhalen/verhalen.js').then((m) => m.createVerhalen),
   weetjes: () => import('../games/weetjes/weetjes.js').then((m) => m.createWeetjes),
+  uitleg: () => import('../games/uitleg/uitleg.js').then((m) => m.createUitleg),
   woordzoeker: () => import('../games/woordzoeker/woordzoeker.js').then((m) => m.createWoordzoeker),
   aankleden: () => import('../games/aankleden/aankleden.js').then((m) => m.createAankleden),
   tuintje: () => import('../games/tuintje/tuintje.js').then((m) => m.createTuintje),
