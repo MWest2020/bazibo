@@ -1,0 +1,22 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>p2-doku3</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+.say { text-align: center; font-size: 20px; font-weight: 800; margin: 14px 0 20px; }
+.board { width: 358px; margin: 0 auto; background: #fff; border-radius: 30px; padding: 12px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; box-shadow: 0 6px 0 var(--brand-edge), var(--shadow-s); }
+.c { height: 112px; border-radius: 18px; background: var(--puzzles-tint); padding: 18px 16px; }
+.c.e { background: #fff; box-shadow: inset 0 0 0 3px var(--brand-edge); }
+.c.sel { background: var(--brand-tint); box-shadow: inset 0 0 0 5px var(--brand), 0 0 0 4px #fff, 0 0 0 7px var(--brand); position: relative; }
+.c.sel::after { content: "?"; position: absolute; inset: 0; display: grid; place-items: center; font-size: 44px; font-weight: 900; color: var(--brand); }
+.pal { position: absolute; left: 16px; right: 16px; bottom: 52px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+.pal .tile { height: 116px; padding: 20px 26px; }
+.kies { position: absolute; left: 0; right: 0; bottom: 192px; text-align: center; font-size: 18px; font-weight: 800; color: var(--ink-soft); }
+</style></head><body class="phone puzzles">
+<div class="top"><div class="ib" data-k="back"></div><h1>Picturedoku</h1><div class="right"><div class="ib"><svg viewBox="0 0 30 30"><path d="M15 3a8.500 8.500 0 0 0-5 15.400V21h10v-2.600A8.500 8.500 0 0 0 15 3z" fill="#ffc531" stroke="#4f43c4" stroke-width="2.600" stroke-linejoin="round"/><path d="M11.500 25.500h7" stroke="#4f43c4" stroke-width="3" stroke-linecap="round"/></svg></div></div></div>
+<p class="say">In elke rij en elke kolom: elk fruit één keer</p>
+<div class="board">
+ <div class="c" data-k="fruit" data-a="apple"></div><div class="c" data-k="fruit" data-a="banana"></div><div class="c e"></div>
+ <div class="c e sel"></div><div class="c" data-k="fruit" data-a="grapes"></div><div class="c" data-k="fruit" data-a="apple"></div>
+ <div class="c" data-k="fruit" data-a="grapes"></div><div class="c e"></div><div class="c" data-k="fruit" data-a="banana"></div>
+</div>
+<div class="kies">Wat past in het gekozen vakje?</div>
+<div class="pal"><div class="tile" data-k="fruit" data-a="apple"></div><div class="tile" data-k="fruit" data-a="banana"></div><div class="tile" data-k="fruit" data-a="grapes"></div></div>
+</body></html>

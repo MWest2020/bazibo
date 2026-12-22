@@ -1,0 +1,52 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>a1-menu</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+#hero { margin: 2px auto 0; }
+.opt { display: flex; align-items: center; gap: 14px; padding: 12px 16px; min-height: 84px; }
+.opt .ic { width: 76px; height: 58px; flex: none; }
+.comp { margin-top: 14px; padding-bottom: 14px; }
+.comp .opt { padding-bottom: 6px; }
+.chips { display: grid; grid-template-columns: 1fr 1.65fr; gap: 10px; padding: 0 12px; }
+.chip { height: 54px; border-radius: 16px; background: #fff; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 17px; white-space: nowrap; font-weight: 800; box-shadow: 0 0 0 2px var(--brand-edge); }
+.chip.on { box-shadow: 0 0 0 3px var(--g-acc); color: var(--g-ink); }
+.chip svg { width: 30px; height: 22px; }
+.dots { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.dots .tile { height: 80px; display: grid; place-items: center; align-content: center; gap: 2px; }
+.dots .num { font-size: 18px; font-weight: 900; line-height: 1; }
+.go { position: absolute; left: 32px; right: 32px; bottom: 26px; }
+h2 { margin-top: 14px; }
+</style></head><body class="phone action">
+<div class="top"><div class="ib" data-k="back"></div><h1>Glijhockey</h1></div>
+<svg id="hero" width="330" height="150" viewBox="0 0 660 300"></svg>
+<div class="pad">
+<h2>Hoe spelen we?</h2>
+<div class="tile opt"><svg class="ic" viewBox="0 0 76 58">
+  <rect x="12" y="10" width="52" height="38" rx="8" fill="#fff" stroke="#28245c" stroke-width="2.600"/><path d="M38 10v38" stroke="#28245c" stroke-width="2" stroke-dasharray="2 5" stroke-linecap="round"/>
+  <circle cx="26" cy="29" r="7" fill="#2a8f88" stroke="#28245c" stroke-width="2.200"/><rect x="43" y="22" width="14" height="14" rx="4" fill="#e8794f" stroke="#28245c" stroke-width="2.200"/>
+  <path d="M-2 22h9a6 6 0 0 1 0 14h-9z" fill="#bfe3de" stroke="#28245c" stroke-width="2.400" stroke-linejoin="round"/><path d="M78 22h-9a6 6 0 0 0 0 14h9z" fill="#f6d2bf" stroke="#28245c" stroke-width="2.400" stroke-linejoin="round"/>
+ </svg><div><div class="t">Samen</div><div class="s">Met z’n tweeën op één scherm</div></div></div>
+<div class="tile on comp"><div class="opt"><svg class="ic" viewBox="0 0 76 58" id="bolic"></svg><div><div class="t">Tegen de computer</div><div class="s">Bol speelt met je mee</div></div></div>
+ <div class="chips">
+  <div class="chip on"><svg viewBox="0 0 30 22"><path d="M3 15q6-8 12 0t12 0" fill="none" stroke="#2a5f94" stroke-width="3" stroke-linecap="round"/></svg>Rustig</div>
+  <div class="chip"><svg viewBox="0 0 30 22"><path d="M3 15q3-9 6 0t6 0 6 0 6 0" fill="none" stroke="#5a5585" stroke-width="3" stroke-linecap="round"/></svg>Een beetje sneller</div>
+ </div>
+</div>
+<h2>Tot hoeveel?</h2>
+<div class="dots">
+ <div class="tile"><svg width="80" height="46" viewBox="0 0 80 46" id="d3"></svg><b class="num">3</b></div>
+ <div class="tile on"><svg width="80" height="46" viewBox="0 0 80 46" id="d5"></svg><b class="num">5</b></div>
+ <div class="tile"><svg width="92" height="46" viewBox="0 0 92 46" id="d7"></svg><b class="num">7</b></div>
+</div>
+</div>
+<div class="btn go">Spelen</div>
+<script>
+let s = K.rink(660, 300, { shelf: 44, rim: 20, goal: 0.4, holes: false, p2: 'c' });
+s += K.puck(350, 140, 20) + K.pusher(170, 170, 44, 'a') + K.pusher(500, 130, 44, 'bol');
+document.getElementById('hero').innerHTML = s;
+document.getElementById('bolic').innerHTML = K.pusher(38, 27, 25, 'bol');
+const dot = (x, y, c) => `<circle cx="${x}" cy="${y}" r="8" fill="${c}" stroke="#28245c" stroke-width="2.200"/>`;
+const rows = (n, c, w) => { const top = Math.ceil(n / 2), bot = n - top; let o = ''; for (let i = 0; i < top; i++) o += dot(w / 2 - (top - 1) * 11 + i * 22, 12, c); for (let i = 0; i < bot; i++) o += dot(w / 2 - (bot - 1) * 11 + i * 22, 34, c); return o; };
+document.getElementById('d3').innerHTML = rows(3, '#3f86d0', 80);
+document.getElementById('d5').innerHTML = rows(5, '#3f86d0', 80);
+document.getElementById('d7').innerHTML = rows(7, '#3f86d0', 92);
+</script>
+</body></html>

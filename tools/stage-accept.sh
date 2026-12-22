@@ -42,6 +42,10 @@ cp tools/test-build.on.js "$out/js/test-build.js"
 # the red marks (Mark, 18 Dec 2026): what a 'test' flag shows gets a red border and a label, the page a thin red bar;
 # only a page with TEST_ON links this file (js/test-unlock.js acceptLook, gen-site.mjs --accept)
 cp tools/test-marks.css "$out/css/test-marks.css"
+# the lab pages (tools/lab/, docs/plans/designs-2026-12.md): technical try-outs for a design, on the acceptance copy only,
+# never in web/, production or an app; now the Aanraaktest (lab/aanraken.html), how many fingers a screen follows at once
+mkdir -p "$out/lab"
+cp tools/lab/*.html tools/lab/*.js tools/lab/*.css "$out/lab/"
 # the website's own pages again with the texts of 'test' flags in (tools/gen-site.mjs --accept): they run no script,
 # so a site text behind a flag shows here only this way; production never gets this
 node tools/gen-site.mjs --accept "$out" ${preview:+--preview-flags "$preview"}

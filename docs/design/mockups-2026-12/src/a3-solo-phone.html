@@ -1,0 +1,23 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>a3-solo-phone</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+#t { position: absolute; left: 10px; top: 84px; }
+.hint { position: absolute; left: 50%; transform: translateX(-50%); top: 500px; background: #fff; border-radius: 999px; padding: 10px 20px; font-size: 18px; font-weight: 800; white-space: nowrap; box-shadow: 0 0 0 2.500px var(--ink), 0 5px 0 var(--brand-edge); }
+.top { height: 80px; }
+</style></head><body class="phone action">
+<div class="top"><div class="ib" data-k="back"></div><h1>Glijhockey</h1><div class="right"><div class="ib" data-k="pause"></div></div></div>
+<svg id="t" width="370" height="750" viewBox="0 0 370 750"></svg>
+<div class="hint">Raak de schijf met je duwer</div>
+<script>
+const W = 370, H = 750;
+let s = K.rink(W, H, { vert: true, p1: 'c', p2: 'a', shelf: 58, rim: 18, goal: 0.4 });
+s += K.marks(36, 29, 30, 0, 1, 5, 'c', 11) + K.marks(W - 36, H - 40, -30, 0, 2, 5, 'a', 11);
+s += [[150, 300, .14], [164, 326, .24]].map(([x, y, o]) => `<circle cx="${x}" cy="${y}" r="20" fill="#ffc531" opacity="${o}"/>`).join('');
+s += K.puck(180, 352, 21);
+s += `<ellipse cx="128" cy="232" rx="52" ry="12" fill="#28245c" opacity=".1"/>` + K.pusher(128, 176, 48, 'bol');
+s += `<ellipse cx="214" cy="614" rx="56" ry="13" fill="#28245c" opacity=".1"/>` + K.pusher(214, 554, 52, 'a');
+// a finger on the pusher: a soft ring, and the way to push
+s += `<circle cx="214" cy="554" r="66" fill="none" stroke="#4f43c4" stroke-width="4" stroke-dasharray="3 11" stroke-linecap="round"/>`;
+s += `<g transform="translate(232 566) scale(1.5)">${K.tap().replace(/<\/?svg[^>]*>/g, '')}</g>`;
+document.getElementById('t').innerHTML = s;
+</script>
+</body></html>

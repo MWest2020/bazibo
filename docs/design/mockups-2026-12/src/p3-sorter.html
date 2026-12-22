@@ -1,0 +1,41 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>p3-sorter</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>#sc { position: absolute; left: 0; top: 84px; }</style></head><body class="phone puzzles">
+<div class="top"><div class="ib" data-k="back"></div><h1>Vormenstoof</h1></div>
+<svg id="sc" width="390" height="760" viewBox="0 0 390 760"></svg>
+<script>
+const INK2 = '#28245c';
+const star = (cx, cy, R, r) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); } return d + 'Z'; };
+const tri = (cx, cy, R) => `M${cx} ${cy - R}L${cx + R * 0.92} ${cy + R * 0.62}H${cx - R * 0.92}Z`;
+// a hole in the lid: dark inside, a lighter inner wall at the top (we look down into it)
+const hole = (shape, glow) => `${glow ? `<g filter="url(#gl)">${shape('#fff3c4', 'stroke="#fff3c4" stroke-width="26" stroke-linejoin="round"')}</g>` : ''}${shape('#5d3f24', `stroke="${INK2}" stroke-width="3" stroke-linejoin="round"`)}<g clip-path="url(#__)">${''}</g>`;
+// a chunky block: its side below, its face on top
+const block = (shape, c, side, dy = 12) => `<g transform="translate(0 ${dy})">${shape(side, `stroke="${INK2}" stroke-width="3" stroke-linejoin="round"`)}</g>${shape(c, `stroke="${INK2}" stroke-width="3" stroke-linejoin="round"`)}`;
+const circ = (cx, cy, r) => (f, x) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${f}" ${x}/>`;
+const pth = (d) => (f, x) => `<path d="${d}" fill="${f}" ${x}/>`;
+let s = `<defs><filter id="gl" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="8"/></filter>
+<pattern id="rug" width="40" height="40" patternUnits="userSpaceOnUse"><rect width="40" height="40" fill="#e2f1ef"/><circle cx="20" cy="20" r="4" fill="#cfe7e3"/></pattern></defs>`;
+// the floor: a soft rug
+s += `<rect x="14" y="20" width="362" height="716" rx="36" fill="url(#rug)" stroke="#bfe0db" stroke-width="4"/>`;
+// the box: front side, then the lid seen from above
+s += `<ellipse cx="195" cy="418" rx="170" ry="16" fill="${INK2}" opacity=".12"/>`;
+s += `<rect x="36" y="78" width="318" height="336" rx="30" fill="#b9813f" stroke="${INK2}" stroke-width="3"/>`;
+s += `<rect x="36" y="56" width="318" height="320" rx="30" fill="#e9c187" stroke="${INK2}" stroke-width="3"/>`;
+s += `<g fill="none" stroke="#d6a868" stroke-width="3" stroke-linecap="round"><path d="M60 96q60 -10 130 0t140 -4M58 150q40 8 90 0M250 168q40 -8 80 0M60 226q30 -8 60 0M300 250q16 -6 32 0M58 300q80 10 150 0t126 4M70 346q50 -8 110 0"/></g>`;
+s += `<path d="M62 84q-6 0 -6 10v60" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/>`;
+// the three holes, each in its own place
+const inner = (shape, off = 9) => `<g transform="translate(0 ${off})">${shape('#3f2a17', '')}</g>`;
+const H1 = circ(122, 142, 46), H2 = pth(star(268, 146, 54, 27)), H3 = pth(tri(196, 292, 58));
+const mk = (h, id, glow) => `${glow ? `<g filter="url(#gl)">${h('#fff6cf', 'stroke="#fff6cf" stroke-width="30" stroke-linejoin="round"')}</g>` : ''}<clipPath id="${id}">${h('#000', '')}</clipPath>${h('#7a5632', '')}<g clip-path="url(#${id})">${inner(h)}</g>${h('none', `stroke="${glow ? '#4f43c4' : INK2}" stroke-width="${glow ? 5 : 3}" stroke-linejoin="round"`)}`;
+s += mk(H1, 'h1') + mk(H2, 'h2') + mk(H3, 'h3', true);
+// the blocks on the floor
+s += `<ellipse cx="96" cy="668" rx="56" ry="12" fill="${INK2}" opacity=".12"/>` + block(circ(96, 610, 44), '#4c95f5', '#2f6fd6');
+s += `<ellipse cx="296" cy="664" rx="60" ry="12" fill="${INK2}" opacity=".12"/>` + block(pth(star(296, 606, 52, 26)), '#ffc531', '#c98a00');
+// where the triangle lay
+s += `<path d="${tri(196, 640, 50)}" fill="none" stroke="#9ccbc5" stroke-width="3.500" stroke-dasharray="3 9" stroke-linecap="round" stroke-linejoin="round"/>`;
+// the triangle on its way to its hole, a finger on it
+s += `<g transform="translate(40 150) rotate(-10 196 292)"><g transform="translate(6 26)" filter="url(#sh)" opacity=".3">${pth(tri(196, 292, 56))(INK2, '')}</g>${block(pth(tri(196, 292, 56)), '#e86aa6', '#b43f7b')}<path d="M176 300q8 -30 22 -42" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".5"/></g>`;
+s += `<path d="M258 398q-18 -16 -30 -40" fill="none" stroke="#4f43c4" stroke-width="4.500" stroke-linecap="round" stroke-dasharray="2 11"/>`;
+s += `<g transform="translate(236 452) scale(1.55)">${K.tap().replace(/<\/?svg[^>]*>/g, '')}</g>`;
+document.getElementById('sc').innerHTML = s;
+</script>
+</body></html>

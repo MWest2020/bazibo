@@ -37,6 +37,9 @@ test('the guard catches the acceptance copy, and that copy is the test build', (
     assert.match(problems, /Testversie: alles ontgrendeld/);
     assert.match(problems, /Test build: everything unlocked/);
     assert.match(problems, /cache name/);
+    // the lab pages (tools/lab/) are in the acceptance copy, and the guard would stop them anywhere else
+    assert.equal(readFileSync(join(site, 'lab/aanraken.html'), 'utf8'), read('tools/lab/aanraken.html'));
+    assert.match(problems, /lab: the acceptance site's lab pages/);
     // the other files are the app's own, unchanged
     assert.equal(readFileSync(join(site, 'js/main.js'), 'utf8'), read('web/js/main.js'));
     // and the worker's per-file hashes are those of the staged files (else its install stops on

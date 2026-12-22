@@ -1,0 +1,22 @@
+/* Aanraaktest: acceptance-only lab page for Glijhockey's multi-touch question (docs/plans/designs-2026-12.md) */
+html, body { margin: 0; height: 100%; background: #fbf7f0; color: #28245c; font: 16px/1.35 system-ui, sans-serif; }
+body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#field { position: fixed; inset: 0; touch-action: none; display: grid; grid-template-rows: 1fr 1fr; }
+.half { display: flex; align-items: center; justify-content: center; font-weight: 700; color: #5a5585; }
+.half.top { background: #e2f1ef; border-bottom: 3px dashed #28245c; }
+.half.top span { transform: rotate(180deg); }
+.half.bottom { background: #fbe8de; }
+.half.hit { outline: 6px solid #28245c; outline-offset: -6px; }
+.dot { position: fixed; width: 88px; height: 88px; margin: -44px 0 0 -44px; border-radius: 50%; border: 4px solid #28245c;
+  pointer-events: none; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 20px; }
+#panel { position: fixed; left: 8px; top: 50%; transform: translateY(-50%); max-width: min(360px, 70vw); background: #fff;
+  border: 2px solid #c8c2f0; border-radius: 16px; padding: 8px 12px; pointer-events: none; font-size: 14px; }
+#panel p { margin: 4px 0; }
+#reset { pointer-events: auto; min-height: 48px; min-width: 120px; border-radius: 24px; border: 0; background: #4f43c4; color: #fff;
+  font-weight: 700; font-size: 16px; margin-top: 4px; }
+@media (orientation: landscape) {
+  #field { grid-template-rows: none; grid-template-columns: 1fr 1fr; }
+  .half.top { border-bottom: 0; border-right: 3px dashed #28245c; }
+  .half.top span { transform: rotate(90deg); }
+  .half.bottom span { transform: rotate(-90deg); }
+}

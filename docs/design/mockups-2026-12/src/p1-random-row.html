@@ -1,0 +1,35 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>p1-random-row</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+.hero { width: 132px; height: 132px; margin: 0 auto 2px; background: #fff; border-radius: 22px; box-shadow: 0 0 0 3px var(--puzzles-acc), 0 6px 0 var(--puzzles-acc); padding: 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; }
+.hero span { background: var(--puzzles-tint); border-radius: 8px; padding: 3px; }
+.hero span.e { background: #fff; box-shadow: inset 0 0 0 2px var(--brand-edge); }
+.rr { display: flex; align-items: center; gap: 14px; height: 76px; padding: 0 16px; margin-bottom: 14px; background: #fff; border-radius: 22px; border: 3px dashed var(--puzzles-acc); box-shadow: 0 5px 0 var(--brand-edge), var(--shadow-s); position: relative; }
+.rr svg.d { width: 42px; height: 42px; flex: none; }
+.rr .t { font-size: 21px; }
+.rr.locked { border-color: var(--brand-edge); }
+.rr.locked .t, .rr.locked .s { color: var(--ink-quiet); }
+.rr .lock { right: 14px; top: 18px; }
+.lv { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 12px; }
+.lv .tile { height: 64px; display: grid; place-items: center; font-size: 28px; font-weight: 900; }
+.lab { font-size: 17px; font-weight: 800; color: var(--ink-soft); margin: 14px 4px 10px; }
+h2 { margin-top: 10px; }
+</style></head><body class="phone puzzles">
+<div class="top"><div class="ib" data-k="back"></div><h1>Picturedoku</h1></div>
+<div class="hero">
+ <span data-k="fruit" data-a="apple"></span><span data-k="fruit" data-a="banana"></span><span class="e"></span>
+ <span class="e"></span><span data-k="fruit" data-a="grapes"></span><span data-k="fruit" data-a="apple"></span>
+ <span data-k="fruit" data-a="grapes"></span><span class="e"></span><span data-k="fruit" data-a="banana"></span>
+</div>
+<div class="pad">
+<h2>Willekeurig</h2>
+<div class="rr"><svg class="d" viewBox="0 0 40 40" id="d1"></svg><div><div class="t">Willekeurig · 3-5</div><div class="s">Elke keer een nieuwe puzzel</div></div></div>
+<div class="rr locked"><svg class="d" viewBox="0 0 40 40" id="d2"></svg><div><div class="t">Willekeurig · 6-7</div><div class="s">In de volledige versie</div></div><div class="lock" data-k="lock"></div></div>
+<div class="rr locked"><svg class="d" viewBox="0 0 40 40" id="d3"></svg><div><div class="t">Willekeurig · 8-10</div><div class="s">In de volledige versie</div></div><div class="lock" data-k="lock"></div></div>
+<div class="lab">3-5 jaar · kies een puzzel</div>
+<div class="lv"><div class="tile">1</div><div class="tile">2</div><div class="tile">3</div><div class="tile">4</div><div class="tile">5</div><div class="tile">6</div><div class="tile">7</div><div class="tile">8</div><div class="tile">9</div></div>
+</div>
+<script>
+const inner = (s) => s.replace(/<\/?svg[^>]*>/g, '');
+d1.innerHTML = inner(K.dice('#2a8f88')); d2.innerHTML = inner(K.dice('#635e8e')); d3.innerHTML = inner(K.dice('#635e8e'));
+</script>
+</body></html>

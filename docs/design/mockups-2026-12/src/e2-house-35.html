@@ -1,0 +1,58 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>e2-house-35</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+.steps { display: flex; justify-content: center; gap: 10px; margin: 2px 0 12px; }
+.step { width: 58px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 2px #e4e0f5; }
+.step svg { width: 40px; height: 36px; }
+.step.done { background: var(--learning-tint); box-shadow: 0 0 0 2px #d9c07a; }
+.step.now { background: #fff; box-shadow: 0 0 0 3.500px var(--learning-acc), 0 5px 0 var(--learning-acc); transform: translateY(-2px); }
+.step.todo svg { opacity: .5; }
+.say { font-size: 24px; font-weight: 800; line-height: 1.28; text-align: center; padding: 12px 8px 4px; }
+.lab { font: 800 16px "Bazibo Sans"; }
+</style></head><body class="phone learning">
+<div class="top"><div class="ib" data-k="back"></div><h1 class="long">Een huis bouwen</h1></div>
+<div class="steps">
+  <div class="step done"><svg viewBox="0 0 40 36"><path d="M2 20h36" stroke="#6fbf5a" stroke-width="4" stroke-linecap="round"/><path d="M9 22h22l-3 10H12z" fill="#8a6a4f" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/><path d="M26 6l6 6M32 12l-9 9" stroke="#28245c" stroke-width="2.6" stroke-linecap="round"/><path d="M23 3l8 3-5 5z" fill="#c9c6d6" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/></svg></div>
+  <div class="step now"><svg viewBox="0 0 40 36"><path d="M2 12h36" stroke="#6fbf5a" stroke-width="4" stroke-linecap="round"/><g fill="#c9c6d6" stroke="#28245c" stroke-width="2" stroke-linejoin="round"><path d="M9 8h5v20l-2.500 4L9 28zM17.500 8h5v20L20 32l-2.500-4zM26 8h5v20l-2.500 4-2.500-4z"/></g></svg></div>
+  <div class="step todo"><svg viewBox="0 0 40 36"><path d="M2 32h36" stroke="#6fbf5a" stroke-width="4" stroke-linecap="round"/><rect x="8" y="14" width="24" height="16" fill="#ffd96b" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/></svg></div>
+  <div class="step todo"><svg viewBox="0 0 40 36"><path d="M2 32h36" stroke="#6fbf5a" stroke-width="4" stroke-linecap="round"/><rect x="8" y="17" width="24" height="13" fill="#ffd96b" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/><path d="M5 18 20 5l15 13z" fill="#e5604d" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/></svg></div>
+  <div class="step todo"><svg viewBox="0 0 40 36"><path d="M2 32h36" stroke="#6fbf5a" stroke-width="4" stroke-linecap="round"/><rect x="26" y="5" width="5" height="9" fill="#e5604d" stroke="#28245c" stroke-width="2"/><rect x="8" y="17" width="24" height="13" fill="#ffd96b" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/><path d="M5 18 20 5l15 13z" fill="#e5604d" stroke="#28245c" stroke-width="2" stroke-linejoin="round"/><rect x="12" y="21" width="6" height="5" fill="#bfe4fb" stroke="#28245c" stroke-width="1.600"/><rect x="22" y="21" width="6" height="9" fill="#a86b3c" stroke="#28245c" stroke-width="1.600"/></svg></div>
+</div>
+<div class="sheet">
+ <div class="art"><svg viewBox="0 0 334 452" width="334" height="452">
+  <defs>
+   <pattern id="sand" width="22" height="18" patternUnits="userSpaceOnUse"><circle cx="4" cy="5" r="1.700" fill="#cfa64e"/><circle cx="15" cy="12" r="1.700" fill="#cfa64e"/><circle cx="11" cy="3" r="1.100" fill="#fff3cf"/></pattern>
+   <pattern id="peat" width="46" height="30" patternUnits="userSpaceOnUse"><path d="M4 10q6-5 12 0t12 0" fill="none" stroke="#6d5140" stroke-width="2.400" stroke-linecap="round"/><path d="M24 24q5-4 10 0t10 0" fill="none" stroke="#a5846a" stroke-width="2.400" stroke-linecap="round"/></pattern>
+  </defs>
+  <!-- sky -->
+  <rect width="334" height="190" fill="#dff0fb"/>
+  <circle cx="284" cy="44" r="20" fill="#ffd23f"/>
+  <g fill="#fff"><ellipse cx="62" cy="46" rx="30" ry="13"/><ellipse cx="80" cy="36" rx="18" ry="13"/><ellipse cx="46" cy="38" rx="14" ry="10"/></g>
+  <!-- ground: soft layer, then firm sand -->
+  <rect y="186" width="334" height="190" fill="#8a6a4f"/><rect y="186" width="334" height="190" fill="url(#peat)"/>
+  <path d="M0 372q42-12 84 0t84 0 84 0 82 0V470H0z" fill="#f0cf87"/><path d="M0 372q42-12 84 0t84 0 84 0 82 0V470H0z" fill="url(#sand)"/>
+  <path d="M0 372q42-12 84 0t84 0 84 0 82 0" fill="none" stroke="#c99a3e" stroke-width="3"/>
+  <!-- grass -->
+  <path d="M0 180q84-8 167 0t167 0v16H0z" fill="#6fbf5a"/><path d="M0 181q84-8 167 0t167 0" fill="none" stroke="#28245c" stroke-width="2.600"/>
+  <!-- piles down to the sand -->
+  <g fill="#cfccdc" stroke="#28245c" stroke-width="2.800" stroke-linejoin="round">
+   <path d="M112 176h22v214l-11 22-11-22z"/><path d="M168 176h22v214l-11 22-11-22z"/><path d="M224 176h22v214l-11 22-11-22z"/>
+  </g>
+  <g stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7"><path d="M118 196v180M174 196v180M230 196v180"/></g>
+  <!-- the house on its floor -->
+  <rect x="94" y="166" width="170" height="16" rx="4" fill="#b9b5cc" stroke="#28245c" stroke-width="2.800"/>
+  <rect x="106" y="92" width="146" height="74" fill="#ffd96b" stroke="#28245c" stroke-width="2.800" stroke-linejoin="round"/>
+  <rect x="216" y="40" width="18" height="34" fill="#e5604d" stroke="#28245c" stroke-width="2.800" stroke-linejoin="round"/>
+  <path d="M90 96 179 34l89 62z" fill="#e5604d" stroke="#28245c" stroke-width="2.800" stroke-linejoin="round"/>
+  <rect x="124" y="112" width="34" height="30" rx="4" fill="#bfe4fb" stroke="#28245c" stroke-width="2.600"/><path d="M141 112v30M124 127h34" stroke="#28245c" stroke-width="2.200"/>
+  <rect x="196" y="114" width="32" height="52" rx="4" fill="#a86b3c" stroke="#28245c" stroke-width="2.600"/><circle cx="220" cy="141" r="2.800" fill="#28245c"/>
+  <!-- labels -->
+  <g class="lab"><rect x="8" y="262" width="112" height="30" rx="15" fill="#fff" stroke="#28245c" stroke-width="2"/><text x="64" y="283" text-anchor="middle" fill="#28245c" class="lab">zachte grond</text>
+  <rect x="8" y="408" width="104" height="30" rx="15" fill="#fff" stroke="#28245c" stroke-width="2"/><text x="60" y="429" text-anchor="middle" fill="#28245c" class="lab">stevig zand</text></g>
+  <!-- Blokje watching -->
+  <svg x="262" y="112" width="54" height="72" viewBox="0 6 100 134" id="bl"></svg>
+ </svg></div>
+ <p class="say">Dit huis staat op lange palen, diep in de grond.</p>
+</div>
+<div class="nav"><div class="round" data-k="prev"></div><div class="round go" data-k="next"></div></div>
+<script>document.getElementById('bl').innerHTML = K.friendG('blokje');</script>
+</body></html>

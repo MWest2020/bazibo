@@ -1,0 +1,14 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>r2-pond</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+#sc { position: absolute; inset: 0; }
+.back { position: absolute; left: 20px; top: 20px; }
+.tools { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 22px; }
+.tool { width: 100px; height: 100px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--ink), 0 7px 0 rgba(40,36,92,.35); display: grid; place-items: center; }
+.tool.on { box-shadow: 0 0 0 3px var(--ink), 0 0 0 9px #fff, 0 0 0 12px var(--ink), 0 14px 0 rgba(40,36,92,.3); }
+.tool svg { width: 64px; height: 64px; }
+</style></head><body class="tablet">
+<svg id="sc" width="1180" height="820" viewBox="0 0 1180 820"></svg>
+<div class="ib back" data-k="back"></div>
+<!--TOOLS-->
+<script>document.getElementById('sc').innerHTML = K.pond();</script>
+</body></html>

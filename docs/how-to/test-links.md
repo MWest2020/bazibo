@@ -20,6 +20,11 @@ accept; `preview-cleanup` never deletes it and no PR branch may take the alias. 
 `tools/stage-accept.sh /tmp/preview --preview && python3 -m http.server 8080 --directory /tmp/preview`
 (on 127.0.0.1 the test build is on).
 
+The acceptance copy and the PR previews also carry the **lab pages** from `tools/lab/`, technical try-outs for a design
+that are never in `web/`, production or an app (`tools/check-no-test-build.mjs` fails a build that ships with `lab/`).
+Now one: the Aanraaktest, https://bazibo-accept.pages.dev/lab/aanraken.html, which shows how many fingers the screen
+follows at once ([designs of December 2026](../plans/designs-2026-12.md#the-aanraaktest-on-acceptance)).
+
 Open the link on a phone or tablet and play. Under the home screen and at the top of Settings a
 dashed badge says **Testversie: alles ontgrendeld** (in English: **Test build: everything
 unlocked**). Without that badge you are not on a test link.

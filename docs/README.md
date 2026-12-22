@@ -157,6 +157,8 @@ row in the README's games table.
 - [Style audit](design/style-audit.md): what the app looked like in November 2026, measured.
 - [Art audit](design/art-audit.md): every game's pictures looked at in December 2026, and what was redrawn behind `'kunst-polish'`.
 - [Bazibo 2.0 proposal](design/v2-proposal.md): the design proposal that followed from the audit.
+- [Designs, December 2026](plans/designs-2026-12.md): Zo zit dat, Glijhockey, Rusttafel and puzzles for the youngest,
+  shown before they are built (mockups in [design/mockups-2026-12/](design/mockups-2026-12/contact-sheet.png)).
 - [Vier op een rij on two phones](design/coop-qr-webrtc.md): the co-op spike, WebRTC over QR codes
   (hidden behind `?test&coop`).
 - [Token sketch](design/tokens-sketch.css), the logo sketches
