@@ -44,6 +44,7 @@ import { meta as gevoelens } from '../games/gevoelens/meta.js';
 import { meta as planeten } from '../games/planeten/meta.js';
 import { meta as verhalen } from '../games/verhalen/meta.js';
 import { meta as weetjes } from '../games/weetjes/meta.js';
+import { meta as uitleg } from '../games/uitleg/meta.js';
 import { meta as verf } from '../games/verf/meta.js';
 import { meta as woordzoeker } from '../games/woordzoeker/meta.js';
 import { meta as zweeds } from '../games/zweeds/meta.js';
@@ -168,4 +169,5 @@ export const GAMES = [
   { ...planeten, status: 'ready' },
   { ...verhalen, status: 'ready' },
   { ...weetjes, status: 'ready' },
+  { ...uitleg, status: 'ready' },
 ];

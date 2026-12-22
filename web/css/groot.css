@@ -3465,6 +3465,73 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (max-height: 640px) and (orientation: portrait) { :where(html.groot-scherm) .wj-done-week .wj-week-opt { margin-top: 0; min-height: calc(64px * var(--bz-ui)); } }
 @media (max-width: 360px) { :where(html.groot-scherm) .wj-stage { padding: 0 var(--bz-space-3) var(--bz-space-2); } }
 @media (max-width: 360px) { :where(html.groot-scherm) .btn.icon.wj-arrow { width: calc(64px * var(--bz-ui)); } }
+/* games/uitleg/uitleg.css */
+:where(html.groot-scherm) .ul-ages .option-card { flex-basis: calc(180px * var(--bz-ui)); }
+:where(html.groot-scherm) .ul-age .option-art { width: calc(80px * var(--bz-ui)); height: calc(40px * var(--bz-ui)); }
+:where(html.groot-scherm) .ul-set { margin-top: var(--bz-space-3); }
+:where(html.groot-scherm) .ul-set .option-art { width: calc(84px * var(--bz-ui)); height: calc(84px * var(--bz-ui)); }
+:where(html.groot-scherm) .ul-set .option-art > svg { border-radius: var(--bz-radius-m); }
+:where(html.groot-scherm) .ul-stage { flex: 1; min-height: 0; width: 100%; max-width: calc(900px * var(--bz-ui)); margin: 0 auto; flex-direction: column; gap: var(--bz-space-2); padding: 0 var(--bz-space-4) var(--bz-space-3); }
+:where(html.groot-scherm) .ul-steps { flex: none; gap: calc(8px * var(--bz-ui)); margin: var(--bz-space-1) 0 0; padding: 0; }
+:where(html.groot-scherm) .ul-step { width: calc(50px * var(--bz-ui)); height: calc(44px * var(--bz-ui)); border-radius: calc(14px * var(--bz-ui)); background: #fffaf0; box-shadow: 0 0 0 calc(2px * var(--bz-ui)) var(--bz-brand-tint); }
+:where(html.groot-scherm) .ul-step > svg { width: calc(36px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); }
+:where(html.groot-scherm) .ul-step.done { background: var(--bz-group-tint); }
+:where(html.groot-scherm) .ul-step.now { box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-group-acc), 0 calc(4px * var(--bz-ui)) 0 var(--bz-group-acc); transform: translateY(calc(-2px * var(--bz-ui))); }
+:where(html.groot-scherm) .ul-card, :where(html.groot-scherm) .ul-done { flex: 1; min-height: 0; }
+:where(html.groot-scherm) .ul-card { flex-direction: column; gap: var(--bz-space-3); padding-top: var(--bz-space-2); }
+:where(html.groot-scherm) .ul-art { font: inherit; flex: none; width: min(72vw, 36vh, calc(320px * var(--bz-ui))); padding: 0; border: calc(3px * var(--bz-ui)) solid var(--bz-group-acc); border-radius: var(--bz-radius-l); background: #fffaf0; box-shadow: var(--bz-shadow-s); }
+:where(html.groot-scherm) .ul-art:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(3px * var(--bz-ui)); }
+:where(html.groot-scherm) .ul-art > svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ul-art .ul-move { transform-origin: 50% 50%; }
+:where(html.groot-scherm) .ul-art.go[data-tap="squish"] .ul-move { transform-origin: 50% 100%; }
+:where(html.groot-scherm) .ul-art.go[data-tap="wiggle"] .ul-move { transform-origin: 50% 90%; }
+:where(html.groot-scherm) .ul-art.go[data-tap="sway"] .ul-move { transform-origin: 50% 100%; }
+:where(html.groot-scherm) .ul-words { flex-direction: column; gap: var(--bz-space-2); max-width: 34em; }
+:where(html.groot-scherm) .ul-name { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); line-height: 1.15; }
+:where(html.groot-scherm) .ul-text, :where(html.groot-scherm) .ul-more { margin: 0; line-height: 1.4; }
+:where(html.groot-scherm) .ul-text { font-size: clamp(1.15rem, 1.4vh + 0.75rem, 1.6rem); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) [data-age="t1"] .ul-text { font-size: clamp(1.35rem, 2vh + 0.8rem, 1.9rem); font-weight: var(--bz-weight-brand); }
+:where(html.groot-scherm) .ul-more { font-size: clamp(1.05rem, 1vh + 0.7rem, 1.35rem); font-weight: var(--bz-weight-text); }
+:where(html.groot-scherm) [data-age="t3"] .ul-art { width: min(56vw, 28vh, calc(260px * var(--bz-ui))); }
+:where(html.groot-scherm) .ul-done { flex-direction: column; gap: var(--bz-space-3); padding-top: var(--bz-space-2); }
+:where(html.groot-scherm) .ul-status { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); margin: calc(-1px * var(--bz-ui)); padding: 0; clip: rect(0 0 0 0); border: 0; }
+:where(html.groot-scherm) .ul-done-art { flex: none; width: min(80vw, 30vh, calc(340px * var(--bz-ui))); border-radius: var(--bz-radius-l); background: #fffaf0; box-shadow: var(--bz-shadow-s); }
+:where(html.groot-scherm) .ul-done-art > svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ul-done-title { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); }
+:where(html.groot-scherm) .ul-do { max-width: 30em; padding: var(--bz-space-3) var(--bz-space-4); border-radius: var(--bz-radius-l); background: var(--bz-group-tint); }
+:where(html.groot-scherm) .ul-do-head { margin: 0 0 var(--bz-space-1); font-size: var(--bz-text-m); font-weight: var(--bz-weight-brand); }
+:where(html.groot-scherm) .ul-do-text { margin: 0; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); line-height: 1.35; }
+:where(html.groot-scherm) .ul-done-buttons { flex-wrap: wrap; gap: var(--bz-space-3); }
+:where(html.groot-scherm) .ul-done-buttons .btn.big { min-width: 0; min-height: calc(56px * var(--bz-ui)); padding: 0 calc(24px * var(--bz-ui)); }
+:where(html.groot-scherm) .ul-nav { flex: none; gap: var(--bz-space-3); }
+:where(html.groot-scherm) .btn.icon.ul-arrow { width: calc(76px * var(--bz-ui)); height: calc(64px * var(--bz-ui)); border-radius: var(--bz-radius-pill); }
+:where(html.groot-scherm) .btn.icon.ul-arrow svg { width: calc(34px * var(--bz-ui)); height: calc(34px * var(--bz-ui)); }
+:where(html.groot-scherm) .btn.icon.ul-arrow:disabled { background: rgba(255, 255, 255, 0.6); box-shadow: 0 calc(2px * var(--bz-ui)) 0 var(--bz-brand-tint); }
+:root[data-theme="dark"]:where(.groot-scherm) .btn.icon.ul-arrow:disabled { background: rgba(35, 32, 67, 0.6); }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-card { flex-direction: row; gap: var(--bz-space-5); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-art, :where(html.groot-scherm) [data-age="t3"] .ul-art { width: min(40vw, 58vh, calc(260px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .btn.icon.ul-arrow { height: calc(52px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-done { flex-direction: row; flex-wrap: wrap; gap: var(--bz-space-2); padding-top: 0; } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-done-art { width: min(34vw, 40vh, calc(220px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-done-title { font-size: var(--bz-text-l); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-do-text { font-size: var(--bz-text-m); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-do { padding: var(--bz-space-2) var(--bz-space-4); } }
+@media (orientation: landscape) and (max-height: 600px) { :where(html.groot-scherm) .ul-done-buttons .btn.big { min-height: calc(48px * var(--bz-ui)); padding: 0 calc(16px * var(--bz-ui)); font-size: var(--bz-text-m); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-step { width: calc(44px * var(--bz-ui)); height: calc(38px * var(--bz-ui)); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-step > svg { width: calc(30px * var(--bz-ui)); height: calc(27px * var(--bz-ui)); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) [data-age="t3"] .ul-art { width: min(44vw, 21vh, calc(200px * var(--bz-ui))); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) [data-age="t3"] .ul-text { font-size: 1.1rem; } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-more { font-size: 1rem; } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-done { gap: var(--bz-space-2); padding-top: var(--bz-space-1); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-done-art { width: min(64vw, 24vh, calc(260px * var(--bz-ui))); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-done-title { font-size: var(--bz-text-l); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-do-text { font-size: var(--bz-text-m); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-do { padding: var(--bz-space-2) var(--bz-space-3); } }
+@media (max-height: 700px) and (orientation: portrait) { :where(html.groot-scherm) .ul-done-buttons .btn.big { min-height: calc(48px * var(--bz-ui)); padding: 0 calc(16px * var(--bz-ui)); font-size: var(--bz-text-m); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .ul-stage { padding: 0 var(--bz-space-3) var(--bz-space-2); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .btn.icon.ul-arrow { width: calc(64px * var(--bz-ui)); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .ul-steps { gap: calc(5px * var(--bz-ui)); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .ul-step { width: calc(42px * var(--bz-ui)); } }
 /* games/woordzoeker/woordzoeker.css */
 :where(html.groot-scherm) .wz-tile-svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
 :where(html.groot-scherm) .wz-how-svg { width: min(100%, calc(300px * var(--bz-ui))); height: auto; margin: 0 auto; }

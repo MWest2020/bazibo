@@ -1,0 +1,163 @@
+/* Zo zit dat: the menu (the shell's option cards: the ages, the sets as covers), a card at a time with the strip of
+   steps on top and the arrows under it, and the end card. After Dierenweetjes (weetjes.css). */
+
+.ul-ages .option-card { flex-basis: 180px; }
+.ul-age .option-art { width: 80px; height: 40px; }
+.ul-set { margin-top: var(--bz-space-3); }
+.ul-set .option-art { width: 84px; height: 84px; }
+.ul-set .option-art > svg { border-radius: var(--bz-radius-m); }
+
+/* ---------- the card ---------- */
+.ul-stage {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 900px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--bz-space-2);
+  padding: 0 var(--bz-space-4) var(--bz-space-3);
+  overflow: hidden;
+}
+/* the strip: one small picture per step, the one in hand raised in the group's colour */
+.ul-steps { flex: none; display: flex; justify-content: center; gap: 8px; margin: var(--bz-space-1) 0 0; padding: 0; list-style: none; }
+.ul-step {
+  width: 50px;
+  height: 44px;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  background: #fffaf0;
+  box-shadow: 0 0 0 2px var(--bz-brand-tint);
+}
+.ul-step > svg { width: 36px; height: 32px; opacity: 0.5; }
+.ul-step.done { background: var(--bz-group-tint); }
+.ul-step.done > svg, .ul-step.now > svg { opacity: 1; }
+.ul-step.now { box-shadow: 0 0 0 3px var(--bz-group-acc), 0 4px 0 var(--bz-group-acc); transform: translateY(-2px); }
+
+.ul-card, .ul-done {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto; /* a long 8-10 text on a small phone scrolls inside the card, never the page sideways */
+  overscroll-behavior: contain;
+}
+.ul-card[hidden], .ul-done[hidden] { display: none; }
+.ul-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--bz-space-3);
+  padding-top: var(--bz-space-2);
+  touch-action: pan-y; /* a sideways swipe is ours (uitleg.js), scrolling a long text stays the browser's */
+}
+/* the picture: a light card of its own in both looks (the drawings are made for a light ground) */
+.ul-art {
+  font: inherit;
+  flex: none;
+  width: min(72vw, 36vh, 320px);
+  aspect-ratio: 1;
+  padding: 0;
+  overflow: hidden;
+  border: 3px solid var(--bz-group-acc);
+  border-radius: var(--bz-radius-l);
+  background: #fffaf0;
+  box-shadow: var(--bz-shadow-s);
+  cursor: pointer;
+  touch-action: pan-y;
+}
+.ul-art:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.ul-art > svg { display: block; width: 100%; height: 100%; }
+.ul-art .ul-move { transform-box: fill-box; transform-origin: 50% 50%; }
+/* a tap: the card's one small thing (cards.js `tap`) */
+.ul-art.go[data-tap="pulse"] .ul-move { animation: ul-pulse 0.9s ease-in-out; }
+.ul-art.go[data-tap="breathe"] .ul-move { animation: ul-breathe 0.9s ease-in-out; }
+.ul-art.go[data-tap="grow"] .ul-move { animation: ul-breathe 0.9s ease-in-out; }
+.ul-art.go[data-tap="squish"] .ul-move { animation: ul-squish 0.7s ease-in-out; transform-origin: 50% 100%; }
+.ul-art.go[data-tap="sink"] .ul-move { animation: ul-sink 0.8s ease-in-out; }
+.ul-art.go[data-tap="drop"] .ul-move { animation: ul-drop 0.8s ease-in-out; }
+.ul-art.go[data-tap="wiggle"] .ul-move { animation: ul-wiggle 0.7s ease-in-out; transform-origin: 50% 90%; }
+.ul-art.go[data-tap="sway"] .ul-move { animation: ul-wiggle 0.9s ease-in-out; transform-origin: 50% 100%; }
+.ul-art.go[data-tap="chomp"] .ul-move { animation: ul-chomp 0.6s ease-in-out; }
+.ul-art.go[data-tap="spin"] .ul-move { animation: ul-spin 0.9s ease-in-out; }
+@keyframes ul-pulse { 0%, 100% { transform: scale(1); } 25% { transform: scale(1.14); } 45% { transform: scale(0.98); } 65% { transform: scale(1.1); } }
+@keyframes ul-breathe { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.1); } }
+@keyframes ul-squish { 0%, 100% { transform: scale(1, 1); } 40% { transform: scale(1.1, 0.88); } 70% { transform: scale(0.96, 1.05); } }
+@keyframes ul-sink { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(6px); } }
+@keyframes ul-drop { 0% { transform: translateY(-14px); } 60% { transform: translateY(2px); } 100% { transform: translateY(0); } }
+@keyframes ul-wiggle { 0%, 100% { transform: rotate(0deg); } 25% { transform: rotate(-6deg); } 60% { transform: rotate(5deg); } }
+@keyframes ul-chomp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(8px); } }
+@keyframes ul-spin { from { transform: rotate(0deg); } to { transform: rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) {
+  .ul-art.go .ul-move, .ul-done-art .ul-move { animation: none !important; }
+}
+.ul-words { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-2); max-width: 34em; text-align: center; }
+.ul-name { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); line-height: 1.15; color: var(--bz-group-ink); }
+.ul-text, .ul-more { margin: 0; color: var(--bz-ink); line-height: 1.4; }
+.ul-text { font-size: clamp(1.15rem, 1.4vh + 0.75rem, 1.6rem); font-weight: var(--bz-weight-head); }
+/* 3-5: one big line under the picture */
+[data-age="t1"] .ul-text { font-size: clamp(1.35rem, 2vh + 0.8rem, 1.9rem); font-weight: var(--bz-weight-brand); }
+/* 8-10: the extra text a little smaller, as a paragraph */
+.ul-more { font-size: clamp(1.05rem, 1vh + 0.7rem, 1.35rem); font-weight: var(--bz-weight-text); text-align: left; }
+[data-age="t3"] .ul-art { width: min(56vw, 28vh, 260px); }
+
+/* ---------- the end card ---------- */
+.ul-done { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-3); padding-top: var(--bz-space-2); text-align: center; touch-action: pan-y; }
+/* what a screen reader says when the end card shows: there, but never seen */
+.ul-status { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.ul-done-art { flex: none; width: min(80vw, 30vh, 340px); aspect-ratio: 300 / 220; border-radius: var(--bz-radius-l); overflow: hidden; background: #fffaf0; box-shadow: var(--bz-shadow-s); }
+.ul-done-art > svg { display: block; width: 100%; height: 100%; }
+.ul-done-title { margin: 0; font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); color: var(--bz-group-ink); }
+.ul-do {
+  max-width: 30em;
+  padding: var(--bz-space-3) var(--bz-space-4);
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-group-tint);
+  color: var(--bz-group-ink);
+}
+.ul-do-head { margin: 0 0 var(--bz-space-1); font-size: var(--bz-text-m); font-weight: var(--bz-weight-brand); }
+.ul-do-text { margin: 0; font-size: var(--bz-text-l); font-weight: var(--bz-weight-head); line-height: 1.35; }
+.ul-done-buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: var(--bz-space-3); }
+.ul-done-buttons .btn.big { min-width: 0; min-height: 56px; padding: 0 24px; }
+
+/* ---------- the arrows ---------- */
+.ul-nav { flex: none; display: flex; align-items: center; justify-content: space-between; gap: var(--bz-space-3); }
+.btn.icon.ul-arrow { width: 76px; height: 64px; border-radius: var(--bz-radius-pill); }
+.btn.icon.ul-arrow svg { width: 34px; height: 34px; }
+.btn.icon.ul-arrow:disabled { color: var(--bz-ink-quiet); background: rgba(255, 255, 255, 0.6); box-shadow: 0 2px 0 var(--bz-brand-tint); cursor: default; }
+:root[data-theme="dark"] .btn.icon.ul-arrow:disabled { background: rgba(35, 32, 67, 0.6); }
+
+/* a phone on its side: the picture beside the words */
+@media (orientation: landscape) and (max-height: 600px) {
+  .ul-steps { display: none; }
+  .ul-card { flex-direction: row; align-items: center; justify-content: center; gap: var(--bz-space-5); }
+  .ul-art, [data-age="t3"] .ul-art { width: min(40vw, 58vh, 260px); }
+  .ul-words { align-items: flex-start; text-align: left; }
+  .btn.icon.ul-arrow { height: 52px; }
+  .ul-done { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: var(--bz-space-2); padding-top: 0; }
+  .ul-done-art { width: min(34vw, 40vh, 220px); }
+  .ul-done-title { font-size: var(--bz-text-l); }
+  .ul-do-text { font-size: var(--bz-text-m); }
+  .ul-do { padding: var(--bz-space-2) var(--bz-space-4); }
+  .ul-done-buttons .btn.big { min-height: 48px; padding: 0 16px; font-size: var(--bz-text-m); }
+}
+/* a short phone: a smaller picture for 8-10, so more of the text is in sight */
+@media (max-height: 700px) and (orientation: portrait) {
+  .ul-step { width: 44px; height: 38px; }
+  .ul-step > svg { width: 30px; height: 27px; }
+  [data-age="t3"] .ul-art { width: min(44vw, 21vh, 200px); }
+  [data-age="t3"] .ul-text { font-size: 1.1rem; }
+  .ul-more { font-size: 1rem; }
+  .ul-done { gap: var(--bz-space-2); padding-top: var(--bz-space-1); }
+  .ul-done-art { width: min(64vw, 24vh, 260px); }
+  .ul-done-title { font-size: var(--bz-text-l); }
+  .ul-do-text { font-size: var(--bz-text-m); }
+  .ul-do { padding: var(--bz-space-2) var(--bz-space-3); }
+  .ul-done-buttons .btn.big { min-height: 48px; padding: 0 16px; font-size: var(--bz-text-m); }
+}
+@media (max-width: 360px) {
+  .ul-stage { padding: 0 var(--bz-space-3) var(--bz-space-2); }
+  .btn.icon.ul-arrow { width: 64px; }
+  .ul-steps { gap: 5px; }
+  .ul-step { width: 42px; }
+}

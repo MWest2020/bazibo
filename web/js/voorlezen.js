@@ -132,6 +132,7 @@ export const PLAY_LINES = Object.freeze({
   planeten: ['#pl-q', '#pl-status'],
   verhalen: ['#vh-text'],
   weetjes: ['#wj-name', '#wj-text', '#wj-more', '#wj-status'],
+  uitleg: ['#ul-name', '#ul-text', '#ul-more', '#ul-status'], // Zo zit dat: the step, its text, the end card
   piano: ['#piano-status'],
   beweeg: ['#bw-word'],
   dj: ['#dj-status'],

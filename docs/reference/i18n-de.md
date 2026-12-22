@@ -175,6 +175,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | planeten | Planeten | Planeten |
 | verhalen | Verhalen | Geschichten |
 | weetjes | Dierenweetjes | Tierwissen |
+| uitleg | Zo zit dat | So geht das |
 
 The friends keep their names where they are names (Disco, the chameleon, the cook, the shopkeeper); Disco's three friends are translated the same way in every game: Blokje = Klötzchen*, Bol = Kugel*, Punt = Dreieck*.
 
