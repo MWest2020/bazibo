@@ -191,6 +191,12 @@ game's free 3-5 part, nothing locked), rendered with `tools/social/layout.mjs`. 
 and no Android release is planned yet, so the caption says the Android app gets them "met de volgende update", not
 "binnenkort". It has an `x_caption`: the derived one kept only the first game.
 
+On 22 Dec Schuifpuzzel and the Willekeurig cards per age in Woordzoeker and Zweedse puzzel went live on bazibo.nl
+(production 814199a, promote run 51116427300). So `dec-25-schuif-willekeurig` (a carousel of 3 on cream, made with
+`npm run social` from https://bazibo-prod.pages.dev as the free web version, `not_before` 25 Dec) goes right behind
+`dec-24-vier-spellen`, in front of the reels. No store release carries them yet, so the caption says the apps get them
+"met de volgende update". It has an `x_caption`. Status `draft`: nothing approved, posted or mailed here.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.

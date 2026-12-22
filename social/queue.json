@@ -419,6 +419,32 @@
       "posted_at": null
     },
     {
+      "id": "dec-25-schuif-willekeurig",
+      "title": "Schuifpuzzel en willekeurige woordpuzzels",
+      "kind": "release",
+      "not_before": "2026-12-25",
+      "status": "draft",
+      "note": "Sinds 22 december live op bazibo.nl (productie 814199a, promote 51116427300, op je \"Woordpuzzels idd leuk! Live . Schuifpuzzels live\"): Schuifpuzzel, en een Willekeurig-kaart per leeftijd in Woordzoeker en Zweedse puzzel. De apps krijgen ze pas met de volgende versie (geen store-release gepland), daarom 'met de volgende update'. Carrousel van 3 op crème (de post ervoor, dec-24-vier-spellen, is donkerblauw). Schermafbeeldingen van bazibo-prod.pages.dev (hetzelfde als bazibo.nl) als gratis webversie: alleen gratis delen, niets op slot, geen kinderen. Achter de vier-spellen-post en vóór de reels; vroegst vrijdag 25 december om 19:00, één per dag.",
+      "caption": "Nieuw in Bazibo: Schuifpuzzel. En willekeurige woordpuzzels, nu ook voor de jongsten.\n\nSchuifpuzzel: een van onze eigen plaatjes is door elkaar geschoven. Je kind schuift de stukjes terug tot het plaatje weer heel is. Met het oogje zie je het hele plaatje, en het lampje wijst een stukje aan. Elk plaatje is op te lossen.\n\nWoordzoeker en Zweedse puzzel: elke leeftijd heeft nu een Willekeurig-kaart. Elke keer een nieuwe puzzel die past bij die leeftijd, ook voor 4 en 5 jaar.\n\nSchuifpuzzel is er vanaf 3 jaar, en 3-5 jaar is gratis. Nu op bazibo.nl. In de apps komt het met de volgende update.\n\nSwipe voor alle drie, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #puzzelen #denkspelletjes #woordspelletjes #kleuters #kinderspelletjes #spelenderwijsleren #zonderreclame",
+      "x_caption": "Nieuw in Bazibo: Schuifpuzzel. En willekeurige woordpuzzels, nu ook voor de jongsten.\n\nSchuifpuzzel is er vanaf 3 jaar, en 3-5 jaar is gratis. Nu op bazibo.nl.",
+      "images": [
+        {
+          "file": "dec-25-schuif-willekeurig/1.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan het Bazibo-logo en een roze label Nieuw. De kop: Nieuw: Schuifpuzzel. De tekst: Schuif de stukjes tot het plaatje weer heel is. En in Woordzoeker en Zweedse puzzel heeft nu elke leeftijd een Willekeurig-kaart, ook 4-5 jaar. Daaronder de speltegels van Schuifpuzzel, Woordzoeker en Zweedse puzzel. Rechts een telefoon met het menu van Schuifpuzzel in de Bazibo-app: Hoe oud ben je?, 3-5 jaar, 3 bij 3, een beetje geschoven, en Kies een plaatje met Het huis in de tuin, De boot op zee, De fruitschaal en De raket. Linksonder: Swipe voor alle drie. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-25-schuif-willekeurig/2.jpg",
+          "alt": "Crèmekleurige afbeelding met het label Nieuw en de kop Woordzoeker. De tekst: Zoek de woorden bij de plaatjes. Nieuw: elke leeftijd heeft een Willekeurig-kaart, met steeds een nieuwe puzzel. Rechts een telefoon met Woordzoeker in de Bazibo-app, 4-5 jaar, Puzzel 1: een rooster van 5 bij 5 letters en een woordenlijst met een boot, een boom en een pot. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-25-schuif-willekeurig/3.jpg",
+          "alt": "Crèmekleurige afbeelding met het label Nieuw en de kop Zweedse puzzel. De tekst: Vul de woorden in bij de plaatjes. Nieuw: elke leeftijd heeft een Willekeurig-kaart, met steeds een nieuwe puzzel. Rechts een telefoon met Zweedse puzzel in de Bazibo-app, 4-5 jaar, Puzzel 1: twee korte woorden met een wip en een pen als plaatje, en daaronder de lettertoetsen. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
