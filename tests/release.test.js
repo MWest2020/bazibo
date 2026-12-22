@@ -112,10 +112,11 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); codeer (Code) a
 // preview of 15 Dec 2026; puntjes (Verbind de puntjes) a new game of Mark's mails of 17 Dec 2026; elastiek (Elastiekjesbord) a preview of 17 Dec 2026; groei (Groeitegels) a new game of the same mail (all four live
-// since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513).
+// since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513);
+// glijhockey (Glijhockey) the designs of 22 Dec 2026, part 2, after Mark's Aanraaktest.
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
 // safety and App Store App Privacy (store/forms.md).
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'uitleg', 'app-code-ophalen', 'apparaten-vergeten'];
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'uitleg', 'app-code-ophalen', 'apparaten-vergeten', 'glijhockey'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

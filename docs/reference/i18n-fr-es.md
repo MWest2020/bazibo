@@ -114,6 +114,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | baghchal | Tijgers en geitjes | Tigres et chèvres | Tigres y cabras |
 | beweeg | Beweegdisco | Bouge et danse* | Muévete y baila* |
 | blokken | Blokkenregen | Pluie de blocs | Lluvia de bloques |
+| glijhockey | Glijhockey | Hockey glisse | Hockey deslizante |
 | dammen | Dammen | Dames | Damas |
 | dj | DJ-set | Platines DJ | Mesa de DJ |
 | doolhof | Egeltje | Petit hérisson | Ericito |
