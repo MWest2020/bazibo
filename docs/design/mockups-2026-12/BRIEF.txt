@@ -1,0 +1,61 @@
+Mockup brief, Bazibo design round of 22 Dec 2026 (input for the mockups; the plan is docs/plans/designs-2026-12.md)
+
+Four themes, 18 mockups. Every mockup is one self-contained HTML file in src/, rendered to png/<name>.png.
+Phone = 390 x 844 (portrait). Tablet = 1180 x 820 (landscape).
+
+1. ZO ZIT DAT (explainer card sets, Boekenplank, beside Dierenweetjes)
+ e1-shelf      phone  menu: "Hoe oud ben je?" (3-5 / 6-7 / 8-10, 6-7 chosen) then three set covers as tiles:
+                      "Een huis bouwen" (5 kaarten), "Je lijf" (4 kaarten), "Van graan tot brood" (5 kaarten, padlock = full version)
+ e2-house-35   phone  set "Een huis bouwen", card 2 of 5, age 3-5. Picture: a house cut-away, ground in layers
+                      (soft clay/peat on top, firm sand deep down), long piles going down to the sand; tiny figure Blokje watching.
+                      Text (one line): "Diep in de grond komen lange palen. Daar staat het huis stevig op."
+                      A step strip on top: 5 small house silhouettes, each one a step further built (1 done, 2 current).
+ e3-body-67    phone  set "Je lijf", card 1 of 4 "Je hart", age 6-7. Picture: a friendly simple body outline (no gender,
+                      no face detail beyond a smile, like Blokje/Bol/Punt friends), the heart glowing in the chest,
+                      a fist beside it for size. Text: "Je hart is ongeveer zo groot als je vuist. Het is een pomp:
+                      bij elke klop stuurt het bloed door je hele lijf." A small "tik" hint on the heart (tap = it beats).
+ e4-bread-810  phone  set "Van graan tot brood", card 4 of 5 "Het deeg rijst", age 8-10. Picture: a bowl of dough with
+                      a magnified circle showing gas bubbles caught in a stretchy web. Text: "De gist (piepkleine
+                      schimmeltjes) eet suiker uit het meel en maakt gasbelletjes. Door het kneden is het deeg taai
+                      en rekbaar: de belletjes blijven erin hangen en het deeg wordt dik. Dat heet rijzen."
+ e5-end        phone  end card "Klaar! Zo zit dat." with "Probeer het zelf: leg twee vingers op je pols. Voel je je hart?",
+                      buttons Nog eens bekijken / Terug. No "more" button, no counter.
+
+2. GLIJHOCKEY (air hockey, own name; 2 players on one screen or against a gentle computer)
+ a1-menu       phone  menu: "Samen" (two hands on one tablet), "Tegen de computer" (Rustig / Snel? NO: Rustig only + "Een beetje sneller"),
+                      "Tot hoeveel?" 3 / 5 / 7 shown as dots.
+ a2-two-tablet tablet two players face to face on a landscape tablet: the table across the whole screen, a goal on each SHORT
+                      side, each half tinted in its player's colour (puzzles teal vs board orange) with a big round pusher,
+                      the puck in the middle; scores as filled dots along each player's own edge (rotated to face that
+                      player), never numbers in the middle. A pause button in a neutral corner. Calm look, no neon.
+ a3-solo-phone phone  one child (bottom) against the computer (top) on a portrait phone; the computer's pusher is a friendly
+                      character (Bol); a line "Raak de schijf met je duwer".
+ a4-end        tablet end card shown to both sides (one half upside down): "Mooi gespeeld, allebei!" with the dots, "Nog een keer".
+
+3. RUSTTAFEL (calm play section, own name; cause and effect, no goal, no text needed, for 3+ and for people with
+   intellectual disabilities; several hands at once; soft colour and sound; works on a big screen / digibord)
+ r0-section    tablet the section: four huge picture tiles, no text needed (names small underneath):
+                      Zandtafel, Vijver, Lichtjes, Kleurenwind. A quiet sound and a soft-light toggle for the carer.
+ r1-sand       tablet ZANDTAFEL (magic sand): warm coloured sand filling the screen; finger furrows/trails visible with darker
+                      shading; where the finger went deep a second colour shows underneath; a little heap where a tap
+                      poured sand; two hand prints. Tools as 3 big round buttons at one side: rake (trails), pour (heaps),
+                      smooth (wave). Feels tactile, grainy, NOT glittery.
+ r2-pond       tablet VIJVER: a top-down pond, deep teal; ripples spreading from 2-3 touch points; lily pads and a few round
+                      fish drifting gently towards the nearest touch; each ripple a soft note.
+ r3-lights     tablet LICHTJES: a dark blue night field (still friendly); a finger holds and small warm lights gather round it
+                      in a glow; another finger elsewhere has lights flowing to it; a few lights drifting free.
+ r4-colourwind tablet KLEURENWIND: swiping leaves broad soft ribbons of colour that slowly fade; ribbons in 3-4 colours;
+                      where ribbons cross, colours mix (like paint, subtractive feel).
+
+4. PUZZELS VOOR DE KLEINSTEN (random puzzles for ages 3-5)
+ p1-random-row phone  a game menu (Picturedoku-like) with a "Willekeurig" card row: "Willekeurig · 3-5", "· 6-7", "· 8-10"
+                      (3-5 open, the rest with a small padlock), above the numbered levels.
+ p2-doku3      phone  a 3x3 picture sudoku for 3-5: three fruits (apple, banana, grapes style as Picturedoku), 3 empty squares,
+                      a palette of 3 big fruit buttons; one empty square chosen with a ring.
+ p3-sorter     phone  VORMENSTOOF (shape sorter): a wooden-looking box lid with 3 holes (circle, star, triangle in different
+                      places), 3 chunky shapes in different colours on the floor, one being dragged near its hole (the hole
+                      glows softly).
+ p4-shadow     phone  SCHADUW ZOEKEN: 3 dark silhouettes in a row (e.g. giraffe, snail, owl) and the 3 coloured animals below
+                      to drag onto them; one already placed (silhouette filled, tiny sparkle-free bounce).
+
+Rules for every mockup: see the Fable brief in the agent prompt (house style, tokens, no brands, no trademarks).

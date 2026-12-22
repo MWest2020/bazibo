@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- acceptance copy only (tools/stage-accept.sh), never in web/: no network at all, nothing kept -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Aanraaktest (Glijhockey, acceptatie)</title>
+  <link rel="stylesheet" href="aanraken.css">
+</head>
+<body>
+  <main id="field" aria-label="Aanraakveld: leg één of meer vingers op het scherm">
+    <div class="half top" id="half-top"><span>Speler 1</span></div>
+    <div class="half bottom" id="half-bottom"><span>Speler 2</span></div>
+  </main>
+  <section id="panel" aria-live="polite">
+    <p><strong>Aanraaktest</strong> voor Glijhockey (alleen op acceptatie). Leg vingers neer en schuif ze tegelijk.</p>
+    <p id="now">Vingers nu: 0</p>
+    <p id="max">Meeste tegelijk: 0</p>
+    <p id="both">Beide helften tegelijk bewogen: nee</p>
+    <p id="rate">Bewegingen per vinger per seconde: -</p>
+    <p id="cancel">Afgebroken door het systeem: 0</p>
+    <p id="env"></p>
+    <button id="reset" type="button">Opnieuw</button>
+  </section>
+  <script type="module" src="aanraken.js"></script>
+</body>
+</html>

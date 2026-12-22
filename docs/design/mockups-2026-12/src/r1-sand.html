@@ -1,0 +1,18 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>r1-sand</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+#sc { position: absolute; inset: 0; }
+.back { position: absolute; left: 20px; top: 20px; }
+.tools { position: absolute; right: 26px; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; gap: 22px; }
+.tool { width: 100px; height: 100px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--ink), 0 7px 0 rgba(40,36,92,.35); display: grid; place-items: center; }
+.tool.on { box-shadow: 0 0 0 3px var(--ink), 0 0 0 9px #fff, 0 0 0 12px var(--ink), 0 14px 0 rgba(40,36,92,.3); }
+.tool svg { width: 64px; height: 64px; }
+</style></head><body class="tablet">
+<svg id="sc" width="1180" height="820" viewBox="0 0 1180 820"></svg>
+<div class="ib back" data-k="back"></div>
+<div class="tools">
+ <div class="tool on"><svg viewBox="0 0 64 64"><path d="M32 6v26" stroke="#a86b3c" stroke-width="6" stroke-linecap="round"/><path d="M10 34h44" stroke="#28245c" stroke-width="7" stroke-linecap="round"/><path d="M13 36v18M25.500 36v18M38.500 36v18M51 36v18" stroke="#28245c" stroke-width="5" stroke-linecap="round"/></svg></div>
+ <div class="tool"><svg viewBox="0 0 64 64"><g transform="rotate(38 26 20)"><path d="M10 6h30l-4 26H14z" fill="#59b3a6" stroke="#28245c" stroke-width="3" stroke-linejoin="round"/><path d="M8 6h34" stroke="#28245c" stroke-width="4" stroke-linecap="round"/></g><g fill="#d9a85a" stroke="#28245c" stroke-width="1.200"><circle cx="44" cy="26" r="2.800"/><circle cx="46" cy="34" r="2.800"/><circle cx="41" cy="38" r="2.800"/><circle cx="45" cy="43" r="2.800"/></g><path d="M22 58c3-9 12-12 21-12s16 4 18 12z" fill="#e8bd74" stroke="#28245c" stroke-width="3" stroke-linejoin="round"/></svg></div>
+ <div class="tool"><svg viewBox="0 0 64 64"><g fill="none" stroke="#28245c" stroke-width="5" stroke-linecap="round"><path d="M8 22q8-9 16 0t16 0 16 0"/><path d="M8 36q8-9 16 0t16 0 16 0"/><path d="M8 50q8-9 16 0t16 0 16 0"/></g></svg></div>
+</div>
+<script>document.getElementById('sc').innerHTML = K.sand();</script>
+</body></html>

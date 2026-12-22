@@ -13,6 +13,7 @@
 //   - js/partner-build.js (if there) is anything but `export const PARTNER_BUILD = null;` and comments:
 //     the partner flavour's full version (docs/how-to/partner-apk.md) never reaches the web or Play;
 //   - sw.js has the test build's cache name (…-test);
+//   - it has a lab/ folder (tools/lab/: try-outs for a design, staged into the acceptance copy only);
 //   - a release flag set to 'test' (web/js/release.js: on in the test builds only) would be on there,
 //     on any host: it imports that build's own release.js, test-build.js and test-unlock.js, and
 //     main.js must resolve the flags with TEST_ON (checkFlags).
@@ -32,6 +33,8 @@ const TELLS = ['testBuild.badge', 'testBuild.badgeLocked', 'testBuild.text'];
 // the red marks' stylesheet (tools/test-marks.css, css/test-marks.css in the acceptance copy only) and its own marker
 export const MARKS_FILE = join('css', 'test-marks.css');
 export const MARKS_MARKER = 'bazibo-accept-marks';
+// the lab pages (tools/lab/, e.g. the Aanraaktest of docs/plans/designs-2026-12.md): lab/ in the acceptance copy only
+export const LAB_DIR = 'lab';
 
 /** What gives the test build away: its marker, its badge and Settings text in both languages, and the red marks'. */
 export function needles() {
@@ -78,6 +81,7 @@ export function checkDir(dir) {
   const partner = join(dir, 'js', 'partner-build.js');
   // a build from before the partner build (9 Dec 2026) has no such file
   if (existsSync(partner) && !flagFileOk(readFileSync(partner, 'utf8'), PARTNER_NULL)) problems.push(`${show(partner)}: must be exactly \`${PARTNER_NULL}\` in a build that ships (the partner's copy lives only in the partner flavour)`);
+  if (existsSync(join(dir, LAB_DIR))) problems.push(`${show(join(dir, LAB_DIR))}: the acceptance site's lab pages (tools/lab/) in a build that ships`);
   if (existsSync(join(dir, MARKS_FILE))) problems.push(`${show(join(dir, MARKS_FILE))}: the acceptance site's red marks in a build that ships`);
   const look = needles().map((n) => [n, Buffer.from(n, 'utf8')]);
   for (const f of files(dir, problems)) {

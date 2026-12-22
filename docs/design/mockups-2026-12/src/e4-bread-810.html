@@ -1,0 +1,68 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>e4-bread-810</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+.pips { display: flex; justify-content: center; gap: 10px; margin: 2px 0 12px; }
+.pip { width: 58px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: #fff; box-shadow: 0 0 0 2px #e4e0f5; }
+.pip svg { width: 38px; height: 36px; }
+.pip.done { background: var(--learning-tint); box-shadow: 0 0 0 2px #d9c07a; }
+.pip.now { box-shadow: 0 0 0 3.500px var(--learning-acc), 0 5px 0 var(--learning-acc); transform: translateY(-2px); }
+.pip.todo svg { opacity: .55; }
+.ct { font-size: 23px; font-weight: 900; text-align: center; padding: 8px 0 2px; color: var(--learning-ink); }
+.say { font-size: 18px; font-weight: 700; line-height: 1.38; padding: 2px 8px 6px; }
+.say b { font-weight: 900; color: var(--learning-ink); }
+.lab { font: 800 16px "Bazibo Sans"; }
+</style></head><body class="phone learning">
+<div class="top"><div class="ib" data-k="back"></div><h1 class="wide">Van graan tot brood</h1></div>
+<div class="pips">
+  <div class="pip done"><svg viewBox="0 0 38 36"><path d="M19 34V12" stroke="#b97f0a" stroke-width="3" stroke-linecap="round"/><g fill="#f2c64d" stroke="#28245c" stroke-width="1.800"><ellipse cx="19" cy="7" rx="3.600" ry="5.600"/><ellipse cx="13.500" cy="14" rx="3.600" ry="5.600" transform="rotate(-30 13.500 14)"/><ellipse cx="24.500" cy="14" rx="3.600" ry="5.600" transform="rotate(30 24.500 14)"/><ellipse cx="13.500" cy="23" rx="3.600" ry="5.600" transform="rotate(-30 13.500 23)"/><ellipse cx="24.500" cy="23" rx="3.600" ry="5.600" transform="rotate(30 24.500 23)"/></g></svg></div>
+  <div class="pip done"><svg viewBox="0 0 38 36"><path d="M9 12c2-3 2-5 0-8h20c-2 3-2 5 0 8 4 5 5 10 4 17-.300 2-2 3-4 3H9c-2 0-3.700-1-4-3-1-7 0-12 4-17z" fill="#fff" stroke="#28245c" stroke-width="2.200" stroke-linejoin="round"/><path d="M9 12h20" stroke="#28245c" stroke-width="2.200"/><circle cx="19" cy="22" r="5" fill="#f2c64d"/></svg></div>
+  <div class="pip done"><svg viewBox="0 0 38 36"><path d="M2 30h34" stroke="#c9a877" stroke-width="4" stroke-linecap="round"/><path d="M7 28c-3-8 3-15 12-15s15 7 12 15z" fill="#f3dfb6" stroke="#28245c" stroke-width="2.200" stroke-linejoin="round"/><path d="M13 20q3 2 2 6M22 19q3 3 2 7" fill="none" stroke="#d9b877" stroke-width="2.400" stroke-linecap="round"/></svg></div>
+  <div class="pip now"><svg viewBox="0 0 38 36"><path d="M7 20c-2-10 5-16 12-16s14 6 12 16z" fill="#f3dfb6" stroke="#28245c" stroke-width="2.200" stroke-linejoin="round"/><path d="M4 19h30c0 8-5 14-15 14S4 27 4 19z" fill="#59b3a6" stroke="#28245c" stroke-width="2.200" stroke-linejoin="round"/></svg></div>
+  <div class="pip todo"><svg viewBox="0 0 38 36"><path d="M4 30c-2-12 5-20 15-20s17 8 15 20z" fill="#d79a4e" stroke="#28245c" stroke-width="2.200" stroke-linejoin="round"/><path d="M12 17q3 3 2 8M19 15q3 3 2 9M26 17q3 3 2 8" fill="none" stroke="#f6dfae" stroke-width="2.600" stroke-linecap="round"/></svg></div>
+</div>
+<div class="sheet">
+ <div class="art"><svg viewBox="0 -10 334 300" width="334" height="300">
+  <defs><clipPath id="lens"><circle cx="232" cy="104" r="88"/></clipPath></defs>
+  <rect y="-10" width="334" height="310" fill="#fdf0d8"/>
+  <rect y="226" width="334" height="70" fill="#e6cda4"/><path d="M0 226h334" stroke="#28245c" stroke-width="2.600"/>
+  <!-- tea towel -->
+  <path d="M8 246l96-10 14 30-102 12z" fill="#fff" stroke="#28245c" stroke-width="2.400" stroke-linejoin="round"/><path d="M22 247l8 28M40 245l8 28" stroke="#e5604d" stroke-width="4"/>
+  <!-- the dough, risen above the rim; a dashed line shows where it was -->
+  <path d="M30 196c-14-56 18-98 66-98s82 42 68 98z" fill="#f3dfb6" stroke="#28245c" stroke-width="2.800" stroke-linejoin="round"/>
+  <path d="M52 132q14-22 40-24" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>
+  <path d="M44 190c-4-24 18-40 52-40s58 16 54 40" fill="none" stroke="#b9914f" stroke-width="2.600" stroke-linecap="round" stroke-dasharray="2 8"/>
+  <g stroke="#b97f0a" stroke-width="3.400" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="M70 146v-22M63 131l7-8 7 8M122 146v-22M115 131l7-8 7 8"/></g>
+  <!-- the bowl -->
+  <path d="M14 186h166c0 44-28 70-83 70S14 230 14 186z" fill="#59b3a6" stroke="#28245c" stroke-width="2.800" stroke-linejoin="round"/>
+  <path d="M30 204q8 30 40 40" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".45"/>
+  <rect x="8" y="180" width="178" height="14" rx="7" fill="#7fcabd" stroke="#28245c" stroke-width="2.800"/>
+  <!-- where we look -->
+  <circle cx="128" cy="160" r="13" fill="none" stroke="#28245c" stroke-width="2.600"/>
+  <path d="M120 150 160 58M139 167 214 190" stroke="#28245c" stroke-width="2" stroke-dasharray="3 6" stroke-linecap="round"/>
+  <!-- the magnified circle: bubbles caught in a stretchy web -->
+  <circle cx="232" cy="104" r="88" fill="#f6e3bd"/>
+  <g clip-path="url(#lens)">
+   <g fill="none" stroke="#e0b56c" stroke-width="7" stroke-linecap="round">
+    <path d="M140 40q50 30 70-30M210 10q20 60 110 30M150 100q40-34 78-22t92-30M146 160q50-40 96-10t80-40M180 200q30-50 62-46t60 40M228 78q-16 40 14 72M196 60q-30 30-40 80M262 20q20 40-4 60M290 80q-20 40 10 80"/>
+   </g>
+   <g fill="#fffaf0" stroke="#28245c" stroke-width="2.400">
+    <circle cx="190" cy="100" r="22"/><circle cx="268" cy="96" r="27"/><circle cx="232" cy="46" r="17"/><circle cx="216" cy="158" r="19"/><circle cx="276" cy="158" r="14"/><circle cx="172" cy="56" r="11"/><circle cx="296" cy="46" r="12"/><circle cx="164" cy="146" r="10"/>
+   </g>
+   <g fill="none" stroke="#c9c2ea" stroke-width="3" stroke-linecap="round"><path d="M176 94q4-10 14-10M250 88q5-13 18-13M222 42q3-7 10-7M204 154q3-8 11-8"/></g>
+   <!-- yeast: tiny round fungi, with fresh little bubbles beside them -->
+   <g fill="#d99a52" stroke="#28245c" stroke-width="2"><ellipse cx="232" cy="118" rx="8" ry="6"/><circle cx="240" cy="113" r="3.600"/><ellipse cx="250" cy="134" rx="7" ry="5.500" transform="rotate(30 250 134)"/><ellipse cx="204" cy="66" rx="7" ry="5.500" transform="rotate(-20 204 66)"/></g>
+   <g fill="#fffaf0" stroke="#28245c" stroke-width="1.600"><circle cx="222" cy="128" r="3.400"/><circle cx="243" cy="124" r="2.600"/><circle cx="212" cy="76" r="2.800"/></g>
+  </g>
+  <circle cx="232" cy="104" r="88" fill="none" stroke="#28245c" stroke-width="3.400"/>
+  <circle cx="232" cy="104" r="93" fill="none" stroke="#fff" stroke-width="5"/>
+  <!-- labels -->
+  <g>
+   <rect x="262" y="6" width="68" height="28" rx="14" fill="#fff" stroke="#28245c" stroke-width="2"/><text x="296" y="26" text-anchor="middle" fill="#28245c" class="lab">gasbel</text><path d="M290 34l-8 36" stroke="#28245c" stroke-width="2.200" stroke-linecap="round"/>
+   <rect x="264" y="198" width="52" height="28" rx="14" fill="#fff" stroke="#28245c" stroke-width="2"/><text x="290" y="218" text-anchor="middle" fill="#28245c" class="lab">gist</text><path d="M278 198l-22-58" stroke="#28245c" stroke-width="2.200" stroke-linecap="round"/>
+   <rect x="172" y="238" width="154" height="28" rx="14" fill="#fff" stroke="#28245c" stroke-width="2"/><text x="249" y="258" text-anchor="middle" fill="#28245c" class="lab">soepel, rekbaar deeg</text><path d="M226 238l-14-50" stroke="#28245c" stroke-width="2.200" stroke-linecap="round"/>
+  </g>
+ </svg></div>
+ <div class="ct">Het deeg rijst</div>
+ <p class="say">De <b>gist</b> (piepkleine schimmeltjes) eet de suikers in het deeg en maakt <b>gasbelletjes</b>. Door het kneden is het deeg soepel en rekbaar: de belletjes blijven erin hangen en het deeg wordt dik. Dat heet <b>rijzen</b>.</p>
+</div>
+<div class="nav"><div class="round" data-k="prev"></div><div class="round go" data-k="next"></div></div>
+</body></html>

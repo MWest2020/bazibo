@@ -1,0 +1,30 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>r0-section</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+.top { height: 92px; padding: 14px 28px 0; }
+.top h1 { font-size: 34px; left: 112px; right: auto; line-height: 64px; }
+.tg { display: flex; align-items: center; gap: 12px; background: #fff; border-radius: 22px; height: 60px; padding: 0 14px 0 16px; box-shadow: 0 5px 0 var(--brand-edge), var(--shadow-s); font-size: 17px; font-weight: 800; }
+.tg svg { width: 30px; height: 30px; }
+.sw { width: 56px; height: 32px; border-radius: 16px; background: var(--brand); position: relative; flex: none; }
+.sw::after { content: ""; position: absolute; top: 4px; left: 28px; width: 24px; height: 24px; border-radius: 50%; background: #fff; }
+.sw.off { background: #fff; box-shadow: inset 0 0 0 2.500px var(--ink-quiet); }
+.sw.off::after { left: 4px; background: var(--ink-quiet); }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 26px; padding: 6px 28px 0; }
+.big { height: 334px; border-radius: 30px; padding: 12px 12px 0; }
+.big svg { width: 100%; height: 268px; border-radius: 20px; }
+.big .n { text-align: center; font-size: 21px; font-weight: 900; line-height: 50px; }
+</style></head><body class="tablet">
+<div class="top"><div class="ib" data-k="back"></div><h1>Rusttafel</h1>
+ <div class="right">
+  <div class="tg"><svg viewBox="0 0 30 30"><rect x="7" y="13" width="16" height="12" rx="3" fill="#4f43c4"/><path d="M10 13V9a5 5 0 0 1 10 0v4" fill="none" stroke="#4f43c4" stroke-width="2.800"/></svg>Voor begeleiders</div>
+ </div>
+</div>
+<div class="grid">
+ <div class="tile big"><svg viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" id="s1"></svg><div class="n">Zandtafel</div></div>
+ <div class="tile big"><svg viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" id="s2"></svg><div class="n">Vijver</div></div>
+ <div class="tile big"><svg viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" id="s3"></svg><div class="n">Lichtjes</div></div>
+ <div class="tile big"><svg viewBox="0 0 1180 820" preserveAspectRatio="xMidYMid slice" id="s4"></svg><div class="n">Kleurenwind</div></div>
+</div>
+<script>
+s1.innerHTML = K.sand('a'); s2.innerHTML = K.pond('b'); s3.innerHTML = K.lights('c'); s4.innerHTML = K.wind('d');
+</script>
+</body></html>

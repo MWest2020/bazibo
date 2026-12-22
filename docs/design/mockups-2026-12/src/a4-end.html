@@ -1,0 +1,36 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>a4-end</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+#t { position: absolute; left: 14px; top: 12px; }
+.scrim { position: absolute; inset: 0; background: rgba(40, 36, 92, 0.42); }
+.card { position: absolute; width: 640px; height: 440px; top: 190px; background: #fff; border-radius: 34px; box-shadow: 0 7px 0 var(--brand-edge), 0 14px 30px rgba(40,36,92,.3); display: flex; flex-direction: column; align-items: center; padding: 22px 30px 0; }
+.card.l { left: -25px; transform: rotate(90deg); }
+.card.r { right: -25px; transform: rotate(-90deg); }
+.fr { display: flex; gap: 6px; height: 96px; align-items: flex-end; }
+.fr span { width: 68px; height: 92px; display: block; }
+.card h2 { font-size: 36px; font-weight: 900; color: var(--brand); margin: 6px 0 14px; }
+.sc { display: flex; gap: 34px; background: var(--base); border-radius: 22px; padding: 12px 22px; }
+.sc svg { display: block; }
+.card .btn { margin-top: 24px; width: 380px; height: 68px; font-size: 24px; }
+.home { position: absolute; left: 24px; top: 24px; width: 56px; height: 56px; border-radius: 20px; background: #fff; box-shadow: 0 5px 0 var(--brand-edge), var(--shadow-s); display: grid; place-items: center; }
+.home svg { width: 28px; height: 28px; }
+.you { position: absolute; top: 20px; right: 24px; }
+</style></head><body class="tablet">
+<svg id="t" width="1152" height="798" viewBox="0 0 1152 798"></svg>
+<div class="scrim"></div>
+<div class="card l" id="cl"></div>
+<div class="card r" id="cr"></div>
+<script>
+const W = 1152, H = 798;
+let s = K.rink(W, H, { shelf: 70, rim: 28 });
+s += K.marks(35, 80, 0, 40, 5, 5, 'a', 14) + K.marks(W - 35, H - 92, 0, -40, 3, 5, 'b', 14);
+document.getElementById('t').innerHTML = s;
+const row = (k, n) => `<svg width="236" height="48" viewBox="0 0 236 48">${K.pusher(24, 22, 20, k)}${K.marks(74, 24, 34, 0, n, 5, k, 13)}</svg>`;
+const card = (me) => `<div class="home">${K.back()}</div>
+<div class="fr"><span>${K.friend('blokje')}</span><span>${K.friend('bol')}</span><span>${K.friend('punt')}</span></div>
+<h2>Mooi gespeeld, allebei!</h2>
+<div class="sc">${row('a', 5)}${row('b', 3)}</div>
+<div class="btn">Nog een keer</div>`;
+document.getElementById('cl').innerHTML = card('a');
+document.getElementById('cr').innerHTML = card('b');
+</script>
+</body></html>

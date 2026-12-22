@@ -1,0 +1,21 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>a2-two-tablet</title><link rel="stylesheet" href="kit.css"><script src="kit.js"></script>
+<style>
+#t { position: absolute; left: 14px; top: 12px; }
+.pz { position: absolute; left: 560px; top: 6px; width: 60px; height: 60px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 3px var(--ink), 0 6px 0 var(--brand-edge); display: grid; place-items: center; }
+.pz svg { width: 30px; height: 30px; }
+</style></head><body class="tablet">
+<svg id="t" width="1152" height="798" viewBox="0 0 1152 798"></svg>
+<div class="pz" data-k="pause"></div>
+<script>
+const W = 1152, H = 798;
+let s = K.rink(W, H, { shelf: 70, rim: 28 });
+// score marks along each player's own short side, turned to face that player
+s += K.marks(35, 80, 0, 40, 2, 5, 'a', 14) + K.marks(W - 35, H - 92, 0, -40, 3, 5, 'b', 14);
+// where the puck came from: a short fading trail
+s += [[730, 470, .12], [690, 448, .2], [650, 428, .3]].map(([x, y, o]) => `<circle cx="${x}" cy="${y}" r="30" fill="#ffc531" opacity="${o}"/>`).join('');
+s += K.puck(604, 404, 32);
+s += `<ellipse cx="262" cy="452" rx="86" ry="20" fill="#28245c" opacity=".1" transform="translate(0 70)"/>` + K.pusher(262, 430, 78, 'a');
+s += `<ellipse cx="850" cy="560" rx="86" ry="20" fill="#28245c" opacity=".1" transform="translate(0 70)"/>` + K.pusher(850, 540, 78, 'b');
+document.getElementById('t').innerHTML = s;
+</script>
+</body></html>
