@@ -20763,11 +20763,11 @@ def kralen_willekeurig(browser, base, problems):
 
 # ---------- Willekeurig per age in the puzzle games (the design round of 22 Dec 2026) ----------
 
-WK_GAMES = ("woordzoeker", "zweeds", "verstop", "doolhof", "picturedoku", "legpuzzel", "schenken")
-WK_ON = {f"{g}-willekeurig": True for g in WK_GAMES}
+WR_GAMES = ("woordzoeker", "zweeds", "verstop", "doolhof", "picturedoku", "legpuzzel", "schenken")
+WR_ON = {f"{g}-willekeurig": True for g in WR_GAMES}
 # per game: its menu box, how to reach the cards (Egeltje: a kind first), the cards without the full version
 # ([data-tier, locked]) and the youngest's and the oldest's card
-WK_MENUS = {
+WR_MENUS = {
     "woordzoeker": ("#woordzoeker-menu", None, [["t1", False], ["t2", True], ["t3", True], ["t4", True]]),
     "zweeds": ("#zweeds-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
     "verstop": ("#verstop-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
@@ -20776,12 +20776,12 @@ WK_MENUS = {
     "legpuzzel": ("#legpuzzel-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
     "schenken": ("#schenken-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
 }
-WK_CARDS_JS = """(box) => [...document.querySelectorAll(box + ' .random-btn')].map((e) => [e.dataset.tier || '', e.classList.contains('locked'), e.querySelector('.random-label').textContent])"""
+WR_CARDS_JS = """(box) => [...document.querySelectorAll(box + ' .random-btn')].map((e) => [e.dataset.tier || '', e.classList.contains('locked'), e.querySelector('.random-label').textContent])"""
 
 
-def wk_menu(page, gid):
+def wr_menu(page, gid):
     """From the home tile to the game's list (Egeltje: its ABC kind) by real taps."""
-    box, pre, _ = WK_MENUS[gid]
+    box, pre, _ = WR_MENUS[gid]
     page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
     page.locator(f"#tile-{gid}").tap()
     page.wait_for_timeout(250)
@@ -20791,7 +20791,7 @@ def wk_menu(page, gid):
     return box
 
 
-def wk_how(page):
+def wr_how(page):
     """Close a how-to card (one button) if one is up."""
     page.wait_for_timeout(250)
     if where(page)[1] and len(card_buttons(page)) == 1:
@@ -20799,7 +20799,7 @@ def wk_how(page):
         page.wait_for_timeout(200)
 
 
-def wk_state(page, gid):
+def wr_state(page, gid):
     """What is on the board: [tier, random?] from the game's own test hook."""
     if gid == "picturedoku":
         p = page.evaluate("window.__bubbels.pdoku.puzzle()")
@@ -20818,7 +20818,7 @@ def wk_state(page, gid):
     return [tier, s.get("roundId") is None]
 
 
-def wk_play(page, cdp, gid, problems, label):
+def wr_play(page, cdp, gid, problems, label):
     """Play the puzzle on the board to its end card, by real taps, drags and keys where the game allows."""
     if gid == "woordzoeker":
         for k in range(len(wz_state(page)["words"])):
@@ -20863,12 +20863,12 @@ def willekeurig(browser, base, problems):
     (real drags, taps and keys; Legpuzzel all but its last piece by the hook), whose first button "Nog een" starts another
     of that age; the card then counts one. The full version: nothing locked, the oldest's card plays the oldest age. The
     flags off: each game's cards of before. Screenshots shots/willekeurig-*."""
-    for gid in WK_GAMES:
+    for gid in WR_GAMES:
         label = f"willekeurig {gid}"
-        box, _, want = WK_MENUS[gid]
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, release={**WK_ON, "doku-meer": False})
-        wk_menu(page, gid)
-        cards = page.evaluate(WK_CARDS_JS, box)
+        box, _, want = WR_MENUS[gid]
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, release={**WR_ON, "doku-meer": False})
+        wr_menu(page, gid)
+        cards = page.evaluate(WR_CARDS_JS, box)
         if [c[:2] for c in cards] != want or not all(c[2].startswith("Willekeurig · ") for c in cards):
             problems.append(f"{label}: the cards are {cards}, want {want}")
         page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-menu-390x844.png"), full_page=True)
@@ -20879,23 +20879,23 @@ def willekeurig(browser, base, problems):
         if not b or b["height"] < 48 or b["width"] < 48:
             problems.append(f"{label}: the youngest's card is {b}")
         young.tap()
-        wk_how(page)
-        st = wk_state(page, gid)
+        wr_how(page)
+        st = wr_state(page, gid)
         if st != [want[0][0], True]:
             problems.append(f"{label}: the youngest's card opened {where(page)} {st}")
             bz_done(label, page, errors, foreign, problems)
             ctx.close()
             continue
         page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-young-390x844.png"))
-        wk_play(page, cdp, gid, problems, label)
+        wr_play(page, cdp, gid, problems, label)
         buttons = card_buttons(page)
         page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-end-390x844.png"))
         if not buttons or buttons[0] != "Nog een":
             problems.append(f"{label}: the end card offers {buttons}")
         else:
             page.click("#ov-buttons button")
-            wk_how(page)
-            st = wk_state(page, gid)
+            wr_how(page)
+            st = wr_state(page, gid)
             if st != [want[0][0], True]:
                 problems.append(f"{label}: Nog een opened {where(page)} {st}")
         menu = {"picturedoku": "picturedoku-levels"}.get(gid, f"{gid}-menu")
@@ -20913,16 +20913,16 @@ def willekeurig(browser, base, problems):
         ctx.close()
 
         # the full version: nothing locked; the oldest's card plays the oldest age
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=WK_ON)
-        wk_menu(page, gid)
-        cards = page.evaluate(WK_CARDS_JS, box)
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=WR_ON)
+        wr_menu(page, gid)
+        cards = page.evaluate(WR_CARDS_JS, box)
         if [c[0] for c in cards] != [c[0] for c in want] or any(c[1] for c in cards):
             problems.append(f"{label} full: the cards are {cards}")
         old = page.locator(f"{box} .random-btn[data-tier='{want[-1][0]}']")
         old.scroll_into_view_if_needed()
         old.tap()
-        wk_how(page)
-        st = wk_state(page, gid)
+        wr_how(page)
+        st = wr_state(page, gid)
         if st != [want[-1][0], True]:
             problems.append(f"{label} full: the oldest's card opened {where(page)} {st}")
         page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-old-390x844.png"))
@@ -20931,8 +20931,8 @@ def willekeurig(browser, base, problems):
 
         # the flag off: the cards of before (one for the last age; Picturedoku one per size; none in Legpuzzel and Limonade)
         ctx, page, cdp, errors, foreign = bz_page(browser, base, release={f"{gid}-willekeurig": False})
-        wk_menu(page, gid)
-        cards = page.evaluate(WK_CARDS_JS, box)
+        wr_menu(page, gid)
+        cards = page.evaluate(WR_CARDS_JS, box)
         before = {"picturedoku": 3, "legpuzzel": 0, "schenken": 0}.get(gid, 1)
         if len(cards) != before or any(c[0] for c in cards):
             problems.append(f"{label} off: the cards are {cards}, want {before} of before")
