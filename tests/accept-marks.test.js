@@ -49,6 +49,7 @@ const SITES = {
   // Mark's visual check of 22 Dec 2026: Code's line and garden, Egeltje's board, a redrawn page of Verhalen
   'codeer-hulp': ['web/games/codeer/codeer.js', /markTest\(\$\('#cd-status'\), HULP\)/],
   'egeltje-stekels': ['web/games/doolhof/doolhof.js', /markTest\(canvas, 'egeltje-stekels'\)/],
+  'verhalen-kunst-2': ['web/games/verhalen/verhalen.js', /if \(kunst2Page\(key\)\) markShownBy\(scene, \(on\) => \(!kunstPage\(key\) \|\| on\('verhalen-kunst'\)\) && on\('verhalen-kunst-2'\)\)/],
   'verhalen-kunst': ['web/games/verhalen/verhalen.js', /markShownBy\(scene, \(on\) => !kunstPage\(key\) \|\| on\('verhalen-kunst'\)\)/],
 };
 

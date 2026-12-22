@@ -21,7 +21,7 @@ import { friendSvg, headSvg, picSvg, meterSvg, tierArt, howSvg, partySvg, smiley
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markShownBy } from '../../js/release.js';
 import { menuLine, levelCell, optionCard } from '../../js/menu.js';
 import { tagAges, levelShown } from '../../js/ages.js';
 import { createExtras } from './extras.js';
@@ -258,6 +258,8 @@ export function createGevoelens(shell) {
     friend.classList.toggle('pair', qq.kind === 'mixed');
     const p = qq.pic && qq.kind !== 'word' ? qq.pic : null;
     pic.innerHTML = p ? picSvg(p) : '';
+    // acceptance only: the red mark on the butterfly on Blokje's hand while 'verhalen-kunst-2' is 'test' (release.js)
+    markShownBy(pic, (on) => p !== 'vlinder' || on('verhalen-kunst-2'));
     pic.hidden = !p;
     if (qq.kind === 'meter') {
       meter.innerHTML = meterSvg(st.picked.length);

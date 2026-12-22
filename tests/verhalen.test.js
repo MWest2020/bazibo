@@ -596,3 +596,75 @@ test("'verhalen-kunst': the redrawn pages replace theirs only with the flag on; 
     useFlags(null);
   }
 });
+
+// The second look (23 Dec 2026) at what the check of 22 Dec 2026 had left as it was (Mark: "als we ze ontdekken, dan
+// aanpakken? bij twijfel mij preview sturen"): behind 'verhalen-kunst-2' more pages are drawn again (scenes.js
+// KUNST2_SCENES, on top of 'verhalen-kunst'), the small flying bird's wing sits at its shoulders, Zo zit dat's hands knead
+// the dough and Gevoelens' butterfly lands on Blokje's own hand; off, every picture is exactly as before.
+test("'verhalen-kunst-2': the pages drawn again replace theirs only with the flag on; a place keeps its things; the bird's wing, the kneading hands and Blokje's hand", async () => {
+  const { KUNST_SCENES, KUNST2_SCENES } = await import('../web/games/verhalen/scenes.js');
+  const { useFlags } = await import('../web/js/release.js');
+  const { pictureSvg } = await import('../web/games/uitleg/art.js');
+  const { picSvg } = await import('../web/games/gevoelens/art.js');
+  const pages = new Set(STORIES.flatMap((s) => scenesOf(s)));
+  const flags = (on) => useFlags({ ...RELEASE, 'verhalen-kunst': true, 'verhalen-kunst-2': on });
+  try {
+    for (const id of Object.keys(KUNST2_SCENES)) {
+      assert.ok(pages.has(id) && SCENES[id], `${id}: a page of a story`);
+      flags(false);
+      const off = sceneSvg(id);
+      assert.equal(off, sceneSvg(id));
+      flags(true);
+      assert.notEqual(sceneSvg(id), off, `${id}: drawn again with the flag on`);
+      assert.doesNotMatch(sceneSvg(id), /\sid=|url\(#|<use|\sstyle=|<text/, id);
+    }
+    const scene = (id) => KUNST2_SCENES[id] || KUNST_SCENES[id] || SCENES[id];
+    const at = (id, kind) => scene(id).items.filter(([k]) => k === kind).map(([k, x, y, s]) => `${x} ${y} ${s}`).sort();
+    // De kikkers: the same three lily pads on every page, the log in the water from page 2 on
+    for (let n = 1; n <= 6; n++) assert.deepEqual(at(`kikkers.${n}`, 'lily'), at('kikkers.1', 'lily'), `kikkers.${n}`);
+    for (let n = 2; n <= 6; n++) assert.equal(at(`kikkers.${n}`, 'log').length, 1, `kikkers.${n}: the log`);
+    // De berg: the pine on every page, the bird and the frog with the others from page 2 on, the door as with 'verhalen-kunst'
+    for (let n = 1; n <= 5; n++) assert.deepEqual(at(`berg.${n}`, 'tree'), at('berg.1', 'tree'), `berg.${n}: the pine`);
+    for (let n = 2; n <= 5; n++) for (const k of ['bird', 'frog', 'door']) assert.equal(at(`berg.${n}`, k).length, 1, `berg.${n}: ${k}`);
+    // Anansi: the tallest tree in one place from page 3 to 8; the pot cracks on his back up the tree and lies by them after
+    for (let n = 3; n <= 8; n++) assert.deepEqual(at(`anansi.${n}`, 'tree'), at('anansi.3', 'tree'), `anansi.${n}`);
+    assert.ok(scene('anansi.8').items.some(([k, , , , o = {}]) => k === 'spider' && o.pot === 'cracked' && o.by === 'tree'));
+    assert.equal(at('anansi.9', 'potOpen').length, 1);
+    // Kinderdijk: the cat on the cradle from the first sight of it; Stavoren: no basket by the captain, the sandbank on 9
+    for (const n of [3, 4, 5]) assert.equal(at(`kinderdijk.${n}`, 'cat').length, 1, `kinderdijk.${n}`);
+    assert.ok(scene('stavoren.5').items.some(([k, , , , o = {}]) => k === 'bread' && o.by === 'dream'));
+    assert.equal(at('stavoren.9', 'sandbank').length, 1);
+    // De aardmannetjes: the bowl on the doorstep; Beiaard 7: the village; Rijstbal: the bundle, the bush
+    for (const n of [8, 9]) assert.ok(scene(`aardmannetjes.${n}`).items.some(([k, , , , o = {}]) => k === 'bowl' && o.by === 'farmhouse'), `aardmannetjes.${n}`);
+    assert.ok(scene(`aardmannetjes.8`).items.some(([k, , , , o = {}]) => k === 'farmhouse' && o.step));
+    assert.equal(scene('beiaard.7').bg, 'village');
+    for (const n of [2, 4, 5]) assert.equal(at(`rijstbal.${n}`, 'bundle').length, 1, `rijstbal.${n}`);
+    // the small flying bird: its wing starts on the front half of the body (centred at x 0, the head at the right)
+    flags(false);
+    const before = THINGS.bird('#4f8fe0', 'fly');
+    flags(true);
+    const wing = THINGS.bird('#4f8fe0', 'fly').match(/<path d="M(-?[\d.]+) -?[\d.]+q[^"]*z" fill="#4f8fe0"/g) || [];
+    assert.equal(wing.length, 1, 'one wing');
+    assert.ok(+wing[0].match(/M(-?[\d.]+)/)[1] >= 0, `the wing starts at the tail: ${wing[0]}`);
+    assert.equal(THINGS.bird('#4f8fe0', 'sing'), (flags(false), THINGS.bird('#4f8fe0', 'sing')), 'a sitting bird stays as it is');
+    flags(false);
+    assert.equal(THINGS.bird('#4f8fe0', 'fly'), before);
+    // Zo zit dat, Van graan tot brood 3: the hands on the dough, in sleeves; every other card the same either way
+    const deegOff = pictureSvg('brood', 'deeg');
+    const huisOff = pictureSvg('huis', 'tekening');
+    flags(true);
+    assert.notEqual(pictureSvg('brood', 'deeg'), deegOff);
+    assert.match(pictureSvg('brood', 'deeg'), /stroke="#56b6e8"/, 'the sleeves');
+    assert.equal(pictureSvg('huis', 'tekening'), huisOff);
+    // Gevoelens: the butterfly on Blokje's round hand in Blokje's colours, no person's hand; the other pictures the same
+    assert.match(picSvg('vlinder'), /<circle cx="56" cy="83" r="11" fill="#ff8a5b" stroke="#c4532a"/);
+    assert.doesNotMatch(picSvg('vlinder'), /#f5c9a5/, 'no skin-coloured hand');
+    assert.doesNotMatch(picSvg('vlinder'), /\sid=|url\(#|<use|\sstyle=|<text/);
+    const ijsOn = picSvg('ijsje');
+    flags(false);
+    assert.match(picSvg('vlinder'), /#f5c9a5/, 'off: as before');
+    assert.equal(picSvg('ijsje'), ijsOn);
+  } finally {
+    useFlags(null);
+  }
+});

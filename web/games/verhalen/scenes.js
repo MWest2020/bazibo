@@ -74,6 +74,7 @@ export const FLOORS = Object.freeze({
   dawn: [['far', 'M0 170q70 -50 140 -10t130 -20t130 10V300H0z'], ['ground', 'M0 220q100 -40 200 -10t200 -6V300H0z']],
   nighthills: [['far', 'M0 200q70 -50 140 -10t130 -20t130 10V300H0z'], ['ground', 'M0 240q100 -30 200 -6t200 -6V300H0z']],
   fields: [['ground', 'M0 230q200 -20 400 0V300H0z']],
+  village: [['far', 'M0 196q200 -24 400 0V300H0z'], ['ground', 'M0 230q200 -20 400 0V300H0z']],
   ardennes: [['ground', 'M0 234q200 -20 400 0V300H0z']],
   brook: [['water', 'M0 214q200 -10 400 0V300H0z'], ['ground', 'M0 214q30 -12 64 -6V300H0z'], ['ground', 'M400 214q-30 -12 -64 -6V300H400z']],
   savanna: [['ground', 'M0 236q140 -14 400 0V300H0z']],
@@ -780,4 +781,125 @@ export const KUNST_SCENES = Object.freeze({
       ['sling', 255, 238, 1, { h: 8, fh: 36 }],
     ],
   },
+});
+
+// 'verhalen-kunst-2' (23 Dec 2026): the pages that the check of 22 Dec 2026 left as they were ("noted for Mark"), drawn again
+// on a second look (Mark, 22 Dec 2026: "als we ze ontdekken, dan aanpakken? bij twijfel mij preview sturen"). While the flag
+// is on they replace the scenes above and those of 'verhalen-kunst' (art.js sceneBody); they hold that flag's fixes too
+// (De berg's door). Off, every page is exactly as before. tests/verhalen-scenes.test.js holds them to the same rules.
+const LILIES = [['lily', 100, 250, 1], ['lily', 210, 276, 0.8], ['lily', 320, 256, 0.9]];
+const LOG = ['log', 205, 232, 1.2, { on: 'water' }];
+const PINE = ['tree', 36, 236, 0.8, { kind: 'pine' }];
+const BIG_TREE = ['tree', 300, 300, 1, { kind: 'big' }];
+const NTIKUMA = (pose) => ['spider', 70, 258, 0.8, { small: true, ...(pose ? { pose } : {}) }];
+const DOOR = ['door', 200, 238, 1.1, { open: false }];
+export const KUNST2_SCENES = Object.freeze({
+  // De kikkers: one pond: the three lily pads stay where they are, the log stays in the water once it fell in (page 2)
+  'kikkers.1': {
+    bg: 'frogpond',
+    items: [
+      LILIES[0], ['frog', 100, 244, 0.9, { pose: 'cheer', on: 'on', by: 'lily' }],
+      LILIES[2], ['frog', 320, 250, 0.8, { pose: 'cheer', on: 'on', by: 'lily' }],
+      LILIES[1], ['frog', 210, 270, 0.75, { on: 'on', by: 'lily' }],
+    ],
+  },
+  'kikkers.2': {
+    bg: 'frogpond',
+    items: [
+      ['log', 205, 232, 1.2, { r: -8, on: 'water' }], ['splash', 205, 226, 1.3],
+      LILIES[0], ['frog', 100, 244, 0.8, { pose: 'cheer', on: 'on', by: 'lily' }],
+      LILIES[2], ['frog', 320, 250, 0.8, { pose: 'cheer', on: 'on', by: 'lily' }],
+      LILIES[1],
+    ],
+  },
+  'kikkers.3': {
+    bg: 'frogpond',
+    items: [
+      LOG, ['frog', 172, 210, 0.7, { on: 'on', by: 'log' }], ['frog', 238, 210, 0.7, { on: 'on', by: 'log' }],
+      LILIES[0], LILIES[2], ['frog', 320, 250, 0.75, { on: 'on', by: 'lily' }], LILIES[1],
+    ],
+  },
+  'kikkers.4': {
+    bg: 'frogpond',
+    items: [
+      LOG, ...LILIES,
+      ['heron', 290, 262, 1.3, { on: 'water' }],
+      ['frog', 70, 262, 0.55, { on: 'water' }], ['frog', 108, 266, 0.55, { on: 'water' }], ['frog', 146, 270, 0.55, { on: 'water' }],
+    ],
+  },
+  // the frogs hide under the leaves: each under a pad, only their eyes over its edge
+  'kikkers.5': {
+    bg: 'frogpond',
+    items: [
+      LOG,
+      ['frog', 100, 246, 0.6, { on: 'water' }], LILIES[0],
+      ['frog', 210, 272, 0.55, { on: 'water' }], LILIES[1],
+      ['frog', 320, 252, 0.55, { on: 'water' }], LILIES[2],
+      ['heron', 300, 262, 1.2, { on: 'water' }],
+    ],
+  },
+  'kikkers.6': {
+    bg: 'frogpond',
+    items: [
+      ['heron', 320, 80, 0.9, { pose: 'fly', on: 'air' }],
+      LOG, ['frog', 205, 210, 0.75, { pose: 'cheer', on: 'on', by: 'log' }],
+      LILIES[0], ['frog', 100, 244, 0.85, { pose: 'cheer', on: 'on', by: 'lily' }],
+      LILIES[2], ['frog', 320, 250, 0.8, { pose: 'cheer', on: 'on', by: 'lily' }],
+      LILIES[1],
+      ['notes', 200, 160, 1],
+    ],
+  },
+  // Het kindje en de kat: the cat is on the cradle from the first sight of it (it appeared on page 5)
+  'kinderdijk.3': { bg: 'dyke', items: [['cradle', 300, 250, 0.55, { float: true }], ['cat', 318, 232, 0.4, { on: 'on', by: 'cradle' }], ['folk', 60, 214, 0.8, { who: 'townC', pose: 'point', face: 'oh' }], ['folk', 120, 222, 0.75, { who: 'townA', face: 'oh' }]] },
+  'kinderdijk.4': { bg: 'flood', items: [['cradle', 200, 252, 1.3, { float: true }], ['cat', 236, 210, 1, { on: 'on', by: 'cradle' }]] },
+  // De berg en het muisje: the pine, the bird and the frog stay with the others on every page (the bird on the pine while
+  // the mountain rumbles); the door from the first page, as with 'verhalen-kunst'
+  'berg.1': { bg: 'mountain', items: [PINE, DOOR, ['rumble', 190, 110, 1.4], ['shake', 200, 150, 1.4]] },
+  'berg.2': { bg: 'mountain', items: [PINE, DOOR, ['bird', 120, 150, 1, { colour: '#4f8fe0', pose: 'fly', on: 'air' }], ['tortoise', 100, 262, 0.9], ['hare', 290, 266, 1, { flip: true }], ['frog', 360, 266, 0.9]] },
+  'berg.3': { bg: 'mountain', items: [PINE, DOOR, ['bird', 40, 154, 0.8, { colour: '#4f8fe0', on: 'on', by: 'tree' }], ['rumble', 190, 110, 1.6], ['stomp', 130, 262, 1.4], ['stomp', 280, 262, 1.4], ['tortoise', 100, 266, 0.85], ['hare', 300, 266, 0.95, { pose: 'wake', flip: true }], ['frog', 360, 266, 0.85]] },
+  'berg.4': { bg: 'mountain', items: [PINE, ['door', 200, 238, 1.1], ['bird', 40, 154, 0.8, { colour: '#4f8fe0', on: 'on', by: 'tree' }], ['mouse', 200, 238, 0.42, { pose: 'wave' }], ['tortoise', 100, 266, 0.8], ['hare', 300, 266, 0.9, { pose: 'wake', flip: true }], ['frog', 360, 266, 0.85]] },
+  'berg.5': { bg: 'mountain', items: [PINE, ['door', 200, 238, 1.1], ['mouse', 200, 262, 0.7, { pose: 'wave' }], ['tortoise', 100, 266, 0.85, { pose: 'happy' }], ['hare', 300, 266, 0.95, { pose: 'laugh', flip: true }], ['frog', 360, 266, 0.8, { pose: 'cheer' }], ['bird', 130, 160, 0.9, { colour: '#4f8fe0', pose: 'fly', on: 'air' }]] },
+  // Anansi: the tallest tree stands in one place from page 3 to 8; Ntikuma stays at the left; on page 8 Anansi is still up
+  // the tree when the pot on his back cracks open, and on page 9 the empty pot lies by them
+  'anansi.3': { bg: 'forest', items: [BIG_TREE, ['spider', 150, 256, 1.35, { pose: 'wave', pot: 'front' }]] },
+  'anansi.4': { bg: 'forest', items: [BIG_TREE, ['spider', 300, 200, 1.25, { pose: 'climb', pot: 'front', on: 'on', by: 'tree' }]] },
+  'anansi.5': { bg: 'forest', items: [BIG_TREE, ['spider', 180, 258, 1.3, { pose: 'oops', pot: 'front' }], NTIKUMA()] },
+  'anansi.6': { bg: 'forest', items: [BIG_TREE, ['spider', 190, 258, 1.25, { pot: 'front' }], NTIKUMA('wave'), ['bulb', 66, 168, 1.1]] },
+  'anansi.7': { bg: 'forest', items: [BIG_TREE, ['spider', 300, 120, 1.15, { pose: 'climb', pot: 'back', on: 'on', by: 'tree' }], NTIKUMA('wave')] },
+  'anansi.8': { bg: 'forest', items: [BIG_TREE, ['spider', 300, 150, 1.15, { pose: 'laugh', pot: 'cracked', on: 'on', by: 'tree' }], ['wind', 150, 90, 1.1], ['sparkles', 200, 60, 1], NTIKUMA()] },
+  'anansi.9': {
+    bg: 'world',
+    items: [
+      ['sparkles', 90, 120, 1],
+      ['sparkles', 230, 90, 1.2],
+      ['sparkles', 340, 150, 0.9],
+      ['potOpen', 320, 262, 0.8],
+      ['spider', 150, 262, 1.1, { pose: 'wave' }],
+      ['spider', 240, 262, 0.75, { pose: 'wave', small: true }],
+    ],
+  },
+  // Stavoren: the captain's bread is in a thought bubble (a basket stood by him on page 5 only); the sandbank shows on page 9
+  'stavoren.5': { bg: 'harbour', items: [['ship', 330, 236, 0.7, { load: true }], ['folk', 60, 284, 1.05, { who: 'lady', face: 'quiet' }], ['folk', 170, 288, 1.05, { who: 'captain', pose: 'share' }], ['dream', 250, 136, 0.9], ['bread', 252, 146, 0.75, { on: 'held', by: 'dream' }]] },
+  'stavoren.9': {
+    bg: 'harbour',
+    items: [
+      ['sandbank', 320, 236, 1.1, { sprouts: true }],
+      ['folk', 46, 284, 1.1, { who: 'lady', pose: 'share', face: 'happy' }],
+      ['bread', 104, 288, 0.9],
+      ['folk', 150, 288, 0.95, { who: 'townA', pose: 'wave', face: 'happy' }],
+      ['folk', 192, 290, 0.9, { who: 'kidA', pose: 'up', face: 'happy' }],
+      ['folk', 234, 288, 0.95, { who: 'townB', face: 'happy' }],
+    ],
+  },
+  // De aardmannetjes: the bowl stands on the doorstep ("op de stoep"), on page 9 too
+  'aardmannetjes.8': { bg: 'dawn', items: [['farmhouse', 260, 256, 1.4, { step: true }], ['bowl', 260, 250, 0.85, { on: 'on', by: 'farmhouse' }], ['folk', 130, 286, 1.15, { who: 'lotte', pose: 'share', face: 'happy' }]] },
+  'aardmannetjes.9': { bg: 'hills', items: [['farmhouse', 270, 256, 1.4, { step: true }], ['bowl', 264, 250, 0.85, { empty: true, note: true, on: 'on', by: 'farmhouse' }], ['folk', 130, 286, 1.15, { who: 'lotte', pose: 'up', face: 'happy' }]] },
+  // Het Ros Beiaard 7: "over velden en door dorpen": a village on the far field
+  'beiaard.7': { bg: 'village', items: [['horse', 210, 262, 0.6, { riders: 4, pose: 'run' }], ['folk', 50, 286, 0.75, { who: 'kidA', pose: 'wave', face: 'happy' }], ['folk', 366, 286, 0.75, { who: 'kidB', pose: 'wave', face: 'happy' }]] },
+  // De rollende rijstbal: the old man's red bundle (he carries it on page 1) lies open by him; the bush stays
+  'rijstbal.2': { bg: 'slope', items: [['tree', 56, 192, 1, { kind: 'pine' }], ['person', 118, 214, 1.1, { who: 'grandpa', pose: 'sit' }], ['bundle', 182, 210, 1.4, { open: true }], ['riceball', 280, 250, 1.1, { pose: 'roll', r: 40 }], ['speed', 250, 248, 0.6]] },
+  'rijstbal.4': { bg: 'mountain', items: [['bush', 60, 244, 0.9], ['bundle', 62, 268, 1.4, { open: true }], ['person', 130, 262, 1.2, { who: 'grandpa', pose: 'give' }], ['riceball', 210, 256, 0.9, { pose: 'roll', r: 20 }], ['hole', 280, 258, 1.3], ['notes', 300, 220, 1.2]] },
+  'rijstbal.5': { bg: 'mountain', items: [['bush', 60, 244, 0.9], ['bundle', 62, 268, 1.4, { open: true }], ['hole', 210, 252, 1.6], ['person', 210, 262, 1.15, { who: 'grandpa', pose: 'slide' }], ['hole', 210, 252, 1.6, { front: true }], ['notes', 310, 200, 1]] },
+  // De rollende rijstbal, deel 2: the pine stays when the neighbour slides in (page 3)
+  'rijstbal2.3': { bg: 'mountain', items: [['tree', 350, 236, 0.9, { kind: 'pine' }], ['hole', 210, 252, 1.6], ['person', 210, 262, 1.15, { who: 'neighbour', pose: 'slide' }], ['hole', 210, 252, 1.6, { front: true }]] },
 });
