@@ -26,6 +26,10 @@ import { tagAges, levelShown } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): each size's Willekeurig card at the end of its puzzles, named by its age; the 4×4's is a very easy 4×4
+// (RANDOM_TIERS 's4e') and free like the free 4×4s, the 6×6's and 9×9's as before. Off: the cards of before.
+const WILLEKEURIG = 'picturedoku-willekeurig';
 export const AGE = Object.freeze({ 4: 3, 6: 6, 9: 8 }); // board size -> from what age (rules.js AGE_4PLUS with 'picturedoku-4plus')
 export const HINTS = Object.freeze({ tiny: Infinity, small: 3, full: 3 }); // hints per puzzle
 
@@ -77,6 +81,13 @@ export function createPicturedoku(shell) {
   // starters of 'picturedoku-4plus' not counted: a card that was open never closes because the flag came on)
   const freshOpen = (n) => shell.unlock.owned || (isOn('doku-meer') && freeSizeDone(shownPuzzles(all, false), store.loadProgress(meta.id).stars, n));
   const sizeOf = (key) => RANDOM_TIERS.find((x) => x.key === key)?.n;
+  const perAge = () => isOn(WILLEKEURIG);
+  // the random kind of a size's card: per age the 4×4's is the youngest's very easy one
+  const randomKey = (n) => RANDOM_TIERS.find((x) => x.n === n && !!x.easy === (perAge() && n === 4))?.key;
+  // the age a size's card names (per age): the 4×4 from 3 (from 4 with 'picturedoku-4plus') to 5
+  const bandOf = (n) => (n === 4 ? `${ageOf(4)}-5` : n === 6 ? '6-7' : '8-10');
+  // a random puzzle open: the youngest's very easy 4×4 like the free 4×4s; the rest as fresh puzzles of their size
+  const randomOpen = (key) => (RANDOM_TIERS.find((x) => x.key === key)?.easy ? puzzles().some((p) => p.n === 4 && !locked(p)) : freshOpen(sizeOf(key)));
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const asNumbers = () => numbersOn() && current && current.n > 4;
   const art = (v, opts) => (asNumbers() ? numberSvg(v, opts) : pictureSvg(v, opts));
@@ -118,7 +129,7 @@ export function createPicturedoku(shell) {
       if (AGE[n] !== AGE_4PLUS[n]) markTest(head, FOUR_PLUS);
       grid.className = 'level-grid dogu-grid';
       const tier = RANDOM_TIERS.find((x) => x.n === n);
-      if (tier) {
+      if (tier && !perAge()) {
         grid.appendChild(
           randomCard({
             t,
@@ -154,6 +165,21 @@ export function createPicturedoku(shell) {
         }
         grid.appendChild(b);
       }
+      const key = perAge() && randomKey(n);
+      if (key) {
+        // Willekeurig for this age, at the end of its size's puzzles
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${bandOf(n)}`,
+          locked: !randomOpen(key),
+          solved: store.loadRandomSolved(meta.id)[key] || 0,
+          onPlay: () => playRandom(key),
+          onLocked: () => shell.offerUnlock(t('random.lead')),
+        });
+        card.dataset.tier = key;
+        grid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
+      }
       box.appendChild(grid);
     }
     foldLocked(box);
@@ -186,7 +212,7 @@ export function createPicturedoku(shell) {
    * back first; `fresh` makes a new one, `seed` a given one (tests).
    */
   async function playRandom(key, { fresh = false, seed = null } = {}) {
-    if (!freshOpen(sizeOf(key))) {
+    if (!randomOpen(key)) {
       shell.offerUnlock(t('random.lead'));
       return;
     }
@@ -199,7 +225,7 @@ export function createPicturedoku(shell) {
     randomBusy = true;
     try {
       const token = nav;
-      const p = await makeRandom(shell, 'picturedoku', 'randomPuzzle', [key, seed ?? newSeed()], { stillWanted: () => nav === token && freshOpen(sizeOf(key)) });
+      const p = await makeRandom(shell, 'picturedoku', 'randomPuzzle', [key, seed ?? newSeed()], { stillWanted: () => nav === token && randomOpen(key) });
       if (!p) return;
       p.random = key;
       randomKept.set(key, p);

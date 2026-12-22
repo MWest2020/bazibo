@@ -43,9 +43,14 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
 import { tagAges, shownOr } from '../../js/ages.js';
+import { isOn, markTest } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): a Willekeurig card under every age's rounds, as open as that age's rounds (3-4 free, then in the free place
+// only), each press a new round of that age in a new place. Off: the one card for the last age, full version only.
+const WILLEKEURIG = 'verstop-willekeurig';
 const WAVE_MS = 1400; // a creature peeks out and waves this long before its spot settles back ajar
 const FOUND_MS = 1600; // the celebration before the end card or the memory question
 
@@ -72,6 +77,10 @@ export function createVerstop(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   const locked = (scene, tier) => meta.isLocked({ scene, tier }, shell.unlock.owned);
+  const perAge = () => isOn(WILLEKEURIG); // a Willekeurig card per age, 3-4 free
+  // the places a random round may be in: every place with the full version, else the free ones
+  const randomScenes = () => SCENE_IDS.filter((id) => shell.unlock.owned || meta.freeScenes.includes(id));
+  const randomLocked = (tier) => !randomScenes().some((id) => !locked(id, tier));
 
   shell.unlock.onChange(() => {
     if (onScreen('verstop-menu')) renderMenu();
@@ -155,22 +164,24 @@ export function createVerstop(shell) {
     box.appendChild(row);
     const got = stars();
     const done = randomDone();
-    const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
-    const rgrid = document.createElement('div');
-    rgrid.className = 'level-grid klok-grid';
-    rgrid.appendChild(
-      randomCard({
-        t,
-        tap,
-        title: `${t('random.play')} · ${t(`verstop.short.${rtier}`)}`,
-        locked: !shell.unlock.owned,
-        solved: done[rtier] || 0,
-        done: true,
-        onPlay: () => playRandom(rtier),
-        onLocked: () => shell.offerUnlock(t('verstop.randomLead')),
-      }),
-    );
-    box.appendChild(rgrid);
+    if (!perAge()) {
+      const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
+      const rgrid = document.createElement('div');
+      rgrid.className = 'level-grid klok-grid';
+      rgrid.appendChild(
+        randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${t(`verstop.short.${rtier}`)}`,
+          locked: !shell.unlock.owned,
+          solved: done[rtier] || 0,
+          done: true,
+          onPlay: () => playRandom(rtier),
+          onLocked: () => shell.offerUnlock(t('verstop.randomLead')),
+        }),
+      );
+      box.appendChild(rgrid);
+    }
     for (const tier of TIER_IDS) {
       const line = box.appendChild(menuLine(t('verstop.tierLine', { age: TIERS[tier].age, what: t(`verstop.tier.${tier}`) })));
       const grid = document.createElement('div');
@@ -197,6 +208,21 @@ export function createVerstop(shell) {
           });
         }
         grid.appendChild(b);
+      }
+      if (perAge()) {
+        // Willekeurig for this age: a new round every press, in a new place, at the end of its age's rounds
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${TIERS[tier].age}`, // the age, as every per-age card
+          locked: randomLocked(tier),
+          solved: done[tier] || 0,
+          done: true,
+          onPlay: () => playRandom(tier),
+          onLocked: offer,
+        });
+        card.dataset.tier = tier;
+        grid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
       }
       box.appendChild(grid);
     }
@@ -225,14 +251,17 @@ export function createVerstop(shell) {
   }
 
   function playRandom(tier, scene = null, seed = null) {
-    if (!shell.unlock.owned) {
-      shell.offerUnlock(t('verstop.randomLead'));
+    if (!TIER_IDS.includes(tier)) return;
+    // per age (verstop-willekeurig): as open as that age's rounds, in the places that are open; before, full version only
+    if (perAge() ? randomLocked(tier) : !shell.unlock.owned) {
+      if (perAge()) offer();
+      else shell.offerUnlock(t('verstop.randomLead'));
       return;
     }
-    if (!TIER_IDS.includes(tier)) return;
     const s = seed ?? newSeed();
-    // a new place every time (unless one is asked for)
-    const where = SCENE_IDS.includes(scene) ? scene : SCENE_IDS[s % SCENE_IDS.length];
+    // a new place every time (unless one is asked for); per age without the full version, the free place
+    const places = perAge() ? randomScenes() : SCENE_IDS;
+    const where = places.includes(scene) ? scene : places[s % places.length];
     begin({ scene: where, tier, roundId: null, seed: s, n: 0 });
   }
 

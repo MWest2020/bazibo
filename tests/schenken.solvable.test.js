@@ -12,7 +12,7 @@
 // SOLVABLE_SEEDS=3000 node --test tests/schenken.solvable.test.js for a bigger run.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, makeLevel, solve, tapGlass, pour, isSolved, canPour, glassDone, minMoves, stepsBack, canFinish, rng } from '../web/games/schenken/rules.js';
+import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, randomLevel, RANDOM_EASY, makeLevel, solve, tapGlass, pour, isSolved, canPour, glassDone, minMoves, stepsBack, canFinish, rng } from '../web/games/schenken/rules.js';
 
 /** Play a way through by taps, as a child does: a tap on the glass to pour from, a tap on the one to pour into. */
 function playByTaps(level, moves) {
@@ -44,6 +44,15 @@ for (const tier of TIER_IDS) {
       const lv = makeLevel({ colours: t.colours[seed % LEVELS_PER_TIER], cap: t.cap, empty: t.empty, seed: seed * 7919 });
       const r = solve(lv.glasses, lv.cap, Infinity);
       assert.ok(r.moves && playByTaps(lv, r.moves), `${tier} seed ${seed}`);
+    }
+  });
+  // Willekeurig per age ('schenken-willekeurig'): the random levels the cards pour, 3-5 never longer than its menu's first nine
+  test(`${tier}: ${SEEDS} random levels (Willekeurig) can be finished by taps`, () => {
+    for (let seed = 1; seed <= SEEDS; seed++) {
+      const lv = randomLevel(tier, seed * 104729);
+      const r = solve(lv.glasses, lv.cap, Infinity);
+      assert.ok(r.moves && playByTaps(lv, r.moves), `${tier} random seed ${seed}`);
+      if (RANDOM_EASY[tier] !== undefined) assert.ok(minMoves(lv.glasses, lv.cap) <= RANDOM_EASY[tier], `${tier} random seed ${seed}: longer than the menu`);
     }
   });
 }

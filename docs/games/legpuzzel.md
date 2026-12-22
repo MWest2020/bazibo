@@ -63,3 +63,10 @@ adds 30, 48 and 60 pieces and five more pictures.
 ## Art polish ('kunst-polish')
 
 Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the scenes no longer paste each picture's own strip of ground over the scene (`scenePictureSvg` in `web/games/letters/art.js`); the bird sits in the tree, the cat on the pavement, the boat on the water, and the fish's tails are joined. The home tile is generated and stays as it is.
+
+## Willekeurig per age (`legpuzzel-willekeurig`)
+
+Behind the release flag `'legpuzzel-willekeurig'` (`'test'` since 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
+youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
+voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: a row Willekeurig under the sizes, one card per age ("Willekeurig · 3-5", 6-7, 8-10): each press a random picture in a random size of that age (`RANDOM_BANDS` and `randomPuzzle` in `rules.js`; never the picture just laid). 3-5 takes 9 or 16 pieces in the free pictures and is free; 6-7 (30 or 48) and 8-10 (48 or 60) are the full version's. A random puzzle laid counts as that picture and size laid (its tick) and as a random one (`games.legpuzzel.random`), and its end card offers "Nog een" (`random.new`) and the menu. Off: exactly as before.
+Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.

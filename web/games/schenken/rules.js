@@ -262,6 +262,40 @@ export function levelFor(id) {
   return withPalette(level, pick.palette);
 }
 
+/**
+ * Willekeurig per age (release flag 'schenken-willekeurig', the design round of 22 Dec 2026: "Willekeurige puzzels, ook voor
+ * de jongste"): a level of the age from a new seed. It takes the number of kinds and the kinds of one of the age's menu
+ * levels (`RANDOM_FROM`: 3-5 only its first nine, 2 or 3 kinds, so its kinds stay apart for a colour-blind child as the
+ * menu's do), pours its glasses from the seed, and keeps it only when the solver finds a way (makeLevel) and, for 3-5,
+ * when its shortest way is no longer than the longest of those nine levels (`RANDOM_EASY`): never harder than its menu.
+ * `n` is 0: it is no menu level. The same seed gives the same level.
+ */
+export const RANDOM_FROM = Object.freeze({ t1: 9, t2: LEVELS_PER_TIER, t3: LEVELS_PER_TIER });
+export const RANDOM_EASY = Object.freeze({ t1: Math.max(...LEVELS.t1.slice(0, RANDOM_FROM.t1).map((p) => p.min)) });
+export const RANDOM_BUDGET = 200000; // positions minMoves may look at for a 3-5 level (a few thousand at most)
+
+export function randomLevel(tier, seed) {
+  const t = TIERS[tier];
+  if (!t) throw new Error(`schenken: no tier ${tier}`);
+  const rand = rng(seed);
+  for (let k = 0; k < MAX_TRIES; k++) {
+    const n = 1 + Math.floor(rand() * RANDOM_FROM[tier]);
+    const s = Math.floor(rand() * 4294967296) >>> 0;
+    let level;
+    try {
+      level = makeLevel({ colours: t.colours[n - 1], cap: t.cap, empty: t.empty, seed: s, tier, n: 0 });
+    } catch {
+      continue;
+    }
+    if (RANDOM_EASY[tier] !== undefined) {
+      const min = minMoves(level.glasses, t.cap, RANDOM_BUDGET);
+      if (min === null || min > RANDOM_EASY[tier]) continue;
+    }
+    return withPalette(level, LEVELS[tier][n - 1].palette);
+  }
+  throw new Error(`schenken: no random level for ${tier} seed ${seed}`);
+}
+
 /** Three stars at par or better, two up to half as many pours again, one after that. Never time. */
 export function starsFor(pours, par) {
   if (pours <= par) return 3;

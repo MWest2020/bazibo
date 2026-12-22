@@ -465,6 +465,22 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   ids and stars ([Picturedoku](../games/picturedoku.md#from-4-picturedoku-4plus)). Off: everything as before (3-10, the
   starters never shown, 10 of 60 free). Tests `tests/picturedoku-4plus.test.js`; smoke part `picturedoku-4plus` (on and
   off); the other Picturedoku parts run with it off (`DEFAULTS_OFF` in `tests/smoke.py`).
+  `'test'` since 22 Dec 2026 (the design round of 22 Dec 2026, [puzzles for the youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest),
+  step 1 of its order; Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook voor de jongste, nu zijn ze alleen 8+"):
+  Willekeurig per age, Kralenketting's row (`'kralen-willekeurig'`) in seven more games, one flag each. A Willekeurig card
+  at the end of every age's rounds, named by its age ("Willekeurig · 4-5"), as open as that age's rounds (the youngest's
+  free), each press a new puzzle of that age: `'woordzoeker-willekeurig'` (4-5 across and down, three picture words),
+  `'zweeds-willekeurig'` (4-5 two words of three letters; 6-7's random stays the full version's, its two free puzzles
+  are menu puzzles), `'verstop-willekeurig'` (3-4 one animal; without the full version in the free garden only),
+  `'doolhof-willekeurig'` (Egeltje, per kind of round), `'picturedoku-willekeurig'` (each size's card at the end of its
+  puzzles; the 4×4's a very easy 4×4, 13 to 11 pictures given, `generate.js` `'s4e'`, free like the free 4×4s),
+  `'legpuzzel-willekeurig'` (a row under the sizes: a random picture in a random size of the age, 3-5 9 or 16 pieces in
+  the free pictures, 6-7 30 or 48, 8-10 48 or 60) and `'schenken-willekeurig'` (Limonade: the kinds of one of the age's
+  menu levels, the glasses from a new seed, 3-5 never longer than its first nine levels, `rules.js` `randomLevel`). Off:
+  each game exactly as before (the one card for the last age, full version only; Legpuzzel and Limonade no card).
+  Tests `tests/willekeurig.test.js` (every generator per age over many seeds), `tests/schenken.solvable.test.js` and
+  `tests/picturedoku.solvable.test.js` (the random levels); smoke part `willekeurig` (every game's cards at 390x844, the
+  youngest's card played by real taps, a locked card offering only OK, the full version's oldest card, the flag off).
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet
   verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker
   niet weghalen."): `'dogudoku-6plus'`, Dogudoku from 5: the game for 5-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's
@@ -540,6 +556,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
+| `woordzoeker-willekeurig`, `zweeds-willekeurig`, `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` | each game's per-age Willekeurig cards |
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |

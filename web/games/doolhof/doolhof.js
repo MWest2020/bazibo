@@ -22,7 +22,7 @@ import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
-import { isOn, markShownBy } from '../../js/release.js';
+import { isOn, markShownBy, markTest } from '../../js/release.js';
 import { uiScale } from '../../js/groot.js';
 import { tagAges, shownOr } from '../../js/ages.js';
 
@@ -30,6 +30,10 @@ const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const ARROW = '<path d="M12 4 4.5 13H9v7h6v-7h4.5z"/>';
 const KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right' };
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): a Willekeurig card under every age's rounds of each kind, as open as those rounds (4-5 free), each press a
+// new garden of that age. Off: the one card for the last age, full version only, as before.
+const WILLEKEURIG = 'doolhof-willekeurig';
 const HOG_STEP = 0.2; // seconds per cell: a calm walk
 const SURPRISE_S = 0.45; // a crow touch: the hedgehog curls up in surprise for a moment (only drawn; it can walk on)
 const FLY_S = 0.8; // a crow fluttering off to its new place
@@ -73,6 +77,7 @@ export function createDoolhof(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   const locked = (mode, tier) => meta.isLocked({ mode, tier }, shell.unlock.owned);
+  const perAge = () => isOn(WILLEKEURIG); // a Willekeurig card per age, 4-5 free
   // German (step 1, docs/reference/i18n-de.md), French and Spanish have no word rounds yet, and their alphabet and
   // counting gardens are the Dutch ones, which the completability test walks (tests/doolhof.solvable.test.js)
   const modes = () => MODES.filter((m) => !hiddenForLang(`doolhof-${m}`, getLang()));
@@ -146,22 +151,24 @@ export function createDoolhof(shell) {
     }
     const mode = menuMode;
     const got = stars();
-    const rtier = shownOr(TIER_IDS.includes(lastTier()[mode]) ? lastTier()[mode] : 't1', TIER_IDS, (k) => AGES[k]); // Leeftijden: never a level outside a parent's ages
-    const rgrid = document.createElement('div');
-    rgrid.className = 'level-grid klok-grid';
-    rgrid.appendChild(
-      randomCard({
-        t,
-        tap,
-        title: `${t('random.play')} · ${t(`doolhof.tier.${mode}.${rtier}`)}`,
-        locked: !shell.unlock.owned,
-        solved: randomDone()[`${mode}-${rtier}`] || 0,
-        done: true,
-        onPlay: () => playRandom(mode, rtier),
-        onLocked: () => shell.offerUnlock(t('doolhof.randomLead')),
-      }),
-    );
-    box.appendChild(rgrid);
+    if (!perAge()) {
+      const rtier = shownOr(TIER_IDS.includes(lastTier()[mode]) ? lastTier()[mode] : 't1', TIER_IDS, (k) => AGES[k]); // Leeftijden: never a level outside a parent's ages
+      const rgrid = document.createElement('div');
+      rgrid.className = 'level-grid klok-grid';
+      rgrid.appendChild(
+        randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${t(`doolhof.tier.${mode}.${rtier}`)}`,
+          locked: !shell.unlock.owned,
+          solved: randomDone()[`${mode}-${rtier}`] || 0,
+          done: true,
+          onPlay: () => playRandom(mode, rtier),
+          onLocked: () => shell.offerUnlock(t('doolhof.randomLead')),
+        }),
+      );
+      box.appendChild(rgrid);
+    }
     for (const tier of TIER_IDS) {
       const line = box.appendChild(menuLine(t('doolhof.tierLine', { age: AGES[tier], what: t(`doolhof.tier.${mode}.${tier}`) })));
       const grid = document.createElement('div');
@@ -188,6 +195,21 @@ export function createDoolhof(shell) {
           });
         }
         grid.appendChild(b);
+      }
+      if (perAge()) {
+        // Willekeurig for this age: a new garden every press, at the end of its age's rounds
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${AGES[tier]}`,
+          locked: locked(mode, tier),
+          solved: randomDone()[`${mode}-${tier}`] || 0,
+          done: true,
+          onPlay: () => playRandom(mode, tier),
+          onLocked: offer,
+        });
+        card.dataset.tier = `${mode}-${tier}`;
+        grid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
       }
       box.appendChild(grid);
     }
@@ -227,11 +249,13 @@ export function createDoolhof(shell) {
   }
 
   function playRandom(mode, tier, seed = null) {
-    if (!shell.unlock.owned) {
-      shell.offerUnlock(t('doolhof.randomLead'));
+    if (!MODES.includes(mode) || !TIER_IDS.includes(tier)) return;
+    // per age (doolhof-willekeurig): as open as that age's rounds; before, the full version's only
+    if (perAge() ? locked(mode, tier) : !shell.unlock.owned) {
+      if (perAge()) offer();
+      else shell.offerUnlock(t('doolhof.randomLead'));
       return;
     }
-    if (!MODES.includes(mode) || !TIER_IDS.includes(tier)) return;
     begin({ mode, tier, roundId: null, round: 0, seed: seed ?? newSeed(), landscape: isLandscape() });
   }
 

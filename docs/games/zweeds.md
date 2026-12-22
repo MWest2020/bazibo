@@ -117,3 +117,10 @@ long press or a second tap on the picked clue, for two seconds; above the clue, 
 is no room. `tests/zweeds.solvable.test.js`: every menu puzzle
 and 200 seeds per age and language checked on their own, typed to the end, and random children who
 then only tap Help always finish. Saved: stars per puzzle, random per tier, `howSeen`, `lastTier`.
+
+## Willekeurig per age (`zweeds-willekeurig`)
+
+Behind the release flag `'zweeds-willekeurig'` (`'test'` since 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
+youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
+voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: a Willekeurig card at the end of every age's minis ("Willekeurig · 4-5", 6-7, 8-10), each press a new mini of that age; 4-5's is free like its minis (two words of three letters), the rest with the full version (6-7's two free puzzles are menu puzzles; its random one has no id and stays the full version's). Off: exactly as before.
+Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.

@@ -28,6 +28,33 @@ export const DEFAULT_SIZE = 'p9';
 /** The saved last size as the menu can use it: a size that is not in the menu (any more) is 9. */
 export const knownSize = (id) => (SIZE_IDS.includes(id) ? id : DEFAULT_SIZE);
 
+/**
+ * Willekeurig per age (release flag 'legpuzzel-willekeurig', the design round of 22 Dec 2026: "Willekeurige puzzels, ook
+ * voor de jongste"): a random picture in a random size within the age. 3-5 gets the two smallest sizes (9 and 16
+ * pieces, the free ones for the youngest), 6-7 and 8-10 the sizes from their age.
+ */
+export const RANDOM_BANDS = Object.freeze({
+  t1: Object.freeze({ age: '3-5', sizes: Object.freeze(['p9', 'p16']) }),
+  t2: Object.freeze({ age: '6-7', sizes: Object.freeze(['p30', 'p48']) }),
+  t3: Object.freeze({ age: '8-10', sizes: Object.freeze(['p48', 'p60']) }),
+});
+export const BAND_IDS = Object.freeze(Object.keys(RANDOM_BANDS));
+
+/**
+ * A random puzzle of an age band from a seed: `{ picture, size }`, the picture one of `pictures` (the ones open to the
+ * child), never `not` (the picture just laid) when there is another, the size one of the band's sizes.
+ */
+export function randomPuzzle(band, seed, pictures, not = null) {
+  const b = RANDOM_BANDS[band];
+  if (!b) throw new Error(`legpuzzel: no age band ${band}`);
+  if (!pictures.length) throw new Error('legpuzzel: no picture to puzzle');
+  const rand = mulberry32(seed);
+  const from = pictures.length > 1 ? pictures.filter((id) => id !== not) : pictures;
+  const picture = from[Math.floor(rand() * from.length)];
+  const size = b.sizes[Math.floor(rand() * b.sizes.length)];
+  return { picture, size };
+}
+
 export const TAB = 0.3; // how far a tab sticks out, in pieces
 export const margin = (s) => Math.ceil(s * (TAB + 0.02));
 export const SNAP = 0.4; // how near (in pieces) a drop must be to its place to snap in

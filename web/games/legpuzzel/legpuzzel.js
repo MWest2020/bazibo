@@ -20,7 +20,7 @@
 // magnifier on or off ('zoom'). A puzzle
 // in progress is kept while the app stays open ("keep puzzling").
 import { meta } from './meta.js';
-import { SIZES, SIZE_IDS, DEFAULT_SIZE, knownSize, piecesOf, makeEdges, sidesOf, piecePath, layout, scatter, home, snaps, isComplete, rearrange, zoomFor, clampPan, zoomAround } from './rules.js';
+import { SIZES, SIZE_IDS, DEFAULT_SIZE, RANDOM_BANDS, BAND_IDS, randomPuzzle, knownSize, piecesOf, makeEdges, sidesOf, piecePath, layout, scatter, home, snaps, isComplete, rearrange, zoomFor, clampPan, zoomAround } from './rules.js';
 import { PICTURES, PICTURE_IDS, pictureSvg } from './pictures.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -28,6 +28,14 @@ import { foldLocked } from '../../js/fold.js';
 import { optionCard, levelCell, menuHead } from '../../js/menu.js';
 import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
 import { isFreeOnly } from '../../js/free-only.js';
+import { newSeed, randomCard } from '../../js/random.js';
+import { isOn, markTest } from '../../js/release.js';
+import { tagAges } from '../../js/ages.js';
+
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): under the sizes a Willekeurig card per age (3-5, 6-7, 8-10), each press a random picture in a random size of
+// that age (rules.js RANDOM_BANDS); 3-5 free in the free pictures, 6-7 and 8-10 with the full version. Off: no cards.
+const WILLEKEURIG = 'legpuzzel-willekeurig';
 
 const $ = (sel) => document.querySelector(sel);
 const CHECK = '<path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
@@ -71,6 +79,10 @@ export function createLegpuzzel(shell) {
   let cardTimer = null;
 
   const locked = (p) => meta.isLocked(p, shell.unlock.owned);
+  const perAge = () => isOn(WILLEKEURIG);
+  // the pictures a random puzzle of a band may show: the open ones in every size of the band
+  const bandPictures = (band) => PICTURE_IDS.filter((id) => RANDOM_BANDS[band].sizes.every((s) => !locked({ picture: id, size: s })));
+  const randomDone = () => store.loadRandomSolved(meta.id);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const picName = (id) => t(`puzzel.pic.${id}`);
 
@@ -146,6 +158,29 @@ export function createLegpuzzel(shell) {
     }
     box.appendChild(sizes);
 
+    if (perAge()) {
+      // Willekeurig per age: a random picture in a random size of that age
+      head('random.title');
+      const rgrid = document.createElement('div');
+      rgrid.className = 'level-grid klok-grid puzzel-random';
+      for (const band of BAND_IDS) {
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${RANDOM_BANDS[band].age}`,
+          locked: !bandPictures(band).length,
+          solved: randomDone()[band] || 0,
+          done: true,
+          onPlay: () => playRandom(band),
+          onLocked: () => shell.offerUnlock(t('puzzel.lockedLead')),
+        });
+        card.dataset.tier = band;
+        tagAges(RANDOM_BANDS[band].age, card); // Leeftijden (ages.js): a band outside a parent's ages hides
+        rgrid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
+      }
+      box.appendChild(rgrid);
+    }
+
     // the pictures as picture cards; a laid one gets a tick
     head('puzzel.pictureHead');
     const grid = document.createElement('div');
@@ -179,6 +214,17 @@ export function createLegpuzzel(shell) {
 
   // ---------- a puzzle ----------
 
+  /** A random puzzle of an age band (per age): a new picture and size every press, the picture just laid not again. */
+  function playRandom(band, seed = null) {
+    if (!RANDOM_BANDS[band] || !perAge()) return;
+    const pictures = bandPictures(band);
+    if (!pictures.length) {
+      shell.offerUnlock(t('puzzel.lockedLead'));
+      return;
+    }
+    start({ ...randomPuzzle(band, seed ?? newSeed(), pictures, game?.picture), random: band });
+  }
+
   function start(p) {
     if (locked(p)) {
       shell.offerUnlock(t('puzzel.lockedLead'));
@@ -187,7 +233,7 @@ export function createLegpuzzel(shell) {
     cancelCard();
     shell.hideOverlay();
     const { cols, rows } = SIZES[p.size];
-    game = { ...p, cols, rows, edges: makeEdges(cols, rows), placed: new Array(cols * rows).fill(false), pos: null, over: false };
+    game = { picture: p.picture, size: p.size, random: p.random || null, cols, rows, edges: makeEdges(cols, rows), placed: new Array(cols * rows).fill(false), pos: null, over: false };
     lay = null;
     view.z = 1;
     view.at = { x: 0, y: 0 };
@@ -473,6 +519,7 @@ export function createLegpuzzel(shell) {
   function finish() {
     game.over = true;
     store.recordStars(meta.id, puzzleKey(game), 1);
+    if (game.random) store.recordRandomSolved(meta.id, game.random);
     $('#legpuzzel-board').classList.add('done');
     renderStatus();
     setTimeout(() => sfx.chime(), 200);
@@ -488,6 +535,13 @@ export function createLegpuzzel(shell) {
   function showEndCard() {
     const p = { picture: game.picture, size: game.size };
     const art = `<span class="puzzel-ov">${pictureSvg(p.picture, 160, 120)}</span>${cameoSvg(shell.unlock.owned)}`;
+    if (game.random) {
+      // a random puzzle: another of the same age, or the menu
+      const band = game.random;
+      const text = `${t('puzzel.winText', { name: picName(p.picture), n: piecesOf(p.size) })} ${t('random.done', { n: randomDone()[band] || 1 })}`;
+      shell.showOverlay({ art, title: t('puzzel.win'), text, buttons: [[t('random.new'), 'big primary', () => playRandom(band)], [t('puzzel.menuBtn'), 'big secondary', () => shell.show('legpuzzel-menu')]] });
+      return;
+    }
     const order = PICTURE_IDS.filter((id) => !locked({ picture: id, size: p.size }));
     const nextPic = order[(order.indexOf(p.picture) + 1) % order.length];
     const buttons = [[t('puzzel.next'), 'big primary', () => start({ picture: nextPic, size: p.size })]];
@@ -549,6 +603,8 @@ export function createLegpuzzel(shell) {
       };
       return {
         start: (p) => start(p),
+        random: (band, seed) => playRandom(band, seed),
+        saved: () => ({ stars: done(), random: randomDone() }),
         chooseSize: (s) => {
           size = s;
           if (onScreen('legpuzzel-menu')) renderMenu();
@@ -561,6 +617,7 @@ export function createLegpuzzel(shell) {
                 return {
                   picture: game.picture,
                   size: game.size,
+                  random: game.random,
                   placed: game.placed.slice(),
                   over: game.over,
                   s: lay.s * view.z, // a piece's square on screen, px

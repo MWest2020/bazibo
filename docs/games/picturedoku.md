@@ -88,3 +88,10 @@ different by shape and colour.
 ## Art polish ('kunst-polish')
 
 Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the fish's tail is joined to its body and its back fin sits behind it (also Slangetje and Vier op een rij).
+
+## Willekeurig per age (`picturedoku-willekeurig`)
+
+Behind the release flag `'picturedoku-willekeurig'` (`'test'` since 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
+youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
+voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: each size's Willekeurig card goes to the end of its puzzles and is named by its age ("Willekeurig · 3-5" or "4-5" with `'picturedoku-4plus'`, 6-7, 8-10). The 4×4's is a very easy 4×4 for the youngest (`RANDOM_TIERS` `'s4e'` in `generate.js`: 13 to 11 pictures given, 3 to 5 squares to fill, one solution reached by singles) and is open like the free 4×4s; the 6×6's and 9×9's open as before (full version, or once the free puzzles of the size have stars with `'doku-meer'`). Off: exactly as before.
+Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.
