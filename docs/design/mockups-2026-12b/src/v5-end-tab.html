@@ -1,0 +1,84 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>v5-end-tab</title>
+<link rel="stylesheet" href="../../mockups-2026-12/src/kit.css"><script src="../../mockups-2026-12/src/kit.js"></script>
+<style>
+svg text { font-family: "Bazibo Sans", sans-serif; }
+.ib.on { background: var(--g-tint); box-shadow: 0 0 0 3px var(--g-acc), 0 2px 0 var(--g-acc); transform: translateY(3px); }
+.ages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.age { height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.age svg { width: 70px; height: 30px; }
+.age .t { font-size: 22px; }
+.age .s { margin-top: -2px; }
+.fold { display: flex; align-items: center; gap: 10px; margin: 16px 4px 12px; font-size: 17px; font-weight: 800; color: var(--ink-quiet); }
+.fold i { flex: 1; height: 3px; border-radius: 2px; background: var(--brand-edge); }
+.fold svg { width: 20px; height: 20px; }
+.say { text-align: center; font-size: 21px; font-weight: 800; line-height: 1.25; }
+.quiet { color: var(--ink-soft); }
+.vd-dark { filter: brightness(.55); } .vd-light { filter: brightness(1.45) saturate(.6); }
+.frame { background: #fff; border-radius: 22px; padding: 6px; box-shadow: 0 5px 0 var(--brand-edge), var(--shadow-s); }
+.art { position: relative; aspect-ratio: 4 / 3; border-radius: 17px; overflow: hidden; }
+.art > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.pair { display: grid; grid-template-columns: 472px 472px; gap: 20px; justify-content: center; margin-top: 6px; }
+.frame { padding: 7px; border-radius: 24px; } .art { border-radius: 18px; }
+.end { display: flex; align-items: flex-end; justify-content: center; gap: 26px; margin-top: 22px; }
+.end .fr { width: 104px; height: 140px; flex: none; margin-bottom: 6px; }
+.card { width: 600px; padding: 20px 28px 26px; border-radius: 30px; text-align: center; }
+.card h3 { font-size: 36px; font-weight: 900; line-height: 1.1; }
+.card .stars { display: flex; justify-content: center; margin-top: 8px; }
+.card .s { margin-top: 2px; font-size: 18px; }
+.card .row { margin-top: 16px; justify-content: center; gap: 18px; }
+.card .btn { min-width: 220px; height: 64px; font-size: 23px; }
+</style></head><body class="tablet puzzles">
+<div class="top"><div class="ib" data-k="back"></div><h1>Zoek de verschillen</h1></div>
+<div class="pair"><div class="frame"><div class="art" id="a"></div></div><div class="frame"><div class="art" id="b"></div></div></div>
+<div class="end">
+ <div class="fr" data-k="friend" data-a="bol"></div>
+ <div class="tile card"><h3>Alles gevonden!</h3><div class="stars" id="stars"></div><div class="s">Met 1 hint. Zonder hint krijg je 3 sterren.</div>
+  <div class="row"><div class="btn">Nog een</div><div class="btn white">Terug</div></div></div>
+ <div class="fr" data-k="friend" data-a="punt"></div>
+</div>
+<script type="module">
+import { spot, maze, MAZE_BANDS, SPOT_BANDS } from './data.js';
+const INK = '#28245c', BR = '#4f43c4';
+const $ = (id) => document.getElementById(id);
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+const starD = (cx, cy, R, r = R * 0.5) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); } return d + 'Z'; };
+const check = (x, y, r, col = BR, edge = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${edge}" stroke-width="${r * 0.2}"/><path d="M${x - r * 0.45} ${y + r * 0.02}l${r * 0.32} ${r * 0.34}l${r * 0.58} ${-r * 0.66}" fill="none" stroke="#fff" stroke-width="${r * 0.26}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const lamp = (lit) => `<svg viewBox="0 0 30 30">${lit ? `<path d="M15 1.5v2M4.5 6l1.5 1.5M25.5 6 24 7.5M1.5 15h2M26.5 15h2" stroke="#b97f0a" stroke-width="2.4" stroke-linecap="round"/>` : ''}<path d="M15 6a7.5 7.5 0 0 0-4.5 13.5V22h9v-2.5A7.5 7.5 0 0 0 15 6z" fill="${lit ? '#ffc531' : '#fff'}" stroke="${lit ? INK : BR}" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 26.5h6" stroke="${lit ? INK : BR}" stroke-width="2.8" stroke-linecap="round"/></svg>`;
+const again = () => `<svg viewBox="0 0 30 30"><path d="M23.5 10.5a9.5 9.5 0 1 0 1.5 6.5" fill="none" stroke="${BR}" stroke-width="4" stroke-linecap="round"/><path d="M24.5 3.5v7.5h-7.5" fill="none" stroke="${BR}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// --- spot the difference: rings, hint, miss and progress, all on the 400 x 300 page of a picture ---
+const uni = (bs) => { const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y)), X = Math.max(...bs.map((b) => b.x + b.w)), Y = Math.max(...bs.map((b) => b.y + b.h)); return { x, y, w: X - x, h: Y - y }; };
+const ell = (d, pad = 8, min = 24) => { const u = uni(d.boxes); const rx = Math.min(Math.max(u.w / 2 + pad, min), 190), ry = Math.min(Math.max(u.h / 2 + pad, min), 140); return { cx: cl(u.x + u.w / 2, rx + 5, 395 - rx), cy: cl(u.y + u.h / 2, ry + 5, 295 - ry), rx, ry }; };
+// a found difference: a thick ring (shape) and a check badge
+const ring = (d, { sw = 5, badge = 13, col = BR, pad, min } = {}) => { const e = ell(d, pad, min); const bx = cl(e.cx + e.rx * 0.74, badge + 3, 397 - badge), by = cl(e.cy - e.ry * 0.74, badge + 3, 297 - badge);
+  return `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="none" stroke="#fff" stroke-width="${sw + 4}"/><ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="none" stroke="${col}" stroke-width="${sw}"/>` + (badge ? check(bx, by, badge, col) : ''); };
+// the hint: a soft warm glow over the area, with a loose dotted edge (never colour only)
+const glow = (d) => { const h = d.hit, cx = cl(h.x + h.w / 2, 30, 370), cy = cl(h.y + h.h / 2, 30, 270), rx = h.w / 2, ry = h.h / 2;
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#ffd23f" opacity=".5" filter="url(#soft)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.92}" ry="${ry * 0.92}" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.92}" ry="${ry * 0.92}" fill="none" stroke="${BR}" stroke-width="4" stroke-dasharray="9 8" stroke-linecap="round"/>`; };
+// a miss: a small faded grey dotted ring, nothing more
+const miss = (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="#fff" fill-opacity=".25" stroke="#6f6c8f" stroke-width="3.5" stroke-dasharray="1 7.4" stroke-linecap="round" opacity=".6"/>`;
+const SOFT = `<defs><filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
+const put = (id, svg, ov) => { $(id).innerHTML = svg + `<svg viewBox="0 0 400 300">${SOFT}${ov}</svg>`; };
+// progress: a found dot is filled AND has a check; an open one is a dashed outline
+const dots = (n, found, r, gap) => { const w = n * r * 2 + (n - 1) * gap + 8, h = r * 2 + 8; let s = '';
+  for (let i = 0; i < n; i++) { const x = 4 + r + i * (r * 2 + gap), y = 4 + r; s += i < found ? `<circle cx="${x}" cy="${y}" r="${r - 1.5}" fill="${BR}" stroke="${INK}" stroke-width="3"/><path d="M${x - r * 0.42} ${y + r * 0.02}l${r * 0.3} ${r * 0.32}l${r * 0.56} ${-r * 0.62}" fill="none" stroke="#fff" stroke-width="${Math.max(3.5, r * 0.2)}" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="${x}" cy="${y}" r="${r - 1.5}" fill="#fff" stroke="#8f89c4" stroke-width="3" stroke-dasharray="5 5"/>`; }
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`; };
+// The generator is still being tuned, so nothing here leans on one fixed puzzle: the pages choose by rule.
+const hitsE = (e, x, y, w, h, grow = 1.1) => { const px = cl(e.cx, x, x + w), py = cl(e.cy, y, y + h); return ((px - e.cx) / (e.rx * grow)) ** 2 + ((py - e.cy) / (e.ry * grow)) ** 2 < 1; };
+const apart = (a, b) => Math.abs(a.cx - b.cx) > a.rx + b.rx + 6 || Math.abs(a.cy - b.cy) > a.ry + b.ry + 6;
+/** `n` differences whose rings do not touch each other (first fit, in the generator's order). */
+const someApart = (diffs, n, o = []) => { const got = []; diffs.forEach((d, i) => { if (got.length < n && got.every((j) => apart(ell(diffs[j], ...o), ell(d, ...o)))) got.push(i); }); for (let i = 0; got.length < n; i++) if (!got.includes(i)) got.push(i); return got.sort((a, b) => a - b); };
+/** The 6-7 puzzle of v3 and v6: the one with the most kinds of difference, and a tint on something big. */
+const richPuzzle = () => { let best = null;
+  for (const id of ['anansi.2', 'schildpad.3', 'schildpad.8', 'anansi.9']) for (let s = 1; s <= 60; s++) { let p; try { p = spot(id, '6-7', s); } catch (e) { break; }
+    const li = p.diffs.find((d) => d.kind === 'licht'), score = new Set(p.diffs.map((d) => d.kind)).size * 10 + (li ? Math.min(8, li.boxes[0].w * li.boxes[0].h / 1000) : 0);
+    if (!best || score > best.score) best = { p, score }; s = Math.max(s, p.seed); }
+  return best.p; };
+const p = spot('schildpad.8', '6-7', 3);
+const ov = p.diffs.map((d) => ring(d, { sw: 5, badge: 12.5, pad: 8 })).join('');
+put('a', p.aSvg, ov); put('b', p.bSvg, ov);
+let s = '';
+for (let i = 0; i < 3; i++) s += i < 2 ? `<path d="${starD(36 + i * 68, 34, 28, 14)}" fill="#ffc531" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>` : `<path d="${starD(36 + i * 68, 34, 28, 14)}" fill="#fff" stroke="#8f89c4" stroke-width="3" stroke-linejoin="round" stroke-dasharray="6 5"/>`;
+$('stars').innerHTML = `<svg width="208" height="66" viewBox="0 0 208 66">${s}</svg>`;
+</script>
+</body></html>

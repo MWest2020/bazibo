@@ -40,6 +40,10 @@ test('the guard catches the acceptance copy, and that copy is the test build', (
     // the lab pages (tools/lab/) are in the acceptance copy, and the guard would stop them anywhere else
     assert.equal(readFileSync(join(site, 'lab/aanraken.html'), 'utf8'), read('tools/lab/aanraken.html'));
     for (const f of ['zand.html', 'zand.js', 'zand.css']) assert.equal(readFileSync(join(site, `lab/${f}`), 'utf8'), read(`tools/lab/${f}`), `the Zandtest's ${f}`);
+    // the two try-outs of docs/plans/designs-2026-12b.md: Zoek de verschillen and Zoek de weg, with their generators
+    for (const f of ['verschillen.html', 'verschillen.js', 'verschillen.css', 'verschillen-gen.js', 'verschillen-dom.js', 'weg.html', 'weg.js', 'weg.css', 'weg-gen.js']) {
+      assert.equal(readFileSync(join(site, `lab/${f}`), 'utf8'), read(`tools/lab/${f}`), `the lab page's ${f}`);
+    }
     assert.match(problems, /lab: the acceptance site's lab pages/);
     // the other files are the app's own, unchanged
     assert.equal(readFileSync(join(site, 'js/main.js'), 'utf8'), read('web/js/main.js'));

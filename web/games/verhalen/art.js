@@ -544,6 +544,18 @@ function sceneBody(id) {
   return BACKGROUNDS[sc.bg]() + sc.items.map(([kind, x, y, s = 1, opts = {}]) => place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)).join('');
 }
 
+/** A scene given as data ({ bg, items } as in scenes.js), each thing in its own group `data-i` (its place in `items`),
+ *  a thing with `tint: 'dark'` or `'light'` with that class (vd-dark, vd-light; the page's stylesheet draws it): for the
+ *  lab page of Zoek de verschillen (tools/lab/verschillen.js, docs/plans/designs-2026-12b.md). '' for no such background. */
+export function sceneDataSvg(sc, { cls = 'vh-art' } = {}) {
+  if (!sc || !Object.hasOwn(BACKGROUNDS, sc.bg)) return '';
+  const items = sc.items.map(([kind, x, y, s = 1, opts = {}], k) => {
+    const tint = opts.tint === 'dark' || opts.tint === 'light' ? ` class="vd-${opts.tint}"` : '';
+    return `<g data-i="${k}"${tint}>${place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)}</g>`;
+  }).join('');
+  return `<svg class="${cls}" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false">${BACKGROUNDS[sc.bg]()}${items}</svg>`;
+}
+
 /** A thing by name with its options from scenes.js ({ pose, ... }). */
 function drawThing(kind, o) {
   const f = THINGS[kind];

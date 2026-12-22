@@ -44,7 +44,9 @@ cp tools/test-build.on.js "$out/js/test-build.js"
 cp tools/test-marks.css "$out/css/test-marks.css"
 # the lab pages (tools/lab/, docs/plans/designs-2026-12.md): technical try-outs for a design, on the acceptance copy only,
 # never in web/, production or an app: the Aanraaktest (lab/aanraken.html), how many fingers a screen follows at once, and
-# the Zandtest (lab/zand.html), how fast falling sand runs (tools/lab-zand-fps.py measures it)
+# the Zandtest (lab/zand.html), how fast falling sand runs (tools/lab-zand-fps.py measures it); and the two try-outs of
+# docs/plans/designs-2026-12b.md, Zoek de verschillen (lab/verschillen.html) and Zoek de weg (lab/weg.html), which load
+# Verhalen's scene art from the copy's own games/ (tools/lab-check.py plays them)
 mkdir -p "$out/lab"
 cp tools/lab/*.html tools/lab/*.js tools/lab/*.css "$out/lab/"
 # the website's own pages again with the texts of 'test' flags in (tools/gen-site.mjs --accept): they run no script,

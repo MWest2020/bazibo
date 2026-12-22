@@ -1,0 +1,30 @@
+/* Zoek de weg: acceptance-only lab page (docs/plans/designs-2026-12b.md) */
+html, body { margin: 0; height: 100%; background: #fbf7f0; color: #28245c; font: 16px/1.35 system-ui, sans-serif; }
+body { overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; overflow: hidden;
+  display: flex; flex-direction: column; }
+#bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 10px; flex-wrap: wrap; }
+h1 { font-size: 19px; margin: 0; }
+h1 small { font-size: 12px; font-weight: 700; color: #fff; background: #d9663f; border-radius: 8px; padding: 2px 6px; vertical-align: middle; }
+.group { display: flex; gap: 4px; }
+button { min-height: 48px; min-width: 48px; border-radius: 24px; border: 0; background: #fff; color: #28245c; font: 700 15px system-ui, sans-serif;
+  padding: 0 12px; box-shadow: inset 0 0 0 2px #c8c2f0; }
+button[aria-pressed="true"] { background: #2a8f88; color: #fff; box-shadow: none; }
+button:focus-visible { outline: 3px solid #28245c; outline-offset: 3px; }
+#board { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; padding: 4px 10px; touch-action: none; }
+#board svg { display: block; touch-action: none; border-radius: 18px; }
+#foot { text-align: center; padding: 4px 10px 12px; }
+#status { margin: 2px 0 6px; font-weight: 700; min-height: 1.35em; }
+#tools { display: flex; gap: 8px; justify-content: center; }
+#hint { background: #ffc531; box-shadow: none; }
+#next { background: #4f43c4; color: #fff; box-shadow: none; }
+#info { font-size: 12px; color: #635e8e; margin: 6px 0 0; }
+#done { position: fixed; inset: 0; background: rgba(40, 36, 92, 0.3); display: flex; align-items: center; justify-content: center; }
+#done[hidden] { display: none; }
+#done .card { background: #fff; border-radius: 24px; padding: 20px 28px; text-align: center; box-shadow: 0 6px 0 #c8c2f0; }
+#done h2 { margin: 0 0 10px; font-size: 26px; }
+#again { background: #4f43c4; color: #fff; box-shadow: none; min-width: 140px; }
+.hintdot { animation: weg-fade 2.4s ease-out forwards; }
+@keyframes weg-fade { 0% { opacity: 0; } 15% { opacity: 1; } 100% { opacity: 0; } }
+.nudge { animation: weg-nudge 0.5s ease-in-out 2; transform-box: fill-box; transform-origin: center; }
+@keyframes weg-nudge { 50% { transform: scale(1.18); } }
+@media (prefers-reduced-motion: reduce) { .nudge { animation: none; } .hintdot { animation-duration: 4s; } }

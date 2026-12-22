@@ -1,0 +1,166 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>w6-tracing</title>
+<link rel="stylesheet" href="../../mockups-2026-12/src/kit.css"><script src="../../mockups-2026-12/src/kit.js"></script>
+<style>
+svg text { font-family: "Bazibo Sans", sans-serif; }
+.ib.on { background: var(--g-tint); box-shadow: 0 0 0 3px var(--g-acc), 0 2px 0 var(--g-acc); transform: translateY(3px); }
+.ages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.age { height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.age svg { width: 70px; height: 30px; }
+.age .t { font-size: 22px; }
+.age .s { margin-top: -2px; }
+.fold { display: flex; align-items: center; gap: 10px; margin: 16px 4px 12px; font-size: 17px; font-weight: 800; color: var(--ink-quiet); }
+.fold i { flex: 1; height: 3px; border-radius: 2px; background: var(--brand-edge); }
+.fold svg { width: 20px; height: 20px; }
+.say { text-align: center; font-size: 21px; font-weight: 800; line-height: 1.25; }
+.quiet { color: var(--ink-soft); }
+.fig { padding: 22px 20px 0; }
+.fig h1 { font-size: 26px; font-weight: 900; line-height: 1.15; }
+.fig p { font-size: 16px; color: var(--ink-soft); margin-top: 4px; line-height: 1.3; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; padding: 0 16px; margin-top: 14px; }
+.pn { background: #fff; border-radius: 20px; box-shadow: 0 0 0 2.4px var(--ink); padding: 6px 6px 10px; position: relative; height: 282px; }
+.pn svg { border-radius: 15px; width: 161px; height: 168px; }
+.pn b { position: absolute; left: -6px; top: -6px; width: 34px; height: 34px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 19px; font-weight: 900; box-shadow: 0 0 0 3px var(--base); }
+.pn .t { font-size: 17px; margin: 8px 6px 0; }
+.pn .s { font-size: 14.5px; margin: 3px 6px 0; line-height: 1.25; }
+.key { display: flex; justify-content: center; gap: 22px; margin-top: 16px; font-size: 15px; font-weight: 800; color: var(--ink-soft); }
+.key span { display: flex; align-items: center; gap: 8px; }
+.key svg { width: 44px; height: 18px; }
+</style></head><body class="phone puzzles">
+<div class="fig"><h1>Zoek de weg: zo volgt de lijn je vinger</h1><p>Tekenen mag slordig. De lijn helpt altijd mee.</p></div>
+<div class="grid">
+ <div class="pn"><svg id="f1" viewBox="0 0 161 168"></svg><b>1</b><div class="t">Naar het midden</div><div class="s">De lijn loopt midden over het pad, ook als je vinger wiebelt.</div></div>
+ <div class="pn"><svg id="f2" viewBox="0 0 161 168"></svg><b>2</b><div class="t">Plakrand</div><div class="s">Een vinger net naast het pad telt ook.</div></div>
+ <div class="pn"><svg id="f3" viewBox="0 0 161 168"></svg><b>3</b><div class="t">Snel vegen</div><div class="s">Sla je een stukje over? Het pad ertussen wordt toch getekend.</div></div>
+ <div class="pn"><svg id="f4" viewBox="0 0 161 168"></svg><b>4</b><div class="t">Bij een muur</div><div class="s">De lijn gaat er niet doorheen. Die wacht rustig op je vinger.</div></div>
+</div>
+<div class="key"><span><svg viewBox="0 0 44 18"><path d="M3 9h38" stroke="#28245c" stroke-width="3.4" stroke-dasharray="1 7" stroke-linecap="round"/></svg>je vinger</span><span><svg viewBox="0 0 44 18"><path d="M5 9h34" stroke="#2c2480" stroke-width="11" stroke-linecap="round"/><path d="M5 9h34" stroke="#4f43c4" stroke-width="7" stroke-linecap="round"/></svg>de lijn</span><span><svg viewBox="0 0 44 18"><rect x="2" y="2" width="40" height="14" rx="7" fill="#fff" fill-opacity=".9" stroke="#8a6a4c" stroke-width="2.2" stroke-dasharray="4 4"/></svg>plakrand</span></div>
+<script type="module">
+import { spot, maze, MAZE_BANDS, SPOT_BANDS } from './data.js';
+const INK = '#28245c', BR = '#4f43c4';
+const $ = (id) => document.getElementById(id);
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+const starD = (cx, cy, R, r = R * 0.5) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); } return d + 'Z'; };
+const check = (x, y, r, col = BR, edge = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${edge}" stroke-width="${r * 0.2}"/><path d="M${x - r * 0.45} ${y + r * 0.02}l${r * 0.32} ${r * 0.34}l${r * 0.58} ${-r * 0.66}" fill="none" stroke="#fff" stroke-width="${r * 0.26}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const lamp = (lit) => `<svg viewBox="0 0 30 30">${lit ? `<path d="M15 1.5v2M4.5 6l1.5 1.5M25.5 6 24 7.5M1.5 15h2M26.5 15h2" stroke="#b97f0a" stroke-width="2.4" stroke-linecap="round"/>` : ''}<path d="M15 6a7.5 7.5 0 0 0-4.5 13.5V22h9v-2.5A7.5 7.5 0 0 0 15 6z" fill="${lit ? '#ffc531' : '#fff'}" stroke="${lit ? INK : BR}" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 26.5h6" stroke="${lit ? INK : BR}" stroke-width="2.8" stroke-linecap="round"/></svg>`;
+const again = () => `<svg viewBox="0 0 30 30"><path d="M23.5 10.5a9.5 9.5 0 1 0 1.5 6.5" fill="none" stroke="${BR}" stroke-width="4" stroke-linecap="round"/><path d="M24.5 3.5v7.5h-7.5" fill="none" stroke="${BR}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// --- Zoek de weg: our own worlds. Walls are the ground (flower beds / coral and rocks / asteroids), the way is a wide soft path. ---
+const P = (n) => n.toFixed(1);
+const face = (cx, cy, cheek, s) => K.face(cx, cy, cheek, s);
+// the friends (drawn round 0,0 in a circle of about 30)
+const CHAR = {
+  ladybird: () => `<ellipse cx="0" cy="27" rx="22" ry="5" fill="${INK}" opacity=".16"/>
+   <path d="M-8-24q-4-12-13-13M8-24q4-12 13-13" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="-21.5" cy="-37" r="3.4" fill="${INK}"/><circle cx="21.5" cy="-37" r="3.4" fill="${INK}"/>
+   <circle r="28" fill="#ef5a4c" stroke="${INK}" stroke-width="3"/><path d="M0-28V-8" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>
+   <circle cx="-13" cy="-15" r="4.8" fill="${INK}"/><circle cx="13" cy="-15" r="4.8" fill="${INK}"/><circle cx="-22.5" cy="1" r="3.8" fill="${INK}"/><circle cx="22.5" cy="1" r="3.8" fill="${INK}"/>
+   <path d="M-17-19q5-6 12-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".55"/>
+   <ellipse cx="0" cy="9" rx="18" ry="15" fill="#fff3e6" stroke="${INK}" stroke-width="2.6"/>${face(0, 5, '#ff8fb1', 0.6)}`,
+  fish: () => `<ellipse cx="0" cy="27" rx="22" ry="5" fill="${INK}" opacity=".14"/>
+   <path d="M-22 0L-42-15Q-35 0-42 15Z" fill="#ffc531" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M-10-24q6-14 22-9q-3 6-4 11z" fill="#ffc531" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <circle r="26" fill="#ff9f5a" stroke="${INK}" stroke-width="3"/><path d="M-17-13q5-7 13-8" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+   <path d="M-16 14q8 8 14 2" fill="none" stroke="#e0762f" stroke-width="3" stroke-linecap="round"/>
+   ${face(4, -3, '#ff6f91', 0.62)}`,
+  rocket: () => `<path d="M-8 24Q0 46 8 24Z" fill="#ffc531" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M-19 6L-32 26-14 23ZM19 6L32 26 14 23Z" fill="#ef5a4c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M0-36C24-26 28 8 18 26H-18C-28 8-24-26 0-36Z" fill="#fff" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M0-36C9-32 15-26 18.5-19H-18.5C-15-26-9-32 0-36Z" fill="#ef5a4c" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <circle cx="0" cy="-8" r="7" fill="#bfe4fb" stroke="${INK}" stroke-width="2.6"/><circle cx="-2.2" cy="-10" r="1.8" fill="#fff"/>
+   ${face(0, 9, '#ff8fb1', 0.5)}`,
+};
+const GOAL = {
+  flower: () => `<path d="M0 0Q-22 20-34 12Q-22 2 0 0ZM0 0Q22 20 34 12Q22 2 0 0Z" fill="#6fbf5a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round" transform="translate(0 14)"/>` +
+   [0, 60, 120, 180, 240, 300].map((a) => `<ellipse cx="0" cy="-17" rx="10.5" ry="13" fill="#ff8fb1" stroke="${INK}" stroke-width="2.6" transform="rotate(${a})"/>`).join('') + `<circle r="10" fill="#ffd23f" stroke="${INK}" stroke-width="2.6"/><circle cx="-3" cy="-3" r="2.4" fill="#fff" opacity=".7"/>`,
+  shell: () => `<path d="M-9 25h18l3-7h-24z" fill="#f4a9c4" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>
+   <path d="M0 21C-34 18-36-10-20-22C-10-29 10-29 20-22C36-10 34 18 0 21Z" fill="#ffd3e2" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+   <path d="M0 18V-25M-4 18L-15-21M4 18L15-21M-8 17L-26-9M8 17L26-9" fill="none" stroke="#e584aa" stroke-width="2.6" stroke-linecap="round"/>
+   <path d="M-20-12q4-7 11-10" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".8"/>`,
+  planet: () => `<g transform="rotate(-18)"><path d="M-34 0A34 10 0 0 1 34 0" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M-34 0A34 10 0 0 1 34 0" fill="none" stroke="#fff3c4" stroke-width="3.6" stroke-linecap="round"/></g>
+   <circle r="21" fill="#ffb347" stroke="${INK}" stroke-width="3"/><path d="M-19-6q19 8 38-3M-17 9q17 6 33-3" fill="none" stroke="#f08a3c" stroke-width="3.6" stroke-linecap="round"/><path d="M-13-10q4-6 10-7" fill="none" stroke="#fff" stroke-width="3" stroke-linecap="round" opacity=".7"/>
+   <g transform="rotate(-18)"><path d="M-34 0A34 10 0 0 0 34 0" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="M-34 0A34 10 0 0 0 34 0" fill="none" stroke="#fff3c4" stroke-width="3.6" stroke-linecap="round"/></g>`,
+};
+const at = (x, y, s, g) => `<g transform="translate(${P(x)} ${P(y)}) scale(${s.toFixed(3)})">${g}</g>`;
+const WORLD = {
+  tuin: { ground: '#b78d68', ground2: '#a87e5a', edge: INK, path: '#fbeecb', char: 'ladybird', goal: 'flower',
+    deco: (x, y, s, r) => { const a0 = r() * 360, t = r();
+      if (t < 0.42) { let o = ''; for (let i = 0; i < 3; i++) o += `<ellipse cx="${P(s * 0.22)}" cy="0" rx="${P(s * 0.26)}" ry="${P(s * 0.14)}" fill="${i === 1 ? '#8ed68e' : '#6fbf5a'}" stroke="${INK}" stroke-width="1.6" transform="translate(${P(x)} ${P(y)}) rotate(${P(a0 + i * 120)})"/>`; return o; }
+      if (t < 0.64) return `<g transform="translate(${P(x)} ${P(y)}) rotate(${P(a0 / 9 - 20)})"><path d="M0 ${P(s * 0.3)}V${P(-s * 0.05)}" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/><path d="M0 ${P(-s * 0.02)}Q${P(-s * 0.34)} ${P(-s * 0.1)} ${P(-s * 0.3)} ${P(-s * 0.36)}Q${P(-s * 0.04)} ${P(-s * 0.3)} 0 ${P(-s * 0.02)}ZM0 ${P(-s * 0.02)}Q${P(s * 0.34)} ${P(-s * 0.1)} ${P(s * 0.3)} ${P(-s * 0.36)}Q${P(s * 0.04)} ${P(-s * 0.3)} 0 ${P(-s * 0.02)}Z" fill="#a6e08f" stroke="${INK}" stroke-width="1.6" stroke-linejoin="round"/></g>`;
+      if (t < 0.84) return `<ellipse cx="${P(x)}" cy="${P(y)}" rx="${P(s * 0.3)}" ry="${P(s * 0.22)}" fill="${r() < 0.5 ? '#e3d8c8' : '#cfc3b3'}" stroke="${INK}" stroke-width="1.6" transform="rotate(${P(a0)} ${P(x)} ${P(y)})"/><ellipse cx="${P(x + s * 0.3)}" cy="${P(y + s * 0.2)}" rx="${P(s * 0.13)}" ry="${P(s * 0.1)}" fill="#e3d8c8" stroke="${INK}" stroke-width="1.4"/>`;
+      let o = ''; for (let i = 0; i < 3; i++) { const a = (a0 + i * 120) * Math.PI / 180; o += `<circle cx="${P(x + Math.cos(a) * s * 0.22)}" cy="${P(y + Math.sin(a) * s * 0.22)}" r="${P(s * 0.1)}" fill="${i ? '#fff' : '#ffd23f'}" stroke="${INK}" stroke-width="1.3"/>`; }
+      return o; },
+    mark: (x, y, r) => `<ellipse cx="${P(x)}" cy="${P(y)}" rx="4.5" ry="3" fill="#ecd9a6"/><ellipse cx="${P(x + 9)}" cy="${P(y + 5)}" rx="3" ry="2.2" fill="#ecd9a6"/>` },
+  zee: { ground: '#3d8fb3', ground2: '#347fa2', edge: INK, path: '#c9eff6', char: 'fish', goal: 'shell',
+    deco: (x, y, s, r) => { const t = r();
+      if (t < 0.42) { const c = r() < 0.5 ? '#bdb9d6' : '#a29ec4'; return `<ellipse cx="${P(x)}" cy="${P(y)}" rx="${P(s * 0.42)}" ry="${P(s * 0.32)}" fill="${c}" stroke="${INK}" stroke-width="1.8" transform="rotate(${P(r() * 60 - 30)} ${P(x)} ${P(y)})"/><path d="M${P(x - s * 0.2)} ${P(y - s * 0.1)}q${P(s * 0.12)} ${P(-s * 0.14)} ${P(s * 0.28)} ${P(-s * 0.1)}" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" opacity=".6"/>`; }
+      const c = t < 0.8 ? ['#ff8fb1', '#ff9f5a', '#ffd23f'][Math.floor(r() * 3)] : '#7fd28a'; const d = `M${P(x)} ${P(y + s * 0.36)}V${P(y - s * 0.3)}M${P(x)} ${P(y + s * 0.12)}L${P(x - s * 0.3)} ${P(y - s * 0.16)}M${P(x)} ${P(y)}L${P(x + s * 0.3)} ${P(y - s * 0.26)}`;
+      return `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${P(s * 0.2 + 3.2)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${P(s * 0.2)}" stroke-linecap="round"/>`; },
+    mark: (x, y, r) => `<path d="M${P(x - 9)} ${P(y)}q4.5-5 9 0t9 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" opacity=".9"/>` },
+  ruimte: { ground: '#1e2258', ground2: '#262b68', edge: '#8b90dc', path: '#dfe1ff', char: 'rocket', goal: 'planet',
+    deco: (x, y, s, r) => { const c = r() < 0.5 ? '#4b4f8f' : '#565a9c', rx = s * (0.36 + r() * 0.1), ry = s * (0.28 + r() * 0.08), rot = r() * 180;
+      if (r() > 0.5) return '';
+      return `<g transform="rotate(${P(rot)} ${P(x)} ${P(y)})"><ellipse cx="${P(x)}" cy="${P(y)}" rx="${P(rx)}" ry="${P(ry)}" fill="${c}"/><circle cx="${P(x - rx * 0.3)}" cy="${P(y - ry * 0.15)}" r="${P(s * 0.09)}" fill="#3b3f7c"/><circle cx="${P(x + rx * 0.35)}" cy="${P(y + ry * 0.3)}" r="${P(s * 0.06)}" fill="#3b3f7c"/></g>`; },
+    mark: (x, y, r) => `<path d="${starD(x, y, 4.5, 1.8)}" fill="#fff"/>` },
+};
+/** The maze `m` as SVG. cell = px per cell; o.to = how many steps of the way the line covers (0 = none);
+ *  o.char / o.goal = a cell for the friend / the goal (default: the head of the line / m.goal); o.under / o.extra = more SVG. */
+function mazeG(m, cell, world, o = {}) {
+  const T = WORLD[world], pf = MAZE_BANDS[m.band].path, pw = cell * pf, gap = cell - pw, pad = gap / 2;
+  const W = m.cols * cell + gap, H = m.rows * cell + gap, r = rnd(o.seed || 7);
+  const pos = (c) => [pad + (c % m.cols + 0.5) * cell, pad + (Math.floor(c / m.cols) + 0.5) * cell];
+  let s = `<rect width="${P(W)}" height="${P(H)}" rx="${P(Math.min(28, gap))}" fill="${T.ground}"/>`;
+  // the ground has a quiet texture, so the walls read as beds / sea floor / sky
+  for (let i = 0; i < m.cols * m.rows * 3; i++) { const x = r() * W, y = r() * H; s += world === 'ruimte' ? `<circle cx="${P(x)}" cy="${P(y)}" r="${P(0.8 + r() * 1.2)}" fill="#c9cdf5" opacity="${P(0.4 + r() * 0.5)}"/>` : `<circle cx="${P(x)}" cy="${P(y)}" r="${P(2 + r() * 2.5)}" fill="${T.ground2}"/>`; }
+  // the corridors
+  let d = '';
+  for (let c = 0; c < m.cols * m.rows; c++) { const [x, y] = pos(c), b = m.open[c]; if (b & 2) d += `M${P(x)} ${P(y)}h${P(cell)}`; if (b & 4) d += `M${P(x)} ${P(y)}v${P(cell)}`; if (!(b & 6)) d += `M${P(x)} ${P(y)}h.01`; }
+  s += `<path d="${d}" fill="none" stroke="${T.edge}" stroke-width="${P(pw + 6)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${T.path}" stroke-width="${P(pw)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  // a few quiet marks on the path, never in a row
+  for (let c = 0; c < m.cols * m.rows; c++) { const [x, y] = pos(c); const a = r(), b = r(), q = r(); if (q < 0.34 && c !== m.start && c !== m.goal) s += T.mark(x + (a - 0.5) * pw * 0.45, y + (b - 0.5) * pw * 0.45, r); }
+  // what grows on the walls: at every corner of the grid and along every closed side
+  const n = Math.max(1, Math.round(cell / 44)), ds = Math.min(gap * 1.05, 40), spots = [];
+  for (let j = 0; j <= m.rows; j++) for (let i = 0; i <= m.cols; i++) {
+    spots.push([pad + i * cell, pad + j * cell]);
+    const cR = j < m.rows && i < m.cols ? j * m.cols + i : -1;
+    if (i < m.cols) { const closed = j === 0 || j === m.rows || !(m.open[cR] & 1); if (closed) for (let k = 1; k <= n; k++) spots.push([pad + (i + k / (n + 1)) * cell, pad + j * cell]); }
+    if (j < m.rows) { const closed = i === 0 || i === m.cols || !(m.open[cR] & 8); if (closed) for (let k = 1; k <= n; k++) spots.push([pad + i * cell, pad + (j + k / (n + 1)) * cell]); }
+  }
+  for (const [x, y] of spots) s += T.deco(x + (r() - 0.5) * gap * 0.12, y + (r() - 0.5) * gap * 0.12, ds * (0.82 + r() * 0.22), r);
+  // the start: a ring the line begins in
+  const [sx, sy] = pos(m.start);
+  if (!o.noStart) s += `<circle cx="${P(sx)}" cy="${P(sy)}" r="${P(pw * 0.3)}" fill="#fff" stroke="${BR}" stroke-width="3" stroke-dasharray="5 5"/>`;
+  s += o.under ? o.under({ pos, pw, gap }) : '';
+  // the child's line: a prefix of the way
+  const to = o.to || 0, lw = cl(pw * 0.26, 10, 22);
+  if (to > 0) { const pts = m.way.slice(0, to + 1).map(pos).map(([x, y]) => `${P(x)} ${P(y)}`).join('L');
+    s += `<path d="M${pts}" fill="none" stroke="#2c2480" stroke-width="${P(lw + 5)}" stroke-linecap="round" stroke-linejoin="round"/><path d="M${pts}" fill="none" stroke="${BR}" stroke-width="${P(lw)}" stroke-linecap="round" stroke-linejoin="round"/><path d="M${pts}" fill="none" stroke="#9c92f2" stroke-width="${P(lw * 0.28)}" stroke-linecap="round" stroke-linejoin="round"/>`; }
+  const gc = o.goal ?? m.goal, cc = o.char ?? m.way[to], cs = pw / 66 * (o.big || 1);
+  const [cx, cy] = pos(cc);
+  if (gc === cc) s += at(cx, cy + pw * 0.02, cs * 1.3, GOAL[T.goal]()) + at(cx, cy - pw * 0.02, cs * 0.74, CHAR[T.char]());
+  else { const [gx, gy] = pos(gc); s += at(gx, gy, cs, GOAL[T.goal]()) + at(cx, cy, cs, CHAR[T.char]()); }
+  s += o.extra ? o.extra({ pos, pw, gap }) : '';
+  return { g: s, W, H, pos, pw, gap, cs };
+}
+const T = WORLD.tuin, PW = 52;
+const hand = (x, y, s = 0.95) => `<g transform="translate(${x - 19 * s} ${y - 6 * s}) scale(${s})">${K.tap().replace(/<\/?svg[^>]*>/g, '')}</g>`;
+const trail = (d) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="6.5" stroke-dasharray="1 8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${INK}" stroke-width="3.6" stroke-dasharray="1 8" stroke-linecap="round"/>`;
+const line = (d) => `<path d="${d}" fill="none" stroke="#2c2480" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${BR}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#9c92f2" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+const scene = (id, paths, flowers, { zone = false, seed = 3 } = {}, over = '') => { const r = rnd(seed);
+  let s = `<rect width="161" height="168" fill="${T.ground}"/>`;
+  for (let i = 0; i < 26; i++) s += `<circle cx="${P(r() * 161)}" cy="${P(r() * 168)}" r="${P(2 + r() * 2.5)}" fill="${T.ground2}"/>`;
+  if (zone) s += `<path d="${paths}" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="${PW + 34}" stroke-linecap="round" stroke-linejoin="round"/><path d="${paths}" fill="none" stroke="#8a6a4c" stroke-width="${PW + 34}" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="5 5" opacity="0"/>`;
+  s += `<path d="${paths}" fill="none" stroke="${INK}" stroke-width="${PW + 6}" stroke-linecap="round" stroke-linejoin="round"/><path d="${paths}" fill="none" stroke="${T.path}" stroke-width="${PW}" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (const [x, y] of flowers) s += T.deco(x, y, 27, r);
+  $(id).innerHTML = s + over; };
+const LP = 'M-40 52H112V210';
+const FL = [[16, 108], [50, 118], [22, 148], [60, 152], [153, 22], [152, 70], [153, 120], [153, 160], [40, 8], [100, 6]];
+// 1 the wobbling finger, the line in the middle
+scene('f1', LP, FL, {}, line('M-10 52H96') + trail('M-4 60q14 12 28 -2t26 -8t24 8t22 0') + hand(98, 58));
+// 2 the sticky edge: the finger is just in the flower bed
+scene('f2', LP, FL.filter(([x, y]) => !(y < 130 && x < 80 && y > 80)), { zone: true, seed: 5 }, line('M-10 52H62') + trail('M-4 82q20 8 36 4t28 2') + hand(64, 88));
+// 3 a quick swipe cuts the corner; the corridor between is drawn anyway
+scene('f3', LP, FL.filter(([x, y]) => !(x > 40 && y > 90 && y < 130 && x < 70)), { seed: 9 }, line('M-10 52H112V132') + `<path d="M22 56L104 132" fill="none" stroke="#fff" stroke-width="7" stroke-dasharray="1 15" stroke-linecap="round"/><path d="M22 56L104 132" fill="none" stroke="${INK}" stroke-width="4" stroke-dasharray="1 15" stroke-linecap="round"/>` + hand(112, 136));
+// 4 a wall: the line stops at the end of its own path and waits
+scene('f4', 'M-40 52H58M132 -40V210', [[20, 108], [52, 118], [24, 150], [62, 154], [96, 20], [97, 56], [96, 92], [95, 130], [97, 160], [30, 8], [70, 6]], { seed: 12 },
+  line('M-10 52H58') + trail('M-4 62q40 14 70 6t64 4') + hand(134, 70));
+</script>
+</body></html>
