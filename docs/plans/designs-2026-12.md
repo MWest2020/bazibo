@@ -260,6 +260,47 @@ The same rules for all four:
   rule: subtractive, never an RGB average); each colour has its own soft sound and its own pattern (dots, stripes,
   waves) so colour is not the only cue.
 
+### The Zandtest: falling sand speed
+
+The speed test the order above asks for, built 22 Dec 2026 as a second lab page beside the Aanraaktest:
+`/lab/zand.html` on https://bazibo-accept.pages.dev (and on a PR preview), source `tools/lab/zand.html`, `zand.js` and
+`zand.css`, staged by `tools/stage-accept.sh` and stopped from any shipping build by `tools/check-no-test-build.mjs`
+(the `lab/` folder), with its own CSP (`connect-src 'none'`): nothing sent or kept, no sound. It tries the harder of the
+two sand models: **falling sand** (each grain its own cell that falls and slides), not yet the furrow-and-height-field of
+r1, which does less work per frame.
+
+- **On the page:** a tray of 160 x 240 cells (240 x 160 on a wide screen), 4 sand colours (four round buttons, each grain
+  with a shade of its own), sand poured under every finger that is down (Pointer Events, any number of fingers),
+  **Schudden** (a jolt: loose grains hop up and sideways for 18 frames, then slump flatter; a small wiggle of the tray,
+  none with reduced motion) and **Leeg**. Its frames per second and its work per frame are on screen.
+- **How it is drawn:** one cell is one pixel of the canvas; only the rows that changed are put with `putImageData`, and
+  CSS scales the canvas up (`image-rendering: pixelated`), so the enlarging is the GPU's. A settled tray does no work.
+- **Measured** (22 Dec 2026, `tools/lab-zand-fps.py`): headless Chromium with the CPU slowed 4x
+  (`Emulation.setCPUThrottlingRate`; a fixed JS loop took 82 ms unthrottled and 340 ms throttled, so the slowing is
+  real), touch emulated, phone 390x844 at dpr 3 and tablet 1180x820 at dpr 2. Pour: two fingers pouring and moving by
+  real touch events for 4 s; shake: the lower half full, then Schudden by a tap, the second after it; avalanche: the
+  upper 60% full (23,040 grains) all falling at once, its first 2 s (the worst case).
+
+| Screen | Moment | fps | frame gap p95 / max | work per frame avg / p95 / max |
+| --- | --- | --- | --- | --- |
+| phone 390x844 | idle | 60 | 17 / 17 ms | 0.0 / 0.1 / 0.7 ms |
+| phone 390x844 | pour | 60 | 17 / 17 ms | 0.9 / 1.8 / 3.5 ms |
+| phone 390x844 | shake | 60 | 17 / 17 ms | 1.7 / 5.6 / 10.1 ms |
+| phone 390x844 | avalanche | 60 | 17 / 17 ms | 1.0 / 1.8 / 4.9 ms |
+| tablet 1180x820 | idle | 60 | 17 / 17 ms | 0.0 / 0.2 / 0.9 ms |
+| tablet 1180x820 | pour | 60 | 17 / 17 ms | 0.9 / 1.7 / 5.4 ms |
+| tablet 1180x820 | shake | 60 | 17 / 17 ms | 2.1 / 8.0 / 9.9 ms |
+| tablet 1180x820 | avalanche | 60 | 17 / 17 ms | 0.7 / 2.6 / 4.0 ms |
+
+- **Reading:** 60 frames a second held in every moment at 4x slower, no frame gap over 17 ms; the heaviest frame (the
+  jolt of Schudden) used about 10 of the 16.7 ms a frame has, everything else 5 ms or less. So the sand model itself is
+  not the risk. What this does **not** prove: a real cheap tablet's GPU and screen (headless Chromium composites in
+  software, at the display's 60 Hz; the CSS upscale and a 120 Hz screen are untested), thermal slowing over minutes, and
+  sound (none yet). The real test is Mark's own phone and tablet on `/lab/zand.html`: the numbers are on the page.
+- **For the build:** the jolt is the peak; spreading it over more frames (or a smaller share of grains per frame) keeps
+  it well under budget. The look of r1 (lit furrows, a grain texture) costs drawing, not simulation: measure again when
+  it is drawn.
+
 ### Magic sand: where is it?
 
 Nothing in the code, the docs, the issues or the git history of `MWest2020/bazibo` (searched 22 Dec 2026 for
@@ -348,7 +389,8 @@ Gaps:
    to fix before a set is built, then agy's fact review.
 3. Ipse's own feedback on calm play was not in reach; the Rusttafel follows the Voorlezen request and general
    principles (cause and effect, no text, no failure). A carer's look at the mockups would help.
-4. The Zandtafel's speed on a cheap tablet is unknown: a lab page first.
+4. The Zandtafel's speed on a cheap tablet: the Zandtest ([above](#the-zandtest-falling-sand-speed)) holds 60 fps at 4x
+   CPU slowing in headless Chromium; still to try on Mark's own phone and tablet (`/lab/zand.html` on acceptance).
 5. Names are proposals and not checked against trademarks: Zo zit dat, Glijhockey, Rusttafel, Zandtafel, Vormenstoof.
 
 Questions for Mark:
