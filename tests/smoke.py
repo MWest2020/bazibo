@@ -27154,6 +27154,58 @@ def codeer_flow(browser, base, problems):
     ctx.close()
 
 
+def codeer_hulp(browser, base, problems):
+    """Code with 'codeer-hulp' on (Mark's visual check of 22 Dec 2026, "Change a card?"), at 390x844 by real taps under the
+    real CSP: Volgorde 8 (his screenshot) laid R R R walks out of the garden: the orange star shows on the grass at the
+    right side of Egeltje's square and in the corner of the card it stopped on (the third, with its orange ring), the line
+    names the orange arrow in short words, the footprints start on the start square (one more than before) and point the
+    way; the wis button takes the star away; Egeltje's spikes drawn with 'egeltje-stekels' on; then both flags off: the
+    line and the footprints of before, no star."""
+    label = "codeer hulp"
+    for on in (True, False):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release={**CODEER_ON, "codeer-hulp": on, "egeltje-stekels": on})
+        page.locator("#tile-codeer").scroll_into_view_if_needed()
+        page.locator("#tile-codeer").tap()
+        page.wait_for_timeout(300)
+        page.evaluate("window.__bubbels.codeer.start('t1-8')")
+        page.wait_for_timeout(200)
+        cd_cards_ok(page)
+        cd_lay(page, ["R", "R", "R"])
+        cd_walk(page)
+        page.wait_for_timeout(400)
+        st = cd_state(page)
+        line = page.inner_text("#cd-status")
+        paws = page.eval_on_selector_all("#cd-board .cd-paw", "els => els.map((e) => e.dataset.way || '')")
+        star = page.locator("#cd-board .cd-bump")
+        badge = page.eval_on_selector_all("#cd-program .cd-card .cd-bump-badge", "els => els.map((e) => e.closest('.cd-card').dataset.i)")
+        if st["end"] != "edge" or [st["hog"]["r"], st["hog"]["c"]] != [0, 3]:
+            problems.append(f"{label} {on}: R R R ended {st['end']} at {st['hog']}")
+        if on:
+            if "Bots! Daar stopt de tuin." not in line or "oranje pijltje" not in line or "Volg de pootjes vanaf het begin." not in line:
+                problems.append(f"{label}: the line says {line!r}")
+            if not star.count() or not star.is_visible():
+                problems.append(f"{label}: no orange star on the grass")
+            else:
+                sb, hb = star.bounding_box(), page.locator("#cd-board .cd-hog").bounding_box()
+                if not (sb["x"] + sb["width"] / 2 > hb["x"] + hb["width"] / 2 and abs((sb["y"] + sb["height"] / 2) - (hb["y"] + hb["height"] / 2)) < 4):
+                    problems.append(f"{label}: the star is not on Egeltje's right: {sb} by {hb}")
+            if badge != ["2"]:
+                problems.append(f"{label}: the star on the cards {badge} (the third card, i 2)")
+            if paws != ["D", "D", "R", "R", "R"]:
+                problems.append(f"{label}: the footprints {paws} (from the start square: D D R R R)")
+            page.screenshot(path=str(SHOTS / "codeer-hulp-390x844.png"))
+            vm_axe(page, "codeer-hulp", problems)
+            page.locator("#cd-erase").tap()
+            page.wait_for_timeout(100)
+            if star.is_visible() or page.locator("#cd-program .cd-bump-badge").count():
+                problems.append(f"{label}: the star stays after the wis button")
+        else:
+            if "Daar houdt de tuin op" not in line or "Kijk naar de pootjes" not in line or star.count() or badge or paws != ["", "", "", ""]:
+                problems.append(f"{label}: off: line {line!r}, star {star.count()}, badge {badge}, paws {paws}")
+        bz_done(f"{label} {on}", page, errors, foreign, problems)
+        ctx.close()
+
+
 def codeer_sets(browser, base, problems):
     """Code in the full version, by real taps: Herhalen 3 (the how-to cards: first ever, then Herhaal; Herhaal shows
     2× in the box, no round arrow, and a second tap makes it 3×; its two cards; walked with the round dots to the win card) and Als-dan 4 (the
@@ -34132,7 +34184,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "winkel": (winkel_flow, winkel_full, winkel_layouts, winkel_csp, winkel_motion, winkel_money, winkel_money_layouts),
          "winkel-money": (winkel_money, winkel_money_layouts),
          "treintje": (treintje_flow, treintje_layouts, treintje_csp, treintje_walls),
-         "codeer": (codeer_hidden, codeer_flow, codeer_sets),
+         "codeer": (codeer_hidden, codeer_flow, codeer_sets, codeer_hulp),
+         "codeer-hulp": (codeer_hulp,),
          "puntjes": (puntjes_hidden, puntjes_flow, puntjes_sets),
          "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds),
          "elastiek-rounds": (elastiek_rounds,),
@@ -34315,6 +34368,7 @@ FULL_RUN = [
     ("codeer_hidden", codeer_hidden),
     ("codeer_flow", codeer_flow),
     ("codeer_sets", codeer_sets),
+    ("codeer_hulp", codeer_hulp),
     ("puntjes_hidden", puntjes_hidden),
     ("puntjes_flow", puntjes_flow),
     ("puntjes_sets", puntjes_sets),

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as R from '../web/games/codeer/rules.js';
 import { meta } from '../web/games/codeer/meta.js';
-import { tileSvg, setSvg, howSvg, gardenSvg, cardFace } from '../web/games/codeer/art.js';
+import { tileSvg, setSvg, howSvg, gardenSvg, cardFace, bumpSvg } from '../web/games/codeer/art.js';
 import { PUZZLES } from '../web/games/codeer/puzzles.js';
 import { allStrings } from '../web/js/i18n.js';
 import { backAction } from '../web/js/back.js';
@@ -277,4 +277,59 @@ test('calm and private: no red, no network, no storage but storage.js, one pace;
   assert.equal(read('codeer.js').match(/STEP_MS\s*[-+*/]?=(?!=)/g).length, 1, 'Egeltje never walks faster: STEP_MS is set once');
   assert.doesNotMatch(read('codeer.css').replace(/\/\*[\s\S]*?\*\//g, ''), /#f[0-9a-f]{2}0{2}\b|#e[0-9a-f]0{4}\b|\bred\b/i, 'no red');
   assert.match(read('codeer.css'), /prefers-reduced-motion: reduce/);
+});
+
+// Mark's visual check of 22 Dec 2026 ("Change a card?" on "The garden ends there. Change a card and try again. Look at the
+// paw prints: Egeltje can walk this way."), behind 'codeer-hulp': where Egeltje bumped as an orange star on the grass and
+// on its card, short lines that name the orange arrow, and footprints that start on the start square and point the way.
+test("'codeer-hulp': the footprints start where Egeltje starts and point the way; the bump; the short lines", () => {
+  // Volgorde 8, Mark's screenshot: the start next to a hedge, the apple behind another
+  const b = board(['#S..', '...#', '...A', '....']);
+  const way = ['D', 'D', 'R', 'R'];
+  const trail = R.pawTrail(b, way);
+  assert.deepEqual(trail, [[0, 1, 'D'], [1, 1, 'D'], [2, 1, 'R'], [2, 2, 'R'], [2, 3, 'R']]);
+  assert.deepEqual(trail.slice(1).map(([r, c]) => [r, c]), R.footprints(b, way), 'the same squares as before, the start first');
+  // every way of every puzzle: the trail starts on the start square, each print points to the next one
+  for (const set of Object.keys(PUZZLES)) {
+    for (const pz of PUZZLES[set]) {
+      const g = R.parseBoard(pz.rows);
+      const t = R.pawTrail(g, pz.way);
+      assert.deepEqual(t[0].slice(0, 2), g.start, `${set}: starts on the start`);
+      assert.ok(g.apples.some(([r, c]) => r === t.at(-1)[0] && c === t.at(-1)[1]), `${set}: ends on an apple`);
+      for (let k = 0; k + 1 < t.length; k++) {
+        const [dr, dc] = R.DIRS[t[k][2]];
+        const [r, c] = [t[k + 1][0] - t[k][0], t[k + 1][1] - t[k][1]];
+        assert.ok(r === dr * Math.max(Math.abs(r), Math.abs(c)) && c === dc * Math.max(Math.abs(r), Math.abs(c)), `${set}: print ${k} points to the next`);
+      }
+    }
+  }
+  assert.deepEqual(R.pawTrail(b, []), []);
+  // R R R: two steps, then out of the garden; the star on the right side of the top-right square
+  const res = R.run(b, ['R', 'R', 'R']);
+  assert.deepEqual(R.bumpOf(res), { r: 0, c: 3, face: 'R', why: 'edge' });
+  assert.equal(R.bumpOf(R.run(b, way)), null, 'a win bumps nowhere');
+  assert.equal(R.bumpOf(R.run(b, ['D'])), null, 'too short bumps nowhere');
+  assert.equal(R.missKey('t1', ['R', 'R', 'R'], res, true), 'codeer.oops.edge');
+  assert.equal(R.missKey('t1', ['R', 'R', 'R'], res, false), 'codeer.why.edge', 'the flag off: the line of before');
+  assert.equal(R.missKey('t1', ['D', 'R', 'R', 'R'], R.run(b, ['D', 'R', 'R', 'R']), true), 'codeer.oops.hedge');
+  assert.equal(R.missKey('t1', ['D'], { ...R.run(b, ['D']), many: false }, true), 'codeer.oops.short');
+  assert.equal(R.missKey('t2', ['D'], { ...R.run(b, ['D']), many: true }, true), 'codeer.oops.shortMany');
+  assert.equal(R.missKey('t3', ['D'], { ...R.run(b, ['D']), many: false }, true), 'codeer.why.short', 'with Herhaal an arrow may not be what is missing');
+  // a bump on the jump card keeps the line of before (it names no arrow)
+  const p = board(['S.P#', '....', '...A']);
+  const hop = R.run(p, ['R', 'H']);
+  assert.equal(hop.end, 'hedge');
+  assert.equal(R.missKey('t4', ['R', 'H'], hop, true), 'codeer.why.hedge');
+  const T = allStrings();
+  for (const lang of ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr']) {
+    for (const k of ['hedge', 'edge', 'puddle', 'short', 'shortMany', 'hint']) {
+      const s = T[lang][`codeer.oops.${k}`];
+      assert.ok(s, `${lang} codeer.oops.${k}`);
+      assert.ok(s.split(/\s+/).filter((w) => /\p{L}/u.test(w)).length <= 10, `${lang} codeer.oops.${k}: short words, at most 10 (${s})`);
+    }
+  }
+  for (const k of ['hedge', 'edge']) assert.match(T.nl[`codeer.oops.${k}`], /oranje pijltje/);
+  // the pictures: the trail's prints, the star; nothing an id, url(#), <use>, style or text
+  for (const s of [gardenSvg(b, { paws: trail }), bumpSvg()]) assert.doesNotMatch(s, /\sid=|url\(#|<use|\sstyle=|<text/);
+  assert.equal((gardenSvg(b, { paws: trail }).match(/data-way="/g) || []).length, trail.length);
 });

@@ -290,6 +290,27 @@ holder fails. Per story: one bird is one colour, the people are drawn from their
 the mice and the earth folk keep their few colours. It cannot see whether a hand reaches a handle: that stays for the
 eye, so a new scene is rendered and looked at before it ships.
 
+## Pictures fixed on 22 Dec 2026 ('verhalen-kunst')
+
+Mark's visual check of 22 Dec 2026 (mail 18:33, with screenshots): "Waar is de taart heen gegaan en waar kwam de kast
+vandaan?" (De stadsmuis 4 to 5) and "Waarom heeft hij kont vleugels" (Het feest 4). Every page of every story was rendered
+at 390x844 and looked at, by eye and by a second reviewer, for things that vanish or appear between pages in one place,
+anatomy, detached parts and text about things not in the picture. Behind the release flag `'verhalen-kunst'` (`'test'`;
+`KUNST_SCENES` in `scenes.js` replaces those pages while it is on; off, every picture exactly as before, the golden copies
+unchanged):
+
+- the flying heron's wings start at its shoulders, just behind the neck, not at its tail (Het feest 4 and 7, De kikkers 6);
+- De stadsmuis 4 and 5: one room, the table with the cake and the treats and the cupboard by the wall on both pages;
+- De berg en het muisje 1-3: the little door is in the mountain from the first page, shut until it opens on page 4;
+- Het feest 5: the guitar Toad jumps out of lies under Toad (it stood by the parrot, as if it were the parrot's);
+- De rollende rijstbal, deel 2, 6 and 7: the three boxes the neighbour looked at stay where they were (one was left);
+- De Kamper steur 4 and 5: the fishers keep carrying the sturgeon on the pole until it goes into the river on page 7 (it
+  swam in the river on page 4, was gone on page 5 and back on the pole on page 6).
+
+Seen and left as they are (a page turn may change the view; noted for Mark): the lily pads and the log of De kikkers, the
+cat that appears on the cradle on Kinderdijk 5, the tree and the animals coming and going in De berg, the small flying
+bird's wing, Anansi's tree moving between pages.
+
 ## Later: true stories ("feitenverhaaltjes")
 
 Mark's mail: "Als dat werkt, ook feitenverhaaltjes maken". The reader does not care what kind of story

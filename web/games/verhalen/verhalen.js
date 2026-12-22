@@ -12,10 +12,10 @@
 // Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
 import { meta } from './meta.js';
 import { shelvesShown, storyById, pageLines, turn, swipeDir, nextStory, SONGS } from './stories.js';
-import { sceneSvg, coverSvg, worldSvg } from './art.js';
+import { sceneSvg, coverSvg, worldSvg, kunstPage } from './art.js';
 import { optionCard, menuLine } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markShownBy } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const TURN_MS = 260; // one calm slide out and in
@@ -177,6 +177,7 @@ export function createVerhalen(shell) {
     const text = $('#vh-text');
     if (end) {
       const isBook = s.map === 'book'; // a fable of Esopet: the old booklet open at it, and its moral
+      markShownBy(scene, () => true); // the end page: no redrawn picture, no mark
       scene.innerHTML = `<div class="vh-frame vh-map${s.map === 'nl' ? ' vh-map-nl' : isBook ? ' vh-map-book' : ''}">${worldSvg(s)}</div>`;
       scene.setAttribute('role', 'img');
       scene.setAttribute('aria-label', isBook ? t('verhalen.bookArt') : s.map === 'nl' ? t('verhalen.mapNl', { place: place(s) }) : t('verhalen.map', { place: place(s) }));
@@ -201,6 +202,8 @@ export function createVerhalen(shell) {
       if (ready && ready.key === key) scene.replaceChildren(ready.node);
       else scene.innerHTML = frameHtml(key);
       ready = null;
+      // acceptance only: the red mark on a page drawn again behind 'verhalen-kunst' while that flag is 'test' (release.js)
+      markShownBy(scene, (on) => !kunstPage(key) || on('verhalen-kunst'));
       scene.removeAttribute('role');
       scene.removeAttribute('aria-label');
       fillText(text, s.id, book.page + 1);

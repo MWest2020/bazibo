@@ -522,6 +522,22 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the line
   names only the game's own page as its source; no school-year claim). Smoke parts `elastiek_hidden` (no tile and no
   way in while it is off), `elastiek_flow` and `elastiek_rounds` (part `elastiek`, the flag forced on).
+  `'test'` since 22 Dec 2026, Mark's visual check (mail of 22 Dec 2026, 18:33, with screenshots), three flags so each can go
+  live or be killed alone:
+  `'codeer-hulp'`, Code's help after a bump: an orange star on the side of Egeltje's square it bumped into (hedge, puddle
+  or the garden's end) and the same star on the card it stopped on, the line in short words that name the orange arrow
+  ("Bots! Daar stopt de tuin. Verander het oranje pijltje."; `codeer.oops.*` in every language, the lines of before where a
+  jump card stopped or Herhaal may be what is missing: `rules.js` `missKey`), and footprints that start on Egeltje's start
+  square and point the way they go ("Volg de pootjes vanaf het begin."; `pawTrail`) (Mark: "Change a card?" on "The garden
+  ends there. Change a card and try again. Look at the paw prints: Egeltje can walk this way.")
+  ([Code](../games/codeer.md#help-after-a-bump-codeer-hulp)); `'egeltje-stekels'` (shared by Egeltje and Code), the
+  hedgehog's spikes start inside its body, so no band of the background shows between body and spikes, in the SVG
+  (`hogSvg`) and on Egeltje's board canvas (`drawHog`) (Mark: "Egeltje heeft niet zijn stekels los"); `'verhalen-kunst'`,
+  Verhalen's pages drawn again where a place lost or gained things between pages and the flying heron's wings moved from
+  its tail to its shoulders (`KUNST_SCENES` in `scenes.js`; [Verhalen](../games/verhalen.md#pictures-fixed-on-22-dec-2026-verhalen-kunst))
+  (Mark: "Waar is de taart heen gegaan en waar kwam de kast vandaan?", "Waarom heeft hij kont vleugels"). Off (a kill):
+  each exactly as before. Tests in `tests/codeer.test.js`, `tests/doolhof.test.js`, `tests/verhalen.test.js` and
+  `tests/verhalen-scenes.test.js` (both variants of every scene).
 
 ## Red marks on acceptance
 
@@ -567,6 +583,9 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
 | `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` (and `woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026) | each game's per-age Willekeurig cards |
+| `codeer-hulp` | Code's status line (the play screen) |
+| `egeltje-stekels` | Code's garden; Egeltje's board |
+| `verhalen-kunst` | a Verhalen page drawn again (the picture) |
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |

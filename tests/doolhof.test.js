@@ -661,3 +661,28 @@ test('pictures: self-contained SVG, readable glyphs', () => {
   // at the smallest garden cell on a 320 px phone (about 40 px) letters and two-digit numbers stay 14 px or more
   assert.ok(glyphPx(40, 'a') >= 14 && glyphPx(40, '12') >= 14);
 });
+
+// Mark's visual check of 22 Dec 2026, "Egeltje heeft niet zijn stekels los": behind 'egeltje-stekels' the spikes' feet sit
+// inside the body (drawn behind it), so no band of the background shows between body and spikes; off, exactly as before.
+test("'egeltje-stekels': the spikes grow out of the body; off, the picture of before", async () => {
+  const { useFlags, RELEASE } = await import('../web/js/release.js');
+  const { createHash } = await import('node:crypto');
+  try {
+    useFlags({ ...RELEASE, 'egeltje-stekels': false });
+    assert.equal(createHash('sha256').update(hogSvg()).digest('hex').slice(0, 16), '6a091b92d181ee94', 'the flag off: the hedgehog of before');
+    useFlags({ ...RELEASE, 'egeltje-stekels': true });
+    const svg = hogSvg();
+    const spikes = svg.match(/<g fill="[^"]+">(.*?)<\/g>/)[1];
+    // the body: an ellipse at (30, 40), 22 by 13; both feet of every spike inside it (the spike's base hidden behind it)
+    const inside = (x, y) => ((x - 30) / 22) ** 2 + ((y - 40) / 13) ** 2 < 1;
+    let n = 0;
+    for (const m of spikes.matchAll(/M([\d.-]+) ([\d.-]+)L[\d.-]+ [\d.-]+L([\d.-]+) ([\d.-]+)z/g)) {
+      n++;
+      assert.ok(inside(+m[1], +m[2]) && inside(+m[3], +m[4]), `a spike's feet outside the body: ${m[0]}`);
+    }
+    assert.equal(n, 9);
+    assert.ok(svg.indexOf('<g fill=') < svg.indexOf('<ellipse'), 'the spikes are drawn before (behind) the body');
+  } finally {
+    useFlags(null);
+  }
+});

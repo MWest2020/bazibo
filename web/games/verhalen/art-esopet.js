@@ -203,9 +203,10 @@ const reflection = () => `<g transform="scale(1 -1)" opacity="0.45">${dog({ pose
 const ripples = () => `<ellipse cx="0" cy="0" rx="34" ry="8" fill="none" stroke="#fff" stroke-width="3"/><ellipse cx="0" cy="0" rx="18" ry="4" fill="none" stroke="#fff" stroke-width="3"/>`;
 /** "Boom! Boom!": rumble marks round the mountain. */
 const rumble = () => `<path d="M-60 0q-8 -10 0 -20M-74 -4q-12 -14 0 -30M60 0q8 -10 0 -20M74 -4q12 -14 0 -30" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-/** A small wooden door in the foot of the mountain, open, in the rock round it (`rock: false`: the door alone). */
+/** A small wooden door in the foot of the mountain, open, in the rock round it (`rock: false`: the door alone); `open: false`
+ *  ('verhalen-kunst', De berg 1-3, before it opens): shut, the wooden door in its arch, its knob on the left (it opens on its hinges at the right). */
 const door = ({ open = true, rock = true } = {}) =>
-  `${rock ? `<path d="M-74 0q4 -48 40 -62q20 -18 44 -8q34 6 50 34q12 16 14 36z" fill="#a7bfb2" ${S}/><path d="M-40 -40l10 -6M30 -44l12 4M46 -20l10 2" stroke="#7f9a8c" stroke-width="2.4" stroke-linecap="round"/>` : ''}<path d="M-18 0v-30q18 -22 36 0v30z" fill="#4a3426" ${S}/>${open ? `<path d="M18 0v-30l12 -6v40z" fill="#a0703f" ${S2}/>` : ''}`;
+  `${rock ? `<path d="M-74 0q4 -48 40 -62q20 -18 44 -8q34 6 50 34q12 16 14 36z" fill="#a7bfb2" ${S}/><path d="M-40 -40l10 -6M30 -44l12 4M46 -20l10 2" stroke="#7f9a8c" stroke-width="2.4" stroke-linecap="round"/>` : ''}${open ? `<path d="M-18 0v-30q18 -22 36 0v30z" fill="#4a3426" ${S}/><path d="M18 0v-30l12 -6v40z" fill="#a0703f" ${S2}/>` : `<path d="M-18 0v-30q18 -22 36 0v30z" fill="#a0703f" ${S}/><path d="M0 -2v-38" stroke="#7a4f2a" stroke-width="2"/><circle cx="-9" cy="-16" r="2.6" fill="#ffd166" ${S2}/>`}`;
 /** A tall wooden cupboard (the town house, Stadsmuis 5). */
 const cupboard = () => `<rect x="-36" y="-120" width="72" height="120" rx="4" fill="#b07a4f" ${S}/><path d="M0 -116v112" stroke="${INK}" stroke-width="2.2"/><circle cx="-6" cy="-60" r="3" fill="#ffd166" ${S2}/><circle cx="6" cy="-60" r="3" fill="#ffd166" ${S2}/><path d="M-40 -122h80" stroke="${INK}" stroke-width="5" stroke-linecap="round"/>`;
 /** A hole in the ground of the field, with a little round door (the field mouse's home). */

@@ -13,17 +13,22 @@
 //
 // Saved (games.codeer): stars per puzzle (only ever raised), the how-to cards seen and the last set.
 import { meta } from './meta.js';
-import { SETS, SET_IDS, PUZZLES_PER_SET, HOP, BODY_MAX, LOOP_COUNTS, parseBoard, run, size, isLoop, addCard, dropCard, removeAt, eraseLast, cycleCount, footprints, starsFor, helpAfter, copyProgram, programText } from './rules.js';
+import { SETS, SET_IDS, PUZZLES_PER_SET, HOP, BODY_MAX, LOOP_COUNTS, parseBoard, run, size, isLoop, addCard, dropCard, removeAt, eraseLast, cycleCount, footprints, pawTrail, bumpOf, missKey, starsFor, helpAfter, copyProgram, programText } from './rules.js';
 import { PUZZLES } from './puzzles.js';
-import { cardFace, icon, gardenSvg, hogPicture, setSvg, howSvg, appleSvg, ERASE_PATH, PLAY_PATH, STOP_PATH, BULB_PATH } from './art.js';
+import { cardFace, icon, gardenSvg, hogPicture, setSvg, howSvg, appleSvg, bumpSvg, ERASE_PATH, PLAY_PATH, STOP_PATH, BULB_PATH } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, levelCell } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
 import { tagAges, levelShown } from '../../js/ages.js';
+import { isOn, markTest } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
+/** Mark's check of 22 Dec 2026 ("Change a card?"): where Egeltje bumped as an orange star on the grass and on its card, the
+ *  line in short words, the footprints from the start square pointing the way (release flag 'codeer-hulp'). */
+const HULP = 'codeer-hulp';
+const hulp = () => isOn(HULP);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 /** One step of Egeltje, always this pace (never faster with progress). */
 export const STEP_MS = 520;
@@ -209,6 +214,7 @@ export function createCodeer(shell) {
     game.hog = { r, c, face: 'R', side: 'R', mood: '' };
     game.picked = new Set();
     game.stopAt = null;
+    game.bump = null;
     game.result = null;
     game.cur = null;
   }
@@ -217,8 +223,9 @@ export function createCodeer(shell) {
 
   function renderBoard() {
     const el = $('#cd-board');
-    const paws = game.help >= 1 ? footprints(game.board, game.pz.way) : [];
-    el.innerHTML = `${gardenSvg(game.board, { picked: [...game.picked], paws })}<div class="cd-hog" aria-hidden="true"><div class="cd-hog-in">${hogPicture()}</div></div>`;
+    const paws = game.help < 1 ? [] : hulp() ? pawTrail(game.board, game.pz.way) : footprints(game.board, game.pz.way);
+    const bump = hulp() ? `<div class="cd-bump" aria-hidden="true" hidden>${bumpSvg()}</div>` : '';
+    el.innerHTML = `${gardenSvg(game.board, { picked: [...game.picked], paws })}${bump}<div class="cd-hog" aria-hidden="true"><div class="cd-hog-in">${hogPicture()}</div></div>`;
     el.style.setProperty('--cd-w', String(game.board.w));
     el.style.setProperty('--cd-h', String(game.board.h));
     el.classList.toggle('with-paws', paws.length > 0);
@@ -244,6 +251,22 @@ export function createCodeer(shell) {
       el.classList.remove('instant');
     }
     document.querySelectorAll('#cd-board .cd-apple').forEach((a, k) => a.classList.toggle('picked', game.picked.has(k)));
+    placeBump();
+  }
+
+  /** 'codeer-hulp': the orange star on the edge of Egeltje's square, the side it bumped into (hidden while walking). */
+  function placeBump() {
+    const el = $('#cd-board .cd-bump');
+    if (!el) return;
+    const b = !game.running && game.bump;
+    el.hidden = !b;
+    if (!b) return;
+    const [dr, dc] = { U: [-1, 0], D: [1, 0], L: [0, -1], R: [0, 1] }[b.face];
+    el.style.setProperty('--cd-r', String(b.r));
+    el.style.setProperty('--cd-c', String(b.c));
+    el.style.setProperty('--cd-dx', String(dc));
+    el.style.setProperty('--cd-dy', String(dr));
+    el.dataset.why = b.why;
   }
 
   function boardLabel() {
@@ -289,6 +312,11 @@ export function createCodeer(shell) {
     return b;
   }
 
+  /** 'codeer-hulp': the card Egeltje bumped on wears the same orange star as the grass, in its corner. */
+  function bumpBadge(b) {
+    if (hulp() && game.bump && b.classList.contains('stop')) b.insertAdjacentHTML('beforeend', bumpSvg('cd-bump-badge'));
+  }
+
   function renderProgram() {
     const box = $('#cd-program');
     box.textContent = '';
@@ -301,6 +329,7 @@ export function createCodeer(shell) {
         const b = cardButton(it, { i, placed: true });
         b.classList.toggle('now', !!cur && same(cur.at, [i]));
         b.classList.toggle('stop', same(game.stopAt, [i]));
+        bumpBadge(b);
         box.appendChild(b);
         return;
       }
@@ -323,6 +352,7 @@ export function createCodeer(shell) {
         const b = cardButton(kind, { i, j, placed: true });
         b.classList.toggle('now', !!cur && same(cur.at, [i, j]));
         b.classList.toggle('stop', same(game.stopAt, [i, j]));
+        bumpBadge(b);
         loop.appendChild(b);
       });
       if (room && it.body.length < BODY_MAX) loop.appendChild(slotButton(i));
@@ -707,16 +737,23 @@ export function createCodeer(shell) {
     game.misses++;
     game.stopAt = result.at;
     const many = game.board.apples.length > 1;
-    const why = result.end === 'short' ? (many ? 'codeer.why.shortMany' : 'codeer.why.short') : `codeer.why.${result.end}`;
+    if (hulp()) game.bump = bumpOf(result); // 'codeer-hulp': the orange star, and the short lines
+    const why = missKey(game.set, game.program, { ...result, many }, hulp());
     const help = helpAfter(game.set, game.misses);
     if (help > game.help) {
       game.help = help; // the footprints, or the whole way: shown with the line, Egeltje stays where it stopped
       renderBoard();
-      setLine(why, {}, help === 2 ? 'codeer.show' : 'codeer.hint');
-    } else setLine(why);
+      setLine(why, {}, help === 2 ? 'codeer.show' : hintKey());
+    } else {
+      placeBump();
+      setLine(why);
+    }
     render();
   }
 
+  // acceptance only: the red marks of the 'test' flags of Mark's check of 22 Dec 2026 (release.js)
+  markTest($('#cd-status'), HULP);
+  markTest($('#cd-board'), 'egeltje-stekels');
   $('#cd-help').innerHTML = icon(BULB_PATH);
   $('#cd-help').addEventListener('click', () => {
     if (!game || game.done || game.help >= 2) return;
@@ -728,10 +765,12 @@ export function createCodeer(shell) {
     game.help++;
     if (game.help >= 2) $('#cd-run').focus(); // the bulb rests now: the focus goes on, never to nothing
     game.asked = game.help; // help asked for counts for the stars; the footprints that come by themselves do not
-    setLine(game.help === 2 ? 'codeer.show' : 'codeer.hint');
+    setLine(game.help === 2 ? 'codeer.show' : hintKey());
     renderBoard();
     render();
   });
+
+  const hintKey = () => (hulp() ? 'codeer.oops.hint' : 'codeer.hint');
 
   function finish() {
     game.done = true;

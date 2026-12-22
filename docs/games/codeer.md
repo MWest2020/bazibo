@@ -68,6 +68,27 @@ puzzel." Leren, his first word, is where Egeltje's own maze already is; a new se
 | Herhalen (`t3`) | 6-8 | arrows, Herhaal | 5x5 then 6x6; 2 to 6 cards, and the arrows alone need at least two more than the row has; several need a Herhaal of two or three cards |
 | Als-dan (`t4`) | 8-10 | arrows, Herhaal, jump card | 5x5 then 6x6 with puddles (often a little stream across the garden); no way without jumping; from puzzle 3 on Herhaal is needed, from 4 on the jump card both jumps and looks in one Herhaal |
 
+## Help after a bump ('codeer-hulp')
+
+Mark's visual check of 22 Dec 2026 (his screenshot of Volgorde 8 after R R R): "Change a card?", on the line "The garden
+ends there. Change a card and try again. Look at the paw prints: Egeltje can walk this way.": which card, and the
+footprints started two squares away from Egeltje (it stood where it had stopped, the prints began after its start). Behind
+the release flag `'codeer-hulp'` (`'test'`, [release flags](../reference/release-flags.md)):
+
+- **Where:** an orange star on the side of Egeltje's square that it bumped into, on the line to the hedge or puddle, at the
+  garden's end just inside the edge (`.cd-bump`, `bumpOf` in `rules.js`), and the same star in the corner of the card it
+  stopped on (which keeps its orange ring). Gone with any change to the row and while Egeltje walks; it grows in once,
+  still with reduced motion.
+- **Short words** that name what to change, at most ten (tested): "Bots! Daar stopt de tuin. Verander het oranje
+  pijltje.", "Bots! Daar staat een heg. Verander het oranje pijltje.", "Egeltje is er nog niet. Leg er een pijltje bij."
+  (`codeer.oops.*`, in every language; non-Dutch proofread by a second reviewer). "Pijltje", the child's word of the how-to
+  card, only where an arrow is what to change: a bump on an arrow, too short in Volgorde and Appels rapen. A bump on the
+  jump card, or too short in Herhalen and Als-dan (where Herhaal may be what is missing), keeps the line of before
+  (`missKey`).
+- **The footprints** start on Egeltje's start square and every pair points the way Egeltje goes on from there (toes that
+  way; `pawTrail`, `pawStep`), so the trail is one line from the start to the apple: "Volg de pootjes vanaf het begin."
+- Off: exactly as before (`footprints`, `codeer.why.*`, `codeer.hint`).
+
 ## Rules and internals
 
 - `rules.js` is pure and has everything: `parseBoard` (rows of `S` Egeltje, `A` apple, `#` hedge, `P` puddle, `.`),
