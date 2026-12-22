@@ -389,6 +389,36 @@
       ]
     },
     {
+      "id": "dec-24-vier-spellen",
+      "title": "Vier nieuwe spelletjes",
+      "kind": "release",
+      "not_before": "2026-12-24",
+      "status": "draft",
+      "note": "Vier spelletjes zijn sinds 21 december live op bazibo.nl (productie 541d8da, op je \"live, met kanttekening zie connect the dots\"): Groeitegels, Code, Verbind de puntjes en Elastiekjesbord. Ze zitten ook in iOS 1.20.1 (met de herstelde aankoop), die sinds 22 december in de App Store staat (Apple's lookup: 1.20.1 in BE en GB; de NL-lookup liep nog achter). Google Play heeft 1.20.0 zonder deze vier, en een Android-versie is nog niet gepland; daarom staat er 'met de volgende update' en niet 'binnenkort'. Carrousel van 4 op donkerblauw (de post ervoor, dec-23-cortibo-beta, is crème), één beeld per spel. De schermafbeeldingen zijn van een kopie van productie 541d8da, lokaal geserveerd, als gratis webversie: niets op slot, alleen de gratis delen (3-5 jaar), geen kinderen, geen partners, geen links met trackers. Hij staat vóór de reels (die via jou per mail gaan), anders wacht hij op die reels. Vroegst donderdag 24 december om 19:00, of de eerste vrije dag na de Cortibo-post.",
+      "caption": "Vier nieuwe spelletjes in Bazibo: Groeitegels, Code, Verbind de puntjes en Elastiekjesbord.\n\nGroeitegels: veeg over het bord, en twee dezelfde tegels groeien samen tot één, van steentje tot bloem.\nCode: leg pijltjes op een rij en tik op Lopen. Egeltje loopt precies die weg naar de appel, een eerste stap in programmeren.\nVerbind de puntjes: tik de punten aan, 1, 2, 3, en zie de tekening verschijnen. Daarna kleur je hem in.\nElastiekjesbord: span elastiekjes tussen de spijkertjes en maak een vorm na, of bedenk zelf iets.\n\nAlle vier zijn er vanaf 3 jaar, en elk heeft een gratis deel. Ze staan op bazibo.nl en in de app voor iPhone en iPad. In de Android-app komen ze met de volgende update.\n\nSwipe voor alle vier, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #spelenderwijsleren #kinderspelletjes #tellen #programmeren #vormen #puzzels #zonderreclame",
+      "x_caption": "Vier nieuwe spelletjes in Bazibo: Groeitegels, Code, Verbind de puntjes en Elastiekjesbord. Vanaf 3 jaar, elk met een gratis deel.\n\nNu op bazibo.nl en in de iPhone- en iPad-app; Android volgt met de volgende update.\n\nSpeel gratis op bazibo.nl.",
+      "images": [
+        {
+          "file": "dec-24-vier-spellen/1.jpg",
+          "alt": "Donkerblauwe afbeelding met bovenaan het Bazibo-logo en een roze label Nieuw. Daaronder: Vier nieuwe spelletjes, 1 van 4, en de kop Groeitegels. De tekst: Veeg over het bord: alle tegels schuiven mee. Twee dezelfde groeien samen tot één, van steentje tot bloem. Rechts een telefoon met Groeitegels in de Bazibo-app, 3-5 jaar, Bord 1: een bord van 3 bij 3 met twee tegels met één stip en een tegel met vier stippen, de melding dat er nu een tegel met 4 stippen is, en onderaan Maak: een bloem met 8 stippen, vier pijlknoppen en Stap terug. Linksonder: Swipe voor alle vier. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-24-vier-spellen/2.jpg",
+          "alt": "Donkerblauwe afbeelding met het label Nieuw, 2 van 4, en de kop Code. De tekst: Leg pijltjes op een rij en tik op Lopen. Egeltje loopt precies die weg naar de appel: een eerste stap in programmeren. Rechts een telefoon met Code in de Bazibo-app, Volgorde, 3-5 jaar, Puzzel 4: een veld van 4 bij 4 met Egeltje links, een struik in het midden en een appel bovenaan, twee pijltjes omhoog in de rij, de pijlknoppen om te kiezen en de knop Lopen. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-24-vier-spellen/3.jpg",
+          "alt": "Donkerblauwe afbeelding met het label Nieuw, 3 van 4, en de kop Verbind de puntjes. De tekst: Tik de punten aan, 1, 2, 3, en zie de tekening verschijnen. Daarna kleur je hem in. Rechts een telefoon met Verbind de puntjes in de Bazibo-app, 1 tot 10, Tekening 1: de punten 1 tot en met 4 zijn met een paarse lijn verbonden, 5 en 6 nog niet, en bovenaan Tik op 5. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-24-vier-spellen/4.jpg",
+          "alt": "Donkerblauwe afbeelding met het label Nieuw, 4 van 4, en de kop Elastiekjesbord. De tekst: Span een elastiekje van spijkertje naar spijkertje en maak de vorm na, of bedenk zelf iets. Daaronder: Op bazibo.nl en in de app voor iPhone en iPad. Rechts een telefoon met Elastiekjesbord in de Bazibo-app, 3-5 jaar, Vorm 4: een houten plank met 5 bij 5 spijkertjes, een rood elastiekje half om een vierkant gespannen, het voorbeeld linksboven, vier kleuren elastiekjes en de knoppen Eraf halen, Terug en Alles eraf. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
