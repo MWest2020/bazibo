@@ -386,7 +386,8 @@ Gaps:
    tablet on the Aanraaktest are the real test (`/lab/aanraken.html` on acceptance).
 2. Sources: the cement fact rests on a brand's guide (Holcim), the pulse and the Dutch yeast sheet on a search only;
    the drawing and the bricklayer have none yet; the body cards have one source each where Dierenweetjes has two. All
-   to fix before a set is built, then agy's fact review.
+   to fix before a set is built, then agy's fact review. Done for the three sets on 22 Dec 2026, built behind `'test'`:
+   [the fact pass](../games/uitleg.md#the-fact-pass-22-dec-2026) and [agy's review](../games/uitleg.md#the-independent-fact-review-agy-22-dec-2026).
 3. Ipse's own feedback on calm play was not in reach; the Rusttafel follows the Voorlezen request and general
    principles (cause and effect, no text, no failure). A carer's look at the mockups would help.
 4. The Zandtafel's speed on a cheap tablet: the Zandtest ([above](#the-zandtest-falling-sand-speed)) holds 60 fps at 4x

@@ -61,6 +61,7 @@ row in the README's games table.
 - [Planeten / Planets](games/planeten.md) (`planeten`)
 - [Verhalen / Stories](games/verhalen.md) (`verhalen`)
 - [Dierenweetjes / Animal facts](games/weetjes.md) (`weetjes`)
+- [Zo zit dat / That's How](games/uitleg.md) (`uitleg`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)

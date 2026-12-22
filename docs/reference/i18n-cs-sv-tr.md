@@ -182,6 +182,7 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | verstop | Verstoppertje | Na schovávanou | Kurragömma | Saklambaç |
 | vier | Vier op een rij (never "Connect Four"/"Piškvorky") | Čtyři v řadě | Fyra i rad | Dörtlü Sıra |
 | weetjes | Dierenweetjes | Zvířecí zajímavosti | Djurfakta | Hayvan Bilgileri |
+| uitleg | Zo zit dat | Jak to funguje | Så funkar det | İşte Böyle |
 | winkel | Winkeltje | Obchůdek | Lilla affären | Küçük Dükkân |
 | woordzoeker | Woordzoeker | Osmisměrka | Ordjakt | Kelime Avı |
 | zweeds | Zweedse puzzel | Obrázková křížovka | Bildkryss | Resimli Bulmaca |
