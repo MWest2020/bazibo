@@ -32971,8 +32971,9 @@ def lsp_more(browser, base, problems):
         httpd.shutdown()
 
 
-# boekenplank-gratis off: the parts of before keep checking the Boekenplank's free parts (boekenplank_gratis has it on)
-DEFAULTS_OFF = {"boekenplank-gratis": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+# boekenplank-gratis and codeer-hulp off (both live on 22 Dec 2026): the parts of before keep checking the Boekenplank's free
+# parts and Code's lines of before; boekenplank_gratis and codeer_hulp set them themselves
+DEFAULTS_OFF = {"boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
