@@ -308,9 +308,41 @@ unchanged):
 - De Kamper steur 4 and 5: the fishers keep carrying the sturgeon on the pole until it goes into the river on page 7 (it
   swam in the river on page 4, was gone on page 5 and back on the pole on page 6).
 
-Seen and left as they are (a page turn may change the view; noted for Mark): the lily pads and the log of De kikkers, the
-cat that appears on the cradle on Kinderdijk 5, the tree and the animals coming and going in De berg, the small flying
-bird's wing, Anansi's tree moving between pages.
+## Pictures fixed on a second look, 23 Dec 2026 ('verhalen-kunst-2')
+
+The check of 22 Dec 2026 left some doubtful pages as they were and noted them for Mark. His answer (mail of 22 Dec 2026)
+was: "als we ze ontdekken, dan aanpakken? bij twijfel mij preview sturen". So they were looked at again and drawn again behind
+the release flag `'verhalen-kunst-2'` (`'test'`). The flag is shared with Zo zit dat and Gevoelens, where the same check found
+the last two items. `KUNST2_SCENES` in `scenes.js` replaces those pages while the flag is on. It builds on `'verhalen-kunst'`:
+its pages also carry that flag's fixes, such as De berg's door. With the flag off, every picture is exactly as before and the
+golden copies do not change.
+
+- **De kikkers 1-6**: one pond. The three lily pads stay in the same places on every page, and the log stays in the water
+  from page 2, where it falls in. On page 5 the frogs hide under the pads, with only their eyes showing over the edge.
+- **Het kindje en de kat 3-4**: the cat sits on the cradle from the first time we see the cradle. Before, it appeared on
+  page 5.
+- **De berg en het muisje 1-5**: the pine stands on every page. The bird flies on page 2, sits on the pine while the
+  mountain rumbles (pages 3-4) and flies again on page 5. The frog is there on page 4 too.
+- **Anansi 3-9**: the tallest tree stands in one place from page 3 to page 8, and Ntikuma stays on the left. On page 8
+  Anansi is still up the tree when the pot on his back cracks open (`spider` `pot: 'cracked'`). Before, the tree and the
+  forest were gone on that page. On page 9 the empty pot lies by them.
+- **The small flying bird** (De berg 2 and 5, De vos en de raaf 1): its wing rises from its shoulders, on top of the body
+  behind the head. Before, it grew from the tail. A sitting bird (De schildpad en de haas 3 and 8) has a folded wing and a
+  tail, and stays as it was.
+- **Het vrouwtje van Stavoren 5**: the captain's bread is a thought, in a bubble. Before, a basket stood by him on that page
+  only. On **page 9** the people stand to the left, so the sandbank with its grain shows.
+- **De aardmannetjes 8-9**: the bowl stands on a stone step at the farmhouse door ("op de stoep"; `farmhouse` `step`).
+- **Het Ros Beiaard 7**: "over velden en door dorpen": a village stands on the far field (background `village`).
+- **De rollende rijstbal 2, 4, 5**: the old man's red bundle (he carries it on page 1) lies open on the grass by him, with a
+  rice ball on it (`bundle`). The bush of page 3 stays on pages 4 and 5. **Deel 2, 3**: the pine stays.
+- **Zo zit dat, Van graan tot brood 3**: two hands in sleeves press on the dough ([Zo zit dat](uitleg.md)). Before, they
+  were two hands on their own beside the bowl.
+- **Gevoelens, "vlinder"**: the butterfly lands on Blokje's own round hand at the end of its arm, in Blokje's colours
+  ([Gevoelens](gevoelens.md)). Before, it landed on a person's hand.
+
+Before/after pairs of every page are in Mark's preview folder (`~/.local/state/experiments/bazibo-visual-1223/`).
+To render a flagged page yourself: `tools/verhalen_shots.py --out <dir> --flags verhalen-kunst,verhalen-kunst-2`.
+For Mark's preview, because they are matters of taste: the kneading hands, Blokje's hand, and Anansi 8 now set up the tree.
 
 ## Later: true stories ("feitenverhaaltjes")
 

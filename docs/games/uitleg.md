@@ -128,6 +128,11 @@ look. Blokje (Disco's friend) watches the house being built. The body is a frien
 insides: a soft heart, lungs as two little trees, bones as friendly bone shapes, the teeth as a big smile. Every card's
 `<g class="ul-move">` is the part a tap moves (`uitleg.css`, by the card's `tap`).
 
+Van graan tot brood 3 (the dough) behind `'verhalen-kunst-2'` (`'test'`, 23 Dec 2026): two hands in sleeves press on the dough
+(`DEEG_HANDS_2`). Before, they were two hands on their own beside the bowl. They come from the second look at Mark's visual
+check of 22 Dec 2026 ([Verhalen](verhalen.md#pictures-fixed-on-a-second-look-23-dec-2026-verhalen-kunst-2)). Off, the card is
+as before.
+
 ## Tests
 
 - `tests/uitleg.test.js`: the three sets and their steps, two or more sources per card (https, what each says, never
