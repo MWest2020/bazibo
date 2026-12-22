@@ -167,6 +167,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/jigsaw/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/schuifpuzzel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schuifpuzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/sliding-puzzle/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schuifpuzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/verstoppertje/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verstoppertje/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/hide-and-seek/"/>

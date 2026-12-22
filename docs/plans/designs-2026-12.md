@@ -301,6 +301,28 @@ r1, which does less work per frame.
   it well under budget. The look of r1 (lit furrows, a grain texture) costs drawing, not simulation: measure again when
   it is drawn.
 
+### Mark's ideas after the Zandtest (22 Dec 2026): a top-down tray and a castle with water
+
+Mark, mail of 22 Dec 2026, 13:13, after trying the Zandtest on acceptance: "Zandtafel ook een top down variant? En
+kasteel met water of zo. Vind het wel leuk, maar kijk wat er verder te doen is." Design notes only, nothing built now;
+the Zandtafel still waits its turn in the order above.
+
+- **Top-down tray.** The Zandtest looks at the sand from the side (grains fall). The top-down variant looks into the
+  tray from above, which is r1's model: a **height field** on a coarse grid (about 160x100), not falling grains. A
+  finger digs a **furrow**: the field is lowered under the finger and the sand it moves is heaped on the furrow's
+  edges; light from one side gives each furrow a light and a dark edge, so depth shows without a 3D view. Deeper
+  furrows show a second colour of sand underneath. The field relaxes slowly (steep slopes slide flatter), so nothing
+  stays sharp for ever. Cheaper per frame than the falling sand that already held 60 fps at 4x slower; the cost is in
+  the drawing (lighting and grain), to measure on its own lab page when it is drawn.
+- **A sand castle with water.** In the same tray: press a mould (a tower, a wall, a round heap) to raise a block of the
+  field; dig a ring round it and pour water from a little bucket. The water is a second, thin layer that runs downhill
+  over the height field and fills the low places, so a dug **moat** fills and a furrow becomes a stream; water darkens
+  the sand it touches and wet sand holds a steeper slope (a castle stands better when wet). No winning, no timer; a
+  slow wave (gladstrijken) or a tide washes everything flat again.
+- **Open:** whether the side view (Zandtest) and the top-down tray are two modes of one Zandtafel or the top-down one
+  replaces it (default: two modes, side view "Strooien", top-down "Graven en bouwen"); the water layer's cost on a
+  cheap tablet (measure with the lab page first, as the Zandtest did).
+
 ### Magic sand: where is it?
 
 Nothing in the code, the docs, the issues or the git history of `MWest2020/bazibo` (searched 22 Dec 2026 for

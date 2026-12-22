@@ -8061,6 +8061,8 @@ def schuif_hidden(browser, base, problems):
     label = "schuif hidden"
     off = flag_off("schuif")
     for url in ("/index.html?test", "/index.html#schuif-menu", "/index.html?game=schuif#schuif", "/index.html?test#schuif-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
         ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
         if not off:
             ctx.add_init_script(release_on({"schuif": False}))  # forced off, as a kill leaves it
@@ -28779,7 +28781,7 @@ def woordzoeker_flow(browser, base, problems):
         problems.append(f"{label}: the puzzles are {cells}")
     page.screenshot(path=str(SHOTS / "woordzoeker-menu-390x844.png"), full_page=True)
     bz_locked_offers_ok(page, "#woordzoeker-menu .level-cell[data-round='t2-1']", "woordzoeker-menu", label, problems)
-    bz_locked_offers_ok(page, "#woordzoeker-menu .random-btn", "woordzoeker-menu", label, problems)
+    bz_locked_offers_ok(page, "#woordzoeker-menu .random-btn.locked", "woordzoeker-menu", label, problems)  # the first locked one (since woordzoeker-willekeurig, 22 Dec 2026, the 4-5 card is open)
     page.locator("#woordzoeker-menu .level-cell[data-round='t1-1']").tap()
     page.wait_for_timeout(200)
     if not where(page)[1] or page.inner_text("#ov-title") != "Woordzoeker":
@@ -29183,7 +29185,7 @@ def zweeds_flow(browser, base, problems):
         problems.append(f"{label}: the puzzles are {cells}")
     page.screenshot(path=str(SHOTS / "zweeds-menu-390x844.png"), full_page=True)
     bz_locked_offers_ok(page, "#zweeds-menu .level-cell[data-round='t2-3']", "zweeds-menu", label, problems)
-    bz_locked_offers_ok(page, "#zweeds-menu .random-btn", "zweeds-menu", label, problems)
+    bz_locked_offers_ok(page, "#zweeds-menu .random-btn.locked", "zweeds-menu", label, problems)  # the first locked one (since zweeds-willekeurig, 22 Dec 2026, the 4-5 card is open)
     page.locator("#zweeds-menu .level-cell[data-round='t1-1']").tap()
     page.wait_for_timeout(200)
     if not where(page)[1] or page.inner_text("#ov-title") != "Zweedse puzzel":

@@ -56,6 +56,17 @@ momentos del día", "el siguiente tambor", "rondas nuevas sin fin"), `release-no
 - **The website pages' English** ("everything in every game opens", "in French and Spanish still without the word
   games"): understandable, and a change regenerates some 60 pages and their tests; left for a site pass.
 
+## Later: Schuifpuzzel (22 Dec 2026)
+
+Schuifpuzzel (`web/games/schuif/strings.js`) was written on 18 Dec 2026, after this review, so before it went live
+its English, German, French and Spanish were read the same way (agy, Gemini, the Dutch as the source, the house rules
+in the prompt; Czech, Swedish and Turkish were already read in their own reviews). 25 findings; Claude took over 24:
+Dutch calques ("Well slid!", "Das Bild ist ganz!", "L’image est entière", "¡Bien deslizado!" → "Great sliding!",
+"Das Bild ist wieder ganz!", "L’image est complète", "¡Muy bien hecho!"), German stative passives in the screen-reader
+lines ("{n} ist verschoben" → "Teil {n} wurde verschoben"), "durcheinandergeschoben" as one word, "rutschen
+gemeinsam" (not "zusammen", which means "collapse"), "de petits chiffres". Not taken over: French "est gratuit,
+autant que tu veux" (`schuif.lockedLead`) stays as in the six other games' `lockedLead`, which this review kept.
+
 ## Open doubts (for the January proofreaders, or Mark)
 
 1. **The parts of the day in Klok kijken** follow the Dutch four (night until 6, evening from 18). Spanish says "las

@@ -420,7 +420,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   closed, the joined line fades under the drawing and the dots stay, light grey ([Verbind de
   puntjes](../games/puntjes.md#rules-and-internals)). Off: every board, page and drawing exactly as before (the dots
   fade). A plain `true`, not `'test'`: a fix Mark asked for on a live game, killable with promote `kill=puntjes-glad`.
-  `'test'` since 17 Dec 2026, waiting for Mark's playtest and live (his mail of 17 Dec 2026, 22:07): the game `schuif`
+  `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 13:16, on "Bazibo op accept: Willekeurig per leeftijd + Zandtest": "Woordpuzzels idd leuk! Live . Schuifpuzzels live"; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (his mail of 17 Dec 2026, 22:07): the game `schuif`
   (Schuifpuzzel / Sliding Puzzle, in Puzzels right after Legpuzzel): our own pictures (Legpuzzel's scenes) in 3 by 3 or
   4 by 4 to slide back whole, every shuffle solvable, the eye shows the whole picture, the light bulb rings the next
   square of a sure way home; 3-5 free ([Schuifpuzzel](../games/schuif.md); smoke part `schuif`: `schuif_hidden` checks
@@ -481,6 +481,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Tests `tests/willekeurig.test.js` (every generator per age over many seeds), `tests/schenken.solvable.test.js` and
   `tests/picturedoku.solvable.test.js` (the random levels); smoke part `willekeurig` (every game's cards at 390x844, the
   youngest's card played by real taps, a locked card offering only OK, the full version's oldest card, the flag off).
+  `'woordzoeker-willekeurig'` and `'zweeds-willekeurig'` are `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 13:16, on "Bazibo op accept: Willekeurig per leeftijd + Zandtest": "Woordpuzzels idd leuk! Live . Schuifpuzzels live"; on bazibo.nl with
+  the promote after it); the other five stay `'test'`.
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet
   verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker
   niet weghalen."): `'dogudoku-6plus'`, Dogudoku from 5: the game for 5-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's
@@ -550,13 +552,13 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `schuif` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| (`groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` until 22 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
-| `woordzoeker-willekeurig`, `zweeds-willekeurig`, `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` | each game's per-age Willekeurig cards |
+| `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` (and `woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026) | each game's per-age Willekeurig cards |
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |
