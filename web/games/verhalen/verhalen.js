@@ -12,7 +12,7 @@
 // Saved: nothing. The page the child is on lives in memory (`book`) until the app closes.
 import { meta } from './meta.js';
 import { shelvesShown, storyById, pageLines, turn, swipeDir, nextStory, SONGS } from './stories.js';
-import { sceneSvg, coverSvg, worldSvg, kunstPage } from './art.js';
+import { sceneSvg, coverSvg, worldSvg, kunstPage, kunst2Page } from './art.js';
 import { optionCard, menuLine } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
 import { isOn, markShownBy } from '../../js/release.js';
@@ -204,6 +204,8 @@ export function createVerhalen(shell) {
       ready = null;
       // acceptance only: the red mark on a page drawn again behind 'verhalen-kunst' while that flag is 'test' (release.js)
       markShownBy(scene, (on) => !kunstPage(key) || on('verhalen-kunst'));
+      // and on one drawn again behind 'verhalen-kunst-2' (which builds on 'verhalen-kunst')
+      if (kunst2Page(key)) markShownBy(scene, (on) => (!kunstPage(key) || on('verhalen-kunst')) && on('verhalen-kunst-2'));
       scene.removeAttribute('role');
       scene.removeAttribute('aria-label');
       fillText(text, s.id, book.page + 1);

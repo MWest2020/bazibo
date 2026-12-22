@@ -334,9 +334,10 @@ function bowl({ empty = false, note = false } = {}) {
   return `<path d="M-20 -16q0 16 20 16q20 0 20 -16z" fill="#4f8fe0" ${S}/>${pap}<path d="M-14 -8q14 6 28 0" fill="none" stroke="#fff" stroke-width="2" opacity="0.7"/>${paper}`;
 }
 
-/** A Limburg farmhouse: white walls with a brown timber frame, a red tiled roof. */
-const farmhouse = () => `<rect x="-60" y="-60" width="120" height="60" fill="#fbf7f0" ${S}/><path d="M-60 -30h120M-20 -60v60M20 -60v60M-60 -60l40 30M20 -30l40 -30" stroke="#7a4f2a" stroke-width="4"/>
-  <path d="M-72 -58l72 -44 72 44z" fill="#c4543f" ${S}/><rect x="-10" y="-30" width="20" height="30" rx="2" fill="#7a4f2a" ${S2}/><rect x="30" y="-24" width="18" height="14" fill="#cfe8ff" ${S2}/><rect x="-48" y="-24" width="18" height="14" fill="#cfe8ff" ${S2}/>`;
+/** A Limburg farmhouse: white walls with a brown timber frame, a red tiled roof; `step`: a stone step in front of the door
+ *  ('verhalen-kunst-2': Lotte puts the bowl "op de stoep"). */
+const farmhouse = ({ step = false } = {}) => `<rect x="-60" y="-60" width="120" height="60" fill="#fbf7f0" ${S}/><path d="M-60 -30h120M-20 -60v60M20 -60v60M-60 -60l40 30M20 -30l40 -30" stroke="#7a4f2a" stroke-width="4"/>
+  <path d="M-72 -58l72 -44 72 44z" fill="#c4543f" ${S}/><rect x="-10" y="-30" width="20" height="30" rx="2" fill="#7a4f2a" ${S2}/><rect x="30" y="-24" width="18" height="14" fill="#cfe8ff" ${S2}/><rect x="-48" y="-24" width="18" height="14" fill="#cfe8ff" ${S2}/>${step ? `<rect x="-26" y="-5" width="52" height="9" rx="2" fill="#c9c2b8" ${S2}/>` : ''}`;
 
 /** A window of the farmhouse at night, seen from outside (Aardmannetjes 4): the lit room behind the panes, in the
  *  farmhouse's own white wall with its timber frame, the wall standing on the ground and running out of the picture on
@@ -446,6 +447,11 @@ const birch = (x, y) => `<path d="M${x} ${y}v-46" stroke="${INK}" stroke-width="
 
 const heather = (y) => [30, 90, 170, 250, 330, 380].map((x, i) => blob([[x - 8, y + (i % 2) * 6, 7], [x + 4, y - 4 + (i % 2) * 6, 8], [x + 14, y + 2 + (i % 2) * 6, 6]], '#b88ac9', 2)).join('');
 
+/** A small house of a village far off (Beiaard 7): a wall, a red roof, a door and a window, its feet at (0, 0). */
+const villageHouse = () => `<rect x="-20" y="-28" width="40" height="28" fill="#f3e3c6" ${S}/><path d="M-26 -26l26 -22 26 22z" fill="#c4543f" ${S}/><rect x="-6" y="-16" width="12" height="16" fill="#a0703f" ${S2}/>`;
+/** The village church's tower, far off: a tall wall and a pointed spire. */
+const churchTower = () => `<rect x="-14" y="-64" width="28" height="64" fill="#e8dcc6" ${S}/><path d="M-18 -62l18 -46 18 46z" fill="#6b6fa8" ${S}/><rect x="-5" y="-50" width="10" height="14" rx="5" fill="#a0703f" ${S2}/>`;
+
 const LL_BACKGROUNDS = Object.freeze({
   // Stavoren: the harbour, the town on the quay
   harbour: () => `${rect('#cfe8ff')}${sun(330, 50)}${place(cloud(), 110, 60, 0.8)}${gables(6, 176, 4)}<rect x="0" y="176" width="190" height="14" fill="#c9b08a" ${S}/><path d="M0 190h190q100 -14 210 -14V246H0z" fill="#7fb8e0" ${S}/>${waveLine(206, 200, 400)}${waveLine(228)}<path d="M0 244h${W}V${H}H0z" fill="#c9b08a" ${S}/><path d="M0 268h400M60 244v24M150 244v24M240 244v24M330 244v24M100 268v32M200 268v32M300 268v32" stroke="#a8906a" stroke-width="2"/>`,
@@ -468,6 +474,9 @@ const LL_BACKGROUNDS = Object.freeze({
   nighthills: () => `${rect('#3d3d7a')}${[[40, 30], [110, 60], [200, 24], [290, 50], [360, 28], [70, 100], [330, 96]].map(([x, y]) => star4(x, y, 5, '#fff3b0')).join('')}<circle cx="330" cy="70" r="20" fill="#fff3b0" ${S}/><path d="M0 200q70 -50 140 -10t130 -20t130 10V${H}H0z" fill="#4f7a5a" ${S}/><path d="M0 240q100 -30 200 -6t200 -6V${H}H0z" fill="#5f8f5a" ${S}/>`,
   dawn: () => `${rect('#ffe0c8')}${sun(330, 120, 30)}<path d="M0 170q70 -50 140 -10t130 -20t130 10V${H}H0z" fill="#b8dc8a" ${S}/><path d="M0 220q100 -40 200 -10t200 -6V${H}H0z" fill="#9fd67a" ${S}/>`,
   // Dendermonde: the fields, the forest of the Ardennes
+  // the fields with a village on the far ground ('verhalen-kunst-2', Beiaard 7: "over velden en door dorpen"): small houses and
+  // a church tower standing on the far field, drawn small for the distance
+  village: () => `${LL_BACKGROUNDS.fields()}${[[88, 0.46], [302, 0.46], [330, 0.52]].map(([x, s]) => place(villageHouse(), x, 201, s)).join('')}${place(churchTower(), 114, 201, 0.55)}`,
   fields: () => `${rect('#dff0ff')}${sun(320, 54)}${place(cloud(), 100, 60, 0.8)}<path d="M0 196q200 -24 400 0V${H}H0z" fill="#c4e6a8"/><path d="M0 230q200 -20 400 0V${H}H0z" fill="#9fd67a" ${S}/>${[30, 70, 350].map((x) => `<path d="M${x} 200v-30" stroke="#8a5a3b" stroke-width="4"/><ellipse cx="${x}" cy="160" rx="10" ry="26" fill="#6cbf5a" ${S2}/>`).join('')}`,
   ardennes: () => `${rect('#ffe6c4')}${sun(80, 150, 30)}<path d="M0 180q100 -70 200 -40t200 -30V${H}H0z" fill="#7fae7a" ${S}/>${[180, 230, 280, 330, 370].map((x, i) => `<path d="M${x} ${170 - (i % 2) * 14}l-18 34h36z" fill="#4f9a5f" ${S2}/><path d="M${x} ${150 - (i % 2) * 14}l-14 28h28z" fill="#4f9a5f" ${S2}/>`).join('')}<path d="M0 234q200 -20 400 0V${H}H0z" fill="#9fd67a" ${S}/>`,
 });

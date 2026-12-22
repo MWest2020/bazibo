@@ -11,6 +11,8 @@ page of every book is rendered here, from a copy of web/ (production, acceptance
                   (tests/verhalen-golden.test.js fails when a picture changes and its golden copy does not)
   --web DIR       the web/ folder to render (default: this checkout's web/)
   --only IDS      only these scenes (comma separated: `beiaard.6,aardmannetjes.4`) or stories (`beiaard`)
+  --flags FLAGS   turn these release flags on (comma separated: `verhalen-kunst,verhalen-kunst-2`), to look at the pages
+                  a 'test' flag draws again (with --out only: the golden copies are always the pages as players see them)
 
 Run it memory-capped (one browser):
   timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=2000M -p MemorySwapMax=0 \
@@ -46,7 +48,9 @@ PAGE = """<!doctype html><html lang="nl"><head><meta charset="utf-8">
   #gold > svg { display: block; width: 400px; height: 300px; }
 </style></head><body><div id="card"><p id="tag"></p><div id="pic"></div><p id="words"></p></div><div id="gold"></div></body></html>"""
 
-SETUP = """async () => {
+SETUP = """async (flags) => {
+  const rel = await import('/js/release.js');
+  rel.useFlags({ ...rel.RELEASE, ...Object.fromEntries(flags.map((f) => [f, true])) });
   const art = await import('/games/verhalen/art.js');
   const st = await import('/games/verhalen/stories.js');
   await import('/games/verhalen/strings.js');
@@ -95,9 +99,13 @@ def main():
     ap.add_argument('--out')
     ap.add_argument('--golden')
     ap.add_argument('--only', default='')
+    ap.add_argument('--flags', default='')
     a = ap.parse_args()
     if not a.out and not a.golden:
         ap.error('--out or --golden')
+    flags = [f.strip() for f in a.flags.split(',') if f.strip()]
+    if flags and a.golden:
+        ap.error('--flags: with --out only (the golden copies are the pages as players see them)')
     httpd, base = serve(pathlib.Path(a.web).resolve())
     want = [w.strip() for w in a.only.split(',') if w.strip()]
     hashes = {}
@@ -114,7 +122,7 @@ def main():
             page = ctx.new_page()
             page.route('**/__verhalen_shots.html', lambda r: r.fulfill(status=200, content_type='text/html', body=PAGE))
             page.goto(f'{base}/__verhalen_shots.html')
-            ids = page.evaluate(SETUP)
+            ids = page.evaluate(SETUP, flags)
             if want:
                 ids = [i for i in ids if i in want or i.split('.')[0] in want]
                 if not ids:
