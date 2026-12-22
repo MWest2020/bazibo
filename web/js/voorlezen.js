@@ -143,7 +143,7 @@ export const PLAY_LINES = Object.freeze({
 });
 
 /** Games with no words on their play screen to read (their how-to card, where they have one, still has the button). */
-export const NO_PLAY_LINE = Object.freeze(['bubbels', 'slang', 'kleuren', 'tekenen', 'doolhof', 'disco', 'papegaai', 'speelplek']); // Speelplek: no text to play, so no line to read (#369)
+export const NO_PLAY_LINE = Object.freeze(['bubbels', 'slang', 'kleuren', 'tekenen', 'doolhof', 'disco', 'papegaai', 'speelplek', 'glijhockey']); // Speelplek: no text to play, so no line to read (#369); Glijhockey: a table without a header, its one hint is shown, not read (the how-to card is)
 
 /** The words of a card or a play line: the pieces that are there, joined (pure). */
 export const joinText = (parts) => cleanText((parts || []).map((p) => cleanText(p)).filter(Boolean).join('. ').replace(/([.!?:])\.\s/g, '$1 '));

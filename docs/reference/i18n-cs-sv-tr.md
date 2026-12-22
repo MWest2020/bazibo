@@ -138,6 +138,7 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | baghchal | Tijgers en geitjes (Bagh-Chal) | Tygři a kozy (Bagh‑Chal) | Tigrar och getter (Bagh‑Chal) | Kaplanlar ve Keçiler (Bagh‑Chal) |
 | beweeg | Beweegdisco | Pohybová diskotéka | Rörelsedisco | Hareket Diskosu |
 | blokken | Blokkenregen | Padající kostky | Blockregn | Blok Yağmuru |
+| glijhockey | Glijhockey | Klouzavý hokej | Glidhockey | Kaydırmalı Hokey |
 | dammen | Dammen | Dáma | Dam | Dama |
 | disco | Disco | Disko | Disco | Disko |
 | dj | DJ-set | DJ pult | DJ-bord | DJ Masası |
