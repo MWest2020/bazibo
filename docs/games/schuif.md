@@ -4,7 +4,8 @@ A calm sliding puzzle of our own (Mark's mail of 17 Dec 2026, 22:07: "Schuifpuzz
 `schuif`, ages 3-10, in Puzzels right after Legpuzzel; the rules in `rules.js`, pure and tested; the drawings in code in
 `art.js`; the screens in `schuif.js`). One of our own pictures (Legpuzzel's scenes, `web/games/legpuzzel/pictures.js`,
 with their names) is cut into 3 by 3 or 4 by 4 squares, one place empty. The child slides the squares back until the
-picture is whole. Behind the release flag `schuif` (`'test'`: on the acceptance site only) until Mark says "live".
+picture is whole. Behind the release flag `schuif`: `'test'` (acceptance only) from 17 Dec 2026, `true` since Mark's mail of 22 Dec 2026
+("Woordpuzzels idd leuk! Live . Schuifpuzzels live").
 
 ## How it plays
 

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-e2cc982a83';
+const VERSION = 'bubbels-d5e7025425';
 const ASSETS = [
   './',
   'index.html',
@@ -577,7 +577,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '67fbcd7a67615ff7',
   'js/games.js': '8407b110287cadbd',
-  'js/release.js': '32c684507822595a',
+  'js/release.js': 'acf592078a7d5254',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -678,7 +678,7 @@ const HASHES = {
   'games/schuif/rules.js': 'd55d0c955542b352',
   'games/schuif/schuif.css': '6da152773464b430',
   'games/schuif/schuif.js': '03ce2239465cb05d',
-  'games/schuif/strings.js': '01f2ac7f3332a0dc',
+  'games/schuif/strings.js': '4a3cca3fb0672814',
   'games/vier/ai.js': '84a8122543aac680',
   'games/vier/art.js': 'e20a5b6d9446b43e',
   'games/vier/coop.js': 'af2c625d06dc4d93',
@@ -1101,7 +1101,7 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': '027484e56a9bb723',
+  'sitemap.xml': 'a97d11c9c41afd9c',
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',

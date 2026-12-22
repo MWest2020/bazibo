@@ -110,10 +110,11 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // the test builds (the acceptance site, the PR previews), never where players are.
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); codeer (Code) a
-// preview of 15 Dec 2026; puntjes (Verbind de puntjes) a new game of Mark's mails of 17 Dec 2026; elastiek (Elastiekjesbord) a preview of 17 Dec 2026; schuif (Schuifpuzzel) a new game of the same mail; groei (Groeitegels) too; uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513).
+// preview of 15 Dec 2026; puntjes (Verbind de puntjes) a new game of Mark's mails of 17 Dec 2026; elastiek (Elastiekjesbord) a preview of 17 Dec 2026; groei (Groeitegels) a new game of the same mail (all four live
+// since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513).
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
 // safety and App Store App Privacy (store/forms.md).
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'schuif', 'uitleg', 'app-code-ophalen', 'apparaten-vergeten'];
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'uitleg', 'app-code-ophalen', 'apparaten-vergeten'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -186,9 +187,12 @@ const LIVE_17_DEC = ['kralen-willekeurig', 'ouders-instagram'];
 // Live on 21 Dec 2026, on Mark's "live, met kanttekening zie connect the dots" (mail of 21 Dec 2026, after the accept
 // feedback of #500): Groeitegels, Code, Verbind de puntjes and Elastiekjesbord.
 const LIVE_21_DEC = ['groei', 'codeer', 'puntjes', 'elastiek'];
+// Live on 22 Dec 2026, on Mark's "Woordpuzzels idd leuk! Live . Schuifpuzzels live" (mail of 22 Dec 2026, 13:16, on
+// "Bazibo op accept: Willekeurig per leeftijd + Zandtest"): Schuifpuzzel and the word puzzles' Willekeurig cards per age.
+const LIVE_22_DEC = ['schuif', 'woordzoeker-willekeurig', 'zweeds-willekeurig'];
 
-test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17 and 21 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
+  for (const f of [...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
