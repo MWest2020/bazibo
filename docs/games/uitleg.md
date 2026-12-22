@@ -25,6 +25,8 @@ schimmeltjes" as in Keukentje). Behind the release flag `uitleg`, `'test'`: the 
 
 ## Free part and full version
 
+All free: the whole Boekenplank is free since 22 Dec 2026 (flag `'boekenplank-gratis'`, Mark's mail of 22 Dec 2026, 19:53: "de boekenplank mag gratis"): while it is on, `meta.isLocked` answers false for every set, Van graan tot brood too without the full version, so the menu has no lock, no fold and no offer; off (a kill), the free part below as before ([release flags](../reference/release-flags.md)).
+
 The first set of each theme is free (`FREE_SETS` in `cards.js`, `meta.freeParts`): Een huis bouwen opens "how things
 are made", Je lijf "your body". Van graan tot brood, the second set of "how things are made", is the full version: in
 the menu's fold with its lock; a tap offers the full version over the menu (`offerUnlock`), never over a card.

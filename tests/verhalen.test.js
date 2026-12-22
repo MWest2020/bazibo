@@ -18,6 +18,7 @@ import { RELEASE } from '../web/js/release.js';
 import { shapeOf, insideRings } from '../web/games/kaart/map.js';
 import { allStrings, LANGS } from '../web/js/i18n.js';
 import '../web/games/verhalen/strings.js';
+const PAID = () => false; // 'boekenplank-gratis' off (isLocked's `on`): the free parts of before
 
 const T = allStrings();
 const DIR = new URL('../web/games/verhalen/', import.meta.url);
@@ -166,13 +167,13 @@ test('"Nog een verhaal" goes to the next story, after the last to the first', ()
 test('the free part: the first two stories of every shelf (on Uit de Lage Landen De Kamper steur and Het vrouwtje van Stavoren: Mark, 11 Dec 2026); the full version opens every story; a free story leads to a locked one (the offer at the end of the free part)', () => {
   assert.deepEqual([...meta.freeStories], SHELVES.flatMap((sh) => sh.stories.slice(0, 2)));
   assert.ok(meta.freeStories.includes('steur') && meta.freeStories.includes('stavoren'));
-  for (const sh of SHELVES) for (const id of sh.stories.slice(2)) assert.equal(meta.isLocked({ story: id }, false), true, `${sh.id}: ${id} is in the full version`);
-  for (const sh of SHELVES) assert.equal(meta.isLocked({ story: nextStory(sh.stories[1], STORY_IDS) }, false), true, `${sh.id}: after its free stories comes a locked one`);
+  for (const sh of SHELVES) for (const id of sh.stories.slice(2)) assert.equal(meta.isLocked({ story: id }, false, PAID), true, `${sh.id}: ${id} is in the full version`);
+  for (const sh of SHELVES) assert.equal(meta.isLocked({ story: nextStory(sh.stories[1], STORY_IDS) }, false, PAID), true, `${sh.id}: after its free stories comes a locked one`);
   for (const id of STORY_IDS) {
-    assert.equal(meta.isLocked({ story: id }, true), false, `${id} with the full version`);
-    assert.equal(meta.isLocked({ story: id }, false), !meta.freeStories.includes(id), id);
+    assert.equal(meta.isLocked({ story: id }, true, PAID), false, `${id} with the full version`);
+    assert.equal(meta.isLocked({ story: id }, false, PAID), !meta.freeStories.includes(id), id);
   }
-  assert.equal(meta.isLocked({ story: nextStory(meta.freeStories.at(-1)) }, false), true);
+  assert.equal(meta.isLocked({ story: nextStory(meta.freeStories.at(-1)) }, false, PAID), true);
   assert.equal(meta.group, 'books', 'its own section, Boekenplank (Mark, 10 Dec 2026)');
   assert.equal(meta.id, 'verhalen');
 });
@@ -250,7 +251,7 @@ test('the Boekenplank shows a book per collection: the world always, Uit de Lage
     assert.match(svg, /aria-hidden="true"/);
     const first = storyById(sh.stories[0]);
     assert.ok(svg.includes(sceneSvg(`${first.id}.${first.cover}`).replace(/^<svg[^>]*>/, '').replace(/<\/svg>$/, '')), `${sh.id}: the cover of ${first.id}`);
-    assert.equal(meta.isLocked({ story: first.id }, false), false, `${sh.id}: the cover's story is free`);
+    assert.equal(meta.isLocked({ story: first.id }, false, PAID), false, `${sh.id}: the cover's story is free`);
   }
   assert.deepEqual([T.nl['verhalen.shelf.wereld'], T.en['verhalen.shelf.wereld'], T.de['verhalen.shelf.wereld']], ['Van over de wereld', 'From around the world', 'Aus aller Welt']);
 });
@@ -378,7 +379,7 @@ test("Rijstbal's second part: a story of its own right after the first, behind i
   assert.deepEqual(s.at, storyById('rijstbal').at, 'the same pin: Japan');
   const wereld = SHELVES.find((sh) => sh.id === 'wereld');
   assert.equal(wereld.stories.indexOf('rijstbal2'), wereld.stories.indexOf('rijstbal') + 1, 'right after the first part');
-  assert.equal(meta.isLocked({ story: 'rijstbal2' }, false), true, 'in the full version, as its first part');
+  assert.equal(meta.isLocked({ story: 'rijstbal2' }, false, PAID), true, 'in the full version, as its first part');
   // off (players while it is 'test'): the world shelf exactly as before
   for (const v of ['test', 1, 'true', undefined, false]) {
     const ids = shelvesShown(() => v).flatMap((sh) => sh.stories);
@@ -487,7 +488,7 @@ test('Esopet: a booklet of its own behind its own flag, seven fables of 5 or 6 p
     assert.equal(s.place, 'esopet', id);
     assert.equal(s.at, null, `${id}: no pin`);
   }
-  assert.deepEqual(ESOPET_IDS.filter((id) => !meta.isLocked({ story: id }, false)), ['hond', 'vosraaf'], 'two fables free');
+  assert.deepEqual(ESOPET_IDS.filter((id) => !meta.isLocked({ story: id }, false, PAID)), ['hond', 'vosraaf'], 'two fables free');
   // off: no Esopet, whatever else is on
   for (const v of ['test', 1, 'true', undefined, false]) assert.ok(!shelvesShown((f) => (f === 'verhalen-esopet' ? v : true)).some((sh) => sh.id === 'esopet'), String(v));
   const on = shelvesShown((f) => f === 'verhalen-esopet');
@@ -595,4 +596,14 @@ test("'verhalen-kunst': the redrawn pages replace theirs only with the flag on; 
   } finally {
     useFlags(null);
   }
+});
+
+test("'boekenplank-gratis' (Mark, 22 Dec 2026: \"de boekenplank mag gratis\"): every story of every book open without the full version; off, the free part of before", () => {
+  const free = (f) => f === 'boekenplank-gratis';
+  for (const id of STORY_IDS) {
+    assert.equal(meta.isLocked({ story: id }, false, free), false, `${id} free with the flag on`);
+    assert.equal(meta.isLocked({ story: id }, false, PAID), !meta.freeStories.includes(id), `${id} with the flag off`);
+  }
+  for (const v of ['test', 1, 'true', undefined, false]) assert.equal(meta.isLocked({ story: 'feest' }, false, (f) => (f === 'boekenplank-gratis' ? v : true)), true, `only true opens it, not ${String(v)}`);
+  assert.equal(meta.isLocked({ story: 'feest' }, false), !(RELEASE['boekenplank-gratis'] === true), 'by default what the page flags say');
 });

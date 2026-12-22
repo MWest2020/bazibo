@@ -141,6 +141,8 @@ addStrings({
     'settings.fullOwned': 'Gekocht: alle levels van alle spellen zijn open.',
     'settings.fullApp': 'Eén keer betalen, dan gaat alles open, in alle spellen.',
     'settings.fullWeb': 'De volledige versie zit in de {brand}-app voor Android en iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Alles op de Boekenplank is al gratis.',
     'settings.more': 'Meer over de volledige versie',
     'settings.haveCode': 'Voor ouders: ik heb een code',
     'settings.privacy': 'Privacy',
@@ -440,6 +442,8 @@ addStrings({
     'settings.fullOwned': 'Bought: every level of every game is open.',
     'settings.fullApp': 'Pay once and everything opens, in every game.',
     'settings.fullWeb': 'The full version is in the {brand} app for Android and iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Everything on the Bookshelf is already free.',
     'settings.more': 'More about the full version',
     'settings.haveCode': 'For parents: I have a code',
     'settings.privacy': 'Privacy',
@@ -740,6 +744,8 @@ addStrings({
     'settings.fullOwned': 'Gekauft: Alle Level aller Spiele sind freigeschaltet.',
     'settings.fullApp': 'Einmal zahlen, dann ist alles in allen Spielen frei.',
     'settings.fullWeb': 'Die Vollversion gibt es in der {brand}-App für Android und iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Alles im Bücherregal ist schon kostenlos.',
     'settings.more': 'Mehr über die Vollversion',
     'settings.haveCode': 'Für Eltern: Ich habe einen Code',
     'settings.privacy': 'Datenschutz',
@@ -1039,6 +1045,8 @@ addStrings({
     'settings.fullOwned': 'Acheté\u00a0: tous les niveaux de tous les jeux sont ouverts.',
     'settings.fullApp': 'Un seul paiement, et tout s’ouvre, dans tous les jeux.',
     'settings.fullWeb': 'La version complète est dans l’appli {brand} pour Android et iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Tout ce qui est dans la Bibliothèque est déjà gratuit.',
     'settings.more': 'En savoir plus sur la version complète',
     'settings.haveCode': 'Pour les parents\u00a0: j’ai un code',
     'settings.privacy': 'Confidentialité',
@@ -1335,6 +1343,8 @@ addStrings({
     'settings.fullOwned': 'Comprada: todos los niveles de todos los juegos están abiertos.',
     'settings.fullApp': 'Un solo pago y todo se abre, en todos los juegos.',
     'settings.fullWeb': 'La versión completa está en la app de {brand} para Android y iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Todo lo de la Biblioteca ya es gratis.',
     'settings.more': 'Más sobre la versión completa',
     'settings.haveCode': 'Para madres y padres: tengo un código',
     'settings.privacy': 'Privacidad',
@@ -1635,6 +1645,8 @@ addStrings({
     'settings.fullOwned': 'Zakoupeno: všechny úrovně všech her jsou odemčené.',
     'settings.fullApp': 'Zaplatíš jednou a\u00a0odemkne se všechno ve všech hrách.',
     'settings.fullWeb': 'Plná verze je v\u00a0aplikaci {brand} pro Android a\u00a0iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Všechno v\u00a0Knihovničce už je zdarma.',
     'settings.more': 'Víc o\u00a0plné verzi',
     'settings.haveCode': 'Pro rodiče: mám kód',
     'settings.privacy': 'Soukromí',
@@ -1930,6 +1942,8 @@ addStrings({
     'settings.fullOwned': 'Köpt: alla nivåer i alla spel är öppna.',
     'settings.fullApp': 'Betala en gång, så öppnas allt i alla spel.',
     'settings.fullWeb': 'Fullversionen finns i appen {brand} för Android och iPhone.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Allt i Bokhyllan är redan gratis.',
     'settings.more': 'Mer om fullversionen',
     'settings.haveCode': 'För föräldrar: jag har en kod',
     'settings.privacy': 'Integritet',
@@ -2225,6 +2239,8 @@ addStrings({
     'settings.fullOwned': 'Satın alındı: tüm oyunların tüm seviyeleri açık.',
     'settings.fullApp': 'Bir kez öde, tüm oyunlarda her şey açılsın.',
     'settings.fullWeb': 'Tam sürüm, Android ve iPhone için {brand} uygulamasında.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): after the full version's status and offer in Settings
+    'offer.booksFree': 'Kitaplık’taki her şey zaten ücretsiz.',
     'settings.more': 'Tam sürüm hakkında daha fazlası',
     'settings.haveCode': 'Ebeveynler için: kodum var',
     'settings.privacy': 'Gizlilik',

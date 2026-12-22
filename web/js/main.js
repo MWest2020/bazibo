@@ -430,12 +430,16 @@ function renderPartnerLine() {
 
 let renderTiles = null; // Settings as tiles, when 'instellingen-tegels' is on (below)
 
+// The whole Boekenplank free (flag 'boekenplank-gratis'; Mark's mail of 22 Dec 2026, 19:53: "de boekenplank mag gratis"):
+// Settings' full-version status and the offer opened from Settings add one line, until the full version is open.
+const booksFreeLine = () => (isOn('boekenplank-gratis') && !unlock.owned ? ` ${t('offer.booksFree')}` : '');
+
 function renderSettings() {
   if (!unlock) return; // still loading the save data
   for (const b of document.querySelectorAll('[data-sound]')) b.setAttribute('aria-pressed', String((b.dataset.sound === 'off') === settings.muted));
   for (const b of document.querySelectorAll('[data-theme-choice]')) b.setAttribute('aria-pressed', String(b.dataset.themeChoice === theme.get()));
   for (const b of document.querySelectorAll('[data-kerst]')) b.setAttribute('aria-pressed', String((b.dataset.kerst === 'on') === kerst.choice));
-  $('#full-status').textContent = unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb'); // the website's code is "available" too
+  $('#full-status').textContent = (unlock.testUnlocked ? t('testBuild.badge') : unlock.owned ? t('settings.fullOwned') : unlock.available ? t('settings.fullApp') : t('settings.fullWeb')) + booksFreeLine(); // the website's code is "available" too
   $('#btn-full').hidden = unlock.owned;
   // an app that sells nothing (the iOS app with its App Store purchase off) has no full-version setting at all
   $('#btn-full').closest('.setting').hidden = (isNativeApp() && !unlock.available && !unlock.owned) || unlock.builtIn; // the partner build: nothing to buy
@@ -1234,6 +1238,7 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
   if (speeltijd?.sleeping()) return; // under Rustig stoppen's closing card nothing offers anything
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
+  const books = fromSettings ? booksFreeLine().trim() : ''; // a parent in Settings reads that the Boekenplank is free
   if (unlock.owned) {
     showOverlay({ art, title: t('offer.title'), text: t('offer.owned'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
@@ -1250,7 +1255,7 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
     showOverlay({
       art,
       title: t('offer.title'),
-      text: join(lead, t('offer.webCode', { price: webPrice() })),
+      text: join(lead, t('offer.webCode', { price: webPrice() }), books),
       buttons: [[t('common.ok'), 'big primary', hideOverlay]],
       parents: [t('offer.parents', { price: webPrice() }), () => askParent(showWebFull)],
     });
@@ -1263,7 +1268,7 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
     return;
   }
   if (!unlock.available) {
-    showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web')), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web'), books), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
   }
   // the Android app: a small way in for a parent who already has a code (never a price or a link);
@@ -1288,7 +1293,7 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
   showOverlay({
     art,
     title: t('offer.title'),
-    text: join(lead, t('offer.app', { price: price ? ` (${price})` : '' })),
+    text: join(lead, t('offer.app', { price: price ? ` (${price})` : '' }), books),
     buttons: [
       [t('offer.buy'), 'big primary', () => askParent(buyFullVersion)],
       [t('offer.restore'), 'big secondary', () => askParent(restoreFullVersion)],

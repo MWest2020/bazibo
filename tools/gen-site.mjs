@@ -120,11 +120,17 @@ export function plannenLines() {
       const on = m[1].match(/data-release="([^"]*)"/)?.[1];
       const off = m[1].match(/data-release-off="([^"]*)"/)?.[1];
       if ((on && !released(on)) || (off && released(off))) continue;
-      out[lang][clean(m[2])] = m[3].trim();
+      out[lang][clean(m[2])] = m[3].trim(); // its flag spans resolved when a page is written (flagSpans)
     }
   }
   return out;
 }
+
+/** A part of a Plannen / Roadmap line can depend on a flag too (the Boekenplank's free sentences, 'boekenplank-gratis'):
+ *  a span with data-release="f" stays while f is on (textOn: the flags of this run), one with data-release-off="f"
+ *  while it is off; the span itself goes (these pages run no script). */
+export const flagSpans = (html) =>
+  html.replace(/<span data-release(-off)?="([^"]*)"(?: hidden)?>([^<]*)<\/span>/g, (_, isOff, f, t) => (textOn(f) !== !!isOff ? t : '')).replace(/ {2,}/g, ' ').trim();
 
 /** The Dutch school groep for an age band: a child of 4 starts in groep 1, of 6 in groep 3. */
 export function groepen([min, max]) {
@@ -241,7 +247,7 @@ export function siteGames() {
     if (!(g.id in AGES)) throw new Error(`README.md: no row for docs/games/${g.id}.md`);
     const does = {};
     for (const lang of LANGS) {
-      does[lang] = LINES[lang][title[lang]]?.replace(/^./, (c) => c.toUpperCase());
+      does[lang] = LINES[lang][title[lang]] && flagSpans(LINES[lang][title[lang]]).replace(/^./, (c) => c.toUpperCase());
       if (!does[lang]) throw new Error(`${lang === 'nl' ? 'nl/plannen' : 'en/roadmap'}: no line for ${title[lang]}`);
     }
     return {
@@ -304,6 +310,8 @@ const UI = {
     freeText: 'Elk spel heeft een gratis deel, zonder account en zonder reclame. Eén aankoop van €1 opent alles in alle spellen: in de Android-app via Google Play, op de website met een Bazibo-code. Geen abonnement.',
     // #368 (flag 'site-een-euro'): the same, said plainer
     freeText2: '€1 voor alles: één keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement, geen reclame en geen account. Bazibo verzamelt niets over je kind. Elk spel heeft een gratis deel. Kopen kan in de Android-app via Google Play, of op de website met een Bazibo-code.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): a game page of the Boekenplank
+    freeBooks: 'Alles op de Boekenplank is gratis, ook zonder de volledige versie: zonder account, zonder reclame en zonder iets te kopen. De andere spellen hebben elk een gratis deel; één keer €1 opent alles in alle spellen.',
     oneEuro: '<strong>€1 voor alles.</strong> Eén keer betalen en alles in alle spellen gaat open. Geen losse pakketten, geen abonnement. Bazibo verzamelt niets over je kind.',
     howOpen: (n, gr, books, webOnly) => `Open Bazibo en tik in de rij ${gr} op ${!books ? n : books.length === 1 ? `het boek ${books[0]}` : `een van de boeken: ${listOf(books, 'nl')}`}. ${webOnly ? 'Alleen op de website, nog niet in de apps.' : 'Werkt in de browser, ook zonder internet na het eerste bezoek, en als app voor Android, iPhone en iPad.'}`,
     areaNote: 'Onze eigen indeling op onderwerp, naar de leergebieden van de kerndoelen; niet door SLO beoordeeld.',
@@ -329,6 +337,8 @@ const UI = {
     shot: (n) => `Screenshot of ${n} in Bazibo, the free part`,
     freeText: 'Every game has a free part, with no account and no ads. One purchase of €1 opens everything in every game: in the Android app through Google Play, on the website with a Bazibo code. No subscription.',
     freeText2: '€1 for everything: pay once and everything in every game opens. No separate packs, no subscription, no ads and no account. Bazibo collects nothing about your child. Every game has a free part. You can buy it in the Android app through Google Play, or on the website with a Bazibo code.',
+    // the whole Boekenplank free (flag 'boekenplank-gratis', Mark 22 Dec 2026): a game page of the Boekenplank
+    freeBooks: 'Everything on the Bookshelf is free, even without the full version: no account, no ads and nothing to buy. The other games each have a free part; paying €1 once opens everything in every game.',
     oneEuro: '<strong>€1 for everything.</strong> Pay once and everything in every game opens. No separate packs, no subscription. Bazibo collects nothing about your child.',
     howOpen: (n, gr, books, webOnly) => `Open Bazibo and tap ${!books ? n : books.length === 1 ? `the book ${books[0]}` : `one of the books (${listOf(books, 'en')})`} in the ${gr} row. ${webOnly ? 'On the website only, not in the apps yet.' : 'It works in the browser, offline too after the first visit, and as an app for Android, iPhone and iPad.'}`,
     areaNote: 'Our own reading by topic, after the learning areas of the Dutch core objectives (kerndoelen); not reviewed by SLO.',
@@ -481,7 +491,7 @@ ${hasShot ? `    <figure class="shot"><img src="${rel(dir, img)}" width="${w}" h
   <h2>${u.does}</h2>
   <p>${g.does[lang]}</p>
   <h2>${u.free}</h2>
-  <p>${textOn('site-een-euro') ? u.freeText2 : u.freeText}</p>${area}${school}
+  <p>${g.group === 'books' && textOn('boekenplank-gratis') ? u.freeBooks : textOn('site-een-euro') ? u.freeText2 : u.freeText}</p>${area}${school}
   <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
   <p class="note">${esc(u.howOpen(g.title[lang], gr, g.books?.map((b) => b.title[lang]), g.webOnly))}</p>
     </div>
@@ -517,8 +527,8 @@ ${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title
   const body = `  <h1>${nl ? 'Alle spellen in Bazibo' : 'All games in Bazibo'}</h1>
   <p class="meta">${nl ? `${games.length} spellen vanaf 3 jaar, voor kinderen van alle leeftijden · bijgewerkt ${UPDATED.nl}` : `${games.length} games from age 3, for kids of all ages · updated ${UPDATED.en}`}</p>
   <p>${nl
-    ? `${groupList('nl')}, in één app. Zonder reclame, zonder account en zonder tracking, en het werkt zonder internet. Elk spel heeft een gratis deel; één keer €1 opent alles.`
-    : `${groupList('en')}, in one app. No ads, no account and no tracking, and it works offline. Every game has a free part; paying €1 once opens everything.`}</p>
+    ? `${groupList('nl')}, in één app. Zonder reclame, zonder account en zonder tracking, en het werkt zonder internet. Elk spel heeft een gratis deel; één keer €1 opent alles.${textOn('boekenplank-gratis') ? ' Alles op de Boekenplank is gratis.' : ''}`
+    : `${groupList('en')}, in one app. No ads, no account and no tracking, and it works offline. Every game has a free part; paying €1 once opens everything.${textOn('boekenplank-gratis') ? ' Everything on the Bookshelf is free.' : ''}`}</p>
 ${textOn('site-een-euro') ? `  <p class="lead">${u.oneEuro}</p>\n` : ''}  <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
 ${groups}`;
   const title = nl ? `Alle spellen: kinderspelletjes vanaf 3 jaar – ${BRAND.name}` : `All games: kids' games from age 3 – ${BRAND.name}`;
@@ -990,7 +1000,7 @@ function llms(games, full) {
     '- No ads, no analytics, no trackers, no cookies, no account. The games make no network requests outside the site itself; a Content Security Policy enforces it. The one exception, on the website: when an adult enters a code for the full version, the code and a random device number are sent once, to count on how many devices it works.',
     "- Game data (stars, settings, drawings) stays on the device. Nothing about a child is collected.",
     '- Works offline: the website after the first visit, the app always.',
-    '- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).',
+    `- Price: every game has a free part. One purchase of €1 opens everything in every game, once, no subscription: in the Android app through Google Play, on the website as a code (works on up to 10 devices).${textOn('boekenplank-gratis') ? ' Everything on the Bookshelf (the stories, Animal facts and That’s How) is free.' : ''}`,
     `- Languages: ${listOf(siteLangs().map((l) => LANG_NAME.en[l]), 'en')}${wordsWait().length ? ` (the word games are not in ${orList(wordsWait().map((l) => LANG_NAME.en[l]))} yet)` : ''}.`,
     `- Apps: Android on Google Play (${PLAY_URL}). iPhone and iPad in the App Store (${APP_STORE_URL}). The apps speak ${listOf(siteLangs().filter((l) => STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} so far${siteLangs().some((l) => !STORE_LANGS.includes(l)) ? `; ${listOf(siteLangs().filter((l) => !STORE_LANGS.includes(l)).map((l) => LANG_NAME.en[l]), 'en')} only on the website for now` : ''}.`,
     '- Calm by design: no timers, never "wrong"; the one race (in Colour Fair) is opt-in. No speech synthesis and no recorded voices (Parrot plays back the child\'s own recording).',

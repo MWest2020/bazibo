@@ -12,7 +12,8 @@ import { allStrings } from '../web/js/i18n.js';
 // behind the release flag 'site-een-euro'. The tests pass explicit flags, so they stay green after a kill.
 
 const F = 'site-een-euro';
-const as = (v) => ({ ...RELEASE, [F]: v });
+// 'boekenplank-gratis' off here: the Boekenplank's game pages then say what every game page says (its own test below)
+const as = (v) => ({ ...RELEASE, [F]: v, 'boekenplank-gratis': false });
 
 test("the flag: live since Mark's \"alles mag live\" (15 Dec 2026), or false after a kill; textOn in every state", () => {
   assert.ok(RELEASE[F] === true || RELEASE[F] === false);
@@ -78,4 +79,29 @@ test('the home line: website only, only with the flag; words in every language w
     assert.doesNotMatch(allStrings()[lang]['home.oneEuro'], /Bazibo/, `${lang}: the brand only from brand.js`);
   }
   assert.doesNotMatch(allStrings().de['home.oneEuro'], /\bSie\b|\bIhr\b/);
+});
+
+// 'boekenplank-gratis' (Mark's mail of 22 Dec 2026, 19:53: "de boekenplank mag gratis"): the Boekenplank's game pages,
+// the games index, the language pages and llms.txt say that everything on it is free; killed, the texts of before.
+test("the whole Boekenplank free on the website: on, the books' pages, the games index and llms.txt say it (not the language pages); killed, nothing of it", () => {
+  const on = siteFiles({ flags: { ...RELEASE, 'boekenplank-gratis': true } });
+  const off = siteFiles({ flags: { ...RELEASE, 'boekenplank-gratis': false } });
+  const books = ['nl/spellen/verhalen/index.html', 'nl/spellen/dierenweetjes/index.html', 'en/games/stories/index.html'];
+  for (const f of books.filter((x) => on[x])) {
+    assert.match(on[f], f.startsWith('nl') ? /Alles op de Boekenplank is gratis, ook zonder de volledige versie/ : /Everything on the Bookshelf is free, even without the full version/, f);
+    assert.doesNotMatch(off[f], /Alles op de Boekenplank is gratis|Everything on the Bookshelf is free/, f);
+  }
+  assert.ok(books.filter((x) => on[x]).length >= 2, 'the Boekenplank has game pages');
+  assert.match(on['nl/spellen/verhalen/index.html'], /Alle verhalen zijn gratis, net als de rest van de Boekenplank\./);
+  assert.doesNotMatch(on['nl/spellen/verhalen/index.html'], /Twee verhalen zijn gratis|data-release/);
+  assert.match(off['nl/spellen/verhalen/index.html'], /Twee verhalen zijn gratis; in de volledige versie lees je ze allemaal\./);
+  assert.match(on['nl/spellen/index.html'], /Alles op de Boekenplank is gratis\./);
+  assert.doesNotMatch(off['nl/spellen/index.html'], /Alles op de Boekenplank is gratis/);
+  assert.match(on['llms.txt'], /Everything on the Bookshelf \(the stories, Animal facts and That’s How\) is free\./);
+  assert.doesNotMatch(off['llms.txt'], /Everything on the Bookshelf/);
+  // the language pages stay as they are: a kill may change only the pages `npm run stamp` writes into nl/spellen,
+  // en/games, the teachers' pages and llms*.txt (promote.yml), so the flag keeps out of them
+  for (const f of ['nl/index.html', 'en/index.html', 'de/index.html', 'fr/index.html', 'es/index.html']) if (on[f]) assert.equal(on[f], off[f], f);
+  // a game page off the Boekenplank says what it said
+  assert.equal(on['nl/spellen/bubbels-schieten/index.html'] ?? null, off['nl/spellen/bubbels-schieten/index.html'] ?? null);
 });

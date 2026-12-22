@@ -92,9 +92,13 @@ export function killInRelease(text, flag, known = () => false, note = 'switched 
   return { text: text.slice(0, b.from) + body + text.slice(b.to), changed: true };
 }
 
-/** A parents' page with `hidden` on the game's data-release line (if it has one and it is not hidden yet). */
+/** A parents' page with `hidden` on the game's data-release line (if it has one and it is not hidden yet), and on a
+ *  part of a line that waits for the flag (a span: the Boekenplank's free sentences, 'boekenplank-gratis'), whose
+ *  data-release-off twin, what the line says while the flag is off, is shown instead. */
 export function hideOnPage(html, id) {
-  return html.replace(new RegExp(`<li([^>]*)\\sdata-release="${id}"([^>]*)>`, 'g'), (tag, a, b) => (/\shidden[\s>]/.test(tag) ? tag : `<li${a} data-release="${id}"${b} hidden>`));
+  return html
+    .replace(new RegExp(`<(li|span)([^>]*)\\sdata-release="${id}"([^>]*)>`, 'g'), (tag, el, a, b) => (/\shidden[\s>]/.test(tag) ? tag : `<${el}${a} data-release="${id}"${b} hidden>`))
+    .replace(new RegExp(`<span data-release-off="${id}" hidden>`, 'g'), `<span data-release-off="${id}">`);
 }
 
 /** The check afterwards: only `flag` changed, it is off now, nothing was turned on or removed. */

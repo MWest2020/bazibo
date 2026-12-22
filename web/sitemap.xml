@@ -779,6 +779,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/zo-zit-dat/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zo-zit-dat/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/that-s-how/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/that-s-how/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zo-zit-dat/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/that-s-how/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/"/>

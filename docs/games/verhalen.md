@@ -53,7 +53,8 @@ and the PR previews only) before that; a kill (`kill=verhalen`) hides the sectio
 - **No voice** (the app's rule, and Mark's default for this trial: visual only), no sound but the
   shell's tap, no timer, nothing to win or lose, no stars. A word-by-word highlight was left out: with
   no voice there is nothing to follow.
-- **Free part**: the first two stories of every book (De schildpad en de haas, Anansi; on Uit de Lage
+- **All free**: the whole Boekenplank is free since 22 Dec 2026 (flag `'boekenplank-gratis'`, Mark's mail of 22 Dec 2026, 19:53: "de boekenplank mag gratis"): while it is on, `meta.isLocked` answers false for every story of every book without the full version, so the menu has no lock, no fold and no offer; off (a kill), the free part below as before ([release flags](../reference/release-flags.md)).
+- **Free part** (with `'boekenplank-gratis'` off): the first two stories of every book (De schildpad en de haas, Anansi; on Uit de Lage
   Landen Het vrouwtje van Stavoren and De Kamper steur). The full version opens them all. That is the same split as the other games: a real taste for free, the rest for the €1. A locked story offers
   the full version with "Twee verhalen zijn gratis", true in every book.
 - **Saved: nothing.** No section in the save, nothing in Voortgang overzetten; the page in hand lives

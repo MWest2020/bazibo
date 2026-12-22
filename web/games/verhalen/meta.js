@@ -4,6 +4,7 @@
 // "deels betaald. deels vrij", 11 Dec 2026). The other stories are part of the full version (the one app-wide
 // purchase). In the booklet Esopet (flag verhalen-esopet) De hond en het bot and De vos en de raaf are free, the other
 // five fables are in the full version. Nothing to win: a story is read page by page, at the child's own pace.
+import { isOn } from '../../js/release.js';
 
 // The books of the Boekenplank (Mark's mail of 11 Dec 2026: "er moeten dus meerdere boeken komen. From the world is een
 // boek, from the low lands is een boek. Esopet is een boek"): each collection is a book of its own on the home screen
@@ -29,9 +30,9 @@ export const meta = Object.freeze({
   shelves: SHELVES, // a tile per book shown on the home screen, not one for the game (main.js buildTiles)
   booksShown, // which books: main.js (isOn) and the website (released) ask the same function
   freeStories: Object.freeze(['schildpad', 'anansi', 'stavoren', 'steur', 'hond', 'vosraaf']),
-  /** Is this story (`{ story }`) behind the full version? */
-  isLocked(item, owned) {
-    if (owned) return false;
+  /** Is this story (`{ story }`) behind the full version? Never while 'boekenplank-gratis' is on (`on`: isOn). */
+  isLocked(item, owned, on = isOn) {
+    if (owned || on('boekenplank-gratis') === true) return false; // the whole Boekenplank free (Mark, 22 Dec 2026)
     return !this.freeStories.includes(item.story);
   },
 });

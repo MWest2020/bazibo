@@ -420,7 +420,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   closed, the joined line fades under the drawing and the dots stay, light grey ([Verbind de
   puntjes](../games/puntjes.md#rules-and-internals)). Off: every board, page and drawing exactly as before (the dots
   fade). A plain `true`, not `'test'`: a fix Mark asked for on a live game, killable with promote `kill=puntjes-glad`.
-  `'test'` since 22 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, #512, and the defaults of #513:
+  `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 19:53, on "Zo zit dat": "Ja, mooi! en de boekenplank mag gratis."; on
+  bazibo.nl with the promote after it), `'test'` from earlier that day (the designs of 22 Dec 2026, #512, and the defaults of #513:
   its own tile on the Boekenplank, yeast "piepkleine schimmeltjes"): the game `uitleg` (Zo zit dat / That's How, on the
   Boekenplank after Dierenweetjes): three sets of explainer cards (Een huis bouwen, Je lijf, Van graan tot brood) at three
   ages, every fact with two or more sources and agy's fact review; the first set of each theme free ([Zo zit
@@ -428,6 +429,20 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `uitleg_flow` and `uitleg_layouts` force it on). Off: no tile, the Boekenplank as before, its line on Plannen / Roadmap
   hidden (`data-release`), no website page. On: the Boekenplank has one tile more, so the Verhalen parts that count the
   shelf's books force it off, as they do Dierenweetjes.
+  `true` since 22 Dec 2026, the same mail ("... en de boekenplank mag gratis."), its own flag so it can be killed alone:
+  `'boekenplank-gratis'`, the whole Boekenplank free. Every game in the section Boekenplank opens all of itself without
+  the full version: Verhalen's three books (De wereld, Uit de Lage Landen, Esopet: all 19 stories), Dierenweetjes'
+  Kaarten van deze week, and Zo zit dat's three sets (Van graan tot brood too). Each game's `meta.js` `isLocked(item,
+  owned, on = isOn)` answers false while `on('boekenplank-gratis') === true`, so its menu has no lock, no fold and no offer
+  (and Alleen gratis spellen hides nothing there). Settings' full-version status and the offer opened from Settings add
+  "Alles op de Boekenplank is al gratis." (`offer.booksFree`, every language; agy proofread the non-Dutch ones); the
+  Plannen / Roadmap lines of the five carry both free sentences in spans (`data-release-off` / `data-release`), and the
+  website (`tools/gen-site.mjs`) says it on the Boekenplank's game pages (`freeBooks`), the games index, the language
+  pages' price line (`booksFree`) and `llms.txt`. Shared by `verhalen`, `weetjes` and `uitleg` (`SHARED` in
+  `tests/release.test.js`). Smoke: every other part forces it off (`DEFAULTS_OFF`), so they keep checking the free parts
+  of before; `boekenplank_gratis` turns it on and opens the last story of every book, the week and Van graan tot brood
+  without the full version. Off (a kill): the free parts of before (two stories a book, today's cards, the first set of
+  each theme) and the texts of before.
   `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 13:16, on "Bazibo op accept: Willekeurig per leeftijd + Zandtest": "Woordpuzzels idd leuk! Live . Schuifpuzzels live"; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (his mail of 17 Dec 2026, 22:07): the game `schuif`
   (Schuifpuzzel / Sliding Puzzle, in Puzzels right after Legpuzzel): our own pictures (Legpuzzel's scenes) in 3 by 3 or
   4 by 4 to slide back whole, every shuffle solvable, the eye shows the whole picture, the light bulb rings the next
@@ -522,8 +537,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   tile more (`tools/prod-facts.mjs` counts it), and the website gets its game page from `tools/site/learn.mjs` (the line
   names only the game's own page as its source; no school-year claim). Smoke parts `elastiek_hidden` (no tile and no
   way in while it is off), `elastiek_flow` and `elastiek_rounds` (part `elastiek`, the flag forced on).
-  `'test'` since 22 Dec 2026, Mark's visual check (mail of 22 Dec 2026, 18:33, with screenshots), three flags so each can go
-  live or be killed alone:
+  `true` since 22 Dec 2026 (Mark's "... go live", mail of 22 Dec 2026, 21:32, on the visual-fix mail; on bazibo.nl with the
+  promote after it), `'test'` from earlier that day, Mark's visual check (mail of 22 Dec 2026, 18:33, with screenshots), three
+  flags so each can go live or be killed alone:
   `'codeer-hulp'`, Code's help after a bump: an orange star on the side of Egeltje's square it bumped into (hedge, puddle
   or the garden's end) and the same star on the card it stopped on, the line in short words that name the orange arrow
   ("Bots! Daar stopt de tuin. Verander het oranje pijltje."; `codeer.oops.*` in every language, the lines of before where a
@@ -576,16 +592,16 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `uitleg` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` until 22 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| (`groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
 | `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` (and `woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026) | each game's per-age Willekeurig cards |
-| `codeer-hulp` | Code's status line (the play screen) |
-| `egeltje-stekels` | Code's garden; Egeltje's board |
-| `verhalen-kunst` | a Verhalen page drawn again (the picture) |
+| (`codeer-hulp` until it went live on 22 Dec 2026) | Code's status line (the play screen) |
+| (`egeltje-stekels` until 22 Dec 2026) | Code's garden; Egeltje's board |
+| (`verhalen-kunst` until 22 Dec 2026) | a Verhalen page drawn again (the picture) |
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |
