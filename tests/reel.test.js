@@ -108,7 +108,9 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
   assert.equal(ids.indexOf('dec-23-cortibo-beta'), ids.indexOf('recap-2026-12-20') + 1, 'the Cortibo carousel after the Sunday recap');
   // 22 Dec 2026: the four new games (live 21 Dec, from 24 Dec) right behind it, in front of the reels too
   assert.equal(ids.indexOf('dec-24-vier-spellen'), ids.indexOf('dec-23-cortibo-beta') + 1, 'the four-games carousel after the Cortibo carousel');
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-24-vier-spellen') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  // 22 Dec 2026: Schuifpuzzel and the random word puzzles (live 22 Dec, from 25 Dec) right behind it, in front of the reels too
+  assert.equal(ids.indexOf('dec-25-schuif-willekeurig'), ids.indexOf('dec-24-vier-spellen') + 1, 'the Schuifpuzzel carousel after the four-games carousel');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-25-schuif-willekeurig') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');
