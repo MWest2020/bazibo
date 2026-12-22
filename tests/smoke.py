@@ -34504,6 +34504,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "groei": (groei_hidden, groei_flow, groei_more),
          "glijhockey": (glijhockey_hidden, glijhockey_flow, glijhockey_layouts),
          "glijhockey-flow": (glijhockey_flow,),
+         "glijhockey-layouts": (glijhockey_layouts,),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),

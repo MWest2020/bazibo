@@ -510,8 +510,9 @@ export function createGlijhockey(shell) {
   function drawPusher(ctx, kind, x, y) {
     const c = COLOURS[kind];
     const r = PUSHER_R;
-    disc(ctx, x, y + 8, r, 'rgba(46,42,90,0.14)');
-    disc(ctx, x, y + 5, r, c.dark, INK, 4);
+    const d = screenDir(fit, 0, 1); // the shadow and the rim fall down the screen, whichever way the table lies
+    disc(ctx, x + d.x * 8, y + d.y * 8, r, 'rgba(46,42,90,0.14)');
+    disc(ctx, x + d.x * 5, y + d.y * 5, r, c.dark, INK, 4);
     disc(ctx, x, y, r, c.fill, INK, 4);
     ctx.lineWidth = 3.5;
     ctx.strokeStyle = INK;
@@ -602,7 +603,8 @@ export function createGlijhockey(shell) {
       if (!reduced()) {
         game.trail.forEach(([x, y], i) => disc(ctx, x, y, PUCK_R * (0.6 + i * 0.05), `rgba(245,197,66,${0.08 + i * 0.04})`));
       }
-      disc(ctx, pk.x, pk.y + 5, PUCK_R, COLOURS.puck.dark, INK, 4);
+      const d = screenDir(fit, 0, 1);
+      disc(ctx, pk.x + d.x * 5, pk.y + d.y * 5, PUCK_R, COLOURS.puck.dark, INK, 4);
       disc(ctx, pk.x, pk.y, PUCK_R, COLOURS.puck.fill, INK, 4);
       disc(ctx, pk.x, pk.y, PUCK_R * 0.52, null, COLOURS.puck.dark, 3.5);
     }
