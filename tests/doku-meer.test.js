@@ -47,8 +47,11 @@ test('both games ask freshOpen for the card, the play and the win card; the full
     const src = readFileSync(new URL(`../web/games/${g}/${g}.js`, import.meta.url), 'utf8');
     assert.match(src, /const freshOpen = \(n\) => shell\.unlock\.owned \|\| \(isOn\('doku-meer'\) && freeSizeDone\((?:puzzles|shownPuzzles\(all, false\)), store\.loadProgress\(meta\.id\)\.stars, n\)\);/, g);
     assert.match(src, /locked: !freshOpen\(n\),/, `${g}: the card`);
-    assert.match(src, /if \(!freshOpen\(sizeOf\(key\)\)\) \{/, `${g}: playRandom`);
-    assert.match(src, /nav === token && freshOpen\(sizeOf\(key\)\)/, `${g}: a puzzle made in the background is kept only while still open`);
+    // Picturedoku asks randomOpen (Willekeurig per age, 'picturedoku-willekeurig'): freshOpen for every size's card but
+    // the youngest's very easy 4×4, which is open like the free 4×4s
+    assert.match(src, /if \(!(?:freshOpen\(sizeOf\(key\)\)|randomOpen\(key\))\) \{/, `${g}: playRandom`);
+    assert.match(src, /nav === token && (?:freshOpen\(sizeOf\(key\)\)|randomOpen\(key\))/, `${g}: a puzzle made in the background is kept only while still open`);
+    if (g === 'picturedoku') assert.match(src, /const randomOpen = \(key\) => \(RANDOM_TIERS\.find\(\(x\) => x\.key === key\)\?\.easy \? [^:]+ : freshOpen\(sizeOf\(key\)\)\);/, 'randomOpen: freshOpen but for the easy 4×4');
     assert.match(src, /if \(!shell\.unlock\.owned && tier && freshOpen\(done\.n\)\) \{/, `${g}: the win card`);
     assert.doesNotMatch(src, /locked: !shell\.unlock\.owned,/, `${g}: no card locked by ownership alone`);
   }

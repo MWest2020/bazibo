@@ -10,6 +10,9 @@ export const RANDOM_TIERS = Object.freeze([
   Object.freeze({ key: 's4', n: 4, givens: Object.freeze([11, 6]) }),
   Object.freeze({ key: 's6', n: 6, givens: Object.freeze([24, 13]) }),
   Object.freeze({ key: 's9', n: 9, givens: Object.freeze([44, 28]) }),
+  // Willekeurig · 3-5 (flag 'picturedoku-willekeurig', the design round of 22 Dec 2026): a 4×4 for the youngest, as easy as
+  // the starters of 'picturedoku-4plus' and the first fixed 4×4s: 13 to 11 pictures given, 3 to 5 squares to fill
+  Object.freeze({ key: 's4e', n: 4, givens: Object.freeze([13, 11]), easy: true }),
 ]);
 
 export function mulberry32(seed) {

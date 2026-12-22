@@ -101,3 +101,10 @@ in both languages.
 ## Art polish ('kunst-polish')
 
 Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), Mark's mail of 11 Dec 2026): the ladybug's legs, the frog's feet and the mole's paw join their bodies, the log's mushroom stands right way up, the lamb has two cheeks, the advent window's handle is a round knob (the bar read as a 1), and the how-to card's bush is inside its picture.
+
+## Willekeurig per age (`verstop-willekeurig`)
+
+Behind the release flag `'verstop-willekeurig'` (`'test'` since 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
+youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
+voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: a Willekeurig card at the end of every age's rounds ("Willekeurig · 3-4", 4-6, 5-7), each press a new round of that age in a new place; 3-4's is free like its rounds and, without the full version, always in the free garden (`randomScenes`), the rest with the full version. Off: exactly as before.
+Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.

@@ -18,7 +18,7 @@
 //
 // Saved (games.schenken): stars per level (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, tapGlass, pour, isSolved, glassDone, starsFor, stepsBack } from './rules.js';
+import { TIERS, TIER_IDS, LEVELS_PER_TIER, levelFor, randomLevel, tapGlass, pour, isSolved, glassDone, starsFor, stepsBack } from './rules.js';
 import { FLAVOURS, glassSvg, howSvg, seatSvg, CUP_BOX } from './art.js';
 import { seatsFor, seatView, finishedBy, seatRows, FLY_MS, DRINK_MS, YUM_MS, CURIOUS_MS } from './table.js';
 import * as store from '../../js/storage.js';
@@ -27,11 +27,17 @@ import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
 import { tagAges, levelShown } from '../../js/ages.js';
+import { newSeed, randomCard } from '../../js/random.js';
+import { isOn, markTest } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const UNDO = '<path d="M9 7H4V2M4.5 7A8.5 8.5 0 1 1 3.8 15" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
 const RESTART = '<path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): a Willekeurig card at the end of every age's levels, as open as those levels (3-5 free), each press a new
+// level of that age (rules.js randomLevel: 3-5 never harder than its menu). Off: no cards, as before.
+const WILLEKEURIG = 'schenken-willekeurig';
 const LINE_MS = 1800;
 const MAX_UNDO_HINT = 5; // past this many undos the line points to starting again
 const MIN_GLASS = 44; // px: every glass is a big enough target
@@ -44,6 +50,8 @@ export function createSchenken(shell) {
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
+  const perAge = () => isOn(WILLEKEURIG);
+  const randomDone = () => store.loadRandomSolved(meta.id);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
 
   // { id, level, glasses, history: [glasses], sel, pours, done, seats, drinks: {kind: phase}, curious,
@@ -116,6 +124,21 @@ export function createSchenken(shell) {
         });
         grid.appendChild(b);
       }
+      if (perAge()) {
+        // Willekeurig for this age: a new level every press, at the end of its age's levels
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('random.play')} · ${TIERS[tier].age}`,
+          locked: locked(tier),
+          solved: randomDone()[tier] || 0,
+          done: true,
+          onPlay: () => playRandom(tier),
+          onLocked: offer,
+        });
+        card.dataset.tier = tier;
+        grid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
+      }
       box.appendChild(grid);
     }
     foldLocked(box);
@@ -139,6 +162,21 @@ export function createSchenken(shell) {
       offer();
       return;
     }
+    begin(id, level);
+  }
+
+  /** A random level of an age (per age): as open as that age's levels. */
+  function playRandom(tier, seed = null) {
+    if (!TIER_IDS.includes(tier) || !perAge()) return;
+    if (locked(tier)) {
+      offer();
+      return;
+    }
+    begin(null, randomLevel(tier, seed ?? newSeed()));
+  }
+
+  /** A level on the board: `id` its menu id, or null for a random one. */
+  function begin(id, level) {
     plays++;
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== level.tier) store.saveGameOption(meta.id, 'lastTier', level.tier);
     tableStill();
@@ -267,7 +305,7 @@ export function createSchenken(shell) {
     if (!game) return;
     const { cap } = game.level;
     $('#sk-sub').textContent = t('schenken.age', { age: TIERS[game.level.tier].age });
-    $('#sk-title').textContent = t('schenken.title', { n: game.level.n });
+    $('#sk-title').textContent = game.id ? t('schenken.title', { n: game.level.n }) : t('random.title');
     [...$('#sk-glasses').children].forEach((b, i) => {
       const g = game.glasses[i];
       const done = g.length > 0 && glassDone(g, cap);
@@ -512,19 +550,26 @@ export function createSchenken(shell) {
   function finish() {
     game.done = true;
     const n = starsFor(game.pours, game.level.par);
-    store.recordStars(meta.id, game.id, n);
+    if (game.id) store.recordStars(meta.id, game.id, n);
+    else store.recordRandomSolved(meta.id, game.level.tier);
     render();
     sfx.chime();
     const g = game;
     const buttons = [];
     let text = t('schenken.winText', { n: g.pours });
-    const next = nextLevelId(g.id);
-    if (next && !locked(next.split('-')[0])) buttons.push([t('schenken.next'), 'big primary', () => (shell.hideOverlay(), startLevel(next))]);
-    else if (next) {
-      text = `${text} ${t('schenken.lastFree')}`;
-      buttons.push([t('schenken.more'), 'big primary', () => (shell.show('schenken-menu'), offer())]);
+    if (!g.id) {
+      // a random level: another of the same age, or the levels
+      text = `${text} ${t('random.done', { n: randomDone()[g.level.tier] || 1 })}`;
+      buttons.push([t('random.new'), 'big primary', () => (shell.hideOverlay(), playRandom(g.level.tier))]);
+    } else {
+      const next = nextLevelId(g.id);
+      if (next && !locked(next.split('-')[0])) buttons.push([t('schenken.next'), 'big primary', () => (shell.hideOverlay(), startLevel(next))]);
+      else if (next) {
+        text = `${text} ${t('schenken.lastFree')}`;
+        buttons.push([t('schenken.more'), 'big primary', () => (shell.show('schenken-menu'), offer())]);
+      }
+      buttons.push([t('schenken.again'), 'big secondary', () => (shell.hideOverlay(), startLevel(g.id))]);
     }
-    buttons.push([t('schenken.again'), 'big secondary', () => (shell.hideOverlay(), startLevel(g.id))]);
     buttons.push([t('schenken.levels'), 'big secondary', () => shell.show('schenken-menu')]);
     // everyone cheers once the last drink is over, then the win card with the party on it
     later('party', PARTY_MS, () => {
@@ -589,6 +634,8 @@ export function createSchenken(shell) {
             palette: game.level.palette.slice(),
           },
         start: (id) => startLevel(id),
+        random: (tier, seed) => playRandom(tier, seed),
+        saved: () => ({ stars: stars(), random: randomDone() }),
         tap: (i) => tapOn(i),
         undo: () => undo(),
         stars: () => stars(),

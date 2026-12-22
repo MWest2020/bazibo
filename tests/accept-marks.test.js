@@ -38,6 +38,14 @@ const SITES = {
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],
   'picturedoku-4plus': ['web/games/picturedoku/picturedoku.js', /if \(p\.starter\) markTest\(b, FOUR_PLUS\)/],
+  // Willekeurig per age (the design round of 22 Dec 2026): each game's per-age Willekeurig cards
+  'woordzoeker-willekeurig': ['web/games/woordzoeker/woordzoeker.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  'zweeds-willekeurig': ['web/games/zweeds/zweeds.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  'verstop-willekeurig': ['web/games/verstop/verstop.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  'doolhof-willekeurig': ['web/games/doolhof/doolhof.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  'picturedoku-willekeurig': ['web/games/picturedoku/picturedoku.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  'legpuzzel-willekeurig': ['web/games/legpuzzel/legpuzzel.js', /rgrid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
+  'schenken-willekeurig': ['web/games/schenken/schenken.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
 };
 
 test("every flag set to 'test' has its red mark: a game on its home tile, any other flag where it shows", () => {

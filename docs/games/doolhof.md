@@ -97,3 +97,10 @@ after a word changes; tested on every step). Tiers are harder by
 what must be told apart (Letters' `SIMILAR`/`LOOKALIKE`, `NUMBER_LOOKALIKE`) and how much of a word
 is shown (`WORD_HINT`), not by speed. Words and pictures come from the word bank
 (`letters/bank.js`: `BUILD` for tiers 1-2, `LONG_WORDS` for tier 3; pictures in `letters/pictures.js`). No voice. Free: tier 1 of every kind (`meta.freeTiers`).
+
+## Willekeurig per age (`doolhof-willekeurig`)
+
+Behind the release flag `'doolhof-willekeurig'` (`'test'` since 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
+youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
+voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: in each kind of round, a Willekeurig card at the end of every age's rounds ("Willekeurig · 4-5", 5-6, 6-8), each press a new garden of that age; 4-5's is free like its rounds (counting to 5, a to e, words with every letter faint), the rest with the full version. Off: exactly as before.
+Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.

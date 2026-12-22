@@ -19,7 +19,7 @@ import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markTest } from '../../js/release.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { getLang } from '../../js/i18n.js';
 import { cameoSvg } from '../aankleden/wardrobe.js'; // the dressed-up friend cheers on the end card
@@ -31,6 +31,10 @@ import { tagAges, shownOr, levelShown } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const END_MS = 900;
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): a Willekeurig card under every age's puzzles, as open as that age's random play (4-5 free), each press a new
+// mini of that age. Off: the one card for the last age, full version only, as before.
+const WILLEKEURIG = 'zweeds-willekeurig';
 const WIPE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5h11a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H9l-6-7z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 9l5 6M17 9l-5 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>';
 
 /** The biggest square per age: the mini of 4-5 gets the biggest letters. */
@@ -47,6 +51,7 @@ export function createZweeds(shell) {
     return TIER_IDS.includes(v) ? v : 't1';
   };
   const locked = (tier, id = null) => meta.isLocked({ tier, id }, owned());
+  const perAge = () => isOn(WILLEKEURIG); // a Willekeurig card per age, 4-5 free
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
   // German with the release flag woorden-de-2 (the words of letters/lexicon-de.js; without it a German app never shows this game)
@@ -130,22 +135,24 @@ export function createZweeds(shell) {
       });
       box.appendChild(cont);
     }
-    const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
-    const rgrid = document.createElement('div');
-    rgrid.className = 'level-grid klok-grid';
-    rgrid.appendChild(
-      randomCard({
-        t,
-        tap,
-        title: `${t('zweeds.random')} · ${t(`zweeds.short.${rtier}`)}`,
-        locked: !owned(),
-        solved: randomDone()[rtier] || 0,
-        done: true,
-        onPlay: () => playRandom(rtier),
-        onLocked: () => shell.offerUnlock(t('zweeds.randomLead')),
-      }),
-    );
-    box.appendChild(rgrid);
+    if (!perAge()) {
+      const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
+      const rgrid = document.createElement('div');
+      rgrid.className = 'level-grid klok-grid';
+      rgrid.appendChild(
+        randomCard({
+          t,
+          tap,
+          title: `${t('zweeds.random')} · ${t(`zweeds.short.${rtier}`)}`,
+          locked: !owned(),
+          solved: randomDone()[rtier] || 0,
+          done: true,
+          onPlay: () => playRandom(rtier),
+          onLocked: () => shell.offerUnlock(t('zweeds.randomLead')),
+        }),
+      );
+      box.appendChild(rgrid);
+    }
     const got = stars();
     let nextMarked = false;
     for (const tier of TIER_IDS) {
@@ -169,6 +176,22 @@ export function createZweeds(shell) {
           else startRound(id);
         });
         grid.appendChild(b);
+      }
+      if (perAge()) {
+        // Willekeurig for this age: a new mini every press, at the end of its age's puzzles (random play has no id:
+        // 6-7's two free puzzles stay the only free ones of that age)
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('zweeds.random')} · ${t(`zweeds.short.${tier}`)}`,
+          locked: locked(tier),
+          solved: randomDone()[tier] || 0,
+          done: true,
+          onPlay: () => playRandom(tier),
+          onLocked: offer,
+        });
+        card.dataset.tier = tier;
+        grid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
       }
       box.appendChild(grid);
     }
@@ -208,8 +231,9 @@ export function createZweeds(shell) {
   }
 
   function playRandom(tier, seed = null) {
-    if (!owned()) return shell.offerUnlock(t('zweeds.randomLead'));
     if (!TIER_IDS.includes(tier)) return;
+    // per age (zweeds-willekeurig): as open as that age's random play (4-5); before, the full version's only
+    if (perAge() ? locked(tier) : !owned()) return perAge() ? offer() : shell.offerUnlock(t('zweeds.randomLead'));
     begin(tier, null, seed ?? newSeed());
   }
 

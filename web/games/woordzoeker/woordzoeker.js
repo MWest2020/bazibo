@@ -19,7 +19,7 @@ import { tileSvg, howSvg, FOUND_COLOURS, TICK_SVG } from './art.js';
 import { wordPictureSvg } from '../letters/pictures.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markTest } from '../../js/release.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
@@ -36,6 +36,10 @@ const END_MS = 900;
 const PEEK_MS = 2200;
 const NUDGE_AFTER = 3;
 const DRAG_PX = 6;
+// Willekeurig per age (the design round of 22 Dec 2026, docs/plans/designs-2026-12.md: "Willekeurige puzzels, ook voor de
+// jongste"): a Willekeurig card under every age's puzzles, as open as that age's puzzles (4-5 free), each press a new
+// puzzle of that age. Off: the one card for the last age, full version only, as before.
+const WILLEKEURIG = 'woordzoeker-willekeurig';
 
 export function createWoordzoeker(shell) {
   const { t, tap } = shell;
@@ -48,6 +52,7 @@ export function createWoordzoeker(shell) {
     return TIER_IDS.includes(v) ? v : 't1';
   };
   const locked = (tier) => meta.isLocked({ tier }, owned());
+  const perAge = () => isOn(WILLEKEURIG); // a Willekeurig card per age, 4-5 free
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
 
@@ -136,22 +141,24 @@ export function createWoordzoeker(shell) {
       });
       box.appendChild(cont);
     }
-    const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
-    const rgrid = document.createElement('div');
-    rgrid.className = 'level-grid klok-grid';
-    rgrid.appendChild(
-      randomCard({
-        t,
-        tap,
-        title: `${t('woordzoeker.random')} · ${t(`woordzoeker.short.${rtier}`)}`,
-        locked: !owned(),
-        solved: randomDone()[rtier] || 0,
-        done: true,
-        onPlay: () => playRandom(rtier),
-        onLocked: () => shell.offerUnlock(t('woordzoeker.randomLead')),
-      }),
-    );
-    box.appendChild(rgrid);
+    if (!perAge()) {
+      const rtier = shownOr(lastTier(), TIER_IDS, (k) => TIERS[k].age); // Leeftijden: never a level outside a parent's ages
+      const rgrid = document.createElement('div');
+      rgrid.className = 'level-grid klok-grid';
+      rgrid.appendChild(
+        randomCard({
+          t,
+          tap,
+          title: `${t('woordzoeker.random')} · ${t(`woordzoeker.short.${rtier}`)}`,
+          locked: !owned(),
+          solved: randomDone()[rtier] || 0,
+          done: true,
+          onPlay: () => playRandom(rtier),
+          onLocked: () => shell.offerUnlock(t('woordzoeker.randomLead')),
+        }),
+      );
+      box.appendChild(rgrid);
+    }
     const got = stars();
     let nextMarked = false;
     for (const tier of TIER_IDS) {
@@ -175,6 +182,21 @@ export function createWoordzoeker(shell) {
           else startRound(id);
         });
         grid.appendChild(b);
+      }
+      if (perAge()) {
+        // Willekeurig for this age: a new puzzle every press, at the end of its age's puzzles
+        const card = randomCard({
+          t,
+          tap,
+          title: `${t('woordzoeker.random')} · ${t(`woordzoeker.short.${tier}`)}`,
+          locked: locked(tier),
+          solved: randomDone()[tier] || 0,
+          done: true,
+          onPlay: () => playRandom(tier),
+          onLocked: offer,
+        });
+        card.dataset.tier = tier;
+        grid.appendChild(markTest(card, WILLEKEURIG)); // acceptance only: the red mark while the flag is 'test'
       }
       box.appendChild(grid);
     }
@@ -208,8 +230,9 @@ export function createWoordzoeker(shell) {
   }
 
   function playRandom(tier, seed = null) {
-    if (!owned()) return shell.offerUnlock(t('woordzoeker.randomLead'));
     if (!TIER_IDS.includes(tier)) return;
+    // per age (woordzoeker-willekeurig): as open as that age's puzzles; before, the full version's only
+    if (perAge() ? locked(tier) : !owned()) return perAge() ? offer() : shell.offerUnlock(t('woordzoeker.randomLead'));
     begin({ tier, roundId: null, seed: seed ?? newSeed(), lang: lang() });
   }
 

@@ -20761,6 +20761,185 @@ def kralen_willekeurig(browser, base, problems):
     ctx.close()
 
 
+# ---------- Willekeurig per age in the puzzle games (the design round of 22 Dec 2026) ----------
+
+WK_GAMES = ("woordzoeker", "zweeds", "verstop", "doolhof", "picturedoku", "legpuzzel", "schenken")
+WK_ON = {f"{g}-willekeurig": True for g in WK_GAMES}
+# per game: its menu box, how to reach the cards (Egeltje: a kind first), the cards without the full version
+# ([data-tier, locked]) and the youngest's and the oldest's card
+WK_MENUS = {
+    "woordzoeker": ("#woordzoeker-menu", None, [["t1", False], ["t2", True], ["t3", True], ["t4", True]]),
+    "zweeds": ("#zweeds-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
+    "verstop": ("#verstop-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
+    "doolhof": ("#doolhof-menu", "#doolhof-menu [data-mode='abc']", [["abc-t1", False], ["abc-t2", True], ["abc-t3", True]]),
+    "picturedoku": ("#pdoku-levels", None, [["s4e", False], ["s6", True], ["s9", True]]),
+    "legpuzzel": ("#legpuzzel-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
+    "schenken": ("#schenken-menu", None, [["t1", False], ["t2", True], ["t3", True]]),
+}
+WK_CARDS_JS = """(box) => [...document.querySelectorAll(box + ' .random-btn')].map((e) => [e.dataset.tier || '', e.classList.contains('locked'), e.querySelector('.random-label').textContent])"""
+
+
+def wk_menu(page, gid):
+    """From the home tile to the game's list (Egeltje: its ABC kind) by real taps."""
+    box, pre, _ = WK_MENUS[gid]
+    page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+    page.locator(f"#tile-{gid}").tap()
+    page.wait_for_timeout(250)
+    if pre:
+        page.locator(pre).tap()
+        page.wait_for_timeout(200)
+    return box
+
+
+def wk_how(page):
+    """Close a how-to card (one button) if one is up."""
+    page.wait_for_timeout(250)
+    if where(page)[1] and len(card_buttons(page)) == 1:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(200)
+
+
+def wk_state(page, gid):
+    """What is on the board: [tier, random?] from the game's own test hook."""
+    if gid == "picturedoku":
+        p = page.evaluate("window.__bubbels.pdoku.puzzle()")
+        return p and [p["random"], p["random"] is not None]
+    if gid == "legpuzzel":
+        bz_wait(page, "window.__bubbels.puzzel.ready()", 4000)
+        s = pz_state(page)
+        return s and [s["random"], s["random"] is not None]
+    if gid == "schenken":
+        s = page.evaluate(SK_STATE)
+        return s and [s["tier"], s["id"] is None]
+    s = page.evaluate(f"window.__bubbels.{gid}.state()")
+    if not s:
+        return None
+    tier = f"{s['mode']}-{s['tier']}" if gid == "doolhof" else s["tier"]
+    return [tier, s.get("roundId") is None]
+
+
+def wk_play(page, cdp, gid, problems, label):
+    """Play the puzzle on the board to its end card, by real taps, drags and keys where the game allows."""
+    if gid == "woordzoeker":
+        for k in range(len(wz_state(page)["words"])):
+            wz_find(page, cdp, k)
+    elif gid == "zweeds":
+        for i in range(len(zw_state(page)["words"])):
+            if i not in zw_state(page)["right"]:
+                zw_type_word(page, cdp, i)
+    elif gid == "verstop":
+        st = vz_state(page)
+        for i, s in enumerate(st["spots"]):
+            if s["target"]:
+                vz_tap(page, i)
+                page.wait_for_timeout(700)
+    elif gid == "doolhof":
+        dh_play_to_end(page, label, problems)
+    elif gid == "picturedoku":
+        pz = page.evaluate("window.__bubbels.pdoku.puzzle()")
+        for i, c in enumerate(pz["givens"]):
+            if c in ".0":
+                page.click(f"#pdoku-board .pcell[data-i='{i}']")
+                page.click(f"#pdoku-palette .pick[data-v='{pz['solution'][i]}']")
+    elif gid == "legpuzzel":
+        pz_finish(page, problems, label)
+    elif gid == "schenken":
+        for a, b in page.evaluate(SK_SOLVE_JS):
+            sk_glass_tap(page, a)
+            page.wait_for_timeout(60)
+            sk_glass_tap(page, b)
+            page.wait_for_timeout(120)
+    try:
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=9000)
+    except Exception:
+        problems.append(f"{label}: no end card after playing it")
+
+
+def willekeurig(browser, base, problems):
+    """Willekeurig per age (the design round of 22 Dec 2026, 'Willekeurige puzzels, ook voor de jongste') in Woordzoeker,
+    Zweedse puzzel, Verstoppertje, Egeltje, Picturedoku, Legpuzzel and Limonade, each with its flag on, at 390x844 by real
+    taps: without the full version a Willekeurig card per age named by its age, the youngest's open and the rest locked,
+    no card of before; a locked one offers only OK; the youngest's card plays a random puzzle of that age to its end card
+    (real drags, taps and keys; Legpuzzel all but its last piece by the hook), whose first button "Nog een" starts another
+    of that age; the card then counts one. The full version: nothing locked, the oldest's card plays the oldest age. The
+    flags off: each game's cards of before. Screenshots shots/willekeurig-*."""
+    for gid in WK_GAMES:
+        label = f"willekeurig {gid}"
+        box, _, want = WK_MENUS[gid]
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, release={**WK_ON, "doku-meer": False})
+        wk_menu(page, gid)
+        cards = page.evaluate(WK_CARDS_JS, box)
+        if [c[:2] for c in cards] != want or not all(c[2].startswith("Willekeurig · ") for c in cards):
+            problems.append(f"{label}: the cards are {cards}, want {want}")
+        page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-menu-390x844.png"), full_page=True)
+        bz_locked_offers_ok(page, f"{box} .random-btn[data-tier='{want[-1][0]}']", where(page)[0], label, problems)
+        young = page.locator(f"{box} .random-btn[data-tier='{want[0][0]}']")
+        young.scroll_into_view_if_needed()
+        b = young.bounding_box()
+        if not b or b["height"] < 48 or b["width"] < 48:
+            problems.append(f"{label}: the youngest's card is {b}")
+        young.tap()
+        wk_how(page)
+        st = wk_state(page, gid)
+        if st != [want[0][0], True]:
+            problems.append(f"{label}: the youngest's card opened {where(page)} {st}")
+            bz_done(label, page, errors, foreign, problems)
+            ctx.close()
+            continue
+        page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-young-390x844.png"))
+        wk_play(page, cdp, gid, problems, label)
+        buttons = card_buttons(page)
+        page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-end-390x844.png"))
+        if not buttons or buttons[0] != "Nog een":
+            problems.append(f"{label}: the end card offers {buttons}")
+        else:
+            page.click("#ov-buttons button")
+            wk_how(page)
+            st = wk_state(page, gid)
+            if st != [want[0][0], True]:
+                problems.append(f"{label}: Nog een opened {where(page)} {st}")
+        menu = {"picturedoku": "picturedoku-levels"}.get(gid, f"{gid}-menu")
+        for _ in range(3):  # the Android back button from the puzzle to the list (a card first closes)
+            if where(page) == [menu, False]:
+                break
+            page.evaluate("window.__bubbels.back()")
+            page.wait_for_timeout(250)
+        if where(page) != [menu, False]:
+            problems.append(f"{label}: back lands on {where(page)}")
+        sub = page.evaluate(f"(document.querySelector(\"{box} .random-btn[data-tier='{want[0][0]}'] .random-sub\") || {{}}).textContent || ''")
+        if not sub.startswith("1 "):
+            problems.append(f"{label}: after one random puzzle the youngest's card says {sub!r}")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+        # the full version: nothing locked; the oldest's card plays the oldest age
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, owned=True, release=WK_ON)
+        wk_menu(page, gid)
+        cards = page.evaluate(WK_CARDS_JS, box)
+        if [c[0] for c in cards] != [c[0] for c in want] or any(c[1] for c in cards):
+            problems.append(f"{label} full: the cards are {cards}")
+        old = page.locator(f"{box} .random-btn[data-tier='{want[-1][0]}']")
+        old.scroll_into_view_if_needed()
+        old.tap()
+        wk_how(page)
+        st = wk_state(page, gid)
+        if st != [want[-1][0], True]:
+            problems.append(f"{label} full: the oldest's card opened {where(page)} {st}")
+        page.screenshot(path=str(SHOTS / f"willekeurig-{gid}-old-390x844.png"))
+        bz_done(label + " full", page, errors, foreign, problems)
+        ctx.close()
+
+        # the flag off: the cards of before (one for the last age; Picturedoku one per size; none in Legpuzzel and Limonade)
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, release={f"{gid}-willekeurig": False})
+        wk_menu(page, gid)
+        cards = page.evaluate(WK_CARDS_JS, box)
+        before = {"picturedoku": 3, "legpuzzel": 0, "schenken": 0}.get(gid, 1)
+        if len(cards) != before or any(c[0] for c in cards):
+            problems.append(f"{label} off: the cards are {cards}, want {before} of before")
+        bz_done(label + " off", page, errors, foreign, problems)
+        ctx.close()
+
+
 def kralen_layouts(browser, base, problems):
     """Every tier (the full version) on phones (320x568, 390x844 in English, 568x320, 844x390),
     tablets (768x1024, 1024x768) and desktop, and the longest string (a growing pattern, 14 beads):
@@ -33656,6 +33835,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
+         "willekeurig": (willekeurig,),
          "verf": (verf_hidden, verf_flow, verf_full, verf_layouts),
          "gevoelens": (gevoelens_hidden, gevoelens_flow, gevoelens_full, gevoelens_layouts, gevoelens_extras, gevoelens_ok, gevoelens_ok_rounds, gevoelens_meer),
          "gevoelens-ok": (gevoelens_ok, gevoelens_ok_rounds),
@@ -33786,6 +33966,7 @@ FULL_RUN = [
     ("tafelstand", tafelstand),
     ("peuterregel", peuterregel),
     ("kralen_willekeurig", kralen_willekeurig),
+    ("willekeurig", willekeurig),
     ("schaak_terug", schaak_terug),
     ("ganzen_flow", ganzen_flow),
     ("ganzen_layouts", ganzen_layouts),
