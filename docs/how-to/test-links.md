@@ -22,8 +22,10 @@ accept; `preview-cleanup` never deletes it and no PR branch may take the alias. 
 
 The acceptance copy and the PR previews also carry the **lab pages** from `tools/lab/`, technical try-outs for a design
 that are never in `web/`, production or an app (`tools/check-no-test-build.mjs` fails a build that ships with `lab/`).
-Now one: the Aanraaktest, https://bazibo-accept.pages.dev/lab/aanraken.html, which shows how many fingers the screen
-follows at once ([designs of December 2026](../plans/designs-2026-12.md#the-aanraaktest-on-acceptance)).
+Now two: the Aanraaktest, https://bazibo-accept.pages.dev/lab/aanraken.html, which shows how many fingers the screen
+follows at once ([designs of December 2026](../plans/designs-2026-12.md#the-aanraaktest-on-acceptance)), and the
+Zandtest, https://bazibo-accept.pages.dev/lab/zand.html, falling sand poured with the fingers, with its frames per second
+on screen ([the Zandtafel's speed](../plans/designs-2026-12.md#the-zandtest-falling-sand-speed)).
 
 Open the link on a phone or tablet and play. Under the home screen and at the top of Settings a
 dashed badge says **Testversie: alles ontgrendeld** (in English: **Test build: everything
