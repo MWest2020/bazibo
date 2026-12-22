@@ -17,6 +17,7 @@ import { pictureSvg, stepSvg, coverSvg, ageSvg, endSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import { optionCard, menuHead, menuLine } from '../../js/menu.js';
 import { foldLocked } from '../../js/fold.js';
+import { markShownBy } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const TAP_MS = 900;
@@ -164,6 +165,8 @@ export function createUitleg(shell) {
     clearTimeout(tapTimer);
     art.classList.remove('go');
     art.innerHTML = pictureSvg(view.set, card.id);
+    // acceptance only: the red mark on the dough card's kneading hands while 'verhalen-kunst-2' is 'test' (release.js)
+    markShownBy(art, (on) => card.id !== 'deeg' || on('verhalen-kunst-2'));
     art.dataset.card = card.id;
     art.dataset.tap = card.tap;
     art.setAttribute('aria-label', t('uitleg.tap', { name: t(key(card.id, 'name')) }));

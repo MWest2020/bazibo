@@ -538,6 +538,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (Mark: "Waar is de taart heen gegaan en waar kwam de kast vandaan?", "Waarom heeft hij kont vleugels"). Off (a kill):
   each exactly as before. Tests in `tests/codeer.test.js`, `tests/doolhof.test.js`, `tests/verhalen.test.js` and
   `tests/verhalen-scenes.test.js` (both variants of every scene).
+  `'verhalen-kunst-2'` (`'test'` since 23 Dec 2026; shared by Verhalen, Zo zit dat and Gevoelens) covers the doubtful pages
+  that check left as they were, drawn again on a second look (Mark: "als we ze ontdekken, dan aanpakken? bij twijfel mij
+  preview sturen"). Verhalen keeps a place's things from page to page: De kikkers' pads and log, the cat on the cradle,
+  De berg's pine, bird and frog, Anansi's tree and pot, Rijstbal's bundle and bush, Stavoren's bread as a thought and its
+  sandbank. Text and picture agree: Lotte's bowl on the doorstep, a village on Beiaard 7. The small flying bird's wing sits
+  at its shoulders. Zo zit dat's hands knead the dough, and Gevoelens' butterfly lands on Blokje's own hand. It builds on
+  `'verhalen-kunst'` (`KUNST2_SCENES` in `scenes.js`; [Verhalen](../games/verhalen.md#pictures-fixed-on-a-second-look-23-dec-2026-verhalen-kunst-2)).
+  Off (a kill): exactly as before. Tests in `tests/verhalen.test.js` and `tests/verhalen-scenes.test.js` (a third variant
+  of every scene).
 
 ## Red marks on acceptance
 
@@ -586,6 +595,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `codeer-hulp` | Code's status line (the play screen) |
 | `egeltje-stekels` | Code's garden; Egeltje's board |
 | `verhalen-kunst` | a Verhalen page drawn again (the picture) |
+| `verhalen-kunst-2` | a Verhalen page drawn again (the picture); Zo zit dat's dough card picture; Gevoelens' butterfly picture |
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |
