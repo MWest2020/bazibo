@@ -914,7 +914,7 @@ const HASHES = {
   'games/planeten/strings.js': 'd91bcb7bec984ba5',
   'games/verhalen/art-esopet.js': '9fd3c2cf9540c8b7',
   'games/verhalen/art-ll.js': '62ccab87af61165f',
-  'games/verhalen/art.js': '99692a9550e7514f',
+  'games/verhalen/art.js': '19a3f40b4dfeb5ea',
   'games/verhalen/draw.js': 'd63c8183bfd7f436',
   'games/verhalen/meta.js': '281606ae448df6e7',
   'games/verhalen/scenes.js': '57566b13231aad3a',

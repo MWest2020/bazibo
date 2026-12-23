@@ -1,0 +1,122 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><title>v6-grey-tab</title>
+<link rel="stylesheet" href="../../mockups-2026-12/src/kit.css"><script src="../../mockups-2026-12/src/kit.js"></script>
+<style>
+svg text { font-family: "Bazibo Sans", sans-serif; }
+.ib.on { background: var(--g-tint); box-shadow: 0 0 0 3px var(--g-acc), 0 2px 0 var(--g-acc); transform: translateY(3px); }
+.ages { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+.age { height: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; }
+.age svg { width: 70px; height: 30px; }
+.age .t { font-size: 22px; }
+.age .s { margin-top: -2px; }
+.fold { display: flex; align-items: center; gap: 10px; margin: 16px 4px 12px; font-size: 17px; font-weight: 800; color: var(--ink-quiet); }
+.fold i { flex: 1; height: 3px; border-radius: 2px; background: var(--brand-edge); }
+.fold svg { width: 20px; height: 20px; }
+.say { text-align: center; font-size: 21px; font-weight: 800; line-height: 1.25; }
+.quiet { color: var(--ink-soft); }
+.vd-dark { filter: brightness(.55); } .vd-light { filter: brightness(1.45) saturate(.6); }
+.frame { background: #fff; border-radius: 22px; padding: 6px; box-shadow: 0 5px 0 var(--brand-edge), var(--shadow-s); }
+.art { position: relative; aspect-ratio: 4 / 3; border-radius: 17px; overflow: hidden; }
+.art > svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.fig { padding: 18px 24px 0; }
+.fig h1 { font-size: 28px; font-weight: 900; }
+.fig p { font-size: 17px; color: var(--ink-soft); margin-top: 2px; }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; padding: 0 20px; margin-top: 24px; }
+.frame { padding: 7px; border-radius: 24px; } .art { border-radius: 18px; }
+.art.grey > svg:first-of-type { filter: grayscale(1); }
+.frame { position: relative; }
+.tag { position: absolute; left: 24px; top: -15px; z-index: 2; background: #fff; border: 2.4px solid var(--ink); border-radius: 12px; padding: 2px 10px; font-size: 15px; font-weight: 900; }
+.kinds { display: grid; grid-template-columns: repeat(7, 1fr); gap: 10px; padding: 0 20px; margin-top: 18px; }
+.kind { background: #fff; border-radius: 18px; box-shadow: 0 0 0 2.4px var(--ink); padding: 10px 10px 10px; height: 224px; position: relative; }
+.kind.off { box-shadow: 0 0 0 2px #9a98b3; }
+.kind.off .g, .kind.off .t { opacity: .55; }
+.kind .g { width: 100%; height: 50px; }
+.kind .t { font-size: 17px; margin-top: 6px; line-height: 1.1; }
+.kind .s { font-size: 14px; margin-top: 5px; line-height: 1.25; }
+.kind .n { position: absolute; left: 10px; bottom: 10px; right: 10px; font-size: 14px; font-weight: 800; display: flex; align-items: center; gap: 6px; color: var(--ink); }
+.kind.off .n { color: var(--ink-quiet); }
+.kind .f { font-size: 13.5px; font-weight: 800; color: var(--ink-quiet); margin-top: 6px; }
+.kind .n { white-space: nowrap; }
+.kind .n b { width: 26px; height: 26px; border-radius: 50%; background: var(--ink); color: #fff; display: grid; place-items: center; font-size: 15px; font-weight: 900; flex: none; }
+</style></head><body class="tablet puzzles">
+<div class="fig"><h1>Geen verschil is alleen kleur</h1><p>Dezelfde puzzel (6-7 jaar) in zwart-wit: elk verschil blijft te zien. Elk verschil heeft een ring en een naam.</p></div>
+<div class="pair"><div class="frame"><div class="tag">Plaatje 1</div><div class="art grey" id="a"></div></div><div class="frame"><div class="tag">Plaatje 2</div><div class="art grey" id="b"></div></div></div>
+<div class="kinds" id="kinds"></div>
+<script type="module">
+import { spot, maze, MAZE_BANDS, SPOT_BANDS } from './data.js';
+const INK = '#28245c', BR = '#4f43c4';
+const $ = (id) => document.getElementById(id);
+const cl = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (seed) => () => { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; };
+const starD = (cx, cy, R, r = R * 0.5) => { let d = ''; for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; d += (i ? 'L' : 'M') + (cx + Math.cos(a) * q).toFixed(1) + ' ' + (cy + Math.sin(a) * q).toFixed(1); } return d + 'Z'; };
+const check = (x, y, r, col = BR, edge = '#fff') => `<circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="${edge}" stroke-width="${r * 0.2}"/><path d="M${x - r * 0.45} ${y + r * 0.02}l${r * 0.32} ${r * 0.34}l${r * 0.58} ${-r * 0.66}" fill="none" stroke="#fff" stroke-width="${r * 0.26}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const lamp = (lit) => `<svg viewBox="0 0 30 30">${lit ? `<path d="M15 1.5v2M4.5 6l1.5 1.5M25.5 6 24 7.5M1.5 15h2M26.5 15h2" stroke="#b97f0a" stroke-width="2.4" stroke-linecap="round"/>` : ''}<path d="M15 6a7.5 7.5 0 0 0-4.5 13.5V22h9v-2.5A7.5 7.5 0 0 0 15 6z" fill="${lit ? '#ffc531' : '#fff'}" stroke="${lit ? INK : BR}" stroke-width="2.8" stroke-linejoin="round"/><path d="M12 26.5h6" stroke="${lit ? INK : BR}" stroke-width="2.8" stroke-linecap="round"/></svg>`;
+const again = () => `<svg viewBox="0 0 30 30"><path d="M23.5 10.5a9.5 9.5 0 1 0 1.5 6.5" fill="none" stroke="${BR}" stroke-width="4" stroke-linecap="round"/><path d="M24.5 3.5v7.5h-7.5" fill="none" stroke="${BR}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+// --- spot the difference: rings, hint, miss and progress, all on the 400 x 300 page of a picture ---
+const uni = (bs) => { const x = Math.min(...bs.map((b) => b.x)), y = Math.min(...bs.map((b) => b.y)), X = Math.max(...bs.map((b) => b.x + b.w)), Y = Math.max(...bs.map((b) => b.y + b.h)); return { x, y, w: X - x, h: Y - y }; };
+const ell = (d, pad = 8, min = 24) => { const u = uni(d.boxes); const rx = Math.min(Math.max(u.w / 2 + pad, min), 190), ry = Math.min(Math.max(u.h / 2 + pad, min), 140); return { cx: cl(u.x + u.w / 2, rx + 5, 395 - rx), cy: cl(u.y + u.h / 2, ry + 5, 295 - ry), rx, ry }; };
+// a found difference: a thick ring (shape) and a check badge
+const ring = (d, { sw = 5, badge = 13, col = BR, pad, min } = {}) => { const e = ell(d, pad, min); const bx = cl(e.cx + e.rx * 0.74, badge + 3, 397 - badge), by = cl(e.cy - e.ry * 0.74, badge + 3, 297 - badge);
+  return `<ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="none" stroke="#fff" stroke-width="${sw + 4}"/><ellipse cx="${e.cx}" cy="${e.cy}" rx="${e.rx}" ry="${e.ry}" fill="none" stroke="${col}" stroke-width="${sw}"/>` + (badge ? check(bx, by, badge, col) : ''); };
+// the hint: a soft warm glow over the area, with a loose dotted edge (never colour only)
+const glow = (d) => { const h = d.hit, cx = cl(h.x + h.w / 2, 30, 370), cy = cl(h.y + h.h / 2, 30, 270), rx = h.w / 2, ry = h.h / 2;
+  return `<ellipse cx="${cx}" cy="${cy}" rx="${rx}" ry="${ry}" fill="#ffd23f" opacity=".5" filter="url(#soft)"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.92}" ry="${ry * 0.92}" fill="none" stroke="#fff" stroke-width="7.5" stroke-linecap="round"/><ellipse cx="${cx}" cy="${cy}" rx="${rx * 0.92}" ry="${ry * 0.92}" fill="none" stroke="${BR}" stroke-width="4" stroke-dasharray="9 8" stroke-linecap="round"/>`; };
+// a miss: a small faded grey dotted ring, nothing more
+const miss = (x, y) => `<circle cx="${x}" cy="${y}" r="15" fill="#fff" fill-opacity=".25" stroke="#6f6c8f" stroke-width="3.5" stroke-dasharray="1 7.4" stroke-linecap="round" opacity=".6"/>`;
+const SOFT = `<defs><filter id="soft" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="9"/></filter></defs>`;
+const put = (id, svg, ov) => { $(id).innerHTML = svg + `<svg viewBox="0 0 400 300">${SOFT}${ov}</svg>`; };
+// progress: a found dot is filled AND has a check; an open one is a dashed outline
+const dots = (n, found, r, gap) => { const w = n * r * 2 + (n - 1) * gap + 8, h = r * 2 + 8; let s = '';
+  for (let i = 0; i < n; i++) { const x = 4 + r + i * (r * 2 + gap), y = 4 + r; s += i < found ? `<circle cx="${x}" cy="${y}" r="${r - 1.5}" fill="${BR}" stroke="${INK}" stroke-width="3"/><path d="M${x - r * 0.42} ${y + r * 0.02}l${r * 0.3} ${r * 0.32}l${r * 0.56} ${-r * 0.62}" fill="none" stroke="#fff" stroke-width="${Math.max(3.5, r * 0.2)}" stroke-linecap="round" stroke-linejoin="round"/>` : `<circle cx="${x}" cy="${y}" r="${r - 1.5}" fill="#fff" stroke="#8f89c4" stroke-width="3" stroke-dasharray="5 5"/>`; }
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${s}</svg>`; };
+// The generator is still being tuned, so nothing here leans on one fixed puzzle: the pages choose by rule.
+const hitsE = (e, x, y, w, h, grow = 1.1) => { const px = cl(e.cx, x, x + w), py = cl(e.cy, y, y + h); return ((px - e.cx) / (e.rx * grow)) ** 2 + ((py - e.cy) / (e.ry * grow)) ** 2 < 1; };
+const apart = (a, b) => Math.abs(a.cx - b.cx) > a.rx + b.rx + 6 || Math.abs(a.cy - b.cy) > a.ry + b.ry + 6;
+/** `n` differences whose rings do not touch each other (first fit, in the generator's order). */
+const someApart = (diffs, n, o = []) => { const got = []; diffs.forEach((d, i) => { if (got.length < n && got.every((j) => apart(ell(diffs[j], ...o), ell(d, ...o)))) got.push(i); }); for (let i = 0; got.length < n; i++) if (!got.includes(i)) got.push(i); return got.sort((a, b) => a - b); };
+/** The 6-7 puzzle of v3 and v6: the one with the most kinds of difference, and a tint on something big. */
+const richPuzzle = () => { let best = null;
+  for (const id of ['anansi.2', 'schildpad.3', 'schildpad.8', 'anansi.9']) for (let s = 1; s <= 60; s++) { let p; try { p = spot(id, '6-7', s); } catch (e) { break; }
+    const li = p.diffs.find((d) => d.kind === 'licht'), score = new Set(p.diffs.map((d) => d.kind)).size * 10 + (li ? Math.min(8, li.boxes[0].w * li.boxes[0].h / 1000) : 0);
+    if (!best || score > best.score) best = { p, score }; s = Math.max(s, p.seed); }
+  return best.p; };
+const p = richPuzzle();
+const NAME = { weg: 'weg', erbij: 'erbij', anders: 'anders', verplaatst: 'verplaatst', grootte: 'groter/kleiner', licht: 'donkerder', gespiegeld: 'gespiegeld' };
+// each name sits next to its ring, in the first place that covers no ring and no other name
+const E = p.diffs.map((d) => ell(d, 8)), placed = [];
+const pill = (d, i) => { const e = E[i], text = NAME[d.kind], w = text.length * 8.3 + 44, h = 27, g = 5;
+  const tries = [[e.cx - w / 2, e.cy + e.ry + g], [e.cx - w / 2, e.cy - e.ry - g - h], [e.cx + e.rx + g, e.cy - h / 2], [e.cx - e.rx - g - w, e.cy - h / 2],
+    [e.cx - e.rx, e.cy + e.ry + g], [e.cx + e.rx - w, e.cy + e.ry + g], [e.cx - e.rx, e.cy - e.ry - g - h], [e.cx + e.rx - w, e.cy - e.ry - g - h],
+    [e.cx + e.rx * 0.7, e.cy + e.ry * 0.7], [e.cx - e.rx * 0.7 - w, e.cy + e.ry * 0.7], [e.cx + e.rx * 0.7, e.cy - e.ry * 0.7 - h], [e.cx - e.rx * 0.7 - w, e.cy - e.ry * 0.7 - h]];
+  const ok = ([x, y], grow = 1.1) => x >= 4 && y >= 4 && x + w <= 396 && y + h <= 296 && E.every((q) => !hitsE(q, x, y, w, h, grow)) && placed.every(([a, b, c, f]) => x > a + c + 3 || x + w < a - 3 || y > b + f + 3 || y + h < b - 3);
+  // no room beside the ring: the nearest free place in the picture
+  let at = tries.find((t) => ok(t));
+  if (!at) { const grid = []; for (let gx = 4; gx + w <= 396; gx += 8) for (let gy = 4; gy + h <= 296; gy += 6) grid.push([gx, gy]);
+    const far = ([gx, gy]) => Math.hypot(gx + w / 2 - e.cx, (gy + h / 2 - e.cy) * 1.4);
+    at = grid.filter((t) => ok(t, 1.03)).sort((p1, p2) => far(p1) - far(p2))[0] || tries[0]; }
+  let [x, y] = at; x = cl(x, 4, 396 - w); y = cl(y, 4, 296 - h); placed.push([x, y, w, h]);
+  // every name is tied to its own ring: a line from the nearest point of the name to the ring's edge, ending in a dot on the ring
+  const nx = cl(e.cx, x + 12, x + w - 12), ny = cl(e.cy, y + 4, y + h - 4), an = Math.atan2(ny - e.cy, nx - e.cx), rx0 = e.cx + Math.cos(an) * e.rx, ry0 = e.cy + Math.sin(an) * e.ry;
+  const lead = `<path d="M${rx0} ${ry0}L${nx} ${ny}" stroke="#fff" stroke-width="7" stroke-linecap="round"/><path d="M${rx0} ${ry0}L${nx} ${ny}" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><circle cx="${rx0}" cy="${ry0}" r="5" fill="${INK}" stroke="#fff" stroke-width="2"/>`;
+  return lead + `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="13.5" fill="#fff" stroke="${INK}" stroke-width="2.4"/><circle cx="${x + 14}" cy="${y + 13.5}" r="9.5" fill="${INK}"/><text x="${x + 14}" y="${y + 18.4}" text-anchor="middle" font-size="13.5" font-weight="900" fill="#fff">${i + 1}</text><text x="${x + 29}" y="${y + 18.8}" font-size="15" font-weight="900" fill="${INK}">${text}</text>`; };
+const ov = p.diffs.map((d) => ring(d, { sw: 4.5, badge: 0, col: INK, pad: 8 })).join('') + p.diffs.map((d, i) => i).sort((i, j) => NAME[p.diffs[j].kind].length - NAME[p.diffs[i].kind].length).map((i) => pill(p.diffs[i], i)).join('');
+for (const [id, svg] of [['a', p.aSvg], ['b', p.bSvg]]) $(id).insertAdjacentHTML('beforeend', svg + `<svg viewBox="0 0 400 300">${ov}</svg>`);
+// the seven kinds, each with a little picture of what changes
+const sh = (x, f, r = 11, dash = false) => `<circle cx="${x}" cy="25" r="${r}" fill="${f}" stroke="${INK}" stroke-width="2.6" ${dash ? 'stroke-dasharray="4 4"' : ''}/>`;
+const arrow = `<path d="M62 25h18m-6-6 6 6-6 6" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+const flag = (x, dir) => `<path d="M${x} 12v27" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/><path d="M${x} 13l${dir * 17} 7 ${-dir * 17} 7z" fill="#9a9a9a" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`;
+const GL = {
+  weg: sh(42, '#9a9a9a') + arrow + sh(100, 'none', 11, true),
+  erbij: sh(42, 'none', 11, true) + arrow + sh(100, '#9a9a9a'),
+  anders: sh(42, '#9a9a9a') + arrow + `<rect x="89" y="14" width="22" height="22" rx="5" fill="#9a9a9a" stroke="${INK}" stroke-width="2.6"/>`,
+  verplaatst: sh(42, 'none', 11, true) + arrow + sh(100, '#9a9a9a'),
+  grootte: sh(44, '#9a9a9a', 7) + arrow + sh(102, '#9a9a9a', 15),
+  licht: sh(42, '#c9c9c9') + arrow + sh(100, '#5e5e5e'),
+  gespiegeld: flag(52, 1) + `<path d="M71 8v34" stroke="${INK}" stroke-width="2.2" stroke-dasharray="3 5" stroke-linecap="round"/>` + flag(90, -1),
+};
+GL.verplaatst = sh(36, 'none', 11, true) + `<path d="M40 9q31-12 62 0m-7-7 7 7-9 4" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" transform="translate(0 2)"/>` + sh(106, '#9a9a9a');
+const TXT = { weg: 'Iets is verdwenen.', erbij: 'Er is iets bij gekomen.', anders: 'Een ander ding op dezelfde plek.', verplaatst: 'Het staat op een andere plek.', grootte: 'Het is gegroeid of gekrompen.', licht: 'Het is donkerder: ook in grijs te zien.', gespiegeld: 'Het kijkt de andere kant op.' };
+const FROM = (k) => ['3-5', '6-7', '8-10'].find((b) => SPOT_BANDS[b].kinds.includes(k));
+$('kinds').innerHTML = Object.keys(NAME).map((k) => { const at = p.diffs.map((d, i) => (d.kind === k ? i + 1 : 0)).filter(Boolean);
+  return `<div class="kind${at.length ? '' : ' off'}"><svg class="g" viewBox="0 0 142 50">${GL[k]}</svg><div class="t">${NAME[k]}</div><div class="s">${TXT[k]}</div><div class="f">vanaf ${FROM(k)} jaar</div><div class="n">${at.length ? at.map((n) => `<b>${n}</b>`).join('') + (at.length < 2 ? 'in dit plaatje' : 'hier') : 'niet in deze puzzel'}</div></div>`; }).join('');
+</script>
+</body></html>
