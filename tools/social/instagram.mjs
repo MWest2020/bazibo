@@ -23,7 +23,7 @@
 //   GET  /<IG_ID>/content_publishing_limit       quota_usage, config
 //   POST /<IG_ID>/media_publish                  creation_id=<container> -> { id: <IG media id> }
 // Collab and story (checked 11 Dec 2026, v27.0):
-//   collaborators=["markwesterweel"]             on the image, carousel or reel container: "For Feed
+//   collaborators=["<username>"]                 on the image, carousel or reel container: "For Feed
 //                                                image, Reels and Carousels only. A list of up to 3
 //                                                instagram usernames"; not on carousel items, not for stories
 //   GET  /<COLLAB_IG_ID>/collaboration_invites   the invites of the invited account (Facebook Login only)
@@ -194,11 +194,31 @@ export async function whoAmI(g, creds = { kind: 'instagram' }) {
   return { user_id: String(me.user_id), username: me.username };
 }
 
-/** Checks the token belongs to the expected account; returns { user_id, username }. */
-export async function verifyAccount(g, account, creds) {
+/**
+ * Checks the token belongs to the expected account; returns { user_id, username, renamed }.
+ * `account` is the queue's account name (a key of ACCOUNTS). With the system-user token the check is
+ * by id: whoAmI asked for that account's own id and got that id back, so an account that changed its
+ * username since (Mark, 23 Dec 2026: his own becomes "Westerweel Works") is still the same account;
+ * the run goes on and says so (`renamed`). A username that is the name of another known account
+ * (`others`) is refused all the same: then the id in ACCOUNTS is wrong. With an Instagram Login token
+ * (/me) the username must be the account's.
+ */
+export async function verifyAccount(g, account, creds, { others = [] } = {}) {
   const me = await whoAmI(g, creds);
-  if (me.username !== account) throw new GraphError(`the token is for @${me.username}, not @${account}: refusing`);
-  return me;
+  if (me.username === account) return { ...me, renamed: false };
+  if (creds?.kind === 'facebook' && !others.includes(me.username)) return { ...me, renamed: true };
+  throw new GraphError(`the token is for @${me.username}, not @${account}: refusing`);
+}
+
+/**
+ * The current username of an Instagram account, looked up by its id (GET /<id>?fields=id,username;
+ * the system-user token is assigned to every account in ACCOUNTS). For a Collab: the invite goes by
+ * username, which an account can change; its id stays.
+ */
+export async function usernameOf(g, igId) {
+  const r = await g.get(String(igId), { fields: 'id,username' });
+  if (String(r.id) !== String(igId) || !r.username) throw new GraphError(`/${igId} returned no username for that id`);
+  return r.username;
 }
 
 /** Polls a container until FINISHED (or PUBLISHED). Docs: once a minute, at most 5 minutes. */

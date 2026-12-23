@@ -8,7 +8,9 @@ release."). [Social post](social-post.md) makes the images and the draft caption
 [Reels](#reels) below records a short video of a game being played. This page is what happens
 after: the queue, the approval mail, pacing and publishing. A post is one image, a carousel or a reel.
 Since 11 Dec 2026 every Bazibo post also goes to X and is a Collab with Mark's own account
-([X and Collab](#x-and-collab)).
+([X and Collab](#x-and-collab)); since 23 Dec 2026 without exceptions unless Mark says so for that post
+([Every Bazibo post is a Collab](#every-bazibo-post-is-a-collab)). Mark's own account becomes "Westerweel
+Works", for his other projects ([Accounts](#accounts)).
 
 Nothing is published unless it is `approved`. `post-due` is a dry run unless `--live`.
 
@@ -282,6 +284,16 @@ state, and `--account`, when also given, must be the same or the run stops. Per 
   keeps `Instagram-post ter akkoord: <titel>`). A post may carry a `preface`, a line shown right
   under "Hoi Mark," and not part of the approval hash.
 
+**Renamed accounts.** Mark, 23 Dec 2026: "Ik ga mijn profiel Westerweel Works noemen. Daar dan de andere
+projecten delen." His account is the place for Cortibo, Nines and his other projects; Bazibo's posts reach it
+as Collabs. The name `markwesterweel` stays the account's name in the tools (the queue folder, the state file,
+`--account`, the mail subject `(@markwesterweel)`), whatever the profile is called on Instagram, because the
+tools go by its id: with the system-user token the account check asks `GET /<id>?fields=id,username` and the
+id must come back; a username that differs is taken as a rename and printed (`@markwesterweel is now called
+@<new> on Instagram; the same account`), unless it is the name of another account in `ACCOUNTS` (then the id
+there is wrong, and the run stops). With an Instagram Login token (`/me`, bazibo_app's fallback) the username
+must still match.
+
 Why one queue per account and not an `account` per post: the order ("the first in line goes first")
 and "one mail at a time" are per account, so Mark's posts never wait behind a rejected Bazibo post
 or the other way round, and Nines stays out of `social/queue.json` and `social/img/`. Why a second
@@ -463,7 +475,34 @@ Mark, 11 Dec 2026 (mail "Bazibo: elke Instagram-post ook op X en op mijn eigen I
 
 A post can narrow it, by PR like any content change: `x_caption` (the X text, instead of the derived
 one), `x_media` (1 to 4 image numbers, in order, instead of the first four), `x_skip` and
-`collab_skip` (a reason; then no X, or no Collab). `tools/social/crosspost.mjs` holds the rules.
+`collab_skip` (a reason; then no X, or no Collab; `collab_skip` only on Mark's explicit word, below).
+`tools/social/crosspost.mjs` holds the rules.
+
+### Every Bazibo post is a Collab
+
+Mark, 23 Dec 2026, after `dec-23-cortibo-beta` went out on @bazibo_app alone
+(https://www.instagram.com/p/DhTO3a9jF-s/): "De instapost had een collab moeten zijn met mijn eigen profiel.
+Van Bazibo eigenlijk altijd." That post had `collab_skip` (his own account had a Cortibo post of its own). So:
+
+- Every @bazibo_app post is a Collab with Mark's own account (`markwesterweel`, the profile "Westerweel
+  Works"): `crosspost.collaborators` in `social/queue.json`, the default for every post. Carousels, single
+  images and reels alike; a reel that Mark posts by hand from @bazibo_app: he invites his own account there (Tag people › Invite collaborator).
+- `collab_skip` only on Mark's explicit word for that post: the test "every @bazibo_app post still to go is a
+  Collab" in `tests/crosspost.test.js` fails on any other, until the post is named there with his words.
+- A post that is already online cannot become a Collab through the API: `collaborators` is a field of the
+  container, set when the post is made, and the API has no call to add one to a published post. So
+  `dec-23-cortibo-beta` stays as it went out; nothing is deleted or posted again.
+- The collaborator is named in the queue by its account name (`markwesterweel`), and invited by its username
+  of that moment: at post time the run looks it up by id (`GET /<his id>?fields=id,username`), so the Collab
+  survives the rename to "Westerweel Works". The state keeps the account name in `collab_invited` and the
+  username the container carried in `collab_handles`. If the lookup fails, the run invites the name in the
+  queue and says so (`collab: could not look up …`); a stale name is refused by Instagram, and then the story
+  follows as below.
+- **Accepting.** An invite is not accepted by itself, also not between accounts of one owner: the invited
+  account accepts it. The tools do that for Mark through the API (step 2 below), as the system-user token is
+  assigned to his account too; on 13, 15, 18 and 20 Dec 2026 each invite was accepted on the first try.
+  Only when that does not work within three days (six tries; the round prints `collab: … not accepted
+  yet`) Mark accepts it in the Instagram app: Profile › Menu › Tags and mentions (or the notification). Until it is accepted the post shows on @bazibo_app only.
 
 ### One akkoord for all three
 
@@ -495,8 +534,9 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
 `post-due --live` for `bazibo_app`, after the Instagram steps above:
 
 1. **Collab**: the post's own container (the image, the carousel, not its items, or the reel) has
-   `collaborators=["markwesterweel"]` (Graph API v27.0: "For Feed image, Reels and Carousels only. A
-   list of up to 3 instagram usernames"). If Instagram refuses the container with it, the same post
+   `collaborators=["<his username>"]`, looked up by his id just before (Graph API v27.0, IG User Media
+   reference, checked again 23 Dec 2026: "For Feed image, Reels and Carousels only. A list of up to 3
+   instagram usernames as collaborators on an ig media"; "Not supported for Stories"). If Instagram refuses the container with it, the same post
    is made without, and the reason is kept for the story. A server error, a rate limit or a network
    failure is no refusal: the run stops and the next one tries again, with the Collab.
    The same when `media_publish` refuses a finished container that has the Collab (12 Dec 2026:
@@ -508,7 +548,8 @@ mentions GoFundMe never goes to X (GoFundMe only on Instagram, Mark 7 Dec 2026).
 2. **The invite**: the system-user token is assigned to `markwesterweel` too, so the run accepts the
    invite for Mark, as he asked: `GET /<his id>/collaboration_invites`, then
    `POST /<his id>/collaboration_invites` with `media_id` and `accept=true` (Instagram API with
-   Facebook Login, `instagram_basic`, 50 calls a day). An invite that is not listed yet stays
+   Facebook Login only, `instagram_basic`, 50 calls a day; feed images, reels and carousels, not stories;
+   Meta's "Collaboration Invites" page and changelog of 3 Dec 2025). An invite that is not listed yet stays
    `pending` and the next runs try again (six tries in three days); then it waits for Mark in the app
    (Instagram › Profile › Menu › Tags and mentions, or the notification). Once accepted, the post
    may also be listed among @markwesterweel's own media, so his own queue's "a post from today"
@@ -528,7 +569,7 @@ a run holds it they wait up to ten minutes, then stop with "try again in a few m
 token refresh has its own lock, and reads the token file again once it holds it. The catch-up never
 takes a post with a hand-written `x_caption` that Mark's akkoord did not show.
 
-Each outcome goes into the state file (`collab_invited`, `collab_error`, `collab`, `story`, `x`),
+Each outcome goes into the state file (`collab_invited`, `collab_handles`, `collab_error`, `collab`, `story`, `x`),
 never into the checkout. None of them stops the Instagram part, and an Instagram error is reported
 after they ran. Three failed X tries stop that post (`x-retry <id>` clears it). The lines the run
 prints start with `collab:`, `story:` or `x:` (`FAILED` when something went wrong); the round script

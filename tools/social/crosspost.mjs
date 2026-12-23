@@ -158,7 +158,11 @@ export function xMediaFor(q, post) {
   return picks.filter((n) => imgs[n - 1]).map((n) => ({ file: imgs[n - 1].file, type: 'image/jpeg', index: n, alt: imgs[n - 1].alt }));
 }
 
-/** The Instagram usernames this post invites as Collab (empty when off). */
+/**
+ * Who this post invites as Collab (empty when off): the names in `crosspost.collaborators`. A name of one
+ * of our accounts (ACCOUNTS) is invited by its username at post time, looked up by its id (insta.mjs
+ * collabHandles), so a renamed account keeps its Collab; the approval hash covers these names.
+ */
 export function collaboratorsFor(q, post) {
   const c = crosspostOf(q);
   if (!c?.collaborators?.length || post.collab_skip) return [];
