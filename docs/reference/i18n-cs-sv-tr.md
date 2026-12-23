@@ -169,6 +169,7 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | schaak | Schaken | Šachy | Schack | Satranç |
 | schenken | Limonade | Limonáda | Lemonad | Limonata |
 | schuif | Schuifpuzzel | Posuvné puzzle | Skjutpussel | Kaydırmalı Yapboz |
+| verschillen | Zoek de verschillen | Najdi rozdíly | Hitta skillnaderna | Farkları Bul |
 | slang | Slangetje | Hádek | Ormen | Yılan |
 | speelplek | Speelplek | Hrací koutek | Lekhörnan | Oyun Köşesi |
 | sps | Steen, papier, schaar | Kámen, nůžky, papír | Sten, sax, påse | Taş, Kâğıt, Makas |

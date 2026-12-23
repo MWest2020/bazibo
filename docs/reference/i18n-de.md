@@ -125,6 +125,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | memory | Paartjes | Pärchen* (never "Memory", a trademark) |
 | legpuzzel | Legpuzzel | Puzzle |
 | schuif | Schuifpuzzel | Schiebepuzzle |
+| verschillen | Zoek de verschillen | Finde die Unterschiede |
 | verstop | Verstoppertje | Verstecken |
 | treintje | Treintje | Eisenbahn* |
 | codeer | Code | Code (Reihenfolge, Äpfel sammeln, Wiederholen, Wenn-dann; Egeltje keeps its name) |

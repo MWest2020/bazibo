@@ -90,6 +90,7 @@ export const PLAY_LINES = Object.freeze({
   memory: ['#memory-status'],
   legpuzzel: ['#legpuzzel-status'],
   schuif: ['#sf-status'],
+  verschillen: ['#vd-status'],
   vier: ['#vier-status'],
   dammen: ['#dammen-status'],
   baghchal: ['#baghchal-status'],

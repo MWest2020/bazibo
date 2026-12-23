@@ -96,6 +96,8 @@
   <link rel="modulepreload" href="games/picturedoku/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dogudoku/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schuif/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verschillen/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verhalen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/treintje/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/codeer/meta.js" fetchpriority="low">
@@ -133,7 +135,6 @@
   <link rel="modulepreload" href="games/kralen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/gevoelens/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/planeten/meta.js" fetchpriority="low">
-  <link rel="modulepreload" href="games/verhalen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/weetjes/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/uitleg/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verf/meta.js" fetchpriority="low">
@@ -204,6 +205,7 @@
   <link rel="modulepreload" href="games/memory/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/legpuzzel/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schuif/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/verschillen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/vier/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/baghchal/strings.js" fetchpriority="low">
@@ -267,6 +269,7 @@
   <link rel="stylesheet" href="games/memory/memory.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/schuif/schuif.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/verschillen/verschillen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/vier/vier.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/dammen/dammen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/baghchal/baghchal.css" media="print" data-app-styles>
@@ -729,6 +732,44 @@
           <button id="sf-hint" class="btn secondary" type="button" data-i18n-aria="schuif.hint" aria-label="Hulp"></button>
           <button id="sf-nums" class="btn secondary" type="button" aria-pressed="false" data-i18n-aria="schuif.numbers" aria-label="Cijfertjes"></button>
         </div>
+      </div>
+    </section>
+
+    <!-- Zoek de verschillen: choose an age, then a picture (a story's) or Willekeurig -->
+    <section id="screen-verschillen-menu" class="screen" data-i18n-aria="games.verschillen" aria-label="Zoek de verschillen">
+      <header class="bar">
+        <button id="verschillen-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="verschillen.menu">Zoek de verschillen</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="verschillen-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Zoek de verschillen: two pictures, the dots of the differences, the line; the light bulb in the bar -->
+    <section id="screen-verschillen" class="screen" data-i18n-aria="games.verschillen" aria-label="Zoek de verschillen">
+      <header class="bar dogu-hud vd-hud">
+        <button id="verschillen-back" class="btn icon" type="button" data-i18n-aria="verschillen.aria.menu" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="vd-sub" class="hud-level"></div>
+          <div id="vd-title" class="dogu-title"></div>
+        </div>
+        <button id="vd-hint" class="btn icon" type="button" data-i18n-aria="verschillen.aria.hint" aria-label="Hulp"></button>
+        <button id="verschillen-new" class="btn icon" type="button" data-i18n-aria="verschillen.aria.new" aria-label="Nog een"></button>
+      </header>
+      <div id="vd-stage">
+        <div id="vd-boardbox">
+          <div id="vd-board" role="group" aria-label="Twee plaatjes">
+            <div id="vd-pic-a" class="vd-pic" role="group" aria-label="Plaatje 1"><div class="vd-art"></div><svg class="vd-over" viewBox="0 0 400 300" aria-hidden="true" focusable="false"></svg><div class="vd-things"></div></div>
+            <div id="vd-pic-b" class="vd-pic" role="group" aria-label="Plaatje 2"><div class="vd-art"></div><svg class="vd-over" viewBox="0 0 400 300" aria-hidden="true" focusable="false"></svg><div class="vd-things"></div></div>
+          </div>
+        </div>
+        <div id="vd-dots" aria-hidden="true"></div>
+        <p id="vd-status" class="vd-status" aria-live="polite"></p>
+        <p id="vd-say" class="sr-only" aria-live="polite"></p>
       </div>
     </section>
 

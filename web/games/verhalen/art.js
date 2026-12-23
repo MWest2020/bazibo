@@ -561,9 +561,13 @@ function sceneBody(id) {
   return BACKGROUNDS[sc.bg]() + sc.items.map(([kind, x, y, s = 1, opts = {}]) => place(drawThing(kind, opts), x, y, s, !!opts.flip, opts.r || 0)).join('');
 }
 
+/** Page `id`'s scene as data ({ bg, items }), as this app draws it now (the pages redrawn behind 'verhalen-kunst' and
+ *  'verhalen-kunst-2' while they are on), or null: the pictures of Zoek de verschillen (web/games/verschillen/). */
+export const sceneData = (id) => (KUNST2() && KUNST2_SCENES[id]) || (KUNST() && KUNST_SCENES[id]) || SCENES[id] || null;
+
 /** A scene given as data ({ bg, items } as in scenes.js), each thing in its own group `data-i` (its place in `items`),
- *  a thing with `tint: 'dark'` or `'light'` with that class (vd-dark, vd-light; the page's stylesheet draws it): for the
- *  lab page of Zoek de verschillen (tools/lab/verschillen.js, docs/plans/designs-2026-12b.md). '' for no such background. */
+ *  a thing with `tint: 'dark'` or `'light'` with that class (vd-dark, vd-light; the page's stylesheet draws it): for
+ *  Zoek de verschillen (web/games/verschillen/) and its lab page (tools/lab/verschillen.js). '' for no such background. */
 export function sceneDataSvg(sc, { cls = 'vh-art' } = {}) {
   if (!sc || !Object.hasOwn(BACKGROUNDS, sc.bg)) return '';
   const items = sc.items.map(([kind, x, y, s = 1, opts = {}], k) => {
