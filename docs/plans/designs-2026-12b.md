@@ -266,6 +266,12 @@ both generators as a children's UX designer, an accessibility reviewer and a gam
 
 ## Gaps and questions
 
+**Built (23 Dec 2026, Mark's mail "zoek de verschillen bouwen", the defaults of #529):** Zoek de verschillen is the game
+`verschillen` behind `'test'` ([its page](../games/verschillen.md)). Gaps 2 (keyboard and screen-reader buttons in both
+pictures, with empty places), 3 (the grayscale check, smoke part `verschillen_grey`) and 5 (keep-out areas per
+background, `web/games/verschillen/places.js`) are closed there; gap 1 (a child, real glass) stays open.
+
+
 Gaps:
 
 1. Not tried by a child or on real glass: the tap areas and the tracing are tested in headless Chromium only. The

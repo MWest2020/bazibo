@@ -46,6 +46,9 @@ test('back: a Picturedoku puzzle goes to its list, the list to home', () => {
   assert.equal(backAction({ screen: 'legpuzzel', overlay: 'card' }), 'close');
   assert.equal(backAction({ screen: 'schuif' }), 'schuif-menu');
   assert.equal(backAction({ screen: 'schuif', overlay: 'card' }), 'schuif-menu');
+  assert.equal(backAction({ screen: 'verschillen' }), 'verschillen-menu');
+  assert.equal(backAction({ screen: 'verschillen', overlay: 'card' }), 'verschillen-menu');
+  assert.equal(backAction({ screen: 'verschillen-menu' }), 'home');
   // Glijhockey: a match pauses (its card); a card over it (pause, how-to, end) goes to the menu
   assert.equal(backAction({ screen: 'glijhockey' }), 'glijhockey-pause');
   assert.equal(backAction({ screen: 'glijhockey', overlay: 'card' }), 'glijhockey-menu');

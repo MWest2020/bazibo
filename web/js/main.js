@@ -41,6 +41,7 @@ import '../games/picturedoku/strings.js';
 import '../games/memory/strings.js';
 import '../games/legpuzzel/strings.js';
 import '../games/schuif/strings.js';
+import '../games/verschillen/strings.js';
 import '../games/vier/strings.js';
 import '../games/dammen/strings.js';
 import '../games/baghchal/strings.js';
@@ -891,6 +892,7 @@ function drawMemoryTile() {
 function drawPuzzelTile() {
   tileArt('legpuzzel').innerHTML = TILE_ART.legpuzzel;
   tileArt('schuif').innerHTML = TILE_ART.schuif; // Schuifpuzzel (flag schuif)
+  tileArt('verschillen').innerHTML = TILE_ART.verschillen; // Zoek de verschillen (flag verschillen)
 }
 
 function drawVierTile() {
@@ -1900,6 +1902,7 @@ async function boot() {
       memory: games.memory.testHook(),
       puzzel: games.legpuzzel.testHook(),
       schuif: games.schuif.testHook(),
+      verschillen: games.verschillen.testHook(),
       vier: games.vier.testHook(),
       dam: games.dammen.testHook(),
       bagh: games.baghchal.testHook(),
@@ -2006,6 +2009,7 @@ function onBack() {
   else if (action === 'memory-menu') games.memory.leave();
   else if (action === 'legpuzzel-menu') games.legpuzzel.leave();
   else if (action === 'schuif-menu') games.schuif.leave();
+  else if (action === 'verschillen-menu') games.verschillen.leave();
   else if (action === 'vier-menu') games.vier.leave();
   else if (action === 'vier-coop-back') games.vier.coopBack();
   else if (action === 'dammen-menu') games.dammen.leave();

@@ -426,6 +426,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   sneller opt-in in the full version, to 3, 5 or 7 ([Glijhockey](../games/glijhockey.md); smoke part `glijhockey`:
   `glijhockey_hidden` checks there is no tile and no way in while it is off, `glijhockey_flow` and `glijhockey_layouts`
   force it on). Off: no tile, Actie as before, its line on Plannen / Roadmap hidden (`data-release`), no website page.
+  `'test'` since 23 Dec 2026, waiting for Mark's look and live (Mark's mail of 23 Dec 2026: "zoek de verschillen
+  bouwen", with the defaults of #529): the game `verschillen` (Zoek de verschillen / Spot the Difference, in Puzzels
+  right after Schuifpuzzel): two of Verhalen's pictures with 3, 5 or 7 differences by age, free with the free stories'
+  pictures at every age ([Zoek de verschillen](../games/verschillen.md); smoke part `verschillen`: `verschillen_hidden`
+  checks there is no tile and no way in while it is off, the other parts force it on). Off: no tile, Puzzels as before,
+  its line on Plannen / Roadmap hidden (`data-release`), no website page.
   `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 19:53, on "Zo zit dat": "Ja, mooi! en de boekenplank mag gratis."; on
   bazibo.nl with the promote after it), `'test'` from earlier that day (the designs of 22 Dec 2026, #512, and the defaults of #513:
   its own tile on the Boekenplank, yeast "piepkleine schimmeltjes"): the game `uitleg` (Zo zit dat / That's How, on the
@@ -609,7 +615,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `glijhockey` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| `glijhockey`, `verschillen` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |

@@ -8287,6 +8287,391 @@ def schuif_layouts(browser, base, problems):
     ctx.close()
 
 
+# ---------- Zoek de verschillen (Spot the Difference) ----------
+
+VD_ON = {"verschillen": True}
+VD_FREE = ["schildpad", "anansi", "stavoren", "steur", "hond", "vosraaf"]
+
+
+def vd_state(page):
+    return page.evaluate("window.__bubbels.verschillen.state()")
+
+
+def vd_tap(page, pt):
+    """A real tap (touch) at a point of the screen."""
+    page.touchscreen.tap(pt[0], pt[1])
+    page.wait_for_timeout(90)
+
+
+def vd_how_ok(page):
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+
+
+def vd_find_all(page, side="a"):
+    """Tap the middle of every difference not found yet, in picture `side`."""
+    st = vd_state(page)
+    for i in range(st["count"]):
+        if i in vd_state(page)["found"]:
+            continue
+        vd_tap(page, page.evaluate(f"window.__bubbels.verschillen.at({i}, '{side}')"))
+
+
+def verschillen_hidden(browser, base, problems):
+    """Zoek de verschillen while its release flag is off ('test' in release.js; web/ as served here is no test build), at
+    390x844 under the real CSP: no tile, Puzzels as before (Schuifpuzzel in it), no way in by #verschillen-menu or
+    ?game=verschillen, and without ?test the smoke test's own flags do nothing."""
+    label = "verschillen hidden"
+    off = flag_off("verschillen")
+    for url in ("/index.html?test", "/index.html#verschillen-menu", "/index.html?game=verschillen#verschillen", "/index.html?test#verschillen-menu"):
+        if not off and "test" not in url:
+            continue
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"verschillen": False}))
+        elif "test" not in url:
+            ctx.add_init_script(release_on(VD_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='verschillen']").count():
+            problems.append(f"{label} {url}: a Zoek de verschillen tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+        if "verschillen" in puzzles or "schuif" not in puzzles:
+            problems.append(f"{label} {url}: Puzzels shows {puzzles}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def verschillen_flow(browser, base, problems):
+    """Zoek de verschillen at 390x844 by real taps under the real CSP, the flag on: the tile in Puzzels right after
+    Schuifpuzzel; the menu (three ages, 3-5 chosen; Willekeurig; the free stories' cards open, the others in the fold
+    offering only OK on the web; axe); De schildpad en de haas after the how-to card; a 3-5 puzzle of a known seed: a tap
+    on nothing (a grey ring, nothing counted, the screen reader hears it is the same), a difference tapped in the second
+    picture (rings in both, a dot ticked), the light bulb (the glow in both, the line; axe), the rest by taps in the first
+    picture, the end card (3 stars at 3-5, with a hint), saved; Nog een; five taps on nothing make the bulb glow; a 6-7
+    puzzle by the keyboard buttons only (Tab reaches them, Enter on a thing that is the same first) to its end card
+    (3 stars, no hint); Menu and Verder spelen (the same puzzle), the Android back button; no voice, nothing from outside."""
+    label = "verschillen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=VD_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
+    if "verschillen" not in tiles or tiles.index("verschillen") != tiles.index("schuif") + 1:
+        problems.append(f"{label}: Puzzels is {tiles}, Zoek de verschillen not right after Schuifpuzzel")
+    bz_tile(page, "verschillen", "Zoek de verschillen", "Puzzels", label, problems)
+    if where(page) != ["verschillen-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    ages = page.eval_on_selector_all("#verschillen-menu .vd-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), e.getAttribute('aria-pressed')])")
+    if ages != [["a3", False, "true"], ["a6", False, "false"], ["a8", False, "false"]]:
+        problems.append(f"{label}: the age cards are {ages}")
+    cards = page.eval_on_selector_all("#verschillen-menu .vd-pic-card", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    free = [c[0] for c in cards if not c[1] and not c[2]]
+    if free != VD_FREE or any(c[1] != c[2] for c in cards) or len(cards) < 15:
+        problems.append(f"{label}: the picture cards are {cards}")
+    if not page.locator("#verschillen-random").count():
+        problems.append(f"{label}: no Willekeurig card")
+    page.screenshot(path=str(SHOTS / "verschillen-menu-390x844.png"), full_page=True)
+    vm_axe(page, "verschillen-menu", problems)
+    bz_locked_offers_ok(page, "#verschillen-menu .vd-pic-card[data-story='rijstbal']", "verschillen-menu", label, problems)
+    page.locator("#verschillen-menu .vd-pic-card[data-story='schildpad']").scroll_into_view_if_needed()
+    page.locator("#verschillen-menu .vd-pic-card[data-story='schildpad']").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["verschillen", True] or page.inner_text("#ov-title").strip() != "Zoek de verschillen":
+        problems.append(f"{label}: the first puzzle opens without the how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "verschillen-how-390x844.png"))
+    vd_how_ok(page)
+    st = vd_state(page)
+    if st["age"] != "a3" or st["story"] != "schildpad" or st["count"] != 3 or not st["id"].startswith("schildpad.") or st["across"]:
+        problems.append(f"{label}: the first puzzle is {st}")
+    # a known puzzle
+    page.evaluate("window.__bubbels.verschillen.start('a3', 'schildpad', 4242)")
+    page.wait_for_timeout(200)
+    if where(page) != ["verschillen", False]:
+        problems.append(f"{label}: the how-to card came again ({where(page)})")
+    if "Tik op wat anders is" not in page.inner_text("#vd-status"):
+        problems.append(f"{label}: the line says {page.inner_text('#vd-status')!r}")
+    for sel in ("#verschillen-back", "#vd-hint", "#verschillen-new"):
+        b = page.locator(sel).bounding_box()
+        if not b or min(b["width"], b["height"]) < 48:
+            problems.append(f"{label}: {sel} is {b}")
+    hits = page.evaluate("window.__bubbels.verschillen.hits('a')")
+    if min(min(h["w"], h["h"]) for h in hits) < 48:
+        problems.append(f"{label}: a tap area of {min(min(h['w'], h['h']) for h in hits):.0f} px")
+    page.screenshot(path=str(SHOTS / "verschillen-play-390x844.png"))
+    # a tap on nothing: a grey ring, nothing found, nothing lost
+    vd_tap(page, page.evaluate("window.__bubbels.verschillen.nothing('a')"))
+    st = vd_state(page)
+    if st["found"] or st["misses"] != 1 or not page.locator("#vd-pic-a .vd-miss").count() or "hetzelfde" not in page.inner_text("#vd-say"):
+        problems.append(f"{label}: a tap on nothing: {st} rings {page.locator('#vd-pic-a .vd-miss').count()} says {page.inner_text('#vd-say')!r}")
+    # a difference tapped in the second picture: rings in both, a ticked dot
+    vd_tap(page, page.evaluate("window.__bubbels.verschillen.at(0, 'b')"))
+    st = vd_state(page)
+    if st["found"] != [0] or not page.locator("#vd-pic-a .vd-ring").count() or not page.locator("#vd-pic-b .vd-ring").count() or page.locator("#vd-dots .vd-dot.on").count() != 1:
+        problems.append(f"{label}: a find: {st}, rings {page.locator('#vd-pic-a .vd-ring').count()}/{page.locator('#vd-pic-b .vd-ring').count()}")
+    if "Gevonden" not in page.inner_text("#vd-say"):
+        problems.append(f"{label}: a screen reader hears {page.inner_text('#vd-say')!r} after a find")
+    # the light bulb
+    page.locator("#vd-hint").tap()
+    page.wait_for_timeout(150)
+    st = vd_state(page)
+    if st["hints"] != 1 or st["hinting"] < 1 or not page.locator("#vd-pic-a .vd-glow").count() or not page.locator("#vd-pic-b .vd-glow").count() or "lichte rondje" not in page.inner_text("#vd-status"):
+        problems.append(f"{label}: the bulb: {st} says {page.inner_text('#vd-status')!r}")
+    page.screenshot(path=str(SHOTS / "verschillen-hint-390x844.png"))
+    vm_axe(page, "verschillen-play", problems)
+    vd_find_all(page, "a")
+    if page.locator(".vd-glow").count():
+        problems.append(f"{label}: the glow stayed after its difference was found")
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.inner_text("#ov-title") != "Super!" or card_buttons(page) != ["Nog een", "Ander plaatje"]:
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "verschillen-win-390x844.png"))
+    vm_axe(page, "verschillen-win", problems)
+    saved = page.evaluate("window.__bubbels.save().games.verschillen")
+    if saved.get("random") != {"a3": 1} or saved.get("stars") != {"a3:schildpad": 3} or not saved.get("howSeen", {}).get("a3"):
+        problems.append(f"{label}: saved {saved}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    st = vd_state(page)
+    if where(page) != ["verschillen", False] or st["done"] or st["n"] != 2 or st["story"] != "schildpad" or st["found"]:
+        problems.append(f"{label}: Nog een opened {where(page)} {st}")
+    # five taps on nothing: the bulb offers itself, nothing else
+    for _ in range(5):
+        vd_tap(page, page.evaluate("window.__bubbels.verschillen.nothing('b')"))
+    if "offer" not in (page.get_attribute("#vd-hint", "class") or "") or "lampje" not in page.inner_text("#vd-status") or vd_state(page)["hints"] != 0:
+        problems.append(f"{label}: after five taps on nothing the bulb is {page.get_attribute('#vd-hint', 'class')!r}, the line {page.inner_text('#vd-status')!r}")
+    page.screenshot(path=str(SHOTS / "verschillen-offer-390x844.png"))
+    # a 6-7 puzzle by the keyboard buttons only
+    page.evaluate("window.__bubbels.verschillen.start('a6', 'anansi', 77)")
+    page.wait_for_timeout(200)
+    if where(page) != ["verschillen", True] or "5 dingen" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: no how-to card for 6-7 ({page.inner_text('#ov-text')!r})")
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    vd_how_ok(page)
+    page.focus("#verschillen-new")
+    page.keyboard.press("Tab")
+    first = page.evaluate("[document.activeElement.className, document.activeElement.getAttribute('aria-label')]")
+    if first[0] != "vd-thing" or not first[1]:
+        problems.append(f"{label}: Tab after the bar reaches {first}")
+    labels = page.eval_on_selector_all("#vd-pic-a .vd-thing, #vd-pic-b .vd-thing", "els => els.map(e => e.getAttribute('aria-label'))")
+    if not labels or any(not l or not any(w in l for w in ("links", "midden", "rechts")) for l in labels):
+        problems.append(f"{label}: the buttons say {labels[:6]}")
+    same = page.locator(".vd-thing[data-diff='-1']")
+    if same.count():
+        same.first.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(80)
+        if vd_state(page)["found"] or vd_state(page)["misses"] != 1:
+            problems.append(f"{label}: Enter on a thing that is the same: {vd_state(page)}")
+    for _ in range(12):
+        st = vd_state(page)
+        if st["done"]:
+            break
+        i = next(i for i in range(st["count"]) if i not in st["found"])
+        page.locator(f".vd-thing[data-diff='{i}']").first.focus()
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(80)
+    page.screenshot(path=str(SHOTS / "verschillen-keys-390x844.png"))
+    page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    if page.inner_text("#ov-title") != "Super!":
+        problems.append(f"{label}: the keyboard puzzle's end card says {page.inner_text('#ov-title')!r}")
+    if page.evaluate("window.__bubbels.save().games.verschillen.stars['a6:anansi']") != 3:
+        problems.append(f"{label}: the keyboard puzzle's stars were not saved")
+    page.click("#ov-buttons button:nth-child(2)")
+    page.wait_for_timeout(150)
+    if where(page) != ["verschillen-menu", False]:
+        problems.append(f"{label}: Ander plaatje went to {where(page)}")
+    # Menu and Verder spelen keep the puzzle in hand
+    page.locator("#verschillen-random").tap()
+    page.wait_for_timeout(200)
+    vd_how_ok(page)
+    vd_tap(page, page.evaluate("window.__bubbels.verschillen.at(0, 'a')"))
+    before = vd_state(page)
+    page.locator("#verschillen-back").tap()
+    page.wait_for_timeout(150)
+    if where(page) != ["verschillen-menu", False] or not page.locator("#verschillen-continue").count():
+        problems.append(f"{label}: back from a puzzle went to {where(page)} without Verder spelen")
+    else:
+        page.locator("#verschillen-continue").tap()
+        page.wait_for_timeout(150)
+        after = vd_state(page)
+        if where(page) != ["verschillen", False] or after["id"] != before["id"] or after["found"] != before["found"]:
+            problems.append(f"{label}: Verder spelen opened {after}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(100)
+    if where(page) != ["verschillen-menu", False]:
+        problems.append(f"{label}: the Android back button in a puzzle went to {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def verschillen_layouts(browser, base, problems):
+    """Every age in the full version on a tablet (1180x820, side by side, the real CSP), phones (390x844 in English and
+    320x568 stacked, 844x390 side by side) and 768x1024: both pictures on screen, the tap areas 44 px or more, the bar's
+    buttons 48 px or more and clear of the pictures, the line on screen, no sideways scroll; an 8-10 puzzle played to its
+    end card by taps on the tablet; the dark look at 390x844."""
+    for w, h, lang, across in ((1180, 820, "nl", True), (390, 844, "en", False), (320, 568, "nl", False), (844, 390, "nl", True), (768, 1024, "nl", False)):
+        label = f"verschillen {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=True, csp=(w, h) == (1180, 820), release=VD_ON)
+        if lang == "en" and page.inner_text("#tile-verschillen .tile-name").strip() != "Spot the Difference":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-verschillen .tile-name')!r}")
+        page.click("#tile-verschillen")
+        page.wait_for_timeout(150)
+        if page.locator("#verschillen-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"verschillen-menu-{w}x{h}-{lang}.png"))
+        for k, age in enumerate(("a3", "a6", "a8")):
+            page.evaluate(f"window.__bubbels.verschillen.start('{age}', null, {11 + k})")
+            page.wait_for_timeout(200)
+            vd_how_ok(page)
+            st = vd_state(page)
+            if st["across"] != across:
+                problems.append(f"{label} {age}: the pictures {'side by side' if st['across'] else 'stacked'}")
+            boxes = [page.locator(s).bounding_box() for s in ("#vd-pic-a", "#vd-pic-b")]
+            for b in boxes:
+                if not bz_on_screen(b, w, h):
+                    problems.append(f"{label} {age}: a picture is off screen ({b})")
+            small = min(min(x["w"], x["h"]) for x in page.evaluate("window.__bubbels.verschillen.hits('a')"))
+            if small < 44:
+                problems.append(f"{label} {age}: a tap area of {small:.0f} px")
+            for sel in ("#verschillen-back", "#vd-hint", "#verschillen-new"):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{label} {age}: {sel} is {b}")
+                elif any(bz_overlap(b, p) for p in boxes):
+                    problems.append(f"{label} {age}: {sel} covers a picture")
+            if not bz_on_screen(page.locator("#vd-status").bounding_box(), w, h):
+                problems.append(f"{label} {age}: the line is off screen")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {age}: the page scrolls sideways")
+            page.screenshot(path=str(SHOTS / f"verschillen-{age}-{w}x{h}-{lang}.png"))
+            if (w, h) == (1180, 820) and age == "a8":
+                vd_find_all(page, "b")
+                page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+                if page.inner_text("#ov-title") != "Super!":
+                    problems.append(f"{label}: the 8-10 end card says {page.inner_text('#ov-title')!r}")
+                page.screenshot(path=str(SHOTS / f"verschillen-a8-win-{w}x{h}.png"))
+                page.click("#ov-buttons button:nth-child(2)")
+                page.wait_for_timeout(150)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release={**VD_ON, "donker-instelling": True})
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    page.click("#tile-verschillen")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.verschillen.start('a6', 'feest', 9)")
+    page.wait_for_timeout(200)
+    vd_how_ok(page)
+    page.screenshot(path=str(SHOTS / "verschillen-dark-390x844.png"))
+    vm_axe(page, "verschillen-dark", problems)
+    bz_done("verschillen dark", page, errors, foreign, problems)
+    ctx.close()
+
+
+# Every difference, drawn in black and white: the share of its area whose grey changes by VD_GREY_STEP or more
+# (of 255) between the two pictures is at least VD_GREY_SHARE (never colour only; the design's grayscale check).
+VD_GREY_STEP = 24
+VD_GREY_SHARE = 0.06
+# loose little marks (sparkles, confetti, notes: gone or added only, from 6-7) cover little of their own box
+VD_GREY_SHARE_LOOSE = 0.015
+VD_LOOSE = ("sparkles", "confetti", "notes", "heart", "love", "bulb")
+VD_GREY = """async () => {
+  const draw = async (sel) => {
+    const svg = document.querySelector(sel + ' .vd-art svg').outerHTML
+      .replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="300" ')
+      .replace(/(<svg[^>]*>)/, '$1<style>.vd-dark{filter:brightness(0.55)}</style>');
+    const img = new Image();
+    img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = 400; c.height = 300;
+    const g = c.getContext('2d');
+    g.drawImage(img, 0, 0, 400, 300);
+    const d = g.getImageData(0, 0, 400, 300).data;
+    const y = new Float32Array(400 * 300);
+    for (let i = 0; i < y.length; i++) y[i] = 0.299 * d[4 * i] + 0.587 * d[4 * i + 1] + 0.114 * d[4 * i + 2];
+    return y;
+  };
+  const [a, b] = [await draw('#vd-pic-a'), await draw('#vd-pic-b')];
+  return window.__bubbels.verschillen.diffs().map((df) => {
+    let n = 0, on = 0;
+    for (const bx of df.boxes) {
+      for (let yy = Math.max(0, Math.floor(bx.y)); yy < Math.min(300, Math.ceil(bx.y + bx.h)); yy++) {
+        for (let xx = Math.max(0, Math.floor(bx.x)); xx < Math.min(400, Math.ceil(bx.x + bx.w)); xx++) {
+          n++;
+          if (Math.abs(a[yy * 400 + xx] - b[yy * 400 + xx]) >= STEP) on++;
+        }
+      }
+    }
+    return [df.kind, df.thing, n ? on / n : 0];
+  });
+}"""
+
+
+def verschillen_grey(browser, base, problems):
+    """Never colour only: for many puzzles of every age, both pictures drawn in grayscale (the darker thing with its
+    brightness), and every difference changes at least VD_GREY_SHARE of its area by VD_GREY_STEP or more (a loose
+    little mark VD_GREY_SHARE_LOOSE: sparkles cover little of their box); the worst of each kind printed."""
+    label = "verschillen grey"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 1180, 820, owned=True, touch=False, release=VD_ON)
+    page.click("#tile-verschillen")
+    page.wait_for_timeout(150)
+    worst = {}
+    for age in ("a3", "a6", "a8"):
+        for seed in range(1, 25):
+            page.evaluate(f"window.__bubbels.verschillen.start('{age}', null, {seed * 101})")
+            page.wait_for_timeout(30)
+            vd_how_ok(page)
+            st = vd_state(page)
+            for kind, thing, share in page.evaluate(VD_GREY.replace("STEP", str(VD_GREY_STEP))):
+                if kind not in worst or share < worst[kind][0]:
+                    worst[kind] = (share, f"{st['id']} {age} {seed * 101} {thing}")
+                if share < (VD_GREY_SHARE_LOOSE if thing in VD_LOOSE else VD_GREY_SHARE):
+                    problems.append(f"{label}: {st['id']} {age} seed {seed * 101}: {kind} {thing} changes {share:.1%} in grey")
+    print("verschillen grey, the least change per kind:", {k: f"{v[0]:.1%} ({v[1]})" for k, v in sorted(worst.items())})
+    page.screenshot(path=str(SHOTS / "verschillen-grey-last.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def verschillen_boxes(browser, base, problems):
+    """boxes.js (generated by tools/gen-verschillen-boxes.py) is what the browser measures now for every thing a puzzle
+    can draw (within half a unit): a change to Verhalen's drawings needs the tool run again."""
+    label = "verschillen boxes"
+    ctx = browser.new_context(bypass_csp=True, viewport={"width": 800, "height": 600})
+    page = ctx.new_page()
+    page.goto(base + "/index.html")
+    page.wait_for_selector("html[data-ready='1']")
+    stale = page.evaluate("""async () => {
+      const art = await import('./games/verhalen/art.js');
+      const sc = await import('./games/verhalen/scenes.js');
+      const R = await import('./games/verschillen/rules.js');
+      const { BOXES } = await import('./games/verschillen/boxes.js');
+      const host = document.createElement('div');
+      host.style.position = 'absolute';
+      host.style.left = '-10000px';
+      document.body.appendChild(host);
+      const out = [];
+      for (const item of R.thingsToMeasure([...Object.values(sc.SCENES), ...Object.values(sc.KUNST_SCENES), ...Object.values(sc.KUNST2_SCENES)])) {
+        host.innerHTML = art.sceneDataSvg({ bg: 'sky', items: [item] });
+        const b = host.querySelector('[data-i="0"]').getBBox();
+        const k = R.boxKey(item);
+        const want = BOXES[k];
+        if (!want || [b.x, b.y, b.width, b.height].some((v, i) => Math.abs(v - want[i]) > 0.5)) out.push(k);
+      }
+      return out;
+    }""")
+    if stale:
+        problems.append(f"{label}: {len(stale)} boxes are stale or missing, run tools/gen-verschillen-boxes.py: {stale[:5]}")
+    ctx.close()
+
+
 # ---------- Piano ----------
 
 # Counts the oscillators the page starts, so the test can tell a key made a sound (or, with the
@@ -34555,6 +34940,10 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "schuif": (schuif_hidden, schuif_flow, schuif_layouts),
          "schuif-flow": (schuif_flow,),
          "schuif-layouts": (schuif_layouts,),
+         "verschillen": (verschillen_hidden, verschillen_flow, verschillen_layouts, verschillen_grey, verschillen_boxes),
+         "verschillen-flow": (verschillen_flow,),
+         "verschillen-layouts": (verschillen_layouts,),
+         "verschillen-grey": (verschillen_grey,),
          "piano": (piano_flow, piano_layouts, piano_big, piano_bars),
          "drums": (drums_flow, drums_layouts, drums_bars),
          "letters": (letters_play, letters_hop),
@@ -34741,6 +35130,11 @@ FULL_RUN = [
     ("schuif_hidden", schuif_hidden),
     ("schuif_flow", schuif_flow),
     ("schuif_layouts", schuif_layouts),
+    ("verschillen_hidden", verschillen_hidden),
+    ("verschillen_flow", verschillen_flow),
+    ("verschillen_layouts", verschillen_layouts),
+    ("verschillen_grey", verschillen_grey),
+    ("verschillen_boxes", verschillen_boxes),
     ("piano_flow", piano_flow),
     ("piano_layouts", piano_layouts),
     ("piano_big", piano_big),
