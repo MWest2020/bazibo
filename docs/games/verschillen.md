@@ -4,7 +4,8 @@ Spot the difference with Verhalen's own pictures (Mark's mail of 23 Dec 2026: "z
 design round [Designs, December 2026 (b)](../plans/designs-2026-12b.md#1-zoek-de-verschillen-spot-the-differences) and its
 lab page; the defaults of #529), in `web/games/verschillen/` (id `verschillen`, ages 3-10, in Puzzels right after
 Schuifpuzzel). Two pictures that look the same, a few things different; the child taps them. Behind the release flag
-`verschillen`: `'test'` (acceptance only) since 23 Dec 2026, waiting for Mark's look and "live".
+`verschillen`: `'test'` (acceptance only) from 23 Dec 2026, `true` (live on bazibo.nl) since Mark's "live" of 23 Dec
+2026 (mail, ~22:10, on "Zoek de verschillen staat nu op accept").
 
 ## How it plays
 
