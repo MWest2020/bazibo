@@ -28,7 +28,7 @@ export const GAME_AGES = Object.freeze({
   treintje: [3, 10], codeer: [3, 10], puntjes: [3, 10], elastiek: [3, 10], mollen: [3, 10], groei: [3, 10], schenken: [3, 10], woordzoeker: [4, 10], zweeds: [4, 10], vier: [3, 10], dammen: null,
   baghchal: null, kamertje: [3, 10], schaak: null, ganzen: null, pachisi: null, kwartet: null, sps: null, kleuren: [3, 10],
   tekenen: null, verf: [3, 10], tuintje: [3, 10], speelplek: [3, 8], aankleden: [3, 10], piano: [4, 10], drums: [4, 10], papegaai: null,
-  lachspiegel: [3, 10], tekenles: [4, 8], disco: null, dj: null, bubbels: null, slang: [3, 10], blokken: [3, 10], beweeg: [3, 10],
+  lachspiegel: [3, 10], tekenles: [4, 8], disco: null, dj: null, bubbels: null, slang: [3, 10], blokken: [3, 10], glijhockey: null, beweeg: [3, 10],
 });
 
 /** Ages that change with a release flag: with the flag on, the game's ages are these instead of GAME_AGES's (which stay

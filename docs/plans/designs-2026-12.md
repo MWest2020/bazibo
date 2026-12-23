@@ -214,6 +214,9 @@ Speed is the heart of air hockey and the one place this game touches the calm ru
 speed and offers "Rustig" (slow puck, wide goals) as the default with "Wat sneller" as an opt-in, like Kleurenkermis's
 race. That is Mark's to decide ([questions](#gaps-and-questions)).
 
+**Built on 22 Dec 2026** behind `'test'` after Mark's "Aanraaktest is geslaagd" (mail of 22 Dec 2026), with the default
+of question 3 (Rustig the default, Wat sneller opt-in, in the full version): [Glijhockey](../games/glijhockey.md).
+
 ## 3. Rusttafel: calm play where every touch answers
 
 ### For whom and how

@@ -19833,6 +19833,316 @@ def blokken_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Glijhockey (Glide Hockey) ----------
+
+GH_ON = {"glijhockey": True}
+GH_W, GH_H, GH_MID, GH_PUSHER = 600, 1000, 500, 55
+
+
+def gh_state(page):
+    return page.evaluate("window.__bubbels.glijhockey.state()")
+
+
+def gh_at(page, x, y):
+    """A point of the table (its own units) on the page."""
+    return page.evaluate(f"window.__bubbels.glijhockey.at({x}, {y})")
+
+
+def gh_touch(cdp, kind, fingers):
+    """Touch events with fingers of fixed ids: [(id, x, y)]."""
+    cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for (i, x, y) in fingers]})
+
+
+def gh_ok_card(page):
+    if where(page)[1]:
+        page.locator("#ov-buttons button").first.tap()
+        page.wait_for_timeout(150)
+
+
+def glijhockey_hidden(browser, base, problems):
+    """Glijhockey while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
+    under the real CSP: no tile, Actie as before (Blokkenregen in it), no way in by #glijhockey-menu or ?game=glijhockey,
+    and without ?test the smoke test's own flags do nothing."""
+    label = "glijhockey hidden"
+    off = flag_off("glijhockey")
+    for url in ("/index.html?test", "/index.html#glijhockey-menu", "/index.html?game=glijhockey#glijhockey", "/index.html?test#glijhockey-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"glijhockey": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(GH_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='glijhockey']").count():
+            problems.append(f"{label} {url}: a Glijhockey tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        action = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=action] .tile')].map((t) => t.dataset.game)")
+        if "glijhockey" in action or "blokken" not in action:
+            problems.append(f"{label} {url}: Actie shows {action}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def glijhockey_flow(browser, base, problems):
+    """Glijhockey at 390x844 by real touches under the real CSP, the flag on: the tile in Actie right after Blokkenregen;
+    the menu (Samen and Tegen Bol, Rustig, to 3 and 5 free; Wat sneller and to 7 in the fold offering only OK on the web;
+    axe); Samen after the how-to card: two fingers at once, one per half, both pushers moving in the same frame; a finger
+    slid over the line keeps its pusher, stopped at the line; a third finger in a half that has one does nothing; a touch
+    the system breaks off (touchcancel) pauses with its calm card, no goal and the puck where it was, Verder spelen goes
+    on; the pause button, the background and the back button pause too (a second press: the menu, Verder spelen keeps
+    the match); the end card in two halves (the top one turned), axe, Nog een keer from 0-0; Tegen Bol: its how-to card,
+    the hint, a real swipe through the puck sends it to Bol's goal and hides the hint, the end card with Nog een keer and
+    the menu; only the menu's choice and the how-to cards saved (no stars); no voice, nothing from outside."""
+    label = "glijhockey"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=GH_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=action] .tile')].map((t) => t.dataset.game)")
+    if "glijhockey" not in tiles or tiles.index("glijhockey") != tiles.index("blokken") + 1:
+        problems.append(f"{label}: Actie is {tiles}, Glijhockey not right after Blokkenregen")
+    bz_tile(page, "glijhockey", "Glijhockey", "Actie", label, problems)
+    if where(page) != ["glijhockey-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cards = page.eval_on_selector_all("#glijhockey-menu .option-card", "els => els.map(e => [e.dataset.mode || e.dataset.speed || e.dataset.to, e.getAttribute('aria-pressed'), e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [["samen", "true", False, False], ["bol", "false", False, False], ["calm", "true", False, False], ["3", "false", False, False], ["5", "true", False, False], ["fast", None, True, True], ["7", None, True, True]]
+    if cards != want:
+        problems.append(f"{label}: the menu is {cards}")
+    page.screenshot(path=str(SHOTS / "glijhockey-menu-390x844.png"), full_page=True)
+    vm_axe(page, "glijhockey-menu", problems)
+    for sel in ("#glijhockey-menu .gh-speed[data-speed='fast']", "#glijhockey-menu .gh-to[data-to='7']"):
+        bz_locked_offers_ok(page, sel, "glijhockey-menu", label, problems)
+    page.locator("#gh-play").scroll_into_view_if_needed()
+    page.locator("#gh-play").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["glijhockey", True]:
+        problems.append(f"{label}: Spelen gave {where(page)}, not the how-to card")
+    page.screenshot(path=str(SHOTS / "glijhockey-how-390x844.png"))
+    vm_axe(page, "glijhockey-how", problems)
+    gh_ok_card(page)
+    st = gh_state(page)
+    if not st or st["mode"] != "samen" or st["speed"] != "calm" or st["to"] != 5 or st["paused"] or not st["running"]:
+        problems.append(f"{label}: after the how-to card {st}")
+    # two fingers at once, one per half: both pushers follow in the same frame
+    page.evaluate(f"window.__bubbels.glijhockey.home(); window.__bubbels.glijhockey.setPuck(40, {GH_MID}, 0, 0)")
+    a0, b0 = gh_at(page, 200, 800), gh_at(page, 400, 200)
+    a1, b1 = gh_at(page, 150, 700), gh_at(page, 450, 300)
+    gh_touch(cdp, "touchStart", [(1, *a0), (2, *b0)])
+    page.wait_for_timeout(60)
+    st = gh_state(page)
+    if st["owners"]["a"] is None or st["owners"]["b"] is None:
+        problems.append(f"{label}: two fingers, one per half, own {st['owners']}")
+    before = gh_state(page)
+    for k in range(1, 6):
+        gh_touch(cdp, "touchMove", [(1, a0[0] + (a1[0] - a0[0]) * k / 5, a0[1] + (a1[1] - a0[1]) * k / 5), (2, b0[0] + (b1[0] - b0[0]) * k / 5, b0[1] + (b1[1] - b0[1]) * k / 5)])
+        page.wait_for_timeout(30)
+    page.evaluate("new Promise((r) => requestAnimationFrame(() => r()))")
+    mid = gh_state(page)
+    if (mid["a"] == before["a"]) or (mid["b"] == before["b"]):
+        problems.append(f"{label}: two fingers moved, the pushers {before['a']}/{before['b']} -> {mid['a']}/{mid['b']}")
+    page.wait_for_timeout(300)
+    st = gh_state(page)
+    if abs(st["a"]["x"] - 150) > 6 or abs(st["a"]["y"] - 700) > 6 or abs(st["b"]["x"] - 450) > 6 or abs(st["b"]["y"] - 300) > 6:
+        problems.append(f"{label}: the pushers did not follow two fingers: a {st['a']} b {st['b']}")
+    page.screenshot(path=str(SHOTS / "glijhockey-two-fingers-390x844.png"))
+    # finger 1 slides over the line into the other half: it keeps its pusher, stopped at the line
+    over = gh_at(page, 150, 300)
+    gh_touch(cdp, "touchMove", [(1, *over), (2, *b1)])
+    page.wait_for_timeout(300)
+    st = gh_state(page)
+    if abs(st["a"]["y"] - (GH_MID + GH_PUSHER)) > 1 or st["owners"]["a"] is None or abs(st["b"]["x"] - 450) > 6:
+        problems.append(f"{label}: a finger over the line: a {st['a']} b {st['b']} owners {st['owners']}")
+    # a third finger in b's half does nothing while b's finger is down
+    third = gh_at(page, 300, 120)
+    gh_touch(cdp, "touchStart", [(1, *over), (2, *b1), (3, *third)])
+    page.wait_for_timeout(250)
+    st = gh_state(page)
+    if abs(st["b"]["x"] - 450) > 6 or abs(st["b"]["y"] - 300) > 6:
+        problems.append(f"{label}: a second finger in a half took the pusher: b {st['b']}")
+    gh_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(100)
+    st = gh_state(page)
+    if st["owners"] != {"a": None, "b": None}:
+        problems.append(f"{label}: after the fingers let go the owners are {st['owners']}")
+    # the system breaks off a touch: a calm pause, nothing lost
+    page.evaluate(f"window.__bubbels.glijhockey.setPuck(300, 650, 0, 0)")
+    page.wait_for_timeout(50)
+    gh_touch(cdp, "touchStart", [(4, *gh_at(page, 300, 880))])
+    page.wait_for_timeout(60)
+    keep = gh_state(page)
+    cdp.send("Input.dispatchTouchEvent", {"type": "touchCancel", "touchPoints": []})
+    page.wait_for_timeout(200)
+    st = gh_state(page)
+    text = page.inner_text("#ov-text") if where(page)[1] else ""
+    if not st["paused"] or st["why"] != "cancel" or where(page) != ["glijhockey", True] or "Niets is weg" not in text:
+        problems.append(f"{label}: a broken-off touch: paused {st['paused']} {st['why']} {where(page)} {text!r}")
+    if st["score"] != keep["score"] or abs(st["puck"]["y"] - keep["puck"]["y"]) > 30 or st["phase"] != "play":
+        problems.append(f"{label}: a broken-off touch changed the match: {keep['score']}/{keep['puck']} -> {st['score']}/{st['puck']}")
+    page.screenshot(path=str(SHOTS / "glijhockey-cancel-390x844.png"))
+    vm_axe(page, "glijhockey-pause", problems)
+    page.wait_for_timeout(400)
+    if gh_state(page)["time"] != st["time"]:
+        problems.append(f"{label}: the match runs on under the pause card")
+    page.locator("#ov-buttons button").first.tap()  # Verder spelen
+    page.wait_for_timeout(200)
+    st = gh_state(page)
+    if st["paused"] or where(page) != ["glijhockey", False] or not st["running"]:
+        problems.append(f"{label}: Verder spelen after a cancel: {st['paused']} {where(page)} running {st['running']}")
+    # the pause button, the background, the back button
+    page.locator("#gh-pause").tap()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != ["Verder spelen", "Opnieuw beginnen", "Naar het menu"]:
+        problems.append(f"{label}: the pause card has {card_buttons(page)}")
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(150)
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(100)
+    st = gh_state(page)
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(150)
+    if not st["paused"] or st["why"] != "bg" or st["running"] or where(page) != ["glijhockey", True]:
+        problems.append(f"{label}: the background: paused {st['paused']} {st['why']} running {st['running']}, {where(page)}")
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["glijhockey", True] or not gh_state(page)["paused"]:
+        problems.append(f"{label}: the back button in a match gave {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page) != ["glijhockey-menu", False] or not page.locator("#glijhockey-continue").count():
+        problems.append(f"{label}: a second back gave {where(page)}, Verder spelen {page.locator('#glijhockey-continue').count()}")
+    else:
+        kept = gh_state(page)["score"]
+        page.locator("#glijhockey-continue").tap()
+        page.wait_for_timeout(200)
+        gh_ok_card(page)  # Verder spelen opens on the pause card
+        st = gh_state(page)
+        if where(page) != ["glijhockey", False] or st["score"] != kept or st["paused"]:
+            problems.append(f"{label}: Verder spelen from the menu: {where(page)} {st['score']} paused {st['paused']}")
+    # the end: one card in two halves, the top one turned to its player
+    page.evaluate("window.__bubbels.glijhockey.setScore(4, 2); window.__bubbels.glijhockey.setPuck(300, 60, 0, -500)")
+    bz_wait(page, "window.__bubbels.glijhockey.state().end", 3000)
+    st = gh_state(page)
+    halves = page.eval_on_selector_all("#gh-end .gh-end-half", "els => els.map(e => [e.dataset.side, e.style.transform, e.querySelector('.gh-again').textContent])")
+    if st["phase"] != "done" or st["score"] != {"a": 5, "b": 2} or halves != [["b", "rotate(180deg)", "Nog een keer"], ["a", "", "Nog een keer"]]:
+        problems.append(f"{label}: the end: {st['phase']} {st['score']} {halves}")
+    if "Mooi gespeeld, allebei!" not in page.inner_text("#gh-say"):
+        problems.append(f"{label}: the end's live line says {page.inner_text('#gh-say')!r}")
+    for b in page.locator("#gh-end .gh-again").all():
+        if not bz_on_screen(b.bounding_box(), 390, 844):
+            problems.append(f"{label}: an end card button is off screen")
+    page.screenshot(path=str(SHOTS / "glijhockey-end-390x844.png"))
+    vm_axe(page, "glijhockey-end", problems)
+    page.locator("#gh-end .gh-end-half[data-side='b'] .gh-again").tap()
+    page.wait_for_timeout(200)
+    st = gh_state(page)
+    if st["score"] != {"a": 0, "b": 0} or st["end"] or st["phase"] != "play" or where(page) != ["glijhockey", False]:
+        problems.append(f"{label}: Nog een keer from the top half: {st['score']} end {st['end']} {where(page)}")
+    page.locator("#gh-pause").tap()
+    page.wait_for_timeout(150)
+    page.locator("#ov-buttons button", has_text="Naar het menu").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["glijhockey-menu", False]:
+        problems.append(f"{label}: Naar het menu gave {where(page)}")
+    # against Bol: its own how-to card, the hint, a real swipe through the puck
+    page.locator("#glijhockey-menu .gh-mode[data-mode='bol']").tap()
+    page.wait_for_timeout(100)
+    page.locator("#gh-play").scroll_into_view_if_needed()
+    page.locator("#gh-play").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["glijhockey", True] or "Bol" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: Tegen Bol's how-to card: {where(page)}")
+    gh_ok_card(page)
+    if page.locator("#gh-hint").is_hidden():
+        problems.append(f"{label}: no hint against Bol")
+    page.screenshot(path=str(SHOTS / "glijhockey-bol-390x844.png"))
+    page.evaluate("window.__bubbels.glijhockey.home(); window.__bubbels.glijhockey.setPuck(300, 720, 0, 0)")
+    page.wait_for_timeout(50)
+    bz_finger(cdp, page, [tuple(gh_at(page, 300, 850)), tuple(gh_at(page, 300, 600))], steps=6)
+    page.wait_for_timeout(120)
+    st = gh_state(page)
+    if st["hits"] < 1 or st["puck"]["vy"] >= 0 or st["hint"] or not page.locator("#gh-hint").is_hidden():
+        problems.append(f"{label}: a real swipe through the puck: hits {st['hits']} puck {st['puck']} hint {st['hint']}")
+    page.evaluate("window.__bubbels.glijhockey.setScore(4, 1); window.__bubbels.glijhockey.setPuck(300, 60, 0, -500)")
+    bz_wait(page, "window.__bubbels.glijhockey.state().phase === 'done'", 3000)
+    page.wait_for_timeout(150)
+    if card_buttons(page) != ["Nog een keer", "Naar het menu"] or page.inner_text("#ov-title") != "Mooi gespeeld!" or gh_state(page)["end"]:
+        problems.append(f"{label}: the end against Bol: {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "glijhockey-bol-end-390x844.png"))
+    vm_axe(page, "glijhockey-bol-end", problems)
+    page.locator("#ov-buttons button", has_text="Naar het menu").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["glijhockey-menu", False]:
+        problems.append(f"{label}: Naar het menu after the end gave {where(page)}")
+    saved = page.evaluate("window.__bubbels.save().games.glijhockey")
+    if saved.get("lastMode") != "bol" or saved.get("howSeen") != {"samen": True, "bol": True} or "stars" in saved or "random" in saved:
+        problems.append(f"{label}: saved {saved}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def glijhockey_layouts(browser, base, problems):
+    """The full version on a phone (390x844), a tablet upright (768x1024) and a wide tablet (1180x820, in English): the
+    table upright on the first two and on its side on the wide one (the green pusher at the left), wholly on screen, the
+    pushers 64 px or more across, the pause button 48 px or more on the line between the halves and on screen, no
+    sideways scroll; the end card's halves on screen, turned to their players (screenshots of menu, table and end)."""
+    for w, h, lang, rot in ((390, 844, "nl", 0), (768, 1024, "nl", 0), (1180, 820, "en", 90)):
+        label = f"glijhockey {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=GH_ON)
+        if lang == "en" and page.inner_text("#tile-glijhockey .tile-name").strip() != "Glide Hockey":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-glijhockey .tile-name')!r}")
+        page.locator("#tile-glijhockey").scroll_into_view_if_needed()
+        page.locator("#tile-glijhockey").tap()
+        page.wait_for_timeout(200)
+        if page.locator("#glijhockey-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"glijhockey-menu-{w}x{h}-{lang}.png"), full_page=True)
+        page.evaluate("window.__bubbels.glijhockey.start('samen', 'fast', 7, 3)")
+        page.wait_for_timeout(200)
+        gh_ok_card(page)
+        page.wait_for_timeout(300)
+        st = gh_state(page)
+        if st["rot"] != rot:
+            problems.append(f"{label}: the table lies at {st['rot']}, not {rot}")
+        corners = [gh_at(page, x, y) for (x, y) in ((0, 0), (GH_W, 0), (0, GH_H), (GH_W, GH_H))]
+        for (x, y) in corners:
+            if not (-0.5 <= x <= w + 0.5 and -0.5 <= y <= h + 0.5):
+                problems.append(f"{label}: a corner of the table is off screen ({x:.0f}, {y:.0f})")
+        if 2 * GH_PUSHER * st["scale"] < 64:
+            problems.append(f"{label}: a pusher is {2 * GH_PUSHER * st['scale']:.0f} px across")
+        pa, pb = gh_at(page, st["a"]["x"], st["a"]["y"]), gh_at(page, st["b"]["x"], st["b"]["y"])
+        if rot and not pa[0] < pb[0]:
+            problems.append(f"{label}: on its side, green is not at the left ({pa} / {pb})")
+        if not rot and not pa[1] > pb[1]:
+            problems.append(f"{label}: upright, green is not at the bottom ({pa} / {pb})")
+        box = page.locator("#gh-pause").bounding_box()
+        mid = gh_at(page, GH_W / 2, GH_MID) if rot else gh_at(page, 0, GH_MID)
+        on_line = abs(box["x"] + box["width"] / 2 - mid[0]) < 2 if rot else abs(box["y"] + box["height"] / 2 - mid[1]) < 2
+        if not bz_on_screen(box, w, h) or min(box["width"], box["height"]) < 48 or not on_line:
+            problems.append(f"{label}: the pause button is {box} (the line at {mid})")
+        if page.evaluate("document.documentElement.scrollWidth") > w:
+            problems.append(f"{label}: the page scrolls sideways")
+        page.screenshot(path=str(SHOTS / f"glijhockey-table-{w}x{h}-{lang}.png"))
+        page.evaluate("window.__bubbels.glijhockey.setScore(6, 5); window.__bubbels.glijhockey.setPuck(300, 60, 0, -500)")
+        bz_wait(page, "window.__bubbels.glijhockey.state().end", 3000)
+        turns = page.eval_on_selector_all("#gh-end .gh-end-half", "els => els.map(e => [e.dataset.side, e.style.transform])")
+        want = [["b", "rotate(-90deg)"], ["a", "rotate(90deg)"]] if rot else [["b", "rotate(180deg)"], ["a", ""]]
+        if turns != want:
+            problems.append(f"{label}: the end card's halves are turned {turns}")
+        for b in page.locator("#gh-end .gh-again").all():
+            if not bz_on_screen(b.bounding_box(), w, h):
+                problems.append(f"{label}: an end card button is off screen ({b.bounding_box()})")
+        page.screenshot(path=str(SHOTS / f"glijhockey-end-{w}x{h}-{lang}.png"))
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- Mollentuin (Mole Garden) ----------
 
 def ml_state(page):
@@ -34267,6 +34577,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "groei": (groei_hidden, groei_flow, groei_more),
+         "glijhockey": (glijhockey_hidden, glijhockey_flow, glijhockey_layouts),
+         "glijhockey-flow": (glijhockey_flow,),
+         "glijhockey-layouts": (glijhockey_layouts,),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
@@ -34458,6 +34771,9 @@ FULL_RUN = [
     ("groei_hidden", groei_hidden),
     ("groei_flow", groei_flow),
     ("groei_more", groei_more),
+    ("glijhockey_hidden", glijhockey_hidden),
+    ("glijhockey_flow", glijhockey_flow),
+    ("glijhockey_layouts", glijhockey_layouts),
     ("sps_flow", sps_flow),
     ("sps_layouts", sps_layouts),
     ("kralen_flow", kralen_flow),

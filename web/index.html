@@ -143,6 +143,7 @@
   <link rel="modulepreload" href="games/mollen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/groei/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/glijhockey/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/piano/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/papegaai/meta.js" fetchpriority="low">
@@ -225,6 +226,7 @@
   <link rel="modulepreload" href="games/puntjes/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/elastiek/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/glijhockey/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/groei/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/sps/strings.js" fetchpriority="low">
@@ -292,6 +294,7 @@
   <link rel="stylesheet" href="games/puntjes/puntjes.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/elastiek/elastiek.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/glijhockey/glijhockey.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/groei/groei.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
@@ -1917,6 +1920,30 @@
           <button class="btn secondary" type="button" data-act="drop" aria-label="Laten vallen"></button>
         </div>
       </div>
+    </section>
+
+    <!-- Glijhockey: how we play (together or against Bol), how fast, up to how many -->
+    <section id="screen-glijhockey-menu" class="screen" data-i18n-aria="games.glijhockey" aria-label="Glijhockey">
+      <header class="bar">
+        <button id="glijhockey-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="glijhockey.menu">Glijhockey</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="glijhockey-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Glijhockey: the table on one canvas, the pause button on the line between the halves, the end card -->
+    <section id="screen-glijhockey" class="screen" data-i18n-aria="games.glijhockey" aria-label="Glijhockey">
+      <h2 class="sr-only" data-i18n="glijhockey.menu">Glijhockey</h2>
+      <div id="gh-stage" class="gh-stage">
+        <canvas id="gh-table" class="gh-table" role="img" aria-label="De tafel"></canvas>
+        <button id="gh-pause" class="btn icon gh-pause" type="button" data-i18n-aria="glijhockey.pauseBtn" aria-label="Pauze"></button>
+        <p id="gh-hint" class="gh-hint" hidden></p>
+        <div id="gh-end" class="gh-end" hidden></div>
+      </div>
+      <p id="gh-say" class="sr-only" aria-live="polite"></p>
     </section>
 
     <!-- Mollentuin: choose an age (an endless stream of gardens per age) -->

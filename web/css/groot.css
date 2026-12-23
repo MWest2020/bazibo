@@ -2768,6 +2768,26 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .bk-nextbox { grid-row: auto; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .bk-pad { width: calc(140px * var(--bz-ui)); flex-wrap: wrap; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .bk-pad .btn { flex: 0 0 calc(62px * var(--bz-ui)); } }
+/* games/glijhockey/glijhockey.css */
+:where(html.groot-scherm) .gh-tile-svg { width: 100%; height: auto; max-width: calc(132px * var(--bz-ui)); }
+:where(html.groot-scherm) .gh-mode .option-art > svg, :where(html.groot-scherm) .gh-speed .option-art > svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .gh-to .option-title { font-size: var(--bz-text-l); }
+:where(html.groot-scherm) .gh-tos { grid-template-columns: repeat(auto-fit, minmax(calc(96px * var(--bz-ui)), 1fr)); }
+:where(html.groot-scherm) .gh-play { width: min(100%, calc(420px * var(--bz-ui))); margin: calc(18px * var(--bz-ui)) auto calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) .gh-how-svg { width: min(100%, calc(300px * var(--bz-ui))); height: auto; margin: 0 auto; }
+:where(html.groot-scherm) .gh-ov-pause svg { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) .gh-ov-dots { flex-direction: column; gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .gh-dots-svg { height: calc(26px * var(--bz-ui)); width: auto; }
+:where(html.groot-scherm) .gh-stage { flex: 1; min-height: 0; width: 100%; -webkit-user-select: none; -webkit-touch-callout: none; }
+:where(html.groot-scherm) .gh-table { left: 0; top: 0; }
+:where(html.groot-scherm) .gh-pause { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); transform: translate(-50%, -50%); border-radius: 50%; }
+:where(html.groot-scherm) .gh-hint { transform: translate(-50%, -50%); margin: 0; max-width: min(80vw, calc(320px * var(--bz-ui))); padding: calc(10px * var(--bz-ui)) calc(18px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: var(--bz-surface); border: calc(3px * var(--bz-ui)) solid var(--bz-ink); font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); }
+:where(html.groot-scherm) .gh-end { inset: 0; background: var(--bz-scrim); }
+:where(html.groot-scherm) .gh-end-half { flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(12px * var(--bz-ui)) calc(16px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow); transform-origin: 50% 50%; }
+:where(html.groot-scherm) .gh-end-title { margin: 0; font-size: var(--bz-text-l); line-height: 1.2; }
+:where(html.groot-scherm) .gh-end-dots { flex-direction: column; gap: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .gh-end-dots .gh-dots-svg { height: calc(24px * var(--bz-ui)); }
+:where(html.groot-scherm) .gh-again { min-width: calc(180px * var(--bz-ui)); }
 /* games/mollen/mollen.css */
 :where(html.groot-scherm) .ml-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
 :where(html.groot-scherm) .ml-age .option-art > svg { border-radius: calc(8px * var(--bz-ui)); }

@@ -146,6 +146,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | sps | Steen, papier, schaar | Schere, Stein, Papier |
 | slang | Slangetje | Schlange |
 | blokken | Blokkenregen | Klötzchenregen* |
+| glijhockey | Glijhockey | Gleithockey (Puck, Schieber, Tor; Bol = Kugel) |
 | beweeg | Beweegdisco | Bewegungsdisco |
 | kleuren | Kleurplaten | Ausmalbilder |
 | tekenen | Tekenen | Malen |

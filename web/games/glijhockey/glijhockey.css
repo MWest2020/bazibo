@@ -1,0 +1,78 @@
+/* Glijhockey (Glide Hockey): the home tile, the menu's pictures, the play screen with its one canvas (the table is
+   drawn by glijhockey.js), the pause button on the line between the halves, the hint and the end card turned to
+   each player. Shared look lives in css/style.css. */
+
+/* ---------- home tile and menu ---------- */
+#tile-glijhockey .tile-art { display: flex; align-items: center; justify-content: center; }
+.gh-tile-svg { width: 100%; height: auto; max-width: 132px; display: block; }
+.gh-mode .option-art > svg, .gh-speed .option-art > svg { width: 100%; height: 100%; }
+.gh-to .option-title { font-size: var(--bz-text-l); }
+.gh-tos { grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); }
+.gh-play { display: block; width: min(100%, 420px); margin: 18px auto 4px; }
+.gh-how-svg { width: min(100%, 300px); height: auto; display: block; margin: 0 auto; }
+.gh-ov-pause { display: flex; justify-content: center; color: var(--bz-group-ink); }
+.gh-ov-pause svg { width: 56px; height: 56px; }
+.gh-ov-dots { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.gh-dots-svg { height: 26px; width: auto; display: block; }
+
+/* ---------- the table ---------- */
+#screen-glijhockey { overflow: hidden; }
+.gh-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.gh-table { position: absolute; left: 0; top: 0; display: block; touch-action: none; }
+.gh-pause {
+  position: absolute;
+  width: 52px;
+  height: 52px;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  z-index: 2;
+}
+.gh-hint {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  max-width: min(80vw, 320px);
+  padding: 10px 18px;
+  border-radius: var(--bz-radius-pill);
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  border: 3px solid var(--bz-ink);
+  font-weight: var(--bz-weight-head);
+  font-size: var(--bz-text-m);
+  text-align: center;
+  pointer-events: none;
+  z-index: 1;
+}
+.gh-hint[hidden] { display: none; }
+
+/* ---------- the end card, one half turned to each player ---------- */
+.gh-end { position: absolute; inset: 0; z-index: 3; background: var(--bz-scrim); }
+.gh-end[hidden] { display: none; }
+.gh-end-half {
+  position: absolute;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 12px 16px;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  box-shadow: var(--bz-shadow);
+  transform-origin: 50% 50%;
+}
+.gh-end-title { margin: 0; font-size: var(--bz-text-l); line-height: 1.2; text-align: center; color: var(--bz-brand); text-wrap: balance; }
+.gh-end-dots { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.gh-end-dots .gh-dots-svg { height: 24px; }
+.gh-again { min-width: 180px; }

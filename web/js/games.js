@@ -52,6 +52,7 @@ import { meta as sps } from '../games/sps/meta.js';
 import { meta as mollen } from '../games/mollen/meta.js';
 import { meta as groei } from '../games/groei/meta.js';
 import { meta as blokken } from '../games/blokken/meta.js';
+import { meta as glijhockey } from '../games/glijhockey/meta.js';
 import { meta as piano } from '../games/piano/meta.js';
 import { meta as drums } from '../games/drums/meta.js';
 import { meta as papegaai } from '../games/papegaai/meta.js';
@@ -137,6 +138,7 @@ export const GAMES = [
   { ...sps, status: 'ready' },
   { ...slang, status: 'ready' },
   { ...blokken, status: 'ready' },
+  { ...glijhockey, status: 'ready' },
   { ...beweeg, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
