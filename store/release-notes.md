@@ -13,7 +13,7 @@ overige spellen); android ja (voor de Android-update)"): "bazibo alles live." Bu
 of #532, `prod/2026-12-23T161137Z`, promote run 51378083674): what bazibo.nl players have since 23 Dec 2026, so everything that went live after 1.20.0 (31607b3) is in:
 Groeitegels, Code, Verbind de puntjes, Elastiekjesbord, Schuifpuzzel, Zo zit dat, Glijhockey, the whole Boekenplank free,
 Willekeurig per age in seven games, the fixed Verhalen pictures, Code's help and Egeltje's spikes. Android version code 26
-to internal and production (full rollout, like 1.20.0) in one Play edit (edit 09154121581357600853, IN_REVIEW the same evening), nothing else in that edit, committed
+to internal and production (full rollout, like 1.20.0) in one Play edit (edit 09154121581357600853; IN_REVIEW, then PUBLISHED the same evening), nothing else in that edit, committed
 with `ERROR_IF_IN_REVIEW`; nothing was in review on Play before it. No iOS 1.21.0 (Mark named Android only). The en-US,
 de-DE, fr-FR and es-ES notes were proofread by agy (Gemini, a second model) on 23 Dec 2026 (en-US and es-ES changed, de-DE
 and fr-FR OK). The partner APK follows (`store/1.21.0`, partner-apk.yml).

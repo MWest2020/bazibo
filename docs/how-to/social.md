@@ -205,10 +205,10 @@ gratis.", production 435ef0f, promote run 51216892878). So `dec-26-boekenplank-g
 
 On 23 Dec Glijhockey and the Willekeurig cards per age in Verstoppertje, Egeltje, Picturedoku, Legpuzzel and Limonade went
 live on bazibo.nl (Mark's "bazibo alles live.", production 85390fb, promote run 51378083674), and Android 1.21.0 with them
-went to Google Play the same evening (in review). So `dec-27-glijhockey-willekeurig` (a carousel of 3 on cream, made with
+went to Google Play the same evening (published that evening). So `dec-27-glijhockey-willekeurig` (a carousel of 3 on cream, made with
 `npm run social` from https://bazibo-prod.pages.dev as the free web version, `not_before` 27 Dec) goes right behind
 `dec-26-boekenplank-gratis`, in front of the reels. The caption says the Android app gets it "met versie 1.21" and iPhone
-and iPad "met de volgende update"; its note asks to check that 1.21.0 is in Google Play before posting. It has an
+and iPad "met de volgende update". It has an
 `x_caption`. Status `draft`: nothing approved, posted or mailed here.
 
 ### Status
