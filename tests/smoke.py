@@ -19063,7 +19063,7 @@ def voorlezen_flow(browser, base, problems):
     ctx.close()
 
 
-VL_OWN_FILES = re.compile(r"/voorlezen/(nl|en|de)\.json$|/voorlezen/(nl|en|de)/[a-z0-9-]+\.ogg$")
+VL_OWN_FILES = re.compile(r"/voorlezen/(nl|en|de|nl-nathalie)\.json$|/voorlezen/(nl|en|de|nl-nathalie)/[a-z0-9-]+\.ogg$")
 
 
 def voorlezen_own_voice(browser, base, problems):
@@ -19102,6 +19102,41 @@ def voorlezen_own_voice(browser, base, problems):
                 problems.append(f"{lab}: Probeer de stem plays, but its button does not show Stop")
             if not bz_wait(page, "!document.querySelector('#btn-voorlezen-try').classList.contains('speaking')", 15000):
                 problems.append(f"{lab}: Probeer de stem never ended")
+        # Stem (Mark, 23 Dec 2026: Pim by default, Nathalie "als optie"): only in Dutch, where there are two own voices
+        voices = page.locator("#screen-voorlezen [data-voice]")
+        if lang != "nl":
+            if voices.count() or page.is_visible(".voorlezen-voice"):
+                problems.append(f"{lab}: a voice choice in a language with one own voice")
+        else:
+            labels = voices.all_inner_texts()
+            if labels != ["Pim", "Nathalie (Vlaams)"]:
+                problems.append(f"{lab}: the voices to choose are {labels}")
+            elif page.get_attribute("[data-voice='pim']", "aria-pressed") != "true":
+                problems.append(f"{lab}: Pim is not the default")
+            else:
+                for b in voices.all():
+                    bb = b.bounding_box()
+                    if not bb or bb["height"] < 48 or not bz_on_screen(bb, 390, 844):
+                        page.locator(".voorlezen-voice").scroll_into_view_if_needed()
+                        bb = b.bounding_box()
+                    if not bb or bb["height"] < 48:
+                        problems.append(f"{lab}: a voice button is {bb}")
+                page.locator("[data-voice='nathalie']").tap()
+                page.wait_for_timeout(150)
+                if page.get_attribute("[data-voice='nathalie']", "aria-pressed") != "true":
+                    problems.append(f"{lab}: Nathalie is not pressed after a tap")
+                n = page.evaluate("window.__clips.length")
+                trial.tap()
+                if not bz_wait(page, f"window.__clips.length >= {n + 2}", 8000):
+                    problems.append(f"{lab}: Probeer de stem in Nathalie's voice played {page.evaluate('window.__clips.length') - n} clips")
+                bz_wait(page, "!document.querySelector('#btn-voorlezen-try').classList.contains('speaking')", 15000)
+                if not any("/voorlezen/nl-nathalie/" in u for u in own):
+                    problems.append(f"{lab}: Nathalie's packs were not asked for: {[u for u in own if 'nathalie' in u][:3]}")
+                if page.evaluate("window.__bubbels.save().settings.readAloudVoice?.nl") != "nathalie":
+                    problems.append(f"{lab}: the choice of Nathalie was not kept")
+                page.screenshot(path=str(SHOTS / "voorlezen-stem-nathalie.png"))
+                page.locator("[data-voice='pim']").tap()
+                page.wait_for_timeout(150)
         if lang == "nl":
             start_page(page, base + "/index.html?test", lab)
             page.locator("#tile-treintje").scroll_into_view_if_needed()

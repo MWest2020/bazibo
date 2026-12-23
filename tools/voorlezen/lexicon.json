@@ -1,0 +1,17 @@
+{
+  "_": "The pronunciation list (plan.mjs withLexicon): per language, and per voice by its name (that wins), a word and what the voice is given instead: Piper phonemes (espeak-ng IPA, a stress mark before the stressed vowel) in [[ ]], or a respelling. Whole words, any case. Grows from check.py's misses; a change re-renders only the packs whose sentences have the word. Before and after: docs/plans/voice-2027.md#pronunciation.",
+  "nl": {
+    "_": "espeak-ng puts the stress of these on the wrong syllable or drops a sound, for every Dutch voice; lantaarnpaal as its spoken variant lantarenpaal (Van Dale has both), which Piper says best",
+    "oranje": "[[oːrˈɑnʲə]]",
+    "kangoeroe": "[[kˈɑŋɣurˌu]]",
+    "kangoeroes": "[[kˈɑŋɣurˌus]]",
+    "lantaarnpaal": "lantarenpaal",
+    "lantaarnpalen": "lantarenpalen",
+    "tuut": "[[tˈyːt]]",
+    "gft": "gee ef tee",
+    "pmd": "pee em dee"
+  },
+  "nl_BE-nathalie-medium": {
+    "_": "Nathalie was trained on an English base voice: the Dutch nj (espeak-ng's ɲ) comes out as m, \"oramme\" (Mark, 23 Dec 2026)"
+  }
+}

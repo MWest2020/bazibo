@@ -1,10 +1,10 @@
 {
   "revision": "58a8b9408e89ae616f72cdef2df05ebce43aa58d",
   "nl": {
-    "name": "nl_NL-ronnie-medium",
-    "path": "nl/nl_NL/ronnie/medium/nl_NL-ronnie-medium",
-    "onnx": "c6b69203247c9ff9aaadf59ec51147fffb16bb2c2892eb92d5b75d2f9d096622",
-    "json": "bc75a8810d25fe8e12f44b70f5964913ab7ffbc253cf342d82ed8f112cc527b8",
+    "name": "nl_NL-pim-medium",
+    "path": "nl/nl_NL/pim/medium/nl_NL-pim-medium",
+    "onnx": "1e1ed370c3b60ca734e525bdcd1f05f71b42bfb0a15693f1e89c012d72052d2a",
+    "json": "eaf09475a6b62191e2f3045202d63b9eb77d5f9769cf2de2f12d4d3c046bf3ac",
     "lengthScale": 1.1
   },
   "en": {
@@ -20,5 +20,18 @@
     "onnx": "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
     "json": "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9",
     "lengthScale": 1.3
+  },
+  "alt": {
+    "nl-nathalie": {
+      "lang": "nl",
+      "name": "nl_BE-nathalie-medium",
+      "path": "nl/nl_BE/nathalie/medium/nl_BE-nathalie-medium",
+      "onnx": "2f12aea027806c24a0e9fb00080d2ee4cb0954604cc74e2fcdfe40b5d1015a09",
+      "json": "eb3acc456a61317d72c34a5ca97a047e60a6e7b8b31a9b9cb9318d5217374034",
+      "lengthScale": 1.1,
+      "phonemes": {
+        "ɲ": "nʲ"
+      }
+    }
   }
 }

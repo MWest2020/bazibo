@@ -33,7 +33,8 @@
 //                 playTime: 20,           // Rustig stoppen: minutes a parent chose (speeltijd.js, flag 'ouders-speeltijd'; 0/none = off)
 //                 playEnded: 1797…,       // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
 //                 playGlass: false,       // Rustig stoppen's hourglass switched off by a parent (none/true = it shows); this device only
-//                 readAloud: 'aan' | 'auto' },  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
+//                 readAloud: 'aan' | 'auto',  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
+//                 readAloudVoice: { nl: 'nathalie' } }, // Voorlezen's voice per language (voorlezen-clips.js CLIP_VOICES; none = the default, Pim); this device only, never transferred
 //     purchase: { owned: false,            // last store answer, only a cache (see unlock.js)
 //                 apple: true },           // the iOS app: the App Store confirmed it here (appleCache, #501)
 //     webUnlock: { code: 'BZB1.…', activated: true, retried: false },
@@ -298,6 +299,10 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (typeof session.settings?.playGlass === 'boolean') out.settings = { ...out.settings, playGlass: session.settings.playGlass };
   // Voorlezen chosen meanwhile (only a parent's choice is in the session)
   if (typeof session.settings?.readAloud === 'string') out.settings = { ...out.settings, readAloud: session.settings.readAloud };
+  // Voorlezen's voice chosen meanwhile (only a parent's choice is in the session)
+  if (session.settings?.readAloudVoice && typeof session.settings.readAloudVoice === 'object') {
+    out.settings = { ...out.settings, readAloudVoice: cleanVoices(session.settings.readAloudVoice) };
+  }
   // sections switched on or off meanwhile (only a parent's choice is in the session)
   // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
   if (Array.isArray(session.settings?.hiddenSections)) {
@@ -539,6 +544,26 @@ export function loadReadAloud() {
 export function saveReadAloud(choice) {
   if (!['uit', 'aan', 'auto'].includes(choice)) return;
   save.settings = { ...save.settings, readAloud: choice };
+  persist(); // not settingsTouched, like the theme
+}
+
+/** Voorlezen's voice per language, as stored: { nl: 'nathalie' } (voorlezen-clips.js voiceId cleans a value). */
+const cleanVoices = (v) =>
+  Object.fromEntries(
+    Object.entries(v && typeof v === 'object' ? v : {})
+      .filter(([k, id]) => /^[a-z]{2}$/.test(k) && typeof id === 'string' && /^[a-z]{1,16}$/.test(id))
+      .slice(0, 8),
+  );
+
+/** The voice a parent chose for `lang` (Settings › Voorlezen › Stem), or undefined (the default). This device only,
+ *  never in a transfer, like the theme. */
+export function loadReadAloudVoice(lang) {
+  return cleanVoices(save.settings.readAloudVoice)[lang];
+}
+
+export function saveReadAloudVoice(lang, id) {
+  if (!/^[a-z]{2}$/.test(lang) || typeof id !== 'string' || !/^[a-z]{1,16}$/.test(id)) return;
+  save.settings = { ...save.settings, readAloudVoice: { ...cleanVoices(save.settings.readAloudVoice), [lang]: id } };
   persist(); // not settingsTouched, like the theme
 }
 

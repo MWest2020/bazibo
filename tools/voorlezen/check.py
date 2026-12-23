@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Voorlezen's own voice, the check: does each clip say its sentence, at one loudness?
 
-    python3 tools/voorlezen/check.py [--lang nl] [--sample 60] [--model small]
+    python3 tools/voorlezen/check.py [--lang nl] [--lang nl-nathalie] [--sample 60] [--model small]
     python3 tools/voorlezen/check.py --dir DIR --lines lines.tsv --lang nl [--json out.json]
 
 Without a pair of ears: every clip of web/voorlezen/<lang>/ is cut out of its pack by the index, and measured
@@ -84,6 +84,21 @@ def words(text: str, lang: str) -> list:
     return out
 
 
+NL_LETTER_NAMES = dict(a="aa", b="bee", c="cee", d="dee", e="ee", f="ef", g="gee", h="haa", i="ie", j="jee", k="kaa",
+                       l="el", m="em", n="en", o="oo", p="pee", q="kuu", r="er", s="es", t="tee", u="uu", v="vee",
+                       w="wee", x="iks", y="ypsilon", z="zet")
+
+
+def letters_as_names(want: list, got: list, lang: str) -> list:
+    """A letter on its own said by its name is said right: where the sentence has a lone letter ("a tot z") and the
+    speech-to-text model wrote its Dutch name ("aa tot zet", "ah"), the name counts as the letter."""
+    if lang != "nl":
+        return got
+    names = {NL_LETTER_NAMES[w]: w for w in want if len(w) == 1 and w in NL_LETTER_NAMES}
+    names.update({"ah": "a"} if "a" in want else {})
+    return [names.get(g, g) for g in got]
+
+
 def distance(a: list, b: list) -> int:
     d = list(range(len(b) + 1))
     for i, x in enumerate(a, 1):
@@ -112,6 +127,7 @@ def check_dir(a) -> bool:
         segs, _ = stt.transcribe(soxr.resample(x, sr, 16000).astype(np.float32), language=lang, beam_size=5)
         heard = " ".join(s.text.strip() for s in segs)
         want, got = words(text, lang), words(heard, lang)
+        got = letters_as_names(want, got, lang)
         err = distance(want, got)
         cw, cg = list("".join(want)), list("".join(got))
         cerr = distance(cw, cg)
@@ -149,14 +165,16 @@ def main():
         sys.exit(1 if check_dir(a) else 0)
     stt = None
     bad = False
-    for lang in a.lang or ["nl", "en", "de"]:
-        idx = json.loads((OUT / f"{lang}.json").read_text())
+    for code in a.lang or ["nl", "en", "de"]:
+        # a code is a language ("nl", its default voice) or a language's other voice ("nl-nathalie")
+        lang = code.split("-")[0]
+        idx = json.loads((OUT / f"{code}.json").read_text())
         packs = {}
         clips = {}
         for key, (pi, start, dur) in idx["s"].items():
             name = idx["packs"][pi]
             if name not in packs:
-                packs[name], sr = sf.read(OUT / lang / f"{name}.ogg", dtype="float32")
+                packs[name], sr = sf.read(OUT / code / f"{name}.ogg", dtype="float32")
                 assert sr == 24000, sr
             x = packs[name][start * 24 : (start + dur) * 24]
             clips[key] = x
@@ -165,7 +183,7 @@ def main():
         dur = {k: len(x) / 24000 for k, x in clips.items()}
         cps = {k: len(k) / dur[k] for k in clips if len(k) >= 20}
         vals = np.array(list(rms.values()))
-        print(f"{lang}: {len(clips)} clips, {sum(dur.values()) / 60:.1f} min; RMS {np.median(vals):.1f} dB "
+        print(f"{code}: {len(clips)} clips, {sum(dur.values()) / 60:.1f} min; RMS {np.median(vals):.1f} dB "
               f"(5%..95%: {np.percentile(vals, 5):.1f}..{np.percentile(vals, 95):.1f}); peak max {max(peak.values()):.1f} dB; "
               f"chars/s median {np.median(list(cps.values())):.1f}")
         for k in clips:
@@ -189,6 +207,7 @@ def main():
             segs, _ = stt.transcribe(soxr.resample(clips[k], 24000, 16000).astype(np.float32), language=lang, beam_size=5)
             heard = " ".join(s.text.strip() for s in segs)
             want, got = words(k, lang), words(heard, lang)
+            got = letters_as_names(want, got, lang)
             err = distance(want, got)
             right += max(len(want) - err, 0)
             total += len(want)
@@ -196,7 +215,7 @@ def main():
             if mark == "!!" or k in a.keys:
                 print(f"  {mark} {k!r}\n     heard: {heard!r}")
         share = right / max(total, 1)
-        print(f"{lang}: speech-to-text on {len(pick)} clips: {share:.1%} of the words right")
+        print(f"{code}: speech-to-text on {len(pick)} clips: {share:.1%} of the words right")
         if share < a.min_words:
             bad = True
     sys.exit(1 if bad else 0)

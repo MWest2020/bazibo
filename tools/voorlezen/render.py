@@ -4,9 +4,10 @@
     node tools/voorlezen/plan.mjs > /tmp/voorlezen-plan.json
     python3 tools/voorlezen/render.py /tmp/voorlezen-plan.json [--lang nl] [--models DIR] [--shard 1/2]
 
-Speaks every pack of the plan that is not in web/voorlezen/<lang>/ yet with Piper (offline; the voices in
+Speaks every pack of the plan that is not in web/voorlezen/<code>/ yet with Piper (offline; the voices in
 voices.json, fetched once into --models from Hugging Face at the pinned revision and checked by sha256), and writes
-web/voorlezen/<lang>.json, the index the app looks sentences up in. A pack that is already there keeps its file and
+web/voorlezen/<code>.json, the index the app looks sentences up in. A code is a language ("nl": its default voice) or
+a language's other voice ("nl-nathalie", voices.json "alt"); --lang takes either. A pack that is already there keeps its file and
 its place in the old index, or in the note render.py keeps beside the voices (--models/spans/; a pack's name is its
 content); a pack no longer in the plan is removed. With --shard k/n a run speaks only every n-th pack (from the k-th)
 and writes no index: run the shards at once, then once without --shard to write the index.
@@ -49,8 +50,7 @@ def sha256(p: Path) -> str:
     return h.hexdigest()
 
 
-def model(lang: str, models: Path) -> Path:
-    v = VOICES[lang]
+def model(v: dict, models: Path) -> Path:
     models.mkdir(parents=True, exist_ok=True)
     onnx = models / f"{v['name']}.onnx"
     for ext, want in ((".onnx", v["onnx"]), (".onnx.json", v["json"])):
@@ -96,6 +96,17 @@ def level(x: np.ndarray) -> np.ndarray:
     return (x * g).astype(np.float32)
 
 
+def swap_phonemes(voice, swaps: dict):
+    """A voice's sound swaps (voices.json "phonemes", e.g. Nathalie's {"ɲ": "nʲ"}): espeak-ng's phoneme replaced by one
+    the voice says well, in every word, before the voice gets it. A voice fixed without retraining it."""
+    if not swaps:
+        return voice
+    orig = voice.phonemize
+    # each phoneme is one symbol of the voice's map: a swap to "nʲ" is the two symbols n and ʲ
+    voice.phonemize = lambda text: [[q for p in s for q in (list(swaps[p]) if p in swaps else [p])] for s in orig(text)]
+    return voice
+
+
 def speak(voice, cfg, text: str) -> np.ndarray:
     parts = []
     sr = voice.config.sample_rate
@@ -112,6 +123,7 @@ def speak(voice, cfg, text: str) -> np.ndarray:
 
 
 def render_lang(lang: str, plan: dict, models: Path, shard=None):
+    """One clip code (a language, or a language's other voice: "nl-nathalie") of the plan."""
     from piper_tts import PiperVoice  # imported here: only the build machine has it
     from piper_tts.config import SynthesisConfig
 
@@ -148,8 +160,8 @@ def render_lang(lang: str, plan: dict, models: Path, shard=None):
                 s[key] = [pi, start, dur]
             continue
         if voice is None:
-            voice = PiperVoice.load(str(model(lang, models)))
-            cfg = SynthesisConfig(length_scale=VOICES[lang]["lengthScale"], normalize_audio=False)
+            voice = swap_phonemes(PiperVoice.load(str(model(plan["voice"], models))), plan["voice"].get("phonemes"))
+            cfg = SynthesisConfig(length_scale=plan["voice"]["lengthScale"], normalize_audio=False)
         audio = [np.zeros(int(LEAD * RATE), np.float32)]
         at = len(audio[0])
         spans = []
@@ -175,7 +187,7 @@ def render_lang(lang: str, plan: dict, models: Path, shard=None):
     for f in d.glob("*.ogg"):
         if f.name not in keep:
             f.unlink()
-    index = {"v": 1, "lang": lang, "voice": VOICES[lang]["name"], "packs": packs, "s": dict(sorted(s.items())), "t": plan["t"]}
+    index = {"v": 1, "lang": plan.get("lang", lang), "voice": plan["voice"]["name"], "packs": packs, "s": dict(sorted(s.items())), "t": plan["t"]}
     old_path.write_text(json.dumps(index, ensure_ascii=False, separators=(",", ":")) + "\n")
     size = sum(f.stat().st_size for f in d.glob("*.ogg"))
     print(f"{lang}: {made} packs made, {len(packs)} in all, {size / 1e6:.1f} MB", file=sys.stderr)

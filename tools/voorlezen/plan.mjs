@@ -11,10 +11,40 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { allStrings } from '../../web/js/i18n.js';
 import { BRAND } from '../../web/js/brand.js';
-import { CLIP_LANGS, NUMBERS_UP_TO, SYMBOLS, SYMBOL_WORDS, keyOf, sentences, spokenText, templateOf } from '../../web/js/voorlezen-clips.js';
+import { CLIP_LANGS, CLIP_VOICES, NUMBERS_UP_TO, SYMBOLS, SYMBOL_WORDS, clipCode, keyOf, sentences, spokenText, templateOf } from '../../web/js/voorlezen-clips.js';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
 export const VOICES = JSON.parse(readFileSync(new URL('./voices.json', import.meta.url), 'utf8'));
+/** The pronunciation list (lexicon.json): per language, and per voice (its name, which wins), a word and what the voice
+ *  is given instead, Piper phonemes in [[ ]] or a respelling. A voice is fixed without retraining it; a change touches
+ *  only the packs whose sentences have the word. */
+export const LEXICON = JSON.parse(readFileSync(new URL('./lexicon.json', import.meta.url), 'utf8'));
+
+/** The voice of a clip code: 'nl' is the language's default voice (VOICES.nl), 'nl-nathalie' one of VOICES.alt. */
+export function voiceOf(code) {
+  const v = code in (VOICES.alt || {}) ? VOICES.alt[code] : VOICES[code];
+  if (!v) throw new Error(`no voice for ${code} in voices.json`);
+  return v;
+}
+
+/** Every clip code with a voice: the languages, then each language's other voices (CLIP_VOICES, in the app's order). */
+export function codes() {
+  const out = [...CLIP_LANGS];
+  for (const lang of CLIP_LANGS) for (const id of (CLIP_VOICES[lang] || []).slice(1)) out.push(clipCode(lang, id));
+  return out;
+}
+
+const escRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+/** `say` with the lexicon's words of the language and of the voice put in (whole words, any case; pure). */
+export function withLexicon(say, lang, voiceName, lexicon = LEXICON) {
+  const words = { ...(lexicon[lang] || {}), ...(lexicon[voiceName] || {}) };
+  let out = say;
+  for (const [w, instead] of Object.entries(words)) {
+    if (w.startsWith('_')) continue; // a note
+    out = out.replace(new RegExp(`(^|[^\\p{L}\\p{N}\\[])${escRe(w)}(?![\\p{L}\\p{N}\\]])`, 'giu'), (m, pre) => pre + instead);
+  }
+  return out;
+}
 /** Characters of speech per pack: about a minute (a decoded pack is about 6 MB at 24 kHz). Each sentence counts
  *  ITEM_CHARS more for its pause and margins, so a pack of short numbers is no longer than one of sentences. */
 export const PACK_CHARS = 800;
@@ -51,24 +81,24 @@ export function readKeys(owner) {
 const words = (s) => s.replace(/\{brand\}/g, BRAND.name);
 const stripEdges = (s) => s.replace(/^[\s\p{P}]+/u, '').replace(/[\s,;:]+$/u, '');
 
-/** The plan for one language: { voice, packs: [{ id, owner, items: [{ key, say }] }], t: [pieces...] }. */
-export function planLang(lang, T, keys) {
-  const voice = VOICES[lang];
+/** The plan for one language in one voice (the language's default without `voice`): { voice, lang, packs: [{ id,
+ *  owner, items: [{ key, say }] }], t: [pieces...] }. */
+export function planLang(lang, T, keys, voice = VOICES[lang]) {
   const items = new Map(); // key -> { key, say, owner }
   const templates = new Map(); // JSON -> pieces
   const add = (key, say, owner) => {
     if (!key || items.has(key)) return;
-    items.set(key, { key, say, owner });
+    items.set(key, { key, say: withLexicon(say, lang, voice.name), owner });
   };
   // the signs and the numbers, for the lines put together from pieces
   for (const s of SYMBOLS) add(s, SYMBOL_WORDS[lang][s], 'getallen');
-  for (let n = 0; n <= NUMBERS_UP_TO; n++) add(String(n), String(n), 'getallen');
+  for (let n = 0; n <= NUMBERS_UP_TO; n++) add(String(n), spokenText(String(n), lang), 'getallen');
   for (const { k, o } of keys) {
     const text = T[lang][k];
     if (typeof text !== 'string') continue;
     for (const s of sentences(words(text))) {
       if (!/\{\w+\}/.test(s)) {
-        add(keyOf(s), spokenText(s, lang), o);
+        add(keyOf(s), spokenText(s, lang, { end: true }), o);
         continue;
       }
       const pieces = templateOf(s);
@@ -95,7 +125,8 @@ export function planLang(lang, T, keys) {
     let chars = 0;
     const flush = () => {
       if (!cur.length) return;
-      const h = createHash('sha1').update(`${voice.name}\0${voice.lengthScale}\0`);
+      // the voice, its pace and its sound swaps (voices.json "phonemes": none for most, so their names stay as they were)
+      const h = createHash('sha1').update(`${voice.name}\0${voice.lengthScale}\0${voice.phonemes ? `${JSON.stringify(voice.phonemes)}\0` : ''}`);
       for (const it of cur) h.update(`${it.key}\t${it.say}\n`);
       packs.push({ id: `${o}-${h.digest('hex').slice(0, 10)}`, owner: o, items: cur.map(({ key, say }) => ({ key, say })) });
       cur = [];
@@ -112,14 +143,18 @@ export function planLang(lang, T, keys) {
   // the longest literal words first: the most specific template wins
   const lit = (p) => p.reduce((n, x) => n + (x ? x.length : 0), 0);
   const t = [...templates.values()].sort((a, b) => lit(b) - lit(a) || (JSON.stringify(a) < JSON.stringify(b) ? -1 : 1));
-  return { voice, packs, t };
+  return { voice, lang, packs, t };
 }
 
 export async function plan() {
   const { T, owner } = await tables();
   const keys = readKeys(owner);
+  // per clip code: 'nl', 'en', 'de' (each language's default voice) and the other voices, 'nl-nathalie'
   const langs = {};
-  for (const lang of CLIP_LANGS) langs[lang] = planLang(lang, T, keys);
+  for (const code of codes()) {
+    const v = voiceOf(code);
+    langs[code] = planLang(v.lang || code, T, keys, v);
+  }
   return { revision: VOICES.revision, langs };
 }
 

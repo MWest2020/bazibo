@@ -31,6 +31,10 @@ choice made after a failed read wins in the merge.
 `settings.readAloud` (`'uit'`, `'aan'` or `'auto'`; none = off) is Voorlezen's (flag `'voorlezen'`, `voorlezen.js`):
 this device only, never in a transfer, like the theme; a choice made after a failed read wins in the merge.
 
+`settings.readAloudVoice` (`{ nl: 'nathalie' }`; none, or an id the app does not know, is the language's default
+voice, Pim) is Voorlezen's Stem (`voorlezen-clips.js` `CLIP_VOICES`): this device only, never in a transfer; a choice
+made after a failed read wins in the merge.
+
 `settings.hiddenSections` is the list of sections of the home screen a parent switched off (Onderdelen op het
 beginscherm, `web/js/sections.js`, flag `'ouders-secties'`): group ids of `GROUPS`, on this device only, never in a
 transfer, like the theme. A section id this version does not know stays in the list when it is written again

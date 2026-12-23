@@ -174,6 +174,13 @@ voice" ([hard rules](hard-rules.md)).
   voice by name) with Probeer de stem, or, without either voice for the app's language, a line why there is no button
   and where a parent can add a voice (the device's speech or text-to-speech settings). main.js calls it only with the flag on. Kept as `settings.readAloud`
   ([save data](save-data.md)), this device only, never in a transfer.
+- **Stem (which own voice).** For a language with more than one own voice (`CLIP_VOICES` in
+  `web/js/voorlezen-clips.js`; Dutch only), the screen has a second row, Stem: Pim (the default) and Nathalie
+  (Vlaams), after Mark's mail of 23 Dec 2026 ("Nathalie is geweldig, maar ik vrees dat Nederlanders haar niet leuk
+  vinden ... Kunnen we haar als optie doen? ... Pim denk ik voor nu beter."). Probeer de stem reads in the chosen
+  voice. The row is there only while the own voice reads (not where the device's voice does). Kept as
+  `settings.readAloudVoice` (`{ nl: 'nathalie' }`; none is Pim), this device only, never in a transfer; an unknown id
+  is the default.
 - **Where the button is.** On every game's how-to card (`showOverlay({ …, speak: true })`, under the title: it reads
   title, text and steps), in the header of every play screen with a line that tells the child what to do
   (`PLAY_LINES` in `web/js/voorlezen.js`: the status line, Kaartpuzzel's question, Planeten's question, a Verhalen
@@ -193,8 +200,15 @@ voice" ([hard rules](hard-rules.md)).
   uitleg. mind you: is dit mogelijk in nederlands?" A computer's Chrome and most Android WebViews have no Dutch voice
   of their own. So every sentence the games can show (each game's `strings.js` but its aria labels and its lines
   about the full version, and the trial sentence) is spoken in advance, offline, with Piper and voices trained only
-  on CC0 or public-domain recordings: Dutch `nl_NL-ronnie-medium`, German `de_DE-thorsten-medium`, English
-  `en_GB-cori-high` ([CREDITS](../../CREDITS.md)). French and Spanish (previews) have no own voice yet: there the device's voice reads. They ship as Ogg Opus packs of about a minute, one game's
+  on CC0 or public-domain recordings: Dutch `nl_NL-pim-medium` (since 23 Dec 2026; Ronnie before), with
+  `nl_BE-nathalie-medium` as the Flemish choice (`web/voorlezen/nl-nathalie/`, its base model trained on CC BY 4.0
+  Hi-Fi TTS recordings, credited), German `de_DE-thorsten-medium`, English `en_GB-cori-high`
+  ([CREDITS](../../CREDITS.md)). Dutch text goes through the text rules (`nlSpoken`: a range "3-5" as "3 tot 5",
+  numbers up to 999 written out, a letter on its own by its name, a full stop after a sentence) and the pronunciation
+  list `tools/voorlezen/lexicon.json` (per language and per voice: a word and the Piper phonemes or respelling it is
+  given instead, "oranje" with its stress on "ran"); a voice's sound swaps in `voices.json` (`phonemes`: Nathalie's
+  ɲ as nʲ, her "oramme") change one sound in every word. Both are part of a pack's name, so a change re-renders only
+  the packs it touches. French and Spanish (previews) have no own voice yet: there the device's voice reads. They ship as Ogg Opus packs of about a minute, one game's
   sentences each, in `web/voorlezen/<lang>/`, with an index `web/voorlezen/<lang>.json` (a sentence's key: lower
   case, letters, digits and `× = + −`; German's times sign "3 · 4" counts as ×, any other middle dot is a separator). `web/js/voorlezen-clips.js` fetches the index once Voorlezen is on and a
   pack when a speaker needs it, from the app's own files (the website: its own origin; nothing is sent), and plays
