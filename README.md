@@ -47,6 +47,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
 | [Schuifpuzzel / Sliding Puzzle](docs/games/schuif.md) | Puzzles | 3-10 | Slide the pieces of one of our pictures until it is whole; the eye shows it, the bulb helps (on acceptance first). |
+| [Zoek de verschillen / Spot the Difference](docs/games/verschillen.md) | Puzzles | 3-10 | Two of our story pictures, 3, 5 or 7 things different; tap them, the bulb helps (on acceptance first). |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
