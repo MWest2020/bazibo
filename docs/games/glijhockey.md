@@ -5,7 +5,7 @@ Air hockey for two children on one screen, or against Bol, the gentle computer, 
 `art.js`; the menu, the canvas, the fingers and the cards in `glijhockey.js`). Built from the designs of 22 Dec 2026
 ([part 2](../plans/designs-2026-12.md#2-glijhockey-air-hockey-for-two-on-one-screen), mockups a1-a4) after Mark ran
 the Aanraaktest on his own phone and tablet (mail of 22 Dec 2026: "Aanraaktest is geslaagd": multi-touch works on his
-devices). Behind the release flag `glijhockey` (`'test'`: acceptance only). Our own name and look: no arcade, no neon,
+devices). Behind the release flag `glijhockey`: `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, 13:47, on the digest: "bazibo alles live."), `'test'` (acceptance only) from 22 Dec 2026. Our own name and look: no arcade, no neon,
 no scoreboard in the middle; the game itself is old and belongs to everyone (concepts only).
 
 - **The table**, seen from above: a goal in each short side, one puck, one round pusher per player. A phone shows it

@@ -89,7 +89,7 @@ Behind the release flag `'kunst-polish'` ([art audit](../design/art-audit.md), M
 
 ## Willekeurig per age (`schenken-willekeurig`)
 
-Behind the release flag `'schenken-willekeurig'` (`'test'` since 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
+Behind the release flag `'schenken-willekeurig'` (`true` since 23 Dec 2026, Mark's mail of 23 Dec 2026, 13:47, on the digest: "bazibo alles live."; `'test'` from 22 Dec 2026; the design round of 22 Dec 2026, [puzzles for the
 youngest](../plans/designs-2026-12.md#4-puzzles-for-the-youngest); Mark's mail of 21 Dec 2026: "Willekeurige puzzels, ook
 voor de jongste, nu zijn ze alleen 8+"), as Kralenketting's `'kralen-willekeurig'`: a Willekeurig card at the end of every age's levels ("Willekeurig · 3-5", 6-7, 8-10), each press a new level of that age (`randomLevel` in `rules.js`): the number of kinds and the kinds of one of the age's menu levels (3-5: one of its first nine, 2 or 3 kinds, so the kinds stay apart for a colour-blind child as the menu's do), the glasses from a new seed, proven solvable, and for 3-5 never longer than the longest of those nine levels (`RANDOM_EASY`). 3-5's card is free like its levels, the rest with the full version. A random level saves no stars, only the count per age (`games.schenken.random`); its end card offers "Nog een" (`random.new`) and the levels. Off: exactly as before.
 Tests `tests/willekeurig.test.js`; smoke part `willekeurig`.

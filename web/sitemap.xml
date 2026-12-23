@@ -395,6 +395,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/block-rain/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/glijhockey/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/glide-hockey/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/beweegdisco/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/beweegdisco/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/move-disco/"/>
