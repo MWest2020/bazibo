@@ -37,6 +37,8 @@ preview zien, op boekenplank". A trial with one theme (animals), 30 cards, three
 
 ## Free part and full version
 
+All free: the whole Boekenplank is free since 22 Dec 2026 (flag `'boekenplank-gratis'`, Mark's mail of 22 Dec 2026, 19:53: "de boekenplank mag gratis"): while it is on, `meta.isLocked` answers false for Kaarten van deze week too without the full version, so the menu has no lock, no fold and no offer; off (a kill), the free part below as before ([release flags](../reference/release-flags.md)).
+
 - **Free:** today's stack at every age, the end card and its thing to do (`meta.freeParts`: `today`).
 - **Full version:** Kaarten van deze week: the cards of the last seven days (`weekCards`, today's first, each once),
   as picture cards; a tap opens one, the arrows go through the week, Terug goes back to the week. It is finite: at most

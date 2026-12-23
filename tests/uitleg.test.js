@@ -13,6 +13,7 @@ import { RELEASE, released, resolveFlags } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { backAction } from '../web/js/back.js';
 import { PLAY_LINES } from '../web/js/voorlezen.js';
+const PAID = () => false; // 'boekenplank-gratis' off (isLocked's `on`): the free parts of before
 
 const DIR = new URL('../web/games/uitleg/', import.meta.url);
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
@@ -126,10 +127,10 @@ test('the pictures: drawn in code with nothing a drawing in code may not have, e
 test('the free part: the first set of each theme; the rest is the full version', () => {
   assert.deepEqual([...meta.freeParts], [...FREE_SETS], 'meta.js says what cards.js says');
   assert.deepEqual([...FREE_SETS], ['huis', 'lijf']);
-  assert.equal(meta.isLocked({ set: 'huis' }, false), false);
-  assert.equal(meta.isLocked({ set: 'lijf' }, false), false);
-  assert.equal(meta.isLocked({ set: 'brood' }, false), true);
-  for (const s of SET_IDS) assert.equal(meta.isLocked({ set: s }, true), false);
+  assert.equal(meta.isLocked({ set: 'huis' }, false, PAID), false);
+  assert.equal(meta.isLocked({ set: 'lijf' }, false, PAID), false);
+  assert.equal(meta.isLocked({ set: 'brood' }, false, PAID), true);
+  for (const s of SET_IDS) assert.equal(meta.isLocked({ set: s }, true, PAID), false);
   const themes = new Set(SETS.map((s) => s.theme));
   for (const th of themes) assert.ok(FREE_SETS.includes(SETS.find((s) => s.theme === th).id), `${th}: its first set is free`);
 });
@@ -161,4 +162,12 @@ test('nothing but the age is saved; nothing is sent; no run-time imports', () =>
   const saves = [...game.matchAll(/saveGameOption\(meta\.id, '(\w+)'/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(saves)], ['age'], 'only the age band is kept');
   assert.doesNotMatch(game, /recordStars|saveArt|saveDrawing|recordRandomSolved/);
+});
+
+test("'boekenplank-gratis' (Mark, 22 Dec 2026: \"de boekenplank mag gratis\"): every set (Van graan tot brood too) without the full version; off, the first set of each theme", () => {
+  const free = (f) => f === 'boekenplank-gratis';
+  for (const s of SET_IDS) assert.equal(meta.isLocked({ set: s }, false, free), false, s);
+  assert.equal(meta.isLocked({ set: 'brood' }, false, PAID), true);
+  assert.equal(meta.isLocked({ set: 'brood' }, false, (f) => (f === 'boekenplank-gratis' ? 'test' : true)), true, "'test' is off where it is not resolved");
+  assert.equal(meta.isLocked({ set: 'brood' }, false), !(RELEASE['boekenplank-gratis'] === true), 'by default what the page flags say');
 });

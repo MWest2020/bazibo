@@ -25431,6 +25431,78 @@ def uitleg_flow(browser, base, problems):
     ctx.close()
 
 
+GRATIS_ON = {"verhalen": True, "verhalen-lage-landen": True, "verhalen-esopet": True, "verhalen-omusubi2": True, "weetjes": True, "uitleg": True, "boekenplank-gratis": True}
+
+
+def boekenplank_gratis(browser, base, problems):
+    """The whole Boekenplank free ('boekenplank-gratis'; Mark's mail of 22 Dec 2026, 19:53: "de boekenplank mag gratis")
+    at 390x844 by real taps under the real CSP, as a player without the full version (Settings' line shows only then):
+    every book's covers without a lock or a fold, the last story of each book opens (no offer); Dierenweetjes'
+    Kaarten van deze week open; Zo zit dat's three sets open, Van graan tot brood too; Settings' full-version status says
+    the Boekenplank is free. (The other parts force the flag off with DEFAULTS_OFF: they keep checking the free parts of
+    before.)"""
+    label = "boekenplank gratis"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=GRATIS_ON)
+    for book in ("wereld", "laag", "esopet"):
+        page.locator(f"#tile-verhalen-{book}").scroll_into_view_if_needed()
+        page.locator(f"#tile-verhalen-{book}").tap()
+        page.wait_for_timeout(200)
+        covers = page.eval_on_selector_all("#verhalen-menu [data-story]", "els => els.map(e => [e.dataset.story, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+        if len(covers) < 6 or any(lk or fold for _, lk, fold in covers) or page.locator("#verhalen-menu details.full-fold").count():
+            problems.append(f"{label}: {book}: the covers are {covers}")
+        if book == "esopet":
+            page.screenshot(path=str(SHOTS / "boekenplank-gratis-esopet-390x844.png"), full_page=True)
+            vm_axe(page, "boekenplank-gratis-esopet", problems)
+        last = covers[-1][0] if covers else None
+        if last:
+            page.locator(f"#verhalen-menu [data-story='{last}']").scroll_into_view_if_needed()
+            page.locator(f"#verhalen-menu [data-story='{last}']").tap()
+            page.wait_for_timeout(250)
+            st = vh_state(page)
+            if where(page) != ["verhalen", False] or not st or st["id"] != last:
+                problems.append(f"{label}: {book}: the last story {last} opened {where(page)} {st}")
+        start_page(page, base + "/index.html?test", "start")
+    # Dierenweetjes: this week's cards without the full version
+    page.locator("#tile-weetjes").scroll_into_view_if_needed()
+    page.locator("#tile-weetjes").tap()
+    page.wait_for_timeout(150)
+    page.evaluate(f"window.__bubbels.weetjes.setDay({WJ_DAY})")
+    page.locator("#weetjes-menu .wj-age[data-age='t2']").tap()
+    page.wait_for_timeout(100)
+    week = page.evaluate("(() => { const w = document.querySelector('#weetjes-menu .wj-week-opt'); return w && [w.classList.contains('locked'), !!w.closest('details.full-fold')]; })()")
+    if week != [False, False]:
+        problems.append(f"{label}: Kaarten van deze week is {week} (want open, not in a fold)")
+    page.locator("#weetjes-week").tap()
+    page.wait_for_timeout(200)
+    got = page.eval_on_selector_all("#wj-grid .wj-thumb", "els => els.map((e) => e.dataset.card)")
+    if where(page)[1] or len(got) < 5:
+        problems.append(f"{label}: the week opened {where(page)} with {got}")
+    start_page(page, base + "/index.html?test", "start")
+    # Zo zit dat: every set, Van graan tot brood too
+    page.locator("#tile-uitleg").scroll_into_view_if_needed()
+    page.locator("#tile-uitleg").tap()
+    page.wait_for_timeout(150)
+    sets = page.eval_on_selector_all("#uitleg-menu .ul-set", "els => els.map((e) => [e.dataset.set, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if sets != [["huis", False, False], ["lijf", False, False], ["brood", False, False]]:
+        problems.append(f"{label}: the sets are {sets} (want all three open)")
+    page.screenshot(path=str(SHOTS / "boekenplank-gratis-uitleg-390x844.png"), full_page=True)
+    page.locator("#uitleg-menu .ul-set[data-set='brood']").scroll_into_view_if_needed()
+    page.locator("#uitleg-menu .ul-set[data-set='brood']").tap()
+    page.wait_for_timeout(200)
+    st = ul_state(page)
+    if where(page) != ["uitleg", False] or not st or st["set"] != "brood":
+        problems.append(f"{label}: Van graan tot brood opened {where(page)} {st}")
+    start_page(page, base + "/index.html?test", "start")
+    # Settings: the full version's status says it
+    page.click("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    status = page.evaluate("document.querySelector('#full-status').textContent")
+    if "Alles op de Boekenplank is al gratis." not in status:
+        problems.append(f"{label}: Settings says {status!r}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def uitleg_layouts(browser, base, problems):
     """Zo zit dat with the full version at every age on 390x844 and 1280x800 (and 320x568 and 844x390 at 8-10): every set
     card by card, the picture, the name, the strip and the arrows on screen (a long 8-10 text scrolls inside the card), no
@@ -33209,7 +33281,9 @@ def lsp_more(browser, base, problems):
         httpd.shutdown()
 
 
-DEFAULTS_OFF = {"instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+# boekenplank-gratis and codeer-hulp off (both live on 22 Dec 2026): the parts of before keep checking the Boekenplank's free
+# parts and Code's lines of before; boekenplank_gratis and codeer_hulp set them themselves
+DEFAULTS_OFF = {"boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
@@ -34463,6 +34537,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kamertje-touch": (kamertje_touch,),
          "weetjes": (weetjes_hidden, weetjes_flow, weetjes_week, weetjes_layouts),
          "uitleg": (uitleg_hidden, uitleg_flow, uitleg_layouts),
+         "boekenplank-gratis": (boekenplank_gratis,),
          "bubbels-stijl": (bubbels_stijl,),
          "schaak": (schaak_flow, schaak_layouts, eindbord, schaak_terug),
          "eindbord": (eindbord,),
@@ -34635,6 +34710,7 @@ FULL_RUN = [
     ("uitleg_hidden", uitleg_hidden),
     ("uitleg_flow", uitleg_flow),
     ("uitleg_layouts", uitleg_layouts),
+    ("boekenplank_gratis", boekenplank_gratis),
     ("bubbels_stijl", bubbels_stijl),
     ("schaak_flow", schaak_flow),
     ("schaak_layouts", schaak_layouts),

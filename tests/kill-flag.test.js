@@ -125,12 +125,16 @@ test('a killed game ships hidden on Plannen and Roadmap', () => {
   const li = '<li data-release="verf"><strong>Verf</strong></li><li data-release="verfje">x</li>';
   assert.equal(hideOnPage(li, 'verf'), '<li data-release="verf" hidden><strong>Verf</strong></li><li data-release="verfje">x</li>');
   assert.equal(hideOnPage(hideOnPage(li, 'verf'), 'verf'), hideOnPage(li, 'verf'), 'once');
+  // a part of a line behind its own flag (the Boekenplank's free sentences): hidden, and what it said before shown again
+  const part = '<li data-release="verhalen"><strong>V</strong>: x. <span data-release-off="boekenplank-gratis" hidden>Twee.</span><span data-release="boekenplank-gratis">Alle.</span></li>';
+  assert.equal(hideOnPage(part, 'boekenplank-gratis'), '<li data-release="verhalen"><strong>V</strong>: x. <span data-release-off="boekenplank-gratis">Twee.</span><span data-release="boekenplank-gratis" hidden>Alle.</span></li>');
+  assert.equal(hideOnPage(hideOnPage(part, 'boekenplank-gratis'), 'boekenplank-gratis'), hideOnPage(part, 'boekenplank-gratis'), 'once');
   for (const page of ['nl/plannen/index.html', 'en/roadmap/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
     for (const id of IDS.filter((g) => html.includes(`data-release="${g}"`))) assert.match(hideOnPage(html, id), new RegExp(`<li[^>]*data-release="${id}"[^>]*\\shidden>`));
     for (const id of IDS.filter((g) => !html.includes(`data-release="${g}"`))) assert.equal(hideOnPage(html, id), html, `${id} has no line: the page stays as it is`);
     // a part with its own line (German, taal-de) is hidden by its kill too
-    for (const id of Object.keys(RELEASE).filter((k) => k.includes('-') && html.includes(`data-release="${k}"`))) assert.match(hideOnPage(html, id), new RegExp(`<li[^>]*data-release="${id}"[^>]*\\shidden>`), id);
+    for (const id of Object.keys(RELEASE).filter((k) => k.includes('-') && html.includes(`data-release="${k}"`))) assert.match(hideOnPage(html, id), new RegExp(`<(?:li|span)[^>]*data-release="${id}"[^>]*\\shidden>`), id);
   }
 });
 

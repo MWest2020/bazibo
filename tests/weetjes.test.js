@@ -13,6 +13,7 @@ import { t, setLang, LANGS } from '../web/js/i18n.js';
 import { RELEASE, released, resolveFlags } from '../web/js/release.js';
 import { GAMES, GROUPS } from '../web/js/games.js';
 import { backAction } from '../web/js/back.js';
+const PAID = () => false; // 'boekenplank-gratis' off (isLocked's `on`): the free parts of before
 
 const DIR = new URL('../web/games/weetjes/', import.meta.url);
 const words = (s) => s.split(/\s+/).filter(Boolean).length;
@@ -174,9 +175,9 @@ test('mulberry32 is seeded: the same numbers for the same seed', () => {
 });
 
 test('free: today\'s stack at every age; the full version adds this week\'s cards', () => {
-  assert.equal(meta.isLocked({ part: 'today' }, false), false);
-  assert.equal(meta.isLocked({ part: 'week' }, false), true);
-  assert.equal(meta.isLocked({ part: 'week' }, true), false);
+  assert.equal(meta.isLocked({ part: 'today' }, false, PAID), false);
+  assert.equal(meta.isLocked({ part: 'week' }, false, PAID), true);
+  assert.equal(meta.isLocked({ part: 'week' }, true, PAID), false);
 });
 
 test('a game on the Boekenplank, live on Mark\'s word (release flag true, or false after a kill)', () => {
@@ -220,4 +221,12 @@ test('no endless stack: no button for more cards after the last one, and nothing
   const main = readFileSync(new URL('weetjes.js', DIR), 'utf8');
   assert.doesNotMatch(main, /setInterval/, 'no timer moves the cards');
   assert.match(main, /view\.mode === 'today' \? view\.list\.length/, 'today stops at the done card');
+});
+
+test("'boekenplank-gratis' (Mark, 22 Dec 2026: \"de boekenplank mag gratis\"): this week's cards too without the full version; off, today's only", () => {
+  const free = (f) => f === 'boekenplank-gratis';
+  for (const part of ['today', 'week']) assert.equal(meta.isLocked({ part }, false, free), false, part);
+  assert.equal(meta.isLocked({ part: 'week' }, false, PAID), true);
+  assert.equal(meta.isLocked({ part: 'week' }, false, (f) => (f === 'boekenplank-gratis' ? 'test' : true)), true, "'test' is off where it is not resolved");
+  assert.equal(meta.isLocked({ part: 'week' }, false), !(RELEASE['boekenplank-gratis'] === true), 'by default what the page flags say');
 });

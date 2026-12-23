@@ -21,6 +21,7 @@ const SHARED = Object.freeze({
   'woorden-fr': ['letters', 'woordzoeker', 'zweeds', 'slang', 'doolhof'],
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
   'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
+  'boekenplank-gratis': ['verhalen', 'weetjes', 'uitleg'], // the whole Boekenplank free (each meta.js isLocked; Mark, 22 Dec 2026)
   'verhalen-kunst-2': ['verhalen', 'uitleg', 'gevoelens'], // pictures fixed on a second look: Verhalen's pages, Zo zit dat's kneading hands, Gevoelens' butterfly on Blokje's hand
   'egeltje-stekels': ['doolhof', 'codeer'], // Egeltje's spikes grow out of its back (web/games/doolhof/art.js; Code draws the same hedgehog)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
@@ -113,11 +114,11 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // kleuren-foto parked (#248); ouders-instagram until the account's GoFundMe link is gone (#289); the website's
 // line that the iOS app takes a code waits for Apple's approval of the version that does (#163); codeer (Code) a
 // preview of 15 Dec 2026; puntjes (Verbind de puntjes) a new game of Mark's mails of 17 Dec 2026; elastiek (Elastiekjesbord) a preview of 17 Dec 2026; groei (Groeitegels) a new game of the same mail (all four live
-// since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513);
+// since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513), live since Mark's "Ja, mooi!" of 22 Dec 2026;
 // glijhockey (Glijhockey) the designs of 22 Dec 2026, part 2, after Mark's Aanraaktest.
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
 // safety and App Store App Privacy (store/forms.md).
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'uitleg', 'app-code-ophalen', 'apparaten-vergeten', 'glijhockey'];
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'glijhockey'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -193,9 +194,11 @@ const LIVE_21_DEC = ['groei', 'codeer', 'puntjes', 'elastiek'];
 // Live on 22 Dec 2026, on Mark's "Woordpuzzels idd leuk! Live . Schuifpuzzels live" (mail of 22 Dec 2026, 13:16, on
 // "Bazibo op accept: Willekeurig per leeftijd + Zandtest"): Schuifpuzzel and the word puzzles' Willekeurig cards per age.
 const LIVE_22_DEC = ['schuif', 'woordzoeker-willekeurig', 'zweeds-willekeurig'];
+// Mark's mails of 22 Dec 2026: 19:53 on "Zo zit dat" ("Ja, mooi! en de boekenplank mag gratis."), 21:32 on the visual-fix mail ("... go live")
+const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
