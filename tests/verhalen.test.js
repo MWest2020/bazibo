@@ -576,9 +576,10 @@ test("'verhalen-kunst': the redrawn pages replace theirs only with the flag on; 
   try {
     for (const id of Object.keys(KUNST_SCENES)) {
       assert.ok(pages.has(id) && SCENES[id], `${id}: a page of a story`);
-      useFlags({ ...RELEASE, 'verhalen-kunst': false });
+      // 'verhalen-kunst-2' off here (it draws some of these pages again on top, live since 23 Dec 2026; its own test below)
+      useFlags({ ...RELEASE, 'verhalen-kunst': false, 'verhalen-kunst-2': false });
       const off = sceneSvg(id);
-      useFlags({ ...RELEASE, 'verhalen-kunst': true });
+      useFlags({ ...RELEASE, 'verhalen-kunst': true, 'verhalen-kunst-2': false });
       assert.notEqual(sceneSvg(id), off, `${id}: redrawn with the flag on`);
       assert.doesNotMatch(sceneSvg(id), /\sid=|url\(#|<use|\sstyle=|<text/, id);
     }
@@ -610,9 +611,9 @@ test("'boekenplank-gratis' (Mark, 22 Dec 2026: \"de boekenplank mag gratis\"): e
 
 // The second look (23 Dec 2026) at what the check of 22 Dec 2026 had left as it was (Mark: "als we ze ontdekken, dan
 // aanpakken? bij twijfel mij preview sturen"): behind 'verhalen-kunst-2' more pages are drawn again (scenes.js
-// KUNST2_SCENES, on top of 'verhalen-kunst'), the small flying bird's wing sits at its shoulders, Zo zit dat's hands knead
-// the dough and Gevoelens' butterfly lands on Blokje's own hand; off, every picture is exactly as before.
-test("'verhalen-kunst-2': the pages drawn again replace theirs only with the flag on; a place keeps its things; the bird's wing, the kneading hands and Blokje's hand", async () => {
+// KUNST2_SCENES, on top of 'verhalen-kunst'), the small flying bird's wing sits at its shoulders; off, every picture is exactly as before.
+// Zo zit dat's kneading hands and Gevoelens' butterfly on Blokje's hand were taken out again on Mark's word of 23 Dec 2026.
+test("'verhalen-kunst-2': the pages drawn again replace theirs only with the flag on; a place keeps its things; the bird's wing; the dough card and the butterfly as before", async () => {
   const { KUNST_SCENES, KUNST2_SCENES } = await import('../web/games/verhalen/scenes.js');
   const { useFlags } = await import('../web/js/release.js');
   const { pictureSvg } = await import('../web/games/uitleg/art.js');
@@ -660,21 +661,16 @@ test("'verhalen-kunst-2': the pages drawn again replace theirs only with the fla
     assert.equal(THINGS.bird('#4f8fe0', 'sing'), (flags(false), THINGS.bird('#4f8fe0', 'sing')), 'a sitting bird stays as it is');
     flags(false);
     assert.equal(THINGS.bird('#4f8fe0', 'fly'), before);
-    // Zo zit dat, Van graan tot brood 3: the hands on the dough, in sleeves; every other card the same either way
+    // Zo zit dat's dough card and Gevoelens' butterfly: drawn as before with the flag on too (Mark's mail of 23 Dec 2026,
+    // 00:59: "Die kneedhanden zijn eng. Veel te lang. Beter voor. Vlinder snap ik nog niet?"), the hands beside the bowl, the
+    // butterfly on the hand of before
     const deegOff = pictureSvg('brood', 'deeg');
-    const huisOff = pictureSvg('huis', 'tekening');
+    const vlinderOff = picSvg('vlinder');
     flags(true);
-    assert.notEqual(pictureSvg('brood', 'deeg'), deegOff);
-    assert.match(pictureSvg('brood', 'deeg'), /stroke="#56b6e8"/, 'the sleeves');
-    assert.equal(pictureSvg('huis', 'tekening'), huisOff);
-    // Gevoelens: the butterfly on Blokje's round hand in Blokje's colours, no person's hand; the other pictures the same
-    assert.match(picSvg('vlinder'), /<circle cx="56" cy="83" r="11" fill="#ff8a5b" stroke="#c4532a"/);
-    assert.doesNotMatch(picSvg('vlinder'), /#f5c9a5/, 'no skin-coloured hand');
-    assert.doesNotMatch(picSvg('vlinder'), /\sid=|url\(#|<use|\sstyle=|<text/);
-    const ijsOn = picSvg('ijsje');
+    assert.equal(pictureSvg('brood', 'deeg'), deegOff, 'the dough card as before');
+    assert.doesNotMatch(pictureSvg('brood', 'deeg'), /stroke="#56b6e8"/, 'no kneading arms in sleeves');
+    assert.equal(picSvg('vlinder'), vlinderOff, 'the butterfly as before');
     flags(false);
-    assert.match(picSvg('vlinder'), /#f5c9a5/, 'off: as before');
-    assert.equal(picSvg('ijsje'), ijsOn);
   } finally {
     useFlags(null);
   }

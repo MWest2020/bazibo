@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9651412788';
+const VERSION = 'bubbels-f707dc3220';
 const ASSETS = [
   './',
   'index.html',
@@ -583,7 +583,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '97d5614306bed344',
   'js/games.js': 'd93c1e655dc69b31',
-  'js/release.js': '6ff7ac0449f61284',
+  'js/release.js': '268cc5b554b1c890',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -895,10 +895,10 @@ const HASHES = {
   'games/kralen/meta.js': '60c3d58889cbf08e',
   'games/kralen/rules.js': '1d31828cef47b1d7',
   'games/kralen/strings.js': '5ad505a02595af90',
-  'games/gevoelens/art.js': '30092b58a6b7b0ac',
+  'games/gevoelens/art.js': '3d9da9748188dddc',
   'games/gevoelens/extras.js': 'd0dacabe2e23576a',
   'games/gevoelens/gevoelens.css': '6d48a224baf72ae7',
-  'games/gevoelens/gevoelens.js': 'cfa77bd6b95e7737',
+  'games/gevoelens/gevoelens.js': '0d61062f1b65d5c3',
   'games/gevoelens/meta.js': '5d70f06957a70164',
   'games/gevoelens/pics.js': '2bd63bd126171736',
   'games/gevoelens/rules.js': '0165d20ba949ab37',
@@ -929,12 +929,12 @@ const HASHES = {
   'games/weetjes/strings.js': '136b75996bfb2b39',
   'games/weetjes/weetjes.css': '545d87c9cdbd1fff',
   'games/weetjes/weetjes.js': 'a8cfdbc7caa3ebf5',
-  'games/uitleg/art.js': '73b22a7a89becb13',
+  'games/uitleg/art.js': 'dd9975a1ecfa67bf',
   'games/uitleg/cards.js': '9a4fd8f0e5d3c860',
   'games/uitleg/meta.js': 'c0a9a7e11a39a18f',
   'games/uitleg/strings.js': '444a4e5d413845ef',
   'games/uitleg/uitleg.css': 'b9d5faa92b118425',
-  'games/uitleg/uitleg.js': '043c72bf2fb51d49',
+  'games/uitleg/uitleg.js': 'cb9663f53afdda87',
   'games/verf/art.js': 'd05855e4b6463877',
   'games/verf/meta.js': '11fb9b5edf4065b0',
   'games/verf/mix.js': '1d3ed336fb4fe7e3',
