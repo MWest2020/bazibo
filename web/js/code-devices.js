@@ -23,7 +23,7 @@ import { CLAIM_PRODUCT, TOKEN_RE, TRANSACTION_RE, purchaseProof } from './store-
 
 export { CLAIM_PRODUCT, purchaseProof };
 
-/** This app's name for the issuer (Zirabo says 'zirabo'). */
+/** This app's name for the issuer (Cortibo, ex-Zirabo, says 'zirabo'). */
 export const APP_ID = 'bazibo';
 /** The Android package and the iOS bundle id (the same string in both stores). */
 export const APP_PACKAGE = 'work.westerweel.bazibo';
@@ -95,8 +95,11 @@ export function readCount(json) {
 /** The code's home app from a reply, or null (older servers omit it; the wording then says Bazibo's). */
 export const readHome = (json) => (typeof json?.home === 'string' && HOME_RE.test(json.home) ? json.home : null);
 
-/** An app id as a name ('zirabo' -> 'Zirabo'). */
-export const appName = (id) => (typeof id === 'string' && id ? id[0].toUpperCase() + id.slice(1) : '');
+/** The names players see for app ids that differ from the id: the issuer still says 'zirabo' for Cortibo (renamed on
+ *  18 Dec 2026; the id cannot change). */
+const APP_NAMES = { zirabo: 'Cortibo' };
+/** An app id as a name ('zirabo' -> 'Cortibo', 'nines' -> 'Nines'). */
+export const appName = (id) => (typeof id === 'string' && id ? APP_NAMES[id] || id[0].toUpperCase() + id.slice(1) : '');
 
 // ---------- forget devices ('apparaten-vergeten') ----------
 

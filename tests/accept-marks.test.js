@@ -34,6 +34,7 @@ const SITES = {
   'app-code-ios-site': ['web/js/main.js', /marks: \{ note: isOn\('app-code-ios-site'\) && 'app-code-ios-site' \}/],
   'app-code-ophalen': ['web/js/code-devices-ui.js', /markTest\(mine, 'app-code-ophalen'\)/],
   'apparaten-vergeten': ['web/js/code-devices-ui.js', /markTest\(devices, 'apparaten-vergeten'\)/],
+  'code-andere-apps': ['web/js/code-devices-ui.js', /markTest\(which, 'code-andere-apps'\)/],
   'woorden-fr': ['web/js/main.js', /markShownBy\(tile, \(on\) => on\(tile\.dataset\.game\) && !hiddenForLang\(tile\.dataset\.game, lang, on\)\)/],
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],

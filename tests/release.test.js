@@ -36,6 +36,7 @@ const APP = Object.freeze({
   'donker-instelling': 'Licht of donker: the dark colours and the choice in Settings (js/theme.js, docs/reference/dark-mode.md)',
   kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
   'apparaten-vergeten': 'forget devices of a code, on the website and in the apps (js/code-devices.js, js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
+  'code-andere-apps': 'where a code is, the line that it opens our other apps too (Cortibo), and on the website a button to westerweel.work/code/ (js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   voorlezen: 'Voorlezen: a speaker button on how-to cards, play screens and menus, set behind the gate in Settings (js/voorlezen.js, js/voorlezen-ui.js)',
 });
 
@@ -117,8 +118,9 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // glijhockey (Glijhockey) the designs of 22 Dec 2026, part 2, after Mark's Aanraaktest (live since 23 Dec 2026);
 // verschillen (Zoek de verschillen) Mark's mail of 23 Dec 2026 ("zoek de verschillen bouwen").
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
-// safety and App Store App Privacy (store/forms.md).
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'verschillen'];
+// safety and App Store App Privacy (store/forms.md). code-andere-apps (the line about our other apps, Mark's chat of 23 Dec
+// 2026) waits for his "live" and westerweel.work/code/.
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'code-andere-apps', 'verschillen'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
