@@ -197,6 +197,12 @@ On 22 Dec Schuifpuzzel and the Willekeurig cards per age in Woordzoeker and Zwee
 `dec-24-vier-spellen`, in front of the reels. No store release carries them yet, so the caption says the apps get them
 "met de volgende update". It has an `x_caption`. Status `draft`: nothing approved, posted or mailed here.
 
+On 23 Dec Zo zit dat went live on bazibo.nl and the whole Boekenplank became free (Mark's "Ja, mooi! en de boekenplank mag
+gratis.", production 435ef0f, promote run 51216892878). So `dec-26-boekenplank-gratis` (a carousel of 2 on ink, made with
+`npm run social` from https://bazibo-prod.pages.dev as the free web version, `not_before` 26 Dec) goes right behind
+`dec-25-schuif-willekeurig`, in front of the reels. The apps get it "met de volgende update". It has an `x_caption`. Status
+`draft`: nothing approved, posted or mailed here.
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.
