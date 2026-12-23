@@ -116,11 +116,11 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // preview of 15 Dec 2026; puntjes (Verbind de puntjes) a new game of Mark's mails of 17 Dec 2026; elastiek (Elastiekjesbord) a preview of 17 Dec 2026; groei (Groeitegels) a new game of the same mail (all four live
 // since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513), live since Mark's "Ja, mooi!" of 22 Dec 2026;
 // glijhockey (Glijhockey) the designs of 22 Dec 2026, part 2, after Mark's Aanraaktest (live since 23 Dec 2026);
-// verschillen (Zoek de verschillen) Mark's mail of 23 Dec 2026 ("zoek de verschillen bouwen").
+// verschillen (Zoek de verschillen) Mark's mail of 23 Dec 2026 ("zoek de verschillen bouwen"; live since his "live" of 23 Dec 2026).
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
 // safety and App Store App Privacy (store/forms.md). code-andere-apps (the line about our other apps, Mark's chat of 23 Dec
 // 2026) waits for his "live" and westerweel.work/code/.
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'code-andere-apps', 'verschillen'];
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'code-andere-apps'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];
@@ -202,13 +202,15 @@ const LIVE_23_DEC = ['verhalen-kunst-2'];
 // Mark's mail of 23 Dec 2026, 13:47, his answer to the digest ("Bazibo live: glijhockey live; willekeurig live (voor de vijf
 // overige spellen); android ja"): "bazibo alles live." Glijhockey, and the Willekeurig cards per age in the five other games.
 const LIVE_23_DEC_ALLES = ['glijhockey', 'verstop-willekeurig', 'doolhof-willekeurig', 'picturedoku-willekeurig', 'legpuzzel-willekeurig', 'schenken-willekeurig'];
+// Mark's mail of 23 Dec 2026, ~22:10, on "Zoek de verschillen staat nu op accept": "live".
+const LIVE_23_DEC_VERSCHILLEN = ['verschillen'];
 // Mark's mail of 23 Dec 2026, ~22:10, on the voices (Pim the default, Nathalie as a choice): "top. dan een post en het
 // optioneel maken". Voorlezen as an option: off by default for everyone, a parent turns it on.
 const LIVE_23_DEC_VOORLEZEN = ['voorlezen'];
 const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
