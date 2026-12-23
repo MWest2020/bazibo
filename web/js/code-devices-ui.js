@@ -16,6 +16,11 @@ import { markTest } from './release.js';
 /**
  * deps: $, t, askParent, showOverlay, hideOverlay, tap, starting,
  *   claimOn, forgetOn          the two flags
+ *   otherOn                    the flag 'code-andere-apps': "Deze code werkt ook in onze andere apps, zoals Cortibo." wherever a
+ *                              code is shown (Mark, 23 Dec 2026), and on the website a button "Welke apps?" to westerweel.work's
+ *                              page about the code, behind the parental gate; in the apps only the line (no link: Google Play
+ *                              Payments policy section 4, Apple 3.1.1/3.1.3; store-compliance.md rule 4)
+ *   openPage()                 opens that page outside Bazibo (main.js openOutside), after the gate
  *   native()                   the app's store adapter (billing-native.js) or null: ownedByStore(), proof()
  *   code()                     the code adapter (unlock-code.js createCodeBilling) or null: drop(), counted()
  *   kept()                     the code kept on this device (storage.js loadWebUnlock) or null
@@ -27,11 +32,11 @@ import { markTest } from './release.js';
  *                              there (the code card, the limit message, the claimed code), never on the empty entry card
  *                              (store-compliance.md)
  *   fetchFn                    for the tests only
- * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), entryLine(), forget(scope, code, then), fetchMine(),
- *   canForget() }.
+ * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), entryLine(), otherLine(), otherButton(),
+ *   forget(scope, code, then), fetchMine(), canForget() }.
  */
 export function setupCodeDevices(deps) {
-  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
+  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, otherOn = false, openPage = () => {}, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
   // what the server last said about one code this session (never stored): { code, devices?, limit?, home? }; the home is
   // the code's home app ('bazibo', 'zirabo', ...; unknown: Bazibo's wording). Only used for that same code.
   let known = null;
@@ -56,25 +61,36 @@ export function setupCodeDevices(deps) {
   devices.id = 'btn-code-devices';
   devices.className = 'btn secondary wide';
   devices.hidden = true;
-  block.append(head, text, mine, devices);
+  // 'code-andere-apps', the website only: which apps take the code (westerweel.work), behind the gate
+  const which = document.createElement('button');
+  which.type = 'button';
+  which.id = 'btn-code-apps';
+  which.className = 'btn secondary wide';
+  which.hidden = true;
+  block.append(head, text, mine, devices, which);
   ($('#setting-parents') || $('#btn-about').closest('.setting')).after(block);
 
   const showMine = () => claimOn && !!native()?.ownedByStore?.();
   const showDevices = () => forgetOn && !!kept()?.code && canForget();
+  // a code is kept on this device: say it opens our other apps too
+  const showOther = () => otherOn && !!kept()?.code;
 
   function render() {
     head.textContent = t('myCode.title');
     const c = kept()?.code;
-    text.textContent = c ? line(c) : '';
+    text.textContent = c ? join(line(c), showOther() ? otherLine() : '') : '';
     mine.textContent = t('myCode.get');
     devices.textContent = t('devices.open');
+    which.textContent = t('code.otherAppsMore');
     mine.hidden = !showMine();
     devices.hidden = !showDevices();
-    block.hidden = mine.hidden && devices.hidden;
+    which.hidden = !showOther();
+    block.hidden = mine.hidden && devices.hidden && !showOther();
     // acceptance only (release.js): the red marks, while these flags are 'test'
     markTest(mine, 'app-code-ophalen');
     markTest(devices, 'apparaten-vergeten');
-    markTest(text, text.textContent && 'apparaten-vergeten');
+    markTest(which, 'code-andere-apps');
+    markTest(text, text.textContent && (showOther() ? 'code-andere-apps' : 'apparaten-vergeten'));
   }
 
   mine.addEventListener('click', () => {
@@ -87,6 +103,33 @@ export function setupCodeDevices(deps) {
     tap();
     askParent(() => devicesCard());
   });
+  which.addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    askParent(() => (inApp ? otherCard() : (hideOverlay(), openPage())));
+  });
+
+  /** The apps: the line on a card, no way out of the app (the website opens westerweel.work's page instead). */
+  function otherCard() {
+    showOverlay({ title: t('code.otherAppsMore'), text: otherLine(), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+  }
+
+  /** "Deze code werkt ook in onze andere apps, zoals Cortibo." ('code-andere-apps'), or ''. Only where a code is there (an
+   *  entered, kept or claimed code), never on the paywall or the empty entry card (store-compliance.md rule 6). */
+  const otherLine = () => (otherOn ? t('code.otherApps') : '');
+  /** The card button to westerweel.work's page about the code: the website only, behind the gate; null in the apps. */
+  const otherButton = () =>
+    otherOn && !inApp
+      ? [
+          t('code.otherAppsMore'),
+          'big secondary',
+          () =>
+            askParent(() => {
+              hideOverlay();
+              openPage();
+            }),
+        ]
+      : null;
 
   /** The line about devices, shown wherever a code is (Mark: "daar moeten we duidelijk over zijn"): a Bazibo code (or
    *  one whose home the server did not name) 10 devices in Bazibo and 3 per app in our other apps; a code from
@@ -160,7 +203,7 @@ export function setupCodeDevices(deps) {
     input = showOverlay({
       title: t('myCode.shownTitle'),
       text: t('myCode.shown'),
-      note: line(value),
+      note: join(line(value), otherLine()),
       field: { label: t('appCode.label'), kind: 'code', onEnter: copy },
       buttons: [
         [t('myCode.copy'), 'big primary', copy],
@@ -181,7 +224,7 @@ export function setupCodeDevices(deps) {
     if (!c) return hideOverlay();
     showOverlay({
       title: t('devices.title'),
-      text: join(line(c), countLine(c)),
+      text: join(line(c), countLine(c), otherLine()),
       note: t('devices.explain'),
       buttons: [
         [t('devices.others'), 'big primary', () => forget('others', c)],
@@ -248,5 +291,5 @@ export function setupCodeDevices(deps) {
   }
 
   render();
-  return { render, setCount, limitCard, line, entryLine, forget, fetchMine, canForget: () => forgetOn && canForget() };
+  return { render, setCount, limitCard, line, entryLine, otherLine, otherButton, forget, fetchMine, canForget: () => forgetOn && canForget() };
 }

@@ -36,9 +36,9 @@ kunt oude apparaten zelf weghalen." (`code.devicesNeutral`):
 
 | | Bazibo code (or the server did not say) | A code from another app (`home` e.g. `zirabo`) |
 | --- | --- | --- |
-| NL | Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen. | Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen. |
-| EN | Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself. | This Zirabo code works on 3 devices in Bazibo. You can remove old devices yourself. |
-| DE | Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Zirabo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen. | Dieser Zirabo-Code funktioniert auf 3 Geräten in Bazibo. … |
+| NL | Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Cortibo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen. | Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen. |
+| EN | Works on 10 devices in Bazibo. In our other apps, such as Cortibo, on 3 devices per app. You can remove old devices yourself. | This Zirabo code works on 3 devices in Bazibo. You can remove old devices yourself. |
+| DE | Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Cortibo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen. | Dieser Zirabo-Code funktioniert auf 3 Geräten in Bazibo. … |
 
 French and Spanish follow the app's "tu" / "tú" (`code.devicesLine`, `code.devicesLineOther` in `web/js/i18n.js`).
 "Dit apparaat is 1 van N (max L)" shows in the devices card when the server sent a count (`devices`, and `limit` for
@@ -111,6 +111,26 @@ when known, and:
 
 The "used on 10 devices" message (a 409 at entry, or at the one late count of a kept code) offers **Andere apparaten
 vergeten** too, then enters the code again (behind the gate when it came without one: the mail's link, the late count).
+
+## The line about our other apps
+
+Mark, 23 Dec 2026: "Ik denk als mensen hun code opzoeken dan ook vermelden dat het bij andere apps te gebruiken is? En
+daar een page voor maken op westerweel.work?" Flag `'code-andere-apps'` (`'test'`), `code.otherApps` and
+`code.otherAppsMore` in every language:
+
+| Where | What |
+| --- | --- |
+| The card after a code opened everything ("Gelukt!", also from the mail's link) | under "Alles is open": "Deze code werkt ook in onze andere apps, zoals Cortibo." |
+| Settings › Bazibo-code (Voor ouders; only while a code is kept on this device) | the same line, after the devices line when that is on |
+| The store purchase's code card (`'app-code-ophalen'`) and the devices card (`'apparaten-vergeten'`) | the same line |
+| The website only: the card after a code, and Settings › Bazibo-code | a button "Welke apps?" behind the parental gate, which opens https://westerweel.work/code/ (Dutch; every other language https://westerweel.work/en/code/) outside Bazibo, as the westerweel.work footer does (`openOutside`) |
+
+In the apps the line only, never the button or the address: the page names the website versions of our apps, which sell
+the code, so a link to it from an app would lead to "a webpage that could lead to an alternate payment method" (rule 4
+of the [store compliance note](store-compliance.md)). The line names only another app, after a code is there (rule 6).
+Cortibo is the platform's name since 18 Dec 2026; the issuer's id stays `zirabo` (`appName` maps it). Only apps that
+truly take a `BZB1.` code are named: Cortibo (cortibo.nl, Android, iOS). Nines has its own `NINES1.` code and key and
+is not one of them.
 
 ## Network and CSP
 

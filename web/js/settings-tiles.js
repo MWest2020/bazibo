@@ -37,6 +37,7 @@ export const ICONS = Object.freeze({
   voorlezen: icon('<path d="M7 19h7l10-8v26l-10-8H7z"/><path d="M31 17a10 10 0 0 1 0 14M36 12a17 17 0 0 1 0 24"/>'),
   mycode: icon('<rect x="7" y="12" width="34" height="24" rx="4"/><path d="M14 21h8M14 27h20M30 21h4"/>'),
   devices: icon('<rect x="6" y="10" width="20" height="28" rx="3"/><rect x="30" y="16" width="12" height="22" rx="3"/><path d="M14 33h4M34 33h4"/>'),
+  codeapps: icon('<rect x="6" y="8" width="15" height="15" rx="3"/><rect x="27" y="8" width="15" height="15" rx="3"/><rect x="6" y="27" width="15" height="15" rx="3"/><circle cx="34.5" cy="34.5" r="5"/><path d="M38 38l4 4"/>'),
   plans: icon('<path d="M8 38V10M8 38h32"/><path d="M14 30l7-8 6 5 10-12"/>'),
 });
 const PERSON = '<svg viewBox="0 0 16 16" aria-hidden="true" focusable="false" fill="currentColor"><circle cx="8" cy="4" r="3"/><path d="M2.5 15c0-3.6 2.4-6 5.5-6s5.5 2.4 5.5 6z"/></svg>';
@@ -66,6 +67,8 @@ export const GROUPS = Object.freeze([
     // devices of a code ('apparaten-vergeten'); their buttons exist only with a flag on
     { id: 'mycode', name: 'myCode.tile', sub: 'myCode.tileSub', press: '#btn-my-code', gate: true },
     { id: 'devices', name: 'devices.tile', sub: 'devices.tileSub', press: '#btn-code-devices', gate: true },
+    // which other apps take the code ('code-andere-apps', only while a code is kept here; code-devices-ui.js)
+    { id: 'codeapps', name: 'code.otherAppsTile', sub: 'code.otherAppsTileSub', press: '#btn-code-apps', gate: true },
     { id: 'insta', name: 'settings.tile.insta', sub: 'settings.tile.instaSub', press: '#btn-instagram', gate: true },
     { id: 'privacy', name: 'settings.privacy', sub: 'settings.tile.privacySub', press: '#privacy-link' },
     { id: 'terms', name: 'settings.terms', press: '#terms-link' },

@@ -88,7 +88,7 @@ test('the count and the home are read strictly', () => {
   for (const bad of [null, {}, { devices: '1', limit: 10 }, { devices: -1, limit: 10 }, { devices: 1, limit: 0 }, { devices: 1.5, limit: 10 }, { devices: 1, limit: 1e6 }]) assert.equal(readCount(bad), null, JSON.stringify(bad));
   assert.equal(readHome({ home: '<b>x</b>' }), null);
   assert.equal(readHome({}), null);
-  assert.equal(appName('zirabo'), 'Zirabo');
+  assert.equal(appName('zirabo'), 'Cortibo', 'the issuer\'s id for Cortibo stays zirabo');
 });
 
 // ---------- forget devices ----------
@@ -265,7 +265,7 @@ test('main.js: flags off, no block, no call, the activation body as before', () 
   const main = read('js/main.js');
   assert.match(main, /const FORGET_ON = isOn\('apparaten-vergeten'\);/);
   assert.match(main, /const CLAIM_ON = isOn\('app-code-ophalen'\);/);
-  assert.match(main, /if \(!PARTNER_FULL && \(FORGET_ON \|\| \(CLAIM_ON && inApp\(window\)\)\)\) \{\s*codeDevices = setupCodeDevices\(/);
+  assert.match(main, /if \(!PARTNER_FULL && \(FORGET_ON \|\| OTHER_APPS_ON \|\| \(CLAIM_ON && inApp\(window\)\)\)\) \{\s*codeDevices = setupCodeDevices\(/);
   assert.equal(main.match(/setupCodeDevices\(/g).length, 1);
   assert.match(main, /activate\(code, deviceId\(\), FORGET_ON \? \{ app: APP_ID, onCount: \(c\) => \(codeDevices \? codeDevices\.setCount\(c, code\) : \(earlyCount = \[c, code\]\)\) \} : \{\}\)/);
   assert.match(main, /if \(earlyCount\) codeDevices\.setCount\(\.\.\.earlyCount\);/);
@@ -307,6 +307,7 @@ function setup(opts = {}) {
   const els = { '#setting-parents': new El('div'), '#ov-note': new El('p') };
   const cards = [];
   const gates = [];
+  const opened = [];
   const fetchFn = opts.fetchFn || fakeFetch(500);
   let entry = opts.entry === undefined ? { code: CODE, activated: true, retried: false } : opts.entry;
   const adapter = createCodeBilling({ load: () => entry, keep: (e) => (entry = e), verify: async () => ({ ok: true, code: CODE }), activate: async () => 'ok' });
@@ -324,6 +325,8 @@ function setup(opts = {}) {
       starting: () => false,
       claimOn: opts.claimOn ?? false,
       forgetOn: opts.forgetOn ?? false,
+      otherOn: opts.otherOn ?? false,
+      openPage: () => opened.push(1),
       native: () => opts.native ?? null,
       code: () => adapter,
       kept: () => entry,
@@ -334,14 +337,17 @@ function setup(opts = {}) {
       inApp: opts.inApp ?? false,
     });
     const block = els['#setting-parents'].next;
-    const [, , mine, devices] = block.children;
-    return { ui, block, mine, devices, cards, gates, fetchFn, entry: () => entry };
+    const [, text, mine, devices, which] = block.children;
+    return { ui, block, text, mine, devices, which, cards, gates, opened, fetchFn, entry: () => entry };
   });
 }
 
 test('flags off: the block stays hidden and nothing is sent', async () => {
   const s = await setup({ native: { ownedByStore: () => true, proof: () => ({ store: 'play', token: TOKEN }) } });
   assert.equal(s.block.hidden, true);
+  assert.equal(s.which.hidden, true);
+  assert.equal(s.ui.otherLine(), '');
+  assert.equal(s.ui.otherButton(), null);
   assert.equal(s.mine.hidden, true);
   assert.equal(s.devices.hidden, true);
   assert.equal(s.ui.line(), '', 'no wording line without the flag');
@@ -438,11 +444,11 @@ test('the wording follows the code\'s home: Bazibo by default, the other app\'s 
   const s = await setup({ forgetOn: true });
   assert.equal(s.ui.line(CODE), 'code.devicesLine');
   s.ui.setCount({ devices: 2, limit: 3, home: 'zirabo' }, CODE);
-  assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Zirabo","limit":3}');
+  assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Cortibo","limit":3}');
   assert.equal(s.ui.line('BZB1.other'), 'code.devicesLine', "another code never gets this one's home");
   assert.equal(s.ui.line(), 'code.devicesLine', 'the entry card (no code yet): Bazibo\'s line');
   s.ui.setCount({ devices: 2, limit: 10 }, CODE); // a reply without home keeps what the server said of this code
-  assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Zirabo","limit":10}');
+  assert.equal(s.ui.line(CODE), 'code.devicesLineOther{"home":"Cortibo","limit":10}');
   s.ui.setCount({ devices: 2, limit: 10, home: 'bazibo' }, CODE);
   assert.equal(s.ui.line(CODE), 'code.devicesLine');
   // the empty entry card (store-compliance.md): in the apps only the neutral half, never the other apps or the website
@@ -463,15 +469,15 @@ test('every new string in all five languages; the store card never names a price
   assert.ok(keys.length >= 28, String(keys.length));
   for (const l of LANGS) for (const k of keys) assert.ok(typeof tables[l][k] === 'string' && tables[l][k].length, `${l} ${k}`);
   setLang('nl');
-  assert.equal(t('code.devicesLine'), 'Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.');
-  assert.equal(t('code.devicesLineOther', { home: 'Zirabo', limit: 3 }), 'Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen.');
+  assert.equal(t('code.devicesLine'), 'Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Cortibo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.');
+  assert.equal(t('code.devicesLineOther', { home: 'Cortibo', limit: 3 }), 'Deze Cortibo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen.');
   assert.equal(t('code.devicesNeutral'), 'Je kunt oude apparaten zelf weghalen.');
-  for (const l of LANGS) assert.doesNotMatch(tables[l]['code.devicesNeutral'], /Zirabo|Bazibo|web|site|10|3/i, l);
+  for (const l of LANGS) assert.doesNotMatch(tables[l]['code.devicesNeutral'], /Cortibo|Zirabo|Bazibo|web|site|10|3/i, l);
   assert.equal(t('myCode.notPaid'), 'We konden je aankoop nog niet bevestigen. Probeer het later nog eens.');
   setLang('en');
-  assert.equal(t('code.devicesLine'), 'Works on 10 devices in Bazibo. In our other apps, such as Zirabo, on 3 devices per app. You can remove old devices yourself.');
+  assert.equal(t('code.devicesLine'), 'Works on 10 devices in Bazibo. In our other apps, such as Cortibo, on 3 devices per app. You can remove old devices yourself.');
   setLang('de');
-  assert.equal(t('code.devicesLine'), 'Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Zirabo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen.');
+  assert.equal(t('code.devicesLine'), 'Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Cortibo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen.');
   assert.doesNotMatch(Object.values(tables.de).filter((v) => keys.some((k) => tables.de[k] === v)).join(' '), /\bSie\b|\bIhr(e|en)?\b/, 'German: du');
   setLang('nl');
   for (const l of LANGS) {
@@ -484,7 +490,7 @@ test('every new string in all five languages; the store card never names a price
 
 test('Settings as tiles: a tile for each new button, behind the gate', () => {
   const parents = TILE_GROUPS.find((g) => g.id === 'parents').tiles;
-  for (const [id, press] of [['mycode', '#btn-my-code'], ['devices', '#btn-code-devices']]) {
+  for (const [id, press] of [['mycode', '#btn-my-code'], ['devices', '#btn-code-devices'], ['codeapps', '#btn-code-apps']]) {
     const tile = parents.find((x) => x.id === id);
     assert.equal(tile.press, press);
     assert.equal(tile.gate, true);
@@ -506,4 +512,78 @@ test('the site pages say the wording behind the flag, shipped hidden', () => {
     for (const m of html.matchAll(/<[a-z]+[^>]*data-release="(app-code-ophalen|apparaten-vergeten)"[^>]*>/g)) assert.match(m[0], /\shidden[\s>]/, `${page}: ${m[0]}`);
   }
   for (const page of ['nl/privacy/index.html', 'en/privacy/index.html']) assert.match(read(page), /data-release="app-code-ophalen" hidden>[^<]*(purchase token|aankoopnummer)/, page);
+});
+
+// ---------- 'code-andere-apps': the line about our other apps (Mark, 23 Dec 2026) ----------
+
+test("'code-andere-apps' waits for Mark and sends nothing", () => {
+  assert.equal(RELEASE['code-andere-apps'], 'test');
+  const main = read('js/main.js');
+  assert.match(main, /const OTHER_APPS_ON = isOn\('code-andere-apps'\);/);
+  assert.match(main, /if \(!PARTNER_FULL && \(FORGET_ON \|\| OTHER_APPS_ON \|\| \(CLAIM_ON && inApp\(window\)\)\)\)/);
+  assert.match(main, /openPage: \(\) => openOutside\(CODE_PAGE_URL\(\)\)/);
+  assert.match(main, /'https:\/\/westerweel\.work\/code\/' : 'https:\/\/westerweel\.work\/en\/code\/'/);
+  // only after a code opened everything: never after a store purchase or a restore
+  assert.equal(main.match(/showUnlocked\(t\('unlocked\.code'\), after, \{ code: true \}\)/g).length, 1);
+  assert.doesNotMatch(main, /showUnlocked\(t\('unlocked\.(bought|restored)'\)[^)]*code: true/);
+});
+
+test('the other-apps line: where a code is kept, and on the website a button behind the gate', async () => {
+  const none = await setup({ otherOn: true, entry: null });
+  assert.equal(none.block.hidden, true, 'no code kept: nothing to say');
+  const web = await setup({ otherOn: true });
+  assert.equal(web.block.hidden, false);
+  assert.equal(web.text.textContent, 'code.otherApps');
+  assert.equal(web.which.hidden, false);
+  assert.equal(web.which.textContent, 'code.otherAppsMore');
+  web.which.click();
+  assert.equal(web.gates.length, 1, 'behind the parental gate');
+  assert.equal(web.opened.length, 1);
+  const [label, , press] = web.ui.otherButton();
+  assert.equal(label, 'code.otherAppsMore');
+  press();
+  assert.equal(web.gates.length, 2);
+  assert.equal(web.opened.length, 2);
+  // with the devices line on, both lines
+  const both = await setup({ otherOn: true, forgetOn: true });
+  assert.equal(both.text.textContent, 'code.devicesLine code.otherApps');
+  // in the apps: the line, on a card from Settings, never the page
+  const app = await setup({ otherOn: true, inApp: true });
+  assert.equal(app.block.hidden, false);
+  assert.equal(app.text.textContent, 'code.otherApps');
+  assert.equal(app.which.hidden, false);
+  app.which.click();
+  assert.equal(app.gates.length, 1);
+  assert.equal(app.opened.length, 0, 'nothing leaves the app');
+  assert.equal(app.cards.at(-1).text, 'code.otherApps');
+  assert.deepEqual(app.cards.at(-1).buttons.map(([l]) => l), ['common.ok']);
+  assert.equal(app.ui.otherButton(), null);
+  assert.equal(app.ui.entryLine(), '', 'the empty entry card names no other app');
+  // the store purchase's code card and the devices card carry it too
+  const f = fakeFetch([200, { code: CODE }]);
+  const claim = await setup({ otherOn: true, claimOn: true, inApp: true, fetchFn: f, native: { ownedByStore: () => true, proof: () => ({ store: 'play', token: TOKEN }) } });
+  await claim.ui.fetchMine();
+  assert.equal(claim.cards.at(-1).note, 'code.otherApps');
+  assert.ok(!claim.cards.at(-1).buttons.some(([l]) => l === 'code.otherAppsMore'), 'no way out of the app on the store card');
+  const dev = await setup({ otherOn: true, forgetOn: true });
+  dev.devices.click();
+  assert.match(dev.cards.at(-1).text, /code\.otherApps$/);
+});
+
+test('the other-apps strings in every language: Cortibo named, no price, link or buying', () => {
+  const tables = allStrings();
+  for (const l of LANGS) {
+    for (const k of ['code.otherApps', 'code.otherAppsMore', 'code.otherAppsTile', 'code.otherAppsTileSub']) {
+      const v = tables[l][k];
+      assert.ok(typeof v === 'string' && v.length, `${l} ${k}`);
+      assert.doesNotMatch(v, /https?:|www\.|\.nl|\.work|€|\$|\b(kopen|koop|buy|kaufen|acheter|comprar|köp|satın)\b/i, `${l} ${k}: ${v}`);
+    }
+    assert.match(tables[l]['code.otherApps'], /Cortibo/, l);
+    assert.doesNotMatch(tables[l]['code.otherApps'], /Nines|Zirabo/, `${l}: only apps that take the code`);
+  }
+  setLang('nl');
+  assert.equal(t('code.otherApps'), 'Deze code werkt ook in onze andere apps, zoals Cortibo.');
+  setLang('en');
+  assert.equal(t('code.otherApps'), 'This code also works in our other apps, such as Cortibo.');
+  setLang('nl');
 });

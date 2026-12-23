@@ -182,6 +182,9 @@ if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 const APP_COUNTS = isOn('app-code-tellen');
 const FORGET_ON = isOn('apparaten-vergeten');
 const CLAIM_ON = isOn('app-code-ophalen');
+// "Deze code werkt ook in onze andere apps, zoals Cortibo." wherever a code is shown, and on the website a button to
+// westerweel.work's page about the code (Mark, 23 Dec 2026; code-devices-ui.js otherLine, docs/reference/one-code-all-apps.md)
+const OTHER_APPS_ON = isOn('code-andere-apps');
 // (the partner build has its full version built in: no code, no claim, so none of the new addresses)
 const NARROW = narrowConnect({ app: inApp(window), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL });
 if (NARROW) {
@@ -581,6 +584,8 @@ for (const [sel, url] of [['#store-play', PLAY_URL], ['#store-apple', APP_STORE_
 // as a top-level navigation, which Capacitor hands to the system browser (Android: an ACTION_VIEW
 // intent; iOS: Safari); on the website in a new tab without an opener.
 const MAKER_URL = 'https://westerweel.work';
+// the page about the one code for all our apps ('code-andere-apps'): Dutch for Dutch, English for every other language
+const CODE_PAGE_URL = () => (getLang() === 'nl' ? 'https://westerweel.work/code/' : 'https://westerweel.work/en/code/');
 function openOutside(url) {
   if (inApp(window)) {
     location.href = url;
@@ -1438,7 +1443,7 @@ async function redeemCode(text, { again = null, after = null } = {}) {
     return r;
   }
   if (r.ok) {
-    showUnlocked(t('unlocked.code'), after);
+    showUnlocked(t('unlocked.code'), after, { code: true });
     return r;
   }
   const code = r.reason === 'limit' && codeDevices?.canForget() ? extractCode(String(text ?? '').slice(0, MAX_INPUT)) : null;
@@ -1489,12 +1494,17 @@ function showBusy() {
   showOverlay({ title: t('busy.title'), text: t('busy.text'), buttons: [] });
 }
 
-function showUnlocked(title, after = null) {
+function showUnlocked(title, after = null, { code = false } = {}) {
+  // a code that just opened everything: it opens our other apps too ('code-andere-apps'; never after a store purchase)
+  const other = code && codeDevices ? codeDevices.otherLine() : '';
+  const which = other ? codeDevices.otherButton() : null;
   showOverlay({
     art: `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`,
     title,
     text: t('unlocked.text'),
-    buttons: [[t('unlocked.go'), 'big primary', after || hideOverlay]],
+    note: other,
+    marks: { note: 'code-andere-apps' },
+    buttons: [[t('unlocked.go'), 'big primary', after || hideOverlay], ...(which ? [which] : [])],
   });
 }
 
@@ -1786,7 +1796,7 @@ async function boot() {
   }
   // One code for all our apps (Mark, 16 Dec 2026; code-devices-ui.js): the store purchase's code (flag 'app-code-ophalen',
   // the apps only) and the devices of a code (flag 'apparaten-vergeten'); only with a flag on is any of it built
-  if (!PARTNER_FULL && (FORGET_ON || (CLAIM_ON && inApp(window)))) {
+  if (!PARTNER_FULL && (FORGET_ON || OTHER_APPS_ON || (CLAIM_ON && inApp(window)))) {
     codeDevices = setupCodeDevices({
       $,
       t,
@@ -1797,6 +1807,8 @@ async function boot() {
       starting,
       claimOn: CLAIM_ON && inApp(window),
       forgetOn: FORGET_ON,
+      otherOn: OTHER_APPS_ON,
+      openPage: () => openOutside(CODE_PAGE_URL()),
       native: () => nativeBilling,
       code: () => codeAdapter,
       kept: () => store.loadWebUnlock(),
