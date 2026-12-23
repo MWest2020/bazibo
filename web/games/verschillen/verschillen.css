@@ -1,0 +1,127 @@
+/* Zoek de verschillen (Spot the Difference): home tile, the age cards, the picture cards, and the play screen: two
+   pictures (stacked on an upright phone, side by side when that makes them bigger), the rings and ticks, the grey dotted
+   ring of a tap on nothing, the hint's glow, the dots under the pictures and the line. Shared look lives in
+   css/style.css; the HUD is Dogudoku's. */
+
+/* ---------- home tile and menu ---------- */
+#tile-verschillen .tile-art { display: flex; align-items: center; justify-content: center; }
+.vd-tile-svg { width: 100%; height: 100%; max-width: 108px; display: block; }
+.vd-age .option-art > svg { width: 100%; height: 100%; display: block; }
+.vd-pic-card .option-art > svg { width: 100%; height: 100%; display: block; border-radius: 8px; }
+.vd-random .option-art .dice { width: 100%; height: 100%; color: var(--bz-group-acc, #2a8f88); }
+.vd-pic-card .stars { display: flex; gap: 2px; justify-content: center; }
+.vd-pic-card .stars .star { width: 16px; height: 16px; }
+.vd-how-svg { width: min(100%, 260px); height: auto; display: block; margin: 0 auto; }
+
+/* ---------- the play screen ---------- */
+/* the bar: back, the age and the story (two lines at most), the light bulb and Nog een */
+.vd-hud .hud-mid { flex: 1; min-width: 0; text-align: center; }
+.vd-hud .dogu-title {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  hyphens: auto;
+  font-size: clamp(0.9rem, 4vw, 1.35rem);
+  line-height: 1.1;
+}
+#vd-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 10px;
+}
+#vd-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+#vd-board {
+  --vd-w: 320px;
+  display: grid;
+  grid-template-columns: var(--vd-w);
+  gap: 10px;
+}
+#vd-board.across { grid-template-columns: var(--vd-w) var(--vd-w); }
+.vd-pic {
+  position: relative;
+  width: var(--vd-w);
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 0 0 3px #fff, 0 4px 0 3px var(--bz-edge, #c8c2f0);
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
+}
+.vd-art, .vd-art > svg, .vd-over, .vd-things { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.vd-over { pointer-events: none; }
+/* the darker thing of a 'licht' difference (rules.js DARK): lightness, so it shows in black and white too */
+.vd-pic .vd-dark { filter: brightness(0.55); }
+/* the keyboard and screen-reader buttons: invisible, never in a pointer's way; the focus ring shows the thing */
+.vd-things { pointer-events: none; }
+.vd-thing {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  pointer-events: none;
+  border-radius: 10px;
+}
+.vd-thing:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
+
+/* found: a ring with a white halo and a tick (a shape, never colour only) */
+.vd-ring { fill: none; stroke: #4f43c4; stroke-width: 5; }
+.vd-ring-halo { fill: none; stroke: #fff; stroke-width: 10; }
+.vd-tick { fill: #4f43c4; stroke: #fff; stroke-width: 3; }
+.vd-tick-mark { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+/* a tap on nothing: a small grey dotted ring that fades (never red) */
+.vd-miss { fill: none; stroke: #635e8e; stroke-width: 3; stroke-dasharray: 3 6; stroke-linecap: round; animation: vd-fade 1.2s ease-out forwards; }
+/* the hint: a soft glow over the area, with a purple dashed edge */
+.vd-glow { fill: #fff3b0; fill-opacity: 0.45; stroke: #4f43c4; stroke-width: 4; stroke-dasharray: 10 8; animation: vd-pulse 1.6s ease-in-out infinite; }
+@keyframes vd-fade { to { opacity: 0; } }
+@keyframes vd-pulse { 50% { fill-opacity: 0.15; } }
+
+/* the dots under the pictures: one per difference, filled and ticked when found */
+#vd-dots { flex: none; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; min-height: 30px; }
+.vd-dot { width: 30px; height: 30px; }
+.vd-dot-ring { fill: #fff; stroke: #c8c2f0; stroke-width: 3; }
+.vd-dot.on .vd-dot-ring { fill: #4f43c4; stroke: #4f43c4; }
+.vd-dot-tick { fill: none; stroke: #fff; stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
+.vd-status {
+  flex: none;
+  margin: 0;
+  min-height: 2.5em;
+  width: min(100%, 620px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+/* the light bulb in the bar; glowing by itself after five taps on nothing (an offer) */
+#vd-hint.offer { animation: vd-offer 1.4s ease-in-out infinite; box-shadow: 0 0 0 6px rgba(255, 197, 49, 0.6); }
+@keyframes vd-offer { 50% { box-shadow: 0 0 0 10px rgba(255, 197, 49, 0.3); } }
+@media (prefers-reduced-motion: reduce) {
+  .vd-glow, #vd-hint.offer { animation: none; }
+  .vd-miss { animation: none; opacity: 0.8; }
+}
+
+/* short sideways phones: the bar a column on the left (as in the other games), the pictures side by side */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-verschillen { flex-direction: row; }
+  .vd-hud .hud-mid { flex: 0; width: 66px; }
+  .vd-hud .dogu-title { display: none; } /* the column is too narrow for a story's name; the age stays */
+  #vd-stage { padding: 4px 8px 6px; }
+  .vd-status { min-height: 2em; font-size: var(--bz-text-s); }
+}

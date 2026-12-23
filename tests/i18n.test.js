@@ -57,6 +57,9 @@ import '../web/games/puntjes/strings.js';
 import { SHAPE_IDS as PUNTJES_SHAPES, SET_IDS as PUNTJES_SETS } from '../web/games/puntjes/pictures.js';
 import { pageOf as puntjesPage, partKey as puntjesPart } from '../web/games/puntjes/rules.js';
 import '../web/games/schuif/strings.js';
+import '../web/games/verschillen/strings.js';
+import { AGE_IDS as VERSCHILLEN_AGES } from '../web/games/verschillen/rules.js';
+import { THING_NAMES as VERSCHILLEN_THINGS } from '../web/games/verschillen/strings.js';
 import { AGE_IDS as SCHUIF_AGES } from '../web/games/schuif/rules.js';
 import '../web/games/elastiek/strings.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
@@ -241,6 +244,15 @@ test('every key used in index.html and in the code exists', () => {
   for (const m of ['samen', 'bol']) used.add(`glijhockey.mode.${m}`).add(`glijhockey.modeSub.${m}`).add(`glijhockey.how.${m}`).add(`glijhockey.score.${m}`);
   for (const s of ['calm', 'fast']) used.add(`glijhockey.speed.${s}`).add(`glijhockey.speedSub.${s}`);
   for (const w of ['a', 'b', 'you', 'bol']) used.add(`glijhockey.goal.${w}`);
+  // Zoek de verschillen: built as t(`verschillen.age.${age}`), the how-to per age, the win titles, the buttons' words
+  for (const id of VERSCHILLEN_AGES) used.add(`verschillen.age.${id}`).add(`verschillen.sub.${id}`);
+  for (const k of ['a3', 'older']) used.add(`verschillen.how.${k}`);
+  for (const n of [1, 2, 3]) used.add(`verschillen.win${n}`);
+  for (const k of ['a', 'b']) used.add(`verschillen.aria.pic.${k}`);
+  for (let c = 0; c < 5; c++) used.add(`verschillen.aria.where.${c}`);
+  for (const k of ['open', 'closed', 'lid', 'noLid', 'flower', 'noFlower', 'waves']) used.add(`verschillen.aria.state.${k}`);
+  for (const k of ['bigger', 'smaller', 'turned', 'dark']) used.add(`verschillen.aria.change.${k}`);
+  for (const k of VERSCHILLEN_THINGS) used.add(`verschillen.aria.thing.${k}`);
   // Schuifpuzzel: built as t(`schuif.age.${age}`), t(`schuif.sub.${age}`), t(`schuif.how.${how}`), t(`schuif.win${n}`), the line's keys
   for (const id of SCHUIF_AGES) used.add(`schuif.age.${id}`).add(`schuif.sub.${id}`);
   for (const k of ['a3', 'a6']) used.add(`schuif.how.${k}`);
