@@ -57,7 +57,7 @@ Android Studio brings the JDK and the SDK.
      14 Dec 2026, 12:04: "top, mag live . kunst live") and De rollende rijstbal's song and part 2 (`verhalen-omusubi2:
      true`, his reply to the digest of 14 Dec 2026: "Live zetten"); its release notes name them. On Mark's "de laatste versie mag door" (mail of 18 Dec 2026) **1.20.0 (version code 25; iOS build 13.1)**
      went to both stores, built from `production` 31607b3 (Tafels, Français and Español, the play time, "vanaf 3 jaar"), Google
-     Play with the fr-FR and es-ES listing in the same edit. The next release is 1.20.1 or later, version code 26 or higher. Since 1.19.0 the App Store description and promotional text are
+     Play with the fr-FR and es-ES listing in the same edit. The next release is 1.20.1 or later, version code 26 or higher. iOS 1.20.1 (#501) went to the App Store only. On Mark's "bazibo alles live." (mail of 23 Dec 2026, 13:47, his answer to "android ja" in the digest) **1.21.0 (version code 26)** went to Google Play only (internal and production, full rollout, one edit with the five languages' notes), built from `production` 85390fb (Glijhockey and Willekeurig per age live the same day, and everything live since 1.20.0). The next release is 1.21.1 or later, version code 27 or higher; the next iOS version 1.21.0 or later. Since 1.19.0 the App Store description and promotional text are
      the ones in `store/` too (they still said 27 games).
    - Build a store release from `origin/production`, not from main: it is what bazibo.nl players have,
      and parts on `'test'` stay off (`tools/check-no-test-build.mjs`). Android: a worktree at that

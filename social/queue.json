@@ -467,6 +467,32 @@
       "posted_at": null
     },
     {
+      "id": "dec-27-glijhockey-willekeurig",
+      "title": "Glijhockey, en Willekeurig voor elke leeftijd",
+      "kind": "release",
+      "not_before": "2026-12-27",
+      "status": "draft",
+      "note": "Sinds 23 december live op bazibo.nl (productie 85390fb, promote 51378083674, op je \"bazibo alles live.\" van 23 december): Glijhockey, en een Willekeurig-kaart per leeftijd in Verstoppertje, Egeltje, Picturedoku, Legpuzzel en Limonade. De Android-app krijgt het met versie 1.21.0 (op 23 december naar Google Play gestuurd, nog in beoordeling), iPhone en iPad met de volgende update; check vóór het posten of 1.21.0 in Google Play staat. Carrousel van 3 op crème (de post ervoor, dec-26-boekenplank-gratis, is donkerblauw). Schermafbeeldingen van bazibo-prod.pages.dev (hetzelfde als bazibo.nl) als gratis webversie, zonder kinderen. Achter de Boekenplank-post en vóór de reels; vroegst zondag 27 december om 19:00, één per dag.",
+      "caption": "Nieuw in Bazibo: Glijhockey. En in vijf spellen nu een Willekeurig-kaart voor elke leeftijd, ook voor de jongsten.\n\nGlijhockey: samen op één scherm, ieder met een vinger op een eigen helft, of tegen Bol, die rustig meespeelt. Schuif je duwer en raak de schijf, tot 3, 5 of 7. Rustig is de standaard.\n\nVerstoppertje, Egeltje, Picturedoku, Legpuzzel en Limonade: elke leeftijd heeft nu een Willekeurig-kaart. Elke keer een nieuwe puzzel die past bij die leeftijd.\n\nNu op bazibo.nl. In de Android-app komt het met versie 1.21, op iPhone en iPad met de volgende update.\n\nSwipe voor alle drie, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #samenspelen #puzzelen #denkspelletjes #kleuters #kinderspelletjes #spelenderwijsleren #zonderreclame",
+      "x_caption": "Nieuw in Bazibo: Glijhockey. En in vijf spellen nu een Willekeurig-kaart voor elke leeftijd, ook voor de jongsten.\n\nGlijhockey: samen op één scherm, of tegen Bol. Nu op bazibo.nl.",
+      "images": [
+        {
+          "file": "dec-27-glijhockey-willekeurig/1.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan het Bazibo-logo en een roze label Nieuw. De kop: Nieuw: Glijhockey. De tekst: Samen op één scherm, of tegen Bol. En in vijf spellen heeft nu elke leeftijd een Willekeurig-kaart, ook de jongsten. Daaronder de speltegels van Glijhockey, Legpuzzel en Verstoppertje. Rechts een telefoon met het menu van Glijhockey in de Bazibo-app: Hoe spelen we?, Samen of Tegen Bol, Hoe snel?, Rustig, Tot hoeveel?, 3 of 5, en de knop Spelen. Linksonder: Swipe voor alle drie. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-27-glijhockey-willekeurig/2.jpg",
+          "alt": "Crèmekleurige afbeelding met het label Nieuw en de kop Legpuzzel. De tekst: Leg de stukjes tot het plaatje weer heel is. Nieuw: elke leeftijd heeft een Willekeurig-kaart, met steeds een nieuw plaatje. Rechts een telefoon met het menu van Legpuzzel in de Bazibo-app: Hoeveel stukjes?, 9, 16 of 25, de kaart Willekeurig 3-5, en Kies een plaatje met Het huis in de tuin, De boot op zee en De fruitschaal. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-27-glijhockey-willekeurig/3.jpg",
+          "alt": "Crèmekleurige afbeelding met het label Nieuw en de kop Verstoppertje. De tekst: Zoek de dieren die zich verstoppen. Nieuw: elke leeftijd heeft een Willekeurig-kaart, met steeds een nieuwe ronde. Rechts een telefoon met Verstoppertje in de Bazibo-app, Tuin, Ronde 1, met de opdracht Zoek de egel. In de tuin een struik, een emmer, een bloempot en een bordje met een 4. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",

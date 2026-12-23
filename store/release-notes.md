@@ -6,6 +6,38 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.21.0 (version code 26, 23 Dec 2026; Android only)
+
+Mark's mail of 23 Dec 2026, 13:47, his answer to the digest ("Bazibo live: glijhockey live; willekeurig live (voor de vijf
+overige spellen); android ja (voor de Android-update)"): "bazibo alles live." Built from `production` 85390fb7 (the promote
+of #532, `prod/2026-12-23T161137Z`, promote run 51378083674): what bazibo.nl players have since 23 Dec 2026, so everything that went live after 1.20.0 (31607b3) is in:
+Groeitegels, Code, Verbind de puntjes, Elastiekjesbord, Schuifpuzzel, Zo zit dat, Glijhockey, the whole Boekenplank free,
+Willekeurig per age in seven games, the fixed Verhalen pictures, Code's help and Egeltje's spikes. Android version code 26
+to internal and production (full rollout, like 1.20.0) in one Play edit (edit 09154121581357600853, IN_REVIEW the same evening), nothing else in that edit, committed
+with `ERROR_IF_IN_REVIEW`; nothing was in review on Play before it. No iOS 1.21.0 (Mark named Android only). The en-US,
+de-DE, fr-FR and es-ES notes were proofread by agy (Gemini, a second model) on 23 Dec 2026 (en-US and es-ES changed, de-DE
+and fr-FR OK). The partner APK follows (`store/1.21.0`, partner-apk.yml).
+
+nl-NL:
+
+> Nieuw: Glijhockey (samen op één scherm of tegen Bol), Schuifpuzzel, Zo zit dat, Groeitegels, Code, Verbind de puntjes en Elastiekjesbord. Alles op de Boekenplank is nu gratis: alle Verhalen, Dierenweetjes en Zo zit dat. Willekeurig per leeftijd, ook voor de jongsten, in Woordzoeker, Zweedse puzzel, Verstoppertje, Egeltje, Picturedoku, Legpuzzel en Limonade. En mooiere plaatjes in Verhalen.
+
+en-US:
+
+> New: Glide Hockey (two players on one screen or against Ball), Sliding Puzzle, That’s How, Grow Tiles, Code, Connect the Dots and Rubber Band Board. Everything on the Bookshelf is now free: all Stories, Animal facts and That’s How. Random by age, for the youngest kids too, in Word Search, Picture Crossword, Hide and Seek, Little Hedgehog, Picturedoku, Jigsaw and Lemonade. And nicer pictures in Stories.
+
+de-DE:
+
+> Neu: Gleithockey (zu zweit auf einem Bildschirm oder gegen Kugel), Schiebepuzzle, So geht das, Wachsende Plättchen, Code, Verbinde die Punkte und Gummibandbrett. Alles im Bücherregal ist jetzt gratis: alle Geschichten, Tierwissen und So geht das. Zufall nach Alter, auch für die Jüngsten, in Wortsuche, Schwedenrätsel, Verstecken, Kleiner Igel, Picturedoku, Puzzle und Limonade. Und schönere Bilder in den Geschichten.
+
+fr-FR:
+
+> Nouveau : Hockey glisse (à deux sur un seul écran ou contre Boule), Taquin, Comment ça marche, Tuiles qui poussent, Code, Relie les points et Planche à élastiques. Toute la Bibliothèque est désormais gratuite : toutes les Histoires, les Fiches animaux et Comment ça marche. « Au hasard » par âge, aussi pour les plus petits, dans Mots cachés, Mots fléchés en images, Cache-cache, Petit hérisson, Picturedoku, Puzzle et Limonade. Et de plus belles images dans les Histoires.
+
+es-ES:
+
+> Novedades: Hockey deslizante (dos jugadores en una sola pantalla o contra Bola), Puzle deslizante, Así funciona, Fichas que crecen, Código, Une los puntos y Tablero de gomas. Toda la Biblioteca es ahora gratis: todos los Cuentos, las Curiosidades animales y Así funciona. «Al azar» por edad, también para los más pequeños, en Sopa de letras, Crucigrama con dibujos, Escondite, Ericito, Picturedoku, Puzle y Limonada. Y dibujos más bonitos en los Cuentos.
+
 ## 1.20.1 (iOS only, #501)
 
 The App Store purchase stays open after the app is closed (#501: since 1.19.x every iOS buyer was locked again at the
