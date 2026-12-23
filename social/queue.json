@@ -445,6 +445,28 @@
       "posted_at": null
     },
     {
+      "id": "dec-26-boekenplank-gratis",
+      "title": "Zo zit dat, en de Boekenplank is gratis",
+      "kind": "release",
+      "not_before": "2026-12-26",
+      "status": "draft",
+      "note": "Sinds 23 december live op bazibo.nl (productie 435ef0f, promote 51216892878, op je \"Ja, mooi! en de boekenplank mag gratis.\" van 22 december): Zo zit dat op de Boekenplank, en alles op de Boekenplank gratis (alle verhalen, Dierenweetjes met de kaarten van de week, Zo zit dat met Van graan tot brood). De apps krijgen het pas met de volgende versie (geen store-release gepland), daarom 'met de volgende update'. Carrousel van 2, donkerblauw (de post ervoor, dec-25-schuif-willekeurig, is crème). Schermafbeeldingen van bazibo-prod.pages.dev (hetzelfde als bazibo.nl) als gratis webversie, zonder kinderen. Achter de Schuifpuzzel-post en vóór de reels; vroegst zaterdag 26 december om 19:00, één per dag.",
+      "caption": "Nieuw in Bazibo: Zo zit dat. En de hele Boekenplank is nu gratis.\n\nZo zit dat: kaarten die stap voor stap laten zien hoe iets werkt. Hoe een huis gebouwd wordt, hoe je lijf werkt en hoe graan brood wordt. Kies een leeftijd: voor 3-5 een plaatje en één zinnetje, voor 8-10 meer uitleg. Elk weetje is nagekeken bij een bron.\n\nAlles op de Boekenplank is gratis: alle verhalen, Dierenweetjes en Zo zit dat. Nu op bazibo.nl. In de apps komt het met de volgende update.\n\nSwipe voor beide, en lees gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #voorlezen #lezen #kleuters #kinderspelletjes #spelenderwijsleren #zonderreclame",
+      "x_caption": "Nieuw in Bazibo: Zo zit dat. En de hele Boekenplank is nu gratis.\n\nAlles op de Boekenplank is gratis: alle verhalen, Dierenweetjes en Zo zit dat. Nu op bazibo.nl.",
+      "images": [
+        {
+          "file": "dec-26-boekenplank-gratis/1.jpg",
+          "alt": "Donkerblauwe afbeelding met bovenaan het Bazibo-logo en een roze label Nieuw. De kop: Zo zit dat, en de Boekenplank is gratis. De tekst: Nieuw: Zo zit dat, kaarten die stap voor stap laten zien hoe iets werkt. En alles op de Boekenplank is nu gratis: alle verhalen, Dierenweetjes en Zo zit dat. Daaronder de speltegels van Zo zit dat en Dierenweetjes. Rechts een telefoon met het menu van Zo zit dat in de Bazibo-app: Hoe oud ben je?, 3-5 jaar, 6-7 jaar, 8-10 jaar, en Kies een set met Een huis bouwen, Je lijf en Van graan tot brood, zonder slotje. Linksonder: Swipe voor beide. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-26-boekenplank-gratis/2.jpg",
+          "alt": "Donkerblauwe afbeelding met het label Nieuw en de kop Dierenweetjes. De tekst: Elke dag een paar kaarten met weetjes over dieren. Morgen zijn er weer nieuwe. Rechts een telefoon met het menu van Dierenweetjes in de Bazibo-app: Hoe oud ben je?, 3-5 jaar, 6-7 jaar, 8-10 jaar, Kaarten van vandaag en Kaarten van deze week, zonder slotje. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
