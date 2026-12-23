@@ -21,7 +21,7 @@ import {
   ACCOUNTS, DEFAULT_ACCOUNT, ROOT, STATE_FILE, approvalHash, approvalMail, approvalScope, imgDirFor, queueFileFor, stateFileFor, autoApproves, contentHash, duePost, findPost, imageUrl, nowPost,
   expired, isReel, loadQueue, loadState, localParts, mediaFiles, mediaUrl, nextToAsk, plan, reelSeconds, saveState, sha256, slotOpen, transition, validateQueue, view, views, xHash,
 } from './queue.mjs';
-import { HOSTS, PUBLISH_TRIES, RUPLOAD, acceptCollab, captionKey, graph, loadCredentials, publish, publishStory, redact, refreshToken, sameCaption, verifyAccount } from './instagram.mjs';
+import { HOSTS, PUBLISH_TRIES, RUPLOAD, acceptCollab, captionKey, graph, loadCredentials, publish, publishStory, redact, refreshToken, sameCaption, usernameOf, verifyAccount } from './instagram.mjs';
 import { CROSSPOST_SINCE, X_MAX, collaboratorsFor, crosspostOf, storyFallbackFor, xCaptionFor, xLength, xMediaFor, xSkipReason } from './crosspost.mjs';
 import { authorizeUrl, exchangeCode, loadXCredentials, pkce, publishX, redactX, verifyX, waitForCallback, xClient } from './x.mjs';
 
@@ -252,8 +252,8 @@ export async function main(argv, { now = new Date(), fetchImpl = globalThis.fetc
       if (settingsProblems(q).length) fail(`the queue settings have problems:\n${settingsProblems(q).join('\n')}`);
       const creds = credsFor(q);
       try {
-        const me = await verifyAccount(client(creds, q, fetchImpl), q.account, creds);
-        out(`token ok: @${me.username}, IG user id ${me.user_id} (${KIND[creds.kind]} on ${creds.host}, ${creds.file})`);
+        const me = await verifyAccount(client(creds, q, fetchImpl), q.account, creds, { others: otherAccounts(q.account) });
+        out(`token ok: @${me.username}, IG user id ${me.user_id} (${KIND[creds.kind]} on ${creds.host}, ${creds.file})${renamedNote(q, me)}`);
       } catch (e) { fail(redact(e.message, creds.token)); }
       return 0;
     }
@@ -551,6 +551,7 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
       `  POST /${igId}/media_publish  creation_id   (on -1/2207085 the same container again, at most ${PUBLISH_TRIES} times)`,
       `then: the media id and permalink go into ${stateFile} (not into the queue file)`,
       ...(collaborators.length ? [
+        `  (each collaborator that is one of our accounts is invited by its username of that moment: GET /<its id>?fields=id,username)`,
         `then: accept the Collab invite on ${collaborators.map((u) => `@${u}`).join(', ')} (GET and POST /<their id>/collaboration_invites)`,
         ...(storyFallbackFor(q, post) ? [`  if Instagram refuses the Collab: the container without it, then a story on @${storyFallbackFor(q, post)} mentioning @${q.account}`] : []),
       ] : crosspostOf(q)?.collaborators?.length ? [`no Collab: ${scope === 'instagram' ? 'approved from a mail before 11 Dec 2026 (Instagram only)' : post.collab_skip || 'off for this post'}`] : []),
@@ -565,17 +566,27 @@ async function postDueIg(q, state, stateFile, queueFile, imgDir, o, now, fetchIm
   const save = (extra) => { Object.assign(state.posts[post.id], extra); saveState(state, stateFile); };
   try {
     const g = client(creds, q, fetchImpl);
-    const me = await verifyAccount(g, q.account, creds);
+    const me = await verifyAccount(g, q.account, creds, { others: otherAccounts(q.account) });
+    if (me.renamed) out(`account:${renamedNote(q, me)}`);
+    // the Collab goes by username, which Mark's account may change ("Westerweel Works", 23 Dec 2026):
+    // each collaborator that is one of our accounts is looked up by its id now
+    const handles = await collabHandles(g, collaborators, creds, (m) => out(`collab: ${redact(m, creds.token)}`));
     // a reel goes up as the approved file's bytes (resumable upload) on graph.facebook.com (#364);
     // the approval hash above covers exactly these bytes
     const reelLive = reel && g.upload ? { ...reelMedia, bytes: readFileSync(join(imgDir, post.video)) } : reelMedia;
     const s = state.posts[post.id] || {};
-    const r = await publish(g, me.user_id, reel ? { reel: reelLive, caption: post.caption, collaborators } : { images, caption: post.caption, collaborators }, {
+    const invite = collaborators.map((a) => handles[a]);
+    const r = await publish(g, me.user_id, reel ? { reel: reelLive, caption: post.caption, collaborators: invite } : { images, caption: post.caption, collaborators: invite }, {
       sleep, containerId: s.container_id, containerCollaborators: s.collab_invited || [],
       // a new container on command, or when media_publish refused the saved one before
       freshContainer: !!o.postNow || (!!s.container_id && s.publish_refused === s.container_id),
       // a new container replaces what an earlier one said about the Collab (a stale refusal must not post a story)
-      onContainer: (id, info = {}) => save({ container_id: id, collab_invited: info.collaborators || [], collab_error: info.collab_error ? redact(info.collab_error, creds.token) : null }),
+      // collab_invited keeps the account names of the queue (ACCOUNTS keys: the invite is accepted by
+      // id), collab_handles the usernames the container carried
+      onContainer: (id, info = {}) => {
+        const on = info.collaborators?.length ? collaborators : [];
+        save({ container_id: id, collab_invited: on, collab_handles: Object.fromEntries(on.map((a) => [a, handles[a]])), collab_error: info.collab_error ? redact(info.collab_error, creds.token) : null });
+      },
       // Mark can lift one post a day for one post on command (--allow-second-today, 13 Dec 2026); the caption twin check stays
       isToday: o.postNow && o['allow-second-today'] ? undefined : (ts) => localParts(new Date(ts), q.pacing.timezone).date === localParts(now, q.pacing.timezone).date,
     });
@@ -621,7 +632,7 @@ async function markPostedCmd(q, state, stateFile, imgDir, id, o, now, fetchImpl)
   let m;
   try {
     const g = client(creds, q, fetchImpl);
-    const me = await verifyAccount(g, q.account, creds);
+    const me = await verifyAccount(g, q.account, creds, { others: otherAccounts(q.account) });
     const recent = await g.get(`${me.user_id}/media`, { fields: 'id,caption,timestamp,permalink', limit: '50' });
     m = (recent.data || []).find((x) => String(x.id) === o.media);
   } catch (e) { fail(redact(e.message, creds.token)); }
@@ -668,6 +679,27 @@ function scrub(msg) {
   return m;
 }
 const collabParam = (c) => (c.length ? `, collaborators=${JSON.stringify(c)}` : '');
+/** The other accounts the tools post to: a token answering with one of their names is refused. */
+const otherAccounts = (account) => Object.keys(ACCOUNTS).filter((a) => a !== account);
+/** A note when the account answers with another username than its name in the queue (renamed). */
+const renamedNote = (q, me) => (me.renamed ? ` (@${q.account} is now called @${me.username} on Instagram; the same account, id ${me.user_id})` : '');
+/**
+ * The username to invite for each collaborator: one of our accounts (ACCOUNTS) by its id at post
+ * time, so a renamed account still gets its Collab; another name as it is. When the lookup fails, the
+ * name in the queue (a stale name is refused by Instagram, and then the story fallback follows).
+ */
+async function collabHandles(g, collaborators, creds, note) {
+  const handles = {};
+  for (const a of collaborators) {
+    handles[a] = a;
+    if (!Object.hasOwn(ACCOUNTS, a) || creds.kind !== 'facebook') continue;
+    try {
+      handles[a] = await usernameOf(g, ACCOUNTS[a]);
+      if (handles[a] !== a) note(`@${a} is called @${handles[a]} now: the invite goes to @${handles[a]}`);
+    } catch (e) { note(`could not look up @${a} by its id (${e.message}); inviting @${a}`); }
+  }
+  return handles;
+}
 function xKeysNote() { try { const c = loadXCredentials(); return `@${c.username} in ${c.file}`; } catch (e) { return e.message; } }
 const X_TRIES = 3;
 const COLLAB_TRIES = 6;

@@ -449,16 +449,22 @@ test('verifyAccount: refuses a token for another account', async () => {
   const { g } = fakeGraph(() => ({ data: [{ user_id: '42', username: 'someone_else' }] }));
   await assert.rejects(verifyAccount(g, 'bazibo_app'), /@someone_else, not @bazibo_app/);
   const ok = fakeGraph(() => ({ user_id: 42, username: 'bazibo_app', id: '7' }));
-  assert.deepEqual(await verifyAccount(ok.g, 'bazibo_app'), { user_id: '42', username: 'bazibo_app' });
+  assert.deepEqual(await verifyAccount(ok.g, 'bazibo_app'), { user_id: '42', username: 'bazibo_app', renamed: false });
 });
 
 test('verifyAccount with a system-user token: GET /<IG_USER_ID>?fields=id,username on graph.facebook.com, no /me', async () => {
   const creds = { kind: 'facebook', igUserId: '17841466631602586' };
   const fb = (body) => fakeGraph(() => body, { token: 'EABtok', host: HOSTS.facebook });
   const ok = fb({ id: '17841466631602586', username: 'bazibo_app' });
-  assert.deepEqual(await verifyAccount(ok.g, 'bazibo_app', creds), { user_id: '17841466631602586', username: 'bazibo_app' });
+  assert.deepEqual(await verifyAccount(ok.g, 'bazibo_app', creds), { user_id: '17841466631602586', username: 'bazibo_app', renamed: false });
   assert.deepEqual(ok.calls.map((c) => [c.method, c.host, c.version, c.path, c.params.fields]), [['GET', 'https://graph.facebook.com', 'v27.0', '17841466631602586', 'id,username']]);
-  await assert.rejects(verifyAccount(fb({ id: '17841466631602586', username: 'someone_else' }).g, 'bazibo_app', creds), /@someone_else, not @bazibo_app/);
+  // the id came back as asked: the account changed its username (Mark's own, 23 Dec 2026), still the same account
+  assert.deepEqual(await verifyAccount(fb({ id: '17841466631602586', username: 'westerweelworks' }).g, 'bazibo_app', creds, { others: ['markwesterweel'] }),
+    { user_id: '17841466631602586', username: 'westerweelworks', renamed: true });
+  // the name of another of our accounts means the id in ACCOUNTS is wrong: refused
+  await assert.rejects(verifyAccount(fb({ id: '17841466631602586', username: 'markwesterweel' }).g, 'bazibo_app', creds, { others: ['markwesterweel'] }), /@markwesterweel, not @bazibo_app/);
+  // an Instagram Login token (/me) has no id to go by: only its own username
+  await assert.rejects(verifyAccount(fakeGraph(() => ({ user_id: 42, username: 'westerweelworks' })).g, 'bazibo_app'), /@westerweelworks, not @bazibo_app/);
   await assert.rejects(verifyAccount(fb({ id: '999', username: 'bazibo_app' }).g, 'bazibo_app', creds), /no username for that id/);
 });
 
@@ -625,8 +631,13 @@ test('the CLI with a system-user token: graph.facebook.com, IG_USER_ID, no refre
     assert.match(log.join(''), /token ok: @bazibo_app, IG user id 17841466631602586 \(system-user token on https:\/\/graph\.facebook\.com/);
     assert.deepEqual(calls.map((c) => [c.method, c.origin, c.path]), [['GET', 'https://graph.facebook.com', ID]]);
     assert.ok(calls.every((c) => c.token === 'EABsecrettoken'));
-    username = 'someone_else';
-    await assert.rejects(run(['verify-token'], '2026-12-02T10:00:00Z'), /@someone_else, not @bazibo_app/);
+    // the id answered as asked: a new username is the same account, renamed (Mark, 23 Dec 2026)
+    username = 'bazibo_renamed';
+    await run(['verify-token'], '2026-12-02T10:00:00Z');
+    assert.match(log.join(''), /token ok: @bazibo_renamed, .*\(@bazibo_app is now called @bazibo_renamed on Instagram; the same account, id 17841466631602586\)/);
+    // the name of another of our accounts: the id in ACCOUNTS is wrong, refused
+    username = 'markwesterweel';
+    await assert.rejects(run(['verify-token'], '2026-12-02T10:00:00Z'), /@markwesterweel, not @bazibo_app/);
     username = 'bazibo_app';
 
     calls.length = 0;
@@ -753,9 +764,12 @@ test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval
   const cortibo = MW.posts.find((x) => x.id === 'dec-24-cortibo');
   assert.equal(cortibo.images.length, 7);
   // the unlock said exactly (Mark, 21 Dec 2026: "over de unlock moeten we duidelijk zijn"): what is free, what € 1 opens, Apple's € 0,99
-  assert.match(cortibo.caption, /Gratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau\. Alle niveaus en het archief open je voor één keer € 1 \(in de App Store € 0,99\)\./);
+  // Mark, 23 Dec 2026 (21:41): "hier moet dus duidelijk worden dat het 1 euro is, of dat het werkt met een bazibo-code": in the first lines
+  assert.match(cortibo.caption.split('\n')[0], /^Cortibo: rustige puzzels voor volwassenen\. Alles openen kost één keer € 1 \(in de App Store € 0,99\), geen abonnement\. Heb je al een Bazibo-code van bazibo\.nl\? Dan opent die code Cortibo ook/);
+  assert.match(cortibo.images[0].alt, /Alles open: één keer € 1\. Of gratis met je Bazibo-code/);
+  assert.match(cortibo.caption, /Gratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau\./);
   // both apps are in the stores since 22 Dec 2026 (Play 1.1.0, App Store 1.0), without the newest games
-  assert.doesNotMatch(cortibo.caption, /binnenkort|beta/i);
+  assert.doesNotMatch(cortibo.caption, /binnenkort|\bbeta\b/i);
   assert.match(cortibo.caption, /De apps staan gratis in Google Play en de App Store; de nieuwste spellen komen daar met de volgende update bij\./);
   assert.deepEqual(cortibo.lint_allow, ['price or buying']);
   assert.equal(MW.auto_approve_releases, false); // until Mark says otherwise

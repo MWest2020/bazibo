@@ -334,7 +334,7 @@ export function transition(q, state, id, to, { at = new Date(), by = 'cli', note
   s.status = to;
   s.history = [...(s.history || []), { at: at.toISOString(), from, to, by, ...(note ? { note } : {}) }];
   if (to === 'approved') s.approved_hash = hash;
-  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; delete s.collab_invited; delete s.collab_error; }
+  if (to === 'draft') { delete s.asked_hash; delete s.approved_hash; delete s.container_id; delete s.collab_invited; delete s.collab_handles; delete s.collab_error; }
   Object.assign(s, extra);
   return state;
 }

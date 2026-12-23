@@ -19,7 +19,7 @@ Kids games from age 3, no ads: puzzles, letters, maths, telling time. Offline.
 
 ## Promotional text, App Store only (170)
 
-Over 40 games, like Bubble Shooter, Pairs, Jigsaw, Disco, DJ Set, Checkers, Piano and Telling Time: play and learn, from age 3, no ads.
+New: Spot the Difference, Glide Hockey and Read aloud (optional). Over 50 games, like Bubble Shooter, Pairs and Jigsaw. From age 3, no ads.
 
 ## Keywords, App Store only (100, commas without spaces)
 
@@ -27,58 +27,60 @@ jigsaw,pairs,quartets,piano,sudoku,four in a row,checkers,colouring,telling time
 
 ## Description (4000)
 
-Kids games with no ads and no tracking: over 40 games from age 3, for toddlers, preschoolers and kids of all ages. Puzzles, board games, drawing, music and learning games for letters, maths, money, telling time, feelings and the planets. Works offline.
+Kids games with no ads and no tracking: over 50 games from age 3, for toddlers, preschoolers and older kids. Puzzles, board games, stories, drawing, music and learning games for letters, maths, money and telling time. Works offline.
+
+BOOKSHELF (FREE)
+• Stories: short stories with pictures.
+• Animal facts and That’s How: about animals and how things work, every fact with its source.
 
 LEARNING GAMES
-• Telling Time: set the clock to "half past two" or pick what time it is, from the daily routine to the 24-hour clock.
-• Letters: find the same letter among look-alikes, the first or a middle letter of a pictured word, and build a word.
-• Little Hedgehog: a hedgehog in a garden maze picks up the alphabet, a word or numbers in order.
-• Kangaroo Hops: adding and taking away in hops on a number line, as taught at school. Up to 10 free; up to 20 and 100 in the full version.
-• Little Shop: pay the mouse with euro coins, later with notes and change too.
-• Little Kitchen: the cook asks what goes into bread, pancakes or pizza.
-• Map Puzzle: piece together the continents, Europe, the Netherlands, the US or the UK, and find places. Free: the continents, and every puzzle with borders.
-• Planets: a solar system to touch. Put every planet in its place.
-• Feelings: which face fits a little story? Recognising and naming feelings.
-• Colour Fair: is it the right colour? Calmly on your own or together.
-• Sort the Rubbish and Bead Patterns: the rubbish in the right bin, patterns to finish.
+• Telling Time: set the clock to "half past two" or say what time it is, up to the 24-hour clock.
+• Letters: find the same letter, a pictured word's first letter, and build a word.
+• Little Hedgehog: pick up letters or numbers in order in a maze.
+• Kangaroo Hops: adding and taking away in hops on a number line. Up to 10 free; up to 20 and 100 in the full version.
+• Little Shop and Little Kitchen: pay the mouse with coins and notes; what goes into bread or pizza?
+• Map Puzzle: the continents, Europe, the Netherlands, the US or the UK. Free: the continents, and every puzzle with borders.
+• Planets and Feelings: put every planet in its place; which face fits a little story?
+• Connect the Dots and Rubber Band Board: dot to dot, then colour in; stretch rubber bands and copy shapes.
+• Colour Fair, Sort the Rubbish and Bead Patterns: colours, sorting, patterns.
 
 PUZZLES
 • Dogudoku: hide the puppies, one per row and column, never side by side. 48 puzzles.
-• Picturedoku: sudoku with pictures, from age 3 without numbers or reading, up to 9 by 9. 60 puzzles.
+• Picturedoku: sudoku with pictures, no numbers or reading needed, up to 9 by 9. 60 puzzles.
+• Spot the Difference: two pictures from the stories, 3, 5 or 7 differences by age. No timer.
 • Pairs: on your own, together or against the computer. Full version: more cards and pictures.
 • Jigsaw: 9, 16 and 25 pieces; full version: up to 60 pieces and more pictures.
-• Hide and Seek: lift a stone or look behind a bush: where is the hedgehog?
-• Train Tracks: lay one track through every square, past the stations, and the little train sets off. Ages 3-5 free.
-• Mole Garden and Lemonade: two calm thinking puzzles.
+• Hide and Seek: where is the hedgehog? Under a stone, behind a bush?
+• Train Tracks: one track through every square, and the little train sets off. Ages 3-5 free.
+• Sliding Puzzle, Grow Tiles, Mole Garden and Lemonade: calm thinking puzzles.
 • Word Search and Picture Crossword: word puzzles with pictures, from age 4.
 
 BOARD GAMES: TOGETHER OR AGAINST THE COMPUTER
-• Four in a Row, also on a little board where three in a row wins.
+• Four in a Row, and three in a row for little ones.
 • Checkers: puppy against kitten, or classic. Full version: 10 by 10 too.
-• Tigers and Goats (Bagh-Chal), an old game from Nepal.
-• Dots and Boxes: take turns drawing a line; close a box and it is yours.
 • Chess with all the real rules: tap a piece to see where it may go.
-• Game of the Goose: our own board; your child counts every square.
-• Ludo, and Pachisi, the original from India with six shells.
-• Quartets and Rock, Paper, Scissors.
+• Dots and Boxes: close a box and it is yours.
+• Game of the Goose: your child counts every square.
+• Ludo and Pachisi (the original from India), Tigers and Goats (Bagh-Chal, from Nepal), Quartets and Rock, Paper, Scissors.
 
 CREATIVE
 • Colouring: 23 pictures from age 3, mandalas from age 7.
-• Drawing: with a finger, every colour and an eraser.
-• Mixing Paint: what do yellow and blue make?
-• Dress Up and My Garden: dress Disco's friends and make your own garden.
-• Piano and Drums: play along, the next key or drum lights up.
-• Parrot: say something and the parrot says it back. Your voice stays on the device.
-• Disco and DJ Set: songs, dancers, lights, loops and sliders.
+• Drawing and Mixing Paint: with a finger and an eraser; what do yellow and blue make?
+• Dress Up and My Garden: dress Disco's friends, make a garden.
+• Piano and Drums: the next key or drum lights up.
+• Parrot: the parrot repeats what you say. Your voice stays on the device.
+• Disco and DJ Set: songs, dancers, loops and sliders.
 
 ACTION
-• Bubble Shooter: aim and let go, and three of the same colour pop. 30 levels.
-• Snake: eat the numbers in order, the letters of a word, or fruit of the right colour. A mistake is never game over.
+• Bubble Shooter: aim and pop three of the same colour. 30 levels.
+• Glide Hockey: two players on one screen, or against gentle Ball.
+• Snake: eat numbers or letters in order, or fruit of the right colour. Never game over.
 • Block Rain and Move Disco: fill a row, and dance along yourself.
 
 MADE FOR CHILDREN
 • Every colour has its own symbol or pattern, so colour-blind children can play too.
-• Big buttons, short texts. The app follows the device language, or pick one in Settings.
+• Big buttons, short texts; the app follows the device language (or pick one).
+• Read aloud, as an option: off by default; a parent turns it on in Settings › For parents. A speaker button reads the explanations in the games aloud, in the app's own voice. Nothing is sent.
 
 NO ADS, NO TRACKING
 • No adverts, no account and no trackers: the app collects no data. PEGI 3.

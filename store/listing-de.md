@@ -25,7 +25,7 @@ Kinderspiele ab 3 Jahren, ohne Werbung: Puzzles, Zahlen, Uhr lesen. Offline.
 
 ## Werbetext, nur App Store (170)
 
-Über 40 Spiele wie Blasen schießen, Pärchen, Puzzle, Disco, DJ-Pult, Dame, Klavier und Uhr lesen: spielen und lernen, ab 3 Jahren, ohne Werbung.
+Neu: Finde die Unterschiede, Gleithockey und Vorlesen (als Option). Über 50 Spiele wie Blasen schießen, Pärchen und Puzzle. Ab 3 Jahren, ohne Werbung.
 
 ## Schlüsselwörter, nur App Store (100, Kommas ohne Leerzeichen)
 
@@ -33,27 +33,31 @@ lernspiele,puzzle,pärchen,quartett,klavier,sudoku,dame,schach,ausmalbilder,uhr 
 
 ## Beschreibung (4000)
 
-Kinderspiele ohne Werbung und ohne Tracking: über 40 Spiele ab 3 Jahren, für Kinder jeden Alters. Puzzles, Brettspiele, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
+Kinderspiele ohne Werbung und ohne Tracking: über 50 Spiele ab 3 Jahren, für Kinder jeden Alters. Puzzles, Brettspiele, Geschichten, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
+
+BÜCHERREGAL (KOSTENLOS)
+• Geschichten: kurze Geschichten mit Bildern, Seite für Seite.
+• Tierwissen und So geht das: über Tiere und wie Dinge funktionieren, zu jedem Fakt die Quelle.
 
 LERNEN
-• Planeten: ein Sonnensystem zum Anfassen. Bring jeden Planeten auf seine Bahn.
-• Gefühle: Welches Gesicht passt zu einer kleinen Geschichte? Gefühle erkennen und benennen.
+• Planeten und Gefühle: Bring jeden Planeten auf seine Bahn. Welches Gesicht passt zu einer kleinen Geschichte?
 • Uhr lesen: Stell die Uhr auf „halb drei“ oder sag, wie spät es ist, bis zur 24-Stunden-Uhr.
 • Känguru auf dem Zahlenstrahl: Plus und Minus mit Sprüngen, wie in der Schule.
-• Kaufladen: Bezahl die Maus mit Euromünzen, später mit Scheinen und Wechselgeld.
-• Kleine Küche: Der Koch fragt, was in Brot, Pfannkuchen oder Pizza gehört.
+• Kaufladen und Kleine Küche: Bezahl die Maus mit Münzen und Scheinen. Was gehört in Brot oder Pizza?
 • Kartenpuzzle: Leg die Kontinente, Europa, die Niederlande, die USA oder Großbritannien.
+• Verbinde die Punkte und Gummibandbrett: von Punkt zu Punkt, dann ausmalen; Gummibänder spannen und Formen nachlegen.
 • Farbenkirmes: Stimmt die Farbe? Allein in Ruhe oder zu zweit.
 • Kleiner Igel, Müll trennen und Perlenkette: das Alphabet und Zahlen im Labyrinth, den Müll in die richtige Tonne, Muster fortsetzen.
 
 RÄTSEL
 • Dogudoku: Versteck die Hündchen, eins pro Reihe und Spalte, nie nebeneinander. 48 Rätsel.
 • Picturedoku: Sudoku mit Bildern, ab 3 Jahren ohne Zahlen oder Lesen. 60 Rätsel.
+• Finde die Unterschiede: zwei Bilder aus den Geschichten, 3, 5 oder 7 Unterschiede je nach Alter. Ohne Zeitdruck.
 • Pärchen: allein, zusammen oder gegen den Computer.
 • Puzzle: 9, 16 und 25 Teile; Vollversion: bis 60 Teile.
 • Verstecken: Schau hinter einen Busch: Wo ist der Igel?
 • Eisenbahn: Leg eine Strecke durch jedes Feld, und der kleine Zug fährt los.
-• Maulwurfsgarten und Limonade: zwei ruhige Knobelspiele.
+• Schiebepuzzle, Wachsende Plättchen, Maulwurfsgarten und Limonade: ruhige Knobelspiele.
 
 BRETTSPIELE: ZUSAMMEN ODER GEGEN DEN COMPUTER
 • Vier in einer Reihe, auch auf einem kleinen Brett.
@@ -67,8 +71,7 @@ BRETTSPIELE: ZUSAMMEN ODER GEGEN DEN COMPUTER
 
 KREATIV
 • Ausmalbilder: 23 Bilder ab 3 Jahren, Mandalas ab 7.
-• Malen: mit dem Finger, allen Farben und einem Radiergummi.
-• Farben mischen: Was ergeben Gelb und Blau zusammen?
+• Malen und Farben mischen: mit dem Finger und einem Radiergummi. Was ergeben Gelb und Blau?
 • Anziehen und Mein Garten: Zieh Discos Freunde an und gestalte deinen eigenen Garten.
 • Klavier und Schlagzeug: Spiel mit, die nächste Taste oder Trommel leuchtet auf.
 • Papagei: Sag etwas, und der Papagei spricht es nach. Deine Stimme bleibt auf dem Gerät.
@@ -76,12 +79,14 @@ KREATIV
 
 ACTION
 • Blasen schießen: Ziel, lass los, und drei gleiche Farben platzen. 30 Level.
+• Gleithockey: zu zweit auf einem Bildschirm oder gegen Kugel, die ruhig mitspielt.
 • Schlange: Friss die Zahlen der Reihe nach. Ein Fehler ist nie „Game over“.
 • Klötzchenregen und Bewegungsdisco.
 
 FÜR KINDER GEMACHT
 • Jede Farbe hat ein eigenes Symbol oder Muster, auch für farbenblinde Kinder.
 • Große Knöpfe, kurze Texte. Die App folgt der Sprache des Geräts, oder du wählst sie in den Einstellungen.
+• Vorlesen, als Option: anfangs aus; Eltern schalten es in den Einstellungen › Für Eltern ein. Ein Lautsprecher-Knopf liest die Erklärungen in den Spielen vor, mit einer eigenen Stimme. Es wird nichts gesendet.
 
 KEINE WERBUNG, KEIN TRACKING
 • Keine Werbung, kein Konto, keine Tracker: Die App sammelt keine Daten. PEGI 3.

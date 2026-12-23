@@ -406,7 +406,7 @@ test('loadXCredentials: no file means "waiting for the keys"; the file must be p
  * The CLI against one fake internet: the image host (the files in git), the Graph API (system-user
  * token, both accounts) and the X API. Returns { run, calls, state(), log, done }.
  */
-function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, queue = FIXTURE, invites = true, oauth2 = false, media = [] } = {}) {
+function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, queue = FIXTURE, invites = true, oauth2 = false, media = [], markHandle = 'markwesterweel' } = {}) {
   const dir = mkdtempSync(join(tmpdir(), 'crosspost-cli-'));
   const stateFile = join(dir, 'state.json');
   const queueFile = join(dir, 'queue.json');
@@ -441,6 +441,7 @@ function cli({ keys = true, refuseCollab = false, refusePublishCollab = false, q
       if (refusePublishCollab && containers[p.creation_id]?.collaborators) return { error: { message: 'Fatal', type: 'OAuthException', code: -1, error_subcode: 2207085 } };
       return { id: String(mediaId++) };
     }
+    if (m === 'GET' && path === MARK) return { id: MARK, username: markHandle };
     if (m === 'GET' && path === `${MARK}/collaboration_invites`) return { data: invites ? [{ media_id: String(mediaId - 1), media_owner_username: 'bazibo_app' }] : [] };
     if (m === 'POST' && path === `${MARK}/collaboration_invites`) return { success: true };
     if (m === 'GET' && /^\d+$/.test(path)) return { permalink: `https://www.instagram.com/p/${path}/` };
@@ -516,6 +517,10 @@ test('the CLI: one akkoord, then the round posts on Instagram as a Collab, accep
     assert.deepEqual([s.status, s.ig_media_id, s.approved_scope, s.collab.markwesterweel.status, s.x.status, s.x.kind, s.x.url], ['posted', '1790', 'all', 'accepted', 'posted', 'approved', 'https://x.com/bazibo_nl/status/800']);
     assert.equal(readFileSync(c.queueFile, 'utf8'), FIXTURE, 'the queue file (the checkout) is never written');
     assert.match(c.log.join(''), /collab: accepted 00-dertig-spellen on @markwesterweel/);
+    // the collaborator's username was looked up by its id before the container, and kept in the state
+    const lookup = c.calls.findIndex((x) => x.method === 'GET' && x.path === MARK && x.params.fields === 'id,username');
+    assert.ok(lookup >= 0 && lookup < c.calls.findIndex((x) => x.method === 'POST' && x.params.media_type === 'CAROUSEL'));
+    assert.deepEqual([s.collab_invited, s.collab_handles], [['markwesterweel'], { markwesterweel: 'markwesterweel' }]);
     assert.match(c.log.join(''), /x: posted 00-dertig-spellen: https:\/\/x\.com\/bazibo_nl\/status\/800/);
     // the 21:05 run: nothing again, not on Instagram, not on X, no second accept
     const before = c.calls.length;
@@ -956,4 +961,46 @@ test('the twin check sees a caption Mark pasted in the app (other line breaks, s
   } });
   await assert.rejects(publish(g, '42', { images: [{ url: 'https://h/a.jpg', alt: 'a' }], caption: cap }, { sleep: noSleep }), /already on Instagram as media 77/);
   assert.deepEqual(calls, [['GET', '42/media']]);
+});
+
+test('Mark renames his account ("Westerweel Works", 23 Dec 2026): the Collab invites his username of that moment, looked up by id; the invite is accepted by id', async () => {
+  const c = cli({ markHandle: 'westerweelworks' });
+  try {
+    await c.run(['ask'], '2026-12-02T10:00:00Z');
+    await c.run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
+    await c.run(['post-due', '--live'], '2026-12-02T18:30:00Z');
+    const carousel = Object.values(c.containers).find((p) => p.media_type === 'CAROUSEL');
+    assert.equal(carousel.collaborators, '["westerweelworks"]');
+    assert.match(c.log.join(''), /collab: @markwesterweel is called @westerweelworks now: the invite goes to @westerweelworks/);
+    const accept = c.calls.find((x) => x.method === 'POST' && x.path === `${MARK}/collaboration_invites`);
+    assert.equal(accept.params.media_id, '1790');
+    const s = c.state().posts['00-dertig-spellen'];
+    assert.deepEqual([s.collab_invited, s.collab_handles, s.collab.markwesterweel.status], [['markwesterweel'], { markwesterweel: 'westerweelworks' }, 'accepted']);
+  } finally { c.done(); }
+});
+
+test('the lookup of the collaborator fails: the name in the queue is invited, and the post still goes out', async () => {
+  const c = cli({ markHandle: '' });
+  try {
+    await c.run(['ask'], '2026-12-02T10:00:00Z');
+    await c.run(['approve', '00-dertig-spellen'], '2026-12-02T11:00:00Z');
+    await c.run(['post-due', '--live'], '2026-12-02T18:30:00Z');
+    assert.equal(Object.values(c.containers).find((p) => p.media_type === 'CAROUSEL').collaborators, '["markwesterweel"]');
+    assert.match(c.log.join(''), /collab: could not look up @markwesterweel by its id/);
+    assert.equal(c.state().posts['00-dertig-spellen'].status, 'posted');
+  } finally { c.done(); }
+});
+
+// Mark, 23 Dec 2026: "De instapost had een collab moeten zijn met mijn eigen profiel. Van Bazibo eigenlijk altijd."
+// collab_skip stays possible, but only on his explicit word: then name the post here with his words.
+const COLLAB_SKIP_ON_MARKS_WORD = {};
+test('every @bazibo_app post still to go is a Collab with Mark\'s own account (Mark, 23 Dec 2026: "Van Bazibo eigenlijk altijd")', () => {
+  const q = JSON.parse(readFileSync(new URL('../social/queue.json', import.meta.url), 'utf8'));
+  assert.ok(q.crosspost.collaborators.includes('markwesterweel'));
+  const posted = (p) => p.ig_media_id || p.id === 'dec-23-cortibo-beta'; // posted 23 Dec 2026 (media DhTO3a9jF-s), before this rule
+  for (const p of q.posts.filter((x) => !posted(x))) {
+    if (Object.hasOwn(COLLAB_SKIP_ON_MARKS_WORD, p.id)) continue;
+    assert.equal(p.collab_skip, undefined, `${p.id}: collab_skip only on Mark's explicit word`);
+    assert.deepEqual(collaboratorsFor(q, p), ['markwesterweel'], p.id);
+  }
 });

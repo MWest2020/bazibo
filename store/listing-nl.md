@@ -21,7 +21,7 @@ Kinderspelletjes vanaf 3 jaar, zonder reclame: puzzels, letters, klok kijken.
 
 ## Promotietekst, alleen App Store (170)
 
-Meer dan 40 spellen, zoals Bubbels schieten, Paartjes, Legpuzzel, Disco, DJ-set, Dammen, Piano en Klok kijken: spelen en leren, vanaf 3 jaar. Geen reclame.
+Nieuw: Zoek de verschillen, Glijhockey en Voorlezen (als optie). Meer dan 50 spellen, zoals Bubbels schieten, Paartjes en Legpuzzel. Vanaf 3 jaar, geen reclame.
 
 ## Trefwoorden, alleen App Store (100, komma's zonder spaties)
 
@@ -29,58 +29,60 @@ legpuzzel,paartjes,kwartet,piano,sudoku,vier op een rij,dammen,ganzenbord,kleurp
 
 ## Beschrijving (4000)
 
-Kinderspelletjes zonder reclame en zonder tracking: meer dan 40 spelletjes vanaf 3 jaar, voor peuters, kleuters en kinderen van alle leeftijden. Puzzels, bordspellen, tekenen, muziek en leerspelletjes voor letters, rekenen, geld, klok kijken, gevoelens en de planeten. Werkt offline.
+Kinderspelletjes zonder reclame en zonder tracking: meer dan 50 spelletjes vanaf 3 jaar, voor peuters, kleuters en grotere kinderen. Puzzels, bordspellen, verhalen, tekenen, muziek en leerspelletjes voor letters, rekenen, geld en klok kijken. Werkt offline.
+
+BOEKENPLANK (GRATIS)
+• Verhalen: korte verhalen met plaatjes.
+• Dierenweetjes en Zo zit dat: over dieren en hoe dingen werken, elk weetje met een bron.
 
 LEERSPELLETJES
-• Klok kijken: zet de klok op "half drie" of kies hoe laat het is, van dagritme tot de 24-uursklok.
-• Letters: zoek dezelfde letter, vind de begin- of middenletter bij een plaatje en maak een woordje.
-• Egeltje: een egel raapt in een tuindoolhof het alfabet, een woordje of getallen op volgorde op.
-• Kangoeroe op de getallenlijn: plussen en minnen met sprongen, zoals op school. Tot 10 gratis; tot 20 en 100 in de volledige versie.
-• Winkeltje: betaal het muisje met euromunten, later ook met briefjes en wisselgeld.
-• Keukentje: de kok vraagt wat er in brood, pannenkoeken of pizza hoort.
-• Kaartpuzzel: leg de werelddelen, Europa, Nederland, de VS of het VK en zoek plaatsen op. Gratis: werelddelen, en leggen met lijnen.
-• Planeten: een zonnestelsel om aan te raken. Zet elke planeet op zijn plek.
-• Gevoelens: welk gezichtje past bij een klein verhaaltje? Gevoelens herkennen en benoemen.
-• Kleurenkermis: klopt de kleur? Rustig alleen of samen.
-• Afval sorteren en Kralenketting: het afval in de goede bak, patronen afmaken.
+• Klok kijken: zet de klok op "half drie" of zeg hoe laat het is, tot de 24-uursklok.
+• Letters: dezelfde letter, de beginletter bij een plaatje, en een woordje maken.
+• Egeltje: raap in een doolhof letters of getallen op volgorde op.
+• Kangoeroe op de getallenlijn: plussen en minnen met sprongen. Tot 10 gratis; tot 20 en 100 in de volledige versie.
+• Winkeltje en Keukentje: betaal het muisje met munten en briefjes; wat hoort er in brood of pizza?
+• Kaartpuzzel: leg de werelddelen, Europa, Nederland, de VS of het VK. Gratis: werelddelen, en leggen met lijnen.
+• Planeten en Gevoelens: zet elke planeet op zijn plek; welk gezichtje past bij een verhaaltje?
+• Verbind de puntjes en Elastiekjesbord: van punt naar punt, dan inkleuren; elastiekjes spannen en vormen namaken.
+• Kleurenkermis, Afval sorteren en Kralenketting: kleuren, sorteren, patronen.
 
 PUZZELS
 • Dogudoku: verstop de hondjes, één per rij en kolom, nooit naast elkaar. 48 puzzels.
-• Picturedoku: sudoku met plaatjes, vanaf 3 jaar zonder cijfers of lezen, tot 9 bij 9. 60 puzzels.
+• Picturedoku: sudoku met plaatjes, zonder cijfers of lezen, tot 9 bij 9. 60 puzzels.
+• Zoek de verschillen: twee plaatjes uit de verhalen, 3, 5 of 7 verschillen naar leeftijd. Zonder tijdsdruk.
 • Paartjes: alleen, samen of tegen de computer. Volledige versie: meer kaarten en plaatjes.
 • Legpuzzel: 9, 16 en 25 stukjes; volledige versie: tot 60 stukjes en meer plaatjes.
-• Verstoppertje: til een steen op, kijk achter een struik: waar is de egel?
-• Treintje: leg één spoor door elk vakje, langs de stations, en het treintje rijdt. 3-5 jaar gratis.
-• Mollentuin en Limonade: twee rustige denkpuzzels.
+• Verstoppertje: waar is de egel? Onder een steen, achter een struik?
+• Treintje: één spoor door elk vakje, en het treintje rijdt. 3-5 jaar gratis.
+• Schuifpuzzel, Groeitegels, Mollentuin en Limonade: rustige denkpuzzels.
 • Woordzoeker en Zweedse puzzel: woordpuzzels met plaatjes, vanaf 4 jaar.
 
 BORDSPELLEN: SAMEN OF TEGEN DE COMPUTER
-• Vier op een rij, ook op een kleuterbord: drie op een rij wint.
+• Vier op een rij, en drie op een rij voor kleuters.
 • Dammen: puppy tegen poes, of klassiek. Volledige versie: ook 10 bij 10.
-• Tijgers en geitjes (Bagh-Chal), oud spel uit Nepal.
-• Kamertje verhuren: om de beurt een lijntje; wie een hokje dichtmaakt, krijgt het.
-• Schaken met alle echte regels: tik een stuk en zie waar het mag.
-• Ganzenbord: ons eigen bord, je kind telt zelf de vakjes.
-• Ludo, en Pachisi, het Indiase origineel met zes schelpen.
-• Kwartet en Steen, papier, schaar.
+• Schaken met alle echte regels: tik een stuk, zie waar het mag.
+• Kamertje verhuren: wie een hokje dichtmaakt, krijgt het.
+• Ganzenbord: je kind telt zelf de vakjes.
+• Ludo en Pachisi (uit India), Tijgers en geitjes (Bagh-Chal, uit Nepal), Kwartet en Steen, papier, schaar.
 
 CREATIEF
-• Kleurplaten: 23 kleurplaten vanaf 3 jaar, mandala's vanaf 7.
-• Tekenen: met je vinger, alle kleuren en een gum.
-• Verf mengen: wat maken geel en blauw samen?
-• Aankleden en Mijn tuintje: kleed Disco's vriendjes aan en maak je eigen tuin.
-• Piano en Drumstel: speel mee, de volgende toets of trommel licht op.
-• Papegaai: zeg iets, de papegaai zegt het na. Je stem blijft op het toestel.
-• Disco en DJ-set: liedjes, dansers, lichtjes, loops en schuifjes.
+• Kleurplaten: 23 vanaf 3 jaar, mandala's vanaf 7.
+• Tekenen en Verf mengen: met je vinger en een gum; wat maken geel en blauw samen?
+• Aankleden en Mijn tuintje: kleed Disco's vriendjes aan, maak een tuin.
+• Piano en Drumstel: de volgende toets of trommel licht op.
+• Papegaai: de papegaai zegt je na. Je stem blijft op het toestel.
+• Disco en DJ-set: liedjes, dansers, loops en schuifjes.
 
 ACTIE
-• Bubbels schieten: mik, laat los en drie van dezelfde kleur knallen kapot. 30 levels.
-• Slangetje: eet getallen op volgorde, de letters van een woord of fruit in de goede kleur. Een fout is nooit game over.
+• Bubbels schieten: mik en laat drie van dezelfde kleur knallen. 30 levels.
+• Glijhockey: samen op één scherm, of tegen de rustige Bol.
+• Slangetje: eet getallen of letters op volgorde, of fruit in de goede kleur. Nooit game over.
 • Blokkenregen en Beweegdisco: maak een rij vol, en dans zelf mee.
 
 GEMAAKT VOOR KINDEREN
 • Elke kleur heeft een eigen symbool of patroon, ook voor kleurenblinde kinderen.
-• Grote knoppen, korte teksten. De app volgt de taal van het toestel, en bij Instellingen kies je zelf.
+• Grote knoppen, korte teksten. De app volgt de toesteltaal, of kies zelf.
+• Voorlezen, als optie: staat uit, een ouder zet het aan bij Instellingen › Voor ouders. Een luidsprekerknop leest de uitleg voor, met een eigen stem (Pim, of de Vlaamse Nathalie). Er wordt niets verstuurd.
 
 GEEN RECLAME, GEEN TRACKING
 • Geen advertenties, geen account en geen trackers: de app verzamelt geen gegevens. PEGI 3.
