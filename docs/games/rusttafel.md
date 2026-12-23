@@ -30,7 +30,7 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   accident; a short press shows "Even vasthouden". From the keyboard or a screen reader (a click without a pointer) it
   leaves at once; so does the device's back button (a grown-up's).
 - **Voor begeleiders** (the menu, a padlock, behind `askParent`): "Geluid: aan / uit" and "Zachter licht: aan / uit"
-  (a dim layer over the play screen for someone sensitive to light), each a pressed button. Those two are all that is
+  (a dim layer over the play screen for someone sensitive to light), each saying aan or uit. Those two are all that is
   saved (`games.rusttafel.sound`, `.soft`; they travel with Voortgang overzetten).
 - **Reduced motion**: nothing travels. A ring appears and fades where it is, the fish stay where they are, the lights
   only glow round a finger, the tray does not wiggle; the sand still falls and a ribbon still follows the finger (that
@@ -57,7 +57,7 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   furrow becomes a stream; it soaks slowly into the sand, which darkens. Wet sand holds a steeper slope (the castle
   stands), dry sand slides flatter.
 - **Vijver** (free): a pond from above with lily pads, stones and round fish. A touch makes rings that spread and cross
-  (at most 18 at once), each a soft note by where on the pond; a ring rocks the lily pads it passes; the fish drift
+  (at most 10 at once), each a soft note by where on the pond; a ring rocks the lily pads it passes; the fish drift
   slowly towards the nearest finger and, close by, turn away again for a while.
 - **Lichtjes** (full version): a friendly evening sky. Hold a finger still and warm lights gather round it on a calm
   spiral (each light to its nearest finger, so two fingers share them); lift it and they drift apart slowly while a

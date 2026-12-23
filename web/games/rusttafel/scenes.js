@@ -9,7 +9,7 @@
 // and only glow, a ribbon still follows the finger (that is the child's own motion) and fades in place.
 import { WIND_COLOURS } from './art.js';
 
-export const MAX_RINGS = 18;
+export const MAX_RINGS = 10;
 export const RING_LIFE = 2.6; // s
 export const RING_SPEED = 90; // px a second (CSS px)
 export const FISH = 5;
@@ -116,7 +116,7 @@ export function pondStep(p, dt, fingers, reduced = false) {
       want = Math.atan2(f.home.y - f.y, f.home.x - f.x) + Math.sin(f.wob) * 1.2;
       speed = 18;
     }
-    let da = ((want - f.a + Math.PI * 3) % TAU) - Math.PI;
+    const da = ((((want - f.a + Math.PI) % TAU) + TAU) % TAU) - Math.PI; // the turn the short way round
     f.a += clamp(da, -1.4 * dt, 1.4 * dt);
     f.v += (speed - f.v) * clamp(dt * 1.2, 0, 1);
     f.x = clamp(f.x + Math.cos(f.a) * f.v * dt, margin, p.w - margin);
@@ -313,19 +313,23 @@ export function drawPond(ctx, p, reduced = false) {
       }
       continue;
     }
-    for (let k = 0; k < 3; k++) {
-      const rr = r.age * RING_SPEED - k * 22;
+    // two rings a touch, the first with a soft shadow (each stroke of a big ring costs a cheap tablet: few of them)
+    for (let k = 0; k < 2; k++) {
+      const rr = r.age * RING_SPEED - k * 26;
       if (rr < 4) continue;
-      const o = clamp(fade * (0.95 - k * 0.25), 0, 1);
-      ctx.globalAlpha = o * 0.45;
-      ctx.lineWidth = Math.max(2, 6 - k * 1.5);
-      ctx.strokeStyle = DK;
-      ctx.beginPath();
-      ctx.arc(r.x + 2, r.y + 3, rr, 0, TAU);
-      ctx.stroke();
+      const o = clamp(fade * (0.95 - k * 0.3), 0, 1);
+      if (o < 0.03) continue;
+      if (k === 0 && life < 0.6) {
+        ctx.globalAlpha = o * 0.4;
+        ctx.lineWidth = 5;
+        ctx.strokeStyle = DK;
+        ctx.beginPath();
+        ctx.arc(r.x + 2, r.y + 3, rr, 0, TAU);
+        ctx.stroke();
+      }
       ctx.globalAlpha = o;
       ctx.strokeStyle = '#d6f6f2';
-      ctx.lineWidth = Math.max(1.5, 5 - k * 1.5);
+      ctx.lineWidth = k ? 3 : 4.5;
       ctx.beginPath();
       ctx.arc(r.x, r.y, rr, 0, TAU);
       ctx.stroke();
@@ -527,9 +531,11 @@ export function windStart(k, id, x, y) {
   const r = { id, c, pts: [[x, y]], down: true, alpha: 1, lifted: 0, lastNote: -1, walked: 0 };
   k.ribbons.push(r);
   // too many: the oldest fades out sooner (never cut off at once)
-  const live = k.ribbons.filter((q) => q.alpha > 0);
+  const live = k.ribbons.filter((q) => q.alpha > 0 && !q.fast);
   if (live.length > MAX_RIBBONS) {
-    for (const q of live.slice(0, live.length - MAX_RIBBONS)) {
+    // lifted ribbons first; a held one only when more fingers than MAX_RIBBONS are down
+    const order = [...live.filter((q) => !q.down), ...live.filter((q) => q.down && q !== r)];
+    for (const q of order.slice(0, live.length - MAX_RIBBONS)) {
       q.down = false;
       q.fast = true;
     }

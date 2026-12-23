@@ -74,7 +74,9 @@ export function sandLook(s) {
     bg[y] = abgr(BG_TOP[0] + (BG_BOTTOM[0] - BG_TOP[0]) * f, BG_TOP[1] + (BG_BOTTOM[1] - BG_TOP[1]) * f, BG_TOP[2] + (BG_BOTTOM[2] - BG_TOP[2]) * f);
   }
   const wall = new Uint32Array(n);
-  const free = (i) => i >= 0 && i < n && grid[i] !== WALL;
+  // glass only round the inside of a bottle (from its mouth down), never along the shelf beside the mouth
+  const top = s.bottle ? s.bottle.top : 0;
+  const free = (i) => i >= top * cols && i < n && grid[i] !== WALL;
   for (let y = 0; y < rows; y++) {
     for (let x = 0; x < cols; x++) {
       const i = y * cols + x;

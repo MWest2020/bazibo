@@ -207,7 +207,7 @@ export function step(t) {
         }
       }
     }
-    if (!left) t.wetBox = false;
+    if (!left && !water) t.wetBox = false;
   }
   if (full) {
     // Weer rustig: every cell a little towards flat sand, the water a little less, until it is flat

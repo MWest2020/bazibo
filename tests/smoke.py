@@ -20647,7 +20647,7 @@ def rusttafel_hidden(browser, base, problems):
 def rusttafel_flow(browser, base, problems):
     """The Rusttafel at 390x844 by real touches under the real CSP, the flag on, the free version: the tile in Creatief
     right after Speelplek; the menu (Strooien and the Vijver free, Graven en bouwen, Lichtjes and Kleurenwind in the fold
-    offering only OK on the web; axe); Voor begeleiders behind the gate: sound and Zachter licht as pressed buttons, only
+    offering only OK on the web; axe); Voor begeleiders behind the gate: sound and Zachter licht saying aan or uit, only
     those two saved, the dim layer on the play screen; Strooien: four colours free and four with a padlock (one offers
     only OK and leaves the child at the table), the toverlepel and the bottle locked, Schudden free; two fingers pouring
     at once by real touches, both heaps there; a colour by a real tap; Weer rustig lets the sand run out slowly; the
@@ -20674,8 +20674,8 @@ def rusttafel_flow(browser, base, problems):
     page.wait_for_timeout(150)
     solve_gate(page, "nl")
     page.wait_for_timeout(200)
-    pressed = page.eval_on_selector_all("#ov-buttons button", "els => els.map(e => [e.textContent, e.getAttribute('aria-pressed')])")
-    if pressed != [["Geluid: aan", "true"], ["Zachter licht: uit", "false"], ["Klaar", None]]:
+    pressed = card_buttons(page)
+    if pressed != ["Geluid: aan", "Zachter licht: uit", "Klaar"]:
         problems.append(f"{label}: the carer's card is {pressed}")
     page.screenshot(path=str(SHOTS / "rusttafel-carer-390x844.png"))
     vm_axe(page, "rusttafel-carer", problems)
@@ -20683,8 +20683,8 @@ def rusttafel_flow(browser, base, problems):
     page.wait_for_timeout(150)
     page.locator("#ov-buttons button").nth(0).tap()
     page.wait_for_timeout(150)
-    pressed = page.eval_on_selector_all("#ov-buttons button", "els => els.map(e => e.getAttribute('aria-pressed'))")
-    if pressed[:2] != ["false", "true"]:
+    pressed = card_buttons(page)
+    if pressed[:2] != ["Geluid: uit", "Zachter licht: aan"] or page.evaluate("document.activeElement.textContent") != "Geluid: uit":
         problems.append(f"{label}: after two taps the switches are {pressed}")
     page.locator("#ov-buttons button", has_text="Klaar").tap()
     page.wait_for_timeout(150)

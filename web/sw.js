@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-af3e4fe6e6';
+const VERSION = 'bubbels-0a4e2732db';
 const ASSETS = [
   './',
   'index.html',
@@ -413,6 +413,15 @@ const ASSETS = [
   'games/speelplek/speelplek.css',
   'games/speelplek/speelplek.js',
   'games/speelplek/strings.js',
+  'games/rusttafel/art.js',
+  'games/rusttafel/meta.js',
+  'games/rusttafel/rusttafel.css',
+  'games/rusttafel/rusttafel.js',
+  'games/rusttafel/sand-draw.js',
+  'games/rusttafel/sand.js',
+  'games/rusttafel/scenes.js',
+  'games/rusttafel/strings.js',
+  'games/rusttafel/tray.js',
   'games/zweeds/art.js',
   'games/zweeds/clues.js',
   'games/zweeds/clues-de.js',
@@ -638,7 +647,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '232a7d81bb2384ba',
+  'js/tile-art.js': '8d12161a430602b4',
   'js/game-loaders.js': '9b8b5d3058b2482d',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -989,6 +998,15 @@ const HASHES = {
   'games/speelplek/speelplek.css': '032e592640613cc9',
   'games/speelplek/speelplek.js': '1009c264e01e976c',
   'games/speelplek/strings.js': '392b5648d5ef0a19',
+  'games/rusttafel/art.js': '8e2ab2993e696f41',
+  'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
+  'games/rusttafel/rusttafel.css': '4e10b9c9f989765b',
+  'games/rusttafel/rusttafel.js': '39dcb1460790e781',
+  'games/rusttafel/sand-draw.js': '3be59f6798318bf0',
+  'games/rusttafel/sand.js': 'd5703c6ea337f357',
+  'games/rusttafel/scenes.js': '74bdcff1f156d8a1',
+  'games/rusttafel/strings.js': '7c6c09df336ce4b3',
+  'games/rusttafel/tray.js': 'eed40c3602119271',
   'games/zweeds/art.js': '3827164726543c68',
   'games/zweeds/clues.js': '0ac10e0c887d1d3b',
   'games/zweeds/clues-de.js': '8b7333f9706c8e98',

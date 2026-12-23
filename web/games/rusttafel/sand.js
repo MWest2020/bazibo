@@ -126,9 +126,11 @@ export function step(s) {
   let moved = 0;
   if (s.drain) {
     // Weer rustig: the bottom row runs out, a few grains a step, so it empties slowly from below
+    // a share of the grains a step, at least an eighth of a row: a heap of any size runs out in a few seconds, slowly
+    const most = Math.max(Math.ceil(cols / 8), Math.ceil(s.grains / 180));
     const row = (rows - 1) * cols;
     let out = 0;
-    for (let x = 0; x < cols && out < Math.ceil(cols / 3); x++) {
+    for (let x = 0; x < cols && out < most; x++) {
       const i = row + ((x * 7 + s.frame * 13) % cols);
       const v = grid[i];
       if (v && v !== WALL) {
@@ -139,13 +141,14 @@ export function step(s) {
     }
     // a bottle's bottom is glass: it empties from its lowest grains
     if (s.bottle) {
-      for (let y = rows - 2; y >= 0 && out < Math.ceil(cols / 6); y--) {
-        for (let x = 0; x < cols && out < Math.ceil(cols / 6); x++) {
+      for (let y = rows - 2; y >= 0 && out < most; y--) {
+        for (let x = 0; x < cols && out < most; x++) {
           const i = y * cols + x;
           if (grid[i] && grid[i] !== WALL && grid[i + cols] === WALL) {
             grid[i] = 0;
             s.grains--;
             out++;
+            mark(s, y);
           }
         }
         if (out) break;
@@ -203,6 +206,7 @@ function jolt(s) {
     const side = rand() < 0.5 ? -1 : 1;
     const to = i - up * cols + side;
     if (to < 0 || x + side < 0 || x + side >= cols || grid[to]) continue;
+    if (s.bottle && to < s.bottle.top * cols) continue; // never out of a bottle's mouth onto the glass
     grid[to] = v;
     grid[i] = 0;
     mark(s, (to / cols) | 0);
@@ -291,21 +295,29 @@ const key = (drops) =>
 
 /** The palette entry of a recipe: an existing one with the same colour, a new one, or (full) the nearest. */
 export function entryFor(s, drops) {
-  const hex = mix(drops).colour;
   const k = key(drops);
+  if (!s.keys) s.keys = new Map(s.palette.map((e, v) => [e ? key(e.drops) : '', v]));
+  if (s.keys.has(k) && s.keys.get(k) > 0) return s.keys.get(k);
+  const hex = mix(drops).colour;
   let best = 0;
   let bestD = Infinity;
   for (let v = 1; v < s.palette.length; v++) {
     const e = s.palette[v];
-    if (key(e.drops) === k || e.hex === hex) return v;
-    const d = deltaE(e.hex, hex);
-    if (d < bestD) {
-      bestD = d;
-      best = v;
+    if (e.hex === hex) {
+      s.keys.set(k, v);
+      return v;
+    }
+    if (s.palette.length > MAX_ENTRIES) {
+      const d = deltaE(e.hex, hex); // full: the nearest mix it has
+      if (d < bestD) {
+        bestD = d;
+        best = v;
+      }
     }
   }
   if (s.palette.length <= MAX_ENTRIES) {
     s.palette.push({ drops: cleanDrops(drops), hex, pot: null });
+    s.keys.set(k, s.palette.length - 1);
     return s.palette.length - 1;
   }
   return best;

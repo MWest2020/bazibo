@@ -29,13 +29,16 @@ import { menuLine, optionCard } from '../../js/menu.js';
 const $ = (sel) => document.querySelector(sel);
 export const HOLD_MS = 900;
 /** Canvas pixels per CSS pixel for the Vijver and Lichtjes: one, and fewer on a big screen (at most SCENE_PIXELS). */
-const SCENE_PIXELS = 520000;
+const SCENE_PIXELS = 440000;
+const WIND_PIXELS = 280000; // Kleurenwind's soft ribbons: fewer still
 const sceneScale = (w, h) => Math.min(1, Math.sqrt(SCENE_PIXELS / Math.max(1, w * h)));
 const SHH_GAP = 420; // ms between two "shhh"s of one finger
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
 
 export function createRusttafel(shell) {
-  const { t, tap } = shell;
+  const { t } = shell;
+  // the shell's click, only while the carer's sound is on (the audio is unlocked either way)
+  const tap = () => (store.loadGameOption(meta.id, 'sound', true) !== false ? shell.tap() : sfx.unlock());
   const owned = () => shell.unlock.owned;
   const locked = (choice) => meta.isLocked(choice, owned());
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
@@ -87,6 +90,7 @@ export function createRusttafel(shell) {
     } else {
       letGo();
       stopLoop();
+      cancelHold();
     }
   });
   shell.onLangChange(() => {
@@ -100,6 +104,7 @@ export function createRusttafel(shell) {
     if (hiddenPage()) {
       letGo();
       stopLoop();
+      cancelHold();
     } else if (act && onScreen('rusttafel')) schedule();
   });
 
@@ -120,8 +125,14 @@ export function createRusttafel(shell) {
         sub: t(`rusttafel.sub.${id}`),
         locked: isLocked,
         cls: 'wide rt-act',
-        label: isLocked ? t('rusttafel.lockedAria', { name: t(`rusttafel.act.${id}`) }) : '',
       });
+      if (isLocked) {
+        // its name stays its words (the title and the line), then "volledige versie" for a screen reader
+        const more = document.createElement('span');
+        more.className = 'sr-only';
+        more.textContent = t('rusttafel.lockedAria', { name: '' }).replace(/^[\s,]+/, ', ');
+        card.querySelector('.option-text').appendChild(more);
+      }
       card.dataset.act = id;
       card.addEventListener('click', () => {
         tap();
@@ -164,9 +175,8 @@ export function createRusttafel(shell) {
         [t('rusttafel.done'), 'big primary', () => shell.hideOverlay()],
       ],
     });
+    // their words say aan / uit (no aria-pressed besides: "uit, not pressed" would be said twice)
     const bs = [...document.querySelectorAll('#ov-buttons button')];
-    bs[0]?.setAttribute('aria-pressed', String(soundOn()));
-    bs[1]?.setAttribute('aria-pressed', String(softOn()));
     if (focus >= 0) bs[focus]?.focus();
   }
 
@@ -198,8 +208,14 @@ export function createRusttafel(shell) {
     $('#screen-rusttafel').dataset.act = id;
     // a fresh canvas: a canvas keeps the kind of its first context (the sand's is opaque, the pond's clear)
     const fresh = fx.cloneNode(false);
+    fresh.classList.remove('rt-shaking');
     fx.replaceWith(fresh);
     fx = fresh;
+    lastMix = 0;
+    clearTimeout(bubbleTimer);
+    clearTimeout(showHoldHint.timer);
+    $('#rt-bubble').hidden = true;
+    $('#rt-hold-hint').hidden = true;
     shell.hideOverlay();
     shell.show('rusttafel');
     renderTexts();
@@ -244,8 +260,10 @@ export function createRusttafel(shell) {
       if (pressed !== undefined) b.setAttribute('aria-pressed', String(!!pressed));
       onPress(b, () => {
         tap();
-        if (isLocked) shell.offerUnlock(t('rusttafel.lockedLead'));
-        else onClick();
+        if (isLocked) {
+          letGo();
+          shell.offerUnlock(t('rusttafel.lockedLead'));
+        } else onClick();
       });
       box.appendChild(b);
       return b;
@@ -318,11 +336,16 @@ export function createRusttafel(shell) {
       e.preventDefault();
       fn();
     });
-    b.addEventListener('pointercancel', (e) => downs.delete(e.pointerId));
-    b.addEventListener('click', (e) => {
-      if (e.detail === 0) fn();
+    for (const k of ['pointercancel', 'pointerleave']) b.addEventListener(k, (e) => downs.delete(e.pointerId));
+    // a click with no pointer press just before it: the keyboard, a screen reader (whatever its detail says)
+    b.addEventListener('click', () => {
+      if (performance.now() - lastPress > 1000) fn();
     });
   }
+  // when a pointer last went down anywhere (a click right after it belongs to that press, already handled on its
+  // pointerup, even when the button it pressed was drawn again under it)
+  let lastPress = -1e9;
+  document.addEventListener('pointerdown', () => (lastPress = performance.now()), true);
 
   // ---------- Weer rustig and the held back button ----------
 
@@ -353,7 +376,8 @@ export function createRusttafel(shell) {
   const back = $('#rt-back');
   back.insertAdjacentHTML('afterbegin', `${toolSvg('back')}<svg class="rt-hold-ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"/></svg>`);
   let holdTimer = 0;
-  let pressedAt = 0;
+  let pressedAt = -1e9;
+  let holdId = null; // the one finger that holds it
   function cancelHold() {
     if (holdTimer) clearTimeout(holdTimer);
     holdTimer = 0;
@@ -361,6 +385,8 @@ export function createRusttafel(shell) {
   }
   back.addEventListener('pointerdown', (e) => {
     e.preventDefault();
+    if (holdTimer) return; // a second finger does not start the hold again
+    holdId = e.pointerId;
     try {
       back.setPointerCapture(e.pointerId);
     } catch {
@@ -373,20 +399,45 @@ export function createRusttafel(shell) {
       holdTimer = 0;
       back.classList.remove('rt-holding');
       tap();
+      heldOut = performance.now();
       leave();
     }, HOLD_MS);
   });
-  const release = () => {
-    if (!holdTimer) return;
+  // the finger that held the back button lifts on the menu: its tap must not press what is there now (the menu's back)
+  let heldOut = -1e9;
+  back.addEventListener('touchend', (e) => {
+    if (performance.now() - heldOut < 2000 && e.cancelable) e.preventDefault();
+  });
+  // only the click of that same lift: a new touch (a pointerdown after it) is a tap of its own
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      if (e.target !== back) heldOut = -1e9;
+    },
+    true,
+  );
+  document.addEventListener(
+    'click',
+    (e) => {
+      if (performance.now() - heldOut < 1500 && e.detail > 0) {
+        e.preventDefault();
+        e.stopPropagation();
+        heldOut = -1e9;
+      }
+    },
+    true,
+  );
+  const release = (e) => {
+    if (!holdTimer || e.pointerId !== holdId) return;
     cancelHold();
     if (performance.now() - pressedAt < HOLD_MS) showHoldHint();
   };
   back.addEventListener('pointerup', release);
-  back.addEventListener('pointercancel', cancelHold);
+  back.addEventListener('pointercancel', (e) => e.pointerId === holdId && cancelHold());
   back.addEventListener('lostpointercapture', release);
-  back.addEventListener('click', (e) => {
-    // a click without a pointer (Enter or Space, a screen reader's double tap): leave at once
-    if (e.detail === 0) {
+  back.addEventListener('click', () => {
+    // a click with no pointer press before it (Enter or Space, a screen reader's double tap): leave at once
+    if (performance.now() - pressedAt > HOLD_MS + 1500 && onScreen('rusttafel')) {
       tap();
       leave();
     }
@@ -417,6 +468,7 @@ export function createRusttafel(shell) {
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const same = Math.abs(r.width - size.w) < 1 && Math.abs(r.height - size.h) < 1 && dpr === size.dpr;
     size = { w: r.width, h: r.height, dpr };
+    if (!same) letGo(); // a new scene for the new size: no finger holds a ribbon or a light of the old one
     for (const c of [fx, base, grain]) {
       c.style.width = `${r.width}px`;
       c.style.height = `${r.height}px`;
@@ -477,7 +529,7 @@ export function createRusttafel(shell) {
       }
     } else if (act === 'kleurenwind') {
       // a soft scene: half the CSS pixels is enough, the GPU smooths it up
-      const k = 0.5 * Math.min(2, dpr);
+      const k = Math.min(0.5 * Math.min(2, dpr), Math.sqrt(WIND_PIXELS / Math.max(1, r.width * r.height)));
       fx.width = Math.round(r.width * k);
       fx.height = Math.round(r.height * k);
       if (!same || !wind) wind = SC.createWind(r.width, r.height);
@@ -552,10 +604,11 @@ export function createRusttafel(shell) {
   });
   area.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId);
-    if (!f) return;
+    if (!f || overlayUp()) return;
     const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
+    const r = area.getBoundingClientRect();
     for (const ev of list.length ? list : [e]) {
-      const p = pointOf(ev);
+      const p = { x: ev.clientX - r.left, y: ev.clientY - r.top };
       f.px = f.x;
       f.py = f.y;
       f.x = p.x;
@@ -574,6 +627,11 @@ export function createRusttafel(shell) {
   area.addEventListener('pointercancel', up);
   area.addEventListener('lostpointercapture', up);
   area.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  // a card closed over the play screen (an offer, the gate): the scene goes on
+  new MutationObserver(() => {
+    if (!overlayUp() && act && onScreen('rusttafel')) schedule();
+  }).observe($('#overlay'), { attributes: true, attributeFilter: ['hidden'] });
 
   const play = (fn) => {
     if (soundOn()) fn();
@@ -615,6 +673,7 @@ export function createRusttafel(shell) {
       const a = toCell({ x: f.px, y: f.py }, tray.cols, tray.rows);
       const b = toCell(f, tray.cols, tray.rows);
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
+      if (dist < 1e-3) return;
       const n = Math.max(1, Math.ceil(dist / 0.9));
       for (let k = 1; k <= n; k++) {
         const x = a.x + ((b.x - a.x) * k) / n;
@@ -628,7 +687,7 @@ export function createRusttafel(shell) {
         play(() => sfx.shh(0.45));
       }
     } else if (act === 'vijver' && pond) {
-      if (f.moved > 70 && now - f.note > SC.NOTE_GAP * 1000) {
+      if (f.moved > 90 && now - f.note > SC.NOTE_GAP * 1000) {
         f.moved = 0;
         f.note = now;
         const n = SC.pondTouch(pond, f.x, f.y);
