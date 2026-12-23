@@ -1774,6 +1774,8 @@ def random_play(browser, base, problems):
 
     ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
     ctx.add_init_script(OWNED_APP)
+    # Picturedoku's random cards of before ('s4', 's6', 's9'): picturedoku-willekeurig (true since 23 Dec 2026) has its own part
+    ctx.add_init_script(release_on({"picturedoku-willekeurig": False}))
     page = ctx.new_page()
     errors = []
     page.on("pageerror", lambda e: errors.append(str(e)))
@@ -11711,7 +11713,7 @@ def verstop_flow(browser, base, problems):
     if page.locator("#verstop-menu .vz-scene-btn .lock").count() != 3:
         problems.append("verstop: the forest, beach and farm are not locked on the web")
     page.screenshot(path=str(SHOTS / "verstop-menu-390x844.png"), full_page=True)
-    for sel in ("#verstop-menu .vz-scene-btn[data-scene='beach']", "#verstop-menu .level-cell[data-round='garden-t2-1']", "#verstop-menu .random-btn"):
+    for sel in ("#verstop-menu .vz-scene-btn[data-scene='beach']", "#verstop-menu .level-cell[data-round='garden-t2-1']", "#verstop-menu .random-btn.locked"):
         choose(page, sel, tap=True)
         page.wait_for_timeout(150)
         if card_buttons(page) != ["Oké"]:
@@ -33630,7 +33632,8 @@ def doku_meer(browser, base, problems):
     for on in (True, False):
         for game, screen, title in (("dogudoku", "dogudoku-levels", "#dogu-title"), ("picturedoku", "picturedoku-levels", "#pdoku-title")):
             ctx = browser.new_context(locale="nl-NL", **PHONE)
-            ctx.add_init_script(release_on({"doku-meer": on}))
+            # the cards of before: picturedoku-willekeurig (true since 23 Dec 2026) makes the 4x4 card free by itself
+            ctx.add_init_script(release_on({"doku-meer": on, "picturedoku-willekeurig": False}))
             ctx.add_init_script(seeded({"version": 1, "games": {game: {"stars": stars[game]}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
             page = ctx.new_page()
             errors = []
