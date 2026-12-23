@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-14c5f22e52';
+const VERSION = 'bubbels-af3e4fe6e6';
 const ASSETS = [
   './',
   'index.html',
@@ -579,20 +579,20 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'acfa61aa7d71385c',
-  'index.html': 'acfa61aa7d71385c',
+  './': '49413041be704999',
+  'index.html': '49413041be704999',
   'css/style.css': '56a02a3051224c5c',
-  'css/groot.css': '545e9748e5c4c26a',
+  'css/groot.css': 'fd85f55d259b2fae',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': 'a4519cc2b4cc0767',
+  'js/main.js': '3b8d05733f866ec0',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'a3198dce1ff2b65e',
-  'js/games.js': '3a48e022c0a2b2e4',
-  'js/release.js': '9a9339e884f0906b',
+  'js/games.js': '5f7af394ba6c46ec',
+  'js/release.js': 'bf7a76c920a1ffde',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -603,10 +603,10 @@ const HASHES = {
   'js/home-grid.js': '09d1597b992ef8e7',
   'js/sections.js': '5582c792d6966b9d',
   'js/sections-ui.js': '0a2f2dc08ae6311e',
-  'js/ages.js': '4061e9550af7e3c1',
+  'js/ages.js': 'd23a4a34bc2569ca',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
-  'js/voorlezen.js': '7d7b455f1f1137f3',
+  'js/voorlezen.js': '8e52be7a71f2a8dc',
   'js/voorlezen-clips.js': '9ce92e6ef3297e15',
   'js/voorlezen-ui.js': 'f4420e6c5134fc3d',
   'js/code-devices.js': 'b61c092be1625fe7',
@@ -616,7 +616,7 @@ const HASHES = {
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
-  'js/audio.js': 'c506d56be8864a3c',
+  'js/audio.js': 'd8a5eedfc8d39819',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': '0c94082173406a89',
@@ -624,7 +624,7 @@ const HASHES = {
   'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
   'js/parental-gate.js': '9ce849f88fbb42e6',
-  'js/back.js': '3d979c7794291b5d',
+  'js/back.js': '1da96b21aa532696',
   'js/random.js': 'cb52348e96b39832',
   'js/fold.js': 'e296d62afe54f1e2',
   'js/menu.js': '28fac5459d1643ed',
@@ -638,8 +638,8 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': 'da744178c51394b2',
-  'js/game-loaders.js': '3a43b07f7cca4b2e',
+  'js/tile-art.js': '232a7d81bb2384ba',
+  'js/game-loaders.js': '9b8b5d3058b2482d',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
   'vendor/qrcode-generator/LICENSE': '90de31af5a8f377a',
@@ -1145,8 +1145,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': 'cef80f0dc62115a0',
-  'en/roadmap/index.html': '1e64d8b4cd665124',
+  'nl/plannen/index.html': '36a86824430b6e13',
+  'en/roadmap/index.html': '3deff008d49b32a7',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

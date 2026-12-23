@@ -3971,6 +3971,39 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .sp-hud .sp-tools { flex-direction: column; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .sp-room { padding: calc(6px * var(--bz-ui)); } }
 :where(html.groot-scherm) .sp-stagebox { flex: 1; min-height: 0; min-width: 0; flex-direction: column; gap: calc(4px * var(--bz-ui)); }
+/* games/rusttafel/rusttafel.css */
+:where(html.groot-scherm) .rt-tile-svg { width: 100%; height: auto; max-width: calc(140px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-act .option-art > svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .rt-carer { gap: calc(8px * var(--bz-ui)); min-height: var(--bz-target); padding: 0 calc(14px * var(--bz-ui)); margin-left: auto; font-size: var(--bz-text-s); }
+:where(html.groot-scherm) .rt-carer-lock svg { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-ov-lock svg { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-stage { flex: 1; min-height: 0; width: 100%; grid-template-rows: minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+:where(html.groot-scherm) .rt-area { min-height: 0; min-width: 0; -webkit-user-select: none; -webkit-touch-callout: none; background: #f6eedd; }
+:where(html.groot-scherm) #screen-rusttafel[data-act='vijver'] .rt-area { background: #157985; }
+:where(html.groot-scherm) #screen-rusttafel[data-act='lichtjes'] .rt-area { background: #1e2258; }
+:where(html.groot-scherm) #screen-rusttafel[data-act='kleurenwind'] .rt-area { background: #fcf8f1; }
+:where(html.groot-scherm) #screen-rusttafel[data-act='graven'] .rt-area { background: #f2cf8f; }
+:where(html.groot-scherm) .rt-area canvas { left: 0; top: 0; }
+:where(html.groot-scherm) .rt-dim { inset: 0; background: rgba(20, 16, 44, 0.38); }
+:where(html.groot-scherm) .rt-tools { flex-wrap: wrap; gap: calc(6px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(calc(8px * var(--bz-ui)) + env(safe-area-inset-bottom, 0px)); background: var(--bz-surface); border-top: calc(3px * var(--bz-ui)) solid var(--bz-ink); }
+:where(html.groot-scherm) .rt-tool { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: 0 0 0 calc(2.5px * var(--bz-ui)) var(--bz-ink), 0 calc(4px * var(--bz-ui)) 0 var(--bz-brand-edge); }
+:where(html.groot-scherm) .rt-tool > svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 calc(2.5px * var(--bz-ui)) var(--bz-ink), 0 0 0 calc(6px * var(--bz-ui)) var(--bz-surface), 0 0 0 calc(9px * var(--bz-ui)) var(--bz-ink); }
+:where(html.groot-scherm) .rt-tool:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-tool-lock { right: calc(-4px * var(--bz-ui)); bottom: calc(-4px * var(--bz-ui)); width: calc(22px * var(--bz-ui)); height: calc(22px * var(--bz-ui)); border-radius: 50%; background: var(--bz-surface); box-shadow: 0 0 0 calc(2px * var(--bz-ui)) var(--bz-ink-quiet); }
+:where(html.groot-scherm) .rt-tool-lock svg { width: calc(16px * var(--bz-ui)); height: calc(16px * var(--bz-ui)); }
+@media (min-aspect-ratio: 1/1) { :where(html.groot-scherm) .rt-stage { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; } }
+@media (min-aspect-ratio: 1/1) { :where(html.groot-scherm) .rt-tools { flex-direction: column; flex-wrap: wrap; max-height: 100%; border-top: 0; border-left: calc(3px * var(--bz-ui)) solid var(--bz-ink); padding: calc(10px * var(--bz-ui)) calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-right, 0px)) calc(10px * var(--bz-ui)) calc(10px * var(--bz-ui)); } }
+:where(html.groot-scherm) .rt-back, :where(html.groot-scherm) .rt-calm { top: calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-top, 0px)); width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-back { left: calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-left, 0px)); }
+:where(html.groot-scherm) .rt-calm { right: calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-back > svg:first-child, :where(html.groot-scherm) .rt-calm > svg { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-hold-ring { inset: calc(2px * var(--bz-ui)); width: calc(100% - calc(4px * var(--bz-ui))); height: calc(100% - calc(4px * var(--bz-ui))); transform: rotate(-90deg); }
+:where(html.groot-scherm) .rt-hold-ring circle { stroke-dasharray: 100 100; stroke-dashoffset: 100; }
+:where(html.groot-scherm) .rt-holding .rt-hold-ring circle { stroke-dashoffset: 0; }
+:where(html.groot-scherm) .rt-hold-hint, :where(html.groot-scherm) .rt-bubble { margin: 0; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: var(--bz-surface); border: calc(3px * var(--bz-ui)) solid var(--bz-ink); font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); }
+:where(html.groot-scherm) .rt-hold-hint { left: calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-left, 0px)); top: calc(calc(74px * var(--bz-ui)) + env(safe-area-inset-top, 0px)); }
+:where(html.groot-scherm) .rt-bubble { transform: translate(-50%, -100%); }
 /* games/piano/piano.css */
 :where(html.groot-scherm) #tile-piano .piano-tile-svg { width: calc(92px * var(--bz-ui)); height: calc(92px * var(--bz-ui)); }
 :where(html.groot-scherm) .piano-hud { gap: calc(10px * var(--bz-ui)); }

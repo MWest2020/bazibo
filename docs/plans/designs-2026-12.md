@@ -326,6 +326,19 @@ the Zandtafel still waits its turn in the order above.
   replaces it (default: two modes, side view "Strooien", top-down "Graven en bouwen"); the water layer's cost on a
   cheap tablet (measure with the lab page first, as the Zandtest did).
 
+### The Rusttafel, built 23 Dec 2026
+
+Built behind `'test'` with the defaults of #513 (the plan's order; one tile inside Creatief; the lit, grainy sand):
+[Rusttafel](../games/rusttafel.md). Five activities in the plan's order of value: the Zandtafel's **Strooien** (the
+Zandtest's falling sand with eight colours, a pattern each, the toverlepel mixing as Verf mengen, three bottles,
+Schudden) and Mark's top-down **Graven en bouwen** (furrows with lit banks, the rake, a wet-sand castle, water that runs
+into the moat) as two modes of one Zandtafel (the default of the open question above), then the **Vijver**, **Lichtjes**
+and **Kleurenwind**. Free: Strooien with four colours and the Vijver. Speed: see [the table](#rusttafel-speed).
+
+#### Rusttafel speed
+
+RUSTTAFEL_FPS_TABLE
+
 ### Magic sand: where is it?
 
 Nothing in the code, the docs, the issues or the git history of `MWest2020/bazibo` (searched 22 Dec 2026 for

@@ -439,6 +439,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   pictures at every age ([Zoek de verschillen](../games/verschillen.md); smoke part `verschillen`: `verschillen_hidden`
   checks there is no tile and no way in while it is off, the other parts force it on). Off: no tile, Puzzels as before,
   its line on Plannen / Roadmap hidden (`data-release`), no website page.
+  `'test'` since 23 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, part 3, with the defaults of
+  #513: one tile inside Creatief, built in the plan's order, the lit and grainy sand): the game `rusttafel` (Rusttafel /
+  Calm Table, in Creatief right after Speelplek): calm play where every touch answers, the Zandtafel (Strooien: falling
+  sand with eight colours, the toverlepel, the bottles; Graven en bouwen: a tray from above with furrows, a castle and
+  water), the Vijver, Lichtjes and Kleurenwind; free: Strooien with four colours and the Vijver ([Rusttafel](../games/rusttafel.md);
+  smoke part `rusttafel`: `rusttafel_hidden` checks there is no tile and no way in while it is off, the other parts
+  force it on). Off: no tile, Creatief as before, its line on Plannen / Roadmap hidden (`data-release`), no website page.
   `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 19:53, on "Zo zit dat": "Ja, mooi! en de boekenplank mag gratis."; on
   bazibo.nl with the promote after it), `'test'` from earlier that day (the designs of 22 Dec 2026, #512, and the defaults of #513:
   its own tile on the Boekenplank, yeast "piepkleine schimmeltjes"): the game `uitleg` (Zo zit dat / That's How, on the
@@ -623,7 +630,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `verschillen` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| `verschillen`, `rusttafel` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |

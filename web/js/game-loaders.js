@@ -46,6 +46,7 @@ export const LOADERS = Object.freeze({
   aankleden: () => import('../games/aankleden/aankleden.js').then((m) => m.createAankleden),
   tuintje: () => import('../games/tuintje/tuintje.js').then((m) => m.createTuintje),
   speelplek: () => import('../games/speelplek/speelplek.js').then((m) => m.createSpeelplek),
+  rusttafel: () => import('../games/rusttafel/rusttafel.js').then((m) => m.createRusttafel),
   zweeds: () => import('../games/zweeds/zweeds.js').then((m) => m.createZweeds),
   kermis: () => import('../games/kermis/kermis.js').then((m) => m.createKermis),
   keuken: () => import('../games/keuken/keuken.js').then((m) => m.createKeuken),
