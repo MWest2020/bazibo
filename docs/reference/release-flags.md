@@ -420,7 +420,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   closed, the joined line fades under the drawing and the dots stay, light grey ([Verbind de
   puntjes](../games/puntjes.md#rules-and-internals)). Off: every board, page and drawing exactly as before (the dots
   fade). A plain `true`, not `'test'`: a fix Mark asked for on a live game, killable with promote `kill=puntjes-glad`.
-  `'test'` since 22 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, part 2, built on his "Aanraaktest
+  `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, 13:47, his answer to the digest ("Bazibo live: glijhockey live; willekeurig live (voor de vijf overige spellen); android ja"): "bazibo alles live."; on bazibo.nl with the promote after it), `'test'` from 22 Dec 2026
+  (the designs of 22 Dec 2026, part 2, built on his "Aanraaktest
   is geslaagd", mail of 22 Dec 2026): the game `glijhockey` (Glijhockey / Glide Hockey, in Actie right after
   Blokkenregen): air hockey for two on one screen (a finger per half) or against gentle Bol, Rustig by default and Wat
   sneller opt-in in the full version, to 3, 5 or 7 ([Glijhockey](../games/glijhockey.md); smoke part `glijhockey`:
@@ -517,7 +518,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `tests/picturedoku.solvable.test.js` (the random levels); smoke part `willekeurig` (every game's cards at 390x844, the
   youngest's card played by real taps, a locked card offering only OK, the full version's oldest card, the flag off).
   `'woordzoeker-willekeurig'` and `'zweeds-willekeurig'` are `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 13:16, on "Bazibo op accept: Willekeurig per leeftijd + Zandtest": "Woordpuzzels idd leuk! Live . Schuifpuzzels live"; on bazibo.nl with
-  the promote after it); the other five stay `'test'`.
+  the promote after it); the other five (`'verstop-willekeurig'`, `'doolhof-willekeurig'`, `'picturedoku-willekeurig'`,
+  `'legpuzzel-willekeurig'`, `'schenken-willekeurig'`) are `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, 13:47, his answer to the digest ("Bazibo live: glijhockey live; willekeurig live (voor de vijf overige spellen); android ja"): "bazibo alles live."; on bazibo.nl with the promote after it).
   `true` since 16 Dec 2026 on Mark's "Goed maar 5x5 mag vanaf 5. Mag live" (his chat of 16 Dec 2026: "Dogudoku is nu vet
   verwarrend. Age 3+. Geen enkel kind snapt dat.", and on dropping the 4×4: "Ja, de grotere borden zijn leuk. Die zeker
   niet weghalen."): `'dogudoku-6plus'`, Dogudoku from 5: the game for 5-10 (`FLAG_AGES` in `web/js/ages.js`; a parent's
@@ -615,13 +617,13 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `glijhockey`, `verschillen` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| `verschillen` (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
-| `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` (and `woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026) | each game's per-age Willekeurig cards |
+| (`woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026; `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` until 23 Dec 2026) | each game's per-age Willekeurig cards |
 | (`codeer-hulp` until it went live on 22 Dec 2026) | Code's status line (the play screen) |
 | (`egeltje-stekels` until 22 Dec 2026) | Code's garden; Egeltje's board |
 | (`verhalen-kunst` until 22 Dec 2026) | a Verhalen page drawn again (the picture) |
