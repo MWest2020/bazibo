@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <!-- acceptance copy only (tools/stage-accept.sh), never in web/: no network at all, nothing kept -->
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'none'; base-uri 'none'; form-action 'none'">
+  <title>Zoek de verschillen (proef, acceptatie)</title>
+  <link rel="stylesheet" href="verschillen.css">
+</head>
+<body>
+  <header id="bar">
+    <h1>Zoek de verschillen <small>proef</small></h1>
+    <div id="ages" role="group" aria-label="Leeftijd">
+      <button type="button" data-band="3-5">3-5</button>
+      <button type="button" data-band="6-7">6-7</button>
+      <button type="button" data-band="8-10">8-10</button>
+    </div>
+  </header>
+  <main id="board">
+    <div class="pic" id="pic-a"></div>
+    <div class="pic" id="pic-b"></div>
+  </main>
+  <footer id="foot">
+    <div id="dots" aria-hidden="true"></div>
+    <p id="status" aria-live="polite">Tik op wat anders is.</p>
+    <div id="tools">
+      <button type="button" id="hint">Hint</button>
+      <button type="button" id="next">Nog een</button>
+      <button type="button" id="grey" aria-pressed="false">Zwart-wit</button>
+      <button type="button" id="show">Laat zien</button>
+    </div>
+    <p id="info"></p>
+  </footer>
+  <section id="done" hidden>
+    <div class="card" role="dialog" aria-labelledby="done-title">
+      <h2 id="done-title">Alles gevonden!</h2>
+      <p id="done-text"></p>
+      <button type="button" id="again">Nog een</button>
+    </div>
+  </section>
+  <script type="module" src="verschillen.js"></script>
+</body>
+</html>

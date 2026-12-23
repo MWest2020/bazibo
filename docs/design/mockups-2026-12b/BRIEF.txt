@@ -1,0 +1,41 @@
+Mockup brief, Bazibo design round of 23 Dec 2026 (input for the mockups; the plan is docs/plans/designs-2026-12b.md)
+
+Two new puzzle games from Mark's mail of 22 Dec 2026 ("Bazibo zoek de verschillen. En doolhof, zoek de weg."), 12
+mockups. Every mockup is one HTML file in src/, rendered to png/<name>.png by render.py. A name ending in -tab is a
+tablet (1180 x 820, landscape), every other a phone (390 x 844, portrait). Shared look: ../../mockups-2026-12/src/kit.css
+and kit.js (the app's tokens, the shell's top bar, tiles, buttons, the friends). Real content: src/data.js gives the
+generator's real pictures and differences (spot()) and real mazes (maze()); use it, do not draw fake ones.
+Group: both games in Puzzels (body class "puzzles": teal).
+
+1. ZOEK DE VERSCHILLEN (spot the differences; two of our own Verhalen scenes, tap what differs)
+ v1-menu          phone   menu: "Hoe oud ben je?" 3-5 / 6-7 / 8-10 (6-7 chosen), then "Kies een plaatje": scene cards
+                          (real scene SVGs, a few), the first ones free, then a "Volledige versie" fold with padlocks.
+                          Also a card "Willekeurig" (a new random puzzle each time).
+ v2-play-35       phone   age 3-5, two pictures stacked, 3 differences, 1 found (a ring on BOTH pictures), three big
+                          progress dots under them (1 filled). Big, calm, no timer.
+ v3-play-67-tab   tablet  age 6-7, the two pictures side by side, 5 differences, 2 found, progress 2 van 5.
+ v4-play-810      phone   age 8-10, 7 differences, 3 found, the hint in use: a soft glow over the area of one
+                          not-yet-found difference in both pictures, the lamp button pressed; one faded "miss" mark.
+ v5-end-tab       tablet  all found: both pictures with every difference ringed, a card "Alles gevonden!", stars
+                          (count hints, never time), buttons "Nog een" and "Terug".
+ v6-grey-tab      tablet  a design figure, not a screen: the v3 puzzle in black and white (CSS grayscale), every
+                          difference ringed and labelled by kind (weg, erbij, anders, verplaatst, groter/kleiner,
+                          lichter/donkerder, gespiegeld): proof that no difference is colour only.
+
+2. ZOEK DE WEG (a real maze; trace the way from start to goal with a finger; a character walks your line)
+ w1-menu          phone   menu: "Hoe oud ben je?" 3-5 / 6-7 / 8-10 (3-5 chosen), then "Kies een wereld": Tuin (free),
+                          Zee and Ruimte (padlock, full version) as big picture tiles; a line "Elke keer een nieuw doolhof".
+ w2-tuin-35       phone   garden, age 3-5 (maze('3-5')): wide paths, few turns; a ladybird at the start, a flower at
+                          the goal; the child's line drawn half way, the ladybird walking on it; one line of text
+                          "Trek een weg naar de bloem."
+ w3-zee-67        phone   sea, age 6-7 (maze('6-7')): a little fish, the goal a shell; line part way; the line once went
+                          into a dead end and came back (only the current line shows; the way back is not punished).
+ w4-ruimte-810-tab tablet space, age 8-10 (maze('8-10', seed, { wide: true })): a small round rocket, the goal a
+                          planet; a real maze, the line most of the way.
+ w5-end           phone   garden: the ladybird has reached the flower along the whole line, a small card "Gevonden!",
+                          "Nog een" and "Andere wereld".
+ w6-tracing       phone   a design figure: how forgiving tracing works on one corner of a maze: the finger, the line
+                          snapping to the middle of the path, a sticky zone near walls, a quick swipe that skips a cell
+                          and still draws the corridor, a wall where the line simply waits. Short labels.
+
+Rules: see the agent prompt (house style, no brands, never Egeltje's look in Zoek de weg).
