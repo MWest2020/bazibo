@@ -99,30 +99,41 @@
       "posted_at": "2026-12-09T18:05:40.172Z"
     },
     {
-      "id": "dec-23-cortibo-beta",
-      "title": "Cortibo is er (beta)",
+      "id": "dec-24-cortibo",
+      "title": "Cortibo: drie nieuwe spellen",
       "kind": "kit",
-      "not_before": "2026-12-23",
-      "expires": "2026-12-24",
+      "not_before": "2026-12-24",
       "status": "draft",
-      "note": "Herschreven op je mail van 21 december 2026 (22:11): \"'Zo vaak als je wil' klopt dat? Ik denk het niet toch? Dat zit achter de unlock? Verder super, maar over de unlock moeten we duidelijk zijn.\" Klopt: in Cortibo is gratis de puzzel van de dag van elk spel (elk niveau) en onbeperkt nieuwe puzzels op het makkelijkste niveau; nieuwe puzzels op de andere niveaus en het archief (30 dagen) horen bij de volledige versie, €1 op cortibo.nl (Google Play € 1,00, App Store € 0,99). Zo staat het in Cortibo zelf (needsUnlock en de kaart Volledige versie). Let op: het beginscherm van Cortibo zelf zegt nog 'Puzzels zonder reclame, zo vaak je wilt'; die regel staat klein in de telefoon op dia 1. Dat is de echte app, dus niet weggewerkt. Dia 1 zegt nu 'Elke dag een gratis puzzel van de dag' in plaats van 'zo vaak je wilt', dia 4 zegt wat gratis is en dat alles open één keer € 1 is. Op je mail van 21 december 2026 (19:26): een post op je eigen account dat Cortibo er is en werkt, in beta, met jouw zin over de review. In jouw stem, in de ik-vorm. Carrousel van 4 in Cortibo's eigen stijl (papier, inkt, de letters en het icoon van Cortibo; gemaakt in ~/markwesterweel-insta-kit, src/cortibo.html), met schermafbeeldingen van productie cortibo.nl op 21 december: het beginscherm, Honeybomb, Sudoku en Kruiswoord. De stores staan er als 'binnenkort' (iOS 1.0 en Play 1.1.0 zijn nog in review). Bazibo's post over Cortibo (zelfde id in social/queue.json) is geen Collab met jou, zodat hij niet twee keer op je profiel staat. Vroegst woensdag 23 december om 19:00; vervalt na 24 december.",
-      "caption": "Ik heb Cortibo gemaakt: rustige puzzels voor volwassenen. Het staat nu in beta op cortibo.nl.\n\nNa Bazibo, de spelletjes-app die ik voor mijn kind begon, nu iets voor volwassenen: puzzels zonder reclame en zonder account. Honeybomb is mijn eigen woordspel in een honingraat. Daarnaast Woordzoeker, Kruiswoord, Woordraden, Sudoku en Sterren.\n\nGratis is elke dag de puzzel van de dag van elk spel, op elk niveau, en onbeperkt nieuwe puzzels op het makkelijkste niveau. Nieuwe puzzels op de andere niveaus en het archief open je met één keer €1 (in de App Store straks €0,99). Heb je al een Bazibo-code van bazibo.nl? Die opent Cortibo ook.\n\nBinnenkort ook in de App Store en Google Play.\n\nLaat een review achter als je blij bent, vertel het ons als het anders kan.\n\n#cortibo #puzzels #woordzoeker #sudoku #kruiswoord #zonderreclame #indiedev",
+      "note": "Op je bericht van 23 december 2026 (21:00): \"Ik ga mijn profiel Westerweel Works noemen. Daar dan de andere projecten delen. Kan daar een Cortibo post? Met screens uit de app, van de site?\" Deze vervangt de beta-post van 21 december (die mail hoeft geen antwoord meer: hij zei nog 'binnenkort in de stores', en Cortibo staat inmiddels in beide). Carrousel van 7 in Cortibo's eigen stijl, met echte schermafbeeldingen van cortibo.nl op 23 december, zoals op een Galaxy S23 (licht, de gratis webversie, niets ontgrendeld): het beginscherm, Woordzoeker met de oplossing, Groeiwoord, Trapjes, Dammen 8 bij 8, Legpuzzel en Schuifpuzzel. Over de ontgrendeling, zoals je vroeg: gratis is elk spel op het makkelijkste niveau (zo vaak je wilt) en Honeybomb elke dag op elk niveau; elk niveau en het archief zijn één keer € 1 (cortibo.nl en Google Play € 1,00, App Store € 0,99). Stores, nagekeken op 23 december: Google Play gratis, versie 1.1.0 live (1.2.0 staat als concept klaar); App Store gratis, versie 1.0 sinds 22 december. Dammen, Trapjes en Groeiwoord staan nog niet in de apps, daarom: 'de nieuwste spellen komen daar met de volgende update bij'. Het Engelse stuk is nagelezen door een tweede model. Vroegst donderdag 24 december om 19:00.",
+      "caption": "Cortibo, mijn puzzels voor volwassenen, heeft er deze week drie spellen bij: Dammen op een bord van 8 bij 8 tegen de computer, Trapjes (elk cijfer één keer per rij en kolom; het trapje wijst naar het kleinere cijfer) en Groeiwoord (elke trede dezelfde letters plus één nieuwe). En Woordzoeker heeft nu een oplossing: de letters die overblijven, vormen een woord.\n\nVerder onder meer Honeybomb (mijn eigen woordspel in een honingraat), Kruiswoord, Woordraden, Sudoku, Legpuzzel en Schuifpuzzel. Rustig, zonder reclame en zonder account.\n\nGratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau. Alle niveaus en het archief open je voor één keer € 1 (in de App Store € 0,99). Geen abonnement.\n\nSpeel op cortibo.nl. De apps staan gratis in Google Play en de App Store; de nieuwste spellen komen daar met de volgende update bij.\n\nLaat een review achter als je blij bent, vertel het ons als het anders kan.\n\nEN: Cortibo, my calm puzzles for grown-ups, has three new games this week: draughts on an 8×8 board against the computer, Trapjes (each digit once per row and column; the step points to the smaller digit) and Groeiwoord (each step keeps the same letters and adds one). Free: every game as often as you like at the easiest level, and Honeybomb every day at every level. All levels and the archive: €1 once (€0.99 in the App Store), no subscription. Play at cortibo.nl; the apps are free on Google Play and in the App Store (the new games come with the next update).\n\n#cortibo #puzzels #dammen #woordzoeker #woordspel #zonderreclame #indiedev #westerweelworks",
       "images": [
         {
-          "file": "dec-23-cortibo-beta/1.jpg",
-          "alt": "Lichte afbeelding in de stijl van Cortibo met bovenaan het icoon en de naam Cortibo en 1/4. Grote kop: Cortibo, met een geel label Nu in beta. Tekst: Ik heb een puzzelapp gemaakt voor volwassenen: rustige puzzels, zonder reclame. Elke dag een gratis puzzel van de dag. Rechts een telefoon met het beginscherm van Cortibo: tegels onder Woorden (Honeybomb, Woordzoeker, Kruiswoord, Woordraden) en Logica (Sudoku, Sterren). Onderaan: cortibo.nl, van de maker van Bazibo."
+          "file": "dec-24-cortibo/1.jpg",
+          "alt": "Lichte afbeelding in de stijl van Cortibo, bovenaan het icoon en de naam Cortibo en 1/7. Grote kop: Cortibo, met een geel label Nieuw: Dammen, Trapjes, Groeiwoord. Tekst: Ik maak rustige puzzels voor volwassenen. Zonder reclame en zonder account. Deze week kwamen er drie nieuwe bij. Rechts een telefoon met het beginscherm van Cortibo: de kop Woorden met de tegels Honeybomb, Woordzoeker, Kruiswoord, Woordraden en, half in beeld, Groeiwoord. Onderaan: cortibo.nl, Westerweel Works."
         },
         {
-          "file": "dec-23-cortibo-beta/2.jpg",
-          "alt": "Lichte afbeelding met de kop Woorden en 2/4. Tekst: Honeybomb is mijn eigen woordspel in een honingraat. Daarnaast Woordzoeker, Kruiswoord en Woordraden. Rechts een telefoon met het startscherm van Honeybomb: Snuffel alle woorden op, zo snel als je kunt, de niveaus Makkelijk, Normaal en Moeilijk en een gele knop Spelen. Onderaan: cortibo.nl, zonder reclame."
+          "file": "dec-24-cortibo/2.jpg",
+          "alt": "Lichte afbeelding met de kop Woordzoeker, een geel label met oplossing en 2/7. Tekst: Vind alle woorden. De letters die overblijven, lees je rij voor rij: dat is de oplossing. Rechts een telefoon met een woordzoeker van 9 letters breed en 10 hoog waarin alle 17 woorden zijn gevonden; de overgebleven letters zijn omcirkeld. Daaronder: Alle woorden gevonden. De letters die over zijn vormen de oplossing, een leeg vak en de knop Controleer. Onderaan: cortibo.nl, gratis op Klein."
         },
         {
-          "file": "dec-23-cortibo-beta/3.jpg",
-          "alt": "Lichte afbeelding met de kop Logica en 3/4. Tekst: Sudoku en Sterren, in je eigen tempo. Elk spel heeft een puzzel van de dag. Rechts een telefoon met een makkelijke sudoku in Cortibo en de cijfers 1 tot en met 9 eronder. Onderaan: cortibo.nl, zonder account."
+          "file": "dec-24-cortibo/3.jpg",
+          "alt": "Lichte afbeelding met de kop Groeiwoord en 3/7. Tekst: Elke trede dezelfde letters plus één nieuwe. Van KUNT naar KUNST, en zo verder omhoog. Rechts een telefoon met Groeiwoord: de woorden KUNT en KUNST, de volgende trede leeg, de melding dat KUNST goed is (trede 2 van 3), de nieuwe letter E en de letters K, T, U, E, N, S. Onderaan: cortibo.nl, gratis: 4 tot 7 letters."
         },
         {
-          "file": "dec-23-cortibo-beta/4.jpg",
-          "alt": "Lichte afbeelding met de kop Probeer het en 4/4. Tekst: Op cortibo.nl, en binnenkort in de App Store en Google Play. Gratis: elke dag de puzzel van de dag, en nieuwe puzzels op het makkelijkste niveau. Alles open: één keer €1. In een kaart: Laat een review achter als je blij bent, vertel het ons als het anders kan. Rechts een telefoon met Kruiswoord in Cortibo: een leeg kruiswoordrooster, de omschrijving 1 horizontaal: Wat de boer van het land haalt (5), en een toetsenbord. Onderaan: cortibo.nl, beta."
+          "file": "dec-24-cortibo/4.jpg",
+          "alt": "Lichte afbeelding met de kop Trapjes en 4/7. Tekst: Elk cijfer één keer per rij en kolom. Het trapje wijst naar het kleinere cijfer. Rechts een telefoon met een rooster van 4 bij 4 met trapjes tussen sommige vakjes; op de eerste rij staan 3, 4 en 2. Daaronder: Hint: op rij 1, kolom 3 staat een 2, en de cijfers 1 tot en met 4. Onderaan: cortibo.nl, gratis: 4 bij 4."
+        },
+        {
+          "file": "dec-24-cortibo/5.jpg",
+          "alt": "Lichte afbeelding met de kop Dammen en 5/7. Tekst: Op een bord van 8 bij 8, tegen de computer. Slaan is verplicht, net als aan tafel. Rechts een telefoon met een damspel van 8 bij 8 tegen Computer Makkelijk, met 12 schijven elk; na de eerste zetten kan een witte schijf slaan, en eronder staat Slaan is verplicht. Onderaan: cortibo.nl, gratis: Makkelijk."
+        },
+        {
+          "file": "dec-24-cortibo/6.jpg",
+          "alt": "Lichte afbeelding met de kop Leg- en schuifpuzzel en 6/7. Twee telefoons: links Legpuzzel, een vage foto van een bospad met een bankje en 16 losse puzzelstukjes; rechts Schuifpuzzel, een foto van een herfstbos in 3 bij 3 vakjes met één leeg vak. Onderaan: cortibo.nl, gratis: 16 stukjes en 3 bij 3."
+        },
+        {
+          "file": "dec-24-cortibo/7.jpg",
+          "alt": "Lichte afbeelding met de kop Probeer het en 7/7, en drie kaarten. Gratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau. Alles open (elk niveau en het archief): één keer € 1. In de App Store € 0,99. Geen abonnement. Op cortibo.nl, en gratis in Google Play en de App Store. De nieuwste spellen komen in de apps met de volgende update. Onderaan: cortibo.nl, Westerweel Works."
         }
       ],
       "ig_media_id": null,

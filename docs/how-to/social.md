@@ -211,6 +211,23 @@ went to Google Play the same evening (published that evening). So `dec-27-glijho
 and iPad "met de volgende update". It has an
 `x_caption`. Status `draft`: nothing approved, posted or mailed here.
 
+On 23 Dec 2026 `dec-23-cortibo-beta` went out on @bazibo_app (https://www.instagram.com/p/DhTO3a9jF-s/), and Mark wrote:
+"De instapost had een collab moeten zijn met mijn eigen profiel. Van Bazibo eigenlijk altijd. Ik ga mijn profiel Westerweel
+Works noemen. Daar dan de andere projecten delen. Kan daar een Cortibo post? Met screens uit de app, van de site?" So the
+beta post on his own account (asked on 21 Dec, never answered, by then out of date: both apps were in the stores) was
+rejected on the posting host and taken out of his queue, and `dec-24-cortibo` (a carousel of 7, `not_before` 24 Dec) takes
+its place: Cortibo's own face (`~/markwesterweel-insta-kit/src/cortibo-ww.html`), with real screenshots of production
+cortibo.nl on 23 Dec as on a Galaxy S23 (360x780 at 3x, light, Dutch, the free web version, nothing unlocked;
+`src/shoot-cortibo.mjs` plays each game a little by real taps and keys: every word of a Woordzoeker found so the solution
+letters light up, one rung of Groeiwoord, three hints in Trapjes, one move in Dammen 8x8): the home, Woordzoeker with its
+solution, Groeiwoord, Trapjes, Dammen, Legpuzzel and Schuifpuzzel, and a last slide with what is free and what € 1 opens.
+The caption is Dutch, then a short English paragraph (proofread by a second model). Store facts as checked that evening:
+Google Play free with 1.1.0 live (1.2.0 a draft), the App Store free with 1.0 since 22 Dec; neither has Dammen, Trapjes or
+Groeiwoord yet, so "de nieuwste spellen komen daar met de volgende update bij". The unlock as Cortibo itself says it: free is
+every game at its easiest level as often as you like and Honeybomb every day at every level; every level and the archive are
+€ 1 once (€ 0,99 in the App Store). Bazibo's posts after it are Collabs with this account again
+([X and Collab](#x-and-collab)).
+
 ### Status
 
 `draft` → `awaiting-approval` (the mail went out) → `approved` (Mark said akkoord) → `posted`.

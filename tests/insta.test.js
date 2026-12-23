@@ -746,9 +746,18 @@ test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval
   assert.equal(MW.account, 'markwesterweel');
   assert.deepEqual(validateQueue(MW, { imgDir: MW_IMG }), []);
   // 7 Dec: the Bazibo App Store post (Mark 6 Dec: "mag op mijn eigen instagram ook"), 8 Dec Nines, 9 Dec Attago
-  // 21 Dec 2026: Cortibo is er (beta) (Mark's mail of 21 Dec), in his own voice, 23-24 Dec
-  assert.deepEqual(MW.posts.map((p) => p.id), ['dec-7-bazibo-appstore', 'nines-intro', 'dec-9-attago', 'dec-23-cortibo-beta']);
-  assert.deepEqual(MW.posts.map((p) => p.not_before), ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-23']);
+  // 23 Dec 2026: Cortibo with real screens of cortibo.nl on the account that becomes Westerweel Works (Mark: "Kan daar
+  // een Cortibo post? Met screens uit de app, van de site?"), in place of the beta post of 21 Dec that was still asked
+  assert.deepEqual(MW.posts.map((p) => p.id), ['dec-7-bazibo-appstore', 'nines-intro', 'dec-9-attago', 'dec-24-cortibo']);
+  assert.deepEqual(MW.posts.map((p) => p.not_before), ['2026-12-07', '2026-12-08', '2026-12-09', '2026-12-24']);
+  const cortibo = MW.posts.find((x) => x.id === 'dec-24-cortibo');
+  assert.equal(cortibo.images.length, 7);
+  // the unlock said exactly (Mark, 21 Dec 2026: "over de unlock moeten we duidelijk zijn"): what is free, what € 1 opens, Apple's € 0,99
+  assert.match(cortibo.caption, /Gratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau\. Alle niveaus en het archief open je voor één keer € 1 \(in de App Store € 0,99\)\./);
+  // both apps are in the stores since 22 Dec 2026 (Play 1.1.0, App Store 1.0), without the newest games
+  assert.doesNotMatch(cortibo.caption, /binnenkort|beta/i);
+  assert.match(cortibo.caption, /De apps staan gratis in Google Play en de App Store; de nieuwste spellen komen daar met de volgende update bij\./);
+  assert.deepEqual(cortibo.lint_allow, ['price or buying']);
   assert.equal(MW.auto_approve_releases, false); // until Mark says otherwise
   assert.deepEqual(MW.pacing, Q.pacing);
   for (const post of MW.posts) assert.ok(hashtagCount(post.caption) >= 5 && hashtagCount(post.caption) <= 10, post.id);
