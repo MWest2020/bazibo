@@ -202,8 +202,8 @@ What is not in the table, and why:
   `mls_5809-low` all came out as babble ("1,5,7,7,16"), whatever the text; the phonemes are right, the model is not.
 - **Pocket TTS** (Kyutai, 100M, CC BY 4.0 weights, Dutch since 2026) copies a voice from a short clip. It needs a
   clip of a voice whose owner agreed to that: Kyutai's own Dutch clip is a man (CML-TTS speaker 11290), and the only
-  Dutch woman's voice with that consent we have is Nathalie's dataset (recorded for a TTS voice, CC0). Kyutai's
-  donated voices (CC0, given for TTS) are being searched for a Dutch woman (a gap). It runs about 5 times slower than
+  Dutch woman's voice with that consent we have is Nathalie's dataset (recorded for a TTS voice, CC0). None of Kyutai's 228
+  donated voices (CC0, given for TTS) is Dutch. It runs about 5 times slower than
   Piper here (a full render: most of a night) and, like Chatterbox, can drop a word at the start ("Bijna!", "Nee,").
 
 What it says:
@@ -353,10 +353,10 @@ Per language, before a flag goes `true`:
    render of 4,662 clips with either would take weeks there (Chatterbox: about 8 minutes per line); if at all, they
    pay only for the core lines on a GPU.
 5. French, Spanish, Czech, Swedish and Turkish have no own voice (the device's voice reads); not in this plan.
-6. No Dutch (nl_NL) woman's voice exists offline with a licence for a sold app (round 2). The ways to one: a Kyutai
-   donated voice (CC0, given for TTS) of a Dutch woman in Pocket TTS, if one is there (the search of the 228 donations
-   was not finished); asking the makers of the unlicensed Piper voices "fenna" and "anna" for a licence; or a recording
-   of our own (the human voice, H).
+6. No Dutch (nl_NL) woman's voice exists offline with a licence for a sold app (round 2). Kyutai's 228 donated
+   voices (CC0, given for TTS) hold no Dutch one (Whisper's language guess on each). The ways left: asking the makers
+   of the unlicensed Piper voices "fenna" and "anna" for a licence, a Dutch woman who donates her voice for Pocket TTS,
+   or a recording of our own (the human voice, H).
 7. Nathalie scores 83.9% in the whole app, under the 85% bar; she is a choice, never the default.
 8. Nathalie's base model was trained on CC BY 4.0 recordings (Hi-Fi TTS, credited in CREDITS.md); AGENTS.md's hard
    rule names "CC0 or public-domain voices" for Voorlezen. Before `'voorlezen'` goes live with her: the credit also in
