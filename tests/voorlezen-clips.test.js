@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   CLIP_LANGS,
+  CLIP_VOICES,
   NUMBERS_UP_TO,
   SYMBOL_WORDS,
   createClipPlayer,
@@ -14,11 +15,14 @@ import {
   keyOf,
   planText,
   sentences,
+  clipCode,
+  nlNumber,
   spokenText,
   templateOf,
+  voiceId,
 } from '../web/js/voorlezen-clips.js';
 import { createReader } from '../web/js/voorlezen.js';
-import { plan as makePlan, VOICES } from '../tools/voorlezen/plan.mjs';
+import { codes, plan as makePlan, VOICES, voiceOf, withLexicon } from '../tools/voorlezen/plan.mjs';
 import { assets, webFiles } from '../tools/sw-version.mjs';
 import { ON_DEMAND, SITE_ONLY, appStrip, isOnDemand, listed as listedIn } from '../tools/site-only.mjs';
 import { execFileSync } from 'node:child_process';
@@ -44,10 +48,59 @@ test('sentences and keys: split at the end of a sentence, looked up without case
   assert.deepEqual(sentences('Eén. Twee! Drie'), ['Eén.', 'Twee!', 'Drie']);
   assert.doesNotMatch(read('web/js/voorlezen-clips.js'), /\(\?<[=!]/, 'no lookbehind: Safari before 16.4');
   assert.equal(keyOf('  '), '');
-  assert.equal(spokenText('3 × 4 = 12.', 'nl'), '3 keer 4 is 12.');
+  assert.equal(spokenText('3 × 4 = 12.', 'nl'), 'drie keer vier is twaalf.');
+  assert.equal(spokenText('3 × 4 = 12.', 'en'), '3 times 4 is 12.');
   assert.equal(spokenText('3 · 4 = 12.', 'de'), '3 mal 4 ist 12.');
   assert.equal(spokenText('Tik op + en −.', 'en'), 'Tik op plus en minus.');
   assert.equal(spokenText('{age} jaar · {what}', 'nl'), '{age} jaar, {what}');
+});
+
+test("Dutch text rules for the voice (docs/plans/voice-2027.md): ranges, numbers, lone letters, a full stop", () => {
+  const nl = (s, end = true) => spokenText(s, 'nl', { end });
+  assert.equal(nl('Hoe oud ben je? Kies 3-5 jaar of 6-7 jaar.'), 'Hoe oud ben je? Kies drie tot vijf jaar of zes tot zeven jaar.');
+  assert.equal(nl('17'), 'zeventien.');
+  assert.equal(nl('17', false), 'zeventien', 'a piece between placeholders gets no full stop');
+  assert.equal(nl('a tot z'), 'aa tot zet.');
+  assert.equal(nl('Dit is de letter g'), 'Dit is de letter gee.');
+  assert.equal(nl('Je hebt 2 euro en 35 cent'), 'Je hebt twee euro en vijfendertig cent.');
+  assert.equal(nl('Sleep van station 1 langs 2, 3, 4'), 'Sleep van station één langs twee, drie, vier.');
+  // left as they are: a time, a decimal, an ordinal, a year, a placeholder, an abbreviation's apostrophe
+  assert.equal(nl('Om 13:00, 2,50 euro, de 1e, in 2026.'), 'Om 13:00, 2,50 euro, de 1e, in 2026.');
+  assert.equal(nl('{a} keer {b} is {n}.'), '{a} keer {b} is {n}.');
+  assert.equal(nl('10 {x} {b}: zet een 0 achter de {b}.'), 'tien {x} {b}: zet een nul achter de {b}.');
+  assert.equal(nl('’s Middags'), '’s Middags.');
+  assert.equal(nl('Goed zo!'), 'Goed zo!');
+  assert.deepEqual([0, 1, 13, 21, 22, 64, 100, 101, 112, 200, 999].map(nlNumber), ['nul', 'één', 'dertien', 'eenentwintig', 'tweeëntwintig', 'vierenzestig', 'honderd', 'honderdeen', 'honderdtwaalf', 'tweehonderd', 'negenhonderdnegenennegentig']);
+});
+
+test('the pronunciation list: per language and per voice, whole words, in the plan', async () => {
+  const lex = { nl: { oranje: '[[oːrˈɑnʲə]]', tuut: '[[tˈyt]]' }, 'nl_BE-nathalie-medium': { kwart: 'kwarrt' } };
+  assert.equal(withLexicon('Kijk naar het Oranje rondje.', 'nl', 'nl_NL-pim-medium', lex), 'Kijk naar het [[oːrˈɑnʲə]] rondje.');
+  assert.equal(withLexicon('Tuut tuut!', 'nl', 'nl_NL-pim-medium', lex), '[[tˈyt]] [[tˈyt]]!');
+  assert.equal(withLexicon('oranjes en sinaasappels', 'nl', 'x', lex), 'oranjes en sinaasappels', 'whole words only');
+  assert.equal(withLexicon('kwart over drie', 'nl', 'nl_NL-pim-medium', lex), 'kwart over drie');
+  assert.equal(withLexicon('kwart over drie', 'nl', 'nl_BE-nathalie-medium', lex), 'kwarrt over drie', "the voice's own word");
+  assert.equal(withLexicon('orange', 'en', 'en_GB-cori-high', lex), 'orange');
+  const p = await makePlan();
+  const say = (code, key) => p.langs[code].packs.flatMap((x) => x.items).find((it) => it.key === key)?.say;
+  assert.equal(say('nl', 'oranje'), '[[oːrˈɑnʲə]]', "Mark's oranje (23 Dec 2026)");
+  assert.equal(say('nl-nathalie', 'oranje'), '[[oːrˈɑnʲə]]');
+  assert.equal(say('nl', '17'), 'zeventien');
+});
+
+test('the voices to choose: Pim by default, Nathalie as a choice, each with its own index and packs', () => {
+  assert.deepEqual(CLIP_VOICES.nl, ['pim', 'nathalie'], 'Mark, 23 Dec 2026: "Pim denk ik voor nu beter", Nathalie "als optie"');
+  assert.equal(voiceId('nl', undefined), 'pim');
+  assert.equal(voiceId('nl', 'onbekend'), 'pim');
+  assert.equal(voiceId('nl', 'nathalie'), 'nathalie');
+  assert.equal(voiceId('en', 'nathalie'), null, 'English has one voice');
+  assert.equal(clipCode('nl', 'pim'), 'nl');
+  assert.equal(clipCode('nl', 'nathalie'), 'nl-nathalie');
+  assert.equal(clipCode('en', 'nathalie'), 'en');
+  assert.deepEqual(codes(), ['nl', 'en', 'de', 'nl-nathalie']);
+  assert.equal(VOICES.nl.name, 'nl_NL-pim-medium');
+  assert.equal(voiceOf('nl-nathalie').name, 'nl_BE-nathalie-medium');
+  assert.deepEqual(voiceOf('nl-nathalie').phonemes, { 'ɲ': 'nʲ' }, 'Nathalie\'s nj ("oramme")');
 });
 
 test('templates: the words between the placeholders, never a line of placeholders only', () => {
@@ -73,11 +126,11 @@ test("a line put together from pieces: Blikjes spuiten's kind answer (Mark: \"ui
 });
 
 test('the index and the packs: every pack there, nothing else, every clip inside its pack', () => {
-  for (const lang of CLIP_LANGS) {
+  for (const lang of codes()) {
     const idx = index(lang);
     assert.equal(idx.v, 1);
-    assert.equal(idx.lang, lang);
-    assert.equal(idx.voice, VOICES[lang].name, `${lang}: the voice of tools/voorlezen/voices.json`);
+    assert.equal(idx.lang, lang.split('-')[0]);
+    assert.equal(idx.voice, voiceOf(lang).name, `${lang}: the voice of tools/voorlezen/voices.json`);
     const dir = new URL(`voorlezen/${lang}/`, WEB);
     const files = readdirSync(dir).sort();
     assert.deepEqual(files, idx.packs.map((n) => `${n}.ogg`).sort(), `${lang}: the packs of the index, no more`);
@@ -92,13 +145,13 @@ test('the index and the packs: every pack there, nothing else, every clip inside
       assert.ok(v[0] >= 0 && v[0] < idx.packs.length && v[1] >= 0 && v[2] > 0, k);
     }
     for (let n = 0; n <= NUMBERS_UP_TO; n++) assert.ok(String(n) in idx.s, `${lang}: the number ${n}`);
-    for (const s of Object.keys(SYMBOL_WORDS[lang])) assert.ok(s in idx.s, `${lang}: the sign ${s}`);
+    for (const s of Object.keys(SYMBOL_WORDS[idx.lang])) assert.ok(s in idx.s, `${lang}: the sign ${s}`);
   }
 });
 
-test('small enough: per language at most 15 MB, a pack at most 150 KB', () => {
+test('small enough: per voice at most 15 MB, a pack at most 150 KB', () => {
   let all = 0;
-  for (const lang of CLIP_LANGS) {
+  for (const lang of codes()) {
     let size = 0;
     const dir = new URL(`voorlezen/${lang}/`, WEB);
     for (const f of readdirSync(dir)) {
@@ -110,12 +163,13 @@ test('small enough: per language at most 15 MB, a pack at most 150 KB', () => {
     assert.ok(statSync(new URL(`voorlezen/${lang}.json`, WEB)).size <= 400 * 1024, `${lang}.json`);
     all += size;
   }
-  assert.ok(all <= 40e6, `${(all / 1e6).toFixed(1)} MB in all`);
+  // three languages and Dutch's second voice (Nathalie): about 13 MB a voice
+  assert.ok(all <= 55e6, `${(all / 1e6).toFixed(1)} MB in all`);
 });
 
 test("the index covers the games' sentences (after changing strings: tools/voorlezen/plan.mjs and render.py)", async () => {
   const p = await makePlan();
-  for (const lang of CLIP_LANGS) {
+  for (const lang of codes()) {
     const idx = index(lang);
     const want = p.langs[lang].packs.flatMap((x) => x.items.map((it) => it.key));
     const missing = want.filter((k) => !(k in idx.s));
@@ -129,9 +183,9 @@ test("the index covers the games' sentences (after changing strings: tools/voorl
 test("lines a child hears: the trial, Tafels' kind answer for every sum, a how-to card, Kaartpuzzel's question", () => {
   const T = allStrings();
   const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m));
-  for (const lang of CLIP_LANGS) {
+  for (const lang of codes()) {
     const idx = index(lang);
-    const L = T[lang];
+    const L = T[lang.split('-')[0]];
     const full = (text) => {
       const p = planText(text, idx);
       assert.equal(p.missing, 0, `${lang}: ${text}`);
@@ -235,6 +289,33 @@ test('the player: the index and the packs from the own files only when asked, pl
   assert.ok(win.started.at(-1).src.stopped);
 });
 
+test("the player reads in the voice a grown-up chose: Nathalie's index and packs, Pim's again after switching back", async () => {
+  const win = fakeWin({ files: { 'voorlezen/nl.json': IDX, 'voorlezen/nl-nathalie.json': IDX } });
+  let chosen = 'nathalie';
+  const c = createClipPlayer({ win, voice: (lang) => (lang === 'nl' ? chosen : undefined) });
+  await c.load('nl');
+  assert.deepEqual(win.fetched, ['voorlezen/nl-nathalie.json']);
+  const p = c.plan('nl', 'Goed zo!');
+  assert.equal(p.code, 'nl-nathalie');
+  c.play(p, () => {});
+  await settle();
+  assert.deepEqual(win.fetched.slice(1), ['voorlezen/nl-nathalie/b.ogg']);
+  chosen = 'pim';
+  assert.equal(c.ready('nl'), false, "Pim's index is not there yet");
+  await c.load('nl');
+  assert.equal(c.plan('nl', 'Goed zo!').code, 'nl');
+  chosen = 'iets anders';
+  assert.equal(c.plan('nl', 'Goed zo!').code, 'nl', 'an unknown voice is the default');
+  // a chosen voice whose packs are not there (an app without them): the default voice reads, never no voice at all
+  const win2 = fakeWin({ files: { 'voorlezen/nl.json': IDX } });
+  const c2 = createClipPlayer({ win: win2, voice: () => 'nathalie' });
+  assert.equal((await c2.load('nl')).lang, 'nl', "the default voice's index at once");
+  assert.equal(c2.usable('nl'), true);
+  assert.equal(c2.ready('nl'), true);
+  assert.equal(c2.plan('nl', 'Goed zo!').code, 'nl');
+  assert.deepEqual(win2.fetched, ['voorlezen/nl-nathalie.json', 'voorlezen/nl.json']);
+});
+
 test('no Ogg Opus (an older Safari) or no index: not usable, the device reads', async () => {
   assert.equal(createClipPlayer({ win: fakeWin({ ogg: false }) }).usable('nl'), false);
   assert.equal(createClipPlayer({ win: {} }).usable('nl'), false);
@@ -295,8 +376,8 @@ test('nothing leaves the device: the player fetches only its own files, by relat
   const src = read('web/js/voorlezen-clips.js');
   assert.doesNotMatch(src, /https?:|\/\/[a-z]|localStorage|sessionStorage|indexedDB|XMLHttpRequest|sendBeacon|WebSocket|import\(/);
   const fetches = [...src.matchAll(/\.fetch\(([^)]*)\)/g)].map((m) => m[1].trim());
-  assert.deepEqual(fetches, ['`${base}${lang}.json`', 'url']);
-  assert.match(src, /const url = `\$\{base\}\$\{lang\}\/\$\{name\}\.ogg`;/);
+  assert.deepEqual(fetches, ['`${base}${code}.json`', 'url']);
+  assert.match(src, /const url = `\$\{base\}\$\{code\}\/\$\{name\}\.ogg`;/);
   assert.match(src, /export const CLIP_BASE = 'voorlezen\/';/);
 });
 
@@ -349,11 +430,11 @@ test('never precached; in the apps only once the flag is true', () => {
   }
 });
 
-test('the voices: CC0 or public domain only, pinned by revision and checksum, named in CREDITS', () => {
+test('the voices: CC0, public domain or CC BY (credited), pinned by revision and checksum, named in CREDITS', () => {
   const credits = read('CREDITS.md');
   assert.match(VOICES.revision, /^[0-9a-f]{40}$/);
-  for (const lang of CLIP_LANGS) {
-    const v = VOICES[lang];
+  for (const lang of codes()) {
+    const v = voiceOf(lang);
     assert.match(v.onnx, /^[0-9a-f]{64}$/);
     assert.match(v.json, /^[0-9a-f]{64}$/);
     assert.ok(credits.includes(v.name), `${v.name} in CREDITS.md`);

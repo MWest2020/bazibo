@@ -12,7 +12,7 @@
 
 import { CHOICES, PLAY_LINES, READ_ALOUD, createReader, joinText, readChoice, registerSpeaker } from './voorlezen.js';
 import { markTest } from './release.js';
-import { createClipPlayer } from './voorlezen-clips.js';
+import { CLIP_VOICES, createClipPlayer, voiceId } from './voorlezen-clips.js';
 
 // a speaker with its sound waves, and a square for Stop (no ids, url(#), <use>, styles or text)
 const SPEAKER =
@@ -31,7 +31,7 @@ export function visibleText(el) {
 }
 
 /**
- * deps: $, t, store (loadReadAloud, saveReadAloud), askParent, hideOverlay, show, tap, starting, onShow, lang() (the app's
+ * deps: $, t, store (loadReadAloud, saveReadAloud, loadReadAloudVoice, saveReadAloudVoice), askParent, hideOverlay, show, tap, starting, onShow, lang() (the app's
  * language now), win (window: its speechSynthesis and SpeechSynthesisUtterance).
  * Returns { render, card({ speak, title, text, steps }) (showOverlay calls it), stop, reader }.
  */
@@ -46,7 +46,9 @@ export function setupVoorlezen(deps) {
     /* a WebView without speech: nothing is available */
   }
   // Bazibo's own voice (sentences spoken in advance, in web/voorlezen/), the device's voice where that has no line
-  const clips = createClipPlayer({ win });
+  // the voice a grown-up chose for the language (Settings › Voorlezen › Stem; Pim when none)
+  const chosenVoice = (l) => voiceId(l, store.loadReadAloudVoice?.(l));
+  const clips = createClipPlayer({ win, voice: chosenVoice });
   const reader = createReader({ synth, Utterance, lang, clips });
   const choice = () => readChoice(store.loadReadAloud());
   const on = () => choice() !== 'uit' && reader.available();
@@ -138,12 +140,22 @@ export function setupVoorlezen(deps) {
   seg.setAttribute('role', 'group');
   seg.setAttribute('aria-labelledby', title.id);
   row.append(seg);
+  // Stem: which of the own voices reads (only for a language with more than one, and only with the own voice there)
+  const voiceRow = document.createElement('div');
+  voiceRow.className = 'setting voorlezen-voice';
+  const voiceHead = document.createElement('h3');
+  voiceHead.id = 'voorlezen-voice-title';
+  const voiceSeg = document.createElement('div');
+  voiceSeg.className = 'seg voorlezen-seg';
+  voiceSeg.setAttribute('role', 'group');
+  voiceSeg.setAttribute('aria-labelledby', voiceHead.id);
+  voiceRow.append(voiceHead, voiceSeg);
   const note = document.createElement('p');
   note.id = 'voorlezen-note';
   note.className = 'voorlezen-note';
   const trial = speaker('inline', () => t('voorlezen.sample'));
   trial.id = 'btn-voorlezen-try';
-  scroll.append(lead, row, note, trial);
+  scroll.append(lead, row, voiceRow, note, trial);
   scr.append(bar, scroll);
   $('#screen-settings').after(scr);
 
@@ -182,6 +194,21 @@ export function setupVoorlezen(deps) {
         return b;
       }),
     );
+    const L = lang();
+    const voices = CLIP_VOICES[L] || [];
+    voiceRow.hidden = !own || voices.length < 2;
+    voiceHead.textContent = t('voorlezen.voiceLabel');
+    voiceSeg.replaceChildren(
+      ...(voiceRow.hidden ? [] : voices).map((id) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'seg-btn';
+        b.dataset.voice = id;
+        b.textContent = t(`voorlezen.voice.${id}`);
+        b.setAttribute('aria-pressed', String(chosenVoice(L) === id));
+        return b;
+      }),
+    );
     // Bazibo's own voice, else the voice of this device, or why there is no button
     note.textContent = own ? t('voorlezen.ownVoice') : voice ? t('voorlezen.voice', { voice: voice.name || voice.lang }) : t('voorlezen.noVoice');
     trial.hidden = !own && !voice;
@@ -198,6 +225,17 @@ export function setupVoorlezen(deps) {
     store.saveReadAloud(readChoice(b.dataset.readAloud));
     render();
     seg.querySelector(`[data-read-aloud="${choice()}"]`)?.focus({ preventScroll: true });
+  });
+  voiceSeg.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-voice]');
+    if (!b || starting()) return;
+    tap();
+    reader.stop();
+    store.saveReadAloudVoice?.(lang(), b.dataset.voice);
+    clips.forget(); // the other voice's packs
+    loadIndex();
+    render();
+    voiceSeg.querySelector(`[data-voice="${chosenVoice(lang())}"]`)?.focus({ preventScroll: true });
   });
   open.addEventListener('click', () => {
     if (starting()) return;

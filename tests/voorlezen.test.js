@@ -232,6 +232,27 @@ test('stored on this device only, never in a transfer; a merge keeps a choice ma
   store.saveReadAloud('uit');
 });
 
+test("the voice (Stem: Pim or Nathalie) on this device only, per language, never in a transfer; a merge keeps it", () => {
+  assert.equal(store.loadReadAloudVoice('nl'), undefined, 'none: the default, Pim');
+  store.saveReadAloudVoice('nl', 'nathalie');
+  assert.equal(store.loadReadAloudVoice('nl'), 'nathalie');
+  store.saveReadAloudVoice('nl', 'Robert; drop table');
+  assert.equal(store.loadReadAloudVoice('nl'), 'nathalie', 'only a plain id');
+  assert.equal(store.loadReadAloudVoice('en'), undefined);
+  assert.equal('readAloudVoice' in payloadOf(store.snapshot()).settings, false, 'not in Voortgang overzetten');
+  const evil = { ...payloadOf(store.snapshot()), settings: { muted: false, lang: 'nl', readAloudVoice: { nl: 'nathalie' } } };
+  assert.equal('readAloudVoice' in (sanitizePayload(evil).settings || {}), false);
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'nl' }, purchase: {} };
+  assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: { readAloudVoice: { nl: 'nathalie', x: 1 } } }, false).settings.readAloudVoice, { nl: 'nathalie' });
+  store.saveReadAloudVoice('nl', 'pim');
+  // the screen: the choice only where a language has two voices, its words in every language
+  const ui = read('web/js/voorlezen-ui.js');
+  assert.match(ui, /voiceRow\.hidden = !own \|\| voices\.length < 2;/);
+  for (const lang of Object.keys(allStrings())) {
+    for (const k of ['voorlezen.voiceLabel', 'voorlezen.voice.pim', 'voorlezen.voice.nathalie']) assert.ok(allStrings()[lang][k], `${lang} ${k}`);
+  }
+});
+
 test('a tile in Voor ouders that asks a grown-up first; its words in every language, du', () => {
   const tile = TILE_GROUPS.find((g) => g.id === 'parents').tiles.find((x) => x.id === 'voorlezen');
   assert.equal(tile.press, '#btn-voorlezen');

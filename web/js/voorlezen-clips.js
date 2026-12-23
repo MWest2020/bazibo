@@ -1,7 +1,7 @@
 // Voorlezen's own voice (release flag 'voorlezen'; Mark, 15 Dec 2026, after trying it on the acceptance site: "Ik hoor
 // de stem niet voor de uitleg. mind you: is dit mogelijk in nederlands?"). Many devices have no voice of their own for
 // Dutch (a computer's Chrome, most Android WebViews), so every sentence a game can show was spoken in advance, offline,
-// with Piper (tools/voorlezen/: nl_NL-ronnie, de_DE-thorsten, en_GB-cori; CC0 or public-domain voices, CREDITS.md) and
+// with Piper (tools/voorlezen/: nl_NL-pim, nl_BE-nathalie as a choice, de_DE-thorsten, en_GB-cori; CREDITS.md) and
 // ships with the app as small Ogg Opus files in web/voorlezen/<lang>/ (packs of about a minute, one game's sentences
 // each) with an index web/voorlezen/<lang>.json. Nothing is made or sent at run time: the index and a pack are fetched
 // from the app's own files (the website: its own origin) only when a speaker button is pressed, and played with the
@@ -16,6 +16,20 @@ import { cleanText } from './voorlezen.js';
 
 /** The languages with a voice of their own (an index and packs in web/voorlezen/). */
 export const CLIP_LANGS = Object.freeze(['nl', 'en', 'de']);
+/** The voices a grown-up can choose per language (Settings › Voorlezen › Stem), the default first: its packs are
+ *  web/voorlezen/<lang>/, another voice's web/voorlezen/<lang>-<voice>/ (clipCode). Dutch: Pim (nl_NL-pim, Mark on
+ *  23 Dec 2026: "Pim denk ik voor nu beter"), and Nathalie, Flemish ("Kunnen we haar als optie doen?"). */
+export const CLIP_VOICES = Object.freeze({ nl: Object.freeze(['pim', 'nathalie']) });
+/** A language's voice by its stored id: the default for anything unknown (pure). */
+export const voiceId = (lang, id) => {
+  const list = CLIP_VOICES[lang];
+  return list ? (list.includes(id) ? id : list[0]) : null;
+};
+/** The name of a voice's index and packs: the language itself for its default voice, else "<lang>-<voice>" (pure). */
+export const clipCode = (lang, id) => {
+  const v = voiceId(lang, id);
+  return !v || v === CLIP_VOICES[lang][0] ? lang : `${lang}-${v}`;
+};
 /** Where the index and the packs are, relative to the page. */
 export const CLIP_BASE = 'voorlezen/';
 /** The signs that are read as a word (Tafels, Verf mengen, Kangoeroe): a key keeps them, the voice says the word. A
@@ -152,8 +166,55 @@ export function planText(text, index) {
   return { sentences: out, missing };
 }
 
-/** The words a voice is given for a sentence (pure, the tool's): the signs as words, where they stand for a sum. */
-export function spokenText(sentence, lang) {
+const NL_ONES = 'nul één twee drie vier vijf zes zeven acht negen tien elf twaalf'.split(' ');
+const NL_TEENS = 'dertien veertien vijftien zestien zeventien achttien negentien'.split(' ');
+const NL_TENS = '_ tien twintig dertig veertig vijftig zestig zeventig tachtig negentig'.split(' ');
+/** A Dutch number up to 999 in words, one word as it is written ("vierenzestig"); a counted 1 is "één" (pure). */
+export function nlNumber(n) {
+  if (n < 13) return NL_ONES[n];
+  if (n < 20) return NL_TEENS[n - 13];
+  if (n < 100) {
+    const t = Math.floor(n / 10);
+    const u = n % 10;
+    if (!u) return NL_TENS[t];
+    return `${u === 1 ? 'een' : NL_ONES[u]}${u === 2 || u === 3 ? 'ën' : 'en'}${NL_TENS[t]}`;
+  }
+  const h = Math.floor(n / 100);
+  const r = n % 100;
+  return `${h === 1 ? 'honderd' : `${NL_ONES[h]}honderd`}${r ? nlNumber(r).replace('één', 'een') : ''}`;
+}
+/** A letter on its own, by its Dutch name (Piper says a lone "g" badly, or not at all). */
+export const NL_LETTERS = Object.freeze({
+  a: 'aa', b: 'bee', c: 'cee', d: 'dee', e: 'ee', f: 'ef', g: 'gee', h: 'haa', i: 'ie', j: 'jee', k: 'kaa', l: 'el', m: 'em',
+  n: 'en', o: 'oo', p: 'pee', q: 'kuu', r: 'er', s: 'es', t: 'tee', u: 'uu', v: 'vee', w: 'wee', x: 'iks', y: 'ypsilon', z: 'zet',
+});
+
+/**
+ * The Dutch text rules for the voice (pure; docs/plans/voice-2027.md, the bake-off's norm.py): a range "3-5" said "3 tot
+ * 5" (Piper said "drie, vijf"), every whole number up to 999 written out (not a time "13:00", a decimal "2,50", an
+ * ordinal "1e" or a placeholder), a letter on its own by its name ("de letter g" -> "de letter gee"), and with `end` a
+ * full stop after a sentence without an end mark (Piper's tune falls only at the end of a sentence).
+ */
+export function nlSpoken(text, { end = false } = {}) {
+  // no lookbehind (Safari before 16.4 cannot parse one): the character before is matched and put back
+  let t = String(text)
+    .replace(/(^|[^\d.,:])(\d+)\s*[-–]\s*(\d+)(?![.,:]?\d)/g, '$1$2 tot $3')
+    .replace(/(^|[^\p{L}\d.,:{])(\d+)(?![\p{L}\d}]|[.,:]\d)/gu, (m, pre, d) => pre + (Number(d) < 1000 ? nlNumber(Number(d)) : d))
+    .replace(/(^|[^\p{L}\p{N}'’{-])([a-zA-Z])(?![\p{L}\p{N}'’}])/gu, (m, pre, c) => pre + NL_LETTERS[c.toLowerCase()])
+    .replace(/\s+/g, ' ')
+    .trim();
+  if (end && t && !/[.!?…:;]["”’)]*$/.test(t)) t += '.';
+  return t;
+}
+
+/** The words a voice is given for a sentence (pure, the tool's): the signs as words, where they stand for a sum; in
+ *  Dutch the text rules of nlSpoken too (`end`: a whole sentence, not a piece between placeholders). */
+export function spokenText(sentence, lang, { end = false } = {}) {
+  const said = signsSpoken(sentence, lang);
+  return lang === 'nl' ? nlSpoken(said, { end }) : said;
+}
+
+function signsSpoken(sentence, lang) {
   const w = SYMBOL_WORDS[lang] || SYMBOL_WORDS.nl;
   return cleanText(sentence)
     .replace(/[\u00AD\u200B]/g, '')
@@ -172,10 +233,11 @@ export function spokenText(sentence, lang) {
 
 /**
  * The player: fetches a language's index and its packs from the app's own files, only when asked, and plays clips
- * with the Web Audio API. win: window (its AudioContext, fetch and document). Returns { usable(lang), ready(lang),
- * load(lang), plan(lang, text), play(plan, onEnd) -> stop() | null, prime(), forget() }.
+ * with the Web Audio API. win: window (its AudioContext, fetch and document); voice(lang): the voice a grown-up chose
+ * for the language (an id of CLIP_VOICES, or nothing: the default). Returns { usable(lang), ready(lang), load(lang),
+ * plan(lang, text), play(plan, onEnd) -> stop() | null, prime(), forget() }.
  */
-export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
+export function createClipPlayer({ win, base = CLIP_BASE, voice = () => null } = {}) {
   let AC = null;
   let canOgg = false;
   try {
@@ -185,38 +247,50 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
   } catch {
     /* no Web Audio or no Ogg Opus (older Safari): the device's voice reads */
   }
-  const indexes = new Map(); // lang -> index | Promise | null (failed)
+  const indexes = new Map(); // code (clipCode: 'nl', 'nl-nathalie') -> index | Promise | null (failed)
+  // the chosen voice's code; the language's default voice when that one is not there (an app without its packs)
+  const codeOf = (lang) => {
+    let code = lang;
+    try {
+      code = clipCode(lang, voice(lang));
+    } catch {
+      /* no choice to read: the default */
+    }
+    return indexes.get(code) === null ? lang : code;
+  };
   const packs = new Map(); // url -> Promise<AudioBuffer>, the last few
   const KEEP = 6;
   let ctx = null;
 
-  const usable = (lang) => !!AC && canOgg && CLIP_LANGS.includes(lang) && indexes.get(lang) !== null;
+  const usable = (lang) => !!AC && canOgg && CLIP_LANGS.includes(lang) && indexes.get(codeOf(lang)) !== null;
   const ready = (lang) => {
-    const i = indexes.get(lang);
+    const i = indexes.get(codeOf(lang));
     return !!i && typeof i.then !== 'function';
   };
 
   function load(lang) {
     if (!usable(lang)) return Promise.resolve(null);
-    const have = indexes.get(lang);
+    const code = codeOf(lang);
+    const have = indexes.get(code);
     if (have) return Promise.resolve(have);
     const p = win
-      .fetch(`${base}${lang}.json`)
+      .fetch(`${base}${code}.json`)
       .then((r) => {
         if (r.ok) return r.json();
         if (r.status === 404 || r.status === 410) return null; // not there (an app without the voice): never again
-        throw new Error(`voorlezen: ${lang}.json ${r.status}`); // offline or a passing error: tried again later
+        throw new Error(`voorlezen: ${code}.json ${r.status}`); // offline or a passing error: tried again later
       })
       .then((idx) => {
         const ok = idx && idx.s && Array.isArray(idx.packs) ? idx : null;
-        indexes.set(lang, ok);
-        return ok;
+        indexes.set(code, ok);
+        // a chosen voice that is not there: the language's default voice instead
+        return ok || (code !== lang ? load(lang) : null);
       })
       .catch(() => {
-        indexes.delete(lang); // offline before it was ever fetched: tried again on the next press
+        indexes.delete(code); // offline before it was ever fetched: tried again on the next press
         return null;
       });
-    indexes.set(lang, p);
+    indexes.set(code, p);
     return p;
   }
 
@@ -240,8 +314,8 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
     });
   }
 
-  function pack(c, lang, name) {
-    const url = `${base}${lang}/${name}.ogg`;
+  function pack(c, code, name) {
+    const url = `${base}${code}/${name}.ogg`;
     let p = packs.get(url);
     if (p) {
       packs.delete(url);
@@ -267,12 +341,14 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
     return p;
   }
 
-  /** The plan for `text` in `lang` (the index must be loaded): { lang, sentences, missing, count }. */
+  /** The plan for `text` in `lang` in its chosen voice (the index must be loaded): { lang, code, sentences, missing,
+   *  count }. */
   function plan(lang, text) {
-    const idx = indexes.get(lang);
+    const code = codeOf(lang);
+    const idx = indexes.get(code);
     if (!idx || typeof idx.then === 'function') return null;
     const p = planText(text, idx);
-    return { ...p, lang, count: p.sentences.reduce((n, s) => n + s.length, 0) };
+    return { ...p, lang, code, count: p.sentences.reduce((n, s) => n + s.length, 0) };
   }
 
   /** The context running, or a short wait for it (a resume the browser holds back never comes): true when it runs. */
@@ -293,7 +369,8 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
    * context starts there). Returns stop(), or null when there is nothing to play.
    */
   function play(p, onEnd) {
-    const idx = p && indexes.get(p.lang);
+    const code = p && (p.code || p.lang);
+    const idx = p && indexes.get(code);
     if (!p || !p.count || !idx || typeof idx.then === 'function') return null;
     let c;
     try {
@@ -319,7 +396,7 @@ export function createClipPlayer({ win, base = CLIP_BASE } = {}) {
       onEnd?.(failed === true);
     };
     const names = [...new Set(p.sentences.flat().map((k) => idx.packs[idx.s[k][0]]))];
-    Promise.all([Promise.all(names.map((n) => pack(c, p.lang, n))), running(c)])
+    Promise.all([Promise.all(names.map((n) => pack(c, code, n))), running(c)])
       .then(([bufs, ok]) => {
         if (done) return;
         if (!ok) return end(true);

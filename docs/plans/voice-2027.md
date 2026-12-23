@@ -22,8 +22,11 @@ same way it scores the app's packs, with the scorer's bugs for signs, ranges and
   [shell-ui](../reference/shell-ui.md#voorlezen)). It reads a how-to card, a play screen's instruction line and a menu's
   explanation when a speaker is tapped, and by itself only Blikjes spuiten's kind answer. Everything else is silent:
   "no spoken voice" is a hard rule with Voorlezen as its one exception ([hard rules](../reference/hard-rules.md)).
-- **The voice** is Piper, pre-rendered offline: `nl_NL-ronnie-medium`, `en_GB-cori-high`, `de_DE-thorsten-medium`
-  (CC0 / public domain). Per language about 4,660 clips, 136 minutes of speech in Dutch, about 12 MB of Ogg Opus.
+- **The voice** is Piper, pre-rendered offline: `en_GB-cori-high`, `de_DE-thorsten-medium` and, in Dutch since 23 Dec
+  2026 (on acceptance), `nl_NL-pim-medium` with the text rules and the pronunciation list, and the Flemish
+  `nl_BE-nathalie-medium` as a choice in Settings › Voorlezen › Stem (Mark: "Pim denk ik voor nu beter", Nathalie "als
+  optie"); Ronnie before. Per language about 4,680 clips, 142 minutes of speech in Dutch, 11.5 to 13 MB of Ogg Opus a
+  voice. Pim passes the gate (88.8% on 200 sentences), Nathalie is just under it (83.9%).
 - **The quality gate failed in Dutch** at the go-live of 22 Dec 2026 (golive33): the re-rendered Dutch packs scored
   78.9% of the words right on 656 clips (the bar is 85%), so production kept the packs of 541d8da. English scored
   91.0%, German passed. That 656-clip sample was mostly the keys that had changed, and 1,567 of the 4,662 Dutch clips are
@@ -151,6 +154,99 @@ Mark's ears decide that ([the gate](#the-quality-gate)).
   per line on the shared four-core build machine (a full Dutch render: weeks). Not proposed; at most worth a second look
   on a GPU for the few hundred core lines, with every clip listened to.
 
+### Round 2: every other Dutch voice (23 Dec 2026)
+
+Mark, 23 Dec 2026: "Nathalie is geweldig, maar ik vrees dat Nederlanders haar niet leuk vinden. ... Kunnen we haar als
+optie doen? En zijn er nog meer stemmen in het Nederlands? Een vrouwenstem? Ronnie en Pim twijfel ik. Pim denk ik voor
+nu beter." So: every Dutch voice (nl_NL and nl_BE) that runs offline on the build machine and may be used in an app
+that is sold, a woman's voice above all; the licence read at the source each time. The same 20 lines and 8 more
+(oranje, kangoeroe, lantaarnpaal, lone letters), through the app's chain, with the text rules and the pronunciation
+list ([below](#pronunciation)); scored by `check.py --dir` with Whisper small. The clips, the scripts and the
+listening page `stemmentest2.html` are in the bake-off folder (`r2/`, `r2-*/`), not in the repo.
+
+| Voice | Who | Licence (commercial use) | Words right, 28 lines | The 20 of round 1 | What goes wrong (Whisper's ears) |
+| --- | --- | --- | --- | --- | --- |
+| **Nathalie** (`nl_BE-nathalie-medium`), list and sound swap | woman, Flemish | CC0 recordings, base model on CC BY 4.0 Hi-Fi TTS (credit), model MIT | **87.1%** | 92.5% | a soft Flemish t heard as d ("Dik op", "Deke"), "treintje" as "rentje", "probeer het" as "proberen" |
+| **Pim** (`nl_NL-pim-medium`), list | man, Dutch | CC0, model MIT | 85.3% | 90.4% | lone letters ("bee." as "Wee"), "kangoeroe" alone, "lantaarnpaal" alone |
+| Nathalie, without list or swap | woman, Flemish | as above | 85.3% | 90.4% | "oranje" as "orame" |
+| Ronnie (`nl_NL-ronnie-medium`, on acceptance until this change) | man, Dutch | CC0, MIT | 84.7% | 89.0% | "kwart" as "kort", "goed zo" as "goed show" |
+| Pocket TTS with Nathalie's clip | woman, Flemish | weights CC BY 4.0 (Kyutai), code MIT, sherpa-onnx Apache-2.0; clip CC0 | 84.0% | 87.7% | drops a first word ("Bijna!", "Nee,"), "tik" as "zik" |
+| Pim, without list | man, Dutch | CC0, MIT | 82.2% | 86.3% | "oranje" alone as "Oh, reinde" |
+| Pocket TTS with Kyutai's Dutch clip (CML-TTS 11290) | man, Dutch | weights CC BY 4.0, clip CC BY 4.0 | 81.0% | 86.3% | as above |
+| Nathalie x_low (`nl_BE-nathalie-x_low`, from scratch, 16 kHz) | woman, Flemish | CC0, MIT | 80.4% | 86.3% | duller sound, more slips |
+| Flemishguy (`nl_BE-flemishguy-medium`) | man, Flemish | CC0, MIT | 80.4% | 84.2% | as round 1 |
+| pmk (Mimic 3 `nl/pmk_low`) | man, Dutch | CC0 voice (Mimic 3 itself AGPL, build machine only) | 79.8% | 84.9% | low quality, robotic |
+| rdh (`nl_BE-rdh-medium`) | man, Flemish | CC0, MIT | 79.1% | 82.9% | as round 1 |
+| rdh x_low | man, Flemish | CC0, MIT | 76.1% | 80.8% | |
+| Alex (`nl_NL-alex-medium`) | man, Dutch | CC0, MIT | 76.1% | 79.5% | as round 1 |
+| CSS10 (Coqui VITS `nl/css10/vits`) | man, Dutch | model BSD-3-Clause, LibriVox recordings public domain | 68.1% | 73.3% | letters for sounds, garbled words |
+| MLS speaker 1666 (`nl_NL-mls-medium`) | woman, Dutch | CC BY 4.0 | 20.9% | 22.6% | babble |
+
+All of them in the whole app, rendered and gated (200 sentences of three words or more, `check.py`, seeded): **Pim 88.8%**
+(passes; 4,684 clips, 12.8 MB of packs), **Nathalie 83.9%** (just under; 11.5 MB). Nathalie is in the app as the
+choice Mark asked for, not as a default; her misses are mostly the soft t a speech-to-text model trained on Dutch from
+the Netherlands hears as a d.
+
+What is not in the table, and why:
+
+- **Non-commercial, so out**: OpenVoiceOS / Phoonnx `dii` (the only other Dutch woman's voice, Piper format, nl_NL) and
+  `miro` (CC BY-NC-ND 4.0; the sherpa-onnx copies CC BY-NC-SA 4.0), gradium `phonon-40m-nl` (CC BY-NC 4.0), Meta's
+  MMS `nld` (CC BY-NC 4.0), Coqui XTTS-v2 (CPML) and YourTTS (CC BY-NC-ND 4.0).
+- **No licence, so out until their makers give one**: `brantje/piper-nl-fenna-medium` (a Piper voice named Fenna, its
+  dataset gone) and `Rikels/piper-dutch` "anna" (a Piper voice from a LibriVox reading of Afke's Tiental); a few Dutch
+  VITS uploads with an empty model card.
+- **No Dutch**: Kokoro, MeloTTS, Bark, Kitten, Supertonic, OpenVoice's base voices.
+- **Too big for this host**: Parler-TTS Mini Multilingual (Apache-2.0, has Dutch; about 3.5 GB in memory, over the
+  3 GB cap a run gets here). Chatterbox: round 1 (runs on, adds words).
+- **MLS (Piper `nl_NL-mls-medium`, 52 speakers, CC BY 4.0) is unusable**: 6 of its speakers and the older
+  `mls_5809-low` all came out as babble ("1,5,7,7,16"), whatever the text; the phonemes are right, the model is not.
+- **Pocket TTS** (Kyutai, 100M, CC BY 4.0 weights, Dutch since 2026) copies a voice from a short clip. It needs a
+  clip of a voice whose owner agreed to that: Kyutai's own Dutch clip is a man (CML-TTS speaker 11290), and the only
+  Dutch woman's voice with that consent we have is Nathalie's dataset (recorded for a TTS voice, CC0). None of Kyutai's 228
+  donated voices (CC0, given for TTS) is Dutch. It runs about 5 times slower than
+  Piper here (a full render: most of a night) and, like Chatterbox, can drop a word at the start ("Bijna!", "Nee,").
+
+What it says:
+
+- **No Dutch (nl_NL) woman's voice passes**: there is none with a licence for a sold app, but for Nathalie's
+  voice copied into Pocket TTS (84.0%, below the bar, and still Nathalie's Flemish voice). Nathalie herself is the
+  only woman's voice in Piper's Dutch, and the best scorer of round 2.
+- **Pim stays the advice**: on the 20 lines of round 1 90.4% (91.8% then; one take each, within the noise), every one
+  of the six lines of the four moments right, and 88.8% on 200 sentences of the whole app (the gate is 85%).
+- **The pronunciation list works** where Whisper can tell: Nathalie's "oranje" (line 06) is right only with it, and
+  Pim with it scores 85.3% against 82.2% without on the 28 lines; alone, "oranje" went from 0 of 6 takes heard right to 6 of 6.
+- **Lone letters and lone hard words stay hard** for every voice (the 8 new lines: 24% to 53%): Whisper hears "bee."
+  as "Wee", "kangoeroe" alone as "Gaan vroeg". For them a human listen counts, as the gate says.
+
+### Pronunciation
+
+Mark, 23 Dec 2026: "Wel kloppen sommige woorden niet, zoals oranje, daar zegt ze oramme." Two fixes, both without
+retraining a voice, both in the render pipeline (built, `tools/voorlezen/`):
+
+- **The pronunciation list** `lexicon.json`: per language, and per voice by its name (that wins), a word and what the
+  voice is given instead, Piper phonemes in `[[ ]]` (espeak-ng IPA, the stress mark before the stressed vowel) or a
+  respelling. Whole words, any case (`plan.mjs` `withLexicon`). It goes into the sentence's `say`, so it is part of the
+  pack's name: changing a word re-renders only the packs whose sentences have it. First entries: "oranje"
+  `[[oːrˈɑnʲə]]` (espeak-ng stresses "o" and writes the nj as ɲ), "kangoeroe" `[[kˈɑŋɣurˌu]]` (espeak-ng drops the g),
+  "lantaarnpaal" as its spoken variant "lantarenpaal" (in Van Dale too; the phonemes `[[lɑntˈaːrnpaːl]]` came out as "Lantuinpaal"), "tuut" `[[tˈyːt]]` (espeak-ng said "tu"; after: "Tuut, tuut"), "gft" and "pmd" spelled out.
+- **A voice's sound swaps** (`voices.json` `phonemes`): one sound replaced in every word before the voice gets it
+  (`render.py` `swap_phonemes`). Nathalie was fine-tuned from an English base voice and says espeak-ng's ɲ as an m:
+  "oranje" became "oramme", and so would "Spanje" or "franje". Her swap is ɲ → nʲ (the soft n of "treintje").
+
+Before and after, heard by Whisper small (the gate's model); one take each, and Piper varies a little from take to
+take, so a single line is a hint, not proof:
+
+| Voice | Text | Before | After |
+| --- | --- | --- | --- |
+| Nathalie | "Kijk naar het oranje rondje." | "Kijk naar het orame rondje." (3 of 3 takes, rounds 1 and 2) | "Kijk naar het oranje rondje." in 2 to 3 of 6 takes, the rest close ("ooran hier", "oranier") |
+| Nathalie | "Oranje." | "Ora, ne?" | "Oranje" |
+| Pim | "Oranje." (alone, as a colour's name), 6 takes | 0 of 6 ("Oh, reinde.") | 6 of 6 "Oranje." |
+| Pim | "De lantaarnpaal.", 6 takes | "De long-time pal" (6 of 6) | "De Landtarenpaal." 3 of 6 (as "lantarenpaal"), else still "long time pal" |
+| Nathalie | "De lantaarnpaal.", 6 takes | "De Landarmpaal" (6 of 6) | "De Landtarenpaal" (5 of 6) |
+| Pim | "Tuut tuut! Daar gaat het treintje." | "Toot toot. Daar gaat het treintje." | "Tuut, tuut, daar gaat het treintje." |
+
+Listen: `stemmentest2.html` in the bake-off folder, "Oranje: voor en na" at the top.
+
 ### Improving the Piper pipeline
 
 In order of payoff:
@@ -207,7 +303,7 @@ hebben niemand om het in te spreken (nog)").
 | # | Milestone | What | Effort | When |
 | --- | --- | --- | --- | --- |
 | V0 | This plan | the plan, the bake-off, `check.py --dir` and its fixes | done | 22-23 Dec |
-| V1 | A better Dutch voice | the text rules in `spokenText`, the pronunciation list, best of three, check against `say`; the voice switched if Mark likes the bake-off's best; a full Dutch render; the gate | 3 days + a night's render | week 1-2 of January |
+| V1 | A better Dutch voice | done on acceptance 23 Dec 2026: the text rules (`nlSpoken`), the pronunciation list and sound swaps, Pim, Nathalie as a choice, a full Dutch render, the gate (Pim 88.8%). Still to do: best of three, check against `say`, the list grown from the gate's misses (eekhoorn, Beiaard, Gelbe Tonne) | 1-2 days left | week 1-2 of January |
 | V2 | Tap to hear | letters (name and sound), numbers and words spoken on tap in Letters, Egeltje, Slangetje, Woordzoeker, Kangoeroe, Tafels, Klok, Winkeltje; the new Settings (Stem, Wat de stem zegt, Tempo); flag `'begeleiding'` `'test'` | 4 days | week 2-3 |
 | V3 | Guidance | idle prompts and right / not yet through one shell call (`shell.guide`), per game type as in the table above, a smoke part per type; Langzaam rendered | 5 days | week 3-5 |
 | V4 | Field test | on the acceptance site, on the care homes' own tablets: Ipse de Bruggen and Home Marjorie, one session each with a staff member, Begeleiding on, Langzaam tried | 2 sessions + 1 day of fixes | February week 1-2 |
@@ -257,11 +353,22 @@ Per language, before a flag goes `true`:
    render of 4,662 clips with either would take weeks there (Chatterbox: about 8 minutes per line); if at all, they
    pay only for the core lines on a GPU.
 5. French, Spanish, Czech, Swedish and Turkish have no own voice (the device's voice reads); not in this plan.
+6. No Dutch (nl_NL) woman's voice exists offline with a licence for a sold app (round 2). Kyutai's 228 donated
+   voices (CC0, given for TTS) hold no Dutch one (Whisper's language guess on each). The ways left: asking the makers
+   of the unlicensed Piper voices "fenna" and "anna" for a licence, a Dutch woman who donates her voice for Pocket TTS,
+   or a recording of our own (the human voice, H).
+7. Nathalie scores 83.9% in the whole app, under the 85% bar; she is a choice, never the default.
+8. Nathalie's base model was trained on CC BY 4.0 recordings (Hi-Fi TTS, credited in CREDITS.md); AGENTS.md's hard
+   rule names "CC0 or public-domain voices" for Voorlezen. Before `'voorlezen'` goes live with her: the credit also in
+   the app (on the Voorlezen screen; Over Bazibo holds only Mark's words) and on the privacy pages, as AGENTS.md asks
+   for CC BY, or her left out (#536).
+9. Ronnie's packs are gone from the Dutch folder; Ronnie stays in the history and can come back by voices.json and a
+   render (about an hour on a quiet build machine).
 
 ## Questions for Mark
 
-1. **The voice**: switch Dutch from Ronnie to the bake-off's best after you listen? Default: switch in V1, you listen
-   before it goes live.
+1. **The voice**: Pim on acceptance since 23 Dec 2026 (your "Pim denk ik voor nu beter"), Nathalie as a choice. Default:
+   Pim stays; you listen on acceptance and to `stemmentest2.html` before anything goes live.
 2. **The hard rule**: the guiding voice goes beyond today's Voorlezen exception (prompts when idle, feedback, tap to
    hear). OK to build it behind `'begeleiding'` (`'test'`, acceptance only)? Default: yes, as your mail of 22 Dec asks;
    nothing live without your "live".
