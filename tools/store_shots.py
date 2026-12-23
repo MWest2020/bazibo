@@ -370,6 +370,9 @@ def shoot(browser, base, name, size, viewport, lang, codes):
     settings = {"muted": True, "lang": lang}
     ctx.add_init_script(f"localStorage.setItem('bubbels.settings.v1', {json.dumps(json.dumps(settings))})")
     ctx.add_init_script(SEEDED_RANDOM)
+    # no Kerstsfeer in the store's pictures (a seasonal layer, KERST_WINDOW in js/kerst.js; the listing outlives it): a date
+    # outside the window through main.js's ?test hook, which only the test hooks read (never a link or a setting)
+    ctx.add_init_script("window.__baziboKerstDate = '2026-11-15T10:00:00';")
     ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
     page = ctx.new_page()
     full_version(ctx, page, base, codes, name)

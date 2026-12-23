@@ -6,6 +6,39 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.21.1 (iOS, 23 Dec 2026)
+
+Mark's mail of 23 Dec 2026, ~22:10, his answer to the digest ("Wil je ook een nieuwe iOS-versie? Antwoord dan 'ios ja'"):
+"ios ja". Built from `production` after bz-golive37 (Zoek de verschillen live, Mark's "live") and bz-golive38 (Voorlezen
+live as an option, off by default, Mark's "top. dan een post en het optioneel maken"): everything live on bazibo.nl since
+iOS 1.20.1 (541d8da) is in: Schuifpuzzel, Zo zit dat, Glijhockey, Zoek de verschillen, the whole Boekenplank free,
+Willekeurig per age in seven games, the fixed Verhalen pictures, Code's help, Egeltje's spikes, and Voorlezen (with its
+voices in the app, `web/voorlezen/`, since the flag is `true`). Named 1.21.1, not 1.21.0: Android 1.21.0 (85390fb) has
+neither Zoek de verschillen nor Voorlezen, so one version name stays one content. The App Store texts (description,
+promotional text) and the iPhone and iPad screenshots were brought up to date for this version (store listing check). The
+en-US, de-DE, fr-FR and es-ES notes were proofread by agy (Gemini, a second model) on 23 Dec 2026 (all four changed a
+little). Android gets the same with 1.21.1 or later (version code 27 or higher).
+
+nl-NL:
+
+> Nieuw: Zoek de verschillen, Glijhockey (samen op één scherm of tegen Bol), Schuifpuzzel en Zo zit dat. Voorlezen, als je dat wilt: zet het aan bij Instellingen › Voor ouders, met een Nederlandse of een Vlaamse stem. Alles op de Boekenplank is nu gratis: alle Verhalen, Dierenweetjes en Zo zit dat. Willekeurig per leeftijd in zeven spellen, ook voor de jongsten. En mooiere plaatjes in Verhalen.
+
+en-US:
+
+> New: Spot the Difference, Glide Hockey (two players on one screen or against Ball), Sliding Puzzle, and That’s How. Read aloud, if you want it: a parent can turn it on in Settings › For parents to hear the game instructions. Everything on the Bookshelf is now free: all Stories, Animal facts, and That’s How. “Random” by age in several games, for the youngest kids too. And nicer pictures in Stories.
+
+de-DE:
+
+> Neu: Finde die Unterschiede, Gleithockey (zu zweit auf einem Bildschirm oder gegen Kugel), Schiebepuzzle und So geht das. Vorlesen, wenn du willst: Eltern können es unter Einstellungen › Für Eltern einschalten – dann wird die Anleitung in den Spielen vorgelesen. Alles im Bücherregal ist jetzt gratis: alle Geschichten, Tierwissen und So geht das. „Zufall“ nach Alter in mehreren Spielen, auch für die Jüngsten. Und schönere Bilder in den Geschichten.
+
+fr-FR:
+
+> Nouveau : Jeu des différences, Hockey glisse (à deux sur un seul écran ou contre Boule), Taquin et Comment ça marche. Lecture à voix haute, si tu le souhaites : un parent peut l’activer dans Réglages › Pour les parents pour entendre les explications des jeux. Toute la Bibliothèque est désormais gratuite : toutes les Histoires, les Fiches animaux et Comment ça marche. « Au hasard » selon l’âge dans plusieurs jeux, même pour les plus petits. Et de plus belles images dans les Histoires.
+
+es-ES:
+
+> Novedades: Busca las diferencias, Hockey deslizante (dos jugadores en una sola pantalla o contra Bola), Puzle deslizante y Así funciona. «Leer en voz alta», si quieres: una madre o un padre puede activarlo en Ajustes › Para madres y padres; así escucharás las explicaciones de los juegos. Ahora toda la Biblioteca es gratis: todos los Cuentos, las Curiosidades animales y Así funciona. «Al azar» según la edad en varios juegos, también para los más pequeños. Y dibujos más bonitos en los Cuentos.
+
 ## 1.21.0 (version code 26, 23 Dec 2026; Android only)
 
 Mark's mail of 23 Dec 2026, 13:47, his answer to the digest ("Bazibo live: glijhockey live; willekeurig live (voor de vijf
