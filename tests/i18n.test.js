@@ -61,6 +61,7 @@ import { AGE_IDS as SCHUIF_AGES } from '../web/games/schuif/rules.js';
 import '../web/games/elastiek/strings.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
 import '../web/games/blokken/strings.js';
+import '../web/games/glijhockey/strings.js';
 import { AGE_IDS as BLOKKEN_AGES } from '../web/games/blokken/rules.js';
 import '../web/games/mollen/strings.js';
 import { AGE_IDS as MOLLEN_AGES } from '../web/games/mollen/rules.js';
@@ -236,6 +237,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of BLOKKEN_AGES) used.add(`blokken.age.${id}`).add(`blokken.sub.${id}`);
   for (const n of [1, 2, 3]) used.add(`blokken.win${n}`);
   for (const k of ['left', 'right', 'turn', 'drop']) used.add(`blokken.${k}`); // the buttons, built as t(`blokken.${act}`)
+  // Glijhockey: built as t(`glijhockey.mode.${m}`), the speeds, the how-to per mode, the goal lines, the count per mode
+  for (const m of ['samen', 'bol']) used.add(`glijhockey.mode.${m}`).add(`glijhockey.modeSub.${m}`).add(`glijhockey.how.${m}`).add(`glijhockey.score.${m}`);
+  for (const s of ['calm', 'fast']) used.add(`glijhockey.speed.${s}`).add(`glijhockey.speedSub.${s}`);
+  for (const w of ['a', 'b', 'you', 'bol']) used.add(`glijhockey.goal.${w}`);
   // Schuifpuzzel: built as t(`schuif.age.${age}`), t(`schuif.sub.${age}`), t(`schuif.how.${how}`), t(`schuif.win${n}`), the line's keys
   for (const id of SCHUIF_AGES) used.add(`schuif.age.${id}`).add(`schuif.sub.${id}`);
   for (const k of ['a3', 'a6']) used.add(`schuif.how.${k}`);

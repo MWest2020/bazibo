@@ -36,6 +36,7 @@ import { tileSvg as codeer } from '../web/games/codeer/art.js';
 import { tileSvg as puntjes } from '../web/games/puntjes/art.js';
 import { tileSvg as elastiek } from '../web/games/elastiek/art.js';
 import { tileSvg as blokken } from '../web/games/blokken/art.js';
+import { tileSvg as glijhockey } from '../web/games/glijhockey/art.js';
 import { tileSvg as mollen } from '../web/games/mollen/art.js';
 import { tileSvg as groei } from '../web/games/groei/art.js';
 import { tileSvg as sps } from '../web/games/sps/art.js';
@@ -125,6 +126,7 @@ function drawTilePictures() {
     puntjes: puntjes(),
     elastiek: elastiek(),
     blokken: blokken(),
+    glijhockey: glijhockey(),
     mollen: mollen(),
     groei: groei(),
     sps: sps(),
