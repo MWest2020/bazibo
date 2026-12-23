@@ -227,7 +227,12 @@ The caption is Dutch, then a short English paragraph (proofread by a second mode
 Google Play free with 1.1.0 live (1.2.0 a draft), the App Store free with 1.0 since 22 Dec; neither has Dammen, Trapjes or
 Groeiwoord yet, so "de nieuwste spellen komen daar met de volgende update bij". The unlock as Cortibo itself says it: free is
 every game at its easiest level as often as you like and Honeybomb every day at every level; every level and the archive are
-€ 1 once (€ 0,99 in the App Store). Bazibo's posts after it are Collabs with this account again
+€ 1 once (€ 0,99 in the App Store). Mark answered the first mail the same evening (21:41): "hier moet dus duidelijk worden
+dat het 1 euro is, of dat het werkt met een bazibo-code". So slide 1 has it in a yellow block ("Alles open: één keer € 1. Of
+gratis met je Bazibo-code: één code voor Bazibo én Cortibo."), the caption opens with it, and slide 7 has a card for the code.
+Checked in Cortibo's code: a Bazibo code (the € 1 code from bazibo.nl) opens Cortibo on cortibo.nl and in both store apps
+(Android 1.1.0, iOS 1.0: Instellingen › "Al een code? Vul hem hier in", checked offline); a Bazibo bought in a store has no
+code, hence "Bazibo-code van bazibo.nl". Bazibo's posts after it are Collabs with this account again
 ([X and Collab](#x-and-collab)).
 
 ### Status

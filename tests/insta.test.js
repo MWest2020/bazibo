@@ -764,9 +764,12 @@ test('the queue of @markwesterweel: the Nines carousel, JPEG 1080x1350, approval
   const cortibo = MW.posts.find((x) => x.id === 'dec-24-cortibo');
   assert.equal(cortibo.images.length, 7);
   // the unlock said exactly (Mark, 21 Dec 2026: "over de unlock moeten we duidelijk zijn"): what is free, what € 1 opens, Apple's € 0,99
-  assert.match(cortibo.caption, /Gratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau\. Alle niveaus en het archief open je voor één keer € 1 \(in de App Store € 0,99\)\./);
+  // Mark, 23 Dec 2026 (21:41): "hier moet dus duidelijk worden dat het 1 euro is, of dat het werkt met een bazibo-code": in the first lines
+  assert.match(cortibo.caption.split('\n')[0], /^Cortibo: rustige puzzels voor volwassenen\. Alles openen kost één keer € 1 \(in de App Store € 0,99\), geen abonnement\. Heb je al een Bazibo-code van bazibo\.nl\? Dan opent die code Cortibo ook/);
+  assert.match(cortibo.images[0].alt, /Alles open: één keer € 1\. Of gratis met je Bazibo-code/);
+  assert.match(cortibo.caption, /Gratis: elk spel zo vaak je wilt op het makkelijkste niveau, en Honeybomb elke dag op elk niveau\./);
   // both apps are in the stores since 22 Dec 2026 (Play 1.1.0, App Store 1.0), without the newest games
-  assert.doesNotMatch(cortibo.caption, /binnenkort|beta/i);
+  assert.doesNotMatch(cortibo.caption, /binnenkort|\bbeta\b/i);
   assert.match(cortibo.caption, /De apps staan gratis in Google Play en de App Store; de nieuwste spellen komen daar met de volgende update bij\./);
   assert.deepEqual(cortibo.lint_allow, ['price or buying']);
   assert.equal(MW.auto_approve_releases, false); // until Mark says otherwise
