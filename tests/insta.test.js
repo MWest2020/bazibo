@@ -32,8 +32,8 @@ const at = (iso) => new Date(iso);
 
 test('the queue: the 30-games carousel first, then the kit (with the 7 Dec App Store post and the update carousel of 10 Dec before 03-ouders), the updates reel and the first Sunday recap (12 and 13 Dec), the Kerstsfeer carousel (15 Dec), the App Store and languages carousels (16 and 17 Dec) and the game reels between it (Kaartpuzzel\'s before Aankleden\'s since 10 Dec); every image JPEG 1080x1350 under 8 MB', () => {
   assert.deepEqual(validateQueue(Q, { imgDir: IMG_DIR }), []);
-  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'dec-14-kerstsfeer', 'dec-16-appstore', 'dec-17-talen', 'recap-2026-12-20', 'dec-23-cortibo-beta', 'dec-24-vier-spellen', 'dec-25-schuif-willekeurig', 'dec-26-boekenplank-gratis', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval', 'dec-15-batch1', 'dec-15-batch2']);
-  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 6, 2, 6, 6, 4, 4, 3, 2, 'reel', 'reel', 1, 1, 'reel', 3, 2, 2, 3]);
+  assert.deepEqual(Q.posts.map((p) => p.id), ['00-dertig-spellen', '01-welkom', 'dec-7-appstore', 'dec-8-update', 'recap-2026-12-13', 'reel-updates-open', 'dec-14-kerstsfeer', 'dec-16-appstore', 'dec-17-talen', 'recap-2026-12-20', 'dec-23-cortibo-beta', 'dec-24-vier-spellen', 'dec-25-schuif-willekeurig', 'dec-26-boekenplank-gratis', 'dec-27-glijhockey-willekeurig', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders', '04-denkspellen', 'reel-tekenen-spiegel', '05-muziek', '06-afval', 'dec-15-batch1', 'dec-15-batch2']);
+  assert.deepEqual(Q.posts.map((p) => (isReel(p) ? 'reel' : p.images.length)), [5, 1, 1, 8, 9, 'reel', 6, 2, 6, 6, 4, 4, 3, 2, 3, 'reel', 'reel', 1, 1, 'reel', 3, 2, 2, 3]);
   // Instagram takes up to 20 items in a carousel; Bazibo keeps a carousel at 10 at most
   assert.ok(Q.posts.every((p) => isReel(p) || p.images.length <= 10));
   assert.equal(Q.auto_approve_releases, false);
@@ -225,7 +225,7 @@ test('min_days_between after the last post, not_before, and rejected posts are s
   assert.match(duePost(q, s, at('2026-12-02T20:00:00Z')).reason, /next one from 2026-12-03/); // same evening: one a day
   assert.equal(duePost(q, s, at('2026-12-03T18:30:00Z')).post.id, '01-welkom'); // Thu, the next day
   transition(q, s, '01-welkom', 'posted', { extra: { posted_at: '2026-12-03T18:30:00Z' } });
-  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'dec-14-kerstsfeer', 'dec-16-appstore', 'dec-17-talen', 'recap-2026-12-20', 'dec-23-cortibo-beta', 'dec-24-vier-spellen', 'dec-25-schuif-willekeurig', 'dec-26-boekenplank-gratis', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders']) {
+  for (const id of ['dec-7-appstore', 'dec-8-update', 'reel-updates-open', 'recap-2026-12-13', 'dec-14-kerstsfeer', 'dec-16-appstore', 'dec-17-talen', 'recap-2026-12-20', 'dec-23-cortibo-beta', 'dec-24-vier-spellen', 'dec-25-schuif-willekeurig', 'dec-26-boekenplank-gratis', 'dec-27-glijhockey-willekeurig', 'reel-kaart-nl', 'reel-aankleden-disco', '03-ouders']) {
     transition(q, s, id, 'awaiting-approval');
     transition(q, s, id, 'rejected', { note: 'niet' });
   }
@@ -267,7 +267,8 @@ test('plan: earliest dates follow the pacing (one a day, weekends too) and not_b
   // 22 Dec 2026: the four new games (live 21 Dec, not before 24 Dec) behind Cortibo, the reels and the kit a day later
   // 22 Dec 2026: Schuifpuzzel and the random word puzzles (live 22 Dec, not before 25 Dec) behind the four games, the reels and the kit a day later
   // 23 Dec 2026: Zo zit dat and the free Boekenplank (live 23 Dec, not before 26 Dec) behind Schuifpuzzel, the reels and the kit a day later
-  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-20', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04']);
+  // 23 Dec 2026: Glijhockey and Willekeurig per age (live 23 Dec, not before 27 Dec) behind the Boekenplank, the reels and the kit a day later
+  assert.deepEqual(dates, ['2026-12-02', '2026-12-03', '2026-12-07', '2026-12-10', '2026-12-14', '2026-12-15', '2026-12-16', '2026-12-17', '2026-12-18', '2026-12-20', '2026-12-23', '2026-12-24', '2026-12-25', '2026-12-26', '2026-12-27', '2026-12-28', '2026-12-29', '2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03', '2027-01-04', '2027-01-05']);
   assert.equal(plan(F, fresh(), at('2026-12-02T22:00:00Z'))[0].date, '2026-12-03'); // after the window: tomorrow
 });
 
@@ -312,6 +313,9 @@ test('one approval mail at a time; approve only after asking; auto-approve off b
   // 23 Dec 2026: Zo zit dat and the free Boekenplank (live 23 Dec) right behind that, in front of the reels
   assert.equal(nextToAsk(later, ls, AT).post.id, 'dec-26-boekenplank-gratis');
   transition(later, ls, 'dec-26-boekenplank-gratis', 'awaiting-approval'), transition(later, ls, 'dec-26-boekenplank-gratis', 'rejected');
+  // 23 Dec 2026: Glijhockey and Willekeurig per age (live 23 Dec) right behind that, in front of the reels
+  assert.equal(nextToAsk(later, ls, AT).post.id, 'dec-27-glijhockey-willekeurig');
+  transition(later, ls, 'dec-27-glijhockey-willekeurig', 'awaiting-approval'), transition(later, ls, 'dec-27-glijhockey-willekeurig', 'rejected');
   assert.equal(nextToAsk(later, ls, AT).post.id, 'reel-kaart-nl');
   transition(later, ls, 'reel-kaart-nl', 'awaiting-approval');
   assert.match(nextToAsk(later, ls, AT).reason, /reel-kaart-nl is still awaiting approval/);
