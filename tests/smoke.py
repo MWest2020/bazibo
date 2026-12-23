@@ -19501,6 +19501,10 @@ def voorlezen_own_voice(browser, base, problems):
             elif page.get_attribute("[data-voice='pim']", "aria-pressed") != "true":
                 problems.append(f"{lab}: Pim is not the default")
             else:
+                # Nathalie's base model is CC BY 4.0 (Hi-Fi TTS): the credit under the choice (#536)
+                credit = page.inner_text("#voorlezen-credit") if page.locator("#voorlezen-credit").count() else ""
+                if "Hi-Fi TTS" not in credit or "CC BY 4.0" not in credit or "Nathalie" not in credit:
+                    problems.append(f"{lab}: the voices' credit says {credit!r}")
                 for b in voices.all():
                     bb = b.bounding_box()
                     if not bb or bb["height"] < 48 or not bz_on_screen(bb, 390, 844):

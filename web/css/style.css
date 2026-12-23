@@ -680,6 +680,7 @@ html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: au
 }
 .voorlezen-seg .seg-btn { min-height: 56px; }
 .voorlezen-note { max-width: 480px; margin: 16px auto 12px; font-weight: 700; color: var(--bz-ink-soft); line-height: 1.4; text-align: center; }
+.voorlezen-credit { margin: 12px auto 0; font-weight: 400; font-size: var(--bz-text-s); }
 .voorlezen-scroll > .btn.voorlees-inline { align-self: center; display: flex; margin: 0 auto; }
 .voorlezen-scroll > .btn.voorlees-inline[hidden] { display: none; }
 /* Onderdelen op het beginscherm (flag 'ouders-secties', js/sections-ui.js): a block per section with its mark, its

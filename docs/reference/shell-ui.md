@@ -202,7 +202,8 @@ voice" ([hard rules](hard-rules.md)).
   about the full version, and the trial sentence) is spoken in advance, offline, with Piper and voices trained only
   on CC0 or public-domain recordings: Dutch `nl_NL-pim-medium` (since 23 Dec 2026; Ronnie before), with
   `nl_BE-nathalie-medium` as the Flemish choice (`web/voorlezen/nl-nathalie/`, its base model trained on CC BY 4.0
-  Hi-Fi TTS recordings, credited), German `de_DE-thorsten-medium`, English `en_GB-cori-high`
+  Hi-Fi TTS recordings, credited in CREDITS.md, on the Voorlezen screen under the voice choice (`#voorlezen-credit`,
+  `voorlezen.credit`) and on the privacy pages' Voorlezen part, #536), German `de_DE-thorsten-medium`, English `en_GB-cori-high`
   ([CREDITS](../../CREDITS.md)). Dutch text goes through the text rules (`nlSpoken`: a range "3-5" as "3 tot 5",
   numbers up to 999 written out, a letter on its own by its name, a full stop after a sentence) and the pronunciation
   list `tools/voorlezen/lexicon.json` (per language and per voice: a word and the Piper phonemes or respelling it is
