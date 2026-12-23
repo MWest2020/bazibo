@@ -5,7 +5,6 @@
 // url(#), styles, classes inside the drawing or text (tests/gevoelens.test.js).
 import { LOOK, BUILD, bodyShape, dancerParts } from '../disco/art.js';
 import { PICS } from './pics.js';
-import { isOn } from '../../js/release.js';
 
 const INK = '#28245c';
 const TEAR = '#7bdff2';
@@ -101,21 +100,9 @@ export function headSvg(id, feeling = 'blij') {
   return `<svg class="gv-head-svg" viewBox="0 0 100 100" aria-hidden="true"><g transform="translate(0 ${y})">${bodyShape(key)}${face}</g></svg>`;
 }
 
-/** 'verhalen-kunst-2' (23 Dec 2026, the second look at Mark's visual check of 22 Dec 2026): the butterfly lands on Blokje's
- *  own round hand at the end of its arm, in Blokje's colours ("op de hand van Blokje"); it sat on a person's hand. Off: as before. */
-function vlinderOnBlokje() {
-  const { body, edge } = LOOK.blokje;
-  const hand = PICS.vlinder.indexOf('<path d="M60 72 ');
-  const legs = PICS.vlinder.indexOf('<path d="M54 62 ');
-  if (hand < 0 || legs < hand) return PICS.vlinder;
-  const arm = `<path d="M-6 104L46 84" stroke="${edge}" stroke-width="10" stroke-linecap="round"/><circle cx="56" cy="83" r="11" fill="${body}" stroke="${edge}" stroke-width="3.5"/>`;
-  return PICS.vlinder.slice(0, hand) + arm + PICS.vlinder.slice(legs);
-}
-
 /** A story or helper picture (pics.js), in its own box. */
 export function picSvg(pic, cls = 'gv-pic-svg') {
-  const inner = pic === 'vlinder' && isOn('verhalen-kunst-2') ? vlinderOnBlokje() : PICS[pic] || '';
-  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${inner}</svg>`;
+  return `<svg class="${cls}" viewBox="0 0 100 100" aria-hidden="true">${PICS[pic] || ''}</svg>`;
 }
 
 /** The thermometer's colours, from a little to a lot. */

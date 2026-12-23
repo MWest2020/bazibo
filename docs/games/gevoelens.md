@@ -194,10 +194,10 @@ valid, the rounds unchanged, accepted straight away and after a miss, the glow s
 children name; the lines never "je", "you" or "du"), smoke part `gevoelens` (with `gevoelens_ok`,
 `gevoelens_ok_rounds` and `gevoelens_meer`).
 
-The butterfly story ("Er landt opeens een vlinder op de hand van Blokje") behind `'verhalen-kunst-2'` (`'test'`, 23 Dec
-2026): the butterfly lands on Blokje's own round hand at the end of its arm, in Blokje's colours (`art.js` `picSvg`).
-`pics.js` drew it on a person's hand. It comes from the second look at Mark's visual check of 22 Dec 2026
-([Verhalen](verhalen.md#pictures-fixed-on-a-second-look-23-dec-2026-verhalen-kunst-2)). Off, the picture is as before.
+The butterfly story ("Er landt opeens een vlinder op de hand van Blokje"): #522 drew the butterfly on Blokje's own round hand
+behind `'verhalen-kunst-2'`; it was taken out again before that flag went live (Mark's mail of 23 Dec 2026, 00:59: "Vlinder
+snap ik nog niet?"), so the picture is as `pics.js` draws it, with the flag on or off
+([Verhalen](verhalen.md#pictures-fixed-on-a-second-look-23-dec-2026-verhalen-kunst-2)).
 
 ## Rules and internals (from AGENTS.md)
 

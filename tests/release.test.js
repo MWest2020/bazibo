@@ -22,7 +22,6 @@ const SHARED = Object.freeze({
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
   'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
   'boekenplank-gratis': ['verhalen', 'weetjes', 'uitleg'], // the whole Boekenplank free (each meta.js isLocked; Mark, 22 Dec 2026)
-  'verhalen-kunst-2': ['verhalen', 'uitleg', 'gevoelens'], // pictures fixed on a second look: Verhalen's pages, Zo zit dat's kneading hands, Gevoelens' butterfly on Blokje's hand
   'egeltje-stekels': ['doolhof', 'codeer'], // Egeltje's spikes grow out of its back (web/games/doolhof/art.js; Code draws the same hedgehog)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
   'kunst-polish': ['kleuren', 'letters', 'memory', 'kwartet', 'legpuzzel', 'picturedoku', 'slang', 'vier', 'keuken', 'verstop', 'klok', 'winkel',
@@ -195,10 +194,12 @@ const LIVE_21_DEC = ['groei', 'codeer', 'puntjes', 'elastiek'];
 // "Bazibo op accept: Willekeurig per leeftijd + Zandtest"): Schuifpuzzel and the word puzzles' Willekeurig cards per age.
 const LIVE_22_DEC = ['schuif', 'woordzoeker-willekeurig', 'zweeds-willekeurig'];
 // Mark's mails of 22 Dec 2026: 19:53 on "Zo zit dat" ("Ja, mooi! en de boekenplank mag gratis."), 21:32 on the visual-fix mail ("... go live")
+// Mark's mail of 23 Dec 2026, 00:59, on the second look (#522): "... De rest goed werk. Mag live." (the kneading hands and the butterfly taken out)
+const LIVE_23_DEC = ['verhalen-kunst-2'];
 const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

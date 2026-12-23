@@ -335,10 +335,11 @@ golden copies do not change.
 - **Het Ros Beiaard 7**: "over velden en door dorpen": a village stands on the far field (background `village`).
 - **De rollende rijstbal 2, 4, 5**: the old man's red bundle (he carries it on page 1) lies open on the grass by him, with a
   rice ball on it (`bundle`). The bush of page 3 stays on pages 4 and 5. **Deel 2, 3**: the pine stays.
-- **Zo zit dat, Van graan tot brood 3**: two hands in sleeves press on the dough ([Zo zit dat](uitleg.md)). Before, they
-  were two hands on their own beside the bowl.
-- **Gevoelens, "vlinder"**: the butterfly lands on Blokje's own round hand at the end of its arm, in Blokje's colours
-  ([Gevoelens](gevoelens.md)). Before, it landed on a person's hand.
+- **Zo zit dat, Van graan tot brood 3** and **Gevoelens, "vlinder"**: drawn again in #522 (kneading hands in sleeves; the
+  butterfly on Blokje's own hand), taken out again before the live on Mark's mail of 23 Dec 2026, 00:59: "Die kneedhanden zijn eng. Veel te lang. Beter voor. Vlinder snap ik nog niet? De rest goed werk. Mag live." Both are drawn as before, also with the flag
+  on.
+
+`'verhalen-kunst-2'` is `true` since that mail (on bazibo.nl with the promote after it).
 
 Before/after pairs of every page are in Mark's preview folder (`~/.local/state/experiments/bazibo-visual-1223/`).
 To render a flagged page yourself: `tools/verhalen_shots.py --out <dir> --flags verhalen-kunst,verhalen-kunst-2`.
