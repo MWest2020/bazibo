@@ -22,12 +22,15 @@ export const SITE_ONLY = Object.freeze([
   'llms.txt',
   'llms-full.txt',
   // the language pages (Mark's mail of 17 Dec 2026): web/nl/ and web/en/ hold the app's own parents' pages too, so only
-  // their index.html; de/, fr/ and es/ are the website's alone
+  // their index.html; de/, fr/, es/, cs/, sv/ and tr/ are the website's alone
   'nl/index.html',
   'en/index.html',
   'de/',
   'fr/',
   'es/',
+  'cs/',
+  'sv/',
+  'tr/',
 ]);
 
 /** Whether `path` (relative to web/, with forward slashes) is a website-only file. */

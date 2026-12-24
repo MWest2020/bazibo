@@ -48,7 +48,7 @@ test('French and Spanish are languages with a table, each behind its own flag, a
   withFlags({ 'taal-fr': true, 'taal-es': false }, () => assert.deepEqual(availableLangs().filter((l) => NEW.includes(l)), ['fr']));
   withFlags({ 'taal-fr': false, 'taal-es': true }, () => assert.deepEqual(availableLangs().filter((l) => NEW.includes(l)), ['es']));
   // each flag alone: German keeps its own flag
-  withFlags({ 'taal-de': false, 'taal-fr': true, 'taal-es': true }, () => assert.deepEqual(availableLangs(), ['nl', 'en', 'fr', 'es']));
+  withFlags({ 'taal-de': false, 'taal-fr': true, 'taal-es': true, 'taal-cs': false, 'taal-sv': false, 'taal-tr': false }, () => assert.deepEqual(availableLangs(), ['nl', 'en', 'fr', 'es'])); // Czech, Swedish, Turkish: i18n-cs-sv-tr.test.js
   // the test build turns 'test' on
   useFlags(resolveFlags({ ...RELEASE, 'taal-fr': 'test', 'taal-es': 'test' }, true));
   try {

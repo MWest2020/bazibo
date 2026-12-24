@@ -285,7 +285,7 @@ test('Verhalen: the page names the books a player sees on the Boekenplank, and n
 // Mark, mail of 17 Dec 2026: bazibo.nl/fr/ and /es/ answered with the Dutch home screen. A page per language of the app.
 test('a page per language: its own title and description, hreflang for all of them, a picker and a link to play', () => {
   const langs = siteLangs();
-  assert.deepEqual(langs, ['nl', 'en', 'de', 'fr', 'es'], 'the five languages are on (taal-de, taal-fr, taal-es)');
+  assert.deepEqual(langs, ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'], 'the eight languages are on (taal-de, taal-fr, taal-es; taal-cs, taal-sv, taal-tr since 24 Dec 2026)');
   for (const lang of langs) {
     const p = `${LANG_DIRS[lang]}index.html`;
     const html = files[p];

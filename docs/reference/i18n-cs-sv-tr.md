@@ -4,17 +4,21 @@ Mark, mail of 21 Dec 2026, 15:39: "Tsjechisch, Zweeds en Turks zijn gevraagd. Ku
 Laat ik die proeflezen." Built the way French and Spanish were ([Français and Español](i18n-fr-es.md)), but shown on a
 separate preview only, not on the acceptance site and not for players, so that proofreaders can read them first.
 
+**Live for players since Mark's "turks, zweeds en fins mogen door", corrected right after: "czech bedoelde ik" (chat of 24 Dec 2026)**: `'taal-cs'`, `'taal-sv'` and `'taal-tr'` are `true`, off
+`tools/preview-flags.txt`, on bazibo.nl with the promote after it. The word games stay hidden; the store listings and the
+apps follow with the next store build (see "Not yet").
+
 ## Where to see it
 
-**https://preview.bazibo-accept.pages.dev** — the acceptance build (everything unlocked, the Testversie badge, the red
+On https://bazibo.nl and the acceptance site since 24 Dec 2026. Before: **https://preview.bazibo-accept.pages.dev** — the acceptance build (everything unlocked, the Testversie badge, the red
 marks) with the three languages on. Settings › Taal › Čeština, Svenska or Türkçe; or a Czech, Swedish or Turkish phone;
 or `?lang=cs`, `?lang=sv`, `?lang=tr` after the address. The website's language pages are there too: `/cs/`, `/sv/`,
 `/tr/`.
 
 ## The flags and the preview
 
-`'taal-cs'`, `'taal-sv'` and `'taal-tr'` in `web/js/release.js`, one per language, **false**: players and
-https://bazibo-accept.pages.dev never see them. While a flag is off, nothing changes: Settings shows no button for it, a
+`'taal-cs'`, `'taal-sv'` and `'taal-tr'` in `web/js/release.js`, one per language, **true** since 24 Dec 2026 (before:
+false, on only in the separate preview). While a flag is off (the kill switch), nothing changes: Settings shows no button for it, a
 Czech, Swedish or Turkish device gets the old fallback (English if the device lists it, else Dutch), a saved or
 transferred `lang: 'cs'` is ignored and `?lang=cs` does nothing; the website has no `/cs/` page and names only the
 other languages.
@@ -81,7 +85,8 @@ many (1 stjärna, 2 stjärnor) and en/ett. So no string glues a number or a name
   `cs-CZ`, `sv-SE`, `tr-TR`.
 - **Voorlezen**: the device's own voice (`cs-CZ`, `sv-SE`, `tr-TR`) where the device has one; no recorded voice.
 - **The error card** of a start that failed (`herstart.js`) stays English for these devices, as for French and Spanish.
-- **The store listings and the apps**: nothing yet; the three languages are website-only, on the preview.
+- **The store listings and the apps**: nothing yet; the apps get the three languages with their next store build (built from
+  `production`), the listings are not there yet.
 
 ## Klok kijken
 
@@ -212,6 +217,7 @@ preview to see each string in place. Their corrections come back as edits to the
 
 ## Not yet
 
-- Mark's word after the proofreading: `'test'` (accept) and then `true` (players), each a one-line change.
+- The human proofreading (Mark went live before it, 24 Dec 2026, as with French and Spanish); corrections come back as
+  edits to the `cs`/`sv`/`tr` blocks.
 - Word lists for the word games in any of the three.
 - The parents' pages, the store listings and the apps in these languages.
