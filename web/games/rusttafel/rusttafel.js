@@ -19,7 +19,7 @@ import * as S from './sand.js';
 import * as T from './tray.js';
 import * as SC from './scenes.js';
 import { smoothLook, drawSand, drawTray } from './sand-draw.js';
-import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, LEAVES, PETALS, PADLOCK } from './art.js';
+import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, PADLOCK } from './art.js';
 import { castleSprite, drawCastle, FLAGS } from './castle.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
@@ -31,7 +31,7 @@ const $ = (sel) => document.querySelector(sel);
 export const HOLD_MS = 900;
 /** Canvas pixels per CSS pixel for the Vijver and Lichtjes: one, and fewer on a big screen (at most SCENE_PIXELS). */
 const SCENE_PIXELS = 440000;
-const WIND_PIXELS = 280000; // Kleurenwind's soft ribbons: fewer still
+const WIND_PIXELS = 220000; // Kleurenwind: fewer still (each ribbon is two strokes)
 /** The sharp top canvas (castles, fish and pads, leaves): device pixels up to 2, at most TOP_PIXELS. */
 const TOP_PIXELS = 1600000;
 const topScale = (w, h, dpr) => Math.max(1, Math.min(Math.min(2, dpr), Math.sqrt(TOP_PIXELS / Math.max(1, w * h))));
@@ -73,7 +73,6 @@ export function createRusttafel(shell) {
   let pond = null;
   let lights = null;
   let wind = null;
-  let windPatterns = [];
   let glow = null;
   let traySc = 1; // tray pixels per cell, each way
   // the tray's contour lines: about 2 CSS px wide, in tray pixels
@@ -632,8 +631,6 @@ export function createRusttafel(shell) {
       wind.mode = tools.wmode;
       wind.colour = tools.wcolour;
       wind.hadRibbons = undefined; // the canvas was just cleared: draw the backdrop once
-      const ctx = fx.getContext('2d');
-      windPatterns = WIND_COLOURS.map((c) => ctx.createPattern(SC.windTile(document, c), 'repeat'));
     }
     draw();
   }
@@ -924,6 +921,7 @@ export function createRusttafel(shell) {
     const ctx = top.getContext('2d');
     ctx.setTransform(topRes, 0, 0, topRes, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
+    top.hidden = !sand?.bottle; // an empty layer still costs every frame
     if (!sand?.bottle) return;
     const { cols, rows } = sand;
     const cell = size.w / cols;
@@ -1016,7 +1014,7 @@ export function createRusttafel(shell) {
       const ctx = fx.getContext('2d');
       // the ribbons' paper only while there are ribbons, and once more after the last one went
       const ribbons = wind.ribbons.some((r) => !r.bits);
-      if (ribbons || wind.hadRibbons !== false) SC.drawWind(ctx, wind, windPatterns, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
+      if (ribbons || wind.hadRibbons !== false) SC.drawWind(ctx, wind, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
       wind.hadRibbons = ribbons;
       if (wind.bits.length || wind.hadBits) {
         SC.drawBits(top.getContext('2d'), wind, bitLook);
@@ -1029,7 +1027,7 @@ export function createRusttafel(shell) {
   function bitLook(b) {
     const set = b.shape === 'blad' ? AUTUMN : BLOSSOM;
     const colour = wind.colour >= 0 ? WIND_COLOURS[b.c].solid : set[(b.c + b.kind * 2) % set.length];
-    return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3, { leaves: LEAVES, petals: PETALS });
+    return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3);
   }
 
   // ---------- the castles: crisp pictures over the tray ----------

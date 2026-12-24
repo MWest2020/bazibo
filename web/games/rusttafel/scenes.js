@@ -380,6 +380,14 @@ export function drawPondBase(ctx, w, h) {
     ctx.stroke();
     ctx.globalAlpha = 1;
   }
+  // the lily pads, still (the same pond as createPond makes for this size)
+  for (const pad of createPond(w, h).pads) {
+    ctx.save();
+    ctx.translate(pad.x, pad.y);
+    ctx.rotate(pad.rot);
+    paintPad(ctx, pad);
+    ctx.restore();
+  }
   // a friend: Punt sits on the bank and watches the fish
   paintFriend(ctx, 'punt', w - m * 0.17, h - m * 0.04, 84 * u);
 }
@@ -551,14 +559,14 @@ function spriteCanvas(doc, w, h, res) {
   return [c, x];
 }
 
-/** A lily pad with its flower and a flat shade under it, drawn once at `res` (then only stamped, turned, every frame). */
-function padSprite(doc, pad, res) {
-  if (pad.sprite && pad.res === res) return pad.sprite;
+/**
+ * A lily pad with a flat shade under it, painted round (0, 0) of a context already turned by `pad.rot`. The pads lie
+ * still in the bottom canvas (drawPondBase): stamping six large turned pictures every frame cost a cheap tablet its
+ * frames (24 Dec 2026). What rocks as a ring passes is what sits on a pad: its flower, and the frog.
+ */
+function paintPad(x, pad) {
   const C = A.POND;
   const r = pad.r;
-  const S = Math.ceil(r * 2 + 16);
-  const [c, x] = spriteCanvas(doc, S, S, res);
-  x.translate(S / 2, S / 2);
   const leaf = () => {
     x.beginPath();
     x.moveTo(r * 0.1, 0);
@@ -602,41 +610,62 @@ function padSprite(doc, pad, res) {
   x.arc(0, 0, r - 6.5, mid - 0.36, mid + 0.36);
   x.stroke();
   x.globalAlpha = 1;
-  if (pad.flower) {
-    const fr = clamp(r * 0.42, 15, 21); // the flower's radius
-    x.translate(-r * 0.3, -r * 0.08);
-    x.lineWidth = 2;
-    x.strokeStyle = A.INK;
-    for (const odd of [1, 0]) {
-      for (let k = odd; k < 6; k += 2) {
-        x.save();
-        x.rotate((k * TAU) / 6);
-        x.beginPath();
-        x.ellipse(0, -fr * 0.56, fr * 0.3, fr * 0.44, 0, 0, TAU);
-        x.fillStyle = odd ? C.petal2 : C.petal;
-        x.fill();
-        x.stroke();
-        x.restore();
-      }
+}
+
+/** A pad's flower, drawn once at `res` (then stamped every frame; it rocks as a ring passes under its pad). */
+function flowerSprite(doc, pad, res) {
+  if (pad.sprite && pad.res === res) return pad.sprite;
+  const C = A.POND;
+  const fr = clamp(pad.r * 0.42, 15, 21); // the flower's radius
+  const S = Math.ceil(fr * 2 + 6);
+  const [c, x] = spriteCanvas(doc, S, S, res);
+  x.translate(S / 2, S / 2);
+  x.lineJoin = 'round';
+  x.lineWidth = 2;
+  x.strokeStyle = A.INK;
+  for (const odd of [1, 0]) {
+    for (let k = odd; k < 6; k += 2) {
+      x.save();
+      x.rotate((k * TAU) / 6);
+      x.beginPath();
+      x.ellipse(0, -fr * 0.56, fr * 0.3, fr * 0.44, 0, 0, TAU);
+      x.fillStyle = odd ? C.petal2 : C.petal;
+      x.fill();
+      x.stroke();
+      x.restore();
     }
-    x.beginPath();
-    x.arc(0, 0, fr * 0.3, 0, TAU);
-    x.fillStyle = C.heart;
-    x.fill();
-    x.stroke();
   }
+  x.beginPath();
+  x.arc(0, 0, fr * 0.3, 0, TAU);
+  x.fillStyle = C.heart;
+  x.fill();
+  x.stroke();
+  // where it lies on its pad
+  const cs = Math.cos(pad.rot);
+  const sn = Math.sin(pad.rot);
+  c.dx = -pad.r * 0.3 * cs + pad.r * 0.08 * sn;
+  c.dy = -pad.r * 0.3 * sn - pad.r * 0.08 * cs;
   pad.sprite = c;
   pad.res = res;
   return c;
 }
 
-function drawPad(ctx, pad, res) {
-  const sp = padSprite(ctx.canvas.ownerDocument, pad, res);
+/** A sprite at (x, y), turned by `turn`: straight onto whole pixels while it lies still (the cheap way). */
+function stamp(ctx, sp, x, y, turn, res, ox = sp.cssW / 2, oy = sp.cssH / 2) {
+  if (Math.abs(turn) < 0.012) {
+    ctx.drawImage(sp, Math.round((x - ox) * res) / res, Math.round((y - oy) * res) / res, sp.cssW, sp.cssH);
+    return;
+  }
   ctx.save();
-  ctx.translate(pad.x, pad.y);
-  ctx.rotate(pad.rot + pad.rock);
-  ctx.drawImage(sp, -sp.cssW / 2, -sp.cssH / 2, sp.cssW, sp.cssH);
+  ctx.translate(x, y);
+  ctx.rotate(turn);
+  ctx.drawImage(sp, -ox, -oy, sp.cssW, sp.cssH);
   ctx.restore();
+}
+
+function drawFlower(ctx, pad, res) {
+  const sp = flowerSprite(ctx.canvas.ownerDocument, pad, res);
+  stamp(ctx, sp, pad.x + sp.dx, pad.y + sp.dy, pad.rock * 2, res);
 }
 
 /** Mijn tuintje's frog, `wide` CSS px across, drawn once at `res`; it sits on the largest pad and rocks with it. */
@@ -661,11 +690,7 @@ function drawFrog(ctx, p, res) {
   const pad = p.pads[A.FROG_PAD];
   if (!pad) return;
   const sp = frogSprite(ctx.canvas.ownerDocument, p, clamp(pad.r * 0.8, 34, 52), res);
-  ctx.save();
-  ctx.translate(pad.x, pad.y);
-  ctx.rotate(pad.rock);
-  ctx.drawImage(sp, -sp.ox + 1, -sp.oy + sp.cssH * 0.4, sp.cssW, sp.cssH);
-  ctx.restore();
+  stamp(ctx, sp, pad.x, pad.y, pad.rock * 1.5, res, sp.ox - 1, sp.oy - sp.cssH * 0.4);
 }
 
 /** A fish's length in CSS px: 46 on a phone, up to 60 on a tablet. */
@@ -732,13 +757,13 @@ export function drawRings(ctx, p, reduced = false) {
   ctx.fillStyle = '#ffffff';
   ctx.lineWidth = 3;
   for (const r of p.rings) {
-    // three white rings a touch, one after the other, as one stroke (each stroke of a big ring costs a cheap tablet)
+    // two white rings a touch, one after the other, as one stroke (each stroke of a big ring costs a cheap tablet)
     const o = ringAlpha(r.age);
     if (o > 0.02) {
       ctx.globalAlpha = o;
       ctx.beginPath();
-      for (let k = 0; k < 3; k++) {
-        // reduced: nothing travels, three still rings that fade where they are
+      for (let k = 0; k < 2; k++) {
+        // reduced: nothing travels, two still rings that fade where they are
         const rr = reduced ? 18 + k * 16 : r.age * RING_SPEED - k * 24;
         if (rr < 5) continue;
         ctx.moveTo(r.x + rr, r.y);
@@ -757,7 +782,7 @@ export function drawRings(ctx, p, reduced = false) {
   ctx.globalAlpha = 1;
 }
 
-/** The pads, the fish, the frog and the fish's little marks, every frame, onto the top canvas. */
+/** The fish and their little marks, the pads' flowers and the frog, every frame, onto the top canvas. */
 export function drawPondTop(ctx, p, res = 1, clear = true) {
   if (clear) ctx.clearRect(0, 0, p.w, p.h);
   ctx.lineCap = 'round';
@@ -784,8 +809,8 @@ export function drawPondTop(ctx, p, res = 1, clear = true) {
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
-  for (const pad of p.pads) drawPad(ctx, pad, res);
   for (const f of p.fish) drawFish(ctx, f, res);
+  for (const pad of p.pads) if (pad.flower) drawFlower(ctx, pad, res);
   drawFrog(ctx, p, res);
 }
 
@@ -1250,54 +1275,6 @@ function mixHex(a, b, t) {
   return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
 }
 
-/**
- * The pattern tile of a colour, for the ribbon's second stroke (drawWind, 'color-dodge' over the ribbon's edge
- * colour): its ground lifts the edge colour (`solid`) back up to the ribbon's light tint (`hex`), its marks are black
- * and leave the edge colour as it is. So a ribbon is a paper strip in `hex` with a 3 px edge and marks in `solid`
- * (colour is never the only cue). `size`: the marks' period in CSS px; the tile has twice as many pixels (`px`).
- */
-export function windTile(doc, c, size = 22) {
-  const R = 2;
-  const cv = doc.createElement('canvas');
-  cv.width = size * R;
-  cv.height = size * R;
-  cv.px = R;
-  const x = cv.getContext('2d');
-  const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
-  // dodge: result = below / (1 - tile); below = paper x solid, wanted = paper x hex, so tile = 1 - solid / hex
-  x.fillStyle = `rgb(${[0, 1, 2].map((i) => Math.round(255 * (1 - Math.min(1, ch(ribbonEdge(c), i) / Math.max(1, ch(ribbonFill(c), i)))))).join(',')})`;
-  x.fillRect(0, 0, size * R, size * R);
-  x.scale(R, R);
-  x.fillStyle = '#000000';
-  x.strokeStyle = '#000000';
-  x.lineWidth = 4;
-  x.lineCap = 'round';
-  const s = size;
-  // few, bold marks: one or two a tile
-  if (c.pattern === 'dots') for (const [a, b] of [[0.25, 0.25], [0.75, 0.75]]) (x.beginPath(), x.arc(a * s, b * s, 2.8, 0, TAU), x.fill());
-  else if (c.pattern === 'hstripes') (x.beginPath(), x.moveTo(-3, s / 2), x.lineTo(s + 3, s / 2), x.stroke());
-  else if (c.pattern === 'diag') {
-    x.beginPath();
-    x.moveTo(-s / 2, s / 2);
-    x.lineTo(s / 2, -s / 2);
-    x.moveTo(-3, s + 3);
-    x.lineTo(s + 3, -3);
-    x.moveTo(s / 2, s * 1.5);
-    x.lineTo(s * 1.5, s / 2);
-    x.stroke();
-  } else if (c.pattern === 'checks') (x.fillRect(s * 0.1, s * 0.1, 6.5, 6.5), x.fillRect(s * 0.6, s * 0.6, 6.5, 6.5));
-  else if (c.pattern === 'rings') ((x.lineWidth = 3.2), x.beginPath(), x.arc(s / 2, s / 2, s * 0.27, 0, TAU), x.stroke());
-  else if (c.pattern === 'cross') {
-    x.lineWidth = 3.6;
-    x.beginPath();
-    x.moveTo(s * 0.22, s / 2);
-    x.lineTo(s * 0.78, s / 2);
-    x.moveTo(s / 2, s * 0.22);
-    x.lineTo(s / 2, s * 0.78);
-    x.stroke();
-  }
-  return cv;
-}
 
 /**
  * A ribbon's spine onto `path` (a canvas context, or anything with moveTo, lineTo and quadraticCurveTo): from its first
@@ -1379,13 +1356,99 @@ function windBackdrop(doc, w, h, scale) {
 /**
  * Every ribbon as a paper streamer, multiplied over the sky: where two cross, their colours mix as paint does
  * (multiplying takes light away, like pigment; never an RGB average). A ribbon is two strokes of one path (a stroke
- * never darkens itself): its edge colour multiplied in at the full width, then the same path 6 px narrower with its
- * tile dodged over it (windTile), which lifts the inside back to the light tint and leaves the marks and a 3 px edge.
+ * never darkens itself): its edge colour multiplied in at the full width, then the same path 7 px narrower in a plain
+ * colour dodged over it, which lifts the inside back to the ribbon's tint and leaves a 3.5 px edge; then its marks,
+ * small cached sprites stamped along it (colour is never the only cue).
  * `scale`: the canvas pixels per CSS px.
  */
 const EDGES = WIND_COLOURS.map(ribbonEdge);
+const chan = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+const rgb = (f) => `rgb(${[0, 1, 2].map((i) => Math.round(255 * clamp(f(i), 0, 1))).join(',')})`;
+// dodge: result = below / (1 - lift); below = sky x edge, wanted = sky x fill, so lift = 1 - edge / fill
+const LIFTS = WIND_COLOURS.map((c) => rgb((i) => 1 - chan(ribbonEdge(c), i) / Math.max(1, chan(ribbonFill(c), i))));
+// a mark multiplied over the fill gives the colour's solid, a step deeper
+const MARKS = WIND_COLOURS.map((c) => rgb((i) => (chan(c.solid, i) * 0.8) / Math.max(1, chan(ribbonFill(c), i))));
 
-export function drawWind(ctx, k, patterns, width, scale = 1) {
+const markCache = new Map();
+const MARK_TURNS = 12; // a bar's directions (half a turn in 12 steps)
+
+/** One mark as a small picture (made once per pattern, colour, size and direction): stamping it is cheap. */
+function markSprite(doc, pattern, colour, m, res, turn) {
+  const key = `${pattern}${colour}${m.toFixed(1)}${res.toFixed(3)}${turn}`;
+  let c = markCache.get(key);
+  if (c) return c;
+  if (markCache.size > 400) markCache.clear();
+  const bar = pattern === 'hstripes' || pattern === 'diag';
+  const S = Math.ceil((bar ? m * 4.6 : m * 3.2) + 4);
+  let x;
+  [c, x] = spriteCanvas(doc, S, S, res);
+  x.translate(S / 2, S / 2);
+  x.fillStyle = colour;
+  x.strokeStyle = colour;
+  x.lineCap = 'round';
+  x.lineWidth = Math.max(2.5, m * 0.8);
+  x.beginPath();
+  if (pattern === 'dots') x.arc(0, 0, m, 0, TAU);
+  else if (pattern === 'rings') x.arc(0, 0, m * 1.15, 0, TAU);
+  else if (pattern === 'checks') x.rect(-m, -m, m * 2, m * 2);
+  else if (pattern === 'cross') {
+    x.moveTo(-m * 1.3, 0);
+    x.lineTo(m * 1.3, 0);
+    x.moveTo(0, -m * 1.3);
+    x.lineTo(0, m * 1.3);
+  } else {
+    // a bar across the ribbon (stripes) or slanted over it (diagonal)
+    const a = (turn / MARK_TURNS) * Math.PI + (pattern === 'diag' ? Math.PI / 4 : Math.PI / 2);
+    x.moveTo(-Math.cos(a) * m * 2, -Math.sin(a) * m * 2);
+    x.lineTo(Math.cos(a) * m * 2, Math.sin(a) * m * 2);
+  }
+  if (pattern === 'dots' || pattern === 'checks') x.fill();
+  else x.stroke();
+  markCache.set(key, c);
+  return c;
+}
+
+/**
+ * A ribbon's marks, stamped along it in two rows (a bar: one row, across it), every `width * 0.64` px of the way the
+ * finger went. They are counted from where the ribbon began (`walked`), so a mark stays where it is while the ribbon
+ * grows at its head and shortens at its tail. Small cached pictures on whole pixels: a pattern as stroke style, and
+ * marks as paths, each cost a cheap tablet its frames (24 Dec 2026).
+ */
+function ribbonMarks(ctx, r, pattern, width, colour, scale) {
+  const pts = r.pts;
+  const doc = ctx.canvas && ctx.canvas.ownerDocument;
+  if (pts.length < 2 || !doc) return;
+  const bar = pattern === 'hstripes' || pattern === 'diag';
+  const step = Math.max(24, width * 0.8);
+  const m = Math.round(clamp(width * 0.085, 4, 9) * 2) / 2; // half a mark
+  const side = width * 0.2;
+  let sp = bar ? null : markSprite(doc, pattern, colour, m, scale, 0);
+  let next = r.walked % step; // px back from the head to the first mark
+  let n = Math.floor(r.walked / step);
+  let gone = 0;
+  for (let i = pts.length - 1; i > 0; i--) {
+    const [x1, y1] = pts[i];
+    const [x0, y0] = pts[i - 1];
+    const len = Math.hypot(x1 - x0, y1 - y0);
+    if (len < 0.01) continue;
+    const tx = (x0 - x1) / len;
+    const ty = (y0 - y1) / len;
+    if (bar && next <= gone + len) {
+      const turn = ((Math.round((Math.atan2(ty, tx) / Math.PI) * MARK_TURNS) % MARK_TURNS) + MARK_TURNS) % MARK_TURNS;
+      sp = markSprite(doc, pattern, colour, m, scale, turn);
+    }
+    for (; next <= gone + len; next += step, n--) {
+      const d = next - gone;
+      const sd = bar ? 0 : n & 1 ? side : -side;
+      const x = x1 + tx * d - ty * sd - sp.cssW / 2;
+      const y = y1 + ty * d + tx * sd - sp.cssH / 2;
+      ctx.drawImage(sp, Math.round(x * scale) / scale, Math.round(y * scale) / scale, sp.cssW, sp.cssH);
+    }
+    gone += len;
+  }
+}
+
+export function drawWind(ctx, k, width, scale = 1) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
@@ -1404,11 +1467,6 @@ export function drawWind(ctx, k, patterns, width, scale = 1) {
   ctx.lineJoin = 'round';
   for (const r of k.ribbons) {
     if (r.bits) continue; // a swipe of leaves or petals: only its leaves show
-    const pat = patterns[r.c];
-    if (pat && !pat.rtSet && pat.setTransform && typeof DOMMatrix === 'function') {
-      pat.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0])); // the tile has two pixels per CSS px
-      pat.rtSet = true;
-    }
     ctx.globalAlpha = Math.min(1, r.alpha * 2.2); // opaque paper for the first half of its fade, then gone in 1.4 s
     ctx.globalCompositeOperation = 'multiply';
     ctx.strokeStyle = EDGES[r.c];
@@ -1417,9 +1475,12 @@ export function drawWind(ctx, k, patterns, width, scale = 1) {
     ribbonPath(ctx, r.pts);
     ctx.stroke();
     ctx.globalCompositeOperation = 'color-dodge';
-    ctx.strokeStyle = pat;
+    ctx.strokeStyle = LIFTS[r.c];
     ctx.lineWidth = width - 7;
     ctx.stroke();
+    // its marks, printed along it (colour is never the only cue): small shapes, multiplied in
+    ctx.globalCompositeOperation = 'multiply';
+    ribbonMarks(ctx, r, WIND_COLOURS[r.c].pattern, width, MARKS[r.c], scale);
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
@@ -1440,10 +1501,10 @@ export function drawWind(ctx, k, patterns, width, scale = 1) {
 
 /**
  * The sprites of the leaves and petals, stickers with ink: per shape and colour one small canvas at `res`, made when
- * first needed. A leaf has a vein in its own darker tone, a petal a white shine. (`paths`: art.js LEAVES and PETALS,
- * not used any more: the shapes are scene-art.js LEAF_SHAPES and PETAL_SHAPES.)
+ * first needed. A leaf has a vein in its own darker tone, a petal a white shine (shapes: scene-art.js LEAF_SHAPES and
+ * PETAL_SHAPES).
  */
-export function bitSprite(cache, doc, shape, kind, colour, res, paths) {
+export function bitSprite(cache, doc, shape, kind, colour, res) {
   const key = `${shape}${kind}${colour}${res}`;
   if (cache.has(key)) return cache.get(key);
   const leaf = shape === 'blad';

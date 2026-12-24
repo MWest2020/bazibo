@@ -83,8 +83,8 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   furrow becomes a stream; it soaks slowly into the sand, which darkens. Water is three flat pond blues. Wet sand holds
   a steeper slope (the castle's mound stands), dry sand slides flatter.
 - **Vijver** (free): a pond from above with lily pads, stones and seven round fish, flat with ink outlines. A touch
-  makes rings that spread and cross (at most 10 at once), each a soft note by where on the pond; a ring rocks the lily
-  pads it passes. **The fish answer at once** (Mark: "Vijver reageren de vissen niet, wat ik wel verwacht"): a gentle
+  makes rings that spread and cross (at most 10 at once), each a soft note by where on the pond; a ring rocks the
+  flowers on the lily pads and the frog it passes. **The fish answer at once** (Mark: "Vijver reageren de vissen niet, wat ik wel verwacht"): a gentle
   tap calls every fish within `NOTICE_R` (260 px, more on a big screen): three small bubbles rise from its mouth, it
   turns and swims to the touch quickly, nibbles round it (a small ring at its nose) and, after `LURE_TIME`, turns away
   for a while; a finger held there keeps them nibbling. A fast touch (a quick swipe, or a second tap within 450 ms

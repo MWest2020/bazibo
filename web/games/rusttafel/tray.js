@@ -287,7 +287,8 @@ export function step(t) {
     }
   }
   // water: towards lower water surfaces (sand height + water), a share of the difference per step
-  if (t.wetBox) {
+  // (while Weer rustig's wave runs the water waits: the wave takes it away as it passes)
+  if (t.wetBox && !full) {
     for (let y = y0; y <= y1; y++) {
       for (let x = x0; x <= x1; x++) {
         const i = y * cols + x;
