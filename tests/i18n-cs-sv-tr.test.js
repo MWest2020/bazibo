@@ -1,7 +1,7 @@
 // Czech, Swedish and Turkish (docs/reference/i18n-cs-sv-tr.md): every string in all three, always the familiar "you"
 // (ty, du, sen), the word games hidden, numbers and names never glued into grammar that breaks, and each language only
-// where its release flag ('taal-cs', 'taal-sv', 'taal-tr') is on: false in web/, so only the separate preview
-// (tools/preview-flags.txt, tools/stage-accept.sh --preview) shows them.
+// where its release flag ('taal-cs', 'taal-sv', 'taal-tr') is on: true in web/ since Mark's word of 24 Dec 2026 (before:
+// false, shown only by the separate preview, tools/preview-flags.txt, tools/stage-accept.sh --preview).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -33,19 +33,29 @@ const withFlags = (flags, fn) => {
   }
 };
 
-test('Czech, Swedish and Turkish have tables, each behind its own flag, false in web/ and on only in the separate preview', () => {
+test('Czech, Swedish and Turkish have tables, each behind its own flag, live (true) since Mark\'s word of 24 Dec 2026', () => {
+  const preview = read('tools/preview-flags.txt').split('\n').map((x) => x.replace(/#.*/, '').trim()).filter(Boolean);
   for (const l of NEW) {
     assert.ok(LANGS.includes(l), l);
     assert.equal(LANG_FLAGS[l], FLAG[l]);
-    assert.equal(RELEASE[FLAG[l]], false, `${FLAG[l]}: false until Mark says otherwise (the preview turns it on)`);
+    // live on Mark's "turks, zweeds en fins mogen door" / "czech bedoelde ik" (chat, 24 Dec 2026); false only after a kill
+    assert.ok(RELEASE[FLAG[l]] === true || RELEASE[FLAG[l]] === false, `${FLAG[l]}: true (live) or false (killed)`);
+    assert.ok(!preview.includes(FLAG[l]) || RELEASE[FLAG[l]] === false, `${FLAG[l]} on tools/preview-flags.txt only while false`);
   }
-  const preview = read('tools/preview-flags.txt').split('\n').map((x) => x.replace(/#.*/, '').trim()).filter(Boolean);
-  for (const l of NEW) assert.ok(preview.includes(FLAG[l]), `${FLAG[l]} in tools/preview-flags.txt`);
-  // off for players and on the acceptance site (whose TEST_ON turns only 'test' flags on)
+  // with the flags false (a kill): off for players and on the acceptance site (whose TEST_ON turns only 'test' flags on)
+  for (const testOn of [false, true]) {
+    useFlags(resolveFlags({ ...RELEASE, 'taal-cs': false, 'taal-sv': false, 'taal-tr': false }, testOn));
+    try {
+      for (const l of NEW) assert.ok(!availableLangs().includes(l), `${l} with TEST_ON ${testOn}`);
+    } finally {
+      useFlags(RELEASE);
+    }
+  }
+  // as they are in web/: on for players and on the acceptance site
   for (const testOn of [false, true]) {
     useFlags(resolveFlags(RELEASE, testOn));
     try {
-      for (const l of NEW) assert.ok(!availableLangs().includes(l), `${l} with TEST_ON ${testOn}`);
+      for (const l of NEW) assert.equal(availableLangs().includes(l), RELEASE[FLAG[l]] === true, `${l} with TEST_ON ${testOn}`);
     } finally {
       useFlags(RELEASE);
     }
