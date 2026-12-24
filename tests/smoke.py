@@ -17431,6 +17431,167 @@ def web_unlock_android_code(browser, base, problems):
 
 
 
+def mijn_code(browser, base, problems):
+    """Settings › Voor ouders › Mijn code (flag code-andere-apps; Mark's mail of 24 Dec 2026, 10:32: "eenmaal unlock, zie
+    je bij full version de code niet ... een tile met My code"): no tile before the full version is open; on the website
+    after a code by the mail's link the tile, the gate, the code read-only with "Kopieer de code", the line "Deze code
+    werkt in meerdere apps van ons." and "Zie welke apps" (behind the gate again, westerweel.work/code/ in a new tab); in
+    a stand-in Android app after a code entered in Settings the same card without "Zie welke apps" and no address in the
+    page; after a store purchase a card that there is no code (Aankoop herstellen, or mail us) with only Oké; with the flag
+    off no tile. No request outside the app but the website's one activation. Screenshots `shots/mijn-code-*`."""
+    codes = unlock_codes(browser, base)
+    on = {"code-andere-apps": True, "instellingen-tegels": True, "app-code-ophalen": False, "apparaten-vergeten": False}
+
+    def context(stub=None, flags=on):
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        ctx.grant_permissions(["clipboard-read", "clipboard-write"], origin=base)
+        ctx.add_init_script(CSP_WATCH)
+        if stub:
+            ctx.add_init_script(stub)
+        ctx.add_init_script(release_on(flags))
+        ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])};")
+        calls, foreign, opened = [], [], []
+
+        def activation(route):
+            cors = {"access-control-allow-origin": base, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type"}
+            if route.request.method == "OPTIONS":
+                return route.fulfill(status=204, headers=cors)
+            calls.append(route.request.post_data)
+            route.fulfill(status=200, headers={**cors, "content-type": "application/json"}, body='{"status": "ok"}')
+
+        ctx.route(ACTIVATE_URL, activation)
+        ctx.route("https://westerweel.work/**", lambda route: (opened.append(route.request.url), route.fulfill(status=200, content_type="text/html", body="<p>ok</p>")))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and r.url != ACTIVATE_URL
+                and not r.url.startswith("https://westerweel.work/") and foreign.append(r.url))
+        start_page(page, base + "/index.html?test", "mijn code")
+        page.wait_for_timeout(300)
+        return ctx, page, errors, foreign, calls, opened
+
+    def tile(page):
+        return page.locator('.stile[data-tile="mycode"]')
+
+    def settings(page):
+        for _ in range(3):
+            if page.is_visible("#overlay"):
+                page.click("#ov-buttons button >> nth=-1")
+                page.wait_for_timeout(150)
+        if page.is_visible("#screen-settings.active"):
+            return
+        if not page.is_visible("#btn-settings"):  # still on the screen the card came from: start again (the code is kept)
+            start_page(page, base + "/index.html?test", "mijn code")
+            page.wait_for_timeout(300)
+        page.click("#btn-settings")
+        page.wait_for_timeout(250)
+
+    def card(page):
+        return {"title": page.inner_text("#ov-title").strip(), "text": page.inner_text("#ov-text"),
+                "note": page.inner_text("#ov-note") if page.is_visible("#ov-note") else "",
+                "buttons": page.locator("#ov-buttons button").all_inner_texts(),
+                "field": page.input_value(".code-input") if page.is_visible(".code-input") else None,
+                "readonly": page.evaluate("document.querySelector('.code-input')?.readOnly ?? null"),
+                "anchors": page.locator("#overlay a").count()}
+
+    def finish(label, page, errors, foreign, ctx):
+        csp = [c for c in page.evaluate("window.__csp || []") if "westerweel" not in c]
+        if errors or foreign or csp:
+            problems.append(f"mijn code {label}: page errors {errors[:3]}, requests outside {foreign[:3]}, CSP {csp[:3]}")
+        ctx.close()
+
+    # 1. the website: no tile before a code; the mail's link opens everything; then the tile and the card
+    ctx, page, errors, foreign, calls, opened = context()
+    settings(page)
+    if tile(page).is_visible():
+        problems.append("mijn code web: the tile shows before the full version is open")
+    page.goto(f"{base}/index.html?test#unlock={codes['a']}")
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(700)
+    if not page.evaluate("window.__bubbels.full()"):
+        problems.append("mijn code web: the mail's link did not open everything")
+    settings(page)
+    if not tile(page).is_visible() or "Mijn code" not in tile(page).inner_text():
+        problems.append(f"mijn code web: no tile Mijn code after a code ({tile(page).count()})")
+    else:
+        tile(page).scroll_into_view_if_needed()
+        page.screenshot(path=str(SHOTS / "mijn-code-web-settings.png"))
+        tile(page).click()
+        solve_gate(page, "nl")
+        page.wait_for_timeout(300)
+        c = card(page)
+        page.screenshot(path=str(SHOTS / "mijn-code-web-card.png"))
+        if c["title"] != "Je Bazibo-code" or c["field"] != codes["a"] or not c["readonly"] or "Dit is de code van je volledige versie" not in c["text"] \
+                or "Deze code werkt in meerdere apps van ons." not in c["note"] or c["buttons"] != ["Kopieer de code", "Zie welke apps", "Oké"] or c["anchors"]:
+            problems.append(f"mijn code web: the card {c}")
+        else:
+            page.click("#ov-buttons button >> nth=0")  # Kopieer de code
+            page.wait_for_timeout(300)
+            got = page.evaluate("navigator.clipboard.readText().catch(() => '')")
+            if got != codes["a"] or "Gekopieerd." not in page.inner_text("#ov-note"):
+                problems.append(f"mijn code web: copy put {got[:12]!r} on the clipboard, note {page.inner_text('#ov-note')!r}")
+            with ctx.expect_page(timeout=5000) as new:
+                page.click("#ov-buttons button >> nth=1")  # Zie welke apps
+                solve_gate(page, "nl")
+            new.value.wait_for_load_state()
+            if new.value.url != "https://westerweel.work/code/":
+                problems.append(f"mijn code web: Zie welke apps opened {new.value.url}")
+            new.value.close()
+    if len(calls) != 1:
+        problems.append(f"mijn code web: {len(calls)} activations (expected the code's one)")
+    finish("web", page, errors, foreign, ctx)
+
+    # 2. a stand-in Android app with a code entered in Settings: the card without a way out, no address in the page
+    ctx, page, errors, foreign, calls, opened = context(UNOWNED_APP)
+    settings(page)
+    if tile(page).is_visible():
+        problems.append("mijn code app: the tile shows before the full version is open")
+    page.locator("#btn-app-code").evaluate("(e) => e.click()")  # in tiles mode it sits behind the full version's tile
+    app_code_flow(page, codes["b"], problems, "mijn code app")
+    settings(page)
+    if not tile(page).is_visible():
+        problems.append("mijn code app: no tile Mijn code after a code")
+    else:
+        tile(page).click()
+        solve_gate(page, "nl")
+        page.wait_for_timeout(300)
+        c = card(page)
+        page.screenshot(path=str(SHOTS / "mijn-code-app-card.png"))
+        if c["title"] != "Je Bazibo-code" or c["field"] != codes["b"] or "Deze code werkt in meerdere apps van ons." not in c["note"] \
+                or c["buttons"] != ["Kopieer de code", "Oké"] or c["anchors"] or re.search(r"westerweel|bazibo\.nl|€|website", c["text"] + c["note"], re.I):
+            problems.append(f"mijn code app: the card {c}")
+        if "westerweel.work/code" in page.content():
+            problems.append("mijn code app: the code page's address is in the app's page")
+    if calls or opened:
+        problems.append(f"mijn code app: calls {calls}, opened {opened}")
+    finish("app", page, errors, foreign, ctx)
+
+    # 3. a store purchase (no code): the honest card, only OK
+    ctx, page, errors, foreign, calls, opened = context(OWNED_APP)
+    settings(page)
+    if not tile(page).is_visible():
+        problems.append("mijn code store: no tile Mijn code with the store purchase")
+    else:
+        tile(page).click()
+        solve_gate(page, "nl")
+        page.wait_for_timeout(300)
+        c = card(page)
+        page.screenshot(path=str(SHOTS / "mijn-code-store-card.png"))
+        if c["title"] != "Mijn code" or "via de winkel gekocht" not in c["text"] or "Aankoop herstellen" not in c["text"] or "hallo@bazibo.nl" not in c["text"] \
+                or c["buttons"] != ["Oké"] or c["field"] is not None or c["anchors"] or re.search(r"https?:|www\.|€|website", c["text"], re.I):
+            problems.append(f"mijn code store: the card {c}")
+    if calls or opened:
+        problems.append(f"mijn code store: calls {calls}, opened {opened}")
+    finish("store", page, errors, foreign, ctx)
+
+    # 4. the flag off: no tile, also with the full version open
+    ctx, page, errors, foreign, calls, opened = context(OWNED_APP, {**on, "code-andere-apps": False})
+    settings(page)
+    if tile(page).is_visible():
+        problems.append("mijn code off: the tile shows with code-andere-apps off")
+    finish("off", page, errors, foreign, ctx)
+
+
 # the iOS app selling the full version through Apple (IOS_STORE_PURCHASE): the same stand-in store
 IOS_UNOWNED_APP = UNOWNED_APP.replace("getPlatform: () => 'android'", "getPlatform: () => 'ios'")
 assert IOS_UNOWNED_APP != UNOWNED_APP
@@ -35454,6 +35615,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "store": (store_links, home_targets, home_calm),
          "unlock_ios": (web_unlock_ios_code, web_unlock_as_shipped),
          "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_as_shipped),
+         "mijn_code": (mijn_code,),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
@@ -35729,6 +35891,7 @@ FULL_RUN = [
     ("web_unlock_app_counted", web_unlock_app_counted),
     ("web_unlock_ios_code", web_unlock_ios_code),
     ("web_unlock_as_shipped", web_unlock_as_shipped),
+    ("mijn_code", mijn_code),
     ("partner_app", partner_app),
     ("sw_update", sw_update),
     ("test_build", test_build),

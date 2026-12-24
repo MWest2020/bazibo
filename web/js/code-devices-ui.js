@@ -38,7 +38,7 @@ import { markTest } from './release.js';
  *                              (store-compliance.md)
  *   fetchFn                    for the tests only
  * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), entryLine(), otherLine(), otherButton(),
- *   forget(scope, code, then), fetchMine(), canForget() }.
+ *   forget(scope, code, then), fetchMine(), myCode(), canForget() }.
  */
 export function setupCodeDevices(deps) {
   const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, otherOn = false, openPage = () => {}, owned = () => false, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
@@ -98,7 +98,13 @@ export function setupCodeDevices(deps) {
   }
   $('#screen-about .about-text')?.after(aboutBlock);
 
-  const showMine = () => claimOn && !!native()?.ownedByStore?.();
+  const storeOwned = () => !!native()?.ownedByStore?.();
+  // 'Mijn code' (Mark's mail of 24 Dec 2026, 10:32: "eenmaal unlock, zie je bij full version de code niet ... Ik denk bij
+  // For Parent (and caretakers) een tile met My code"; flag 'code-andere-apps'): the code that opened the full version on
+  // this device, to copy; after a store purchase (no code) a short honest card instead
+  const keptOpen = () => (otherOn && owned() ? kept()?.code || null : null);
+  const claims = () => claimOn && storeOwned() && !keptOpen(); // the store purchase's code from the issuer ('app-code-ophalen')
+  const showMine = () => claims() || !!keptOpen() || (otherOn && owned() && storeOwned());
   const showDevices = () => forgetOn && !!kept()?.code && canForget();
   // a code is kept on this device: say it opens our other apps too
   const showOther = () => otherOn && !!kept()?.code;
@@ -110,7 +116,7 @@ export function setupCodeDevices(deps) {
     head.textContent = t('myCode.title');
     const c = kept()?.code;
     text.textContent = c ? join(line(c), showOther() ? otherLine() : '') : '';
-    mine.textContent = t('myCode.get');
+    mine.textContent = t(claims() ? 'myCode.get' : 'myCode.tile');
     devices.textContent = t('devices.open');
     // the website: "Zie welke apps" opens westerweel.work's page; the apps: a card with the line (nothing leaves the app)
     which.textContent = t(inApp ? 'code.otherAppsTile' : 'code.otherAppsMore');
@@ -119,7 +125,7 @@ export function setupCodeDevices(deps) {
     which.hidden = !showOther();
     block.hidden = mine.hidden && devices.hidden && !showOther();
     // acceptance only (release.js): the red marks, while these flags are 'test'
-    markTest(mine, 'app-code-ophalen');
+    markTest(mine, claims() ? 'app-code-ophalen' : 'code-andere-apps');
     markTest(devices, 'apparaten-vergeten');
     markTest(which, 'code-andere-apps');
     markTest(text, text.textContent && (showOther() ? 'code-andere-apps' : 'apparaten-vergeten'));
@@ -132,7 +138,7 @@ export function setupCodeDevices(deps) {
   mine.addEventListener('click', () => {
     if (starting()) return;
     tap();
-    askParent(() => fetchMine());
+    askParent(() => myCode());
   });
   devices.addEventListener('click', () => {
     if (starting()) return;
@@ -195,6 +201,21 @@ export function setupCodeDevices(deps) {
     known = next;
   }
 
+  // ---------- Mijn code ----------
+
+  /** Behind the gate: the code kept on this device ('code-andere-apps'), else the store purchase's code from the issuer
+   *  ('app-code-ophalen'), else (a store purchase, no code) the honest card: no code, "Aankoop herstellen" on another
+   *  device with the same store account, or mail us (plain text; no link, price or other way to buy). */
+  function myCode() {
+    const c = keptOpen();
+    if (c) return showCode(c, { kept: true });
+    if (claims()) return fetchMine();
+    if (otherOn && owned() && storeOwned()) {
+      return showOverlay({ title: t('myCode.tile'), text: t('myCode.store'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    }
+    hideOverlay();
+  }
+
   // ---------- the code of the store purchase ----------
 
   async function fetchMine() {
@@ -222,8 +243,9 @@ export function setupCodeDevices(deps) {
     return r;
   }
 
-  /** The code, selectable, with a copy button; shown only (the store purchase stays this device's own). */
-  function showCode(value) {
+  /** The code, selectable, with a copy button; shown only (the store purchase stays this device's own). `kept`: the code
+   *  kept on this device ("Mijn code"): its own text, and on the website also "Zie welke apps" (otherButton). */
+  function showCode(value, { kept: isKept = false } = {}) {
     let input = null;
     const copy = async () => {
       let copied = false;
@@ -239,13 +261,10 @@ export function setupCodeDevices(deps) {
     };
     input = showOverlay({
       title: t('myCode.shownTitle'),
-      text: t('myCode.shown'),
+      text: t(isKept ? 'myCode.keptText' : 'myCode.shown'),
       note: join(line(value), otherLine()),
       field: { label: t('appCode.label'), kind: 'code', onEnter: copy },
-      buttons: [
-        [t('myCode.copy'), 'big primary', copy],
-        [t('common.ok'), 'big secondary', hideOverlay],
-      ],
+      buttons: [[t('myCode.copy'), 'big primary', copy], isKept ? otherButton() : null, [t('common.ok'), 'big secondary', hideOverlay]].filter(Boolean),
     });
     if (input) {
       input.value = value;
@@ -328,5 +347,5 @@ export function setupCodeDevices(deps) {
   }
 
   render();
-  return { render, setCount, limitCard, line, entryLine, otherLine, otherButton, forget, fetchMine, canForget: () => forgetOn && canForget() };
+  return { render, setCount, limitCard, line, entryLine, otherLine, otherButton, forget, fetchMine, myCode, canForget: () => forgetOn && canForget() };
 }

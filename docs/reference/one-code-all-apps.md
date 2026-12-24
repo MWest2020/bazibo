@@ -143,6 +143,23 @@ claim page) the address is fine: both stores allow communicating about other pur
 Cortibo is the platform's name since 18 Dec 2026; the issuer's id stays `zirabo` (`appName` maps it). Nines has its own
 `NINES1.` code and key and is not one of the apps that take a Bazibo code.
 
+## Mijn code
+
+Mark's mail of 24 Dec 2026, 10:32: "eenmaal unlock, zie je bij full version de code niet. dus de code zien is moeilijk.
+Misschien een mijn code tonen? ... Ik denk bij For Parent (and caretakers) een tile met My code". Behind
+`'code-andere-apps'`, in the website and the apps: the tile **Mijn code** in Settings › Voor ouders (`#btn-my-code`, the
+same button as the store purchase's code), behind the parental gate, shown only once the full version is open on this
+device by a code (kept here) or a store purchase; never in the partner build or the test build.
+
+| Full version open by | Card |
+| --- | --- |
+| a code kept on this device (the website's, or one entered in the app) | "Je Bazibo-code": the code read-only, "Kopieer de code", `myCode.keptText`, the devices line (with `'apparaten-vergeten'`) and "Deze code werkt in meerdere apps van ons."; on the website also "Zie welke apps" behind the gate; in the apps no link and no address |
+| the store purchase, with `'app-code-ophalen'` | the store purchase's code from the issuer, as above |
+| the store purchase, without it | `myCode.store`: "Je hebt de volledige versie via de winkel gekocht. Daar hoort geen code bij. Op een ander apparaat met hetzelfde account kies je Aankoop herstellen. Lukt dat niet? Mail hallo@bazibo.nl." (the address as plain text, as Over Bazibo has it; no website, price or link: rule 4 of the [store compliance note](store-compliance.md)) |
+
+Nothing is sent for the kept code or the store card. Tests: `tests/code-devices.test.js` (Mijn code), smoke part
+`mijn_code`.
+
 ## Network and CSP
 
 `web/index.html` (also shipped in the apps) and `web/js/app-csp.js` name exactly three addresses: `/bazibo/activate`,
