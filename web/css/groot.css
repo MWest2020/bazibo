@@ -3995,15 +3995,19 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) #screen-rusttafel[data-act='graven'] .rt-area { background: #f2cf8f; }
 :where(html.groot-scherm) .rt-area canvas { left: 0; top: 0; }
 :where(html.groot-scherm) .rt-dim { inset: 0; background: rgba(20, 16, 44, 0.38); }
-:where(html.groot-scherm) .rt-tools { flex-wrap: wrap; gap: calc(6px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(calc(8px * var(--bz-ui)) + env(safe-area-inset-bottom, 0px)); background: var(--bz-surface); border-top: calc(3px * var(--bz-ui)) solid var(--bz-ink); }
+:where(html.groot-scherm) .rt-tools { flex-wrap: wrap; gap: calc(10px * var(--bz-ui)) calc(7px * var(--bz-ui)); padding: calc(9px * var(--bz-ui)) calc(5px * var(--bz-ui)) calc(calc(9px * var(--bz-ui)) + env(safe-area-inset-bottom, 0px)); background: var(--bz-surface); border-top: calc(3px * var(--bz-ui)) solid var(--bz-ink); }
 :where(html.groot-scherm) .rt-tool { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: 0 0 0 calc(2.5px * var(--bz-ui)) var(--bz-ink), 0 calc(4px * var(--bz-ui)) 0 var(--bz-brand-edge); }
 :where(html.groot-scherm) .rt-tool > svg { width: 100%; height: 100%; }
-:where(html.groot-scherm) .rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 calc(2.5px * var(--bz-ui)) var(--bz-ink), 0 0 0 calc(6px * var(--bz-ui)) var(--bz-surface), 0 0 0 calc(9px * var(--bz-ui)) var(--bz-ink); }
+:where(html.groot-scherm) .rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 calc(4px * var(--bz-ui)) var(--bz-ink), inset 0 0 0 calc(1.5px * var(--bz-ui)) var(--bz-ink); }
+:where(html.groot-scherm) .rt-tool.rt-wind-swatch { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) .rt-break { flex-basis: 100%; height: 0; }
 :where(html.groot-scherm) .rt-tool:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(6px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-tool-lock { right: calc(-4px * var(--bz-ui)); bottom: calc(-4px * var(--bz-ui)); width: calc(22px * var(--bz-ui)); height: calc(22px * var(--bz-ui)); border-radius: 50%; background: var(--bz-surface); box-shadow: 0 0 0 calc(2px * var(--bz-ui)) var(--bz-ink-quiet); }
 :where(html.groot-scherm) .rt-tool-lock svg { width: calc(16px * var(--bz-ui)); height: calc(16px * var(--bz-ui)); }
 @media (min-aspect-ratio: 1/1) { :where(html.groot-scherm) .rt-stage { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; } }
 @media (min-aspect-ratio: 1/1) { :where(html.groot-scherm) .rt-tools { flex-direction: column; flex-wrap: wrap; max-height: 100%; border-top: 0; border-left: calc(3px * var(--bz-ui)) solid var(--bz-ink); padding: calc(10px * var(--bz-ui)) calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-right, 0px)) calc(10px * var(--bz-ui)) calc(10px * var(--bz-ui)); } }
+@media (min-aspect-ratio: 1/1) { :where(html.groot-scherm) .rt-break { flex-basis: calc(6px * var(--bz-ui)); width: 0; } }
+@media (min-aspect-ratio: 1/1) { :where(html.groot-scherm) #screen-rusttafel[data-act='strooien'] .rt-area::after { left: 0; right: 0; bottom: 0; height: calc(3px * var(--bz-ui)); background: var(--bz-ink); } }
 :where(html.groot-scherm) .rt-back, :where(html.groot-scherm) .rt-calm { top: calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-top, 0px)); width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-back { left: calc(calc(10px * var(--bz-ui)) + env(safe-area-inset-left, 0px)); }
 :where(html.groot-scherm) .rt-calm { right: calc(10px * var(--bz-ui)); }

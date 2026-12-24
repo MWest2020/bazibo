@@ -9,11 +9,15 @@ time in each frame), always with fingers or sand moving (a still scene sleeps an
   strooien  pour (two fingers pouring and moving), lepel (the toverlepel stirring two colours with two fingers),
             shake (half full, then Schudden), avalanche (the upper 60% falling at once), fles (a bottle filling)
   graven    dig (two fingers digging furrows), water (two fingers pouring water into them), rustig (Weer rustig's wave)
-  vijver    rings (three fingers tapping and moving, rings, fish and lily pads)
+  vijver    rings (three fingers tapping and moving: rings, fish called and scattered, lily pads)
   lichtjes  gather (two fingers held and moving, the lights round them), apart (just let go)
-  kleurenwind ribbons (three fingers swiping at once)
+  kleurenwind ribbons (three fingers swiping at once), leaves (the same with Blaadjes: leaves dropped all along),
+            drift (just let go: the leaves riding the wind)
 
-    uv run --with playwright python tools/rusttafel-fps.py [--rate 4] [--seconds 3]
+    uv run --with playwright python tools/rusttafel-fps.py [--rate 4] [--seconds 3] [--target 340]
+
+On a busy host the unslowed loop is already slower than the reference machine's 76-85 ms; --target 340 slows it to the
+same 340 ms the reference measured at 4x, so the numbers stay comparable.
 
 Prints one line per screen, activity and moment, and a Markdown table. Not part of npm test or the smoke run.
 """
@@ -84,7 +88,7 @@ def start(page, act):
     page.wait_for_timeout(500)
 
 
-def run(rate, seconds):
+def run(rate, seconds, target=0):
     httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), functools.partial(Quiet, directory=str(WEB)))
     threading.Thread(target=httpd.serve_forever, daemon=True).start()
     url = f"http://127.0.0.1:{httpd.server_address[1]}/index.html?test"
@@ -106,6 +110,9 @@ def run(rate, seconds):
             page.wait_for_timeout(300)
             cdp = ctx.new_cdp_session(page)
             calib = page.evaluate(CALIB)
+            if target:
+                # a busy or slower host: slow the CPU so the fixed loop takes `target` ms, as a cheap tablet would
+                rate = max(1.0, target / calib)
             cdp.send("Emulation.setCPUThrottlingRate", {"rate": rate})
             page.wait_for_timeout(300)
             print(f"{name}: a fixed JS loop takes {calib:.0f} ms unthrottled, {page.evaluate(CALIB):.0f} ms at {rate:g}x")
@@ -161,6 +168,9 @@ def run(rate, seconds):
             start(page, "kleurenwind")
             out.append(("kleurenwind", "ribbons", moving(page, cdp, [(0.2, 0.2), (0.5, 0.5), (0.8, 0.8)], seconds, lambda k, i: (min(w, h) * 0.3 * math.sin(k / 8 + i * 2), min(w, h) * 0.3 * math.cos(k / 8 + i)))))
             page.screenshot(path=str(SHOTS / f"rusttafel-fps-kleurenwind-{w}x{h}.png"))
+            tap_tool(page, "[data-mode='blaadjes']")
+            out.append(("kleurenwind", "leaves", moving(page, cdp, [(0.2, 0.2), (0.5, 0.5), (0.8, 0.8)], seconds, lambda k, i: (min(w, h) * 0.3 * math.sin(k / 8 + i * 2), min(w, h) * 0.3 * math.cos(k / 8 + i)))))
+            out.append(("kleurenwind", "drift", after(page, 2)))
             for act, moment, s in out:
                 print(f"{name:16} {act:11} {moment:9} {s['fps']:5.1f} fps  frame gap p95 {s['gapP95']:5.1f} max {s['gapMax']:5.1f} ms  work {s['costAvg']:4.1f} ms (p95 {s['costP95']:4.1f}, max {s['costMax']:4.1f})  frames {s['frames']}")
                 rows.append((name, act, moment, s))
@@ -178,5 +188,6 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser()
     a.add_argument("--rate", type=float, default=4)
     a.add_argument("--seconds", type=float, default=3)
+    a.add_argument("--target", type=float, default=0, help="slow the CPU until the fixed loop takes this many ms (340 = 4x the reference machine), instead of --rate")
     args = a.parse_args()
-    run(args.rate, args.seconds)
+    run(args.rate, args.seconds, args.target)
