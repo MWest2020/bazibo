@@ -15,6 +15,10 @@ export const DRY_SLOPE = 0.22; // the steepest step between two cells dry sand h
 export const WET_SLOPE = 1.5; // wet sand holds much more: a castle stands
 export const DIG_R = 2.6; // cells
 export const RAKE_TINES = 4;
+export const RAKE_GAP = 4.2; // cells between two tines (rusttafel.js sets it from the screen: about 18 CSS px)
+export const RAKE_DEPTH = 0.3; // a groove's middle, under flat sand: well past the furrow band (BAND_STEP)
+export const RAKE_BITE = 0.35; // the most a tine lowers a cell in one call (a castle's mound is raked down, not cut at once)
+export const RAKE_HOLD = 0.18; // raked sand is pressed: it holds a steeper step (as a little wetness does, too little to darken it)
 export const TOOLS = Object.freeze(['graven', 'harken', 'kasteel', 'water']);
 export const CASTLE_R = 9;
 export const MAX_CASTLES = 12;
@@ -84,17 +88,69 @@ export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
   return taken;
 }
 
-/** The rake: RAKE_TINES small furrows across the direction of the stroke (dx, dy). */
-export function rake(t, x, y, dx, dy) {
+/**
+ * The rake at one point of a stroke: RAKE_TINES grooves side by side across the stroke's direction (dx, dy), `gap` cells
+ * apart, each pressed to RAKE_DEPTH under flat sand at its middle (`tw` cells to its edge). Pressing never digs deeper than
+ * that, so passing a point once or ten times, slowly or fast, leaves the same even grooves (v2 dug a little per call: a
+ * normal stroke left nothing to see, Mark's "Zandharkje werkte niet goed", 24 Dec 2026). The sand a tine takes goes on
+ * the two ridges beside it (none is made or lost), and raked sand is pressed a little (RAKE_HOLD), so its grooves stay.
+ */
+export function rake(t, x, y, dx, dy, gap = RAKE_GAP, tw = gap * 0.36) {
+  const { cols, rows, h, wet } = t;
+  if (t.castles.length) knock(t, x, y);
   const len = Math.hypot(dx, dy) || 1;
   const nx = -dy / len;
   const ny = dx / len;
   let taken = 0;
+  const reach = tw + 0.5;
   for (let k = 0; k < RAKE_TINES; k++) {
-    const o = (k - (RAKE_TINES - 1) / 2) * 4.2;
-    taken += dig(t, x + nx * o, y + ny * o, 1.1, 0.05, 1.1, dx, dy); // a narrow ring: the ridges between the tines stay
+    const o = (k - (RAKE_TINES - 1) / 2) * gap;
+    const cx = x + nx * o;
+    const cy = y + ny * o;
+    let got = 0;
+    for (let gy = Math.max(0, Math.floor(cy - reach)); gy <= Math.min(rows - 1, Math.ceil(cy + reach)); gy++) {
+      for (let gx = Math.max(0, Math.floor(cx - reach)); gx <= Math.min(cols - 1, Math.ceil(cx + reach)); gx++) {
+        const d = Math.hypot(gx - cx, gy - cy);
+        if (d >= tw) continue;
+        const i = gy * cols + gx;
+        const target = Math.max(FLOOR, BASE - RAKE_DEPTH * (1 - (d / tw) ** 2));
+        // a heap is raked down a little each pass, not cut through at once
+        const take = Math.min(RAKE_BITE, h[i] - target);
+        if (take > 0) {
+          h[i] -= take;
+          got += take;
+        }
+        if (wet[i] < RAKE_HOLD) wet[i] = RAKE_HOLD;
+      }
+    }
+    if (got) {
+      // half on each ridge: the points half a gap to either side, spread over their four cells
+      for (const side of [-0.5, 0.5]) heap(t, cx + nx * gap * side, cy + ny * gap * side, got / 2);
+      taken += got;
+    }
   }
+  const R = ((RAKE_TINES + 1) / 2) * gap + 1;
+  touchBox(t, x - R, y - R, x + R, y + R);
+  t.active = 1;
+  t.dirty = true;
   return taken;
+}
+
+/** Put `v` of sand at (x, y) in cells, shared over its four cells (outside the tray: on the nearest one). */
+function heap(t, x, y, v) {
+  const { cols, rows, h, wet } = t;
+  const fx = Math.max(0, Math.min(cols - 1.001, x));
+  const fy = Math.max(0, Math.min(rows - 1.001, y));
+  const ix = Math.floor(fx);
+  const iy = Math.floor(fy);
+  const ax = fx - ix;
+  const ay = fy - iy;
+  const i = iy * cols + ix;
+  const share = [[i, (1 - ax) * (1 - ay)], [i + 1, ax * (1 - ay)], [i + cols, (1 - ax) * ay], [i + cols + 1, ax * ay]];
+  for (const [j, g] of share) {
+    h[j] += v * g;
+    if (wet[j] < RAKE_HOLD) wet[j] = RAKE_HOLD;
+  }
 }
 
 /**

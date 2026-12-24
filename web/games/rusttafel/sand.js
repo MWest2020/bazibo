@@ -442,35 +442,5 @@ export function fill(s, part = 0.5, top = false) {
   s.moving = 1;
 }
 
-/**
- * The pattern of a colour at a cell: 0 the colour's own shade, 1 a darker mark (dots, stripes, ...). Fixed to the cell,
- * so a settled heap shows its pattern and falling grains do not flicker it.
- */
-export function patternAt(pattern, x, y) {
-  switch (pattern) {
-    case 'dots':
-      return x % 4 === 1 && y % 4 === 1 ? 1 : 0;
-    case 'hstripes':
-      return y % 4 === 0 ? 1 : 0;
-    case 'vstripes':
-      return x % 4 === 0 ? 1 : 0;
-    case 'diag':
-      return (x + y) % 5 === 0 ? 1 : 0;
-    case 'checks':
-      return ((x >> 1) + (y >> 1)) % 2 === 0 && x % 2 === 0 && y % 2 === 0 ? 1 : 0;
-    case 'rings': {
-      const a = x % 6;
-      const b = y % 6;
-      const edgeA = (a === 1 || a === 4) && b >= 1 && b <= 4;
-      const edgeB = (b === 1 || b === 4) && a >= 1 && a <= 4;
-      return edgeA || edgeB ? 1 : 0;
-    }
-    case 'cross':
-      return (x % 5 === 2 && y % 5 >= 1 && y % 5 <= 3) || (y % 5 === 2 && x % 5 >= 1 && x % 5 <= 3) ? 1 : 0;
-    case 'speckle':
-      return ((x * 73856093) ^ (y * 19349663)) % 7 === 0 ? 1 : 0;
-    default:
-      return 0;
-  }
-}
+/** A palette entry's pattern: a pot's own, or the speckle of a mix (sand-draw.js markAt draws it). */
 export const patternOf = (s, v) => (s.palette[v]?.pot ? PATTERNS[SAND_COLOURS.indexOf(s.palette[v].pot)] : MIX_PATTERN);

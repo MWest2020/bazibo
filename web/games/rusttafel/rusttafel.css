@@ -22,8 +22,13 @@
 .rt-ov-lock { display: flex; justify-content: center; color: var(--bz-brand); }
 .rt-ov-lock svg { width: 52px; height: 52px; }
 
-/* ---------- the play screen ---------- */
+/* ---------- the play screen ----------
+   As every Bazibo game (Mijn tuintje, Disco, Speelplek): the shared header (.bar: back, the scene's name, Weer rustig),
+   the scene as a rounded card on the paper with a flat drop edge in its own darker shade, and the tools as the shared
+   white rounded buttons (.btn.icon) with the group's chosen look (tint and a 3 px accent line, as Disco and Aankleden).
+   Nothing floats over the scene, no ink rule, no ink ring (Mark, 24 Dec 2026: "de stijl is nog niet bazibo"). */
 #screen-rusttafel { overflow: hidden; }
+.rt-title { white-space: normal; text-align: center; font-size: clamp(1.05rem, 5vw, 1.5rem); line-height: 1.1; overflow-wrap: anywhere; }
 .rt-stage {
   position: relative;
   flex: 1;
@@ -32,8 +37,10 @@
   display: grid;
   grid-template-rows: minmax(0, 1fr) auto;
   grid-template-columns: minmax(0, 1fr);
+  padding: 2px 12px 0;
 }
 .rt-area {
+  --rt-edge: #e6d3b0;
   position: relative;
   min-height: 0;
   min-width: 0;
@@ -42,16 +49,44 @@
   user-select: none;
   -webkit-user-select: none;
   -webkit-touch-callout: none;
-  background: #f6eedd;
+  border-radius: var(--bz-radius-l);
+  background: #fdf3e1;
+  box-shadow: 0 5px 0 var(--rt-edge), var(--bz-shadow-s);
+  margin-bottom: 5px;
+  isolation: isolate;
 }
-#screen-rusttafel[data-act='vijver'] .rt-area { background: #157985; }
-#screen-rusttafel[data-act='lichtjes'] .rt-area { background: #1e2258; }
-#screen-rusttafel[data-act='kleurenwind'] .rt-area { background: #fcf8f1; }
-#screen-rusttafel[data-act='graven'] .rt-area { background: #f2cf8f; }
+#screen-rusttafel[data-act='vijver'] .rt-area { background: #9ed8f5; --rt-edge: #5aa6d6; }
+#screen-rusttafel[data-act='lichtjes'] .rt-area { background: #26315f; --rt-edge: #1a2247; }
+#screen-rusttafel[data-act='kleurenwind'] .rt-area { background: #eaf6fd; --rt-edge: #b9d9ee; }
+#screen-rusttafel[data-act='graven'] .rt-area { background: #f2cf8f; --rt-edge: #b98a5e; }
+/* Strooien: the sand stands on a wooden plank along the card's foot, an ink line on its top (rusttafel.js PLANK) */
+#screen-rusttafel[data-act='strooien'] .rt-area::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 14px;
+  background: #d9b48a;
+  border-top: 2.5px solid #28245c;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+/* the sand box's wooden rim, an ink line where the wood meets the sand (over the canvases, under the fingers' cards) */
+#screen-rusttafel[data-act='graven'] .rt-area::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 10px solid #d9b48a;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 2.5px #28245c;
+  pointer-events: none;
+  z-index: 1;
+}
 .rt-area canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; pointer-events: none; }
 .rt-area canvas[hidden] { display: none; }
 .rt-pixelated { image-rendering: pixelated; }
-.rt-dim { position: absolute; inset: 0; background: rgba(20, 16, 44, 0.38); pointer-events: none; }
+.rt-dim { position: absolute; inset: 0; background: rgba(20, 16, 44, 0.38); pointer-events: none; z-index: 2; }
 .rt-dim[hidden] { display: none; }
 .rt-shaking { animation: rt-wiggle 0.4s ease-in-out; }
 @keyframes rt-wiggle {
@@ -60,37 +95,29 @@
   75% { transform: translateX(4px); }
 }
 
-/* the tools: a wrapping row under the scene (upright), a column beside it (wide) */
+/* the tools: centred rows on the paper under the card (upright), two columns beside it (wide) */
 .rt-tools {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
   align-content: center;
-  gap: 10px 7px;
-  padding: 9px 5px calc(9px + env(safe-area-inset-bottom, 0px));
-  background: var(--bz-surface);
-  border-top: 3px solid var(--bz-ink);
+  gap: 8px;
+  padding: 10px 0 calc(12px + env(safe-area-inset-bottom, 0px));
 }
 .rt-tools[hidden] { display: none; }
-.rt-tool {
+/* the shared white rounded button (.btn.icon), at a tool's size; chosen: the group's tint and accent line */
+.btn.icon.rt-tool {
   position: relative;
   width: 52px;
   height: 52px;
   padding: 4px;
-  border: 0;
-  border-radius: 50%;
-  background: var(--bz-surface);
-  color: var(--bz-ink);
-  box-shadow: 0 0 0 2.5px var(--bz-ink), 0 4px 0 var(--bz-brand-edge);
-  cursor: pointer;
-  touch-action: manipulation;
+  border-radius: 18px;
 }
-.rt-tool > svg { width: 100%; height: 100%; display: block; }
-/* chosen: one thick ink ring (4 px out, 1.5 px in), narrower than the gap, so it never touches a neighbour */
-.rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--bz-ink), inset 0 0 0 1.5px var(--bz-ink); }
-.rt-tool.rt-wind-swatch { width: 48px; height: 48px; padding: 4px; }
-.rt-break { flex-basis: 100%; height: 0; }
-.rt-tool:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 6px; }
+.btn.icon.rt-tool > svg { width: 100%; height: 100%; display: block; fill: none; }
+.btn.icon.rt-tool[aria-pressed='true'] { background: var(--bz-group-tint); outline: 3px solid var(--bz-group-acc); outline-offset: -3px; }
+.btn.icon.rt-tool[aria-pressed='true']:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; box-shadow: inset 0 0 0 3px var(--bz-group-acc); }
+.btn.icon.rt-tool.rt-wind-swatch { width: 46px; height: 46px; padding: 3px; border-radius: 16px; }
+.rt-break { flex-basis: 100%; height: 4px; }
 .rt-tool-lock {
   position: absolute;
   right: -4px;
@@ -100,58 +127,76 @@
   border-radius: 50%;
   background: var(--bz-surface);
   color: var(--bz-ink-quiet);
-  box-shadow: 0 0 0 2px var(--bz-ink-quiet);
+  box-shadow: var(--bz-shadow-s);
   display: flex;
   align-items: center;
   justify-content: center;
 }
-.rt-tool-lock svg { width: 16px; height: 16px; }
+.rt-tool-lock svg { width: 15px; height: 15px; }
 
+@media (min-width: 600px) {
+  .btn.icon.rt-tool { width: 68px; height: 68px; padding: 6px; border-radius: 20px; }
+  .btn.icon.rt-tool.rt-wind-swatch { width: 60px; height: 60px; padding: 5px; border-radius: 18px; }
+  .rt-stage { padding: 4px 20px 0; }
+}
 @media (min-aspect-ratio: 1/1) {
-  .rt-stage { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; }
-  .rt-tools {
-    flex-direction: column;
-    flex-wrap: wrap;
-    max-height: 100%;
-    border-top: 0;
-    border-left: 3px solid var(--bz-ink);
-    padding: 10px calc(10px + env(safe-area-inset-right, 0px)) 10px 10px;
+  .rt-stage {
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 16px;
+    padding: 2px calc(16px + env(safe-area-inset-right, 0px)) 16px calc(16px + env(safe-area-inset-left, 0px));
   }
-  .rt-break { flex-basis: 6px; width: 0; }
-  /* the sand stands on a floor: an ink line (upright, the tools' own top line is the floor) */
-  #screen-rusttafel[data-act='strooien'] .rt-area::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--bz-ink); pointer-events: none; }
+  .rt-tools {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    grid-auto-rows: min-content;
+    align-content: start;
+    justify-content: center;
+    gap: 10px;
+    padding: 4px 0 8px;
+    overflow-y: auto;
+  }
+  .rt-break { grid-column: 1 / -1; height: 6px; }
+}
+@media (min-aspect-ratio: 1/1) and (max-height: 460px) {
+  .btn.icon.rt-tool { width: 50px; height: 50px; padding: 4px; }
+  .btn.icon.rt-tool.rt-wind-swatch { width: 44px; height: 44px; }
+  .rt-tools { gap: 6px; }
 }
 
-/* the held back button and Weer rustig, over the scene's top corners */
-.rt-back, .rt-calm {
-  position: absolute;
-  top: calc(10px + env(safe-area-inset-top, 0px));
-  width: 56px;
-  height: 56px;
-  z-index: 2;
+/* the held back button: a ring in the group's accent fills round it; Weer rustig: an icon, a pill with its words from 600 px */
+.rt-back { position: relative; }
+.rt-back > svg:first-child { width: 30px; height: 30px; }
+.btn.secondary.rt-calm { flex: none; width: var(--bz-target-icon); height: var(--bz-target-icon); padding: 0; border-radius: var(--bz-radius-l); box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s); }
+.btn.secondary.rt-calm:active { box-shadow: 0 1px 0 var(--bz-brand-edge); }
+.rt-calm > svg { width: 32px; height: 32px; fill: none; }
+.rt-calm-word { display: none; }
+@media (min-width: 600px) {
+  .btn.secondary.rt-calm { width: auto; min-height: 56px; height: auto; padding: 0 20px 0 14px; border-radius: var(--bz-radius-pill); gap: 8px; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); }
+  .rt-calm > svg { width: 28px; height: 28px; }
+  .rt-calm-word { display: inline; white-space: nowrap; }
 }
-.rt-back { left: calc(10px + env(safe-area-inset-left, 0px)); }
-.rt-calm { right: 10px; }
-.rt-back > svg:first-child, .rt-calm > svg { width: 30px; height: 30px; }
-.rt-hold-ring { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); pointer-events: none; transform: rotate(-90deg); }
-.rt-hold-ring circle { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0; color: var(--bz-brand); }
-.rt-holding .rt-hold-ring circle { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s linear; }
+.rt-hold-ring { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); pointer-events: none; transform: rotate(-90deg); }
+.rt-hold-ring circle { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0; color: var(--bz-group-acc); transition: opacity 0.3s ease; }
+.rt-hold-ring circle.rt-hold-track { stroke-dashoffset: 0; color: var(--bz-group-tint); }
+.rt-holding .rt-hold-ring circle { opacity: 1; }
+.rt-holding .rt-hold-ring circle:not(.rt-hold-track) { stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s linear; }
 .rt-hold-hint, .rt-bubble {
   position: absolute;
   margin: 0;
-  padding: 8px 14px;
+  padding: 8px 16px;
   border-radius: var(--bz-radius-pill);
   background: var(--bz-surface);
   color: var(--bz-ink);
-  border: 3px solid var(--bz-ink);
+  box-shadow: var(--bz-shadow-s);
   font-weight: var(--bz-weight-head);
   font-size: var(--bz-text-m);
   pointer-events: none;
   z-index: 3;
   white-space: nowrap;
 }
-.rt-hold-hint { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(74px + env(safe-area-inset-top, 0px)); }
-.rt-bubble { transform: translate(-50%, -100%); }
+.rt-hold-hint { left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(80px + env(safe-area-inset-top, 0px)); }
+.rt-bubble { transform: translate(-50%, -100%); border: 2.5px solid var(--bz-ink); }
 .rt-hold-hint[hidden], .rt-bubble[hidden] { display: none; }
 .rt-fade { animation: rt-fade 2s ease forwards; }
 @keyframes rt-fade {

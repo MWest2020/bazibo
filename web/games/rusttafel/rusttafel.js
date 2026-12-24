@@ -18,8 +18,9 @@ import { meta, ACTIVITIES } from './meta.js';
 import * as S from './sand.js';
 import * as T from './tray.js';
 import * as SC from './scenes.js';
-import { drawSandRows, sandTable, sandLook, drawTray } from './sand-draw.js';
-import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, LEAVES, PETALS, FLAGS, PADLOCK } from './art.js';
+import { smoothLook, drawSand, drawTray } from './sand-draw.js';
+import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, LEAVES, PETALS, PADLOCK } from './art.js';
+import { castleSprite, drawCastle, FLAGS } from './castle.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -37,6 +38,7 @@ const topScale = (w, h, dpr) => Math.max(1, Math.min(Math.min(2, dpr), Math.sqrt
 const CASTLE_CSS = 40; // a castle's radius at least, CSS px (a little more on a big screen)
 const sceneScale = (w, h) => Math.min(1, Math.sqrt(SCENE_PIXELS / Math.max(1, w * h)));
 const SHH_GAP = 420; // ms between two "shhh"s of one finger
+const PLANK = 14; // CSS px: the wooden plank the sand stands on (rusttafel.css)
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
 
 export function createRusttafel(shell) {
@@ -62,9 +64,8 @@ export function createRusttafel(shell) {
   let sand = null;
   let sandImg = null;
   let sandPix = null;
-  let sandTab = null;
-  let look = null; // sand-draw.js sandLook: what stays the same between frames
-  const sandDone = { n: 0 };
+  let look = null; // sand-draw.js smoothLook: what stays the same between frames
+  let sandLookArgs = null; // its pixels per cell, pattern period and outline threshold for this size
   let tray = null;
   let trayImg = null;
   let trayPix = null;
@@ -250,8 +251,10 @@ export function createRusttafel(shell) {
   function renderTexts() {
     if (!act) return;
     $('#rt-area').setAttribute('aria-label', t(`rusttafel.area.${act}`));
+    $('#rt-title').textContent = t(act === 'strooien' || act === 'graven' ? `rusttafel.title.${act}` : `rusttafel.act.${act}`);
     $('#rt-back').setAttribute('aria-label', t('rusttafel.back'));
     $('#rt-calm').setAttribute('aria-label', t('rusttafel.calm'));
+    $('#rt-calm .rt-calm-word').textContent = t('rusttafel.calm');
     $('#rt-tools').setAttribute('aria-label', t('rusttafel.tools'));
     $('#rt-hold-hint').textContent = t('rusttafel.holdHint');
     renderTools();
@@ -266,7 +269,7 @@ export function createRusttafel(shell) {
     const button = (cls, svg, label, pressed, isLocked, onClick) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `rt-tool ${cls}${isLocked ? ' rt-locked' : ''}`;
+      b.className = `btn icon rt-tool ${cls}${isLocked ? ' rt-locked' : ''}`;
       b.innerHTML = svg + (isLocked ? `<span class="rt-tool-lock" aria-hidden="true">${PADLOCK}</span>` : '');
       b.setAttribute('aria-label', isLocked ? t('rusttafel.lockedAria', { name: label }) : label);
       if (pressed !== undefined) b.setAttribute('aria-pressed', String(!!pressed));
@@ -287,14 +290,14 @@ export function createRusttafel(shell) {
           tools.colour = k;
           tools.tool = 'pour';
           renderTools();
-          box.querySelector(`[data-colour='${k}']`)?.focus();
+          refocus(`[data-colour='${k}']`);
         });
         b.dataset.colour = String(k);
       });
       const lepel = button('rt-lepel', toolSvg('lepel'), t('rusttafel.tool.lepel'), locked({ tool: 'lepel' }) ? undefined : tools.tool === 'lepel', locked({ tool: 'lepel' }), () => {
         tools.tool = tools.tool === 'lepel' ? 'pour' : 'lepel';
         renderTools();
-        box.querySelector('.rt-lepel')?.focus();
+        refocus('.rt-lepel');
       });
       lepel.dataset.tool = 'lepel';
       const shake = button('rt-schud', toolSvg('schud'), t('rusttafel.tool.schud'), undefined, false, () => {
@@ -315,10 +318,11 @@ export function createRusttafel(shell) {
         tools.bottle = next;
         if (sand) {
           S.setBottle(sand, next);
-          look = sandLook(sand); // the glass changed
+          look = smoothLook(sand, ...sandLookArgs); // the glass changed
+          drawSandAll();
         }
         renderTools();
-        box.querySelector('.rt-fles')?.focus();
+        refocus('.rt-fles');
         schedule();
       });
       fles.dataset.tool = 'fles';
@@ -329,7 +333,7 @@ export function createRusttafel(shell) {
           tools.wmode = id;
           if (wind) wind.mode = id;
           renderTools();
-          box.querySelector(`.rt-mode-${id}`)?.focus();
+          refocus(`.rt-mode-${id}`);
         });
         b.dataset.mode = id;
       }
@@ -343,7 +347,7 @@ export function createRusttafel(shell) {
           tools.wcolour = k;
           if (wind) wind.colour = k;
           renderTools();
-          box.querySelector(`[data-wcolour='${k}']`)?.focus();
+          refocus(`[data-wcolour='${k}']`);
         });
         b.dataset.wcolour = String(k);
       }
@@ -352,7 +356,7 @@ export function createRusttafel(shell) {
         const b = button(`rt-dig rt-dig-${id}`, toolSvg(id), t(`rusttafel.tool.${id}`), tools.dig === id, false, () => {
           tools.dig = id;
           renderTools();
-          box.querySelector(`.rt-dig-${id}`)?.focus();
+          refocus(`.rt-dig-${id}`);
         });
         b.dataset.tool = id;
       }
@@ -371,14 +375,22 @@ export function createRusttafel(shell) {
       downs.delete(e.pointerId);
       if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 24) return;
       e.preventDefault();
+      byKeys = false;
       fn();
     });
     for (const k of ['pointercancel', 'pointerleave']) b.addEventListener(k, (e) => downs.delete(e.pointerId));
     // a click with no pointer press just before it: the keyboard, a screen reader (whatever its detail says)
     b.addEventListener('click', () => {
-      if (performance.now() - lastPress > 1000) fn();
+      if (performance.now() - lastPress > 1000) {
+        byKeys = true;
+        fn();
+      }
     });
   }
+  // whether the last tool press came from the keyboard or a screen reader: only then does the focus follow the button
+  // that is drawn again (after a finger's press it would show the focus ring on the chosen tool)
+  let byKeys = false;
+  const refocus = (sel) => byKeys && $('#rt-tools').querySelector(sel)?.focus();
   // when a pointer last went down anywhere (a click right after it belongs to that press, already handled on its
   // pointerup, even when the button it pressed was drawn again under it)
   let lastPress = -1e9;
@@ -386,7 +398,7 @@ export function createRusttafel(shell) {
 
   // ---------- Weer rustig and the held back button ----------
 
-  $('#rt-calm').innerHTML = toolSvg('rustig');
+  $('#rt-calm').innerHTML = `${toolSvg('rustig')}<span class="rt-calm-word" aria-hidden="true"></span>`;
   onPress($('#rt-calm'), () => {
     tap();
     calm();
@@ -411,7 +423,8 @@ export function createRusttafel(shell) {
   }
 
   const back = $('#rt-back');
-  back.insertAdjacentHTML('afterbegin', `${toolSvg('back')}<svg class="rt-hold-ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"/></svg>`);
+  // the shared back chevron, and the hold ring in the group's colour (a quiet track, the ring filling over HOLD_MS)
+  back.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="rt-hold-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="rt-hold-track" cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100"/></svg>`);
   let holdTimer = 0;
   let pressedAt = -1e9;
   let holdId = null; // the one finger that holds it
@@ -509,6 +522,7 @@ export function createRusttafel(shell) {
     for (const c of [fx, base, top]) {
       c.style.width = `${r.width}px`;
       c.style.height = `${r.height}px`;
+      c.style.top = '0px';
     }
     base.hidden = !(act === 'vijver' || act === 'lichtjes');
     top.hidden = !(act === 'graven' || act === 'vijver' || act === 'kleurenwind');
@@ -527,24 +541,31 @@ export function createRusttafel(shell) {
       tctx.res = topRes;
       tctx.clearRect(0, 0, r.width, r.height);
     }
-    fx.classList.toggle('rt-pixelated', act === 'strooien');
     if (act === 'strooien') {
       if (!same || !sand) {
-        const g = S.gridFor(r.width, r.height);
+        // the sand stands on the wooden plank along the card's foot (CSS): the grid is the card above it
+        const h = Math.max(40, r.height - PLANK);
+        const g = S.gridFor(r.width, h);
         sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
         if (tools.bottle) S.setBottle(sand, tools.bottle);
-        fx.width = g.cols;
-        fx.height = g.rows;
+        const cell = r.width / g.cols; // CSS px
+        // a few pixels per cell (about one device pixel each, three or four), the patterns' period about 12 CSS px, and
+        // the outline's threshold for a line of about 2.5 CSS px (sand-draw.js)
+        const sc = Math.max(3, Math.min(4, Math.round((cell * dpr) / 2)));
+        sandLookArgs = [sc, Math.round((12 / cell) * sc), Math.max(0.5, Math.min(0.95, 1.5 - 2.5 / cell))];
+        fx.width = g.cols * sc;
+        fx.height = g.rows * sc;
         const ctx = fx.getContext('2d', { alpha: false });
-        sandImg = ctx.createImageData(g.cols, g.rows);
+        sandImg = ctx.createImageData(fx.width, fx.height);
         sandPix = new Uint32Array(sandImg.data.buffer);
-        sandDone.n = 0;
-        sandTab = sandTable(sand, undefined, sandDone);
-        look = sandLook(sand);
-        drawSandRows(sand, sandPix, sandTab, 0, g.rows - 1, look);
-        ctx.putImageData(sandImg, 0, 0);
+        look = smoothLook(sand, ...sandLookArgs);
+        drawSandAll();
         S.takeDirty(sand);
       }
+      size.sandH = (sand.rows * r.width) / sand.cols;
+      size.sandTop = r.height - PLANK - size.sandH; // its foot on the plank
+      fx.style.height = `${size.sandH}px`;
+      fx.style.top = `${size.sandTop}px`;
     } else if (act === 'graven') {
       if (!same || !tray) {
         const g = T.gridFor(r.width, r.height);
@@ -604,6 +625,8 @@ export function createRusttafel(shell) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   const toCell = (p, cols, rows) => ({ x: (p.x / size.w) * cols, y: (p.y / size.h) * rows });
+  // the side view is the card above the plank
+  const toSandCell = (p) => ({ x: (p.x / size.w) * sand.cols, y: ((p.y - size.sandTop) / size.sandH) * sand.rows });
 
   function letGo() {
     for (const id of fingers.keys()) {
@@ -712,13 +735,15 @@ export function createRusttafel(shell) {
       const b = toCell(f, tray.cols, tray.rows);
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
       if (dist < 1e-3) return;
-      const n = Math.max(1, Math.ceil(dist / 0.9));
-      for (let k = 1; k <= n; k++) {
-        const x = a.x + ((b.x - a.x) * k) / n;
-        const y = a.y + ((b.y - a.y) * k) / n;
-        if (tools.dig === 'graven') T.dig(tray, x, y, T.DIG_R, 0.12, 2, b.x - a.x, b.y - a.y);
-        else if (tools.dig === 'harken') T.rake(tray, x, y, b.x - a.x, b.y - a.y);
-        else if (tools.dig === 'water') T.pourWater(tray, x, y, 0.04);
+      if (tools.dig === 'harken') rakeTo(f, a, b);
+      else {
+        const n = Math.max(1, Math.ceil(dist / 0.9));
+        for (let k = 1; k <= n; k++) {
+          const x = a.x + ((b.x - a.x) * k) / n;
+          const y = a.y + ((b.y - a.y) * k) / n;
+          if (tools.dig === 'graven') T.dig(tray, x, y, T.DIG_R, 0.12, 2, b.x - a.x, b.y - a.y);
+          else if (tools.dig === 'water') T.pourWater(tray, x, y, 0.04);
+        }
       }
       if ((tools.dig === 'graven' || tools.dig === 'harken') && now - f.shh > SHH_GAP) {
         f.shh = now;
@@ -739,6 +764,45 @@ export function createRusttafel(shell) {
         f.note = now;
         play(() => sfx.calmNote([0, 2, 4, 5, 7, 9][r.c] + 5, 0.4, 1.2));
       }
+    }
+  }
+
+  /**
+   * The rake along a finger's move from a to b (cells). Its tines lie across the finger's direction, smoothed over the
+   * last moves (a finger's small wobble does not turn the rake), and the direction turns gradually inside a move, so a
+   * curve leaves curved grooves without gaps on its outside. The first moves wait until the direction is known (about
+   * one cell), then rake from where the finger went down. The tines are about 18 CSS px apart (more on a big screen),
+   * never closer than 4.6 cells, so the grooves never run into each other (tray.js rake).
+   */
+  function rakeTo(f, a, b) {
+    const sx = b.x - a.x;
+    const sy = b.y - a.y;
+    if (!f.dir) {
+      f.rx = f.rx ?? a.x;
+      f.ry = f.ry ?? a.y;
+      const ox = b.x - f.rx;
+      const oy = b.y - f.ry;
+      if (Math.hypot(ox, oy) < 1) return;
+      f.dir = [ox, oy];
+      a = { x: f.rx, y: f.ry };
+    }
+    const cell = size.w / tray.cols;
+    const gap = Math.max(4.6, Math.min(30, Math.max(18, Math.min(size.w, size.h) * 0.036)) / cell);
+    const [px, py] = f.dir;
+    const pl = Math.hypot(px, py) || 1;
+    // the new direction: the old one, with this move added by its length (a long move turns it more)
+    const nx = (px / pl) * 1.6 + sx;
+    const ny = (py / pl) * 1.6 + sy;
+    f.dir = [nx, ny];
+    const nl = Math.hypot(nx, ny) || 1;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = Math.max(1, Math.ceil(dist / 0.5));
+    for (let k = 1; k <= n; k++) {
+      const u = k / n;
+      // turn the rake gradually from the old direction to the new one inside this move
+      const dx = (px / pl) * (1 - u) + (nx / nl) * u;
+      const dy = (py / pl) * (1 - u) + (ny / nl) * u;
+      T.rake(tray, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, dx, dy, gap);
     }
   }
 
@@ -774,7 +838,9 @@ export function createRusttafel(shell) {
     while (costs.length && now - costs[0][0] > 2000) costs.shift();
     frames.push(now);
     while (frames.length && now - frames[0] > 2000) frames.shift();
-    if (more || fingers.size) raf = requestAnimationFrame(frame);
+    // the side view draws a few frames more after the last move, so the loose grains settle into the heap (LOOSE)
+    const settling = act === 'strooien' && look && look.ranges.length > 0;
+    if (more || settling || fingers.size) raf = requestAnimationFrame(frame);
   }
 
   /** One step of the scene on screen. Returns whether it still moves (else the loop sleeps until a touch). */
@@ -782,7 +848,7 @@ export function createRusttafel(shell) {
     const list = [...fingers.values()];
     if (act === 'strooien' && sand) {
       for (const f of list) {
-        const c = toCell(f, sand.cols, sand.rows);
+        const c = toSandCell(f);
         if (tools.tool === 'lepel') {
           if (sand.frame % 2 === 0) {
             const res = S.stir(sand, c.x, c.y);
@@ -825,17 +891,18 @@ export function createRusttafel(shell) {
     return false;
   }
 
+  /** The whole side view at once (a new tray or bottle). */
+  function drawSandAll() {
+    if (!sand || !sandImg) return;
+    drawSand(sand, look, sandPix, null, true);
+    fx.getContext('2d', { alpha: false }).putImageData(sandImg, 0, 0);
+  }
+
   function draw() {
     if (!act) return;
     if (act === 'strooien' && sand && sandImg) {
-      if (sandDone.n < sand.palette.length) sandTab = sandTable(sand, sandTab, sandDone);
-      const dirty = S.takeDirty(sand);
-      if (dirty) {
-        drawSandRows(sand, sandPix, sandTab, dirty[0], dirty[1], look);
-        const lo = Math.max(0, dirty[0]);
-        const hi = Math.min(sand.rows - 1, dirty[1] + 1);
-        fx.getContext('2d', { alpha: false }).putImageData(sandImg, 0, 0, 0, lo, sand.cols, hi - lo + 1);
-      }
+      const box = drawSand(sand, look, sandPix, S.takeDirty(sand));
+      if (box) fx.getContext('2d', { alpha: false }).putImageData(sandImg, 0, 0, box[0], box[1], box[2] - box[0] + 1, box[3] - box[1] + 1);
     } else if (act === 'graven' && tray && trayImg) {
       if (tray.dirty) {
         const k = traySc;
@@ -887,7 +954,7 @@ export function createRusttafel(shell) {
 
   // ---------- the castles: crisp pictures over the tray ----------
 
-  const CASTLE_IN = 350; // ms: it grows in
+  const CASTLE_IN = 400; // ms: it grows in
   const CASTLE_OUT = 800; // ms: knocked down, it fades
 
   /** Whether a castle is still growing in or fading out (the loop keeps going). */
@@ -916,18 +983,19 @@ export function createRusttafel(shell) {
     const cw = size.w / tray.cols;
     const ch = size.h / tray.rows;
     const still = reduced();
-    for (const s of shownCastles.values()) {
+    // upright stickers standing on their mounds, the lower one in front (Fable's direction v3: never turned)
+    const list = [...shownCastles.values()].sort((p, q) => p.c.y - q.c.y);
+    const d = Math.round(Math.max(64, Math.min(80, Math.min(size.w, size.h) * 0.15)));
+    for (const s of list) {
       const { c } = s;
-      const d = Math.max(56, c.r * cw * 2 * (40 / 35) * 1.15); // a little wider than its mound: it covers the mound's edge
-      const flag = FLAGS[c.id % FLAGS.length];
-      const unit = d / 40;
-      const key = `${flag}|${Math.round(d)}`;
-      if (!castleSprites.has(key)) castleSprites.set(key, SC.castleSprite(document, flag, unit * topRes, unit));
+      const flag = FLAGS[(c.id - 1) % FLAGS.length];
+      const key = `${flag}|${d}`;
+      if (!castleSprites.has(key)) castleSprites.set(key, castleSprite(document, flag, d * topRes));
       const inT = Math.min(1, (now - s.born) / CASTLE_IN);
       const ease = 1 - (1 - inT) ** 3;
       const out = s.gone ? Math.max(0, 1 - (now - s.gone) / CASTLE_OUT) : 1;
-      const rot = ((((c.id * 37) % 25) - 12) * Math.PI) / 180;
-      SC.drawCastle(ctx, castleSprites.get(key), (c.x + 0.5) * cw, (c.y + 0.5) * ch, d, rot, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
+      // its foot a little below the mound's middle, so it stands on the mound
+      drawCastle(ctx, castleSprites.get(key), (c.x + 0.5) * cw, (c.y + 0.5 + c.r * 0.3) * ch, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
     }
   }
 
