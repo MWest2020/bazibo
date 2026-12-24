@@ -31,6 +31,7 @@ export const CORNER_R = 110; // the table's rounded corners
 export const BAND = 30; // the frame round the table, where the goal dots are
 const SLIP = 160; // a puck held against a wall slips out along it
 const HELD = 4; // steps a puck touches a pusher on a rounded corner before it counts as held there (smaller pucks)
+const BOL_LET_GO = 30; // steps (a quarter of a second) Bol holds the puck in a corner before it backs off
 
 export const MODES = Object.freeze(['samen', 'bol']);
 export const SPEED_IDS = Object.freeze(['calm', 'fast']);
@@ -161,6 +162,12 @@ export const inMouth = (st, x) => Math.abs(x - W / 2) < goalHalf(st);
 
 /** Bol's wish: where it wants to be, from the puck as it was `bolDelay` ago (it is a little late, on purpose). */
 export function bolTarget(st, rand) {
+  // the speeds by age (a smaller puck): Bol holding the puck in its own corner backs off after a moment (BOL_LET_GO
+  // steps), so it never keeps it there for good; its next try gets a fresh aim
+  if ((st.held?.b || 0) >= BOL_LET_GO) {
+    st.bol.plan = 'home';
+    return homeOf('b');
+  }
   const s = cfg(st);
   const lag = Math.max(1, Math.round(s.bolDelay / STEP));
   const seen = st.bol.hist.length >= lag ? st.bol.hist[st.bol.hist.length - lag] : st.bol.hist[0] || st.puck;
