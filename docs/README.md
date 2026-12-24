@@ -135,7 +135,7 @@ row in the README's games table.
 - [Français and Español](reference/i18n-fr-es.md): French and Spanish as previews behind `taal-fr` and `taal-es`,
   what is hidden or left as it is, the glossary, what the proofreaders check first.
 - [Čeština, Svenska, Türkçe](reference/i18n-cs-sv-tr.md): Czech, Swedish and Turkish behind `taal-cs`, `taal-sv` and
-  `taal-tr` (false), shown only on the separate preview, the glossary, the grammar around placeholders, what is hidden,
+  `taal-tr` (live since 24 Dec 2026, first on a separate preview), the glossary, the grammar around placeholders, what is hidden,
   the second-model review and the proofreading sheets.
 - [Translation review: Czech](reference/translation-review-cs.md), [Swedish](reference/translation-review-sv.md),
   [Turkish](reference/translation-review-tr.md): the second model's findings per group, what changed, what not, the open doubts.

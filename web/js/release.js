@@ -44,14 +44,14 @@ export const RELEASE = Object.freeze({
   'taal-fr': true, // Français: the app in French, the word games hidden until there are French words (Mark's mail of 15 Dec 2026: requests for French, Czech, Swedish, Spanish; "laaghangend fruit eerst"; docs/reference/i18n-fr-es.md); off: no Français in Settings, a French device gets the old fallback, a saved 'fr' is ignored; live on Mark's "Ja, ik spreek het niet. Mag live." (mail of 15 Dec 2026, evening, on PR #445)
   'taal-es': true, // Español: the app in Spanish, the same way (Mark's mail of 15 Dec 2026; docs/reference/i18n-fr-es.md); off: no Español in Settings, a Spanish device gets the old fallback, a saved 'es' is ignored; live on Mark's "Mag live." (mail of 15 Dec 2026, evening, on PR #445)
   // Čeština, Svenska, Türkçe (Mark's mail of 21 Dec 2026, 15:39: "Tsjechisch, Zweeds en Turks zijn gevraagd. Kun je die op
-  // aparte preview-url maken? Laat ik die proeflezen."; docs/reference/i18n-cs-sv-tr.md): false here, so neither players
-  // nor the acceptance site see them; on only in the separate preview https://preview.bazibo-accept.pages.dev, which
-  // tools/stage-accept.sh --preview stages with every flag in tools/preview-flags.txt as 'test' (ci.yml, after accept).
-  // Off: no Čeština / Svenska / Türkçe in Settings, a Czech, Swedish or Turkish device gets the old fallback, a saved
-  // 'cs' / 'sv' / 'tr' is ignored, ?lang=cs does nothing, no /cs/ /sv/ /tr/ page on the website
-  'taal-cs': false, // Čeština: the app in Czech, the word games hidden; the preview only (tools/preview-flags.txt)
-  'taal-sv': false, // Svenska: the app in Swedish, the word games hidden; the preview only (tools/preview-flags.txt)
-  'taal-tr': false, // Türkçe: the app in Turkish, the word games hidden; the preview only (tools/preview-flags.txt)
+  // aparte preview-url maken? Laat ik die proeflezen."; docs/reference/i18n-cs-sv-tr.md), first on the separate preview
+  // only. Off: no Čeština / Svenska / Türkçe in Settings, a Czech, Swedish or Turkish device gets the old fallback, a saved
+  // 'cs' / 'sv' / 'tr' is ignored, ?lang=cs does nothing, no /cs/ /sv/ /tr/ page on the website. Live for players on
+  // Mark's "turks, zweeds en fins mogen door", corrected right after: "czech bedoelde ik" (chat, 24 Dec 2026): Turkish,
+  // Swedish and Czech, the word games still hidden (NO_WORDS_LANGS in web/js/games.js)
+  'taal-cs': true, // Čeština: the app in Czech, the word games hidden; live on Mark's "czech bedoelde ik" (chat, 24 Dec 2026)
+  'taal-sv': true, // Svenska: the app in Swedish, the word games hidden; live on Mark's "turks, zweeds en fins mogen door" (chat, 24 Dec 2026)
+  'taal-tr': true, // Türkçe: the app in Turkish, the word games hidden; live on Mark's "turks, zweeds en fins mogen door" (chat, 24 Dec 2026)
   'kaart-nl': true, // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-eigen': true, // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-meer': true, // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)

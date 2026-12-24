@@ -100,8 +100,8 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   German shows only while `'taal-de'` is on, always "du", never "Sie" ([Deutsch](docs/reference/i18n-de.md)).
   French and Spanish (an `fr`/`es` block in every strings file) show only while `'taal-fr'` / `'taal-es'` is on, always
   "tu" / "tú", the word games hidden ([Français and Español](docs/reference/i18n-fr-es.md)). Czech, Swedish and Turkish (a `cs`/`sv`/`tr`
-  block in every strings file) show only while `'taal-cs'` / `'taal-sv'` / `'taal-tr'` is on (false: only the separate preview
-  https://preview.bazibo-accept.pages.dev turns them on, `tools/preview-flags.txt`), always "ty" / "du" / "sen", the word games
+  block in every strings file) show only while `'taal-cs'` / `'taal-sv'` / `'taal-tr'` is on (live since Mark's
+  "turks, zweeds en fins mogen door" / "czech bedoelde ik", chat of 24 Dec 2026), always "ty" / "du" / "sen", the word games
   hidden, never a Turkish suffix or a Czech case ending on a `{placeholder}` ([Čeština, Svenska, Türkçe](docs/reference/i18n-cs-sv-tr.md));
   a new string needs all eight.
   The word games stay hidden in German (`hiddenForLang`) until they have German words (Woordzoeker has them
