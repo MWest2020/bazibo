@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { siteFiles } from '../tools/gen-site.mjs';
 import { RELEASE } from '../web/js/release.js';
 
-// The website names the app's languages by their release flags ('taal-de', 'taal-fr', 'taal-es'; tools/gen-site.mjs
+// The website names the app's languages by their release flags ('taal-de', 'taal-fr', 'taal-es', 'taal-cs', 'taal-sv', 'taal-tr'; tools/gen-site.mjs
 // siteLangs): a killed language leaves every page again. Explicit flags, so the tests stay green after a kill.
 
 const NL = 'nl/leerkrachten/index.html';
@@ -11,6 +11,7 @@ const EN = 'en/teachers/index.html';
 // the word games' own words off unless named (`words`: 'woorden-de', 'woorden-de-2', 'woorden-fr')
 const as = (on, words = []) => ({
   ...RELEASE, 'taal-de': on.includes('de'), 'taal-fr': on.includes('fr'), 'taal-es': on.includes('es'),
+  'taal-cs': on.includes('cs'), 'taal-sv': on.includes('sv'), 'taal-tr': on.includes('tr'),
   'woorden-de': words.includes('woorden-de'), 'woorden-de-2': words.includes('woorden-de-2'), 'woorden-fr': words.includes('woorden-fr'),
 });
 const inLanguage = (html) => JSON.parse(html.match(/"inLanguage":\s*(\[[^\]]*\])/)[1]);
@@ -58,8 +59,8 @@ test('the word games in German (woorden-de, woorden-de-2): German leaves the wai
   }
 });
 
-// Czech, Swedish and Turkish (docs/reference/i18n-cs-sv-tr.md): false in release.js, so on no page for players or on
-// accept; the separate preview's copy (tools/stage-accept.sh --preview: 'test' with --accept) has their language pages.
+// Czech, Swedish and Turkish (docs/reference/i18n-cs-sv-tr.md): true in release.js since 24 Dec 2026 (before: false, only
+// the separate preview's copy, tools/stage-accept.sh --preview: 'test' with --accept, had their language pages).
 test('Czech, Swedish and Turkish: no page while false; eight languages when on; the preview copy has /cs/ /sv/ /tr/', () => {
   const three = { 'taal-cs': true, 'taal-sv': true, 'taal-tr': true };
   const off = siteFiles({ flags: as(['de', 'fr', 'es']) });
