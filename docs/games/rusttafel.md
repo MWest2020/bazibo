@@ -84,7 +84,10 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   over both is drawn once per size.
 - `scenes.js`: the models of the Vijver, Lichtjes and Kleurenwind (`pondStep`, `lightsStep`, `windStep`, pure) and their
   drawing (Canvas 2D; the still parts on a canvas of their own, drawn once per size; Kleurenwind at half the CSS
-  pixels, smoothed up).
+  pixels, smoothed up). A ribbon is one stroke with round joins through `ribbonPath`: a smooth quadratic curve through
+  the midpoints, but where the finger turns back sharply (more than a right angle) that point is a corner, never a
+  curve with a cusp; a cusp left a small white wedge in the turn on some renderers (24 Dec 2026, guarded by
+  `tests/rusttafel.test.js`).
 - `rusttafel.js`: the loop runs only while the play screen shows with no card over it and the page is visible; a still
   scene sleeps (the sand at rest, the tray still, no ribbons). Each activity gets a fresh canvas (a canvas keeps the kind
   of its first context). Nothing of a scene is kept: leaving and coming back starts it fresh.
@@ -101,7 +104,7 @@ script's time in each frame). The goal: 55 frames a second or more in every acti
 - `tests/rusttafel.test.js`: falling, Schudden and Weer rustig keep or empty the sand; the bottles (inside only,
   layers); the toverlepel's mix is Verf's; the patterns; the tray (sand kept, banks, the castle stands, a dry heap
   slides, water fills a moat and soaks in, the lighting); the pond, the lights and the ribbons (caps, fades, reduced
-  motion); the calm scale's voice cap; the free part; the pictures; the strings in eight languages; only the two
+  motion, a quick back-and-forth swipe turns on a corner, not a cusp); the calm scale's voice cap; the free part; the pictures; the strings in eight languages; only the two
   switches saved, no network.
 - Smoke (`tests/smoke.py rusttafel`, the flag forced on): `rusttafel_hidden`, `rusttafel_flow` (390x844, the free
   version, real touches: the menu and its fold, Voor begeleiders behind the gate, two fingers pouring at once, a locked
