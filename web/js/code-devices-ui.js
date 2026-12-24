@@ -16,11 +16,16 @@ import { markTest } from './release.js';
 /**
  * deps: $, t, askParent, showOverlay, hideOverlay, tap, starting,
  *   claimOn, forgetOn          the two flags
- *   otherOn                    the flag 'code-andere-apps': "Deze code werkt ook in onze andere apps, zoals Cortibo." wherever a
- *                              code is shown (Mark, 23 Dec 2026), and on the website a button "Welke apps?" to westerweel.work's
- *                              page about the code, behind the parental gate; in the apps only the line (no link: Google Play
- *                              Payments policy section 4, Apple 3.1.1/3.1.3; store-compliance.md rule 4)
+ *   otherOn                    the flag 'code-andere-apps': "Deze code werkt in meerdere apps van ons." wherever a code is
+ *                              shown (Mark, 23 Dec 2026; no single app named: Mark's mail of 24 Dec 2026, "Niet 1 app
+ *                              noemen"), and on the website a button "Zie welke apps" to westerweel.work's page about the
+ *                              code, behind the parental gate; in the apps only the line, no link and no address (Google
+ *                              Play Payments policy section 4, Apple 3.1.1/3.1.3; store-compliance.md rule 4). Also a small
+ *                              block under Over Bazibo (Mark: "En ook ergens in de over ons pagina in de app"), apart from
+ *                              his own words (AGENTS.md): on the website always, in the apps only once the full version is
+ *                              open (store-compliance.md rule 6)
  *   openPage()                 opens that page outside Bazibo (main.js openOutside), after the gate
+ *   owned()                    is the full version open on this device (the apps show the Over Bazibo block only then)
  *   native()                   the app's store adapter (billing-native.js) or null: ownedByStore(), proof()
  *   code()                     the code adapter (unlock-code.js createCodeBilling) or null: drop(), counted()
  *   kept()                     the code kept on this device (storage.js loadWebUnlock) or null
@@ -36,7 +41,7 @@ import { markTest } from './release.js';
  *   forget(scope, code, then), fetchMine(), canForget() }.
  */
 export function setupCodeDevices(deps) {
-  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, otherOn = false, openPage = () => {}, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
+  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, otherOn = false, openPage = () => {}, owned = () => false, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
   // what the server last said about one code this session (never stored): { code, devices?, limit?, home? }; the home is
   // the code's home app ('bazibo', 'zirabo', ...; unknown: Bazibo's wording). Only used for that same code.
   let known = null;
@@ -70,10 +75,36 @@ export function setupCodeDevices(deps) {
   block.append(head, text, mine, devices, which);
   ($('#setting-parents') || $('#btn-about').closest('.setting')).after(block);
 
+  // ---------- Over Bazibo: one code for several apps, a block of its own under Mark's words ----------
+  const aboutBlock = document.createElement('div');
+  aboutBlock.className = 'about-code';
+  aboutBlock.id = 'about-code';
+  aboutBlock.hidden = true;
+  const aboutText = document.createElement('p');
+  aboutText.id = 'about-code-text';
+  aboutBlock.append(aboutText);
+  // the website only: which apps, on westerweel.work, behind the gate (as the westerweel.work footer)
+  const aboutWhich = inApp ? null : document.createElement('button');
+  if (aboutWhich) {
+    aboutWhich.type = 'button';
+    aboutWhich.id = 'btn-about-code';
+    aboutWhich.className = 'btn secondary';
+    aboutBlock.append(aboutWhich);
+    aboutWhich.addEventListener('click', () => {
+      if (starting()) return;
+      tap();
+      askParent(() => (hideOverlay(), openPage()));
+    });
+  }
+  $('#screen-about .about-text')?.after(aboutBlock);
+
   const showMine = () => claimOn && !!native()?.ownedByStore?.();
   const showDevices = () => forgetOn && !!kept()?.code && canForget();
   // a code is kept on this device: say it opens our other apps too
   const showOther = () => otherOn && !!kept()?.code;
+  // Over Bazibo's block: the website always; the apps only once the full version is open (rule 6: nothing about where
+  // else a code works before a code or a purchase is there)
+  const showAbout = () => otherOn && (!inApp || !!owned());
 
   function render() {
     head.textContent = t('myCode.title');
@@ -81,7 +112,8 @@ export function setupCodeDevices(deps) {
     text.textContent = c ? join(line(c), showOther() ? otherLine() : '') : '';
     mine.textContent = t('myCode.get');
     devices.textContent = t('devices.open');
-    which.textContent = t('code.otherAppsMore');
+    // the website: "Zie welke apps" opens westerweel.work's page; the apps: a card with the line (nothing leaves the app)
+    which.textContent = t(inApp ? 'code.otherAppsTile' : 'code.otherAppsMore');
     mine.hidden = !showMine();
     devices.hidden = !showDevices();
     which.hidden = !showOther();
@@ -91,6 +123,10 @@ export function setupCodeDevices(deps) {
     markTest(devices, 'apparaten-vergeten');
     markTest(which, 'code-andere-apps');
     markTest(text, text.textContent && (showOther() ? 'code-andere-apps' : 'apparaten-vergeten'));
+    aboutText.textContent = t('about.oneCode');
+    if (aboutWhich) aboutWhich.textContent = t('code.otherAppsMore');
+    aboutBlock.hidden = !showAbout();
+    markTest(aboutBlock, showAbout() && 'code-andere-apps');
   }
 
   mine.addEventListener('click', () => {
@@ -109,13 +145,14 @@ export function setupCodeDevices(deps) {
     askParent(() => (inApp ? otherCard() : (hideOverlay(), openPage())));
   });
 
-  /** The apps: the line on a card, no way out of the app (the website opens westerweel.work's page instead). */
+  /** The apps: the line on a card, no way out of the app and no address (the website opens westerweel.work's page). */
   function otherCard() {
-    showOverlay({ title: t('code.otherAppsMore'), text: otherLine(), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
+    showOverlay({ title: t('code.otherAppsTile'), text: otherLine(), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
   }
 
-  /** "Deze code werkt ook in onze andere apps, zoals Cortibo." ('code-andere-apps'), or ''. Only where a code is there (an
-   *  entered, kept or claimed code), never on the paywall or the empty entry card (store-compliance.md rule 6). */
+  /** "Deze code werkt in meerdere apps van ons." ('code-andere-apps'), or ''. No single app named (Mark, 24 Dec 2026). Only
+   *  where a code is there (an entered, kept or claimed code), never on the paywall or the empty entry card
+   *  (store-compliance.md rule 6). */
   const otherLine = () => (otherOn ? t('code.otherApps') : '');
   /** The card button to westerweel.work's page about the code: the website only, behind the gate; null in the apps. */
   const otherButton = () =>

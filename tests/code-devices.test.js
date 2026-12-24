@@ -304,7 +304,7 @@ class El {
 
 function setup(opts = {}) {
   globalThis.document = { createElement: (tag) => new El(tag) };
-  const els = { '#setting-parents': new El('div'), '#ov-note': new El('p') };
+  const els = { '#setting-parents': new El('div'), '#ov-note': new El('p'), '#screen-about .about-text': new El('article') };
   const cards = [];
   const gates = [];
   const opened = [];
@@ -327,6 +327,7 @@ function setup(opts = {}) {
       forgetOn: opts.forgetOn ?? false,
       otherOn: opts.otherOn ?? false,
       openPage: () => opened.push(1),
+      owned: () => opts.owned ?? false,
       native: () => opts.native ?? null,
       code: () => adapter,
       kept: () => entry,
@@ -338,7 +339,9 @@ function setup(opts = {}) {
     });
     const block = els['#setting-parents'].next;
     const [, text, mine, devices, which] = block.children;
-    return { ui, block, text, mine, devices, which, cards, gates, opened, fetchFn, entry: () => entry };
+    const about = els['#screen-about .about-text'].next; // Over Bazibo's block, under Mark's words
+    const [aboutText, aboutWhich = null] = about.children;
+    return { ui, block, text, mine, devices, which, about, aboutText, aboutWhich, cards, gates, opened, fetchFn, entry: () => entry };
   });
 }
 
@@ -346,6 +349,7 @@ test('flags off: the block stays hidden and nothing is sent', async () => {
   const s = await setup({ native: { ownedByStore: () => true, proof: () => ({ store: 'play', token: TOKEN }) } });
   assert.equal(s.block.hidden, true);
   assert.equal(s.which.hidden, true);
+  assert.equal(s.about.hidden, true, 'no block under Over Bazibo');
   assert.equal(s.ui.otherLine(), '');
   assert.equal(s.ui.otherButton(), null);
   assert.equal(s.mine.hidden, true);
@@ -469,15 +473,17 @@ test('every new string in all five languages; the store card never names a price
   assert.ok(keys.length >= 28, String(keys.length));
   for (const l of LANGS) for (const k of keys) assert.ok(typeof tables[l][k] === 'string' && tables[l][k].length, `${l} ${k}`);
   setLang('nl');
-  assert.equal(t('code.devicesLine'), 'Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Cortibo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.');
+  assert.equal(t('code.devicesLine'), 'Werkt op 10 apparaten in Bazibo. In onze andere apps op 3 apparaten per app. Je kunt oude apparaten zelf weghalen.');
   assert.equal(t('code.devicesLineOther', { home: 'Cortibo', limit: 3 }), 'Deze Cortibo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen.');
   assert.equal(t('code.devicesNeutral'), 'Je kunt oude apparaten zelf weghalen.');
   for (const l of LANGS) assert.doesNotMatch(tables[l]['code.devicesNeutral'], /Cortibo|Zirabo|Bazibo|web|site|10|3/i, l);
+  // Mark, 24 Dec 2026: "Niet 1 app noemen": the devices line names only the code's home app, no other app as an example
+  for (const l of LANGS) assert.doesNotMatch(tables[l]['code.devicesLine'], /Cortibo|Zirabo|Nines|Attago/, l);
   assert.equal(t('myCode.notPaid'), 'We konden je aankoop nog niet bevestigen. Probeer het later nog eens.');
   setLang('en');
-  assert.equal(t('code.devicesLine'), 'Works on 10 devices in Bazibo. In our other apps, such as Cortibo, on 3 devices per app. You can remove old devices yourself.');
+  assert.equal(t('code.devicesLine'), 'Works on 10 devices in Bazibo. In our other apps, on 3 devices per app. You can remove old devices yourself.');
   setLang('de');
-  assert.equal(t('code.devicesLine'), 'Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Cortibo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen.');
+  assert.equal(t('code.devicesLine'), 'Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen.');
   assert.doesNotMatch(Object.values(tables.de).filter((v) => keys.some((k) => tables.de[k] === v)).join(' '), /\bSie\b|\bIhr(e|en)?\b/, 'German: du');
   setLang('nl');
   for (const l of LANGS) {
@@ -552,9 +558,11 @@ test('the other-apps line: where a code is kept, and on the website a button beh
   assert.equal(app.block.hidden, false);
   assert.equal(app.text.textContent, 'code.otherApps');
   assert.equal(app.which.hidden, false);
+  assert.equal(app.which.textContent, 'code.otherAppsTile', 'in the apps no "Zie welke apps": the card only repeats the line');
   app.which.click();
   assert.equal(app.gates.length, 1);
   assert.equal(app.opened.length, 0, 'nothing leaves the app');
+  assert.equal(app.cards.at(-1).title, 'code.otherAppsTile');
   assert.equal(app.cards.at(-1).text, 'code.otherApps');
   assert.deepEqual(app.cards.at(-1).buttons.map(([l]) => l), ['common.ok']);
   assert.equal(app.ui.otherButton(), null);
@@ -570,20 +578,69 @@ test('the other-apps line: where a code is kept, and on the website a button beh
   assert.match(dev.cards.at(-1).text, /code\.otherApps$/);
 });
 
-test('the other-apps strings in every language: Cortibo named, no price, link or buying', () => {
+test('the other-apps strings in every language: no single app named, no price, link or buying (Mark, 24 Dec 2026)', () => {
   const tables = allStrings();
   for (const l of LANGS) {
-    for (const k of ['code.otherApps', 'code.otherAppsMore', 'code.otherAppsTile', 'code.otherAppsTileSub']) {
+    for (const k of ['code.otherApps', 'code.otherAppsMore', 'code.otherAppsTile', 'code.otherAppsTileSub', 'about.oneCode']) {
       const v = tables[l][k];
       assert.ok(typeof v === 'string' && v.length, `${l} ${k}`);
-      assert.doesNotMatch(v, /https?:|www\.|\.nl|\.work|€|\$|\b(kopen|koop|buy|kaufen|acheter|comprar|köp|satın)\b/i, `${l} ${k}: ${v}`);
+      assert.doesNotMatch(v, /https?:|www\.|\.nl|\.work|westerweel|€|\$|\b(kopen|koop|buy|kaufen|acheter|comprar|köp|satın)\b/i, `${l} ${k}: ${v}`);
+      // "Niet 1 app noemen": not Cortibo, not Bazibo, not any other app of ours
+      assert.doesNotMatch(v, /Cortibo|Zirabo|Bazibo|Nines|Attago|\{brand\}/, `${l} ${k}: ${v}`);
     }
-    assert.match(tables[l]['code.otherApps'], /Cortibo/, l);
-    assert.doesNotMatch(tables[l]['code.otherApps'], /Nines|Zirabo/, `${l}: only apps that take the code`);
   }
   setLang('nl');
-  assert.equal(t('code.otherApps'), 'Deze code werkt ook in onze andere apps, zoals Cortibo.');
+  assert.equal(t('code.otherApps'), 'Deze code werkt in meerdere apps van ons.');
+  assert.equal(t('code.otherAppsMore'), 'Zie welke apps');
+  assert.equal(t('about.oneCode'), 'Eén code voor meerdere apps: met de code van de volledige versie open je ook onze andere apps.');
   setLang('en');
-  assert.equal(t('code.otherApps'), 'This code also works in our other apps, such as Cortibo.');
+  assert.equal(t('code.otherApps'), 'This code works in several of our apps.');
+  assert.equal(t('code.otherAppsMore'), 'See which apps');
   setLang('nl');
+});
+
+test('Over Bazibo: a block of its own under Mark\'s words; the website always with the gated button, the apps text only once open', async () => {
+  // Mark's words stay as they were: nothing about the code in the sheet itself (AGENTS.md: only his own words)
+  const html = read('index.html');
+  const sheet = html.slice(html.indexOf('<article class="about-text">'), html.indexOf('</article>', html.indexOf('<article class="about-text">')));
+  assert.doesNotMatch(sheet, /oneCode|about-code|otherApps/);
+  assert.doesNotMatch(html, /id="about-code"/, 'built by code-devices-ui.js, never in index.html');
+  const off = await setup({ otherOn: false });
+  assert.equal(off.about.hidden, true, 'flag off: nothing');
+  // the website: always, also without a code; "Zie welke apps" behind the gate opens westerweel.work's page
+  const web = await setup({ otherOn: true, entry: null });
+  assert.equal(web.about.hidden, false);
+  assert.equal(web.aboutText.textContent, 'about.oneCode');
+  assert.equal(web.aboutWhich.textContent, 'code.otherAppsMore');
+  web.aboutWhich.click();
+  assert.equal(web.gates.length, 1, 'behind the parental gate');
+  assert.equal(web.opened.length, 1);
+  // the apps: text only (no button, no link, no address), and only once the full version is open (rule 6)
+  const closed = await setup({ otherOn: true, inApp: true, entry: null, owned: false });
+  assert.equal(closed.about.hidden, true, 'nothing about other apps before a code or a purchase');
+  const app = await setup({ otherOn: true, inApp: true, owned: true });
+  assert.equal(app.about.hidden, false);
+  assert.equal(app.aboutText.textContent, 'about.oneCode');
+  assert.equal(app.aboutWhich, null, 'no button in the apps');
+  assert.equal(app.about.children.length, 1);
+  assert.equal(app.opened.length, 0);
+  const main = read('js/main.js');
+  assert.match(main, /owned: \(\) => !!unlock\?\.owned,/);
+  assert.match(main, /if \(name === 'about'\) codeDevices\?\.render\(\);/);
+});
+
+test('in the app builds no link and no address to the code page: only the website opens it', () => {
+  const ui = read('js/code-devices-ui.js');
+  // the one way out is openPage(), reached only where inApp is false
+  assert.match(ui, /askParent\(\(\) => \(inApp \? otherCard\(\) : \(hideOverlay\(\), openPage\(\)\)\)\)/);
+  assert.match(ui, /const aboutWhich = inApp \? null : document\.createElement\('button'\);/);
+  assert.match(ui, /otherOn && !inApp\s*\?/);
+  const code = ui.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); // the code, not its comments
+  assert.doesNotMatch(code, /westerweel\.work|href|<a\b|innerHTML/, 'no address or anchor in the UI module');
+  const tables = allStrings();
+  for (const [l, table] of Object.entries(tables)) {
+    for (const [k, v] of Object.entries(table)) {
+      if (/^(code\.|about\.|myCode\.|devices\.)/.test(k)) assert.doesNotMatch(String(v), /westerweel\.work\/(en\/)?code/, `${l} ${k}`);
+    }
+  }
 });

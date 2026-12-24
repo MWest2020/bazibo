@@ -182,8 +182,9 @@ if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 const APP_COUNTS = isOn('app-code-tellen');
 const FORGET_ON = isOn('apparaten-vergeten');
 const CLAIM_ON = isOn('app-code-ophalen');
-// "Deze code werkt ook in onze andere apps, zoals Cortibo." wherever a code is shown, and on the website a button to
-// westerweel.work's page about the code (Mark, 23 Dec 2026; code-devices-ui.js otherLine, docs/reference/one-code-all-apps.md)
+// "Deze code werkt in meerdere apps van ons." wherever a code is shown and under Over Bazibo, and on the website a button
+// "Zie welke apps" to westerweel.work's page about the code (Mark, 23 and 24 Dec 2026: "Niet 1 app noemen"; code-devices-ui.js
+// otherLine, docs/reference/one-code-all-apps.md)
 const OTHER_APPS_ON = isOn('code-andere-apps');
 // (the partner build has its full version built in: no code, no claim, so none of the new addresses)
 const NARROW = narrowConnect({ app: inApp(window), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL });
@@ -242,6 +243,7 @@ function show(name) {
   $('#overlay').hidden = true; // hideOverlay's reload check waits for the hooks below (Rustig stoppen's card first)
   shownScreen = name;
   if (name === 'settings') renderSettings();
+  if (name === 'about') codeDevices?.render(); // Over Bazibo's block about one code for several apps
   kerst.layer?.setScreen(name);
   for (const fn of showHooks) fn(name);
   reloadIfUpdated();
@@ -1809,6 +1811,7 @@ async function boot() {
       forgetOn: FORGET_ON,
       otherOn: OTHER_APPS_ON,
       openPage: () => openOutside(CODE_PAGE_URL()),
+      owned: () => !!unlock?.owned,
       native: () => nativeBilling,
       code: () => codeAdapter,
       kept: () => store.loadWebUnlock(),

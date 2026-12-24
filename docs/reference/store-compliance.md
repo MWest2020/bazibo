@@ -105,8 +105,7 @@ The issuer side (store-claim, home app, device limits) is in internetnl-cli
 
 Both stores expect clear terms for what a purchase gives. Everywhere a code is shown (code entry,
 code card, purchase mail, claim page, FAQ, terms, privacy) the same sentence: "Werkt op 10 apparaten
-in Bazibo. In onze andere apps, zoals Zirabo, op 3 apparaten per app. Je kunt oude apparaten zelf
-weghalen." (EN, DE, FR, ES alongside), and in another app "Deze Bazibo-code werkt op 3 apparaten in
+in Bazibo. In onze andere apps op 3 apparaten per app. Je kunt oude apparaten zelf weghalen." (EN, DE, FR, ES alongside), and in another app "Deze Bazibo-code werkt op 3 apparaten in
 Zirabo." A code used on 50 devices in all is switched off (abuse), as the terms say.
 
 ## Not done / to check before live

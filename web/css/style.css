@@ -602,6 +602,20 @@ html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: au
 /* the partner build (js/partner-build.js): the partner's line under the links, and nothing about buying */
 .about-partner { margin: var(--bz-space-3) 0 0; color: var(--bz-ink-soft); font-size: var(--bz-text-s); }
 .partner-full [data-sales] { display: none !important; }
+/* one code for several apps ('code-andere-apps', code-devices-ui.js): a small block of its own under Mark's words */
+.about-code {
+  max-width: 560px;
+  margin: var(--bz-space-4) auto 0;
+  padding: var(--bz-space-4) var(--bz-space-5);
+  border-radius: var(--bz-radius-xl);
+  background: var(--bz-surface);
+  color: var(--bz-ink-soft);
+  font-size: var(--bz-text-s);
+  line-height: 1.5;
+}
+.about-code[hidden] { display: none; }
+.about-code p { margin: 0; }
+.about-code .btn { margin-top: var(--bz-space-3); }
 .about-links a {
   display: inline-flex;
   align-items: center;

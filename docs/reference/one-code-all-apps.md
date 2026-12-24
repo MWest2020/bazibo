@@ -36,9 +36,9 @@ kunt oude apparaten zelf weghalen." (`code.devicesNeutral`):
 
 | | Bazibo code (or the server did not say) | A code from another app (`home` e.g. `zirabo`) |
 | --- | --- | --- |
-| NL | Werkt op 10 apparaten in Bazibo. In onze andere apps, zoals Cortibo, op 3 apparaten per app. Je kunt oude apparaten zelf weghalen. | Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen. |
-| EN | Works on 10 devices in Bazibo. In our other apps, such as Cortibo, on 3 devices per app. You can remove old devices yourself. | This Zirabo code works on 3 devices in Bazibo. You can remove old devices yourself. |
-| DE | Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps, etwa Cortibo, auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen. | Dieser Zirabo-Code funktioniert auf 3 Geräten in Bazibo. … |
+| NL | Werkt op 10 apparaten in Bazibo. In onze andere apps op 3 apparaten per app. Je kunt oude apparaten zelf weghalen. | Deze Zirabo-code werkt op 3 apparaten in Bazibo. Je kunt oude apparaten zelf weghalen. |
+| EN | Works on 10 devices in Bazibo. In our other apps, on 3 devices per app. You can remove old devices yourself. | This Zirabo code works on 3 devices in Bazibo. You can remove old devices yourself. |
+| DE | Funktioniert auf 10 Geräten in Bazibo. In unseren anderen Apps auf 3 Geräten pro App. Alte Geräte kannst du selbst entfernen. | Dieser Zirabo-Code funktioniert auf 3 Geräten in Bazibo. … |
 
 French and Spanish follow the app's "tu" / "tú" (`code.devicesLine`, `code.devicesLineOther` in `web/js/i18n.js`).
 "Dit apparaat is 1 van N (max L)" shows in the devices card when the server sent a count (`devices`, and `limit` for
@@ -115,22 +115,33 @@ vergeten** too, then enters the code again (behind the gate when it came without
 ## The line about our other apps
 
 Mark, 23 Dec 2026: "Ik denk als mensen hun code opzoeken dan ook vermelden dat het bij andere apps te gebruiken is? En
-daar een page voor maken op westerweel.work?" Flag `'code-andere-apps'` (`'test'`), `code.otherApps` and
-`code.otherAppsMore` in every language:
+daar een page voor maken op westerweel.work?" And his mail of 24 Dec 2026, 00:45: "Deze code werkt bij meerdere apps, zie
+link. En ook ergens in de over ons pagina in de app. Niet 1 app noemen." Flag `'code-andere-apps'` (`'test'`),
+`code.otherApps`, `code.otherAppsMore` and `about.oneCode` in every language. No single app is named in these lines, nor
+in the devices line above.
 
 | Where | What |
 | --- | --- |
-| The card after a code opened everything ("Gelukt!", also from the mail's link) | under "Alles is open": "Deze code werkt ook in onze andere apps, zoals Cortibo." |
-| Settings › Bazibo-code (Voor ouders; only while a code is kept on this device) | the same line, after the devices line when that is on |
+| The card after a code opened everything ("Gelukt!", also from the mail's link) | under "Alles is open": "Deze code werkt in meerdere apps van ons." |
+| Settings › Bazibo-code (Voor ouders; only while a code is kept on this device) | the same line, after the devices line when that is on; the tile "Andere apps" (in the apps a card with the line) |
 | The store purchase's code card (`'app-code-ophalen'`) and the devices card (`'apparaten-vergeten'`) | the same line |
-| The website only: the card after a code, and Settings › Bazibo-code | a button "Welke apps?" behind the parental gate, which opens https://westerweel.work/code/ (Dutch; every other language https://westerweel.work/en/code/) outside Bazibo, as the westerweel.work footer does (`openOutside`) |
+| Over Bazibo, a small block of its own under Mark's words (`#about-code`) | "Eén code voor meerdere apps: met de code van de volledige versie open je ook onze andere apps." On the website always; in the apps only once the full version is open (rule 6) |
+| The website only: the card after a code, Settings › Bazibo-code and the Over Bazibo block | a button "Zie welke apps" behind the parental gate, which opens https://westerweel.work/code/ (Dutch; every other language https://westerweel.work/en/code/) outside Bazibo, as the westerweel.work footer does (`openOutside`) |
 
-In the apps the line only, never the button or the address: the page names the website versions of our apps, which sell
-the code, so a link to it from an app would lead to "a webpage that could lead to an alternate payment method" (rule 4
-of the [store compliance note](store-compliance.md)). The line names only another app, after a code is there (rule 6).
-Cortibo is the platform's name since 18 Dec 2026; the issuer's id stays `zirabo` (`appName` maps it). Only apps that
-truly take a `BZB1.` code are named: Cortibo (cortibo.nl, Android, iOS). Nines has its own `NINES1.` code and key and
-is not one of them.
+Over Bazibo holds only Mark's own words (AGENTS.md), so the line is not part of his text: it is a separate block below
+the sheet, made by `code-devices-ui.js`, never in `index.html`.
+
+In the apps the line only, never the button, a link or the address as text: the page names the website versions of our
+apps, which sell the code. Google Play's Payments policy (section 4) forbids leading users to another payment method
+through "In-app webviews, buttons, links, messaging, advertisements, or other calls to action", and "Understanding the
+Payments policy" names a direct link to "a webpage that could lead to an alternate payment method"; Apple 3.1.1(a) and
+3.1.3 forbid "buttons, external links, or other calls to action that direct customers to purchasing mechanisms other
+than in-app purchase" and to "encourage users to use a purchasing method other than in-app purchase" within the app. A
+bare, non-tappable "westerweel.work/code" is still messaging that sends the user to that page, so it is not used (rule 4
+of the [store compliance note](store-compliance.md); issue #540). Outside the apps (the website, the code mail, the
+claim page) the address is fine: both stores allow communicating about other purchase options outside the app.
+Cortibo is the platform's name since 18 Dec 2026; the issuer's id stays `zirabo` (`appName` maps it). Nines has its own
+`NINES1.` code and key and is not one of the apps that take a Bazibo code.
 
 ## Network and CSP
 
