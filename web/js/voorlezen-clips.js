@@ -13,6 +13,8 @@
 // sentence up exactly the way the tool stored it.
 
 import { cleanText } from './voorlezen.js';
+import { usEnglish } from './i18n.js';
+import { britishSpelling } from './en-us.js';
 
 /** The languages with a voice of their own (an index and packs in web/voorlezen/). */
 export const CLIP_LANGS = Object.freeze(['nl', 'en', 'de']);
@@ -143,13 +145,16 @@ export function fromPhrases(key, has) {
  * What to play for `text` with an index (pure): per sentence the clip keys, in order; `missing` counts the sentences
  * no clip covers (they are left out). index: { s: { key: [pack, startMs, durMs] }, t: [pieces, ...] }.
  */
-export function planText(text, index) {
+export function planText(text, index, alt = null) {
   const has = (k) => !!k && Object.prototype.hasOwnProperty.call(index.s, k);
   const out = [];
   let missing = 0;
   for (const s of sentences(text)) {
-    const key = keyOf(s);
+    let key = keyOf(s);
     if (!key) continue;
+    // American English ('en-us'): a sentence that differs from the British one only by a spelling that sounds the same
+    // (color, gray, center) is read with the British sentence's clip; other US words have no clip (missing)
+    if (alt && !has(key) && has(keyOf(alt(s)))) key = keyOf(alt(s));
     if (has(key)) {
       out.push([key]);
       continue;
@@ -347,7 +352,7 @@ export function createClipPlayer({ win, base = CLIP_BASE, voice = () => null } =
     const code = codeOf(lang);
     const idx = indexes.get(code);
     if (!idx || typeof idx.then === 'function') return null;
-    const p = planText(text, idx);
+    const p = planText(text, idx, lang === 'en' && usEnglish() ? britishSpelling : null);
     return { ...p, lang, code, count: p.sentences.reduce((n, s) => n + s.length, 0) };
   }
 

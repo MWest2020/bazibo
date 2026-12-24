@@ -1,11 +1,11 @@
 // American English (Mark, mail of 24 Dec 2026, on the US analysis: "aanpassen voor de amerikaanse markt", the default
 // "apart": a separate en-US next to the British English of the `en` tables). Behind the release flag 'en-us'.
 //
-// The `en` tables stay British ("colour", "maths"; translation review: en-GB). A device whose first English language is
-// en-US (navigator.languages: "en-US", "en-US-…") gets, while 'en-us' is on and the app speaks English, every English
-// string through `american()`: first an explicit US line from `US_LINES` (where the words differ, not only the
+// The `en` tables stay British ("colour", "maths"; translation review: en-GB). A device whose first language is en-US
+// (navigator.languages[0]: "en-US", "en-US-…") gets, while 'en-us' is on and the app speaks English, every English
+// string through `americanize()`: first an explicit US line from `US_LINES` (where the words differ, not only the
 // spelling: trousers → pants, Sort the Rubbish → Sort the Trash), else the British line with US spelling (`usSpelling`,
-// a fixed word list, never inside a {placeholder}). Anything else (en-GB, plain "en", en-AU, a ?lang=en address) keeps
+// a fixed word list, never inside a {placeholder}). Anything else (a first language en-GB, plain "en", en-AU, or any other language first) keeps
 // British English exactly as before. `tests/en-us.test.js` keeps every line in step with its British original and
 // fails on a British word left in any US string.
 //
@@ -249,6 +249,16 @@ export const US_LINES = Object.freeze({
   'winkel.item.cookie': ['biscuit', 'cookie'],
 });
 
+/** Spellings that sound the same both ways (never math/maths): American → British, for Voorlezen's clips, which were
+ *  spoken from the British lines (voorlezen-clips.js planText). */
+const SAME_SOUND = Object.freeze({ color: 'colour', favorite: 'favourite', flavor: 'flavour', neighbor: 'neighbour', harbor: 'harbour', armor: 'armour', behavior: 'behaviour', honor: 'honour', humor: 'humour', gray: 'grey', center: 'centre', centered: 'centred', meter: 'metre', liter: 'litre', theater: 'theatre', organiz: 'organis', recogniz: 'recognis', memoriz: 'memoris', realiz: 'realis', yogurt: 'yoghurt', traveling: 'travelling', traveled: 'travelled', kilometer: 'kilometre' });
+const SAME_RE = new RegExp(`\\b(${Object.keys(SAME_SOUND).join('|')})`, 'gi');
+
+/** A US sentence with the British spelling of the words that sound the same (pure). */
+export function britishSpelling(s) {
+  return String(s).replace(SAME_RE, (m) => keepCase(m, SAME_SOUND[m.toLowerCase()]));
+}
+
 /** The US line for `key`, given its British line `en` (undefined stays undefined). */
 export function americanize(key, en) {
   if (en === undefined) return en;
@@ -257,14 +267,12 @@ export function americanize(key, en) {
   return usSpelling(en);
 }
 
-/** Is the device American English? The first English tag of its languages is en-US (or en-US-…). */
+/** Is the device American English? Its first language is en-US (or en-US-…). */
 export function isUsDevice(tags = []) {
-  for (const tag of tags) {
-    const t = String(tag || '').replace(/_/g, '-').toLowerCase();
-    if (t !== 'en' && !t.startsWith('en-')) continue;
-    return t === 'en-us' || t.startsWith('en-us-');
-  }
-  return false;
+  // the device's first language only: Chrome's default list in the Netherlands is "nl-NL, nl, en-US, en", and a Dutch
+  // child who picks English keeps British English
+  const t = String(tags[0] || '').replace(/_/g, '-').toLowerCase();
+  return t === 'en-us' || t.startsWith('en-us-');
 }
 
 /** British words that must never reach a US screen (tests/en-us.test.js runs it over every US string). */

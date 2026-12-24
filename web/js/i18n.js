@@ -55,7 +55,7 @@ export const EN_US_FLAG = 'en-us';
 let usDevice = false;
 const usCache = new Map();
 
-/** Remember the device's languages (navigator.languages): American English needs en-US as its first English tag. */
+/** Remember the device's languages (navigator.languages): American English needs en-US as its first language. */
 export function setDeviceLangs(tags = []) {
   usDevice = isUsDevice(tags);
 }

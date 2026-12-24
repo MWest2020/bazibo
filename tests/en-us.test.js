@@ -6,7 +6,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { allStrings, setLang, setDeviceLangs, t, usEnglish } from '../web/js/i18n.js';
 import { RELEASE, resolveFlags, useFlags } from '../web/js/release.js';
-import { usSpelling, americanize, isUsDevice, US_LINES, BRITISH } from '../web/js/en-us.js';
+import { usSpelling, americanize, isUsDevice, US_LINES, BRITISH, britishSpelling } from '../web/js/en-us.js';
+import { planText, keyOf } from '../web/js/voorlezen-clips.js';
 import { digital, digLabel, alarmDisplay, label, isPm, TIERS } from '../web/games/klok/time.js';
 import { stripHour } from '../web/games/klok/klok-kunst.js';
 import { BRAND } from '../web/js/brand.js';
@@ -24,12 +25,13 @@ await import('../web/js/random.js');
 const EN = allStrings().en;
 const AMPM = ['a.m.', 'p.m.'];
 
-test('only an en-US device is American: the first English tag decides', () => {
+test('only an en-US device is American: the first language decides', () => {
   assert.equal(isUsDevice(['en-US']), true);
   assert.equal(isUsDevice(['en-us']), true);
   assert.equal(isUsDevice(['en_US']), true);
-  assert.equal(isUsDevice(['nl-NL', 'en-US']), true);
-  assert.equal(isUsDevice(['es-US', 'en-US']), true); // Spanish is not English: the first English tag is en-US
+  assert.equal(isUsDevice(['en-US', 'en']), true);
+  assert.equal(isUsDevice(['nl-NL', 'nl', 'en-US', 'en']), false); // Chrome's default in the Netherlands: British
+  assert.equal(isUsDevice(['es-US', 'en-US']), false);
   assert.equal(isUsDevice(['en-GB', 'en-US']), false);
   assert.equal(isUsDevice(['en']), false);
   assert.equal(isUsDevice(['en-AU']), false);
@@ -129,4 +131,13 @@ test("Klok kijken on en-US: a.m. and p.m. instead of the 24-hour clock, the same
 test('Winkeltje starts in dollars on en-US only when nothing was chosen', () => {
   const src = readFileSync(join(ROOT, 'web/games/winkel/winkel.js'), 'utf8');
   assert.match(src, /loadGameOption\(meta\.id, 'currency', usEnglish\(\) \? 'usd' : 'eur'\)/);
+});
+
+test("Voorlezen in American English: a same-sounding spelling finds the British clip, other words do not", () => {
+  assert.equal(britishSpelling('Pick a color and tap a gray part in the center.'), 'Pick a colour and tap a grey part in the centre.');
+  assert.equal(britishSpelling('Great math!'), 'Great math!'); // math and maths sound different: no clip borrowed
+  const index = { s: { [keyOf('Pick a colour and tap a part')]: ['p', 0, 1], [keyOf('Sort the Rubbish')]: ['p', 1, 1] }, t: [] };
+  assert.equal(planText('Pick a color and tap a part', index).missing, 1, 'without alt: as before');
+  assert.equal(planText('Pick a color and tap a part', index, britishSpelling).missing, 0);
+  assert.equal(planText('Sort the Trash', index, britishSpelling).missing, 1, 'other words: no British clip read for them');
 });

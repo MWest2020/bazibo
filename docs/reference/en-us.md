@@ -6,9 +6,10 @@ dollar optie?", with the default "apart": American English next to British Engli
 
 ## Who gets it
 
-A device whose **first English language** is en-US (`navigator.languages`: "en-US" or "en-US-…"; `isUsDevice` in
-`web/js/en-us.js`), while the app speaks English and `'en-us'` is on (`usEnglish()` in `web/js/i18n.js`). en-GB, plain
-"en", en-AU, en-CA and a `?lang=en` address keep British English, exactly as before. Settings has no separate
+A device whose **first language** is en-US (`navigator.languages[0]`: "en-US" or "en-US-…"; `isUsDevice` in
+`web/js/en-us.js`), while the app speaks English and `'en-us'` is on (`usEnglish()` in `web/js/i18n.js`). A first
+language en-GB, plain "en", en-AU or en-CA keeps British English, exactly as before, and so does a Dutch device that
+lists en-US further down (Chrome's default in the Netherlands is "nl-NL, nl, en-US, en") when the child picks English. Settings has no separate
 "English (US)" button: the device decides, as Kaartpuzzel's own country does.
 
 ## What changes
@@ -28,6 +29,14 @@ A device whose **first English language** is en-US (`navigator.languages`: "en-U
 - **Winkeltje.** The dollars were already there (`winkel-dollar`, live since 11 Dec 2026). In American English a child
   who has not chosen yet starts in dollars; a choice made stays.
 - **The home description** (`meta.description`) says "math" (the price stays €1: the website sells in euros).
+
+## Voorlezen
+
+Bazibo's own voice was spoken from the British lines. A US sentence that differs only by a spelling that sounds the
+same (color, gray, center, favorite) is read with the British sentence's clip (`britishSpelling`, `planText`'s `alt`);
+a sentence with other words (Sort the Trash, math, a.m. and p.m.) has no clip of its own yet and falls back as any
+missing sentence does (the device's own voice). Clips for the US lines: `tools/voorlezen/` with the US lines added,
+before `'en-us'` is `true`.
 
 ## Not yet
 
