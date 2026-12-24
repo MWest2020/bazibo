@@ -9,7 +9,7 @@
     "tafels",
     "winkel",
     "kralen",
-    "elastiek"
+    "codeer"
    ]
   ],
   [
@@ -29,8 +29,17 @@
     "kaart",
     "planeten",
     "afval",
-    "keuken",
-    "gevoelens"
+    "keuken"
+   ]
+  ],
+  [
+   "ik",
+   "ik",
+   [
+    "gevoelens",
+    "beweeg",
+    "papegaai",
+    "lachspiegel"
    ]
   ],
   [
@@ -51,13 +60,13 @@
     "verstop",
     "verschillen",
     "schuif",
+    "elastiek",
     "kermis",
     "picturedoku",
     "treintje",
     "mollen",
     "schenken",
     "groei",
-    "codeer",
     "dogudoku"
    ]
   ],
@@ -94,8 +103,7 @@
     "piano",
     "drums",
     "dj",
-    "disco",
-    "beweeg"
+    "disco"
    ]
   ],
   [
@@ -105,9 +113,7 @@
     "aankleden",
     "speelplek",
     "tuintje",
-    "papegaai",
-    "rusttafel",
-    "lachspiegel"
+    "rusttafel"
    ]
   ],
   [
@@ -131,7 +137,7 @@
     "tafels",
     "winkel",
     "kralen",
-    "elastiek"
+    "codeer"
    ]
   ],
   [
@@ -151,8 +157,17 @@
     "kaart",
     "planeten",
     "afval",
-    "keuken",
-    "gevoelens"
+    "keuken"
+   ]
+  ],
+  [
+   "ik",
+   "ik",
+   [
+    "gevoelens",
+    "beweeg",
+    "papegaai",
+    "lachspiegel"
    ]
   ],
   [
@@ -173,7 +188,6 @@
     "mollen",
     "schenken",
     "groei",
-    "codeer",
     "dogudoku",
     "kermis"
    ]
@@ -186,7 +200,8 @@
     "memory",
     "verstop",
     "verschillen",
-    "schuif"
+    "schuif",
+    "elastiek"
    ]
   ],
   [
@@ -222,8 +237,7 @@
     "piano",
     "drums",
     "dj",
-    "disco",
-    "beweeg"
+    "disco"
    ]
   ],
   [
@@ -233,9 +247,7 @@
     "aankleden",
     "speelplek",
     "tuintje",
-    "papegaai",
-    "rusttafel",
-    "lachspiegel"
+    "rusttafel"
    ]
   ],
   [
@@ -259,7 +271,7 @@
     "tafels",
     "winkel",
     "kralen",
-    "elastiek",
+    "codeer",
     "letters",
     "doolhof",
     "woordzoeker",
@@ -273,8 +285,17 @@
     "kaart",
     "planeten",
     "afval",
-    "keuken",
-    "gevoelens"
+    "keuken"
+   ]
+  ],
+  [
+   "ik",
+   "ik",
+   [
+    "gevoelens",
+    "beweeg",
+    "papegaai",
+    "lachspiegel"
    ]
   ],
   [
@@ -295,13 +316,13 @@
     "verstop",
     "verschillen",
     "schuif",
+    "elastiek",
     "kermis",
     "picturedoku",
     "treintje",
     "mollen",
     "schenken",
     "groei",
-    "codeer",
     "dogudoku"
    ]
   ],
@@ -342,16 +363,13 @@
     "aankleden",
     "speelplek",
     "tuintje",
-    "papegaai",
-    "rusttafel",
-    "lachspiegel"
+    "rusttafel"
    ]
   ],
   [
    "action",
    "action",
    [
-    "beweeg",
     "blokken",
     "bubbels",
     "glijhockey",
