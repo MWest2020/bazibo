@@ -66,13 +66,13 @@ const TOOL_SVG = {
   // a bottle (the flesje button)
   fles: `<path d="M17 5h6v9c5 2 7 6 7 10v9a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3v-9c0-4 2-8 7-10z" fill="#e3f1f5" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M11 28h18v5a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" fill="#e69aa3"/><path d="M11 23h18v5H11z" fill="#86b2dc"/><path d="M15 5h10" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`,
   // graven: a finger-wide furrow with its light and dark edge
-  graven: `<rect x="4" y="6" width="32" height="28" rx="5" fill="#f2cf8f" stroke="${INK}" stroke-width="2.3"/><path d="M8 26c6-10 12 4 24-10" fill="none" stroke="#a8742f" stroke-width="5" stroke-linecap="round"/><path d="M8 29c6-10 12 4 24-10" fill="none" stroke="#fff3d6" stroke-width="2" stroke-linecap="round"/>`,
+  graven: `<rect x="4" y="6" width="32" height="28" rx="5" fill="#f2cf8f" stroke="${INK}" stroke-width="2.3"/><path d="M8 25c6-10 12 4 24-10" fill="none" stroke="#f9e3b4" stroke-width="9" stroke-linecap="round"/><path d="M8 25c6-10 12 4 24-10" fill="none" stroke="#dcae6c" stroke-width="5" stroke-linecap="round"/><path d="M9 27c6-10 12 4 24-10" fill="none" stroke="#b98a52" stroke-width="1.6" stroke-linecap="round"/>`,
   // harken: a rake
   harken: `<path d="M20 4v16" stroke="#a86b3c" stroke-width="3.5" stroke-linecap="round"/><path d="M7 21h26" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M9 22v11M15.7 22v11M24.3 22v11M31 22v11" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
   // kasteel: a sand castle tower
-  kasteel: `<path d="M9 34V15h4v4h4v-4h6v4h4v-4h4v19z" fill="#e2b07a" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M17 34v-7a3 3 0 0 1 6 0v7" fill="#a8742f" stroke="${INK}" stroke-width="2"/><path d="M20 4v8M20 4l7 3-7 3" fill="#e69aa3" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
+  kasteel: `<path d="M9 34V15h4v4h4v-4h6v4h4v-4h4v19z" fill="#f9e3b4" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 34v-7a3 3 0 0 1 6 0v7" fill="#dcae6c" stroke="${INK}" stroke-width="2"/><path d="M20 4v8M20 4l7 3-7 3" fill="#ef84b6" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
   // water: a little bucket pouring
-  water: `<g transform="rotate(-28 18 18)"><path d="M8 10h20l-3 20H11z" fill="#59b3a6" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M6 10h24" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g><path d="M29 22q3 5 1 10" fill="none" stroke="#3fb4b6" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="35" r="2.4" fill="#3fb4b6"/>`,
+  water: `<g transform="rotate(-28 18 18)"><path d="M8 10h20l-3 20H11z" fill="#f9e3b4" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M6 10h24" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g><path d="M29 22q3 5 1 10" fill="none" stroke="#4cc0b4" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="35" r="2.4" fill="#4cc0b4" stroke="${INK}" stroke-width="1.2"/>`,
   // Weer rustig: three slow waves
   rustig: `<g fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"><path d="M5 13q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 21q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 29q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/></g>`,
   back: `<path d="M24 9 13 20l11 11" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
@@ -107,26 +107,22 @@ function sandCard() {
 
 function trayCard() {
   let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#f2cf8f" stroke="${INK}" stroke-width="3"/>`;
-  // a furrow with its dark and light edge, a moat of water round a castle
-  s += `<path d="M14 30c20-14 40 10 70-6" fill="none" stroke="#c98f52" stroke-width="8" stroke-linecap="round"/><path d="M14 34c20-14 40 10 70-6" fill="none" stroke="#fff3d6" stroke-width="3" stroke-linecap="round"/>`;
-  s += `<circle cx="112" cy="62" r="27" fill="#c98f52"/><circle cx="112" cy="62" r="24" fill="#3fb4b6"/><circle cx="112" cy="62" r="15" fill="#e2b07a" stroke="${INK}" stroke-width="2.4"/>`;
-  for (let k = 0; k < 8; k++) {
-    const a = (k / 8) * Math.PI * 2;
-    s += `<rect x="${f1(112 + Math.cos(a) * 13 - 3)}" y="${f1(62 + Math.sin(a) * 13 - 3)}" width="6" height="6" rx="1" fill="#f2cf8f" stroke="${INK}" stroke-width="1.4"/>`;
-  }
-  s += `<path d="M24 74q8-6 16 0t16 0" fill="none" stroke="#c98f52" stroke-width="4" stroke-linecap="round"/><path d="M24 82q8-6 16 0t16 0" fill="none" stroke="#c98f52" stroke-width="4" stroke-linecap="round"/>`;
+  // a furrow with its ridge and its cut-paper edge, a pool, and a castle from above
+  s += `<path d="M14 34c20-14 40 10 66-6" fill="none" stroke="#f9e3b4" stroke-width="13" stroke-linecap="round"/><path d="M14 34c20-14 40 10 66-6" fill="none" stroke="#dcae6c" stroke-width="7" stroke-linecap="round"/><path d="M15 36c20-14 40 10 66-6" fill="none" stroke="#b98a52" stroke-width="2" stroke-linecap="round"/>`;
+  s += `<path d="M18 70c6-10 26-10 34-2s-2 18-16 18-24-6-18-16z" fill="#9fdcd4"/><path d="M23 72c6-7 20-7 25-1s-2 12-12 12-17-4-13-11z" fill="#4cc0b4"/>`;
+  s += `<g transform="translate(88 30) scale(1.35)">${castleSvg('#ef84b6')}</g>`;
   s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
   return s;
 }
 
 /** A round fish seen from above, nose to +x (the pond and its card). */
 export function fishSvg(x, y, rot, c, c2, sc = 1) {
-  const DK = '#0c4f5c';
+  const DK = INK;
   return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(${sc})"><path d="M-26 0C-44 -6 -58 -22 -62 -14S-52 0 -62 14S-44 6 -26 0z" fill="${c2}" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="34" ry="23" fill="${c}" stroke="${DK}" stroke-width="3"/><circle cx="20" cy="-11" r="4.2" fill="${INK}"/><circle cx="20" cy="11" r="4.2" fill="${INK}"/></g>`;
 }
 
 function pondCard() {
-  const DK = '#0c4f5c';
+  const DK = INK;
   let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#1b8a90" stroke="${INK}" stroke-width="3"/>`;
   for (const [r, o] of [[10, 0.9], [20, 0.7], [30, 0.5], [40, 0.3]]) s += `<circle cx="66" cy="48" r="${r}" fill="none" stroke="#d6f6f2" stroke-width="2.5" opacity="${o}"/>`;
   s += `<circle cx="66" cy="48" r="5" fill="#ffffff" opacity="0.85"/>`;
@@ -152,15 +148,65 @@ function lightsCard() {
   return s;
 }
 
-/** Kleurenwind's colours (light, so where ribbons cross they mix like paint: the three primaries of print and their mixes). */
+/**
+ * Kleurenwind's colours: a light tint for the ribbons (where ribbons cross they multiply like paint, so they must be light)
+ * and a solid for the leaves and petals (the brand's night shades), each with its own pattern. `id` names it as Verf
+ * mengen does.
+ */
 export const WIND_COLOURS = Object.freeze([
-  Object.freeze({ id: 'geel', hex: '#ffe27a', pattern: 'dots' }),
-  Object.freeze({ id: 'blauw', hex: '#86cdf5', pattern: 'hstripes' }),
-  Object.freeze({ id: 'roze', hex: '#f59bc0', pattern: 'diag' }),
-  Object.freeze({ id: 'groen', hex: '#b5e3a1', pattern: 'checks' }),
-  Object.freeze({ id: 'oranje', hex: '#ffc38a', pattern: 'rings' }),
-  Object.freeze({ id: 'paars', hex: '#c9b2f0', pattern: 'cross' }),
+  Object.freeze({ id: 'geel', hex: '#ffdf85', solid: '#e9b43f', pattern: 'dots' }),
+  Object.freeze({ id: 'blauw', hex: '#a3d2f2', solid: '#74b4ea', pattern: 'hstripes' }),
+  Object.freeze({ id: 'roze', hex: '#f5a9cb', solid: '#ef84b6', pattern: 'cross' }),
+  Object.freeze({ id: 'groen', hex: '#9bdcd2', solid: '#4cc0b4', pattern: 'checks' }),
+  Object.freeze({ id: 'oranje', hex: '#f8b79a', solid: '#f08a5e', pattern: 'diag' }),
+  Object.freeze({ id: 'paars', hex: '#c3b6f5', solid: '#a79bf2', pattern: 'rings' }),
 ]);
+/** With "alles" chosen the leaves take autumn's colours and the petals blossom's. */
+export const AUTUMN = Object.freeze(['#e9b43f', '#f08a5e', '#d9663f', '#b97f0a', '#e9b43f', '#8fbf5a']);
+export const BLOSSOM = Object.freeze(['#ef84b6', '#fae4ef', '#a79bf2', '#ffffff']);
+
+/** Leaves and petals, in a 24 x 24 box, the long axis along x: [outline, rib]. */
+export const LEAVES = Object.freeze([
+  ['M3 12C6 4 15 3 21 12C15 21 6 20 3 12Z', 'M1 12H17'],
+  ['M3 12C3 9 5 8 6.5 9C6 6 9 4.5 11 6.5C12 4 16 4 16.5 7C19 6.5 21.5 9 21 12C21.5 15 19 17.5 16.5 17C16 20 12 20 11 17.5C9 19.5 6 18 6.5 15C5 16 3 15 3 12Z', 'M1 12H18'],
+  ['M4 12L13 4.5C18 4.5 22 8 22 11L19.5 12L22 13C22 16 18 19.5 13 19.5Z', 'M1.5 12H9'],
+]);
+export const PETALS = Object.freeze([
+  ['M3 12C7 7 13 5 18 7C21 8.5 21 11 19.5 12C21 13 21 15.5 18 17C13 19 7 17 3 12Z', 'M6 12H11'],
+  ['M4 12A8 5.5 0 1 0 20 12A8 5.5 0 1 0 4 12Z', 'M7 12H11'],
+]);
+
+/** A round swatch of a wind colour with its pattern; `-1`: "alles", six wedges of the solids. */
+export function windSwatchSvg(i) {
+  if (i < 0) {
+    let s = '';
+    WIND_COLOURS.forEach((c, k) => {
+      const a0 = (k / 6) * Math.PI * 2 - Math.PI / 2;
+      const a1 = ((k + 1) / 6) * Math.PI * 2 - Math.PI / 2;
+      s += `<path d="M20 20L${f1(20 + Math.cos(a0) * 17)} ${f1(20 + Math.sin(a0) * 17)}A17 17 0 0 1 ${f1(20 + Math.cos(a1) * 17)} ${f1(20 + Math.sin(a1) * 17)}Z" fill="${c.solid}"/>`;
+    });
+    return `<svg viewBox="0 0 40 40" aria-hidden="true">${s}<circle cx="20" cy="20" r="17" fill="none" stroke="${INK}" stroke-width="2.5"/></svg>`;
+  }
+  const c = WIND_COLOURS[i];
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${c.solid}" stroke="${INK}" stroke-width="2.5"/>${patternMarks(c.pattern, 20, 20, 15, INK)}</svg>`;
+}
+
+const leafAt = (shape, fill, tf) => `<g transform="${tf}"><path d="${shape[0]}" fill="${fill}" stroke="${INK}" stroke-width="1.7" stroke-linejoin="round"/><path d="${shape[1]}" stroke="${INK}" stroke-width="1.3" stroke-linecap="round"/></g>`;
+/** The three kinds of what rides the wind (the toggle's pictures, 48 x 48). */
+const MODE_SVG = {
+  linten: `<path d="M6 13C14 5 22 17 30 11C35 7 39 8 42 11V20C39 17 35 16 30 20C22 26 14 14 6 22Z" fill="#a3d2f2" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 25C14 17 22 29 30 23C35 19 39 20 42 23V32C39 29 35 28 30 32C22 38 14 26 6 34Z" fill="#f5a9cb" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`,
+  blaadjes: leafAt(LEAVES[0], '#f08a5e', 'translate(24 22) rotate(-30) scale(1.45) translate(-12 -12)') + leafAt(LEAVES[2], '#e9b43f', 'translate(33 34) rotate(40) scale(0.85) translate(-12 -12)'),
+  bloemen: [0, 120, 240].map((a, k) => leafAt(PETALS[0], ['#ef84b6', '#fae4ef', '#ef84b6'][k], `translate(24 24) rotate(${a - 90}) translate(9 0) scale(0.95) translate(-3 -12)`)).join('') + `<circle cx="24" cy="24" r="3.5" fill="#e9b43f" stroke="${INK}" stroke-width="1.8"/>`,
+};
+export const modeSvg = (id) => `<svg viewBox="0 0 48 48" aria-hidden="true">${MODE_SVG[id] || ''}</svg>`;
+
+/** A castle seen from above (40 x 40, its middle at 20 20): eight merlons, the wall, the yard, a pennant. */
+export function castleSvg(flag = '#ef84b6', shadow = true) {
+  let m = '';
+  for (let k = 0; k < 8; k++) m += `<rect x="16.5" y="2.5" width="7" height="7" rx="1.5" transform="rotate(${k * 45} 20 20)"/>`;
+  return `${shadow ? '<circle cx="23" cy="24" r="15.5" fill="#b98a52"/>' : ''}<g fill="#f9e3b4" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round">${m}<circle cx="20" cy="20" r="13.5"/></g><circle cx="20" cy="20" r="8" fill="#dcae6c" stroke="${INK}" stroke-width="2"/><path d="M20 20V11" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M20 10.5l8.5 3.2-8.5 3.2z" fill="${flag}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="1.6" fill="${INK}"/>`;
+}
+export const FLAGS = Object.freeze(['#ef84b6', '#e9b43f', '#74b4ea', '#f08a5e', '#a79bf2', '#4cc0b4']);
 
 function windCard() {
   let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#fcf8f1" stroke="${INK}" stroke-width="3"/>`;
@@ -170,6 +216,7 @@ function windCard() {
     ['M144 76C120 88 104 66 80 72S44 88 20 70', 2, 'diag'],
   ];
   for (const [d, i] of rib) s += `<path d="${d}" fill="none" stroke="${WIND_COLOURS[i].hex}" stroke-width="16" stroke-linecap="round" opacity="0.88"/>`;
+  s += leafAt(LEAVES[0], '#f08a5e', 'translate(118 58) rotate(-25) scale(1.3) translate(-12 -12)') + leafAt(LEAVES[2], '#e9b43f', 'translate(140 46) rotate(35) scale(0.9) translate(-12 -12)') + leafAt(PETALS[0], '#ef84b6', 'translate(58 22) rotate(15) scale(0.9) translate(-12 -12)');
   s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
   return s;
 }

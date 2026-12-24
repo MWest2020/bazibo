@@ -17,6 +17,7 @@ export const DIG_R = 2.6; // cells
 export const RAKE_TINES = 4;
 export const TOOLS = Object.freeze(['graven', 'harken', 'kasteel', 'water']);
 export const CASTLE_R = 9;
+export const MAX_CASTLES = 12;
 
 export function gridFor(w, h, cells = 16000) {
   const size = Math.sqrt(Math.max(1, w * h) / cells);
@@ -35,8 +36,8 @@ export function createTray(cols, rows) {
     smoothing: 0, // Weer rustig: steps left of the slow wave
     box: null, // [x0, y0, x1, y1]: where the next step looks (null: nothing moves)
     wetBox: false, // water somewhere in it
-    draw: [0, 0, cols - 1, rows - 1], // where to draw again
     dirty: true,
+    castles: [], // { x, y, r } in cells: drawn as crisp pictures over the sand (rusttafel.js), their sand in h
   };
   return t;
 }
@@ -49,6 +50,7 @@ const idx = (t, x, y) => y * t.cols + x;
  */
 export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
   const { cols, rows, h } = t;
+  if (t.castles.length) knock(t, x, y);
   const R = r + rim;
   let taken = 0;
   const ring = [];
@@ -95,7 +97,11 @@ export function rake(t, x, y, dx, dy) {
   return taken;
 }
 
-/** The castle mould: a round tower with battlements, of wet sand, pressed at (x, y). */
+/**
+ * The castle mould: a round tower of wet sand pressed at (x, y). Its sand is a flat-topped heap in the field (water runs
+ * round it, wet sand holds its steep wall); the tower itself is a picture drawn over it (`t.castles`). A castle pressed
+ * on another one takes its place; past MAX_CASTLES the oldest goes (its sand stays, a heap).
+ */
 export function castle(t, x, y, r = CASTLE_R) {
   const { cols, rows, h, wet } = t;
   for (let gy = Math.max(0, Math.floor(y - r - 1)); gy <= Math.min(rows - 1, Math.ceil(y + r + 1)); gy++) {
@@ -103,18 +109,29 @@ export function castle(t, x, y, r = CASTLE_R) {
       const d = Math.hypot(gx - x, gy - y);
       if (d > r + 0.5) continue;
       const i = idx(t, gx, gy);
-      let top = BASE + 1.4;
-      // battlements: on the rim, every other eighth a notch
-      if (d > r - 1.6) {
-        const a = Math.atan2(gy - y, gx - x);
-        const notch = Math.floor(((a + Math.PI) / (2 * Math.PI)) * 12) % 2 === 0;
-        top = notch ? BASE + 1.0 : BASE + 1.8;
-      } else if (d < r * 0.35) top = BASE + 1.55; // a little top in the middle
+      const top = BASE + 1.6;
       if (h[i] < top) h[i] = top;
       wet[i] = 1;
     }
   }
+  t.castles = t.castles.filter((c) => Math.hypot(c.x - x, c.y - y) > (c.r + r) * 0.6);
+  t.castles.push({ x, y, r, id: (t.castleId = (t.castleId || 0) + 1) });
+  while (t.castles.length > MAX_CASTLES) t.castles.shift();
+  t.castlesChanged = true;
   touchBox(t, x - r - 1, y - r - 1, x + r + 1, y + r + 1);
+}
+
+/** Digging into a castle's middle knocks it down: the picture goes, its sand dries a little and slumps. */
+function knock(t, x, y) {
+  const hit = t.castles.find((c) => Math.hypot(c.x - x, c.y - y) < c.r * 0.6);
+  if (!hit) return;
+  t.castles = t.castles.filter((c) => c !== hit);
+  t.castlesChanged = true;
+  const { cols, rows, wet } = t;
+  for (let gy = Math.max(0, Math.floor(hit.y - hit.r - 1)); gy <= Math.min(rows - 1, Math.ceil(hit.y + hit.r + 1)); gy++) {
+    for (let gx = Math.max(0, Math.floor(hit.x - hit.r - 1)); gx <= Math.min(cols - 1, Math.ceil(hit.x + hit.r + 1)); gx++) wet[idx(t, gx, gy)] *= 0.25;
+  }
+  touchBox(t, hit.x - hit.r - 1, hit.y - hit.r - 1, hit.x + hit.r + 1, hit.y + hit.r + 1);
 }
 
 /** The bucket: water poured at (x, y). */
@@ -131,12 +148,27 @@ export function pourWater(t, x, y, amount = 0.08, r = 2.2) {
   touchBox(t, x - r, y - r, x + r, y + r);
 }
 
-/** Weer rustig: a slow wave that smooths everything flat (and takes the water with it). */
+/** The water's looks (sand-draw.js draws one flat tone each): none, shallow, water, deep. */
+export const SHALLOW = 0.05;
+export const DEEP_WATER = 0.22;
+export const waterClass = (v) => (v <= 0.004 ? 0 : v < SHALLOW ? 1 : v < DEEP_WATER ? 2 : 3);
+
+export const BAND_STEP = 0.12; // sand-draw.js: a ridge above BASE + this, a furrow below BASE - this
+
+export const WAVE = 8; // columns: the width of Weer rustig's wave
+
+/**
+ * Weer rustig: a slow wave that runs over the tray from left to right in `steps` steps and leaves it flat behind it
+ * (water and castles go with it). Only the wave's band changes in a step, so a step draws only that band.
+ */
 export function calm(t, steps = 90) {
   t.smoothing = steps;
+  t.calmSteps = steps;
   t.active = 1;
-  markDraw(t, 0, 0, t.cols - 1, t.rows - 1);
 }
+
+/** Where the wave is (its front, in columns) at the current step. */
+export const waveFront = (t) => (1 - t.smoothing / Math.max(1, t.calmSteps)) * (t.cols + WAVE);
 
 /**
  * One step: steep slopes slide flatter (wet sand holds more), water runs downhill and soaks in, the smoothing wave.
@@ -147,9 +179,14 @@ export function step(t) {
   let change = 0;
   let water = 0;
   let left = 0;
-  // only where something moves (`t.box`, the cells changed in the last step and round them; a full tray while smoothing)
+  // only where something moves (`t.box`, the cells changed in the last step and round them; and Weer rustig's band)
   const full = t.smoothing > 0;
-  const bx = full ? [0, 0, cols - 1, rows - 1] : t.box;
+  let bx = t.box;
+  if (full) {
+    const f = waveFront(t);
+    const band = [Math.max(0, Math.floor(f - WAVE) - 1), 0, Math.min(cols - 1, Math.ceil(f) + 1), rows - 1];
+    bx = bx ? [Math.min(bx[0], band[0]), 0, Math.max(bx[2], band[2]), rows - 1] : band;
+  }
   if (!bx) {
     t.active = 0;
     return 0;
@@ -159,12 +196,14 @@ export function step(t) {
   let cy0 = rows;
   let cx1 = -1;
   let cy1 = -1;
+  // seen: part of the next step's work; shown: its look may have changed, its tiles are drawn again
   const seen = (x, y) => {
     if (x < cx0) cx0 = x;
     if (x > cx1) cx1 = x;
     if (y < cy0) cy0 = y;
     if (y > cy1) cy1 = y;
   };
+  const shown = (x, y) => markTiles(t, x, y, x + 1, y + 1);
   // sand: between each cell and its right and lower neighbour, a step steeper than the sand holds slides down
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
@@ -176,6 +215,7 @@ export function step(t) {
         change += m;
         seen(x, y);
         seen(Math.min(cols - 1, x + 1), Math.min(rows - 1, y + 1));
+        if (m > 0.003) shown(x, y);
       }
     }
   }
@@ -191,6 +231,7 @@ export function step(t) {
           water += m;
           seen(x, y);
           seen(Math.min(cols - 1, x + 1), Math.min(rows - 1, y + 1));
+          if (m > 0.004) shown(x, y);
         }
       }
     }
@@ -209,32 +250,65 @@ export function step(t) {
     }
     if (!left && !water) t.wetBox = false;
   }
-  if (full) {
-    // Weer rustig: every cell a little towards flat sand, the water a little less, until it is flat
-    const k = 1 / Math.max(4, t.smoothing);
-    for (let i = 0; i < h.length; i++) {
-      const d = BASE - h[i];
-      h[i] += d * k;
-      w[i] *= 1 - k * 2;
-      wet[i] *= 1 - k;
-      change += Math.abs(d * k);
+  // what each cell looks like (its water's tone, wet or dry, its sand's band): a cell that looks different is drawn again
+  if (!t.look || t.look.length !== h.length) t.look = new Uint8Array(h.length);
+  for (let y = y0; y <= y1; y++) {
+    for (let x = x0; x <= x1; x++) {
+      const i = y * cols + x;
+      const v = h[i];
+      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3);
+      if (c !== t.look[i]) {
+        t.look[i] = c;
+        shown(x, y);
+      }
     }
+  }
+  if (full) {
+    // Weer rustig: in the wave's band every cell goes towards flat sand, more the further behind the front it is; behind
+    // the band all is flat; the castles it passes are washed away
+    const f = waveFront(t);
+    const xa = Math.max(0, Math.floor(f - WAVE) - 1);
+    const xb = Math.min(cols - 1, Math.ceil(f));
+    for (let x = xa; x <= xb; x++) {
+      const k = clamp01((f - x) / WAVE);
+      if (k <= 0) continue;
+      for (let y = 0; y < rows; y++) {
+        const i = y * cols + x;
+        const d = BASE - h[i];
+        if (k >= 1) {
+          change += Math.abs(d);
+          h[i] = BASE;
+          w[i] = 0;
+          wet[i] = 0;
+        } else {
+          h[i] += d * k * 0.35;
+          w[i] *= 1 - k * 0.5;
+          wet[i] *= 1 - k * 0.3;
+          change += Math.abs(d * k * 0.35);
+        }
+      }
+    }
+    if (xb >= xa) {
+      markTiles(t, xa, 0, xb, rows - 1);
+      seen(xa, 0);
+      seen(xb, rows - 1);
+    }
+    const n = t.castles.length;
+    t.castles = t.castles.filter((c) => c.x > f - WAVE / 2);
+    if (t.castles.length !== n) t.castlesChanged = true;
     t.smoothing--;
     if (!t.smoothing) {
+      t.castles = [];
       h.fill(BASE);
       w.fill(0);
       wet.fill(0);
       t.wetBox = false;
+      markTiles(t, 0, 0, cols - 1, rows - 1);
     }
-    cx0 = 0;
-    cy0 = 0;
-    cx1 = cols - 1;
-    cy1 = rows - 1;
   }
   change += water;
   // the next step looks where this one changed something, and two cells round it
   t.box = cx1 >= 0 && (change > 1e-4 || left > 0) ? [Math.max(0, cx0 - 2), Math.max(0, cy0 - 2), Math.min(cols - 1, cx1 + 2), Math.min(rows - 1, cy1 + 2)] : null;
-  if (cx1 >= 0) markDraw(t, cx0, cy0, cx1, cy1);
   t.active = t.box || t.smoothing > 0 ? 1 : 0;
   return change;
 }
@@ -247,11 +321,44 @@ export function touchBox(t, x0, y0, x1, y1) {
   t.active = 1;
 }
 
-/** The region to draw again (with room for the light and the shadow, which look at neighbours). */
-function markDraw(t, x0, y0, x1, y1) {
-  const b = [Math.max(0, x0 - 3), Math.max(0, y0 - 3), Math.min(t.cols - 1, x1 + 3), Math.min(t.rows - 1, y1 + 3)];
-  t.draw = t.draw ? [Math.min(t.draw[0], b[0]), Math.min(t.draw[1], b[1]), Math.max(t.draw[2], b[2]), Math.max(t.draw[3], b[3])] : b;
+const clamp01 = (v) => (v < 0 ? 0 : v > 1 ? 1 : v);
+export const TILE = 8; // cells: the tray is drawn again tile by tile, only where something changed
+
+/** The tiles to draw again round a region (cells), with room for the edge and the softening, which look at neighbours. */
+export function markTiles(t, x0, y0, x1, y1) {
+  const tc = Math.ceil(t.cols / TILE);
+  const tr = Math.ceil(t.rows / TILE);
+  if (!t.tiles || t.tiles.length !== tc * tr) {
+    t.tiles = new Uint8Array(tc * tr);
+    t.tileCols = tc;
+  }
+  const a = Math.max(0, Math.floor((x0 - 2) / TILE));
+  const b = Math.min(tc - 1, Math.floor((x1 + 2) / TILE));
+  const c = Math.max(0, Math.floor((y0 - 2) / TILE));
+  const d = Math.min(tr - 1, Math.floor((y1 + 2) / TILE));
+  for (let ty = c; ty <= d; ty++) for (let tx = a; tx <= b; tx++) t.tiles[ty * tc + tx] = 1;
   t.dirty = true;
+}
+
+/** The boxes (cells) of the tiles to draw again, and they are marked clean. */
+export function takeTiles(t) {
+  const out = [];
+  if (!t.tiles) return out;
+  const tc = t.tileCols;
+  for (let k = 0; k < t.tiles.length; k++) {
+    if (!t.tiles[k]) continue;
+    t.tiles[k] = 0;
+    const x = (k % tc) * TILE;
+    const y = Math.floor(k / tc) * TILE;
+    out.push([x, y, Math.min(t.cols - 1, x + TILE - 1), Math.min(t.rows - 1, y + TILE - 1)]);
+  }
+  t.dirty = false;
+  return out;
+}
+
+/** The region to draw again (with room for the edge and the softening, which look at neighbours). */
+function markDraw(t, x0, y0, x1, y1) {
+  markTiles(t, x0, y0, x1, y1);
 }
 
 function slide(h, wet, a, b) {

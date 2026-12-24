@@ -229,17 +229,113 @@ test('the pond: rings capped and fading, a note by place; fish come to a finger 
   assert.ok(Number.isInteger(n) && n >= 0 && n <= 9);
   for (let k = 0; k < 200; k++) SC.pondStep(p, 1 / 60, []);
   assert.equal(p.rings.length, 0, 'the rings fade');
-  // a finger: the nearest fish drifts to it, never closer than it likes, then turns away
+  // a held finger on a fresh pond: the nearest fish drifts to it, never closer than it likes, then turns away
   const finger = { x: 400, y: 300 };
-  const dist = () => Math.min(...p.fish.map((f) => Math.hypot(f.x - finger.x, f.y - finger.y)));
+  const held = SC.createPond(800, 600);
+  const dist = () => Math.min(...held.fish.map((f) => Math.hypot(f.x - finger.x, f.y - finger.y)));
   const d0 = dist();
-  for (let k = 0; k < 600; k++) SC.pondStep(p, 1 / 60, [finger]);
+  for (let k = 0; k < 600; k++) SC.pondStep(held, 1 / 60, [finger]);
   assert.ok(dist() < d0, 'a fish came closer');
-  for (const f of p.fish) assert.ok(f.x >= 40 && f.x <= 760 && f.y >= 40 && f.y <= 560, 'fish stay in the pond');
+  for (const f of [...p.fish, ...held.fish]) assert.ok(f.x >= 40 && f.x <= 760 && f.y >= 40 && f.y <= 560, 'fish stay in the pond');
   const still = SC.createPond(800, 600);
   const at = still.fish.map((f) => [f.x, f.y]);
   for (let k = 0; k < 100; k++) SC.pondStep(still, 1 / 60, [finger], true);
   assert.deepEqual(still.fish.map((f) => [f.x, f.y]), at, 'reduced motion: the fish stay where they are');
+});
+
+test('the fish answer a touch within a second: a gentle tap calls them, a fast one scatters them, a ring makes them flick', () => {
+  const dists = (p, x, y) => p.fish.map((f) => Math.hypot(f.x - x, f.y - y));
+  const near = (p, x, y) => p.fish.map((f, i) => [i, Math.hypot(f.x - x, f.y - y)]).filter(([, d]) => d < SC.NOTICE_R);
+  // a gentle tap: every fish within reach comes closer within one second
+  const p = SC.createPond(800, 600);
+  const [x, y] = [400, 300];
+  const reach = near(p, x, y);
+  assert.ok(reach.length >= 3, `${reach.length} fish in reach`);
+  SC.pondTouch(p, x, y, false);
+  for (let k = 0; k < 60; k++) SC.pondStep(p, 1 / 60, []);
+  const after = dists(p, x, y);
+  for (const [i, d] of reach) assert.ok(after[i] < d - 25 || after[i] < 60, `fish ${i}: ${d.toFixed(0)} -> ${after[i].toFixed(0)}`);
+  // a fast touch: the fish within reach go away from it within one second
+  const q = SC.createPond(800, 600);
+  const reachQ = near(q, x, y);
+  SC.pondTouch(q, x, y, true);
+  for (let k = 0; k < 60; k++) SC.pondStep(q, 1 / 60, []);
+  const afterQ = dists(q, x, y);
+  for (const [i, d] of reachQ) assert.ok(afterQ[i] > d + 25, `fish ${i}: ${d.toFixed(0)} -> ${afterQ[i].toFixed(0)}`);
+  // a ring passing a fish: a flick (startled)
+  const r = SC.createPond(800, 600);
+  const f = r.fish[0];
+  SC.pondTouch(r, f.x + 120, f.y, false);
+  f.lure = 0;
+  let flicked = false;
+  for (let k = 0; k < 120; k++) {
+    SC.pondStep(r, 1 / 60, []);
+    if (f.ring) flicked = true;
+  }
+  assert.ok(flicked, 'the ring reached the fish and it flicked');
+  // reduced motion: they turn to face the tap, but do not travel
+  const s = SC.createPond(800, 600);
+  const at = s.fish.map((g) => [g.x, g.y]);
+  const angles = s.fish.map((g) => g.a);
+  SC.pondTouch(s, x, y, false);
+  for (let k = 0; k < 60; k++) SC.pondStep(s, 1 / 60, [], true);
+  assert.deepEqual(s.fish.map((g) => [g.x, g.y]), at);
+  assert.ok(s.fish.some((g, i) => Math.abs(g.a - angles[i]) > 0.1), 'they turn where they are');
+});
+
+test('the colour wind: a chosen colour for every swipe; leaves and petals ride the wind, capped, and fade; reduced motion keeps them still', () => {
+  const k = SC.createWind(800, 600);
+  k.colour = 2;
+  for (let i = 0; i < 3; i++) assert.equal(SC.windStart(k, i, 10, 10).c, 2);
+  k.colour = -1;
+  k.mode = 'blaadjes';
+  const r = SC.windStart(k, 9, 100, 300);
+  assert.equal(r.bits, true);
+  assert.ok(k.bits.length >= 5, 'a tap: a little puff');
+  for (let x = 110; x < 700; x += 8) SC.windMove(k, 9, x, 300);
+  SC.windEnd(k, 9);
+  assert.ok(k.bits.length > 15 && k.bits.every((b) => b.shape === 'blad'));
+  const xs = k.bits.map((b) => b.x);
+  for (let s = 0; s < 60; s++) SC.windStep(k, 1 / 60);
+  assert.ok(k.bits.filter((b, i) => b.x > xs[i]).length > k.bits.length / 2, 'they drift with the breeze');
+  for (let s = 0; s < 60 * (SC.BIT_LIFE * 1.3); s++) SC.windStep(k, 1 / 60);
+  assert.equal(k.bits.length, 0, 'all faded');
+  assert.equal(k.ribbons.filter((q) => q.bits).length, 0);
+  // capped
+  k.mode = 'bloemen';
+  for (let i = 0; i < 40; i++) {
+    SC.windStart(k, 100 + i, 50, 50 + i * 10);
+    for (let x = 60; x < 700; x += 8) SC.windMove(k, 100 + i, x, 50 + i * 10);
+    SC.windEnd(k, 100 + i);
+  }
+  assert.ok(k.bits.filter((b) => !b.fast).length <= SC.MAX_BITS);
+  assert.ok(k.bits.every((b) => b.shape === 'bloem'));
+  // reduced motion: they only fade where they are
+  const still = SC.createWind(800, 600);
+  still.mode = 'blaadjes';
+  SC.windStart(still, 1, 300, 300);
+  const at = still.bits.map((b) => [b.x, b.y, b.rot]);
+  for (let s = 0; s < 30; s++) SC.windStep(still, 1 / 60, true);
+  assert.deepEqual(still.bits.map((b) => [b.x, b.y, b.rot]), at);
+  assert.deepEqual(SC.WIND_MODES, ['linten', 'blaadjes', 'bloemen']);
+});
+
+test('the castle is a picture over its wet sand: pressed again it takes the place, digging its middle knocks it down', () => {
+  const t = T.createTray(80, 60);
+  T.castle(t, 20, 20);
+  T.castle(t, 21, 21);
+  assert.equal(t.castles.length, 1, 'one castle in one place');
+  T.castle(t, 55, 35);
+  assert.equal(t.castles.length, 2);
+  for (let k = 0; k < 200; k++) T.step(t);
+  assert.ok(t.h[35 * 80 + 55] > T.BASE + 1.2, 'its wet sand stands');
+  T.dig(t, 55, 35);
+  assert.equal(t.castles.length, 1, 'knocked down');
+  for (let k = 0; k < 20; k++) T.castle(t, 5 + (k % 7) * 11, 8 + Math.floor(k / 7) * 22, 4);
+  assert.ok(t.castles.length <= T.MAX_CASTLES);
+  T.calm(t);
+  for (let k = 0; k < 200 && t.active; k++) T.step(t);
+  assert.equal(t.castles.length, 0, 'Weer rustig takes them away');
 });
 
 test('the lights gather round a held finger, each to its nearest; let go they drift apart; with reduced motion they only glow', () => {
