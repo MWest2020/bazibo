@@ -727,12 +727,25 @@ html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: au
 /* Volgorde (flag 'ouders-volgorde'): Omhoog / Omlaag beside a section's name, quiet (aria-disabled) at the top and the
    bottom; Standaardvolgorde under the blocks, quiet while the order is the default */
 .sections-head.sections-head-moves { justify-content: flex-start; }
-.sections-head-moves h3 { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.sections-head-moves h3 { flex: 1 1 6em; min-width: 0; text-align: left; overflow-wrap: break-word; }
+/* a narrow phone (320 px, a long name): the arrows go to a line of their own, on the right, never a name cut in letters */
+.sections-head.sections-head-moves { flex-wrap: wrap; }
+.sections-head-moves .sections-move { margin-left: auto; }
 .sections-move { display: flex; gap: 8px; flex: none; }
 .btn.icon.sections-move-btn { width: 48px; height: 48px; }
+/* Volgorde by dragging (sections-ui.js): the grip at the left of a block, its number, the block while it is dragged */
+.sections-grip { flex: none; width: 32px; height: 48px; margin-left: -8px; display: grid; place-items: center; color: var(--bz-ink-soft); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.sections-grip svg { width: 24px; height: 24px; display: block; pointer-events: none; }
+.sections-num { flex: none; min-width: 1.4em; font-weight: 800; color: var(--bz-ink-soft); text-align: right; font-variant-numeric: tabular-nums; }
+.sections-list-dragging { user-select: none; -webkit-user-select: none; }
+.sections-list-dragging .sections-grip { cursor: grabbing; }
+.sections-row.sections-dragging { position: relative; z-index: 1; box-shadow: 0 0 0 3px var(--bz-brand), var(--bz-shadow-s); }
 .sections-move-btn svg { width: 24px; height: 24px; display: block; margin: auto; }
 .btn.icon.sections-move-btn[aria-disabled="true"], .sections-order-reset .btn[aria-disabled="true"] { color: var(--bz-ink-quiet); box-shadow: inset 0 0 0 2px var(--bz-ink-quiet); }
 .sections-order-reset { display: flex; justify-content: center; margin: 4px 0 16px; }
+/* the games kept hidden since an "off" of before (sections-ui.js renderKept; the review of #560) */
+.sections-kept-row { display: flex; flex-direction: column; align-items: center; gap: var(--bz-space-2, 8px); }
+.sections-kept-row .btn { min-height: 48px; }
 .sections-say { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Settings as tiles (flag 'instellingen-tegels', js/settings-tiles.js, Mark's "Variant A"): Taal and Geluid in
    one row on top, then two groups of tiles like the home screen; the old blocks stay in the page, hidden,

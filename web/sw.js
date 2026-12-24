@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-dffa554cfe';
+const VERSION = 'bubbels-5ff29cd84c';
 const ASSETS = [
   './',
   'index.html',
@@ -592,16 +592,16 @@ const ASSETS = [
 const HASHES = {
   './': 'ea0b69f62661cd40',
   'index.html': 'ea0b69f62661cd40',
-  'css/style.css': 'e4fdd5595b60c68b',
-  'css/groot.css': '3f9dd42677e1e344',
+  'css/style.css': '71974f317f24f5d5',
+  'css/groot.css': 'b15de5e517616269',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': 'd1e8b59e788152e3',
+  'js/main.js': 'a6a1ec77a42c496a',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '99f16b7ba4a91989',
+  'js/i18n.js': '11d7cc9fcdf64d6d',
   'js/games.js': '5f7af394ba6c46ec',
   'js/release.js': '6b417318532b10aa',
   'js/endboard.js': '24aaa0f50be71cd0',
@@ -612,9 +612,9 @@ const HASHES = {
   'js/kerst.js': 'c0adf260b407abbc',
   'js/kerst-layer.js': '65546d6f9b2e7f67',
   'js/home-grid.js': '09d1597b992ef8e7',
-  'js/sections.js': '8f71259f07a18a93',
-  'js/sections-ui.js': '5b7d18adf2974bd4',
-  'js/section-map.js': 'd420e8e4c3cc323c',
+  'js/sections.js': '1cdb9fa928ca11e4',
+  'js/sections-ui.js': '6ee3d65c8528dbad',
+  'js/section-map.js': 'e69cd259672881cc',
   'js/section-marks.js': 'e9ace916113ba217',
   'js/ages.js': 'd23a4a34bc2569ca',
   'js/speeltijd.js': '7d332c235edd86a9',
@@ -632,7 +632,7 @@ const HASHES = {
   'js/audio.js': 'd8a5eedfc8d39819',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': 'd1fc7fb305dc6e17',
+  'js/storage.js': '2d1a9ae66d831924',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
