@@ -219,9 +219,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   before, their addresses taken out of the CSP by main.js. Neither turns `true` in an app before the issuer's calls are
   deployed and Play Data safety and App Store App Privacy are updated (`store/forms.md`).
   `'test'` (Mark's chat of 23 Dec 2026: "als mensen hun code opzoeken dan ook vermelden dat het bij andere apps te
-  gebruiken is? En daar een page voor maken op westerweel.work?"): `'code-andere-apps'`, "Deze code werkt ook in onze
-  andere apps, zoals Cortibo." wherever a code is (the card after a code opened everything, Settings › Bazibo-code, the
-  store purchase's code card, the devices card); on the website also "Welke apps?" behind the gate to
+  gebruiken is? En daar een page voor maken op westerweel.work?"): `'code-andere-apps'`, "Deze code werkt in meerdere
+  apps van ons." (no single app named: Mark's mail of 24 Dec 2026, "Niet 1 app noemen") wherever a code is (the card
+  after a code opened everything, Settings › Bazibo-code, the store purchase's code card, the devices card) and a small
+  block under Over Bazibo (the website always, the apps once the full version is open); on the website also "Zie welke
+  apps" behind the gate to
   https://westerweel.work/code/ (English /en/code/); in the apps the line only, never a link
   ([one code, all apps](one-code-all-apps.md#the-line-about-our-other-apps)). Sends nothing. Off: none of it.
   On since 11 Dec 2026 (above), `'test'` before (his mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch
@@ -441,6 +443,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   pictures at every age ([Zoek de verschillen](../games/verschillen.md); smoke part `verschillen`: `verschillen_hidden`
   checks there is no tile and no way in while it is off, the other parts force it on). Off: no tile, Puzzels as before,
   its line on Plannen / Roadmap hidden (`data-release`), no website page.
+  `'test'` since 23 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, part 3, with the defaults of
+  #513: one tile inside Creatief, built in the plan's order, the lit and grainy sand): the game `rusttafel` (Rusttafel /
+  Calm Table, in Creatief right after Speelplek): calm play where every touch answers, the Zandtafel (Strooien: falling
+  sand with eight colours, the toverlepel, the bottles; Graven en bouwen: a tray from above with furrows, a castle and
+  water), the Vijver, Lichtjes and Kleurenwind; free: Strooien with four colours and the Vijver ([Rusttafel](../games/rusttafel.md);
+  smoke part `rusttafel`: `rusttafel_hidden` checks there is no tile and no way in while it is off, the other parts
+  force it on). Off: no tile, Creatief as before, its line on Plannen / Roadmap hidden (`data-release`), no website page.
   `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 19:53, on "Zo zit dat": "Ja, mooi! en de boekenplank mag gratis."; on
   bazibo.nl with the promote after it), `'test'` from earlier that day (the designs of 22 Dec 2026, #512, and the defaults of #513:
   its own tile on the Boekenplank, yeast "piepkleine schimmeltjes"): the game `uitleg` (Zo zit dat / That's How, on the
@@ -625,7 +634,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026) | the game's home tile; its Plannen / Roadmap line |
+| `rusttafel` (and `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
@@ -639,4 +648,4 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |
-| `code-andere-apps` | the line under "Gelukt!" after a code, Settings › Bazibo-code's line and its "Welke apps?" button (only with a code entered on this device) |
+| `code-andere-apps` | the line under "Gelukt!" after a code, Settings › Bazibo-code's line and its "Zie welke apps" button (only with a code entered on this device), the block under Over Bazibo |

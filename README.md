@@ -70,6 +70,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Verf mengen / Mixing Paint](docs/games/verf.md) | Creative | 3-10 | How paint colours mix: two colours make a third, drops, white and black, the colour wheel and brown. |
 | [Mijn tuintje / My Garden](docs/games/tuintje.md) | Creative | 3-10 | Decorate a garden with flowers, bushes, trees, birds and little animals; colour your own flowers. |
 | [Speelplek / Play Spot](docs/games/speelplek.md) | Creative | 3-8 | A calm open place without a goal: move the friends and things in a house, a garden and a street. |
+| [Rusttafel / Calm Table](docs/games/rusttafel.md) | Creative | - | Calm play where every touch answers: falling sand, a sand tray to dig, a pond, little lights, colour wind (on acceptance first). |
 | [Aankleden / Dress Up](docs/games/aankleden.md) | Creative | 3-10 | Dress Blokje, Bol and Punt from a catalog of clothes, wings and tails; colour your own top. |
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
 | [Drumstel / Drums](docs/games/drums.md) | Creative | 4-10 | Eight drums and cymbals: play freely or play along with rhythms. |

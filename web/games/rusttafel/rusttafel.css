@@ -1,0 +1,160 @@
+/* Rusttafel (Calm Table): the home tile, the menu with "Voor begeleiders", and the play screen: one area with its
+   canvases (drawn by rusttafel.js), the tools at the bottom on an upright screen and at the side on a wide one, the held
+   back button and Weer rustig over the scene. Shared look lives in css/style.css. */
+
+/* ---------- home tile and menu ---------- */
+#tile-rusttafel .tile-art { display: flex; align-items: center; justify-content: center; }
+.rt-tile-svg { width: 100%; height: auto; max-width: 140px; display: block; }
+.rt-act .option-art > svg { width: 100%; height: 100%; }
+.rt-lead { text-align: center; }
+.rt-carer {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: var(--bz-target);
+  padding: 0 14px;
+  margin-left: auto;
+  font-size: var(--bz-text-s);
+  white-space: nowrap;
+}
+.rt-carer-lock { display: inline-flex; color: var(--bz-brand); }
+.rt-carer-lock svg { width: 24px; height: 24px; }
+.rt-ov-lock { display: flex; justify-content: center; color: var(--bz-brand); }
+.rt-ov-lock svg { width: 52px; height: 52px; }
+
+/* ---------- the play screen ---------- */
+#screen-rusttafel { overflow: hidden; }
+.rt-stage {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  grid-template-columns: minmax(0, 1fr);
+}
+.rt-area {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  background: #f6eedd;
+}
+#screen-rusttafel[data-act='vijver'] .rt-area { background: #157985; }
+#screen-rusttafel[data-act='lichtjes'] .rt-area { background: #1e2258; }
+#screen-rusttafel[data-act='kleurenwind'] .rt-area { background: #fcf8f1; }
+#screen-rusttafel[data-act='graven'] .rt-area { background: #f2cf8f; }
+.rt-area canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; pointer-events: none; }
+.rt-area canvas[hidden] { display: none; }
+.rt-pixelated { image-rendering: pixelated; }
+.rt-grain { opacity: 0.85; }
+.rt-dim { position: absolute; inset: 0; background: rgba(20, 16, 44, 0.38); pointer-events: none; }
+.rt-dim[hidden] { display: none; }
+.rt-shaking { animation: rt-wiggle 0.4s ease-in-out; }
+@keyframes rt-wiggle {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
+/* the tools: a wrapping row under the scene (upright), a column beside it (wide) */
+.rt-tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-content: center;
+  gap: 6px;
+  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  background: var(--bz-surface);
+  border-top: 3px solid var(--bz-ink);
+}
+.rt-tools[hidden] { display: none; }
+.rt-tool {
+  position: relative;
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  box-shadow: 0 0 0 2.5px var(--bz-ink), 0 4px 0 var(--bz-brand-edge);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.rt-tool > svg { width: 100%; height: 100%; display: block; }
+.rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--bz-ink), 0 0 0 6px var(--bz-surface), 0 0 0 9px var(--bz-ink); }
+.rt-tool:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 6px; }
+.rt-tool-lock {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--bz-surface);
+  color: var(--bz-ink-quiet);
+  box-shadow: 0 0 0 2px var(--bz-ink-quiet);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.rt-tool-lock svg { width: 16px; height: 16px; }
+
+@media (min-aspect-ratio: 1/1) {
+  .rt-stage { grid-template-rows: minmax(0, 1fr); grid-template-columns: minmax(0, 1fr) auto; }
+  .rt-tools {
+    flex-direction: column;
+    flex-wrap: wrap;
+    max-height: 100%;
+    border-top: 0;
+    border-left: 3px solid var(--bz-ink);
+    padding: 10px calc(10px + env(safe-area-inset-right, 0px)) 10px 10px;
+  }
+}
+
+/* the held back button and Weer rustig, over the scene's top corners */
+.rt-back, .rt-calm {
+  position: absolute;
+  top: calc(10px + env(safe-area-inset-top, 0px));
+  width: 56px;
+  height: 56px;
+  z-index: 2;
+}
+.rt-back { left: calc(10px + env(safe-area-inset-left, 0px)); }
+.rt-calm { right: 10px; }
+.rt-back > svg:first-child, .rt-calm > svg { width: 30px; height: 30px; }
+.rt-hold-ring { position: absolute; inset: 2px; width: calc(100% - 4px); height: calc(100% - 4px); pointer-events: none; transform: rotate(-90deg); }
+.rt-hold-ring circle { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0; color: var(--bz-brand); }
+.rt-holding .rt-hold-ring circle { opacity: 1; stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s linear; }
+.rt-hold-hint, .rt-bubble {
+  position: absolute;
+  margin: 0;
+  padding: 8px 14px;
+  border-radius: var(--bz-radius-pill);
+  background: var(--bz-surface);
+  color: var(--bz-ink);
+  border: 3px solid var(--bz-ink);
+  font-weight: var(--bz-weight-head);
+  font-size: var(--bz-text-m);
+  pointer-events: none;
+  z-index: 3;
+  white-space: nowrap;
+}
+.rt-hold-hint { left: calc(10px + env(safe-area-inset-left, 0px)); top: calc(74px + env(safe-area-inset-top, 0px)); }
+.rt-bubble { transform: translate(-50%, -100%); }
+.rt-hold-hint[hidden], .rt-bubble[hidden] { display: none; }
+.rt-fade { animation: rt-fade 2s ease forwards; }
+@keyframes rt-fade {
+  0% { opacity: 0; }
+  15% { opacity: 1; }
+  70% { opacity: 1; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .rt-shaking { animation: none; }
+}

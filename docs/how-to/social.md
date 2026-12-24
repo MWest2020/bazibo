@@ -221,7 +221,8 @@ Vlaamse stem", the Voorlezen screen with Pim and Nathalie), a slide with Treintj
 Zoek de verschillen at 3-5 with two differences found. Rendered with `tools/social/layout.mjs` `slides()` from screenshots of
 https://bazibo-prod.pages.dev as the free web version with Voorlezen turned on by a parent (the scripts are on the agent host,
 `~/.local/state/experiments/bz-social-1228/`). A Collab like every Bazibo post (no `collab_skip`); an `x_caption` of three
-caption sentences. The apps get both "met de volgende update" (iOS 1.21.1 was submitted the same night). Status `draft`.
+caption sentences. The apps get both "met de volgende update" (iOS 1.21.1 was submitted the same night and released
+in the App Store on 24 Dec 2026, 06:37 UTC, so the caption's "in de apps" line needs a look before it is asked). Status `draft`.
 
 On 23 Dec 2026 `dec-23-cortibo-beta` went out on @bazibo_app (https://www.instagram.com/p/DhTO3a9jF-s/), and Mark wrote:
 "De instapost had een collab moeten zijn met mijn eigen profiel. Van Bazibo eigenlijk altijd. Ik ga mijn profiel Westerweel

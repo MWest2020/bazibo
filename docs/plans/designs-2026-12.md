@@ -326,6 +326,60 @@ the Zandtafel still waits its turn in the order above.
   replaces it (default: two modes, side view "Strooien", top-down "Graven en bouwen"); the water layer's cost on a
   cheap tablet (measure with the lab page first, as the Zandtest did).
 
+### The Rusttafel, built 23 Dec 2026
+
+Built behind `'test'` with the defaults of #513 (the plan's order; one tile inside Creatief; the lit, grainy sand):
+[Rusttafel](../games/rusttafel.md). Five activities in the plan's order of value: the Zandtafel's **Strooien** (the
+Zandtest's falling sand with eight colours, a pattern each, the toverlepel mixing as Verf mengen, three bottles,
+Schudden) and Mark's top-down **Graven en bouwen** (furrows with lit banks, the rake, a wet-sand castle, water that runs
+into the moat) as two modes of one Zandtafel (the default of the open question above), then the **Vijver**, **Lichtjes**
+and **Kleurenwind**. Free: Strooien with four colours and the Vijver. Speed: see [the table](#rusttafel-speed).
+
+#### Rusttafel speed
+
+Measured 24 Dec 2026 with `tools/rusttafel-fps.py` (the app itself on `?test`, the full version; headless Chromium,
+CPU slowed 4x with `Emulation.setCPUThrottlingRate`: a fixed JS loop took 76-85 ms unthrottled and 323-341 ms at 4x, the
+same as the Zandtest's 82 / 340 ms; touch emulated, phone 390x844 at dpr 3, tablet 1180x820 at dpr 2; fingers or sand
+moving in every moment, as a still scene sleeps). Goal: 55 or more in every activity.
+
+| Screen | Activity | Moment | fps | frame gap p95 / max | work per frame avg / p95 / max |
+| --- | --- | --- | --- | --- | --- |
+| phone 390x844 | strooien | pour | 60 | 17 / 17 ms | 1.7 / 2.7 / 9.2 ms |
+| phone 390x844 | strooien | lepel | 60 | 17 / 17 ms | 1.1 / 1.7 / 2.3 ms |
+| phone 390x844 | strooien | shake | 60 | 17 / 17 ms | 2.2 / 3.1 / 6.9 ms |
+| phone 390x844 | strooien | avalanche | 60 | 17 / 17 ms | 2.5 / 4.3 / 6.6 ms |
+| phone 390x844 | strooien | fles | 60 | 17 / 17 ms | 1.8 / 2.3 / 3.3 ms |
+| phone 390x844 | graven | dig | 60 | 17 / 17 ms | 0.8 / 1.4 / 1.5 ms |
+| phone 390x844 | graven | water | 60 | 17 / 17 ms | 2.2 / 3.1 / 4.5 ms |
+| phone 390x844 | graven | rustig | 59 | 17 / 33 ms | 5.1 / 13.6 / 23.7 ms |
+| phone 390x844 | vijver | rings | 60 | 17 / 33 ms | 0.7 / 1.2 / 1.5 ms |
+| phone 390x844 | lichtjes | gather | 60 | 17 / 17 ms | 0.8 / 1.3 / 1.7 ms |
+| phone 390x844 | lichtjes | apart | 60 | 17 / 17 ms | 0.8 / 1.2 / 1.4 ms |
+| phone 390x844 | kleurenwind | ribbons | 60 | 17 / 17 ms | 0.3 / 0.8 / 1.2 ms |
+| tablet 1180x820 | strooien | pour | 60 | 17 / 17 ms | 1.5 / 2.3 / 2.7 ms |
+| tablet 1180x820 | strooien | lepel | 60 | 17 / 17 ms | 1.0 / 1.5 / 1.6 ms |
+| tablet 1180x820 | strooien | shake | 60 | 17 / 17 ms | 1.9 / 3.2 / 7.3 ms |
+| tablet 1180x820 | strooien | avalanche | 60 | 17 / 17 ms | 2.3 / 2.8 / 8.8 ms |
+| tablet 1180x820 | strooien | fles | 60 | 17 / 17 ms | 1.9 / 2.6 / 3.0 ms |
+| tablet 1180x820 | graven | dig | 60 | 17 / 17 ms | 1.1 / 1.8 / 2.3 ms |
+| tablet 1180x820 | graven | water | 60 | 17 / 17 ms | 2.0 / 3.0 / 4.4 ms |
+| tablet 1180x820 | graven | rustig | 60 | 17 / 17 ms | 4.2 / 5.4 / 14.8 ms |
+| tablet 1180x820 | vijver | rings | 59 | 17 / 33 ms | 0.7 / 1.4 / 3.4 ms |
+| tablet 1180x820 | lichtjes | gather | 60 | 17 / 17 ms | 0.7 / 1.4 / 2.4 ms |
+| tablet 1180x820 | lichtjes | apart | 60 | 17 / 17 ms | 0.7 / 1.2 / 1.5 ms |
+| tablet 1180x820 | kleurenwind | ribbons | 57 | 33 / 33 ms | 0.3 / 1.0 / 1.8 ms |
+
+- **Reading:** every activity holds 57-60 frames a second at 4x slower. The sand's model and drawing cost 1-5 ms a frame
+  (the side view draws only the rows that changed, from a table worked out once per tray; the tray from above only
+  where something moves); Weer rustig's wave over the whole tray is the heaviest (up to about 24 ms for single frames,
+  still 59-60). The scenes cost under 2 ms of script: their limit is drawing pixels, so the Vijver and Lichtjes draw at
+  most one canvas pixel per CSS pixel and at most 440,000 of them, Kleurenwind 280,000 (soft shapes, smoothed up by the
+  GPU), lily pads and fish are drawn once into little canvases and stamped, a touch makes two rings (one shadow), at
+  most 10 at once. Before that, device pixels gave 6-36 frames a second for the pond and the lights.
+- **Not proven:** a real cheap tablet's GPU and screen (headless composites in software, at 60 Hz), warming up over
+  minutes, and sound. The numbers were noisy while the machine was busy (load 15-30 on 4 cores during the first runs:
+  20-50 fps); these are from a quiet machine (load about 3).
+
 ### Magic sand: where is it?
 
 Nothing in the code, the docs, the issues or the git history of `MWest2020/bazibo` (searched 22 Dec 2026 for

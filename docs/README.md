@@ -43,6 +43,7 @@ row in the README's games table.
 - [Aankleden / Dress Up](games/aankleden.md) (`aankleden`)
 - [Mijn tuintje / My Garden](games/tuintje.md) (`tuintje`)
 - [Speelplek / Play Spot](games/speelplek.md) (`speelplek`)
+- [Rusttafel / Calm Table](games/rusttafel.md) (`rusttafel`)
 - [Piano / Piano](games/piano.md) (`piano`)
 - [Drumstel / Drums](games/drums.md) (`drums`)
 - [Papegaai / Parrot](games/papegaai.md) (`papegaai`)

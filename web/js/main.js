@@ -77,6 +77,7 @@ import '../games/woordzoeker/strings.js';
 import '../games/aankleden/strings.js';
 import '../games/tuintje/strings.js';
 import '../games/speelplek/strings.js';
+import '../games/rusttafel/strings.js';
 import '../games/zweeds/strings.js';
 import '../games/kermis/strings.js';
 import '../games/keuken/strings.js';
@@ -182,8 +183,9 @@ if (isOn('kunst-polish')) document.documentElement.dataset.kunst = 'polish';
 const APP_COUNTS = isOn('app-code-tellen');
 const FORGET_ON = isOn('apparaten-vergeten');
 const CLAIM_ON = isOn('app-code-ophalen');
-// "Deze code werkt ook in onze andere apps, zoals Cortibo." wherever a code is shown, and on the website a button to
-// westerweel.work's page about the code (Mark, 23 Dec 2026; code-devices-ui.js otherLine, docs/reference/one-code-all-apps.md)
+// "Deze code werkt in meerdere apps van ons." wherever a code is shown and under Over Bazibo, and on the website a button
+// "Zie welke apps" to westerweel.work's page about the code (Mark, 23 and 24 Dec 2026: "Niet 1 app noemen"; code-devices-ui.js
+// otherLine, docs/reference/one-code-all-apps.md)
 const OTHER_APPS_ON = isOn('code-andere-apps');
 // (the partner build has its full version built in: no code, no claim, so none of the new addresses)
 const NARROW = narrowConnect({ app: inApp(window), counts: APP_COUNTS, forget: FORGET_ON && !PARTNER_FULL, claim: CLAIM_ON && !PARTNER_FULL });
@@ -242,6 +244,7 @@ function show(name) {
   $('#overlay').hidden = true; // hideOverlay's reload check waits for the hooks below (Rustig stoppen's card first)
   shownScreen = name;
   if (name === 'settings') renderSettings();
+  if (name === 'about') codeDevices?.render(); // Over Bazibo's block about one code for several apps
   kerst.layer?.setScreen(name);
   for (const fn of showHooks) fn(name);
   reloadIfUpdated();
@@ -950,6 +953,7 @@ function drawAankledenTile() {
   tileArt('aankleden').innerHTML = TILE_ART.aankleden;
   tileArt('tuintje').innerHTML = TILE_ART.tuintje;
   tileArt('speelplek').innerHTML = TILE_ART.speelplek;
+  tileArt('rusttafel').innerHTML = TILE_ART.rusttafel; // Rusttafel (flag rusttafel)
 }
 
 function drawTekenenTile() {
@@ -1082,6 +1086,7 @@ function shellFor(gameId) {
   }
   if (gameId === 'kleuren') shell.askParent = askParent; // Van een foto: the gate before the camera (foto.js)
   if (gameId === 'lachspiegel') shell.askParent = askParent; // Lachspiegel: the gate before the camera, every visit (lachspiegel.js)
+  if (gameId === 'rusttafel') shell.askParent = askParent; // Rusttafel: the gate before "Voor begeleiders" (sound, softer light)
   // Papegaai asks a grown-up (the parental gate) before the microphone the first time on a device;
   // the shell keeps only that yes (storage.js `micGate`), never anything the game heard
   if (gameId === 'papegaai') {
@@ -1809,6 +1814,7 @@ async function boot() {
       forgetOn: FORGET_ON,
       otherOn: OTHER_APPS_ON,
       openPage: () => openOutside(CODE_PAGE_URL()),
+      owned: () => !!unlock?.owned,
       native: () => nativeBilling,
       code: () => codeAdapter,
       kept: () => store.loadWebUnlock(),
@@ -1949,6 +1955,7 @@ async function boot() {
       aankleden: games.aankleden.testHook(),
       tuintje: games.tuintje.testHook(),
       speelplek: games.speelplek.testHook(),
+      rusttafel: games.rusttafel.testHook(),
       sps: games.sps.testHook(),
       mollen: games.mollen.testHook(),
       groei: games.groei.testHook(),
@@ -2066,6 +2073,7 @@ function onBack() {
   else if (action === 'tuintje-leave') games.tuintje.leave();
   else if (action === 'tuintje-garden') games.tuintje.leaveColour();
   else if (action === 'speelplek-leave') games.speelplek.leave();
+  else if (action === 'rusttafel-menu') games.rusttafel.leave();
   else if (action === 'sps-menu') games.sps.leave();
   else if (action === 'lachspiegel-menu') games.lachspiegel.leave();
   else if (action === 'mollen-menu') games.mollen.leave();

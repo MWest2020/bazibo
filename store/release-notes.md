@@ -23,7 +23,8 @@ VALID), App Store version 1.21.1 (45e0b746-1d09-46ff-8bc3-a71a7cab1d0d) with the
 descriptions and promotional texts, the 80 new screenshots (iPhone 6.7"/6.9" and iPad 13", five languages), review notes
 on what is new (Voorlezen off by default, bundled audio, nothing sent) and a fresh review code (`app-review-1.21.1`);
 submitted for App Review through the API on 24 Dec 2026 (review submission e7171306-803f-4862-bc73-b12ba8a803df,
-WAITING_FOR_REVIEW); nothing else was in review. No Android 1.21.1 and no partner APK for it (iOS only, as 1.20.1).
+WAITING_FOR_REVIEW); nothing else was in review. Apple approved it and 1.21.1 was released in the App Store on 24 Dec
+2026, 06:37 UTC (Apple lookup). No Android 1.21.1 and no partner APK for it (iOS only, as 1.20.1).
 
 nl-NL:
 
