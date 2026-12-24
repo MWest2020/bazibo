@@ -64,7 +64,7 @@ jobs:
     strategy:
       fail-fast: false  # one failing shard must not hide what the others found
       matrix:
-        shard: [1, 2, 3, 4, 5, 6]  # more shards: a longer list; k and n come from the job's place in it
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]  # more shards: a longer list; k and n come from the job's place in it
     env:
       PYTHONUNBUFFERED: '1'  # every part's line ([smoke] <part>: <s> s) in the log as it ends
     steps:
