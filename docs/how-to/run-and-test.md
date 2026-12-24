@@ -88,6 +88,11 @@ seconds in `tests/smoke-times.json` (a part not in it counts as `DEFAULT_PART_S`
 prints `[smoke] <part>: <s> s`; refresh the times from a CI run's logs when the shards drift apart
 (`--list k/n` shows a shard's parts). A new part goes into `FULL_RUN` (and `PARTS` to run it by
 name); more shards is a longer `matrix.shard` list.
+Nine shards since 24 Dec 2026: with six, every shard ran 25 to 40 minutes against the 40-minute
+`timeout-minutes` (shard 1 ran over once). The times were refreshed from the medians of the last
+ten green runs on `main`; with eight shards one run took 23 to 27 minutes a shard, so a ninth keeps
+room to grow (replayed against those ten runs, the slowest of nine is about 22 minutes).
+`speeltijd_glas` alone takes 19 to 22 minutes, so its shard gets only a few short parts besides it.
 
 The `test` job also runs `node tools/check-completability.mjs`: every folder in `web/games/` is
 listed in `tests/completability.json` as a game with levels or without, and a game with levels has
