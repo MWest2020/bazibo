@@ -9,7 +9,7 @@
 export const meta = Object.freeze({
   id: 'lachspiegel',
   titleKey: 'games.lachspiegel',
-  group: 'creative', // the section on the home screen (GROUPS in js/games.js): free play, like Papegaai and Tekenen
+  group: 'creative', // the section with 'secties-v2' off (GROUPS in js/games.js): free play, like Papegaai and Tekenen; with it on Dit ben ik (js/section-map.js): the child's own face
   webOnly: true,
   freeEffects: Object.freeze(['wiebel', 'bol', 'golf']),
   /** Is this effect behind the full version? */

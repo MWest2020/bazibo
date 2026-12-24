@@ -4,7 +4,7 @@
 export const meta = Object.freeze({
   id: 'elastiek',
   titleKey: 'games.elastiek',
-  group: 'learning', // the section on the home screen (GROUPS in js/games.js): Leren, shapes and corners
+  group: 'learning', // the section with 'secties-v2' off (GROUPS in js/games.js); with it on Puzzels (js/section-map.js): Mark, 24 Dec 2026: "elastiekje is geen rekenen"; all 30 rounds copy a shape or its mirror image, checked by corners with stars (docs/plans/home-sections-2026-12.md)
   freeTiers: Object.freeze(['t1', 'free']),
   /** Is this choice (`{ tier }`: 't1'..'t3', or 'free' for Vrij spelen) behind the full version? */
   isLocked(choice, owned) {

@@ -22,7 +22,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync
 import { dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAMES, GROUPS, WORD_GAMES, hiddenForLang } from '../web/js/games.js';
-import { sectionsFor, groupOf, LAYOUTS } from '../web/js/section-map.js';
+import { sectionsFor, groupOf, orderGames, LAYOUTS } from '../web/js/section-map.js';
 import { released, RELEASE, TEST } from '../web/js/release.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { BRAND } from '../web/js/brand.js';
@@ -245,7 +245,7 @@ const listOf = (items, lang) => (items.length < 2 ? items.join('') : `${items.sl
 
 /** Every game a player can see now (its release flag on), in the order of the home screen. */
 export function siteGames() {
-  return GAMES.filter((g) => g.status === 'ready' && released(g.id)).map((g) => {
+  return orderGames(GAMES.filter((g) => g.status === 'ready' && released(g.id)), (f) => textOn(f)).map((g) => {
     const title = { nl: titleOf(g, 'nl'), en: titleOf(g, 'en') };
     const learn = LEARN[g.id];
     if (!learn) throw new Error(`tools/site/learn.mjs: no line for ${g.id}`);
@@ -509,7 +509,8 @@ ${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.tit
 }
 
 // the sections with a game a player can see, as words: "Leren, puzzels, bordspellen, creatief en actie"
-const LIST_WORDS = { nl: { board: 'bordspellen', books: 'verhalen', and: 'en' }, en: { board: 'board games', books: 'stories', and: 'and' } };
+// ('secties-v2': Dit ben ik reads as "over jezelf" inside a sentence)
+const LIST_WORDS = { nl: { board: 'bordspellen', books: 'verhalen', ik: 'over jezelf', and: 'en' }, en: { board: 'board games', books: 'stories', ik: 'all about me', and: 'and' } };
 function groupList(lang, games = siteGames()) {
   const names = siteSections().filter((g) => games.some((x) => x.group === g.id))
     .map((g) => (LIST_WORDS[lang][g.id] || groupTitle(g.id, lang)).toLowerCase());

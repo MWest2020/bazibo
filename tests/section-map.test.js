@@ -4,9 +4,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LAYOUTS, sectionsFor, groupOf, activeLayouts, migrateSections, foldTargets, FOLD_MIN, ALL_SECTION_IDS, flagOfSection } from '../web/js/section-map.js';
-import { GAMES, GROUPS } from '../web/js/games.js';
-import { RELEASE } from '../web/js/release.js';
+import { LAYOUTS, sectionsFor, groupOf, orderGames, activeLayouts, migrateSections, foldTargets, FOLD_MIN, ALL_SECTION_IDS, flagOfSection } from '../web/js/section-map.js';
+import { GAMES, GROUPS, hiddenForLang, shownHere } from '../web/js/games.js';
+import { RELEASE, resolveFlags, released } from '../web/js/release.js';
+import { gameShown } from '../web/js/ages.js';
 import { readHidden, shownSections, orderedSections } from '../web/js/sections.js';
 
 const read = (p) => readFileSync(new URL(`../${p}`, import.meta.url), 'utf8');
@@ -74,15 +75,20 @@ test('every layout: a known flag in RELEASE, one line each (killable), sections 
     for (const s of l.sections) {
       assert.ok(!groups.has(s.id), `${s.id} is a new id, never one of GROUPS`);
       assert.equal((i18n.match(new RegExp(`'${s.titleKey}':`, 'g')) || []).length, 8, `${s.titleKey} in all eight languages`);
-      assert.ok(groups.has(s.after), `${s.id} stands behind a section of GROUPS`);
+      const mine = l.sections.map((x) => x.id);
+      assert.ok(s.first || groups.has(s.after) || mine.includes(s.after), `${s.id} stands behind a section of GROUPS or of its own layout`);
       for (const f of s.from || []) assert.ok(groups.has(f));
-      assert.equal(flagOfSection(s.id), l.flag);
+      if (s.fold) assert.ok(groups.has(s.fold) || mine.includes(s.fold), `${s.id} folds into a section that is there`);
+      assert.equal(flagOfSection(s.id, only(l.flag)), l.flag);
     }
     for (const id of Object.keys(l.games)) assert.ok(ids.has(id), `${id} is a game`);
+    for (const f of l.supersedes || []) assert.ok(LAYOUTS.some((x) => x.flag === f), `${l.flag} supersedes a layout`);
   }
-  assert.equal(flagOfSection('creative'), null);
-  assert.deepEqual(ALL_SECTION_IDS, [...GROUPS.map((g) => g.id), 'tekenen']);
+  assert.equal(flagOfSection('creative', off), null);
+  assert.equal(flagOfSection('tekenen', off), 'sectie-tekenen', 'not on: the first layout that has it');
+  assert.deepEqual(ALL_SECTION_IDS, [...GROUPS.map((g) => g.id), 'tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'muziek', 'vrij']);
   assert.equal(RELEASE['sectie-tekenen'], 'test', "'test' until Mark says live");
+  assert.equal(RELEASE['secties-v2'], 'test', "'test' until Mark says live");
 });
 
 test('the first start with Tekenen: a parent who had switched Creatief off finds Tekenen off too, once', () => {
@@ -137,28 +143,169 @@ test('the fold rule: a section with a fold and fewer than FOLD_MIN tiles showing
   assert.deepEqual(foldTargets({ a: 1, b: 1 }, only('x'), loop), {});
 });
 
-test("the sections plan of December 2026 (docs/design/mockups-2026-12-sections/taxonomy.json) fits as one more layout, data only", () => {
-  // the plan's recommended ten: each [id, the old section it came from, its games]; Taal folds into Puzzels (the plan)
-  const plan = JSON.parse(read('docs/design/mockups-2026-12-sections/taxonomy.json')).aanbevolen;
-  const old = new Set(GROUPS.map((g) => g.id));
-  const fresh = plan.filter(([id]) => !old.has(id));
-  const layout = {
-    flag: 'secties-2027',
-    remove: ['learning', 'creative'],
-    sections: fresh.map(([id, from]) => {
-      const prev = plan[plan.findIndex((p) => p[0] === id) - 1]?.[0];
-      return { id, titleKey: `home.group.${id}`, ...(prev ? { after: prev } : { first: true }), from: [from], ...(id === 'taal' ? { fold: 'puzzles' } : {}) };
-    }),
-    games: Object.fromEntries(plan.flatMap(([id, , games]) => games.map((g) => [g, id]))),
-  };
-  const layouts = [...LAYOUTS, layout];
-  const on = only('sectie-tekenen', 'secties-2027');
-  assert.deepEqual(sectionsFor(on, layouts).map((g) => g.id), plan.map(([id]) => id), 'the plan\'s ten, in its order');
-  for (const g of GAMES) assert.ok(plan.map(([id]) => id).includes(groupOf(g, on, layouts)), `${g.id} has a section of the plan`);
-  // Leren off before: rekenen, taal and wereld off; Creatief off: tekenen (met already), muziek and vrij off
-  const m = migrateSections({ hidden: ['learning', 'creative'], met: ['tekenen'], order: ['action', 'learning', 'books', 'creative', 'tekenen', 'puzzles', 'board'] }, on, layouts);
-  assert.deepEqual(m.hidden, ['learning', 'creative', 'rekenen', 'taal', 'wereld', 'muziek', 'vrij']);
-  assert.deepEqual(m.order, ['action', 'learning', 'rekenen', 'taal', 'wereld', 'books', 'creative', 'muziek', 'vrij', 'tekenen', 'puzzles', 'board']);
-  // Taal in French (only Egeltje): folds into Puzzels
-  assert.deepEqual(foldTargets({ rekenen: 6, taal: 1, wereld: 5, puzzles: 13 }, on, layouts), { taal: 'puzzles' });
+
+// ---------- 'secties-v2': the eleven sections of the sections plan (Mark's mail of 24 Dec 2026, 17:03: "Akkoord. Top!") ----------
+
+const PLAN = JSON.parse(read('docs/design/mockups-2026-12-sections/taxonomy.json')).aanbevolen;
+const V2 = LAYOUTS.find((l) => l.flag === 'secties-v2');
+const v2 = only('secties-v2');
+const PLAYERS = resolveFlags(RELEASE, false);
+const ACCEPT = resolveFlags(RELEASE, true);
+// the flags of players (or of the acceptance site) with 'secties-v2' on
+const flagsOn = (base) => (f) => released(f, { ...base, 'secties-v2': true });
+
+test("'secties-v2' on: the eleven sections in the plan's order, every game where taxonomy.json puts it, in its tile order", () => {
+  assert.ok(V2, 'the layout is there');
+  assert.deepEqual(sectionsFor(v2).map((g) => g.id), PLAN.map(([id]) => id));
+  assert.deepEqual(sectionsFor(v2).map((g) => g.titleKey), PLAN.map(([id]) => `home.group.${id}`));
+  // the table is the plan's, exactly: the same games, the same sections, the same order
+  assert.deepEqual(Object.entries(V2.games), PLAN.flatMap(([id, , games]) => games.map((g) => [g, id])));
+  assert.equal(Object.keys(V2.games).length, GAMES.length, 'every game named once');
+  for (const g of GAMES) assert.equal(groupOf(g, v2), V2.games[g.id], g.id);
+  for (const [id, , games] of PLAN) assert.deepEqual(orderGames(GAMES, v2).filter((g) => groupOf(g, v2) === id).map((g) => g.id), games, `${id} in its tile order`);
+  // the family of each new section is where it came from (the plan's second column), Dit ben ik from three
+  for (const [id, family] of PLAN) {
+    const s = V2.sections.find((x) => x.id === id);
+    if (!s) assert.ok(GROUPS.some((g) => g.id === id), `${id} is a section of before`);
+    else if (id === 'ik') assert.deepEqual(s.from, ['learning', 'creative', 'action']);
+    else assert.deepEqual(s.from, [family], id);
+  }
+  // Mark's corrections of the second round
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'gevoelens'), v2), 'ik', 'Gevoelens is geen wereld');
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'elastiek'), v2), 'puzzles', 'elastiekje is geen rekenen');
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'codeer'), v2), 'rekenen', 'learning, niet echt een puzzel');
+  // flag off: the order of GAMES, untouched
+  assert.deepEqual(orderGames(GAMES, off), GAMES);
+});
+
+test("'secties-v2' supersedes 'sectie-tekenen': with both on the layout is secties-v2's alone; a kill of either is coherent", () => {
+  const both = only('sectie-tekenen', 'secties-v2');
+  assert.deepEqual(activeLayouts(both).map((l) => l.flag), ['secties-v2']);
+  assert.deepEqual(sectionsFor(both), sectionsFor(v2));
+  for (const g of GAMES) assert.equal(groupOf(g, both), groupOf(g, v2), g.id);
+  assert.equal(flagOfSection('tekenen', both), 'secties-v2', "Tekenen's red mark is secties-v2's then");
+  assert.equal(flagOfSection('tekenen', only('sectie-tekenen')), 'sectie-tekenen');
+  assert.equal(flagOfSection('puzzles', v2), 'secties-v2', 'Puzzels gets games from elsewhere');
+  assert.equal(flagOfSection('board', v2), null, 'Bordspellen is as it was');
+  // Tekenen has the same five games either way
+  const drawing = (on) => GAMES.filter((g) => groupOf(g, on) === 'tekenen').map((g) => g.id).sort();
+  assert.deepEqual(drawing(v2), drawing(only('sectie-tekenen')));
+  // the fold of 'sectie-tekenen' (Tekenen into Creatief) is gone with Creatief
+  assert.deepEqual(foldTargets({ tekenen: 2, muziek: 4, puzzles: 13 }, both), {});
+});
+
+test("'secties-v2' migration: Leren off -> Rekenen, Taal, Wereld off; Creatief off -> Tekenen, Muziek, Vrij spelen off; Dit ben ik only when all three of its sections were", () => {
+  const m = (hidden, met = []) => migrateSections({ hidden, met }, v2).hidden;
+  assert.deepEqual(m(['learning']), ['learning', 'rekenen', 'taal', 'wereld']);
+  assert.deepEqual(m(['creative']), ['creative', 'tekenen', 'muziek', 'vrij']);
+  assert.deepEqual(m(['learning', 'creative']), ['learning', 'creative', 'rekenen', 'taal', 'wereld', 'tekenen', 'muziek', 'vrij']);
+  assert.deepEqual(m(['learning', 'creative', 'action']), ['learning', 'creative', 'action', 'rekenen', 'taal', 'wereld', 'ik', 'tekenen', 'muziek', 'vrij']);
+  assert.deepEqual(m(['action']), ['action'], 'Actie off alone: Dit ben ik stays on');
+  assert.deepEqual(m(['books', 'board']), ['books', 'board'], 'the sections that stay keep their ids');
+  // Tekenen met before ('sectie-tekenen' on acceptance): the parent's word on it holds
+  assert.deepEqual(m(['creative'], ['tekenen']), ['creative', 'muziek', 'vrij']);
+  assert.deepEqual(migrateSections({ hidden: ['learning'], met: [] }, v2).met, ['rekenen', 'taal', 'wereld', 'ik', 'tekenen', 'muziek', 'vrij']);
+  // once: a parent who then switches Taal on again keeps it on
+  const first = migrateSections({ hidden: ['learning'], met: [] }, v2);
+  const again = migrateSections({ hidden: ['learning', 'rekenen', 'wereld'], met: first.met }, v2);
+  assert.deepEqual([again.hidden, again.changed], [['learning', 'rekenen', 'wereld'], false]);
+  // flag off: nothing happens
+  assert.deepEqual(migrateSections({ hidden: ['learning'], met: [] }, off), { hidden: ['learning'], met: [], order: [], changed: false });
+});
+
+test("'secties-v2' and a parent's order: the new sections stand where their old one stood, in the plan's order", () => {
+  const order = (o, met = []) => migrateSections({ order: o, met }, v2).order;
+  const shown = (o) => orderedSections(sectionsFor(v2).map((g) => g.id), o);
+  // Actie on top, Creatief before Leren
+  const o1 = order(['action', 'creative', 'books', 'learning', 'puzzles', 'board']);
+  assert.deepEqual(shown(o1), ['action', 'tekenen', 'muziek', 'vrij', 'books', 'rekenen', 'taal', 'wereld', 'ik', 'puzzles', 'board']);
+  // with Tekenen already in it right behind Creatief ('sectie-tekenen' met): Muziek and Vrij spelen behind Tekenen
+  const o2 = order(['creative', 'tekenen', 'learning', 'books', 'puzzles', 'board', 'action'], ['tekenen']);
+  assert.deepEqual(shown(o2), ['tekenen', 'muziek', 'vrij', 'rekenen', 'taal', 'wereld', 'ik', 'books', 'puzzles', 'board', 'action']);
+  // Tekenen moved far from Creatief by the parent: it stays there, Muziek and Vrij spelen take Creatief's place
+  const o3 = order(['tekenen', 'learning', 'books', 'puzzles', 'board', 'creative', 'action'], ['tekenen']);
+  assert.deepEqual(shown(o3), ['tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'books', 'puzzles', 'board', 'muziek', 'vrij', 'action']);
+  // no stored order: the default
+  assert.deepEqual(order([]), []);
+  assert.deepEqual(shown([]), PLAN.map(([id]) => id));
+  // and with the flag off again the stored ids of before still work (the new ones are not there then)
+  assert.deepEqual(orderedSections(sectionsFor(off).map((g) => g.id), o1), ['action', 'creative', 'books', 'learning', 'puzzles', 'board']);
+});
+
+/** { section: tiles that show } as the home screen counts them (main.js foldTiles): the release flags, apps or website,
+ *  the language, the ages a parent chose. */
+function tileCounts({ on, app = false, lang = 'nl', ages = [] }) {
+  const counts = {};
+  for (const g of GAMES) {
+    if (!released(g.id, Object.fromEntries(Object.keys(RELEASE).map((k) => [k, on(k)]))) || !shownHere(g, app)) continue;
+    if (hiddenForLang(g.id, lang, on) || !gameShown(g.id, ages, on)) continue;
+    const sec = groupOf(g, on);
+    counts[sec] = (counts[sec] || 0) + (g.shelves ? g.booksShown(on).length : 1);
+  }
+  return counts;
+}
+
+test("'secties-v2' fold rule per language: Taal joins Puzzels where fewer than three of its tiles show (fr, es, cs, sv, tr), never elsewhere", () => {
+  const players = flagsOn(PLAYERS);
+  for (const app of [false, true]) {
+    for (const lang of ['nl', 'en', 'de']) {
+      const c = tileCounts({ on: players, app, lang });
+      assert.deepEqual(foldTargets(c, players), {}, `${lang}${app ? ' app' : ''}: nothing folds`);
+      assert.equal(c.taal, 4, `${lang}: Taal has its four`);
+      for (const [id] of PLAN) assert.ok(c[id] >= 3, `${lang}${app ? ' app' : ''}: ${id} has ${c[id]}`);
+    }
+    for (const lang of ['fr', 'es', 'cs', 'sv', 'tr']) {
+      const c = tileCounts({ on: players, app, lang });
+      assert.equal(c.taal, 1, `${lang}: Taal is Egeltje alone`);
+      assert.deepEqual(foldTargets(c, players), { taal: 'puzzles' }, `${lang}${app ? ' app' : ''}`);
+      // never into a section a parent switched off
+      assert.deepEqual(foldTargets(c, players, LAYOUTS, (id) => id !== 'puzzles'), {}, `${lang}: Puzzels off`);
+    }
+  }
+  // French with its words (woorden-fr, 'test' on acceptance): Taal stays
+  const accept = flagsOn(ACCEPT);
+  assert.equal(tileCounts({ on: accept, lang: 'fr' }).taal, 4);
+  assert.deepEqual(foldTargets(tileCounts({ on: accept, lang: 'fr' }), accept), {});
+  // Dit ben ik in the apps: three (Lachspiegel is for the website only), four on the website
+  assert.equal(tileCounts({ on: players, app: true }).ik, 3);
+  assert.equal(tileCounts({ on: players }).ik, 4);
+  // its fold is Vrij spelen, should it ever run short
+  assert.deepEqual(foldTargets({ ik: 2, vrij: 3, puzzles: 13 }, v2), { ik: 'vrij' });
+});
+
+test("'secties-v2' with Leeftijden: no section gets thin or empty in any band, in the apps or on the website", () => {
+  const players = flagsOn(PLAYERS);
+  const bands = [['3-5'], ['6-7'], ['8-10'], ['3-5', '6-7'], ['6-7', '8-10'], []];
+  for (const app of [false, true]) {
+    for (const ages of bands) {
+      const c = tileCounts({ on: players, app, ages });
+      for (const [id] of PLAN) assert.ok(c[id] >= 3, `${ages.join('+') || 'all'}${app ? ' app' : ''}: ${id} has ${c[id]}`);
+      assert.deepEqual(foldTargets(c, players), {}, `${ages.join('+')}: nothing folds in Dutch`);
+    }
+  }
+  // the counts the plan names
+  assert.equal(tileCounts({ on: players, ages: ['3-5'] }).rekenen, 5, 'Tafels drops for 3-5');
+  assert.equal(tileCounts({ on: players, ages: ['8-10'] }).taal, 3, 'Letters drops for 8 and up');
+  assert.equal(tileCounts({ on: players, ages: ['8-10'] }).puzzles, 12, 'Verstoppertje drops for 8 and up');
+});
+
+test("'secties-v2' with Alleen gratis spellen: nothing of the layout depends on it (every game keeps its tile, free parts inside)", () => {
+  // Alleen gratis spellen hides what is locked inside a game, never a tile (main.js applyFreeChoice); the sections and
+  // their counts are the same as without it
+  const src = read('web/js/main.js');
+  assert.doesNotMatch(src.slice(src.indexOf('function showTilesForLang'), src.indexOf('function foldTiles')), /freeChosen|onlyFree/);
+  const players = flagsOn(PLAYERS);
+  assert.deepEqual(Object.keys(tileCounts({ on: players })).sort(), PLAN.map(([id]) => id).sort());
+});
+
+test("'secties-v2' titles in all eight languages, and the meta.js comments of the moved games say why", () => {
+  const i18n = read('web/js/i18n.js');
+  for (const [id] of PLAN) assert.equal((i18n.match(new RegExp(`'home.group.${id}':`, 'g')) || []).length, 8, `home.group.${id}`);
+  const design = JSON.parse(read('docs/design/mockups-2026-12-sections/design.json')).sections;
+  for (const s of design.filter((x) => PLAN.some(([id]) => id === x.id) && !['books', 'puzzles', 'board', 'action'].includes(x.id))) {
+    for (const lang of ['nl', 'en', 'de']) assert.ok(i18n.includes(`'home.group.${s.id}': '${s[lang]}',`), `${s.id} ${lang}: ${s[lang]}`);
+  }
+  for (const [game, why] of [['elastiek', /elastiekje is geen rekenen/], ['beweeg', /Dit ben ik/], ['codeer', /Rekenen/]]) {
+    assert.match(read(`web/games/${game}/meta.js`), new RegExp(`group: '[a-z]+', //.*'secties-v2'.*${why.source}`), game);
+  }
 });

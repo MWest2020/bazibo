@@ -13,7 +13,8 @@ import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections, orderedSections } from './sections.js';
-import { sectionsFor, groupOf, flagOfSection, migrateSections, foldTargets, ALL_SECTION_IDS } from './section-map.js';
+import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, ALL_SECTION_IDS } from './section-map.js';
+import { V2_MARKS, V2_MARKS_DARK } from './section-marks.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS } from './i18n.js';
@@ -214,9 +215,11 @@ const theme = watchTheme({
   log: inApp(window) ? (line) => console.info(line) : null,
 });
 // a game for the website only (Lachspiegel, meta.js webOnly) never shows in the apps, whatever its flag (games.js shownHere)
-const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS) && shownHere(g, inApp(window)));
+// in the order of their tiles: GAMES order, or the order of a layout of section-map.js that has one ('secties-v2')
+const SHOWN = orderGames(GAMES.filter((g) => released(g.id, RELEASE_FLAGS) && shownHere(g, inApp(window))), isOn);
 // The sections of the home screen and each game's section (section-map.js): GROUPS and meta.js `group`, with the layouts
-// whose flags are on ('sectie-tekenen': Tekenen after Creatief). Everything keyed on a game's section asks sectionOf().
+// whose flags are on ('sectie-tekenen': Tekenen after Creatief; 'secties-v2': the eleven sections of the sections plan).
+// Everything keyed on a game's section asks sectionOf().
 const SECTIONS = sectionsFor(isOn);
 const sectionOf = (game) => groupOf(game, isOn);
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
@@ -671,7 +674,13 @@ const PENCIL_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"
   '<path d="M71.5 36.8L57.5 24L66 15L80 28Z" fill="#fbf7f0"/></svg>';
 // the marks of the sections that are no group of the logo's ring; the others have the b on their scrap (logo.js markSvg)
 const SECTION_MARKS = { books: SHELF_MARK, tekenen: PENCIL_MARK };
-const markOfSection = (id) => SECTION_MARKS[id] || markSvg(id);
+// 'secties-v2' (section-map.js): every section its own cut-paper mark (section-marks.js, the sections plan's design.json),
+// Boekenplank's with a lighter scrap in the dark look; the b on a scrap stays the brand's mark (header, icon)
+const V2_ON = isOn('secties-v2');
+const markOfSection = (id) => {
+  if (V2_ON && V2_MARKS[id]) return V2_MARKS_DARK[id] ? `<span class="mark-light">${V2_MARKS[id]}</span><span class="mark-dark">${V2_MARKS_DARK[id]}</span>` : V2_MARKS[id];
+  return SECTION_MARKS[id] || markSvg(id);
+};
 
 /** The tiles of one game: one, or for a game with books (Verhalen's `shelves`, its meta.js) one per book whose
  *  release flag is on and none for the game itself (Mark, 11 Dec 2026: "er moeten dus meerdere boeken komen. From

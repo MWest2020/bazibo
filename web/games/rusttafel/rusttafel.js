@@ -19,7 +19,7 @@ import * as S from './sand.js';
 import * as T from './tray.js';
 import * as SC from './scenes.js';
 import { drawSandRows, sandTable, sandLook, drawTray } from './sand-draw.js';
-import { activitySvg, swatchSvg, toolSvg, bottleSvg, WIND_COLOURS, PADLOCK } from './art.js';
+import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, LEAVES, PETALS, FLAGS, PADLOCK } from './art.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -31,6 +31,10 @@ export const HOLD_MS = 900;
 /** Canvas pixels per CSS pixel for the Vijver and Lichtjes: one, and fewer on a big screen (at most SCENE_PIXELS). */
 const SCENE_PIXELS = 440000;
 const WIND_PIXELS = 280000; // Kleurenwind's soft ribbons: fewer still
+/** The sharp top canvas (castles, fish and pads, leaves): device pixels up to 2, at most TOP_PIXELS. */
+const TOP_PIXELS = 1600000;
+const topScale = (w, h, dpr) => Math.max(1, Math.min(Math.min(2, dpr), Math.sqrt(TOP_PIXELS / Math.max(1, w * h))));
+const CASTLE_CSS = 40; // a castle's radius at least, CSS px (a little more on a big screen)
 const sceneScale = (w, h) => Math.min(1, Math.sqrt(SCENE_PIXELS / Math.max(1, w * h)));
 const SHH_GAP = 420; // ms between two "shhh"s of one finger
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
@@ -49,7 +53,7 @@ export function createRusttafel(shell) {
   const softOn = () => store.loadGameOption(meta.id, 'soft', false) === true;
 
   let act = null; // the activity on screen
-  const tools = { colour: 0, tool: 'pour', bottle: null, dig: 'graven' };
+  const tools = { colour: 0, tool: 'pour', bottle: null, dig: 'graven', wcolour: -1, wmode: 'linten' };
   const fingers = new Map(); // pointerId -> { x, y, px, py, shh, note, moved, last }
   let size = { w: 0, h: 0, dpr: 1 };
   let raf = 0;
@@ -69,7 +73,15 @@ export function createRusttafel(shell) {
   let wind = null;
   let windPatterns = [];
   let glow = null;
+  let traySc = 1; // tray pixels per cell, each way
+  let tileImg = null; // one tile's pixels on their way to the canvas
+  let tilePix = null;
+  let topRes = 1; // top canvas pixels per CSS px
+  const castleSprites = new Map();
+  const shownCastles = new Map(); // id -> { c, born, gone }
+  const bitCache = new Map();
   let lastMix = 0;
+  let lastPondTap = { t: -1e9, x: 0, y: 0 };
   let bubbleTimer = 0;
   // the speed numbers (testHook().stats(); tools/rusttafel-fps.py)
   const frames = [];
@@ -249,7 +261,7 @@ export function createRusttafel(shell) {
   function renderTools() {
     const box = $('#rt-tools');
     box.textContent = '';
-    box.hidden = act !== 'strooien' && act !== 'graven';
+    box.hidden = act !== 'strooien' && act !== 'graven' && act !== 'kleurenwind';
     if (box.hidden) return;
     const button = (cls, svg, label, pressed, isLocked, onClick) => {
       const b = document.createElement('button');
@@ -310,6 +322,31 @@ export function createRusttafel(shell) {
         schedule();
       });
       fles.dataset.tool = 'fles';
+    } else if (act === 'kleurenwind') {
+      // what rides the wind, then the colours ("alles" first: each swipe the next colour)
+      for (const id of SC.WIND_MODES) {
+        const b = button(`rt-mode rt-mode-${id}`, modeSvg(id), t(`rusttafel.mode.${id}`), tools.wmode === id, false, () => {
+          tools.wmode = id;
+          if (wind) wind.mode = id;
+          renderTools();
+          box.querySelector(`.rt-mode-${id}`)?.focus();
+        });
+        b.dataset.mode = id;
+      }
+      const brk = document.createElement('span');
+      brk.className = 'rt-break';
+      brk.setAttribute('aria-hidden', 'true');
+      box.appendChild(brk);
+      for (let k = -1; k < WIND_COLOURS.length; k++) {
+        const label = k < 0 ? t('rusttafel.windRainbow') : t('rusttafel.windColourAria', { c: t(`verf.c.${WIND_COLOURS[k].id}`) });
+        const b = button('rt-swatch rt-wind-swatch', windSwatchSvg(k), label, tools.wcolour === k, false, () => {
+          tools.wcolour = k;
+          if (wind) wind.colour = k;
+          renderTools();
+          box.querySelector(`[data-wcolour='${k}']`)?.focus();
+        });
+        b.dataset.wcolour = String(k);
+      }
     } else {
       for (const id of T.TOOLS) {
         const b = button(`rt-dig rt-dig-${id}`, toolSvg(id), t(`rusttafel.tool.${id}`), tools.dig === id, false, () => {
@@ -459,7 +496,7 @@ export function createRusttafel(shell) {
   const area = $('#rt-area');
   let fx = $('#rt-fx');
   const base = $('#rt-base');
-  const grain = $('#rt-grain');
+  const top = $('#rt-top');
 
   function layout() {
     if (!act) return;
@@ -469,13 +506,27 @@ export function createRusttafel(shell) {
     const same = Math.abs(r.width - size.w) < 1 && Math.abs(r.height - size.h) < 1 && dpr === size.dpr;
     size = { w: r.width, h: r.height, dpr };
     if (!same) letGo(); // a new scene for the new size: no finger holds a ribbon or a light of the old one
-    for (const c of [fx, base, grain]) {
+    for (const c of [fx, base, top]) {
       c.style.width = `${r.width}px`;
       c.style.height = `${r.height}px`;
     }
-    const sandy = act === 'strooien' || act === 'graven';
     base.hidden = !(act === 'vijver' || act === 'lichtjes');
-    grain.hidden = !sandy;
+    top.hidden = !(act === 'graven' || act === 'vijver' || act === 'kleurenwind');
+    if (!top.hidden) {
+      // castles are drawn only when they change: device pixels; the pond and the leaves move every frame: one canvas
+      // pixel per CSS pixel at most, fewer on a big screen (sceneScale), as the scenes were measured
+      topRes = act === 'graven' ? topScale(r.width, r.height, dpr) : sceneScale(r.width, r.height);
+      const tw = Math.round(r.width * topRes);
+      const th = Math.round(r.height * topRes);
+      if (top.width !== tw || top.height !== th) {
+        top.width = tw;
+        top.height = th;
+      }
+      const tctx = top.getContext('2d');
+      tctx.setTransform(topRes, 0, 0, topRes, 0, 0);
+      tctx.res = topRes;
+      tctx.clearRect(0, 0, r.width, r.height);
+    }
     fx.classList.toggle('rt-pixelated', act === 'strooien');
     if (act === 'strooien') {
       if (!same || !sand) {
@@ -498,15 +549,18 @@ export function createRusttafel(shell) {
       if (!same || !tray) {
         const g = T.gridFor(r.width, r.height);
         tray = T.createTray(g.cols, g.rows);
-        fx.width = g.cols;
-        fx.height = g.rows;
+        // a few pixels per cell, so the bands' edges are smooth lines of about 2 CSS px (sand-draw.js drawTray)
+        traySc = Math.max(2, Math.min(3, Math.ceil(r.width / g.cols / 2.2)));
+        fx.width = g.cols * traySc;
+        fx.height = g.rows * traySc;
         const ctx = fx.getContext('2d', { alpha: false });
-        trayImg = ctx.createImageData(g.cols, g.rows);
+        trayImg = ctx.createImageData(fx.width, fx.height);
         trayPix = new Uint32Array(trayImg.data.buffer);
-        drawTray(tray, trayPix);
+        drawTray(tray, trayPix, undefined, traySc);
+        T.takeTiles(tray);
+        shownCastles.clear();
+        castleSprites.clear();
         ctx.putImageData(trayImg, 0, 0);
-        tray.dirty = false;
-        tray.draw = null;
       }
     } else if (act === 'vijver' || act === 'lichtjes') {
       // at most one canvas pixel per CSS pixel (sceneScale): soft round shapes need no more, and a cheap tablet keeps its
@@ -520,11 +574,13 @@ export function createRusttafel(shell) {
       const bctx = base.getContext('2d');
       bctx.setTransform(k, 0, 0, k, 0, 0);
       if (act === 'vijver') {
+        fx.width = 1; // everything that moves is on the top canvas
+        fx.height = 1;
         if (!same || !pond) pond = SC.createPond(r.width, r.height);
         SC.drawPondBase(bctx, r.width, r.height);
       } else {
         if (!same || !lights) lights = SC.createLights(r.width, r.height);
-        if (!glow) glow = SC.glowSprite(document);
+        if (!glow) glow = SC.lightSprites(document);
         SC.drawLightsBase(bctx, r.width, r.height);
       }
     } else if (act === 'kleurenwind') {
@@ -533,38 +589,12 @@ export function createRusttafel(shell) {
       fx.width = Math.round(r.width * k);
       fx.height = Math.round(r.height * k);
       if (!same || !wind) wind = SC.createWind(r.width, r.height);
+      wind.mode = tools.wmode;
+      wind.colour = tools.wcolour;
       const ctx = fx.getContext('2d');
       windPatterns = WIND_COLOURS.map((c) => ctx.createPattern(SC.windTile(document, c), 'repeat'));
     }
-    if (sandy) drawGrain(r.width, r.height);
     draw();
-  }
-
-  /** The fine grain over the sand: drawn once per size, a still layer (the GPU lays it over each frame). */
-  function drawGrain(w, h) {
-    const W = Math.round(w);
-    const H = Math.round(h);
-    if (grain.width === W && grain.height === H && grain.dataset.act === act) return;
-    grain.width = W;
-    grain.height = H;
-    grain.dataset.act = act;
-    const ctx = grain.getContext('2d');
-    const img = ctx.createImageData(W, H);
-    const d = new Uint32Array(img.data.buffer);
-    let s = 0x9e3779b9;
-    const strength = act === 'graven' ? 1 : 0.55;
-    for (let i = 0; i < d.length; i++) {
-      s ^= s << 13;
-      s >>>= 0;
-      s ^= s >>> 17;
-      s ^= s << 5;
-      s >>>= 0;
-      const v = s & 255;
-      // a few dark and a few light specks, most of the layer clear
-      if (v < 40) d[i] = ((Math.round((28 + (v & 15)) * strength) << 24) | 0x1a2a46) >>> 0;
-      else if (v > 225) d[i] = ((Math.round(34 * strength) << 24) | 0xe0f4ff) >>> 0;
-    }
-    ctx.putImageData(img, 0, 0);
   }
 
   // ---------- fingers ----------
@@ -597,7 +627,7 @@ export function createRusttafel(shell) {
       // not every engine captures a touch
     }
     const p = pointOf(e);
-    const f = { x: p.x, y: p.y, px: p.x, py: p.y, shh: 0, note: 0, moved: 0, id: e.pointerId };
+    const f = { x: p.x, y: p.y, px: p.x, py: p.y, shh: 0, note: 0, moved: 0, id: e.pointerId, ts: e.timeStamp || performance.now(), speed: 0 };
     fingers.set(e.pointerId, f);
     touchDown(f);
     schedule();
@@ -613,7 +643,12 @@ export function createRusttafel(shell) {
       f.py = f.y;
       f.x = p.x;
       f.y = p.y;
-      f.moved += Math.hypot(f.x - f.px, f.y - f.py);
+      const step = Math.hypot(f.x - f.px, f.y - f.py);
+      f.moved += step;
+      // the finger's speed (px a second), smoothed, by the events' own times
+      const gap = Math.max(4, (ev.timeStamp || performance.now()) - (f.ts || 0));
+      f.ts = ev.timeStamp || performance.now();
+      f.speed = f.speed * 0.6 + Math.min(4000, (step / gap) * 1000) * 0.4;
       touchMove(f);
     }
   });
@@ -645,7 +680,7 @@ export function createRusttafel(shell) {
     } else if (act === 'graven' && tray) {
       const c = toCell(f, tray.cols, tray.rows);
       if (tools.dig === 'kasteel') {
-        T.castle(tray, c.x, c.y);
+        T.castle(tray, c.x, c.y, Math.max(4, Math.max(CASTLE_CSS, Math.min(size.w, size.h) * 0.07) / (size.w / tray.cols)));
         play(() => sfx.calmNote(2, 0.8));
       } else if (tools.dig === 'water') {
         T.pourWater(tray, c.x, c.y);
@@ -654,7 +689,10 @@ export function createRusttafel(shell) {
       f.shh = now;
       if (tools.dig !== 'kasteel' && tools.dig !== 'water') play(() => sfx.shh(0.5));
     } else if (act === 'vijver' && pond) {
-      const n = SC.pondTouch(pond, f.x, f.y);
+      // a second tap right after the first, close by, is a splash: the fish scatter; one tap calls them
+      const fast = now - lastPondTap.t < 450 && Math.hypot(f.x - lastPondTap.x, f.y - lastPondTap.y) < 140;
+      lastPondTap = { t: now, x: f.x, y: f.y };
+      const n = SC.pondTouch(pond, f.x, f.y, fast);
       f.note = now;
       play(() => sfx.calmNote(n, 0.9));
     } else if (act === 'lichtjes') {
@@ -687,10 +725,11 @@ export function createRusttafel(shell) {
         play(() => sfx.shh(0.45));
       }
     } else if (act === 'vijver' && pond) {
+      // a quick swipe scatters the fish; a slow finger only makes rings (and the fish follow it, pondStep)
       if (f.moved > 90 && now - f.note > SC.NOTE_GAP * 1000) {
         f.moved = 0;
         f.note = now;
-        const n = SC.pondTouch(pond, f.x, f.y);
+        const n = SC.pondTouch(pond, f.x, f.y, f.speed > 700);
         play(() => sfx.calmNote(n, 0.6));
       }
     } else if (act === 'kleurenwind' && wind) {
@@ -769,7 +808,7 @@ export function createRusttafel(shell) {
         }
       }
       if (tray.active || list.length) T.step(tray);
-      return tray.active > 0;
+      return tray.active > 0 || castlesMoving(now);
     }
     if (act === 'vijver' && pond) {
       SC.pondStep(pond, dt, list, reduced());
@@ -780,8 +819,8 @@ export function createRusttafel(shell) {
       return !reduced() || lights.lights.some((p) => p.glow > 0);
     }
     if (act === 'kleurenwind' && wind) {
-      SC.windStep(wind, dt);
-      return wind.ribbons.length > 0;
+      SC.windStep(wind, dt, reduced());
+      return wind.ribbons.length > 0 || wind.bits.length > 0;
     }
     return false;
   }
@@ -798,24 +837,97 @@ export function createRusttafel(shell) {
         fx.getContext('2d', { alpha: false }).putImageData(sandImg, 0, 0, 0, lo, sand.cols, hi - lo + 1);
       }
     } else if (act === 'graven' && tray && trayImg) {
-      if (tray.dirty && tray.draw) {
-        const b = tray.draw;
-        drawTray(tray, trayPix, b);
-        fx.getContext('2d', { alpha: false }).putImageData(trayImg, 0, 0, b[0], b[1], b[2] - b[0] + 1, b[3] - b[1] + 1);
-        tray.dirty = false;
-        tray.draw = null;
+      if (tray.dirty) {
+        const k = traySc;
+        const ctx = fx.getContext('2d', { alpha: false });
+        // each tile through a small image of its own: putImageData of the whole tray's image with a dirty rectangle
+        // still converts the whole image in some engines, once per call
+        const side = T.TILE * k;
+        if (!tileImg || tileImg.width !== side) {
+          tileImg = ctx.createImageData(side, side);
+          tilePix = new Uint32Array(tileImg.data.buffer);
+        }
+        const out = { x: 0, y: 0, stride: side };
+        for (const b of T.takeTiles(tray)) {
+          out.x = b[0] * k;
+          out.y = b[1] * k;
+          drawTray(tray, tilePix, b, k, out);
+          ctx.putImageData(tileImg, out.x, out.y, 0, 0, (b[2] - b[0] + 1) * k, (b[3] - b[1] + 1) * k);
+        }
       }
+      drawCastles(performance.now());
     } else if (act === 'vijver' && pond) {
-      const ctx = fx.getContext('2d');
-      ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
-      SC.drawPond(ctx, pond, reduced());
+      // the rings, the pads and the fish on the one top canvas (the water is the still canvas under it)
+      const tctx = top.getContext('2d');
+      SC.drawRings(tctx, pond, reduced());
+      SC.drawPondTop(tctx, pond, topRes, false);
     } else if (act === 'lichtjes' && lights && glow) {
       const ctx = fx.getContext('2d');
       ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
       SC.drawLights(ctx, lights, glow, [...fingers.values()]);
     } else if (act === 'kleurenwind' && wind) {
       const ctx = fx.getContext('2d');
-      SC.drawWind(ctx, wind, windPatterns, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
+      // the ribbons' paper only while there are ribbons, and once more after the last one went
+      const ribbons = wind.ribbons.some((r) => !r.bits);
+      if (ribbons || wind.hadRibbons !== false) SC.drawWind(ctx, wind, windPatterns, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
+      wind.hadRibbons = ribbons;
+      if (wind.bits.length || wind.hadBits) {
+        SC.drawBits(top.getContext('2d'), wind, bitLook);
+        wind.hadBits = wind.bits.length > 0;
+      }
+    }
+  }
+
+  /** A leaf's or a petal's sprite: its chosen colour, or with "alles" autumn's or blossom's colours. */
+  function bitLook(b) {
+    const set = b.shape === 'blad' ? AUTUMN : BLOSSOM;
+    const colour = wind.colour >= 0 ? WIND_COLOURS[b.c].solid : set[(b.c + b.kind * 2) % set.length];
+    return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3, { leaves: LEAVES, petals: PETALS });
+  }
+
+  // ---------- the castles: crisp pictures over the tray ----------
+
+  const CASTLE_IN = 350; // ms: it grows in
+  const CASTLE_OUT = 800; // ms: knocked down, it fades
+
+  /** Whether a castle is still growing in or fading out (the loop keeps going). */
+  function castlesMoving(now) {
+    if (!tray) return false;
+    if (tray.castles.some((c) => !shownCastles.has(c.id) || now - shownCastles.get(c.id).born < CASTLE_IN)) return true;
+    for (const s of shownCastles.values()) if (s.gone && now - s.gone < CASTLE_OUT) return true;
+    return false;
+  }
+
+  function drawCastles(now) {
+    if (!tray) return;
+    const ids = new Set(tray.castles.map((c) => c.id));
+    for (const c of tray.castles) if (!shownCastles.has(c.id)) shownCastles.set(c.id, { c, born: now, gone: 0 });
+    for (const [id, s] of shownCastles) {
+      if (!ids.has(id) && !s.gone) s.gone = now;
+      if (s.gone && now - s.gone >= CASTLE_OUT) shownCastles.delete(id);
+    }
+    const moving = castlesMoving(now);
+    if (!tray.castlesChanged && !moving && !tray.castlesDrawn) return;
+    tray.castlesDrawn = moving; // one more drawing after the last move
+    tray.castlesChanged = false;
+    const ctx = top.getContext('2d');
+    ctx.setTransform(topRes, 0, 0, topRes, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
+    const cw = size.w / tray.cols;
+    const ch = size.h / tray.rows;
+    const still = reduced();
+    for (const s of shownCastles.values()) {
+      const { c } = s;
+      const d = Math.max(56, c.r * cw * 2 * (40 / 35) * 1.15); // a little wider than its mound: it covers the mound's edge
+      const flag = FLAGS[c.id % FLAGS.length];
+      const unit = d / 40;
+      const key = `${flag}|${Math.round(d)}`;
+      if (!castleSprites.has(key)) castleSprites.set(key, SC.castleSprite(document, flag, unit * topRes, unit));
+      const inT = Math.min(1, (now - s.born) / CASTLE_IN);
+      const ease = 1 - (1 - inT) ** 3;
+      const out = s.gone ? Math.max(0, 1 - (now - s.gone) / CASTLE_OUT) : 1;
+      const rot = ((((c.id * 37) % 25) - 12) * Math.PI) / 180;
+      SC.drawCastle(ctx, castleSprites.get(key), (c.x + 0.5) * cw, (c.y + 0.5) * ch, d, rot, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
     }
   }
 
@@ -902,6 +1014,10 @@ export function createRusttafel(shell) {
           glowing: lights ? lights.lights.filter((p) => p.glow > 0.2).length : 0,
           ribbons: wind ? wind.ribbons.length : 0,
           ribbonColours: wind ? wind.ribbons.map((r) => r.c) : [],
+          bits: wind ? wind.bits.length : 0,
+          windMode: tools.wmode,
+          windColour: tools.wcolour,
+          castles: tray ? tray.castles.length : 0,
           w: size.w,
           h: size.h,
         }),

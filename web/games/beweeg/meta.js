@@ -4,7 +4,7 @@
 export const meta = Object.freeze({
   id: 'beweeg',
   titleKey: 'games.beweeg',
-  group: 'action', // Mark, 1 Dec 2026: "mag onder actie"
+  group: 'action', // Mark, 1 Dec 2026: "mag onder actie"; that is the section with 'secties-v2' off. With it on Dit ben ik (js/section-map.js, Mark's "Akkoord" of 24 Dec 2026): the child moves its own body, it plays no music (docs/plans/home-sections-2026-12.md)
   freeLengths: Object.freeze(['short']),
   freeSongs: Object.freeze(['blokjes', 'discobal']),
   /** Is this choice (`{ length }` or `{ song }`) behind the full version? */

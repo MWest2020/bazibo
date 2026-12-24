@@ -113,3 +113,45 @@ test("Tekenen's mark (PENCIL_MARK in main.js, the plan's pencil cut in three pie
   for (const [, c] of svg.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/g)) assert.ok(allowed.has(c), `${c} is no brand colour`);
   assert.throws(() => markSvg('tekenen'), /no such group/, 'no b of its own: the ring stays the five groups');
 });
+
+test("'secties-v2': every section's mark is design.json's (the sections plan), keeps the drawing rules and its own accent", async () => {
+  const { V2_MARKS, V2_MARKS_DARK } = await import('../web/js/section-marks.js');
+  const plan = JSON.parse(read('docs/design/mockups-2026-12-sections/taxonomy.json')).aanbevolen.map(([id]) => id);
+  const design = Object.fromEntries(JSON.parse(read('docs/design/mockups-2026-12-sections/design.json')).sections.map((s) => [s.id, s]));
+  assert.deepEqual(Object.keys(V2_MARKS), plan, 'one mark per section, in the plan order');
+  for (const id of plan) {
+    assert.equal(V2_MARKS[id], design[id].mark, `${id}: the plan's mark, as it is`);
+    for (const svg of [V2_MARKS[id], V2_MARKS_DARK[id]].filter(Boolean)) {
+      assert.match(svg, /^<svg [^>]*aria-hidden="true"/);
+      assert.doesNotMatch(svg, /\sid=|url\(#|style=|<use|href=|<text|class=/, id);
+      const colours = new Set([...svg.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/g)].map((x) => x[1]));
+      for (const c of colours) assert.ok(c === '#fbf7f0' || c === design[id].light.acc || c === '#7a6ee6', `${id}: ${c} is its accent or the cream`);
+    }
+  }
+  assert.equal(V2_MARKS_DARK.books, design.books.markDark, "Boekenplank's lighter scrap in the dark look");
+  assert.deepEqual(Object.keys(V2_MARKS_DARK), ['books']);
+  assert.throws(() => markSvg('rekenen'), /no such group/, "the logo's ring stays the five groups");
+});
+
+test("'secties-v2': the new sections' colours are design.json's in both looks, with the contrast rules", () => {
+  const css = read('web/css/style.css');
+  const design = Object.fromEntries(JSON.parse(read('docs/design/mockups-2026-12-sections/design.json')).sections.map((s) => [s.id, s]));
+  const t = tokens();
+  const darkRoot = css.slice(css.indexOf(':root[data-theme="dark"] {'), css.indexOf('\n}', css.indexOf(':root[data-theme="dark"] {')));
+  const dark = Object.fromEntries([...darkRoot.matchAll(/--bz-([\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map(([, n, v]) => [n, v.toLowerCase()]));
+  for (const id of ['taal', 'wereld', 'ik', 'muziek', 'vrij']) {
+    const { light, dark: d } = design[id];
+    assert.deepEqual([t[`${id}-acc`], t[`${id}-tint`], t[`${id}-ink`]], [light.acc, light.tint, light.ink], `${id} light`);
+    assert.deepEqual([dark[`${id}-acc`], dark[`${id}-tint`], dark[`${id}-ink`]], [d.acc, d.tint, d.ink], `${id} dark`);
+    for (const bg of ['#ffffff', t.base]) assert.ok(ratio(light.acc, bg) >= 3, `${id} accent on ${bg}: ${ratio(light.acc, bg).toFixed(2)}`);
+    assert.ok(ratio(light.ink, light.tint) >= 4.5, `${id} ink on its tint`);
+    assert.ok(ratio(d.ink, d.tint) >= 4.5, `${id} dark ink on its tint`);
+    assert.ok(ratio(d.acc, dark.base) >= 3, `${id} dark accent on the base`);
+    assert.match(css, new RegExp(`\\[data-group="${id}"\\] \\{ --bz-group-acc: var\\(--bz-${id}-acc\\); --bz-group-tint: var\\(--bz-${id}-tint\\); --bz-group-ink: var\\(--bz-${id}-ink\\); \\}`));
+    assert.match(css, new RegExp(`:root\\[data-theme="dark"\\] \\[data-group="${id}"\\] \\{ --bz-paper-acc: ${light.acc}; --bz-paper-tint: ${light.tint}; --bz-paper-ink: ${light.ink}; \\}`));
+  }
+  // Rekenen and Tekenen keep their family's exact colour (the family base), so do the sections that stay
+  assert.deepEqual([design.rekenen.light.acc, design.rekenen.dark.acc], [t['learning-acc'], dark['learning-acc']]);
+  assert.deepEqual([design.tekenen.light.acc, design.tekenen.dark.acc], [t['creative-acc'], dark['creative-acc']]);
+  assert.match(css, /\[data-group="rekenen"\] \{ --bz-group-acc: var\(--bz-learning-acc\);/);
+});
