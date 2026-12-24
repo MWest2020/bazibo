@@ -221,8 +221,19 @@ Vlaamse stem", the Voorlezen screen with Pim and Nathalie), a slide with Treintj
 Zoek de verschillen at 3-5 with two differences found. Rendered with `tools/social/layout.mjs` `slides()` from screenshots of
 https://bazibo-prod.pages.dev as the free web version with Voorlezen turned on by a parent (the scripts are on the agent host,
 `~/.local/state/experiments/bz-social-1228/`). A Collab like every Bazibo post (no `collab_skip`); an `x_caption` of three
-caption sentences. The apps get both "met de volgende update" (iOS 1.21.1 was submitted the same night and released
-in the App Store on 24 Dec 2026, 06:37 UTC, so the caption's "in de apps" line needs a look before it is asked). Status `draft`.
+caption sentences. The apps got both "met de volgende update" at first; iOS 1.21.1 was submitted the same night and released
+in the App Store on 24 Dec 2026, 06:37 UTC (see below). Status `draft`.
+
+On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
+lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
+Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
+feature named are `true` in both builds). `dec-24-vier-spellen`, `dec-25-schuif-willekeurig`, `dec-26-boekenplank-gratis`
+and `dec-27-glijhockey-willekeurig` now say "Nu op bazibo.nl en in de apps." (caption, `x_caption`, note; slide 4 of the
+vier-spellen carousel re-rendered with its own render script on `tools/social/layout.mjs`, only that line changed:
+"Op bazibo.nl en in de apps."). `dec-28-voorlezen-verschillen` says "Nu op bazibo.nl en in de app voor iPhone en iPad. In
+de Android-app komt het met de volgende update." The two `dec-15` batches (in both apps since 1.20.0) say "Nu op bazibo.nl
+en in de apps." (batch 1: "; de Lachspiegel alleen op de website."). All were `draft` on the posting host, so no akkoord
+was undone and no `reopen` was needed.
 
 On 23 Dec 2026 `dec-23-cortibo-beta` went out on @bazibo_app (https://www.instagram.com/p/DhTO3a9jF-s/), and Mark wrote:
 "De instapost had een collab moeten zijn met mijn eigen profiel. Van Bazibo eigenlijk altijd. Ik ga mijn profiel Westerweel
