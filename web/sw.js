@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-2088c7c743';
+const VERSION = 'bubbels-7b7ab5aa93';
 const ASSETS = [
   './',
   'index.html',
@@ -1013,7 +1013,7 @@ const HASHES = {
   'games/rusttafel/sand.js': 'aef28550582d3e5c',
   'games/rusttafel/scene-art.js': '590d6560f1898606',
   'games/rusttafel/scenes.js': 'd9b49dedaedda5a8',
-  'games/rusttafel/strings.js': 'f03a7d156467883e',
+  'games/rusttafel/strings.js': '32d3a681240eaa7f',
   'games/rusttafel/tray.js': 'c554365585edcfc6',
   'games/zweeds/art.js': '3827164726543c68',
   'games/zweeds/clues.js': '0ac10e0c887d1d3b',
