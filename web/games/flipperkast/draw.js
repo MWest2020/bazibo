@@ -367,6 +367,8 @@ export function fishStar(ctx, P, x, y, r, on, dir = 1, breathe = 0.5, pop = 0) {
  * breathes stays within r + 30 of its middle: flipperkast.js redraws only that box.)
  */
 export function holeArt(ctx, table, P, x, y, r, finale = false, glow = 0.5, busy = false) {
+  if (table === 'tuin') r *= 1.3; // the big flower: bigger than the bumper flowers (drawn; its catch stays the same)
+  if (!finale) disc(ctx, x, y, r * 1.3, 'rgba(255,255,255,0.35)');
   if (finale) {
     disc(ctx, x, y, r + 20 + glow * 6, P.glow);
     disc(ctx, x, y, r + 13 + glow * 3, P.glow);
@@ -445,18 +447,20 @@ export function ballArt(ctx, P, x, y, R) {
 
 /** A lane's arrow (space): pale in a warm outline while dark, gold in a soft halo once lit. */
 export function laneArrow(ctx, P, cx, y, on) {
-  // a lane's round lamp (the same as in the row of goals): dark, or gold with a halo
+  // a lane's lamp (the same as in the row of goals): dim rays while dark, gold with a halo once lit
   if (on) disc(ctx, cx, y, 22, P.glow);
-  disc(ctx, cx, y, 12, on ? P.starLit : 'rgba(255,255,255,0.08)', on ? INK : P.laneOff, 3);
-  if (!on) {
-    ctx.save();
-    ctx.setLineDash([3, 4]);
-    disc(ctx, cx, y, 16, null, P.laneOff, 2);
-    ctx.restore();
+  ctx.strokeStyle = on ? INK : P.laneOff;
+  ctx.lineWidth = 2.5;
+  ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const a = (i * Math.PI) / 4;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * 14, y + Math.sin(a) * 14);
+    ctx.lineTo(cx + Math.cos(a) * (on ? 20 : 17), y + Math.sin(a) * (on ? 20 : 17));
+    ctx.stroke();
   }
-  disc(ctx, cx - 4, cy0(y), 3, on ? '#ffffff' : P.laneOff);
+  disc(ctx, cx, y, 10, on ? P.starLit : 'rgba(255,255,255,0.08)', on ? INK : P.laneOff, 3);
 }
-const cy0 = (y) => y - 4;
 
 /** Space's satellite: a little body with two panels, drifting; no collision, a friend like the garden's butterfly. */
 export function satelliteArt(ctx, x, y, tilt) {
@@ -497,21 +501,18 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (kind === 'lane') {
-    // a lane: its round lamp, as on the table (rays once lit)
-    disc(ctx, x, y, 13 * k, fill, edge, 3.5);
-    disc(ctx, x - 4 * k, y - 4 * k, 3.5 * k, on ? '#ffffff' : P.rowOffEdge);
-    if (on) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.5;
-      ctx.lineCap = 'round';
-      for (let i = 0; i < 6; i++) {
-        const a2 = (i * Math.PI) / 3;
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(a2) * 16 * k, y + Math.sin(a2) * 16 * k);
-        ctx.lineTo(x + Math.cos(a2) * 20 * k, y + Math.sin(a2) * 20 * k);
-        ctx.stroke();
-      }
+    // a lane: a little lamp with rays (dim while dark, gold once lit), as on the table
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    for (let i = 0; i < 8; i++) {
+      const a2 = (i * Math.PI) / 4;
+      ctx.beginPath();
+      ctx.moveTo(x + Math.cos(a2) * 14 * k, y + Math.sin(a2) * 14 * k);
+      ctx.lineTo(x + Math.cos(a2) * (on ? 20 : 17) * k, y + Math.sin(a2) * (on ? 20 : 17) * k);
+      ctx.stroke();
     }
+    disc(ctx, x, y, 10 * k, fill, edge, 3);
     return;
   }
   if (kind === 'loop') {

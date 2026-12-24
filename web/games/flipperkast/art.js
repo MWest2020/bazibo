@@ -165,7 +165,8 @@ export function howSvg(age) {
   if (age === 'a8') {
     // the three lanes at the top, the first one rolled through
     s += `<path d="M103 30v15M121 30v15M139 30v15M157 30v15" stroke="${INK}" stroke-width="6" stroke-linecap="round"/><path d="M103 30v15M121 30v15M139 30v15M157 30v15" stroke="${p.wall}" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<path d="M108 35l4 5 4-5" fill="none" stroke="${p.starLit}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M126 35l4 5 4-5M144 35l4 5 4-5" fill="none" stroke="${p.laneOff}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>`;
+    // round lamps in the lanes, as on the table: the first lit
+    s += `<circle cx="112" cy="37" r="4.5" fill="${p.starLit}" stroke="${INK}" stroke-width="1.6"/><circle cx="130" cy="37" r="4.5" fill="none" stroke="${p.laneOff}" stroke-width="1.6"/><circle cx="148" cy="37" r="4.5" fill="none" stroke="${p.laneOff}" stroke-width="1.6"/>`;
   }
   s += star(table, 99, 84, 13, true) + bumper(table, 147, 80, 14) + star(table, 142, 118, 9, false);
   s += flipper(table, 87, 150, 115, 141, 6.5, 4) + flipper(table, 161, 150, 133, 141, 6.5, 4);

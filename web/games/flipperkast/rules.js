@@ -47,8 +47,9 @@ export const FLIP_E = 0.5; // how lively the ball leaves a flipper
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
-export const HELP_AFTER_8 = 30; // 8-10 waits longer before it helps (a skill shot should feel earned)
-export const HELP_AFTER = 25; // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
+export const HELP_AFTER_8 = 20; // 8-10
+export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
+export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 15, a8: HELP_AFTER_8 }); // seconds without a new goal before the help // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
 const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a flipper) gets a soft nudge
@@ -501,7 +502,7 @@ function loopCheck(st, ev) {
 }
 
 /** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
-export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > (st.age === 'a8' ? HELP_AFTER_8 : HELP_AFTER);
+export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > HELP_WAIT[st.age];
 
 /** A star still dark for the help to aim at (where it is now): [x, y, r, i], or null. */
 export function helpTarget(st) {
@@ -676,14 +677,16 @@ export function step(st, input = {}, rand = Math.random) {
     const toHole = Math.hypot(b.x - hx, b.y - hy);
     // once every star shines the glowing hole draws a ball that comes near gently in (the last shot finds its way)
     const helping = helpOn(st);
-    if ((st.finale || (helping && st.time >= st.hole.cool + 0.6)) && toHole < HOLE_PULL && toHole > 1) {
+    // the hole only draws the ball in when it has something to throw it at (a dark star in sight, a dark lane above)
+    const worth = helping && (helpTarget(st) !== null || st.lit.lanes.some((x) => !x));
+    if ((st.finale || (worth && st.time >= st.hole.cool + 0.6)) && toHole < HOLE_PULL && toHole > 1) {
       // the last shot draws harder the longer it takes; the help draws more gently
       const grow = st.finale ? 1 + Math.min(2, (st.time - st.finaleAt) / 12) : 0.6;
       const pull = 2400 * grow * (1 - toHole / HOLE_PULL) * dt;
       b.vx += ((hx - b.x) / toHole) * pull;
       b.vy += ((hy - b.y) / toHole) * pull;
     }
-    if (st.time >= st.hole.cool && toHole < hr * 0.8 + (st.finale || helping ? cfg.R * 0.6 : 0)) {
+    if (st.time >= st.hole.cool && toHole < hr * 0.8 + (st.finale || worth ? cfg.R * 0.6 : 0)) {
       b.x = hx;
       b.y = hy;
       b.vx = 0;

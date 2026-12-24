@@ -32,7 +32,7 @@ to everyone (concepts only).
 - **The row of goals** in the top band (smaller icons when there are many): a star per star, a round lamp per lane (as on the table) (filled from the left by how many shine, so a
   flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
   little picture (flower, shell, moon), gold once it glows.
-- **The quiet help**: no new goal for `HELP_AFTER` (25) seconds (8-10: `HELP_AFTER_8`, 40), and the stars still dark glow, the hole glows softly,
+- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 15 s on the sea, 20 s in space), and the stars still dark glow, the hole glows softly,
   draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
   goal. In the last shot the hole's pull grows the longer it takes.

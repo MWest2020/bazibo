@@ -280,7 +280,7 @@ export function createFlipperkast(shell) {
     for (const side of touches.values()) held[side] = true;
     // a tap so quick that it began and ended between two frames still lifts its flipper for a moment
     const now = performance.now();
-    for (const side of ['left', 'right']) if (game.taps[side] > now) held[side] = true;
+    if (game.st.phase !== 'ready') for (const side of ['left', 'right']) if (game.taps[side] > now) held[side] = true; // (not for the spring: it goes at once on letting go)
     if (game.bot) {
       const b = botInput(game.st, game.bot, game.rand, 0.85);
       held.left ||= b.left;
@@ -573,8 +573,8 @@ export function createFlipperkast(shell) {
       h.innerHTML = TAP_SVG;
       // beside the table's lower corners where there is room, else a little in from each screen edge
       const sideRoom = (r.width - (W + 2 * BAND) * fit.s) / 2;
-      const fx = sideRoom >= 80 ? (side === 'left' ? fit.x - BAND * fit.s - 70 : fit.x + (W + BAND) * fit.s + 70) : side === 'left' ? r.width * 0.15 : r.width * 0.85;
-      const fy = sideRoom >= 80 ? fit.y + 900 * fit.s : y;
+      const fx = sideRoom >= 170 ? (side === 'left' ? fit.x - BAND * fit.s - 70 : fit.x + (W + BAND) * fit.s + 70) : side === 'left' ? r.width * 0.15 : r.width * 0.85;
+      const fy = sideRoom >= 170 ? fit.y + 900 * fit.s : y;
       h.style.left = `${Math.round(fx)}px`;
       h.style.top = `${Math.round(fy)}px`;
       box.appendChild(h);
@@ -968,7 +968,7 @@ export function createFlipperkast(shell) {
     if (a.fx || b.fx) {
       // the rainbow along the top, the ball gliding into the hole, a ball rolling back along the bottom
       out.push([XL - 10, -10, XR + 10, ARCH.cy], [XL - 10, H - 60, XR + 10, H + 10]);
-      out.push(boxAround([tb.hole, [game.lastBall.x, game.lastBall.y]], tb.hole[2] + 30));
+      out.push(boxAround([tb.hole, [game.lastBall.x, game.lastBall.y]], tb.hole[2] * 1.5 + 30));
     }
     if (a.saverPulse || b.saverPulse) out.push([PIVOTS.left.x, PIVOTS.left.y, PIVOTS.right.x, H]);
     if (a.fly || b.fly) {
@@ -992,11 +992,11 @@ export function createFlipperkast(shell) {
       now.list.forEach(([x, y, r], i) => {
         if (!st.lit.stars[i]) out.push(boxAround([[x, y]], r * (i === now.fish ? 1.7 : 1) + 18));
       });
-      if (st.finale || b.help) out.push(boxAround([tb.hole], tb.hole[2] + 30));
+      if (st.finale || b.help) out.push(boxAround([tb.hole], tb.hole[2] * 1.5 + 30));
       // the loop's arrows at its two entrances
       if (st.lit.loops.length && !st.lit.loops.every(Boolean)) for (const side of ['left', 'right']) out.push(boxAround([[(SPINNERS[side][0] + SPINNERS[side][1]) / 2, SPINNER_Y + 50]], 40));
     }
-    if (st.phase === 'hole') out.push(boxAround([tb.hole], tb.hole[2] + 30));
+    if (st.phase === 'hole') out.push(boxAround([tb.hole], tb.hole[2] * 1.5 + 30));
     // a bumper, slingshot, star or lane glowing now or a moment ago
     const low = lowerSide(AGES[st.age].outlanes);
     const stars = starsNow(st).list;
@@ -1025,7 +1025,7 @@ export function createFlipperkast(shell) {
       // space's lower field: two faint constellations (nothing to hit)
       ctx.strokeStyle = 'rgba(214,206,255,0.28)';
       ctx.lineWidth = 2;
-      for (const pts of [[[70, 700], [110, 670], [150, 690], [170, 740], [130, 770]], [[350, 760], [380, 700], [420, 690], [440, 730]]]) {
+      for (const pts of [[[130, 640], [160, 612], [196, 628], [208, 672], [172, 700]], [[318, 690], [346, 640], [382, 628], [398, 664]]]) {
         ctx.beginPath();
         pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
         ctx.stroke();
@@ -1102,7 +1102,7 @@ export function createFlipperkast(shell) {
     const extra = 14;
     // the room right of the pause button: the row is centred on the table where it fits, else it starts after the button
     const left = ROW_LEFT + 26;
-    const right = W - 12;
+    const right = W - 34; // never touching the frame's edge
     const n = kinds.length;
     const gaps = extra * groups[groups.length - 1];
     const gap = Math.min(60, (right - left - gaps) / Math.max(1, n - 1));
@@ -1143,9 +1143,9 @@ export function createFlipperkast(shell) {
         const y = SPINNER_Y + 50 - (calm ? 0 : wave * 6);
         if (!need(around(cx, SPINNER_Y + 50, 40))) continue;
         ctx.beginPath();
-        ctx.moveTo(cx - 16, y + 10);
-        ctx.lineTo(cx, y - 8);
-        ctx.lineTo(cx + 16, y + 10);
+        ctx.moveTo(cx - 22, y + 14);
+        ctx.lineTo(cx, y - 11);
+        ctx.lineTo(cx + 22, y + 14);
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
         ctx.strokeStyle = INK;
@@ -1169,7 +1169,7 @@ export function createFlipperkast(shell) {
     if (st.table === 'tuin' && need(around(game.fly2.x, game.fly2.y, 56))) butterflyArt(ctx, game.fly2.x, game.fly2.y, calm ? 1 : 0.5 + 0.5 * Math.abs(Math.sin(game.clock * (game.fly2.away ? 14 : 5))));
     // the hole: quiet, then glowing for the last shot
     const [hx, hy, hr] = tb.hole;
-    if (need(around(hx, hy, hr + 40))) {
+    if (need(around(hx, hy, hr * 1.5 + 40))) {
       holeArt(ctx, st.table, P, hx, hy, hr, st.finale, wave, st.phase === 'hole');
       // the quiet help: the hole glows softly (it draws the ball in and throws it at a star still dark)
       if (helpOn(st) && !st.finale) disc(ctx, hx, hy, hr + 12 + wave * 6, null, P.starLit, 3);
