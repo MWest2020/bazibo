@@ -93,9 +93,20 @@ test('showReleased: a data-release-off block is what a page says while its flag 
     assert.equal(ons.length, 2, page);
     assert.equal(offs.length, 1, page);
     const live = RELEASE['app-code-tellen'] === true;
-    for (const l of live ? offs : ons) assert.match(l, /\shidden[\s>]/, `${page}: ${l}`);
-    for (const l of live ? ons : offs) assert.doesNotMatch(l, /\shidden[\s>]/, `${page}: ${l}`);
+    if (RELEASE['app-code-tellen'] !== false) { // false: a kill, left to store-links.js (see below)
+      for (const l of live ? offs : ons) assert.match(l, /\shidden[\s>]/, `${page}: ${l}`);
+      for (const l of live ? ons : offs) assert.doesNotMatch(l, /\shidden[\s>]/, `${page}: ${l}`);
+    }
     for (const m of html.matchAll(/data-release(?:-off)?="([^"]+)"/g)) assert.ok(m[1] in RELEASE, `${page}: ${m[1]} is no release flag`);
+    // every block: the text of its flag's state ships visible, the other hidden (read without the script, the page says
+    // what players get)
+    // A flag set to false (a kill: promote changes only release.js, and its unit tests must pass) is left to
+    // store-links.js, which hides the text at run time.
+    for (const m of html.matchAll(/<[a-z]+\b[^>]*\sdata-release(-off)?="([^"]+)"[^>]*>/g)) {
+      if (RELEASE[m[2]] === false) continue;
+      const shown = (RELEASE[m[2]] === true) !== !!m[1];
+      assert.equal(!/\shidden[\s>]/.test(m[0]), shown, `${page}: ${m[0]}`);
+    }
   }
 });
 
