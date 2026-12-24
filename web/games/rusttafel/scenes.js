@@ -851,6 +851,32 @@ export function windTile(doc, c, size = 24) {
 }
 
 /**
+ * A ribbon's spine onto `path` (a canvas context, or anything with moveTo, lineTo and quadraticCurveTo): from its first
+ * point a smooth curve through the midpoints, each point the control of one quadratic piece. Where the finger turns
+ * sharply (more than a right angle: a quick back and forth), that point becomes a corner instead, rounded by the
+ * stroke's round join: a quadratic piece whose control point is a turn back has a cusp, and a stroker without cusp
+ * handling (WebKit's, some GPU paths) left a small white wedge there (24 Dec 2026). Draws straight onto the path, so a
+ * frame makes no garbage.
+ */
+export function ribbonPath(path, pts) {
+  const [x0, y0] = pts[0];
+  path.moveTo(x0, y0);
+  if (pts.length === 1) path.lineTo(x0 + 0.1, y0);
+  for (let i = 1; i < pts.length - 1; i++) {
+    const [xa, ya] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    const [x2, y2] = pts[i + 1];
+    const mx = (x1 + x2) / 2;
+    const my = (y1 + y2) / 2;
+    if ((x1 - xa) * (x2 - x1) + (y1 - ya) * (y2 - y1) < 0) {
+      path.lineTo(x1, y1);
+      path.lineTo(mx, my);
+    } else path.quadraticCurveTo(x1, y1, mx, my);
+  }
+  if (pts.length > 1) path.lineTo(...pts[pts.length - 1]);
+}
+
+/**
  * Every ribbon, each as one stroke (a stroke never darkens itself), multiplied over the paper: where two cross, their
  * colours mix as paint does (multiplying takes light away, like pigment; never an RGB average). `scale`: the canvas
  * pixels per CSS px.
@@ -871,15 +897,7 @@ export function drawWind(ctx, k, patterns, width, scale = 1) {
     ctx.globalAlpha = r.alpha * 0.92;
     ctx.strokeStyle = patterns[r.c];
     ctx.beginPath();
-    const [x0, y0] = r.pts[0];
-    ctx.moveTo(x0, y0);
-    if (r.pts.length === 1) ctx.lineTo(x0 + 0.1, y0);
-    for (let i = 1; i < r.pts.length - 1; i++) {
-      const [x1, y1] = r.pts[i];
-      const [x2, y2] = r.pts[i + 1];
-      ctx.quadraticCurveTo(x1, y1, (x1 + x2) / 2, (y1 + y2) / 2);
-    }
-    if (r.pts.length > 1) ctx.lineTo(...r.pts[r.pts.length - 1]);
+    ribbonPath(ctx, r.pts);
     ctx.stroke();
   }
   ctx.globalAlpha = 1;

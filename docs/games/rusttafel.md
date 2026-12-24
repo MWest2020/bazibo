@@ -119,7 +119,10 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   drawn once per size; the rings and the ribbons on a softer canvas; the pads, fish and their marks, the leaves and
   petals and the castles on a sharp top canvas (`#rt-top`) from cached sprites: CSS pixels for what moves every
   frame, device pixels (up to 2) for the castles, which are drawn only when they change). Lichtjes: three flat stacked
-  discs a light (a stepped glow, no gradient), one in six coral or pink.
+  discs a light (a stepped glow, no gradient), one in six coral or pink. A ribbon is one stroke with round joins
+  through `ribbonPath`: a smooth quadratic curve through the midpoints, but where the finger turns back sharply (more
+  than a right angle) that point is a corner, never a curve with a cusp; a cusp left a small white wedge in the turn on
+  some renderers (24 Dec 2026, guarded by `tests/rusttafel.test.js`).
 - `rusttafel.js`: the loop runs only while the play screen shows with no card over it and the page is visible; a still
   scene sleeps (the sand at rest, the tray still, no ribbons). Each activity gets a fresh canvas (a canvas keeps the kind
   of its first context). Nothing of a scene is kept: leaving and coming back starts it fresh.
@@ -137,7 +140,7 @@ script's time in each frame). The goal: 55 frames a second or more in every acti
   layers); the toverlepel's mix is Verf's; the patterns; the tray (sand kept, banks, the castle stands, a dry heap
   slides, water fills a moat and soaks in, the furrow's dark and light edge); the castle pictures (one per place,
   knocked down by digging, washed away by Weer rustig, at most `MAX_CASTLES`); the pond, the lights and the ribbons
-  (caps, fades, reduced motion); the fish answering within a second (a gentle tap calls them, a fast one scatters
+  (caps, fades, reduced motion, a quick back-and-forth swipe turns on a corner, not a cusp); the fish answering within a second (a gentle tap calls them, a fast one scatters
   them, a ring makes them flick; reduced motion: they only turn); Kleurenwind's chosen colour, the leaves and petals
   (drift, cap, fade, still with reduced motion); the calm scale's voice cap; the free part; the pictures; the strings
   in eight languages; only the two switches saved, no network.

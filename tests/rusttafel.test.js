@@ -375,6 +375,44 @@ test('the colour wind: each swipe the next colour, ribbons fade after the finger
   }
 });
 
+test('the colour wind: a quick back-and-forth swipe turns on a corner, never on a cusp (no white wedge)', () => {
+  // what ribbonPath draws, as a list of pieces from the pen's place
+  const spine = (pts) => {
+    const ops = [];
+    let at = null;
+    SC.ribbonPath({
+      moveTo: (x, y) => (at = [x, y]),
+      lineTo: (x, y) => (ops.push({ from: at, to: [x, y] }), (at = [x, y])),
+      quadraticCurveTo: (cx, cy, x, y) => (ops.push({ from: at, c: [cx, cy], to: [x, y] }), (at = [x, y])),
+    }, pts);
+    return ops;
+  };
+  const k = SC.createWind(800, 600);
+  SC.windStart(k, 1, 100, 300);
+  // right, sharply back left (a few px lower), right again, then a soft bend
+  for (let x = 114; x <= 394; x += 14) SC.windMove(k, 1, x, 300);
+  for (let x = 380; x >= 128; x -= 14) SC.windMove(k, 1, x, 304);
+  for (let x = 142; x <= 330; x += 14) SC.windMove(k, 1, x, 308);
+  for (let a = 0.2; a < 1.6; a += 0.2) SC.windMove(k, 1, 330 + 120 * Math.sin(a), 308 + 120 * (1 - Math.cos(a)));
+  const r = k.ribbons[0];
+  const ops = spine(r.pts);
+  const curves = ops.filter((o) => o.c);
+  assert.ok(curves.length > 20, 'the ribbon is still a smooth curve');
+  for (const { from, c, to } of curves) {
+    const dot = (c[0] - from[0]) * (to[0] - c[0]) + (c[1] - from[1]) * (to[1] - c[1]);
+    assert.ok(dot >= 0, `a quadratic piece turns back on itself (cusp) at ${c}`);
+  }
+  // both turns are corners on the finger's own turning point (the round join draws them)
+  for (const turn of [[394, 300], [128, 304]]) {
+    assert.ok(ops.some((o) => !o.c && o.to[0] === turn[0] && o.to[1] === turn[1]), `a corner at ${turn}`);
+  }
+  // the pieces join up end to end, from the first point to the last
+  assert.deepEqual(ops[0].from, r.pts[0]);
+  assert.deepEqual(ops.at(-1).to, r.pts.at(-1));
+  // one point: still a dot
+  assert.equal(spine([[5, 5]]).length, 1);
+});
+
 test('the soft sounds: one calm scale, at most CALM_VOICES at once', () => {
   assert.ok(CALM_SCALE.every((f, i) => i === 0 || f > CALM_SCALE[i - 1]));
   assert.ok(Math.max(...CALM_SCALE) < 1000, 'low and soft');
