@@ -47,6 +47,7 @@ export const FLIP_E = 0.5; // how lively the ball leaves a flipper
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
+export const HELD_DROP = 2; // 3-5: seconds a ball may lie on a held-up flipper before that flipper drops softly
 export const HELP_AFTER_8 = 20; // 8-10
 export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
 export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 15, a8: HELP_AFTER_8 }); // seconds without a new goal before the help // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
@@ -572,7 +573,12 @@ export function step(st, input = {}, rand = Math.random) {
   const from = { left: st.flippers.left.a, right: st.flippers.right.a };
   for (const side of ['left', 'right']) {
     const f = st.flippers[side];
-    const want = !!input[side];
+    // 3-5: a ball lying on a flipper held up for a while (palms resting on the screen) is let go: that flipper drops
+    // softly until the finger lifts and taps again, so the ball rolls into the V and play goes on
+    f.heldStill = input[side] && st.age === 'a3' && st.onFlipper && Math.hypot(st.ball.vx, st.ball.vy) < 30 ? (f.heldStill || 0) + STEP : 0;
+    if (!input[side]) f.lifted = false;
+    if (f.heldStill > HELD_DROP) f.lifted = true;
+    const want = !!input[side] && !f.lifted;
     if (want && !f.up) {
       ev.push({ kind: 'flip', side });
       // space: a flip moves the lit lanes round (left to the left, right to the right), so a dark one can be lined up

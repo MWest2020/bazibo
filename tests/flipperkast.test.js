@@ -5,7 +5,7 @@ import {
   W, H, STEP, AGES, AGE_IDS, TABLES, XL, XR, LANE_X, XC, ARCH, WALL_T, PIVOTS, FLIP_REST, FLIP_UP, LANE_GUIDE, GATE,
   PLUNGER_TOP, LANE_CX, DRAIN_Y, BAND, BAND_TOP, cleanAge, tableOf, goalCount, starsFor, buildTable, flipperLine, newGame,
   step, substeps, litCount, allLit, outside, launchSpeed, botInput, rng, fitTable, toScreen, toTable, sideOfTouch, KEYS,
-  pickLayout, swimAt, saverOn, HOLD_TIME, KICKBACK_Y,
+  pickLayout, swimAt, saverOn, HOLD_TIME, KICKBACK_Y, HELD_DROP,
 } from '../web/games/flipperkast/rules.js';
 import { meta } from '../web/games/flipperkast/meta.js';
 import { tileSvg, ageArt, howSvg, PALETTES, INK } from '../web/games/flipperkast/art.js';
@@ -601,6 +601,20 @@ test('loops: up one side and over the round top is a loop (a goal on the sea and
     assert.ok(!ev.some((e) => e.kind === 'loop'), `${age}: a launch is no loop`);
   }
   assert.deepEqual(TABLES.tuin.loops, []);
+});
+
+test('3-5: a ball lying on a flipper held up (palms on the screen) is let go: the flipper drops, the ball rolls into the V', () => {
+  const st = newGame('a3', 1);
+  st.phase = 'play';
+  st.gate = true;
+  st.ball = { x: 175, y: 790, vx: 0, vy: 0 };
+  for (let k = 0; k < Math.ceil((HELD_DROP + 1.5) / STEP); k++) step(st, { left: true, right: true }, TR);
+  assert.equal(st.flippers.left.a, FLIP_REST, 'the left flipper dropped');
+  assert.equal(st.phase, 'play', 'and the ball is still in play (the V holds it)');
+  // lifting the finger and tapping again flips it
+  step(st, {}, TR);
+  step(st, { left: true }, TR);
+  assert.ok(st.flippers.left.a < FLIP_REST);
 });
 
 test('the kickbacks (space): an outlane sends one ball back up per ball, then the next ball has them again', () => {

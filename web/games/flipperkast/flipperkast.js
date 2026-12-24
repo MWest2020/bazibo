@@ -555,7 +555,7 @@ export function createFlipperkast(shell) {
     const st = game.st;
     let want = '';
     if (st.phase === 'ready' && !st.pulling && st.balls === 1 && !game.launched) want = 'launch';
-    else if (game.hint === 'flipperkast.hintFlip') want = 'flip';
+    else if (game.hint === 'flipperkast.hintFlip' || game.resting > 3) want = 'flip'; // also, without words, a ball resting a while
     if (want === game.cue) return;
     game.cue = want;
     const box = $('#fk-cue');
@@ -594,6 +594,12 @@ export function createFlipperkast(shell) {
   }
 
   function tickHint(dt) {
+    {
+      // a ball resting on a flipper (or in the V) a while, whatever the fingers do: the tap marks come back, no words
+      const st0 = game.st;
+      if (st0.phase === 'play' && st0.onFlipper && Math.hypot(st0.ball.vx, st0.ball.vy) < 30) game.resting = (game.resting || 0) + dt;
+      else game.resting = 0;
+    }
     if (!game.hint) {
       // a ball lying on a flipper a while: the child may not know what to do
       const st = game.st;

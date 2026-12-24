@@ -11,7 +11,9 @@ to everyone (concepts only).
 - **The tables, one per age** (the menu asks "Hoe oud ben je?"):
   - **3-5, de tuin** (the garden): big flippers, a slow ball, three stars. The ball saver is always on and the outlanes
     are closed: nothing is ever lost. At rest the flippers' tips are too close for the ball to fall between them, so a
-    ball that comes down waits in the V until the child taps.
+    ball that comes down waits in the V until the child taps. A ball lying on a flipper that is held up (palms resting on
+  the screen) for `HELD_DROP` seconds is let go: that flipper drops softly until the finger lifts and taps again, and the
+  tap marks come back.
   - **6-7, de zee** (the sea): shells for bumpers, a loop over the top, five stars of which one swims (a little fish carrying it drifts
     slowly to and fro at one pace), a quicker ball. The ball saver holds for the first 8 seconds after a launch; the
     outlanes stay closed.
