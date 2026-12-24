@@ -615,7 +615,7 @@ html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: au
 }
 .about-code[hidden] { display: none; }
 .about-code p { margin: 0; }
-.about-code .btn { margin-top: var(--bz-space-3); }
+.about-code .btn { margin-top: var(--bz-space-3); min-height: var(--bz-target); padding: 0 var(--bz-space-5); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); }
 .about-links a {
   display: inline-flex;
   align-items: center;
