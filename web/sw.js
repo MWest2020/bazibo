@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6503282288';
+const VERSION = 'bubbels-aecd1a14fe';
 const ASSETS = [
   './',
   'index.html',
@@ -27,6 +27,7 @@ const ASSETS = [
   'js/home-grid.js',
   'js/sections.js',
   'js/sections-ui.js',
+  'js/section-map.js',
   'js/ages.js',
   'js/speeltijd.js',
   'js/speeltijd-ui.js',
@@ -588,20 +589,20 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '49413041be704999',
-  'index.html': '49413041be704999',
-  'css/style.css': 'a5bb8b2a578bfe0b',
-  'css/groot.css': '02a9e35c12b0e80f',
+  './': 'deccd4168543b53b',
+  'index.html': 'deccd4168543b53b',
+  'css/style.css': 'b597b5ba5a59bd22',
+  'css/groot.css': '9d0d0ecd6f0c477d',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '8444e5c620fc5a79',
+  'js/main.js': '8425df26eb78cbba',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '56290f00bc32000e',
+  'js/i18n.js': '04d2712ce6b42786',
   'js/games.js': '5f7af394ba6c46ec',
-  'js/release.js': '76c36b60ddfb69d4',
+  'js/release.js': '87b5b34ab591964c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -610,8 +611,9 @@ const HASHES = {
   'js/kerst.js': 'c0adf260b407abbc',
   'js/kerst-layer.js': '65546d6f9b2e7f67',
   'js/home-grid.js': '09d1597b992ef8e7',
-  'js/sections.js': '5582c792d6966b9d',
-  'js/sections-ui.js': '0a2f2dc08ae6311e',
+  'js/sections.js': '8f71259f07a18a93',
+  'js/sections-ui.js': '5b7d18adf2974bd4',
+  'js/section-map.js': 'a63871883debcc2e',
   'js/ages.js': 'd23a4a34bc2569ca',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
@@ -628,7 +630,7 @@ const HASHES = {
   'js/audio.js': 'd8a5eedfc8d39819',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': '0c94082173406a89',
+  'js/storage.js': '19c7f6a566b1eee2',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',

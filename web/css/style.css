@@ -44,6 +44,9 @@
   --bz-board-acc: #d9663f;    --bz-board-tint: #fbe8de;    --bz-board-ink: #9d4524;
   --bz-creative-acc: #c8508a; --bz-creative-tint: #fae4ef; --bz-creative-ink: #993963;
   --bz-action-acc: #3f86d0;   --bz-action-tint: #e4eefa;   --bz-action-ink: #2a5f94;
+  /* Tekenen (flag 'sectie-tekenen', js/section-map.js): no scrap of the logo's ring (as Boekenplank), a leaf green of
+     its own beside the five, with a pencil as its mark (main.js PENCIL_MARK) */
+  --bz-drawing-acc: #4f8a2b;  --bz-drawing-tint: #e5f0da;  --bz-drawing-ink: #3a6a1d;
   /* the group of the screen in view; outside a game, the brand */
   --bz-group-acc: var(--bz-brand);
   --bz-group-tint: var(--bz-brand-tint);
@@ -137,6 +140,7 @@
   --bz-board-acc: #ef8a62;    --bz-board-tint: #3c2118;    --bz-board-ink: #ffb898;
   --bz-creative-acc: #e683b3; --bz-creative-tint: #3b1c2d; --bz-creative-ink: #f6b4d3;
   --bz-action-acc: #6aa8eb;   --bz-action-tint: #182a40;   --bz-action-ink: #a8cbf5;
+  --bz-drawing-acc: #7fbf5c;  --bz-drawing-tint: #1e3016;  --bz-drawing-ink: #b6df9d;
   --bz-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
   --bz-shadow-s: 0 8px 16px rgba(0, 0, 0, 0.32);
   color-scheme: dark;
@@ -158,6 +162,7 @@
 :root[data-theme="dark"] [data-group="board"] { --bz-paper-acc: #d9663f; --bz-paper-tint: #fbe8de; --bz-paper-ink: #9d4524; }
 :root[data-theme="dark"] [data-group="creative"] { --bz-paper-acc: #c8508a; --bz-paper-tint: #fae4ef; --bz-paper-ink: #993963; }
 :root[data-theme="dark"] [data-group="action"] { --bz-paper-acc: #3f86d0; --bz-paper-tint: #e4eefa; --bz-paper-ink: #2a5f94; }
+:root[data-theme="dark"] [data-group="drawing"] { --bz-paper-acc: #4f8a2b; --bz-paper-tint: #e5f0da; --bz-paper-ink: #3a6a1d; }
 :root[data-theme="dark"] :is(.af-thing, .bw-card.upnext, .btn.dc-fx, .dj-head, .btn.dj-pad, .btn.dj-btn.recording, .btn.dj-fxpad, .rule,
   .doolhof-target, .doolhof-big, .doolhof-slot, .btn.drums-pill, .drums-muted, .drums-bar, .dstep.now,
   .gsq.special .num, .count-pop, .gv-level, .km-ask, .km-chip, .kg-prompt, .kg-linebox, .kg-hop.undo, .kg-option, .kg-pip,
@@ -705,6 +710,15 @@ html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: au
 .sections-row .setting-text { font-size: 0.95rem; }
 .sections-row .seg-btn[aria-disabled="true"] { color: var(--bz-ink-quiet); border-style: dashed; }
 .sections-note { max-width: 480px; margin: 12px auto 0; font-weight: 800; color: var(--bz-ink); text-align: center; }
+/* Volgorde (flag 'ouders-volgorde'): Omhoog / Omlaag beside a section's name, quiet (aria-disabled) at the top and the
+   bottom; Standaardvolgorde under the blocks, quiet while the order is the default */
+.sections-head.sections-head-moves { justify-content: flex-start; }
+.sections-head-moves h3 { flex: 1; min-width: 0; text-align: left; overflow-wrap: anywhere; }
+.sections-move { display: flex; gap: 8px; flex: none; }
+.btn.icon.sections-move-btn { width: 48px; height: 48px; }
+.sections-move-btn svg { width: 24px; height: 24px; display: block; margin: auto; }
+.btn.icon.sections-move-btn[aria-disabled="true"], .sections-order-reset .btn[aria-disabled="true"] { color: var(--bz-ink-quiet); box-shadow: inset 0 0 0 2px var(--bz-ink-quiet); }
+.sections-order-reset { display: flex; justify-content: center; margin: 4px 0 16px; }
 .sections-say { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 /* Settings as tiles (flag 'instellingen-tegels', js/settings-tiles.js, Mark's "Variant A"): Taal and Geluid in
    one row on top, then two groups of tiles like the home screen; the old blocks stay in the page, hidden,
@@ -1010,6 +1024,8 @@ html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5
 [data-group="board"] { --bz-group-acc: var(--bz-board-acc); --bz-group-tint: var(--bz-board-tint); --bz-group-ink: var(--bz-board-ink); }
 [data-group="creative"] { --bz-group-acc: var(--bz-creative-acc); --bz-group-tint: var(--bz-creative-tint); --bz-group-ink: var(--bz-creative-ink); }
 [data-group="action"] { --bz-group-acc: var(--bz-action-acc); --bz-group-tint: var(--bz-action-tint); --bz-group-ink: var(--bz-action-ink); }
+/* Tekenen (drawing, flag 'sectie-tekenen'): its own green (the tokens at the top) */
+[data-group="drawing"] { --bz-group-acc: var(--bz-drawing-acc); --bz-group-tint: var(--bz-drawing-tint); --bz-group-ink: var(--bz-drawing-ink); }
 /* Boekenplank (books): the brand's purple, no scrap of the logo's ring (GROUPS in js/games.js) */
 [data-group="books"] { --bz-group-acc: var(--bz-brand); --bz-group-tint: var(--bz-brand-tint); --bz-group-ink: var(--bz-brand-dark); }
 /* Mijn spelletjes (home-favorites.js): the brand's purple too, with a gold star as its mark */

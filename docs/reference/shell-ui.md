@@ -76,6 +76,23 @@ unstarred tile stays in the section until Klaar and the tapped tile keeps its pl
 under a finger). Pure rules in `web/js/favorites.js` (`tests/favorites.test.js`); the list is `settings.favorites`
 ([save data](save-data.md)) and travels in Voortgang overzetten (`keptList` in `web/js/transfer.js`).
 
+### Sections as data
+
+The sections and which game sits in which are data in `web/js/section-map.js` (Mark's chat of 24 Dec 2026, Tekenen;
+built so a later restructure is a data change). `GROUPS` (games.js) and each meta.js `group` are the layout with every
+flag off; each entry of `LAYOUTS` changes it while its release flag is on: `sections` (new ids with their title key, the
+section they stand behind, and `from`, the sections their games came from), optional `remove`, and `games` (game id →
+section id). main.js builds the home screen from `sectionsFor(isOn)` and asks `groupOf(game, isOn)` for a game's section
+everywhere (the tiles, a game screen's colour `data-group`, a game in a switched-off section, Onderdelen op het
+beginscherm); `tools/gen-site.mjs` does the same with `textOn`, so the website's rows follow the app. On the first start
+with a layout on, a new section starts switched off when a parent had switched off every section in its `from`
+(`migrateSections`, once per section per device, `settings.sectionsMet`). A stored order without the new section puts it
+right behind the section before it in the default order (`orderedSections`). A new section needs its colour in style.css
+(`--bz-<id>-acc/-tint/-ink`, light and dark, `[data-group]`) and, as it is no scrap of the logo's ring, its own mark in
+main.js `SECTION_MARKS`. The first layout, `'sectie-tekenen'`: **Tekenen** / Drawing after Creatief with Tekenen,
+Tekenles, Kleurplaten, Verf mengen and Verbind de puntjes (Elastiekbord stays in Leren), leaf green `#4f8a2b` and a pencil
+over a scribble (`PENCIL_MARK`). Tests: `tests/section-map.test.js`, `tests/brand.test.js`.
+
 ## Onderdelen op het beginscherm
 
 A parent switches whole sections of the home screen on or off (Mark's mail of 14 Dec 2026: "in instellignen de
@@ -91,6 +108,16 @@ game either (`openGame`). At least one section always shows: the last one's Uit 
 that is there (one left on whose games are gone now) shows them all (`shownSections`). Kept on this device only,
 `settings.hiddenSections` ([save data](save-data.md)), never in a transfer; with the flag off every section shows
 and the list stays as it is. Pure rules in `web/js/sections.js` (`tests/sections.test.js`).
+
+Volgorde (flag `'ouders-volgorde'`, `'test'`; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?"; it shows
+with `'ouders-secties'`): the blocks stand in the parent's order, each with Omhoog / Omlaag beside its name (real 48 px
+buttons named "Tekenen omhoog", the top one's Omhoog and the bottom one's Omlaag quiet, `aria-disabled`, still
+focusable), a line above the blocks, and Standaardvolgorde under them (quiet while the order is the default). A move
+works at once, the focus stays on the pressed button and the live region says "Tekenen staat nu op plek 3 van 7.". The
+home screen follows (`orderHome`): Mijn spelletjes stays on top, Overig last. Kept on this device as
+`settings.sectionOrder` ([save data](save-data.md)), never in a transfer; a section not there now keeps its place in the
+list (`moveSection`). No drag. With the flag off nothing of it is built, the default order, a stored order does nothing
+(smoke `volgorde_flow`).
 
 Alleen gratis spellen (#407, flag `'ouders-gratis'`, live since Mark's "alles mag live" (15 Dec 2026); it shows with `'ouders-secties'`):
 one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything

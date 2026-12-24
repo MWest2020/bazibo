@@ -37,6 +37,9 @@ const SITES = {
   'code-andere-apps': ['web/js/code-devices-ui.js', /markTest\(which, 'code-andere-apps'\)/],
   'woorden-fr': ['web/js/main.js', /markShownBy\(tile, \(on\) => on\(tile\.dataset\.game\) && !hiddenForLang\(tile\.dataset\.game, lang, on\)\)/],
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
+  // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)
+  'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
+  'ouders-volgorde': ['web/js/sections-ui.js', /markTest\(moves, order\.flag\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],
   'picturedoku-4plus': ['web/games/picturedoku/picturedoku.js', /if \(p\.starter\) markTest\(b, FOUR_PLUS\)/],
   // Willekeurig per age (the design round of 22 Dec 2026): each game's per-age Willekeurig cards

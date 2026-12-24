@@ -399,7 +399,8 @@ board or artwork:
   (Mark, 11 Dec 2026): nothing chosen is light with `only light`, also on a dark phone; only Automatisch follows it.
 - Every game menu is built from `web/js/menu.js` and its `style.css` classes; a game adds hook classes
   and art, never its own button look. Every option has a picture from the game's own art; a level
-  cell shows its stars only once played. Every game screen gets its group from `meta.group`.
+  cell shows its stars only once played. Every game screen gets its group from `meta.group`, or from a flagged layout
+  of `web/js/section-map.js` (`groupOf`; the sections are data there, never a special case in code).
 - Locked choices never sit between free ones: every game menu ends its render with `foldLocked(box)`;
   a new locked choice gets the class `locked` and nothing else. The exceptions are tools on a play
   screen (Tekenen, Papegaai, Disco, DJ-set, Aankleden); their game pages say how a locked item shows.

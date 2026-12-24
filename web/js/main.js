@@ -3,7 +3,7 @@
 import { BRAND } from './brand.js';
 import { settingsTiles } from './settings-tiles.js';
 import { markSvg, wordmarkSvg } from './logo.js';
-import { GAMES, GROUPS, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
+import { GAMES, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags, markShownBy, markTest } from './release.js';
 import { useLargeScreens, largeSheets, uiScale, tileScale } from './groot.js';
 import { watchTheme } from './theme.js';
@@ -12,7 +12,8 @@ import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
-import { shownSections } from './sections.js';
+import { shownSections, orderedSections } from './sections.js';
+import { sectionsFor, groupOf, flagOfSection, migrateSections, ALL_SECTION_IDS } from './section-map.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS } from './i18n.js';
@@ -213,6 +214,10 @@ const theme = watchTheme({
 });
 // a game for the website only (Lachspiegel, meta.js webOnly) never shows in the apps, whatever its flag (games.js shownHere)
 const SHOWN = GAMES.filter((g) => released(g.id, RELEASE_FLAGS) && shownHere(g, inApp(window)));
+// The sections of the home screen and each game's section (section-map.js): GROUPS and meta.js `group`, with the layouts
+// whose flags are on ('sectie-tekenen': Tekenen after Creatief). Everything keyed on a game's section asks sectionOf().
+const SECTIONS = sectionsFor(isOn);
+const sectionOf = (game) => groupOf(game, isOn);
 const NO_CACHE = { get: () => false, set() {} }; // the website trusts only a code that checks out, never a cached flag
 // The link opened in a tab that already shows Bazibo only changes the #fragment (no reload). Listened
 // to from the first moment, so a link that arrives while the games are still loading is not lost:
@@ -654,6 +659,20 @@ const SHELF_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" 
   '<path d="M57 79L68 30.5Q69 28 71.5 28.6L80 30.6Q82.4 31.2 81.8 33.8L71 81.5Z" fill="#c8508a"/>' +
   '<rect x="8" y="80" width="80" height="8" rx="3" fill="#382e9c"/></svg>';
 
+// Tekenen's mark (flag 'sectie-tekenen', section-map.js): a pencil in the section's green over a purple scribble, with
+// the learning scrap's ochre for the wood and the creative scrap's pink for the eraser (the section is no group of the
+// logo's ring, as Boekenplank). Presentation attributes only.
+const PENCIL_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' +
+  '<path d="M10 84C20 70 28 92 40 80S60 70 70 84" fill="none" stroke="#4f43c4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
+  '<path d="M43 72.4L31.7 61L70.3 22.3L81.7 33.7Z" fill="#4f8a2b"/>' +
+  '<path d="M81.7 33.7L70.3 22.3L73.1 19.5L84.5 30.9Z" fill="#fbf7f0"/>' +
+  '<path d="M84.5 30.9L73.1 19.5L76.5 16.1Q79 13.6 81.5 16.1L88 22.6Q90.5 25.1 88 27.4Z" fill="#c8508a"/>' +
+  '<path d="M43 72.4L31.7 61L26 78Z" fill="#b97f0a"/>' +
+  '<path d="M32.3 75.9L28.1 71.7L26 78Z" fill="#382e9c"/></svg>';
+// the marks of the sections that are no group of the logo's ring; the others have the b on their scrap (logo.js markSvg)
+const SECTION_MARKS = { books: SHELF_MARK, drawing: PENCIL_MARK };
+const markOfSection = (id) => SECTION_MARKS[id] || markSvg(id);
+
 /** The tiles of one game: one, or for a game with books (Verhalen's `shelves`, its meta.js) one per book whose
  *  release flag is on and none for the game itself (Mark, 11 Dec 2026: "er moeten dus meerdere boeken komen. From
  *  the world is een boek, from the low lands is een boek. Esopet is een boek"). A book never shows a lock: a
@@ -663,34 +682,36 @@ function tilesOf(game) {
   return game.booksShown(isOn).map((book) => ({ game, book })); // only a flag that is `true` (meta.js booksShown)
 }
 
-/** One section per group (GROUPS in games.js) with its games' tiles, in GAMES order. The art is
+/** One section per group (SECTIONS: GROUPS in games.js with section-map.js's layouts) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
 function buildTiles() {
   const box = $('#tile-groups');
-  // a game whose group is not in GROUPS still gets a tile, in an "Overig" section at the end
-  const known = new Set(GROUPS.map((g) => g.id));
-  const lost = SHOWN.filter((g) => !known.has(g.group));
-  for (const g of lost) console.error(`home: game ${g.id} has an unknown group ${JSON.stringify(g.group)}; shown under ${OTHER_GROUP.id}`);
-  for (const group of [...GROUPS, OTHER_GROUP]) {
-    const list = group === OTHER_GROUP ? lost : SHOWN.filter((g) => g.group === group.id);
+  // a game whose group is not in SECTIONS still gets a tile, in an "Overig" section at the end
+  const known = new Set(SECTIONS.map((g) => g.id));
+  const lost = SHOWN.filter((g) => !known.has(sectionOf(g)));
+  for (const g of lost) console.error(`home: game ${g.id} has an unknown group ${JSON.stringify(sectionOf(g))}; shown under ${OTHER_GROUP.id}`);
+  for (const group of [...SECTIONS, OTHER_GROUP]) {
+    const list = group === OTHER_GROUP ? lost : SHOWN.filter((g) => sectionOf(g) === group.id);
     if (!list.length) continue;
     const section = document.createElement('section');
     section.className = 'tile-group';
     section.dataset.group = group.id;
+    // acceptance only: the red mark of a section that is there because of a 'test' flag (section-map.js)
+    markTest(section, flagOfSection(group.id));
     const head = document.createElement('h2');
     head.className = 'group-name';
     head.id = `group-${group.id}`;
     head.dataset.i18n = group.titleKey;
     head.textContent = t(group.titleKey);
     // the section's name beside its own mark: the b on this group's scrap (design/brand/logo/mark-<group>.svg);
-    // Boekenplank, no group of the logo's ring, has its three books (SHELF_MARK)
+    // Boekenplank and Tekenen, no groups of the logo's ring, have their own (SECTION_MARKS)
     const top = document.createElement('div');
     top.className = 'group-head';
     if (group !== OTHER_GROUP) {
       const mark = document.createElement('span');
       mark.className = 'group-mark';
       mark.setAttribute('aria-hidden', 'true');
-      mark.innerHTML = group.id === 'books' ? SHELF_MARK : markSvg(group.id);
+      mark.innerHTML = markOfSection(group.id);
       top.append(mark);
     }
     top.append(head);
@@ -811,8 +832,32 @@ function showTilesForLang() {
     if (section.hidden !== (off || !section.querySelector('.tile:not([hidden])'))) changed = true;
     section.hidden = off || !section.querySelector('.tile:not([hidden])');
   }
+  if (orderHome()) changed = true;
   if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen (not those of a section that is off)
   else if (changed) layoutTiles();
+}
+/** Volgorde (flag 'ouders-volgorde', shown with 'ouders-secties'): the sections of the home screen in the order a parent
+ *  chose (sections.js orderedSections); Mijn spelletjes stays on top, Overig at the end. Whether anything moved. */
+function orderHome() {
+  if (!sectionsUi?.order) return false;
+  const box = $('#tile-groups');
+  const all = [...box.children].filter((el) => el.classList.contains('tile-group') && !el.classList.contains('fav-group'));
+  const built = SECTIONS.map((g) => g.id).filter((id) => all.some((el) => el.dataset.group === id));
+  const want = orderedSections(built, sectionsUi.order());
+  if (all.map((el) => el.dataset.group).filter((id) => GROUP_IDS.has(id)).join() === want.join()) return false;
+  for (const id of want) box.append(all.find((el) => el.dataset.group === id));
+  for (const el of all) if (!GROUP_IDS.has(el.dataset.group)) box.append(el); // Overig stays last
+  const fav = $('#fav-group');
+  if (fav) box.prepend(fav);
+  return true;
+}
+/** A new section of section-map.js (flag 'sectie-tekenen': Tekenen) starts switched off where a parent had switched off
+ *  the sections its games came from (Creatief); once per section on this device (migrateSections). */
+function meetNewSections() {
+  const met = migrateSections({ hidden: store.loadHiddenSections(), met: store.loadSectionsMet() }, isOn);
+  if (!met.changed) return;
+  store.saveHiddenSections(met.hidden, ALL_SECTION_IDS);
+  store.saveSectionsMet(met.met);
 }
 // Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
 let favorites = null;
@@ -828,10 +873,10 @@ let codeDevices = null;
 let nativeBilling = null;
 let codeAdapter = null;
 let earlyCount = null; // [count, code] the activation answered before codeDevices was set up
-const GROUP_IDS = new Set(GROUPS.map((g) => g.id));
-/** The sections the home screen has now, in order: a group with a tile that the language does not hide. */
+const GROUP_IDS = new Set(SECTIONS.map((g) => g.id));
+/** The sections the home screen has now, in the default order: a group with a tile that the language does not hide. */
 function presentSections() {
-  return GROUPS.map((g) => g.id).filter((id) => tilesOfSection(id).length);
+  return SECTIONS.map((g) => g.id).filter((id) => tilesOfSection(id).length);
 }
 function tilesOfSection(id) {
   return [...document.querySelectorAll(`#tile-groups .tile-group[data-group="${id}"] .tile[data-game]`)].filter((tile) => !tileOff(tile.dataset.game, getLang()));
@@ -852,7 +897,7 @@ function tileOff(id, lang) {
 function inSectionOff(id) {
   if (!sectionsUi) return false;
   if (ageOff(id)) return true;
-  const group = GAMES.find((g) => g.id === id)?.group;
+  const group = sectionOf(GAMES.find((g) => g.id === id));
   return GROUP_IDS.has(group) && !shownSections(presentSections(), sectionsUi.hidden()).includes(group);
 }
 showTilesForLang();
@@ -863,7 +908,7 @@ showTilesForLang();
 function markGroups() {
   const plain = { bubbels: ['#screen-levels', '#screen-game'] };
   for (const game of GAMES) {
-    for (const s of document.querySelectorAll([`.screen[id^="screen-${game.id}"]`, ...(plain[game.id] || [])].join(','))) s.dataset.group = game.group;
+    for (const s of document.querySelectorAll([`.screen[id^="screen-${game.id}"]`, ...(plain[game.id] || [])].join(','))) s.dataset.group = sectionOf(game);
   }
 }
 markGroups();
@@ -1733,14 +1778,18 @@ async function boot() {
   // Onderdelen op het beginscherm (release flag 'ouders-secties', live since Mark's mail of 15 Dec 2026): only with the flag on
   // is any of it built (the block in Settings, its screen), and only then are sections switched off
   if (isOn('ouders-secties')) {
+    meetNewSections();
     sectionsUi = setupSections({
       $,
       t,
       store,
-      groups: GROUPS,
+      groups: SECTIONS,
+      known: ALL_SECTION_IDS,
       present: presentSections,
       namesOf: (id) => tilesOfSection(id).map((tile) => tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || ''),
-      markOf: (id) => (id === 'books' ? SHELF_MARK : markSvg(id)),
+      markOf: markOfSection,
+      // Volgorde (flag 'ouders-volgorde', 'test'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?")
+      order: isOn('ouders-volgorde') ? { get: () => store.loadSectionOrder(), set: (list) => store.saveSectionOrder(list), flag: 'ouders-volgorde' } : null,
       askParent,
       hideOverlay,
       show,
