@@ -132,21 +132,23 @@ function pondCard() {
 }
 
 /** A firefly light: a pale halo, a core with a rim. */
-const light = (x, y, k = 1) => `<circle cx="${x}" cy="${y}" r="${f1(13 * k)}" fill="#f4ff9a" opacity="0.35"/><circle cx="${x}" cy="${y}" r="${f1(6 * k)}" fill="#fbffd0" stroke="#e6cf7a" stroke-width="2"/>`;
+const light = (x, y, k = 1) => `<circle cx="${x}" cy="${y}" r="${f1(12 * k)}" fill="#f4ff9a" opacity="0.45"/><circle cx="${x}" cy="${y}" r="${f1(6.5 * k)}" fill="#fbffd0" stroke="${INK}" stroke-width="2.5"/>`;
 
 function lightsCard() {
-  let s = `<rect x="14" y="10" width="124" height="100" rx="28" fill="#26315f"/>`;
-  s += `<path d="M14 92Q50 70 86 84T138 80V82a28 28 0 0 1-28 28H42A28 28 0 0 1 14 82z" fill="#3d6b5c"/>`;
-  s += `<path d="M104 24a17 17 0 1 0 12 29 14 14 0 1 1-12-29z" fill="#fff1b8" stroke="#e6cf7a" stroke-width="4" stroke-linejoin="round"/>`;
-  for (const [x, y] of [[30, 30], [62, 22], [126, 74], [84, 44]]) s += `<circle cx="${x}" cy="${y}" r="2" fill="#fff6d8"/>`;
-  s += light(48, 44) + light(70, 66, 0.9) + light(36, 72, 0.8);
+  // a loose cut-paper evening on the white card: a night-blue hill blob, the crescent moon and three lights, outlined
+  let s = `<path d="M10 104Q12 70 40 64T92 58 142 74V104z" fill="#26315f" ${G}/>`;
+  s += `<path d="M98 10a24 24 0 1 0 18 41 20 20 0 1 1-18-41z" fill="#fff1b8" ${G}/>`;
+  for (const [x, y] of [[28, 22], [62, 14], [50, 40]]) s += `<path d="M${x} ${y - 6}l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#ffd166" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  s += light(44, 84, 0.9) + light(76, 78) + light(110, 90, 0.8);
   return s;
 }
 
 function windCard() {
   let s = '';
-  s += `<path d="M14 44Q52 8 78 44T140 40" fill="none" stroke="#74b4ea" stroke-width="26" stroke-linecap="round"/><path d="M14 44Q52 8 78 44T140 40" fill="none" stroke="#a3d2f2" stroke-width="20" stroke-linecap="round"/>`;
-  s += `<path d="M12 86Q50 110 80 76T140 84" fill="none" stroke="#ef84b6" stroke-width="26" stroke-linecap="round" opacity="0.9"/><path d="M12 86Q50 110 80 76T140 84" fill="none" stroke="#f5a9cb" stroke-width="20" stroke-linecap="round"/>`;
+  // two paper streamers, each outlined in ink (the card's picture; in the scene the ribbons' edge is their own colour)
+  const rib = (d, edge, fill) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="27" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${edge}" stroke-width="22" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="15" stroke-linecap="round"/>`;
+  s += rib('M18 44Q52 10 78 44T136 40', '#74b4ea', '#a3d2f2');
+  s += rib('M16 86Q50 108 80 76T136 84', '#ef84b6', '#f5a9cb');
   s += `<g transform="translate(100 50) rotate(-20 24 16) scale(2)"><path d="M2 8C6 1 15 0 22 8 15 16 6 15 2 8z" fill="#f08a5e" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 8h13M10 8l3-3M12 8l3 3" fill="none" stroke="#c8653a" stroke-width="1.3" stroke-linecap="round"/></g>`;
   return s;
 }

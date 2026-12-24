@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c6e3ce952d';
+const VERSION = 'bubbels-2659844df7';
 const ASSETS = [
   './',
   'index.html',
@@ -653,7 +653,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '61c40667231767cf',
+  'js/tile-art.js': '0ae80450d8609dbf',
   'js/game-loaders.js': '9b8b5d3058b2482d',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1004,16 +1004,16 @@ const HASHES = {
   'games/speelplek/speelplek.css': '032e592640613cc9',
   'games/speelplek/speelplek.js': '1009c264e01e976c',
   'games/speelplek/strings.js': '392b5648d5ef0a19',
-  'games/rusttafel/art.js': '97d8770405be0571',
-  'games/rusttafel/castle.js': '3382d8d566845a69',
+  'games/rusttafel/art.js': 'f20bffb51c4795a1',
+  'games/rusttafel/castle.js': 'a56e7fc452cffc25',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
-  'games/rusttafel/rusttafel.css': '9625b270908b38a5',
-  'games/rusttafel/rusttafel.js': '8977d98f0b8cded8',
-  'games/rusttafel/sand-draw.js': 'e19db07aa1bc0180',
+  'games/rusttafel/rusttafel.css': 'b1e04a8d1df5f855',
+  'games/rusttafel/rusttafel.js': '22c181f52d53055d',
+  'games/rusttafel/sand-draw.js': '3c159738ab4f0922',
   'games/rusttafel/sand.js': '8d9e0a7c295b6129',
-  'games/rusttafel/scene-art.js': '87897396ada42a48',
-  'games/rusttafel/scenes.js': '0948cf4956a71872',
-  'games/rusttafel/strings.js': '8645775202f5d8a4',
+  'games/rusttafel/scene-art.js': '08bb181a15a0d3e7',
+  'games/rusttafel/scenes.js': '99f8e19cc69565f0',
+  'games/rusttafel/strings.js': 'f03a7d156467883e',
   'games/rusttafel/tray.js': 'e6220f580c5d687b',
   'games/zweeds/art.js': '3827164726543c68',
   'games/zweeds/clues.js': '0ac10e0c887d1d3b',

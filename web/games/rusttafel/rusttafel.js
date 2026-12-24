@@ -254,7 +254,7 @@ export function createRusttafel(shell) {
   function renderTexts() {
     if (!act) return;
     $('#rt-area').setAttribute('aria-label', t(`rusttafel.area.${act}`));
-    $('#rt-title').textContent = t(act === 'strooien' || act === 'graven' ? `rusttafel.title.${act}` : `rusttafel.act.${act}`);
+    $('#rt-title').textContent = t(`rusttafel.act.${act}`);
     $('#rt-back').setAttribute('aria-label', t('rusttafel.back'));
     $('#rt-calm').setAttribute('aria-label', t('rusttafel.calm'));
     $('#rt-calm .rt-calm-word').textContent = t('rusttafel.calm');
@@ -614,6 +614,10 @@ export function createRusttafel(shell) {
         if (!same || !pond) pond = SC.createPond(r.width, r.height);
         SC.drawPondBase(bctx, r.width, r.height);
       } else {
+        // the lights a little sharper than one pixel per CSS px (their rims read crisp on a phone), within the budget
+        size.k = Math.min(k * Math.min(dpr, 1.5), Math.sqrt((SCENE_PIXELS * 1.3) / Math.max(1, r.width * r.height)));
+        fx.width = Math.round(r.width * size.k);
+        fx.height = Math.round(r.height * size.k);
         if (!same || !lights) lights = SC.createLights(r.width, r.height);
         if (!glow) glow = SC.lightSprites(document);
         SC.drawLightsBase(bctx, r.width, r.height);
@@ -941,6 +945,12 @@ export function createRusttafel(shell) {
     ctx.lineTo(left[left.length - 1][0], yEnd);
     ctx.lineTo(right[right.length - 1][0], yEnd);
     for (let k = right.length - 1; k >= 0; k--) ctx.lineTo(right[k][0], right[k][1]);
+    // the mouth's lip: a short rim out to each side
+    const lip = Math.max(5, cell * 2);
+    ctx.moveTo(left[0][0] - lip, left[0][1]);
+    ctx.lineTo(left[0][0], left[0][1]);
+    ctx.moveTo(right[0][0], right[0][1]);
+    ctx.lineTo(right[0][0] + lip, right[0][1]);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#28245c';
@@ -1042,9 +1052,9 @@ export function createRusttafel(shell) {
     const ch = size.h / tray.rows;
     const still = reduced();
     // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
-    const bw = Math.round(Math.max(56, Math.min(80, Math.min(size.w, size.h) * 0.15)));
+    const bw = Math.round(Math.max(84, Math.min(116, size.h * 0.15)));
     if (!friend || friend.key !== bw) friend = { key: bw, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
-    ctx.drawImage(friend.c, size.w - bw - 10, size.h - 8 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
+    ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
     // upright stickers standing on their mounds, the lower one in front (Fable's direction v3: never turned)
     const list = [...shownCastles.values()].sort((p, q) => p.c.y - q.c.y);
     const d = Math.round(Math.max(84, Math.min(104, Math.min(size.w, size.h) * 0.2)));

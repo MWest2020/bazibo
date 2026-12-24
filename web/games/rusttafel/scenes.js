@@ -14,7 +14,7 @@ export const MAX_RINGS = 10;
 export const RING_LIFE = 2.6; // s
 export const RING_SPEED = 90; // px a second (CSS px)
 export const FISH = 7;
-export const LIGHTS = 64;
+export const LIGHTS = 40; // few enough that a gathered bunch stays separate little lamps
 export const MAX_RIBBONS = 10;
 export const RIBBON_POINTS = 90;
 export const RIBBON_FADE = 3.2; // s after the finger lifts
@@ -254,7 +254,6 @@ export function pondStep(p, dt, fingers, reduced = false) {
   }
 }
 
-const INK = '#2e2a5a'; // the castle's (castleSprite)
 export const MAX_SPLASH = 36; // bubbles, wakes and nibbles alive at once
 
 /** A small calm mark on the water: bubbles from a fish's mouth, a wake behind it, a nibble ring at its nose. */
@@ -382,7 +381,7 @@ export function drawPondBase(ctx, w, h) {
     ctx.globalAlpha = 1;
   }
   // a friend: Punt sits on the bank and watches the fish
-  paintFriend(ctx, 'punt', w - m * 0.155, h - m * 0.045, 62 * u);
+  paintFriend(ctx, 'punt', w - m * 0.17, h - m * 0.04, 84 * u);
 }
 
 /** A friend (scene-art.js friendArt), `tall` CSS px high, the middle of its foot on (x, y). */
@@ -447,9 +446,10 @@ export function drawSandBackdrop(ctx, w, h) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   // the window
-  const ww = clamp(w * 0.44, 130, 250);
-  const wh = Math.min(ww * 0.78, h * 0.36);
-  const wx = w * 0.56 - ww / 2 + (w > 700 ? w * 0.08 : 0);
+  // on the right, clear of the middle where a bottle's neck stands (the window never shows through the glass)
+  const ww = clamp(w * 0.32, 104, 240);
+  const wh = Math.min(ww * 0.82, h * 0.34);
+  const wx = w - ww - Math.max(16, w * 0.05);
   const wy = Math.max(14, h * 0.07);
   const f = 8 * u; // the frame's width
   round(wx, wy, ww, wh, 12 * u);
@@ -509,9 +509,9 @@ export function drawSandBackdrop(ctx, w, h) {
   ctx.fill();
   ctx.stroke();
   // a little shelf with a plant, beside the window
-  const sw = clamp(wx - 30 * u, 0, 86 * u);
+  const sw = clamp(w * 0.26, 0, 96 * u);
   if (sw > 50 * u) {
-    const sx = (wx - sw) / 2;
+    const sx = Math.max(16, w * 0.06);
     const sy = wy + wh * 0.62;
     round(sx, sy, sw, 8 * u, 4 * u);
     ctx.fillStyle = R.shelf;
@@ -1499,99 +1499,4 @@ export function drawBits(ctx, k, sprite) {
   }
   ctx.globalAlpha = 1;
   ctx.setTransform(ctx.res || 1, 0, 0, ctx.res || 1, 0, 0);
-}
-
-/** A castle seen from above at (x, y) CSS px, `d` across, turned by `rot`, with `alpha` and `grow` (0.85-1). */
-export function drawCastle(ctx, sprite, x, y, d, rot, alpha = 1, grow = 1) {
-  ctx.save();
-  ctx.globalAlpha = alpha;
-  ctx.translate(x, y);
-  ctx.rotate(rot);
-  const s = (d / 40) * grow;
-  ctx.drawImage(sprite, -20 * s, -20 * s, 40 * s, 40 * s);
-  ctx.restore();
-}
-
-/**
- * The castle's picture (art.js castleSvg, drawn with Canvas 2D): 40 x 40 units at `res` pixels a unit, its outline the
- * same 2.5 CSS px whatever its size (`unit`: CSS px per unit).
- */
-export function castleSprite(doc, flag, res, unit = 1) {
-  const [c, x] = spriteCanvas(doc, 40, 40, res);
-  const lw = (w) => w / Math.max(0.5, unit);
-  const T = [[9.7, 9.7], [30.3, 9.7], [30.3, 30.3], [9.7, 30.3]];
-  x.lineJoin = 'round';
-  x.lineCap = 'round';
-  // one flat shadow, down and to the right
-  x.fillStyle = '#b98a52';
-  x.fillRect(11.7, 12.2, 20.6, 20.6);
-  for (const [tx, ty] of T) {
-    x.beginPath();
-    x.arc(tx + 2, ty + 2.5, 4.4, 0, TAU);
-    x.fill();
-  }
-  // the wall and the yard inside it
-  x.strokeStyle = INK;
-  x.fillStyle = '#f9e3b4';
-  x.lineWidth = lw(2.5);
-  x.beginPath();
-  x.rect(9.7, 9.7, 20.6, 20.6);
-  x.fill();
-  x.stroke();
-  x.fillStyle = '#dcae6c';
-  x.lineWidth = lw(2);
-  x.beginPath();
-  x.rect(14.7, 14.7, 10.6, 10.6);
-  x.fill();
-  x.stroke();
-  // the battlements: ticks across the wall's top
-  x.lineWidth = lw(1.5);
-  x.beginPath();
-  for (const q of [17, 20, 23]) {
-    for (const e of [9.7, 25.3]) {
-      x.moveTo(q, e);
-      x.lineTo(q, e + 5);
-      x.moveTo(e, q);
-      x.lineTo(e + 5, q);
-    }
-  }
-  x.stroke();
-  // a round tower on every corner
-  for (const [tx, ty] of T) {
-    x.fillStyle = '#f9e3b4';
-    x.lineWidth = lw(2.5);
-    x.beginPath();
-    x.arc(tx, ty, 4.4, 0, TAU);
-    x.fill();
-    x.stroke();
-    x.fillStyle = '#dcae6c';
-    x.beginPath();
-    x.arc(tx, ty, 1.7, 0, TAU);
-    x.fill();
-  }
-  // the keep, the pole and its pennant
-  x.fillStyle = '#f9e3b4';
-  x.lineWidth = lw(2);
-  x.beginPath();
-  x.arc(20, 20, 3.7, 0, TAU);
-  x.fill();
-  x.stroke();
-  x.beginPath();
-  x.moveTo(20, 20);
-  x.lineTo(20, 9.5);
-  x.stroke();
-  x.fillStyle = flag;
-  x.lineWidth = lw(1.5);
-  x.beginPath();
-  x.moveTo(20, 9);
-  x.lineTo(29.5, 12.6);
-  x.lineTo(20, 16.2);
-  x.closePath();
-  x.fill();
-  x.stroke();
-  x.fillStyle = INK;
-  x.beginPath();
-  x.arc(20, 20, 1.5, 0, TAU);
-  x.fill();
-  return c;
 }

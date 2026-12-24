@@ -358,7 +358,30 @@ const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND
  * drawn shapes, cut paper), and the same, lighter, round a ridge. Water has no line.
  */
 export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, out = null, line = 2) {
-  const { cols, rows, h, w, wet } = t;
+  const { cols, rows, wet } = t;
+  // the height and the water softened a little (half the cell itself, an eighth each of its four neighbours) before
+  // the bands are taken: the cells' grid no longer shows in a contour, and a rake's grooves keep most of their depth
+  if (!t.hs || t.hs.length !== cols * rows) {
+    t.hs = new Float32Array(cols * rows);
+    t.ws = new Float32Array(cols * rows);
+  }
+  const h = t.hs;
+  const w = t.ws;
+  {
+    const H = t.h;
+    const Wt = t.w;
+    for (let y = Math.max(0, box[1] - 3); y <= Math.min(rows - 1, box[3] + 3); y++) {
+      const u = y > 0 ? -cols : 0;
+      const d = y < rows - 1 ? cols : 0;
+      for (let x = Math.max(0, box[0] - 3); x <= Math.min(cols - 1, box[2] + 3); x++) {
+        const i = y * cols + x;
+        const l = x > 0 ? -1 : 0;
+        const r = x < cols - 1 ? 1 : 0;
+        h[i] = (4 * H[i] + H[i + l] + H[i + r] + H[i + u] + H[i + d]) / 8;
+        w[i] = (4 * Wt[i] + Wt[i + l] + Wt[i + r] + Wt[i + u] + Wt[i + d]) / 8;
+      }
+    }
+  }
   // a cell's band and wetness (band * 2 + wet, 8: water): a cell whose 3 x 3 is all one such look gives every pixel
   // round it that look without interpolating (most of the tray)
   const n = cols * rows;
@@ -457,7 +480,8 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       let colour = BANDS[band][wt];
       if (band === 1 || band === 2) {
         // the highest band `line` pixels away, across and along
-        const up = Math.max(bandAt(o - M), bandAt(o + M), bandAt(o - M * nx), bandAt(o + M * nx));
+        const D = Math.max(1, Math.round(M * 0.7));
+        const up = Math.max(bandAt(o - M), bandAt(o + M), bandAt(o - M * nx), bandAt(o + M * nx), bandAt(o - D * nx - D), bandAt(o - D * nx + D), bandAt(o + D * nx - D), bandAt(o + D * nx + D));
         if (band === 1 && up >= 2) colour = LINE_LOW[wt];
         else if (band === 2 && up === 3) colour = LINE_HIGH[wt];
       }

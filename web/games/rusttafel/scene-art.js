@@ -148,9 +148,9 @@ export const THIN_CLOUD = 'M58 30a5 5 0 0 1 9-3 6 6 0 0 1 11 2 4 4 0 0 1 0 8H61a
 
 /** The lights: core, halo, rim. Five warm, three gold, two pink in every ten. */
 export const LIGHT_HUES = Object.freeze([
-  ['#fbffd0', '#f4ff9a', '#e6cf7a'],
-  ['#fff1b8', '#ffd166', '#e6cf7a'],
-  ['#ffe1ec', '#ff8fb1', '#e58aa8'],
+  ['#fbffd0', '#f4ff9a', '#c9a94a'],
+  ['#fff1b8', '#ffd166', '#c9a94a'],
+  ['#ffe1ec', '#ff8fb1', '#c96a8c'],
 ]);
 export const LIGHT_SCALES = Object.freeze([0.75, 1, 1.25]);
 

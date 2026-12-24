@@ -3,8 +3,8 @@
 // as path data in a 48 x 48 box, for the canvas (`castleSprite`, Path2D, at device pixels) and for the pictures in art.js
 // (`castleSvg`: the tool, the menu card, the tile). Our own art. The door is the mouth.
 export const INK = '#28245c';
-const SAND = '#f9e3b4';
-const DOOR = '#c89c5e';
+const SAND = '#e3ae63'; // wet sand, darker than the dry tray, so it reads as a castle of sand and not a picture on it
+const DOOR = '#a8783f';
 const CHEEK = '#ff8fb1';
 /** The pennants' colours: one per castle in turn (shape is the same, so colour carries no meaning). */
 export const FLAGS = Object.freeze(['#ef84b6', '#74b4ea', '#e9b43f', '#4cc0b4', '#f08a5e', '#a79bf2']);
