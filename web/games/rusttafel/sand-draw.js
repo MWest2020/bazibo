@@ -134,7 +134,7 @@ const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND
  * is a smooth line at the pixel's size, not a cell's step; a pixel whose up-left neighbour lies in a higher band is the
  * cut-paper edge.
  */
-export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1) {
+export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, out = null) {
   const { cols, rows, wet } = t;
   // the height and the water softened a little (a 3 x 3 tent per cell, round the box) before the bands are taken, so a
   // band's edge follows the shape of a furrow and not the noise of single cells
@@ -142,9 +142,11 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1) {
   if (!t.hs || t.hs.length !== n) {
     t.hs = new Float32Array(n);
     t.ws = new Float32Array(n);
+    t.bs = new Uint8Array(n); // a cell's band and wetness: band * 2 + wet, and 8 for water
   }
   const h = t.hs;
   const w = t.ws;
+  const bs = t.bs;
   {
     const H = t.h;
     const Wt = t.w;
@@ -161,6 +163,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1) {
         const r = x < cols - 1 ? 1 : 0;
         h[i] = (4 * H[i] + 2 * (H[i + l] + H[i + r] + H[i + u] + H[i + d]) + H[i + u + l] + H[i + u + r] + H[i + d + l] + H[i + d + r]) / 16;
         w[i] = (4 * Wt[i] + 2 * (Wt[i + l] + Wt[i + r] + Wt[i + u] + Wt[i + d]) + Wt[i + u + l] + Wt[i + u + r] + Wt[i + d + l] + Wt[i + d + r]) / 16;
+        bs[i] = w[i] > 0.004 ? 8 : bandOf(h[i]) * 2 + (wet[i] > 0.5 ? 1 : 0);
       }
     }
   }
@@ -196,19 +199,11 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1) {
     for (let x = Math.max(0, box[0] - 1); x <= Math.min(cols - 2, box[2] + 1); x++) {
       const i = y * cols + x;
       let colour = 0;
-      if (x > 0 && y > 0) {
-        const b0 = bandOf(h[i]);
-        const d0 = wet[i] > 0.5;
-        colour = BANDS[b0][d0 ? 1 : 0];
-        for (let dy = -1; dy <= 1 && colour; dy++) {
-          for (let dx = -1; dx <= 1; dx++) {
-            const k = i + dy * cols + dx;
-            if (w[k] > 0.004 || bandOf(h[k]) !== b0 || wet[k] > 0.5 !== d0) {
-              colour = 0;
-              break;
-            }
-          }
-        }
+      const c = bs[i];
+      if (x > 0 && y > 0 && c < 8) {
+        const a = i - cols;
+        const b = i + cols;
+        if (bs[a - 1] === c && bs[a] === c && bs[a + 1] === c && bs[i - 1] === c && bs[i + 1] === c && bs[b - 1] === c && bs[b] === c && bs[b + 1] === c) colour = BANDS[c >> 1][c & 1];
       }
       uni[i] = colour;
     }
@@ -222,7 +217,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1) {
     const au = fu - iu;
     const r0 = iy * cols;
     const ru = iu * cols;
-    let o = oy * W + ox0;
+    let o = out ? (oy - out.y) * out.stride + (ox0 - out.x) : oy * W + ox0;
     for (let k = 0; k < nx; k++, o++) {
       const ix = cx[k * 2];
       const i = r0 + ix;

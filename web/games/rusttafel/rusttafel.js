@@ -847,15 +847,12 @@ export function createRusttafel(shell) {
           tileImg = ctx.createImageData(side, side);
           tilePix = new Uint32Array(tileImg.data.buffer);
         }
-        const W = tray.cols * k;
+        const out = { x: 0, y: 0, stride: side };
         for (const b of T.takeTiles(tray)) {
-          drawTray(tray, trayPix, b, k);
-          const x0 = b[0] * k;
-          const y0 = b[1] * k;
-          const w = (b[2] - b[0] + 1) * k;
-          const h = (b[3] - b[1] + 1) * k;
-          for (let y = 0; y < h; y++) tilePix.set(trayPix.subarray((y0 + y) * W + x0, (y0 + y) * W + x0 + w), y * side);
-          ctx.putImageData(tileImg, x0, y0, 0, 0, w, h);
+          out.x = b[0] * k;
+          out.y = b[1] * k;
+          drawTray(tray, tilePix, b, k, out);
+          ctx.putImageData(tileImg, out.x, out.y, 0, 0, (b[2] - b[0] + 1) * k, (b[3] - b[1] + 1) * k);
         }
       }
       drawCastles(performance.now());
