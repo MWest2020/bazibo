@@ -21470,8 +21470,8 @@ def flipperkast_flow(browser, base, problems):
     saved = page.evaluate("window.__bubbels.save().games.flipperkast")
     if not saved or saved.get("stars", {}).get("a3") != 3 or saved.get("lastAge") != "a3" or not saved.get("howSeen", {}).get("a3"):
         problems.append(f"{label}: saved {saved}")
-    if set(saved or {}) - {"stars", "lastAge", "lastLayout", "howSeen"}:
-        problems.append(f"{label}: saved more than the stars and the menu: {sorted(saved)}")
+    if set(saved or {}) - {"stars", "random", "lastAge", "lastLayout", "howSeen"} or (saved or {}).get("random", {}).get("a3") != 1:
+        problems.append(f"{label}: saved more than the stars and the menu: {saved}")
     if page.locator("#flipperkast-menu .fk-age[data-age='a3'] .star.on").count() != 3:
         problems.append(f"{label}: the menu does not show 3-5's three stars")
     bz_done(label, page, errors, foreign, problems)

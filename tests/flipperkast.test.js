@@ -112,7 +112,7 @@ test('ages and the free part: the garden (3-5) free, the sea (6-7) and space (8-
   assert.equal(meta.isLocked({ age: 'a8' }, false), true);
   for (const age of AGE_IDS) assert.equal(meta.isLocked({ age }, true), false);
   assert.equal(cleanAge('x'), 'a3');
-  assert.deepEqual(AGE_IDS.map(goalCount), [3, 6, 8]);
+  assert.deepEqual(AGE_IDS.map(goalCount), [3, 6, 7]);
 });
 
 test('the ages: 3-5 the most forgiving (biggest flippers, slowest ball, the saver always on, no outlanes), 8-10 the quickest', () => {

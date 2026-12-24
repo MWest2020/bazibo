@@ -15,7 +15,7 @@ to everyone (concepts only).
   - **6-7, de zee** (the sea): shells for bumpers, a loop over the top, five stars of which one swims (a little fish carrying it drifts
     slowly to and fro at one pace), a quicker ball. The ball saver holds for the first 8 seconds after a launch; the
     outlanes stay closed.
-  - **8-10, de ruimte** (space): planets for bumpers, four stars, three lanes and a loop over the top, the quickest ball,
+  - **8-10, de ruimte** (space): planets for bumpers, three stars, three lanes and a loop over the top, the quickest ball,
     open outlanes with a kickback in each (it sends one ball back up, its little arrow lit while it still can; a new ball
     or a loop lights both again) and a ball saver of 5
     seconds.
@@ -32,6 +32,13 @@ to everyone (concepts only).
 - **The row of goals** in the top band (smaller icons when there are many): a star per star, a lamp per lane (filled from the left by how many shine, so a
   flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
   little picture (flower, shell, moon), gold once it glows.
+- **The quiet help**: no new goal for `HELP_AFTER` (25) seconds, and the stars still dark glow, the hole glows softly,
+  draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star; with the loop still
+  dark, a ball going up through a spinner gets a push over the top. Never a timer the child sees; it ends at the next
+  goal. In the last shot the hole's pull grows the longer it takes.
+- **What a table keeps**: every time a table is finished it keeps a little thing in its lower field (a flower in the
+  garden, a fish in the sea, a star in space; up to twelve), and its menu card says how many times it was finished
+  (`recordRandomSolved`).
 - **Three layouts of stars per table**: a new game (Nog een keer) takes another layout than the last (`pickLayout`,
   the last one kept per age as `lastLayout`).
 - **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,
@@ -106,8 +113,8 @@ to everyone (concepts only).
 - **Every table can be finished** (`tests/flipperkast.solvable.test.js`): a simple player that flips when the ball comes
   near (`botInput`) finishes every table (every layout, the last shot included) on 24 seeds, the median game within two
   minutes, and a child tapping at random finishes the garden without losing a ball. Measured with that player (24
-  seeds): the garden about 19 s, the sea about 45 s, space about 2 minutes (median; space with about 4 balls run out,
-  where skill shows); a child tapping at random about 25 s in the garden.
+  seeds): the garden about 13 s (the slowest 43 s), the sea about 43 s (80 s), space about a minute (3.5 minutes; about 2
+  balls run out, where skill shows); a child tapping at random about 25 s in the garden.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
 

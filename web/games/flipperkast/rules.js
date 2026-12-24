@@ -47,6 +47,7 @@ export const FLIP_E = 0.5; // how lively the ball leaves a flipper
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
+export const HELP_AFTER = 25; // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
 const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a flipper) gets a soft nudge
@@ -75,7 +76,7 @@ export const TABLES = Object.freeze({
     hole: Object.freeze([252, 430, 30]),
     layouts: Object.freeze([
       Object.freeze([[252, 560, 30], [108, 480, 30], [396, 480, 30]]),
-      Object.freeze([[252, 118, 30], [116, 540, 28], [388, 540, 28]]),
+      Object.freeze([[252, 600, 30], [116, 520, 28], [388, 520, 28]]),
       Object.freeze([[172, 470, 30], [332, 470, 30], [252, 600, 28]]),
     ]),
     lanes: Object.freeze([]),
@@ -86,8 +87,8 @@ export const TABLES = Object.freeze({
     hole: Object.freeze([252, 430, 28]),
     swim: Object.freeze({ y: 545, r: 24, reach: 70, period: 7 }),
     layouts: Object.freeze([
-      Object.freeze([[140, 200, 24], [96, 450, 24], [408, 450, 24], [252, 645, 24]]),
-      Object.freeze([[150, 180, 24], [354, 180, 24], [96, 520, 24], [408, 520, 24]]),
+      Object.freeze([[100, 240, 24], [96, 450, 24], [408, 450, 24], [252, 645, 24]]),
+      Object.freeze([[140, 215, 24], [364, 215, 24], [96, 520, 24], [408, 520, 24]]),
       Object.freeze([[364, 200, 24], [100, 410, 24], [404, 410, 24], [252, 655, 24]]),
     ]),
     lanes: Object.freeze([]),
@@ -97,9 +98,9 @@ export const TABLES = Object.freeze({
     bumpers: Object.freeze([[160, 370, 30], [344, 370, 30], [252, 460, 28]]),
     hole: Object.freeze([252, 318, 26]), // under the middle lane: it pops the ball up through it
     layouts: Object.freeze([
-      Object.freeze([[100, 520, 23], [404, 520, 23], [184, 650, 23], [320, 650, 23]]),
-      Object.freeze([[100, 440, 23], [404, 440, 23], [170, 560, 23], [334, 560, 23]]),
-      Object.freeze([[252, 560, 23], [110, 560, 23], [394, 560, 23], [252, 650, 23]]),
+      Object.freeze([[100, 520, 24], [404, 520, 24], [252, 650, 24]]),
+      Object.freeze([[100, 440, 24], [404, 440, 24], [252, 600, 24]]),
+      Object.freeze([[252, 560, 24], [140, 580, 24], [364, 580, 24]]),
     ]),
     lanes: Object.freeze([[160, 228], [228, 296], [296, 364]]), // between guides at these x; the sensor at LANE_Y
     loops: Object.freeze(['any']), // one loop over the top, either way
@@ -260,6 +261,8 @@ export function newGame(age, seed = 1, avoid = -1) {
     orbit: null, // a loop under way: { side, t }
     riding: false,
     saverBonus: -Infinity,
+    lastGoalAt: 0, // when a goal last lit (the quiet help counts from it)
+    finaleAt: 0,
     finale: false, // every star shines: the hole glows, the ball in it is the last shot
     kickback: { left: true, right: true }, // open outlanes (8-10): each sends one ball per ball back up, then waits for the next ball
     hole: { cool: 0, wait: 0 },
@@ -448,7 +451,7 @@ function collide(st, ev, rand) {
  * A loop over the top: the ball comes up one side into the band along the round top (going up, out on the field), and
  * runs along it over the middle to the other side. A launch from the spring never counts (it starts in the lane).
  */
-export const ORBIT_BAND = 50; // how near the round top the ball must run (beyond touching it)
+export const ORBIT_BAND = 80; // how near the round top the ball must run (beyond touching it)
 function loopCheck(st, ev) {
   const cfg = AGES[st.age];
   const b = st.ball;
@@ -482,8 +485,24 @@ function loopCheck(st, ev) {
   }
 }
 
+/** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
+export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > HELP_AFTER;
+
+/** A star still dark for the help to aim at (where it is now): [x, y, r, i], or null. */
+export function helpTarget(st) {
+  const tb = TABLES[st.table];
+  const list = tb.layouts[st.layout].map((x) => [...x]);
+  if (tb.swim) {
+    const f = swimAt(st.table, st.time + 0.55);
+    list.push([f.x, f.y, f.r]);
+  }
+  const i = list.findIndex((_, k) => !st.lit.stars[k]);
+  return i < 0 ? null : [...list[i], i];
+}
+
 /** A goal lit (6-10): the ball saver holds a few seconds more, a reward that keeps the ball in play. */
 function goalLit(st) {
+  st.lastGoalAt = st.time;
   if (Number.isFinite(AGES[st.age].saver)) st.saverBonus = st.time + SAVER_BONUS;
 }
 
@@ -564,6 +583,14 @@ export function step(st, input = {}, rand = Math.random) {
         st.ball.vx = (rand() < 0.5 ? -1 : 1) * (240 + rand() * 120);
         st.ball.vy = -Math.sqrt(2 * cfg.g * 200);
       }
+      // the help: popped out towards a star still dark (thrown so it comes down on it)
+      const aim = helpOn(st) ? helpTarget(st) : null;
+      if (aim) {
+        const T = 0.55;
+        st.ball.vx = (aim[0] - st.ball.x) / T;
+        st.ball.vy = (aim[1] - aim[2] * 0.5 - st.ball.y) / T - (cfg.g * T) / 2;
+        ev.push({ kind: 'aim', i: aim[3] });
+      }
       st.still = 0;
       ev.push({ kind: 'pop' });
     }
@@ -622,12 +649,15 @@ export function step(st, input = {}, rand = Math.random) {
     const [hx, hy, hr] = TABLES[st.table].hole;
     const toHole = Math.hypot(b.x - hx, b.y - hy);
     // once every star shines the glowing hole draws a ball that comes near gently in (the last shot finds its way)
-    if (st.finale && toHole < HOLE_PULL && toHole > 1) {
-      const pull = 2400 * (1 - toHole / HOLE_PULL) * dt;
+    const helping = helpOn(st);
+    if ((st.finale || (helping && st.time >= st.hole.cool + 0.6)) && toHole < HOLE_PULL && toHole > 1) {
+      // the last shot draws harder the longer it takes; the help draws more gently
+      const grow = st.finale ? 1 + Math.min(2, (st.time - st.finaleAt) / 12) : 0.6;
+      const pull = 2400 * grow * (1 - toHole / HOLE_PULL) * dt;
       b.vx += ((hx - b.x) / toHole) * pull;
       b.vy += ((hy - b.y) / toHole) * pull;
     }
-    if (st.time >= st.hole.cool && toHole < hr * 0.8 + (st.finale ? cfg.R * 0.6 : 0)) {
+    if (st.time >= st.hole.cool && toHole < hr * 0.8 + (st.finale || helping ? cfg.R * 0.6 : 0)) {
       b.x = hx;
       b.y = hy;
       b.vx = 0;
@@ -646,7 +676,13 @@ export function step(st, input = {}, rand = Math.random) {
     if ((py - SPINNER_Y) * (b.y - SPINNER_Y) <= 0 && py !== b.y) {
       for (const side of ['left', 'right']) {
         const [x0, x1] = SPINNERS[side];
-        if (b.x > x0 && b.x < x1) ev.push({ kind: 'spin', side, v: Math.abs(b.vy) });
+        if (b.x <= x0 || b.x >= x1) continue;
+        ev.push({ kind: 'spin', side, v: Math.abs(b.vy) });
+        // the help, with a loop still dark: a ball going up through a spinner gets a push to make it over the top
+        if (helping && b.vy < 0 && st.lit.loops.some((x) => !x)) {
+          b.vy = -Math.max(-b.vy, Math.min(cfg.vmax, Math.sqrt(2 * cfg.g * 560)));
+          ev.push({ kind: 'boost', side });
+        }
       }
     }
     // the lanes at the top light as the ball rolls through them (either way)
@@ -685,6 +721,7 @@ export function step(st, input = {}, rand = Math.random) {
   // every star shines: the hole glows for the last shot
   if (!st.finale && allLit(st)) {
     st.finale = true;
+    st.finaleAt = st.time;
     ev.push({ kind: 'finale' });
   }
   // an open outlane's kickback, still lit: the ball goes back up the outlane once (then the light is off for this ball)

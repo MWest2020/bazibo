@@ -478,21 +478,15 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (kind === 'lane') {
-    // a lane's lamp: a round little bulb on a base, rays once it is lit
-    roundRect(ctx, x - 7 * k, y + 8 * k, 14 * k, 9 * k, 3 * k);
-    ctx.fillStyle = on ? INK : P.rowOffEdge;
-    ctx.fill();
-    disc(ctx, x, y - 2 * k, 12 * k, fill, edge, 3);
-    if (on) {
-      ctx.strokeStyle = INK;
-      ctx.lineWidth = 2.5;
-      for (const a of [-2.4, -1.57, -0.74]) {
-        ctx.beginPath();
-        ctx.moveTo(x + Math.cos(a) * 15 * k, y - 2 * k + Math.sin(a) * 15 * k);
-        ctx.lineTo(x + Math.cos(a) * 20 * k, y - 2 * k + Math.sin(a) * 20 * k);
-        ctx.stroke();
-      }
-    }
+    // a lane: a round light with the lane's arrow in it, as on the table
+    disc(ctx, x, y, 17 * k, fill, edge, 3.5);
+    ctx.beginPath();
+    ctx.moveTo(x - 8 * k, y - 4 * k);
+    ctx.lineTo(x, y + 5 * k);
+    ctx.lineTo(x + 8 * k, y - 4 * k);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
     return;
   }
   if (kind === 'loop') {
@@ -557,14 +551,15 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
 
 /** An open outlane's kickback (space): a little arrow at its bottom, lit while it still sends a ball back up. */
 export function kickbackLight(ctx, P, x, y, on) {
+  disc(ctx, x, y, 13, on ? P.starLit : 'rgba(255,255,255,0.12)', on ? INK : P.laneOff, 3);
   ctx.beginPath();
-  ctx.moveTo(x - 10, y + 6);
-  ctx.lineTo(x, y - 8);
-  ctx.lineTo(x + 10, y + 6);
+  ctx.moveTo(x - 6, y + 3);
+  ctx.lineTo(x, y - 5);
+  ctx.lineTo(x + 6, y + 3);
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = on ? P.starLit : P.laneOff;
-  ctx.lineWidth = 6;
+  ctx.strokeStyle = on ? INK : P.laneOff;
+  ctx.lineWidth = 3.5;
   ctx.stroke();
 }
 
@@ -587,22 +582,34 @@ export function saverBridge(ctx, P, x0, x1, y, alpha = 1) {
  *  ball rolls through; seen from above, so its width follows the cosine). */
 export function spinnerArt(ctx, P, x0, x1, y, a) {
   const cx = (x0 + x1) / 2;
-  const half = (x1 - x0) / 2 - 6;
+  const half = (x1 - x0) / 2 - 10;
+  // the rod, then the plate turning on it (its two faces in two colours, a stripe across), the round hubs at both ends
   ctx.lineCap = 'round';
   ctx.strokeStyle = INK;
   ctx.lineWidth = 3;
   ctx.beginPath();
-  ctx.moveTo(x0 + 2, y);
-  ctx.lineTo(x1 - 2, y);
+  ctx.moveTo(x0 + 4, y);
+  ctx.lineTo(x1 - 4, y);
   ctx.stroke();
-  const h = Math.abs(Math.cos(a)) * 12 + 2;
-  roundRect(ctx, cx - half, y - h / 2, half * 2, h, Math.min(6, h / 2));
-  ctx.fillStyle = Math.cos(a) > 0 ? P.spinA : P.spinB;
+  const c = Math.cos(a);
+  const h = Math.abs(c) * 16 + 3;
+  roundRect(ctx, cx - half, y - h / 2, half * 2, h, Math.min(7, h / 2));
+  ctx.fillStyle = c > 0 ? P.spinA : P.spinB;
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.stroke();
-  disc(ctx, x0 + 2, y, 4, P.wall, INK, 2.5);
-  disc(ctx, x1 - 2, y, 4, P.wall, INK, 2.5);
+  if (h > 8) {
+    ctx.beginPath();
+    for (const dx of [-0.5, 0, 0.5]) {
+      ctx.moveTo(cx + dx * half, y - h / 2 + 2);
+      ctx.lineTo(cx + dx * half, y + h / 2 - 2);
+    }
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = c > 0 ? P.spinB : P.spinA;
+    ctx.stroke();
+  }
+  disc(ctx, x0 + 5, y, 7, P.spinB, INK, 2.5);
+  disc(ctx, x1 - 5, y, 7, P.spinB, INK, 2.5);
 }
 
 /** A soft dot on the way along the round top (where a loop goes), breathing while the loop is still dark. */
@@ -616,6 +623,10 @@ export function orbitChevron(ctx, P, x, y, ang, alpha) {
 
 /** The garden's butterfly: two round pairs of wings (open by `flap` 0..1), a little body. No collision: a friend. */
 export function butterflyArt(ctx, x, y, flap) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(1.8, 1.8);
+  ctx.translate(-x, -y);
   const w = 0.45 + 0.55 * flap;
   for (const s of [-1, 1]) {
     ctx.beginPath();
@@ -635,4 +646,5 @@ export function butterflyArt(ctx, x, y, flap) {
   ctx.ellipse(x, y, 2.8, 9, 0, 0, Math.PI * 2);
   ctx.fillStyle = INK;
   ctx.fill();
+  ctx.restore();
 }
