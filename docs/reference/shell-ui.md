@@ -91,9 +91,21 @@ tiles, a game screen's colour `data-group`, a game in a switched-off section, On
   switched off when a parent had switched off every section in its `from` (Leren off: Rekenen, Taal and Wereld off), and
   in a parent's stored order it takes the place of its first `from` (the three where Leren stood). A stored order without
   it otherwise puts it right behind the section before it in the default order (`orderedSections`).
+  A game that moves out of a section that was off into one that is on stays hidden (`hiddenGames`, the review of #560):
+  Leren off keeps Gevoelens, Elastiekjesbord and Kleurenkermis hidden, Creatief off Papegaai and Lachspiegel, Actie off
+  Beweegdisco, Puzzels off Woordzoeker and Zweedse puzzel. Onderdelen op het beginscherm names them per old section
+  ("Nog verborgen, omdat je het onderdeel Creatief eerder had uitgezet: Papegaai, Lachspiegel.") with Ook tonen, on the
+  screen behind the parental gate; switching the section they are in now off and on again shows them too. An old section
+  switched off or on while the layout's flag was off is mapped again when it comes back (`base`). The migration never
+  runs on a session that could not read the save (it waits for the real save).
+- **Rollback** (`effectiveHidden`, `storeHidden`): with a layout's flag off, an old section it took away counts as off
+  when all the new sections that came from it alone are off (computed when read, never stored); with the flag on a
+  parent's choice keeps the old id in step (Rekenen, Taal and Wereld off: Leren off too).
 - **Fold** (`foldTargets`, `FOLD_MIN` = 3, the plan's rule): a section with a `fold` and 1 or 2 tiles showing now (the
-  language, a parent's ages) lends its tiles to that section, never to one a parent switched off, and its heading is not
-  shown; they go back as soon as enough show again (`foldTiles` in main.js). Tekenen folds into Creatief.
+  language, a parent's ages; a game kept hidden by a parent still counts) lends its tiles to that section if it has tiles
+  showing, also to one a parent switched off (they are off with it: Puzzels off never makes Taal pop out on its own), and
+  its heading is not shown; Onderdelen lists no folded section, its switch is its fold's. They go back as soon as enough
+  show again (`foldTiles` in main.js). Tekenen folds into Creatief.
 - A new section needs its colour in style.css (`[data-group="<id>"]`, light and dark) and, as it is no scrap of the
   logo's ring, its own mark in main.js `SECTION_MARKS`.
 
@@ -141,8 +153,17 @@ focusable), a line above the blocks, and Standaardvolgorde under them (quiet whi
 works at once, the focus stays on the pressed button and the live region says "Tekenen staat nu op plek 3 van 7.". The
 home screen follows (`orderHome`): Mijn spelletjes stays on top, Overig last. Kept on this device as
 `settings.sectionOrder` ([save data](save-data.md)), never in a transfer; a section not there now keeps its place in the
-list (`moveSection`). No drag. With the flag off nothing of it is built, the default order, a stored order does nothing
+list (`moveSection`). With the flag off nothing of it is built, the default order, a stored order does nothing
 (smoke `volgorde_flow`).
+Numbers and drag and drop (Mark's mail of 24 Dec 2026, 19:30: "Ik denk voor de ouders een drag en drop, of in elk geval een
+nummering"): each block shows its place (1, 2, 3, ...; the list is a `role="list"`, so a screen reader says "1 of 11")
+and a grip (six dots, 32x48 px, `touch-action: none`) at its left. Dragging the grip (pointer events: finger, mouse, pen;
+listened to on the window, since moving the block in the list would end a pointer capture) moves the block through the
+list as it passes the middle of the next one, the numbers follow, and the screen scrolls by itself near its top and
+bottom edge (faster nearer the edge, at most 40 px a frame); letting go stores the order (`placeSection`, which is
+`moveSection` one place at a time) and says it as Omhoog does. The keyboard and a screen reader keep Omhoog / Omlaag (the
+grip is `aria-hidden`). At 320 px the arrows go to a line of their own. Smoke `secties_v2` (drag at 390x844 by touch,
+1280x800 by mouse).
 
 Alleen gratis spellen (#407, flag `'ouders-gratis'`, live since Mark's "alles mag live" (15 Dec 2026); it shows with `'ouders-secties'`):
 one more block under the sections on that screen, Aan / Uit. On (and the full version not owned) it hides everything

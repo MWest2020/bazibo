@@ -22,6 +22,7 @@
 //                      ages a parent chose); its heading is not shown then (foldTargets)
 //   remove    (optional) ids of sections that are no longer there while it is on (their games moved elsewhere)
 //   supersedes (optional) flags of earlier layouts that are out while this one is on (activeLayouts)
+//   order     (optional) the default order of the sections while it is on (sectionsFor)
 //   ordered   (optional) true: `games` is in tile order, and the tiles follow it (orderGames)
 //   games     game id -> section id, over meta.js `group`
 // A later entry wins over an earlier one for the same game. The ids of sections never change meaning (they are kept in
@@ -48,6 +49,11 @@ export const LAYOUTS = freeze([
     flag: 'secties-v2',
     supersedes: freeze(['sectie-tekenen']),
     remove: freeze(['learning', 'creative']),
+    // the default order (Mark's mail of 24 Dec 2026, 19:30: "en ik denk standaard onze nummering ook aanpassen"; a
+    // proposal, his to settle): what a child and a parent reach for most first (sums, letters, puzzles, drawing), the
+    // free books in the middle, the rest of school and the child's own section after, the free play of the youngest
+    // together, and the games that want a second player or quick hands last
+    order: freeze(['rekenen', 'taal', 'puzzles', 'tekenen', 'books', 'wereld', 'ik', 'muziek', 'vrij', 'board', 'action']),
     ordered: true,
     sections: freeze([
       freeze({ id: 'rekenen', titleKey: 'home.group.rekenen', first: true, from: freeze(['learning']) }),
@@ -118,6 +124,11 @@ export function sectionsFor(on = isOn, layouts = LAYOUTS) {
       list.splice(s.first ? 0 : at < 0 ? list.length : at + 1, 0, { id: s.id, titleKey: s.titleKey });
       prev = s;
     }
+    // a layout with a default order of its own: the sections in that order (one it does not name keeps its place behind)
+    if (layout.order) {
+      const rank = (id) => (layout.order.includes(id) ? layout.order.indexOf(id) : layout.order.length);
+      list = list.map((g, i) => [g, i]).sort((a, b) => rank(a[0].id) - rank(b[0].id) || a[1] - b[1]).map(([g]) => g);
+    }
   }
   return list;
 }
@@ -146,10 +157,12 @@ export const FOLD_MIN = 3;
 /**
  * Which sections fold into which now: `counts` is { section id: tiles that show in it now } for the sections there (a
  * section not in `counts` is not there). A section with a `fold` and 1 to FOLD_MIN - 1 tiles showing goes into its fold,
- * or that one's fold if it folds too, as long as the one it lands in is there (`open(id)`: not switched off by a parent).
+ * or that one's fold if it folds too, as long as the one it lands in is there with tiles showing (counts > 0). It folds
+ * also into a section a parent switched off: its tiles are then off with it (the review of #560: Puzzels off must not
+ * make a short Taal pop out on its own; Onderdelen lists no folded section, its switch is its fold's).
  * Returns { id: the section its tiles go to }.
  */
-export function foldTargets(counts, on = isOn, layouts = LAYOUTS, open = () => true) {
+export function foldTargets(counts, on = isOn, layouts = LAYOUTS) {
   const fold = new Map();
   for (const l of activeLayouts(on, layouts)) for (const s of l.sections || []) if (s.fold) fold.set(s.id, s.fold);
   const short = (id) => fold.has(id) && counts[id] > 0 && counts[id] < FOLD_MIN;
@@ -165,7 +178,66 @@ export function foldTargets(counts, on = isOn, layouts = LAYOUTS, open = () => t
         to = fold.get(to);
       }
     }
-    if (to && to in counts && !seen.has(to) && open(to)) out[id] = to;
+    if (to && counts[to] > 0 && !seen.has(to)) out[id] = to;
+  }
+  return out;
+}
+
+/** The games of a section-map layout's tables (and meta.js) as section-map knows them: GAMES, for the tests a stand-in. */
+const gameList = (games) => (Array.isArray(games) ? games : GAMES);
+
+/** The old sections a layout takes away (its `remove`) with the new sections that came from that one alone. */
+function exclusive(layout) {
+  return (layout.remove || []).map((x) => [x, (layout.sections || []).filter((s) => s.from?.length === 1 && s.from[0] === x).map((s) => s.id)]).filter(([, ids]) => ids.length);
+}
+
+/** The old sections of the layouts that are on: those they take away, those their new sections came from, and every
+ *  section a game moves out of (Puzzels: Woordzoeker and Zweedse puzzel to Taal); the ones `base` keeps track of. */
+export function oldSections(on = isOn, layouts = LAYOUTS, games = GAMES) {
+  const out = new Set();
+  for (const l of activeLayouts(on, layouts)) {
+    for (const x of [...(l.remove || []), ...(l.sections || []).flatMap((s) => s.from || [])]) out.add(x);
+    const without = (f) => f !== l.flag && on(f) === true;
+    for (const g of gameList(games)) {
+      const was = groupOf(g, without, layouts);
+      if (was !== groupOf(g, on, layouts)) out.add(was);
+    }
+  }
+  return [...out];
+}
+
+/**
+ * The sections that are off as the home screen should treat them (`stored`: settings.hiddenSections). With a layout
+ * off again (a kill, a rollback) an old section it took away counts as off when every new section that came from it
+ * alone is off (Rekenen, Taal and Wereld off: Leren off), computed here, never stored.
+ */
+export function effectiveHidden(stored, on = isOn, layouts = LAYOUTS) {
+  const out = (Array.isArray(stored) ? stored : []).filter((v) => typeof v === 'string');
+  const live = new Set(activeLayouts(on, layouts));
+  for (const l of layouts) {
+    if (live.has(l)) continue;
+    for (const [x, ids] of exclusive(l)) if (!out.includes(x) && ids.every((id) => out.includes(id))) out.push(x);
+  }
+  return out;
+}
+
+/**
+ * A parent's new list of sections that are off (`next`, from Onderdelen op het beginscherm, effectiveHidden's shape) as
+ * it is stored. With a layout on, an old section it took away is kept in step with its new sections (off when all that
+ * came from it alone are off), so a rollback shows what the parent last chose; with it off, an old section switched on
+ * again takes its new sections with it (else effectiveHidden would keep it off).
+ */
+export function storeHidden(next, on = isOn, layouts = LAYOUTS) {
+  let out = (Array.isArray(next) ? next : []).filter((v) => typeof v === 'string');
+  const live = new Set(activeLayouts(on, layouts));
+  for (const l of layouts) {
+    for (const [x, ids] of exclusive(l)) {
+      if (live.has(l)) {
+        const allOff = ids.every((id) => out.includes(id));
+        if (allOff && !out.includes(x)) out.push(x);
+        if (!allOff) out = out.filter((v) => v !== x);
+      } else if (!out.includes(x)) out = out.filter((v) => !ids.includes(v));
+    }
   }
   return out;
 }
@@ -176,25 +248,40 @@ export function foldTargets(counts, on = isOn, layouts = LAYOUTS, open = () => t
  * `met` lists the new sections this device has already started with; a parent who switches one on again later keeps it on.
  * A parent's order (`order`, as stored; empty: the default) gets each new section right where its first old one stands
  * (Leren split in three: the three where Leren was).
- * Returns { hidden, met, order, changed } (new lists; the old ones are not touched).
+ *
+ * A game that moves out of a section that was off into one that is on stays hidden (`hiddenGames`, the review of #560:
+ * Leren off must not bring Gevoelens back in Dit ben ik, Creatief off not Papegaai's microphone or Lachspiegel's camera):
+ * on the first start with the layout, and for an old section switched off later while the layout was off. `base`: the
+ * old sections that were off when this last ran (null: never stored); one off since then is mapped again (its new
+ * sections off where all theirs are, its games hidden), one on since then takes its new sections and games with it.
+ * Returns { hidden, met, order, hiddenGames, base, changed } (new lists; the old ones are not touched).
  */
-export function migrateSections({ hidden = [], met = [], order = [] } = {}, on = isOn, layouts = LAYOUTS) {
+export function migrateSections({ hidden = [], met = [], order = [], hiddenGames = [], base = null } = {}, on = isOn, layouts = LAYOUTS, games = GAMES) {
   const off = Array.isArray(hidden) ? hidden.filter((v) => typeof v === 'string') : [];
   const seen = Array.isArray(met) ? met.filter((v) => typeof v === 'string') : [];
   const list = Array.isArray(order) ? order.filter((v) => typeof v === 'string') : [];
+  let kept = Array.isArray(hiddenGames) ? hiddenGames.filter((v) => typeof v === 'string') : [];
+  const was = Array.isArray(base) ? base.filter((v) => typeof v === 'string') : null;
   const placed = new Map(); // an old section -> the last new section put behind it in the parent's order
-  let changed = false;
+  const before = JSON.stringify([off, seen, list, kept]);
+  const olds = oldSections(on, layouts, games);
+  const newlyOff = was ? olds.filter((x) => off.includes(x) && !was.includes(x)) : [];
+  const newlyOn = was ? olds.filter((x) => !off.includes(x) && was.includes(x)) : [];
   for (const layout of activeLayouts(on, layouts)) {
+    const fresh = [];
     for (const s of layout.sections || []) {
       if (seen.includes(s.id)) {
         // met before (Tekenen of 'sectie-tekenen'): its siblings of this layout go behind it when it stands right behind
         // its old section (Creatief, Tekenen: Muziek and Vrij spelen behind Tekenen, as in the default order)
         const old = s.from?.find((f) => list.includes(f));
         if (old && list.indexOf(s.id) === list.indexOf(placed.get(old) || old) + 1) placed.set(old, s.id);
+        // an old section switched off or on since the last run (while this layout was off): its new sections follow
+        if (s.from?.some((f) => newlyOff.includes(f)) && s.from.every((f) => off.includes(f)) && !off.includes(s.id)) off.push(s.id);
+        if (s.from?.some((f) => newlyOn.includes(f)) && off.includes(s.id)) off.splice(off.indexOf(s.id), 1);
         continue;
       }
       seen.push(s.id);
-      changed = true;
+      fresh.push(s.id);
       if (s.from?.length && s.from.every((f) => off.includes(f)) && !off.includes(s.id)) off.push(s.id);
       // a parent's order: the new section where its first old one stands (behind the ones put there before it)
       const old = s.from?.find((f) => list.includes(f));
@@ -203,6 +290,17 @@ export function migrateSections({ hidden = [], met = [], order = [] } = {}, on =
         placed.set(old, s.id);
       }
     }
+    // the games: where they were without this layout, and where they are with it
+    const without = (f) => f !== layout.flag && on(f) === true;
+    for (const g of gameList(games)) {
+      const was = groupOf(g, without, layouts);
+      const now = groupOf(g, on, layouts);
+      if (newlyOn.includes(was)) kept = kept.filter((id) => id !== g.id);
+      if (was === now || !off.includes(was) || off.includes(now) || kept.includes(g.id)) continue;
+      if (fresh.length || newlyOff.includes(was)) kept.push(g.id);
+    }
   }
-  return { hidden: off, met: seen, order: list, changed };
+  const nextBase = olds.filter((x) => off.includes(x));
+  const changed = JSON.stringify([off, seen, list, kept]) !== before || (olds.length > 0 && JSON.stringify(nextBase) !== JSON.stringify(was));
+  return { hidden: off, met: seen, order: list, hiddenGames: kept, base: nextBase, changed };
 }

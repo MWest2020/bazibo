@@ -184,11 +184,34 @@ test('the order persists on this device in settings.sectionOrder, never in a tra
 test("the flag 'ouders-volgorde': 'test' until Mark's live, set up only with it on, real buttons with names, nothing outside the save", () => {
   assert.equal(RELEASE['ouders-volgorde'], 'test');
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /order: isOn\('ouders-volgorde'\) \? \{ get: \(\) => store\.loadSectionOrder\(\), set: \(list\) => store\.saveSectionOrder\(list\)/);
+  assert.match(main, /order: isOn\('ouders-volgorde'\) \? \{ get: \(\) => store\.loadSectionOrder\(\), set: \(list\) => store\.saveSectionOrder\(list, \{ parent: true \}\)/);
   assert.match(main, /function orderHome\(\) \{\n  if \(!sectionsUi\?\.order\) return false;/, 'without the flag the home screen keeps the default order');
   assert.match(main, /if \(fav\) box\.prepend\(fav\);/, 'Mijn spelletjes stays on top');
   const ui = readFileSync(new URL('../web/js/sections-ui.js', import.meta.url), 'utf8');
   assert.match(ui, /b\.type = 'button';\n\s+b\.className = 'btn icon sections-move-btn';/);
   assert.match(ui, /b\.setAttribute\('aria-label', t\(`sections\.order\.\$\{dir\}`, \{ name: t\(group\.titleKey\) \}\)\)/);
-  assert.doesNotMatch(ui, /draggable|dragstart|pointerdown/, 'never drag only');
+  // drag and drop (Mark's mail of 24 Dec 2026, 19:30) by pointer events on a grip, never HTML5 drag (no touch) and never
+  // drag only: the grip is hidden from screen readers, Omhoog / Omlaag stay the way for the keyboard
+  assert.doesNotMatch(ui, /draggable|dragstart/, 'no HTML5 drag');
+  assert.match(ui, /grip\.setAttribute\('aria-hidden', 'true'\);/);
+  assert.match(ui, /list\.addEventListener\('pointerdown'/);
+  assert.match(ui, /const next = placeSection\(ids, order\.get\(\), id, to\);\n\s+order\.set\(next\);/);
+});
+
+test('drag and drop (placeSection): a section to any place in one go, the same as that many moves; out of range is the end', async () => {
+  const { placeSection } = await import('../web/js/sections.js');
+  const present = ['learning', 'books', 'puzzles', 'board', 'creative', 'action'];
+  assert.deepEqual(orderedSections(present, placeSection(present, [], 'action', 0)), ['action', 'learning', 'books', 'puzzles', 'board', 'creative']);
+  assert.deepEqual(orderedSections(present, placeSection(present, [], 'learning', 3)), ['books', 'puzzles', 'board', 'learning', 'creative', 'action']);
+  assert.deepEqual(orderedSections(present, placeSection(present, [], 'books', 99)), ['learning', 'puzzles', 'board', 'creative', 'action', 'books']);
+  assert.deepEqual(placeSection(present, ['board'], 'nope', 0), ['board'], 'not a section there: nothing changes');
+  // a section not there now (tekenen, its flag off) keeps its place in the stored list
+  const stored = ['tekenen', 'action', 'learning'];
+  const next = placeSection(present, stored, 'board', 0);
+  assert.ok(next.includes('tekenen'));
+  assert.equal(orderedSections(present, next)[0], 'board');
+  // the same as moving one place at a time
+  let step = [];
+  for (let i = 0; i < 4; i++) step = moveSection(present, step, 'action', -1);
+  assert.deepEqual(orderedSections(present, placeSection(present, [], 'action', 1)), orderedSections(present, step));
 });

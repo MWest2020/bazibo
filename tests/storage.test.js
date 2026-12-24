@@ -403,3 +403,76 @@ test('applyTransfer stores the new save but keeps this device\'s purchase; refus
   assert.deepEqual(store.loadProgress('bubbels').stars, { 1: 2 });
   failWrites = false;
 });
+
+// The review of #560 (HIGH): a failed read at the start, a release flag with new sections on. The migration of
+// section-map.js must not run on the session's empty list (it waits for the real save: whenSaveRead), and a list in the
+// session that a parent did not touch is never carried over: the parent's hidden sections stay.
+test("a failed startup read never wipes a parent's hidden sections: the migration waits, untouched lists are not merged", async () => {
+  const { migrateSections } = await import('../web/js/section-map.js');
+  const v2 = (f) => f === 'secties-v2';
+  const real = JSON.stringify({ version: 1, games: {}, settings: { muted: true, lang: 'nl', hiddenSections: ['creative', 'action'] }, purchase: {} });
+  const prefs = fakePreferences({ [store.SAVE_KEY]: real });
+  let broken = true;
+  const backend = store.preferencesBackend({ get: async (a) => (broken ? Promise.reject(new Error('bridge')) : prefs.get(a)), set: prefs.set });
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(await store.init({ backend, legacyStorage: null, retryDelayMs: 0 }), 'read-failed');
+    assert.equal(store.readFailed(), true);
+    // what main.js meetNewSections does: wait for the real save, then migrate it
+    const meet = () => {
+      const m = migrateSections({ hidden: store.loadHiddenSections(), met: store.loadSectionsMet(), order: store.loadSectionOrder(), hiddenGames: store.loadHiddenGames(), base: store.loadSectionsBase() }, v2);
+      store.saveHiddenSections(m.hidden, ['learning', 'books', 'puzzles', 'board', 'creative', 'action', 'tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'muziek', 'vrij']);
+      store.saveSectionsMet(m.met);
+      store.saveHiddenGames(m.hiddenGames);
+      store.saveSectionsBase(m.base);
+    };
+    let ran = 0;
+    store.whenSaveRead(() => (ran++, meet()));
+    assert.equal(ran, 0, 'not on the session that could not read the save');
+    // even a migration written into the session by mistake is not carried over (not a parent's choice)
+    store.saveHiddenSections([], ['creative', 'action']);
+    broken = false;
+    store.retryFailedWrite();
+    assert.equal(await store.adopted(), true);
+    await store.flushed();
+    assert.equal(ran, 1, 'the migration ran once the save was read');
+    const saved = JSON.parse(prefs.dump()[store.SAVE_KEY]).settings;
+    assert.deepEqual(saved.hiddenSections, ['creative', 'action', 'tekenen', 'muziek', 'vrij']);
+    assert.ok(saved.hiddenGames.includes('papegaai') && saved.hiddenGames.includes('beweeg'), 'the moved games stay hidden');
+    assert.equal(store.readFailed(), false);
+  } finally {
+    console.warn = warn;
+  }
+});
+
+test('a choice a parent made on Onderdelen in a session that could not read the save is carried over', async () => {
+  const real = JSON.stringify({ version: 1, games: {}, settings: { hiddenSections: ['creative'], sectionOrder: ['board'] }, purchase: {} });
+  const prefs = fakePreferences({ [store.SAVE_KEY]: real });
+  let broken = true;
+  const backend = store.preferencesBackend({ get: async (a) => (broken ? Promise.reject(new Error('bridge')) : prefs.get(a)), set: prefs.set });
+  const warn = console.warn;
+  console.warn = () => {};
+  try {
+    assert.equal(await store.init({ backend, legacyStorage: null, retryDelayMs: 0 }), 'read-failed');
+    store.saveHiddenSections(['action'], ['creative', 'action'], { parent: true });
+    store.saveHiddenGames(['gevoelens']); // the migration's list: not carried over
+    broken = false;
+    store.retryFailedWrite();
+    assert.equal(await store.adopted(), true);
+    await store.flushed();
+    const saved = JSON.parse(prefs.dump()[store.SAVE_KEY]).settings;
+    assert.deepEqual(saved.hiddenSections, ['action']);
+    assert.deepEqual(saved.sectionOrder, ['board'], 'the order was not touched: the stored one stays');
+    assert.equal('hiddenGames' in saved, false);
+  } finally {
+    console.warn = warn;
+  }
+  // mergeSaves itself: only the parts a parent touched
+  const stored = { version: 1, games: {}, settings: { hiddenSections: ['creative', 'action'], sectionOrder: ['board'], hiddenGames: ['beweeg'] }, purchase: {} };
+  const session = { games: {}, settings: { hiddenSections: [], sectionOrder: ['action'], hiddenGames: [] } };
+  const none = store.mergeSaves(stored, session, false, { sections: false, order: false, games: false }).settings;
+  assert.deepEqual([none.hiddenSections, none.sectionOrder, none.hiddenGames], [['creative', 'action'], ['board'], ['beweeg']]);
+  const all = store.mergeSaves(stored, session, false, { sections: true, order: true, games: true }).settings;
+  assert.deepEqual([all.hiddenSections, all.sectionOrder, all.hiddenGames], [[], ['action'], []]);
+});
