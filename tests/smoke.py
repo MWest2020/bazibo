@@ -20802,7 +20802,8 @@ def glijhockey_snel(browser, base, problems):
         bz_finger(cdp, page, [tuple(gh_at(page, 300, 860)), tuple(gh_at(page, 300, 560))], steps=4)
         page.wait_for_timeout(30)
         st = gh_state(page)
-        if st["hits"] < 1 or st["puck"]["vy"] >= -400:
+        # (fast up towards Bol, or already in Bol's half: on a busy machine it may be back off Bol's end by now)
+        if st["hits"] < 1 or (st["puck"]["vy"] >= -400 and st["puck"]["y"] >= GH_MID):
             problems.append(f"{label}: a real swipe through the small puck: hits {st['hits']} puck {st['puck']}")
         page.screenshot(path=str(SHOTS / f"glijhockey-snel-table-{w}x{h}-{lang}.png"))
         vm_axe(page, f"glijhockey-snel-table-{w}x{h}", problems)
