@@ -219,8 +219,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   code screens and the website's terms, Vragen en klachten and privacy pages). Off: no button, no call, the activation as
   before, their addresses taken out of the CSP by main.js. Neither turns `true` in an app before the issuer's calls are
   deployed and Play Data safety and App Store App Privacy are updated (`store/forms.md`).
-  `'test'` (Mark's chat of 23 Dec 2026: "als mensen hun code opzoeken dan ook vermelden dat het bij andere apps te
-  gebruiken is? En daar een page voor maken op westerweel.work?"): `'code-andere-apps'`, "Deze code werkt in meerdere
+  On since 24 Dec 2026 (Mark's mail: 09:27 "Code live", 10:32 "... een tile met My code, dan live"; production through
+  promote, record `bz-golive39`), `'test'` before (Mark's chat of 23 Dec 2026: "als mensen hun code opzoeken dan ook
+  vermelden dat het bij andere apps te gebruiken is? En daar een page voor maken op westerweel.work?"): `'code-andere-apps'`, "Deze code werkt in meerdere
   apps van ons." (no single app named: Mark's mail of 24 Dec 2026, "Niet 1 app noemen") wherever a code is (the card
   after a code opened everything, Settings › Bazibo-code, the store purchase's code card, the devices card) and a small
   block under Over Bazibo (the website always, the apps once the full version is open); on the website also "Zie welke
