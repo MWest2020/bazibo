@@ -518,3 +518,33 @@ test('speeds by age: a hard strike on a cornered puck leaves fast (the corner sl
     }
   }
 });
+
+test('speeds by age: Bol never keeps the small puck in a corner (it backs off), every match ends', () => {
+  // re-review of #561: in Snel, seed 191, Bol pinned the puck in its own corner for good (the child cannot reach it)
+  for (const speed of ['fast', 'snel']) {
+    for (const seed of [191, ...Array.from({ length: 30 }, (_, i) => 170 + i)]) {
+      const st = newMatch({ mode: 'bol', speed, to: 7 }, seed, SNEL);
+      const rand = rng(seed);
+      const fr = rng(seed * 7 + 3);
+      let tx = 300;
+      let ty = 850;
+      let run = 0;
+      let worst = 0;
+      for (let i = 0; i < 120 * 300 && st.phase !== 'done'; i++) {
+        // a child moving about its half, mostly after the puck
+        if (i % 6 === 0) {
+          const pk = st.puck;
+          if (fr() < 0.7) [tx, ty] = [pk.x + (fr() - 0.5) * 80, pk.y + (fr() - 0.3) * 80];
+          else [tx, ty] = [fr() * W, MIDLINE + fr() * MIDLINE];
+        }
+        setTarget(st, 'a', tx, ty);
+        step(st, rand);
+        const pk = st.puck;
+        run = st.phase === 'play' && (pk.x < CORNER_R || pk.x > W - CORNER_R) && (pk.y < CORNER_R || pk.y > H - CORNER_R) ? run + 1 : 0;
+        worst = Math.max(worst, run);
+      }
+      assert.equal(st.phase, 'done', `${speed} ${seed}: the match did not end`);
+      assert.ok(worst < 120 * 2, `${speed} ${seed}: the puck stayed ${(worst / 120).toFixed(1)} s in a corner`);
+    }
+  }
+});

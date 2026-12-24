@@ -70,7 +70,8 @@ each tagged for Leeftijden (`tagAges`; a remembered speed outside a parent's age
 - The smaller puck: `substeps` cuts each step by that puck's own radius (never through a pusher at the top speeds); a
   puck held against a rounded corner (slow, or touching the pusher there `HELD` steps in a row) slips out along it
   towards the line, while a puck struck out of a corner keeps its speed (review of #559: it left at 160; now 1440-1530
-  at 6-7 and 1840-1930 at 8-10, tested), and a pusher at the edge of its half that
+  at 6-7 and 1840-1930 at 8-10, tested), and Bol holding the small puck in its own corner backs off after a quarter of a second
+  (`BOL_LET_GO`; re-review of #561: in Snel 1 match in 500 kept it there for good; now at most 1 s, tested), and a pusher at the edge of its half that
   cannot give way lets the puck step out where there is room (both only for a puck smaller than Rustig's, so Rustig is
   untouched). Tested at 60 and at 30 frames a second with fingers jumping and shots at top speed.
 - Measured with the test's children (60 matches each, to 5; `avg puck` while in play, a rally is the times the puck
@@ -90,7 +91,8 @@ each tagged for Leeftijden (`tagAges`; a remembered speed outside a parent's age
   (`drawLayered`; the smoke part checks the table is then the same as drawn afresh, `ghosts`, also after a goal and a
   pause). The two layer canvases are kept while the size stays the same (a goal redraws only the goal dots in the layer
   over the puck), drawn again after a pause, a new loop or a context the system gave back (`contextrestored`), and let go
-  (width 0) on leaving; when no layer can be made (no canvas memory left), the frame is drawn the old way. Headless Chromium at 4x
+  (width 0) on leaving the table's screen; when no layer can be made (no canvas memory left, or a context still lost),
+  the rest of that match is drawn the old way (`layersFailed`, cleared by a new match). Headless Chromium at 4x
   CPU slowdown, Tegen Bol with the puck flying (`shots/glijhockey-snel-fps.json`, 24 Dec 2026, the host busy):
 
   | Screen | Before (draw it all) | With the layers |
