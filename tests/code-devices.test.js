@@ -524,8 +524,8 @@ test('the site pages say the wording behind the flag, shipped hidden', () => {
 
 // ---------- 'code-andere-apps': the line about our other apps (Mark, 23 Dec 2026) ----------
 
-test("'code-andere-apps' waits for Mark and sends nothing", () => {
-  assert.equal(RELEASE['code-andere-apps'], 'test');
+test("'code-andere-apps' is live (Mark, 24 Dec 2026: \"Code live\") and sends nothing", () => {
+  assert.ok(RELEASE['code-andere-apps'] === true || RELEASE['code-andere-apps'] === false, 'true, or false after a kill');
   const main = read('js/main.js');
   assert.match(main, /const OTHER_APPS_ON = isOn\('code-andere-apps'\);/);
   assert.match(main, /if \(!PARTNER_FULL && \(FORGET_ON \|\| OTHER_APPS_ON \|\| \(CLAIM_ON && inApp\(window\)\)\)\)/);
