@@ -213,6 +213,17 @@ went to Google Play the same evening (published that evening). So `dec-27-glijho
 and iPad "met de volgende update". It has an
 `x_caption`. Status `draft`: nothing approved, posted or mailed here.
 
+On 24 Dec Zoek de verschillen went live on bazibo.nl (Mark's "live", production e02b86c, promote run 51469532935) and then
+Voorlezen as an option, off by default (his "top. dan een post en het optioneel maken", production f532a21, promote run
+51482849738). So `dec-28-voorlezen-verschillen` (a carousel of 3 on ink, `not_before` 28 Dec) goes right behind
+`dec-27-glijhockey-willekeurig`, in front of the reels: the cover ("Voorlezen: nu als optie, met een Nederlandse en een
+Vlaamse stem", the Voorlezen screen with Pim and Nathalie), a slide with Treintje's how-to card and its Lees voor button, and
+Zoek de verschillen at 3-5 with two differences found. Rendered with `tools/social/layout.mjs` `slides()` from screenshots of
+https://bazibo-prod.pages.dev as the free web version with Voorlezen turned on by a parent (the scripts are on the agent host,
+`~/.local/state/experiments/bz-social-1228/`). A Collab like every Bazibo post (no `collab_skip`); an `x_caption` of three
+caption sentences. The apps get both "met de volgende update" (iOS 1.21.1 was submitted the same night and released
+in the App Store on 24 Dec 2026, 06:37 UTC, so the caption's "in de apps" line needs a look before it is asked). Status `draft`.
+
 On 23 Dec 2026 `dec-23-cortibo-beta` went out on @bazibo_app (https://www.instagram.com/p/DhTO3a9jF-s/), and Mark wrote:
 "De instapost had een collab moeten zijn met mijn eigen profiel. Van Bazibo eigenlijk altijd. Ik ga mijn profiel Westerweel
 Works noemen. Daar dan de andere projecten delen. Kan daar een Cortibo post? Met screens uit de app, van de site?" So the
