@@ -60,6 +60,7 @@ export function createGlijhockey(shell) {
   // { st (rules), rand, paused, why ('pause' | 'cancel' | 'bg'), hint, trail }
   let game = null;
   let layers = null; // the speeds by age: the table's layers and pictures, { size, score, base, top, sprites, drawn, full } (draw)
+  let layersFailed = false; // the layers could not be made in this match: draw it all (cleared by a new match)
   let fit = fitTable(1, 1);
   let raf = 0;
   let lastT = 0;
@@ -79,6 +80,7 @@ export function createGlijhockey(shell) {
     } else {
       letGo();
       stopLoop();
+      freeLayers(); // any other screen: the layers' memory goes (a match picked up again draws them anew)
     }
   });
   shell.onLangChange(() => {
@@ -210,6 +212,7 @@ export function createGlijhockey(shell) {
     stopLoop();
     letGo();
     keys.clear();
+    layersFailed = false;
     game = { st: newMatch(c, seed, { snel: snel() }), rand: rng(seed ^ 0x5bd1e995), paused: false, why: '', hint: c.mode === 'bol', trail: [] };
     $('#gh-end').hidden = true;
     shell.hideOverlay();
@@ -682,7 +685,7 @@ export function createGlijhockey(shell) {
     const n = Math.ceil(reach * 2 * k) + 4;
     const c = newLayer(n, n);
     const cx = c.getContext('2d');
-    if (!cx) return null;
+    if (lostCtx(cx)) return null;
     cx.translate(n / 2, n / 2);
     if (fit.rot) cx.rotate(Math.PI / 2);
     cx.scale(k, k);
@@ -743,7 +746,7 @@ export function createGlijhockey(shell) {
       const bctx = base.getContext('2d');
       const tctx = top.getContext('2d');
       const d = screenDir(fit, 0, 1);
-      const sprites = bctx && tctx && {
+      const sprites = !lostCtx(bctx) && !lostCtx(tctx) && {
         a: sprite(PUSHER_R + 12, k, (c) => drawPusher(c, 'a', 0, 0)),
         [b]: sprite(PUSHER_R + 12, k, (c) => drawPusher(c, b, 0, 0)),
         puck: sprite(R + 10, k, (c) => {
@@ -755,7 +758,9 @@ export function createGlijhockey(shell) {
       };
       layers = { size, score: '', base, top, bctx, tctx, sprites: sprites || {}, drawn: [], full: true };
       if (!sprites || Object.values(sprites).some((c) => !c)) {
+        // no canvas memory (or a context still lost): this match draws it all, without trying again every frame
         freeLayers();
+        layersFailed = true;
         return false;
       }
       bctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -845,7 +850,7 @@ export function createGlijhockey(shell) {
     const b = st.mode === 'bol' ? 'bol' : 'b';
     const goalW = speedParams(st.speed, st.snel).goalW;
     const R = puckR(st);
-    if (st.snel && drawLayered(canvas, ctx, dpr, st, b, goalW, R)) return;
+    if (st.snel && !layersFailed && drawLayered(canvas, ctx, dpr, st, b, goalW, R)) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     tableSpace(ctx, dpr);
