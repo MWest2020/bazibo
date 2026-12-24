@@ -205,10 +205,13 @@ const LIVE_23_DEC = ['verhalen-kunst-2'];
 const LIVE_23_DEC_ALLES = ['glijhockey', 'verstop-willekeurig', 'doolhof-willekeurig', 'picturedoku-willekeurig', 'legpuzzel-willekeurig', 'schenken-willekeurig'];
 // Mark's mail of 23 Dec 2026, ~22:10, on "Zoek de verschillen staat nu op accept": "live".
 const LIVE_23_DEC_VERSCHILLEN = ['verschillen'];
+// Mark's mail of 23 Dec 2026, ~22:10, on the voices (Pim the default, Nathalie as a choice): "top. dan een post en het
+// optioneel maken". Voorlezen as an option: off by default for everyone, a parent turns it on.
+const LIVE_23_DEC_VOORLEZEN = ['voorlezen'];
 const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

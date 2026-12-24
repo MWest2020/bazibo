@@ -145,7 +145,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the same flag also shows the zandlopertje while a play time is set: a small hourglass in a free corner of every
   screen whose sand runs down slowly, the minutes only for a parent through the gate, switched off on the Speeltijd
   screen; smoke part `speeltijd_glas` (also alone as `zandloper`). `instellingen_tegels` forces it off (it counts the tiles).
-  `'test'`, waiting for his "live" (a request of Ipse de Bruggen's day care Mark forwarded on 15 Dec 2026, "cliënten
+  `true` since 23 Dec 2026 as an option, off by default (Mark's mail of 23 Dec 2026, ~22:10, on the voices, Pim the
+  default and Nathalie as a choice: "top. dan een post en het optioneel maken"; Nathalie's CC BY credit on the
+  Voorlezen screen and the privacy pages, #536); before that `'test'` (a request of Ipse de Bruggen's day care Mark forwarded on 15 Dec 2026, "cliënten
   willen graag zelfstandig de instructie horen", and his "Kunnen we dit maken, en afschermen in het ouder / setting
   portaal?"): `'voorlezen'`, Settings › Voor ouders › Voorlezen behind the parental gate: Uit (the default), Aan, or Aan,
   en meteen voorlezen; a big speaker button on every game's how-to card, in a play screen's header and beside a menu's

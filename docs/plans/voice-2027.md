@@ -361,7 +361,8 @@ Per language, before a flag goes `true`:
 8. Nathalie's base model was trained on CC BY 4.0 recordings (Hi-Fi TTS, credited in CREDITS.md); AGENTS.md's hard
    rule names "CC0 or public-domain voices" for Voorlezen. Before `'voorlezen'` goes live with her: the credit also in
    the app (on the Voorlezen screen; Over Bazibo holds only Mark's words) and on the privacy pages, as AGENTS.md asks
-   for CC BY, or her left out (#536).
+   for CC BY, or her left out (#536). Done on 23 Dec 2026 (Mark's "top"): the credit under the voice choice
+   (`voorlezen.credit`) and in the privacy pages' Voorlezen part; AGENTS.md names the CC BY exception.
 9. Ronnie's packs are gone from the Dutch folder; Ronnie stays in the history and can come back by voices.json and a
    render (about an hour on a quiet build machine).
 

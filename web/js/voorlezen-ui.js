@@ -149,7 +149,12 @@ export function setupVoorlezen(deps) {
   voiceSeg.className = 'seg voorlezen-seg';
   voiceSeg.setAttribute('role', 'group');
   voiceSeg.setAttribute('aria-labelledby', voiceHead.id);
-  voiceRow.append(voiceHead, voiceSeg);
+  // Nathalie's voice model was fine-tuned from a base model trained on Hi-Fi TTS (CC BY 4.0): the credit beside the choice
+  // (#536; AGENTS.md: a CC BY voice is credited in the app and on the privacy pages, CREDITS.md has the full row)
+  const voiceCredit = document.createElement('p');
+  voiceCredit.id = 'voorlezen-credit';
+  voiceCredit.className = 'voorlezen-note voorlezen-credit';
+  voiceRow.append(voiceHead, voiceSeg, voiceCredit);
   const note = document.createElement('p');
   note.id = 'voorlezen-note';
   note.className = 'voorlezen-note';
@@ -198,6 +203,7 @@ export function setupVoorlezen(deps) {
     const voices = CLIP_VOICES[L] || [];
     voiceRow.hidden = !own || voices.length < 2;
     voiceHead.textContent = t('voorlezen.voiceLabel');
+    voiceCredit.textContent = t('voorlezen.credit');
     voiceSeg.replaceChildren(
       ...(voiceRow.hidden ? [] : voices).map((id) => {
         const b = document.createElement('button');

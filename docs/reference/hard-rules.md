@@ -144,8 +144,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   en nee... dat is niet het juiste antwoord"; `say`, given to Tafels only). Never the parental gate, an offer, a
   price or Settings, and never in Papegaai (a voice from the device would be recorded). The voice is Bazibo's own
   (Mark, 15 Dec 2026, after trying it: "Ik hoor de stem niet voor de uitleg. mind you: is dit mogelijk in
-  nederlands?"): the games' sentences spoken in advance, offline, with Piper and voices trained only on CC0 or
-  public-domain recordings (`CREDITS.md`), shipped as files in `web/voorlezen/` and fetched only from the app's own
+  nederlands?"): the games' sentences spoken in advance, offline, with Piper and voices trained on CC0 or
+  public-domain recordings, or a CC BY one credited on the Voorlezen screen and the privacy pages (Nathalie, whose base
+  model was trained on CC BY 4.0 Hi-Fi TTS: Mark's "top" on #536, 23 Dec 2026; `CREDITS.md`), shipped as files in `web/voorlezen/` and fetched only from the app's own
   files when needed (`web/js/voorlezen-clips.js`); where it has no line, the device's own voice through
   `speechSynthesis`, only a voice with `localService` (never one that sends the text to a server). Nothing made or
   sent at run time, nothing stored but the choice (this device, never transferred), nothing counted. It stops when the card
