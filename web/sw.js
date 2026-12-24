@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-90a4664a15';
+const VERSION = 'bubbels-ca719d20e2';
 const ASSETS = [
   './',
   'index.html',
@@ -603,7 +603,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '99f16b7ba4a91989',
   'js/games.js': '5f7af394ba6c46ec',
-  'js/release.js': '6b417318532b10aa',
+  'js/release.js': '184206e53944a604',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1157,8 +1157,8 @@ const HASHES = {
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',
-  'nl/privacy/index.html': '90100ba8965f77aa',
-  'en/privacy/index.html': '9e3ef374f1203450',
+  'nl/privacy/index.html': 'cf40bd4597e41e8c',
+  'en/privacy/index.html': '090f7bfb75e01666',
   'nl/voorwaarden/index.html': 'fe9c66e2e1395af9',
   'en/terms/index.html': '234b4f4031f2ff88',
   'nl/vragen/index.html': '34f8a8975c55a82b',
