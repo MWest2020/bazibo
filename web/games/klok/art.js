@@ -4,7 +4,7 @@
 // them (setHands); the small clocks for answers and the home tile are plain strings.
 import { hourAngle, minuteAngle, isDay, DAY_PARTS } from './time.js';
 import { isOn } from '../../js/release.js';
-import { clockSvg2, dayPartSvg2, modeSvg2, SCENES, dayStripSvg2, digitalSvg2, alarmClockSvg2 } from './klok-kunst.js';
+import { clockSvg2, dayPartSvg2, modeSvg2, SCENES, dayStripSvg2, digitalSvg2, alarmClockSvg2, ampmSvg, stripHour } from './klok-kunst.js';
 
 const INK = '#2b2370';
 const RIM = '#5b4bdb';
@@ -245,9 +245,9 @@ function digitsInner(text, { off = true, colonCls = '' } = {}) {
  * analogue clock's rim, a light screen, the hour digits orange and the minutes blue. `blink` lets
  * the colon blink calmly (CSS, only on the big clock).
  */
-export function digitalSvg(text, { blink = false, cls = '', labels = null } = {}) {
-  if (kunst()) return digitalSvg2(text, { blink, cls, labels });
-  const extra = labels ? 22 : 0; // a line under the digits: "uur" and "minuten"
+export function digitalSvg(text, { blink = false, cls = '', labels = null, ampm = '' } = {}) {
+  if (kunst()) return digitalSvg2(text, { blink, cls, labels, ampm });
+  const extra = labels || ampm ? 22 : 0; // a line under the digits: "uur" and "minuten", and/or a.m. / p.m. (en-US)
   const words = labels
     ? `<text x="54" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_HOUR}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[0]}</text>` +
       `<text x="182" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_MIN}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[1]}</text>`
@@ -258,6 +258,7 @@ export function digitalSvg(text, { blink = false, cls = '', labels = null } = {}
     `<rect x="-7" y="-6" width="242" height="${88 + extra}" rx="13" fill="${FACE}"/>` +
     digitsInner(text, { colonCls: blink ? 'blink' : '' }) +
     words +
+    ampmSvg(ampm, 100) +
     `</svg>`
   );
 }
@@ -267,8 +268,8 @@ export function digitalSvg(text, { blink = false, cls = '', labels = null } = {}
  * with a moon, a rising sun, a high sun and a setting sun. `part` lights up one part; `marks` are
  * times to point at ({ t, text, good }).
  */
-export function dayStripSvg({ part = null, marks = [] } = {}) {
-  if (kunst()) return dayStripSvg2({ part, marks });
+export function dayStripSvg({ part = null, marks = [], ampm = null } = {}) {
+  if (kunst()) return dayStripSvg2({ part, marks, ampm });
   const W = 288;
   const X = (t) => 6 + (t / 1440) * W;
   const fills = { night: '#3b3486', morning: '#ffe7a3', afternoon: '#bfe3ff', evening: '#ffb98a' };
@@ -283,14 +284,15 @@ export function dayStripSvg({ part = null, marks = [] } = {}) {
   s += `<rect x="6" y="40" width="${W}" height="44" rx="4" fill="none" stroke="${INK}" stroke-width="3"/>`;
   for (const h of [0, 6, 12, 18, 24]) {
     s += `<line x1="${X(h * 60)}" y1="84" x2="${X(h * 60)}" y2="92" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<text x="${Math.min(Math.max(X(h * 60), 12), 288)}" y="110" text-anchor="middle" font-size="15" font-weight="900" fill="${INK}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${h}</text>`;
+    s += `<text x="${Math.min(Math.max(X(h * 60), 12), 288)}" y="110" text-anchor="middle" font-size="${ampm ? 13 : 15}" font-weight="900" fill="${INK}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${stripHour(h, ampm)}</text>`;
   }
+  const half = ampm ? 43 : 27; // a mark's label: "14:25", or the wider "2:25 p.m."
   for (const m of marks) {
-    const x = Math.min(Math.max(X(m.t), 30), 270);
+    const x = Math.min(Math.max(X(m.t), half + 3), 297 - half);
     const col = m.good ? '#2f8f46' : INK;
     s += `<path d="M${X(m.t)} 44 l-7 -10 h14 z" fill="${col}"/>`;
-    s += `<rect x="${x - 27}" y="4" width="54" height="26" rx="8" fill="#fff" stroke="${col}" stroke-width="3"/>`;
-    s += `<text x="${x}" y="23" text-anchor="middle" font-size="16" font-weight="900" fill="${col}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${m.text}</text>`;
+    s += `<rect x="${x - half}" y="4" width="${2 * half}" height="26" rx="8" fill="#fff" stroke="${col}" stroke-width="3"/>`;
+    s += `<text x="${x}" y="23" text-anchor="middle" font-size="${ampm ? 14 : 16}" font-weight="900" fill="${col}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${m.text}</text>`;
   }
   return `${s}</svg>`;
 }
@@ -334,9 +336,9 @@ function alarmBells(cx, cy, s = 1) {
  * "uur" and "minuten" under the digits when `labels` are given. The bells wiggle while it rings
  * (CSS class `ringing` on a parent; never with reduced motion).
  */
-export function alarmClockSvg(text, { labels = null, cls = '' } = {}) {
-  if (kunst()) return alarmClockSvg2(text, { labels, cls });
-  const extra = labels ? 22 : 0;
+export function alarmClockSvg(text, { labels = null, cls = '', ampm = '' } = {}) {
+  if (kunst()) return alarmClockSvg2(text, { labels, cls, ampm });
+  const extra = labels || ampm ? 22 : 0;
   const words = labels
     ? `<text x="54" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_HOUR}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[0]}</text>` +
       `<text x="182" y="100" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_MIN}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${labels[1]}</text>`
@@ -352,6 +354,7 @@ export function alarmClockSvg(text, { labels = null, cls = '' } = {}) {
     `<rect x="-7" y="-6" width="242" height="${88 + extra}" rx="16" fill="${FACE}" stroke="${INK}" stroke-width="2"/>` +
     digitsInner(text) +
     words +
+    ampmSvg(ampm, 100) +
     `</svg>`
   );
 }

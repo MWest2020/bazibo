@@ -45,7 +45,7 @@ import { moneySvg, itemSvg, howSvg, keeperSvg, tillSvg, bagSvg } from './art.js'
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
-import { getLang } from '../../js/i18n.js';
+import { getLang, usEnglish } from '../../js/i18n.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell, optionCard } from '../../js/menu.js';
 import { isOn } from '../../js/release.js';
@@ -70,7 +70,8 @@ export function createWinkel(shell) {
   const notesOn = () => isOn('winkel-briefjes');
   const dollarOn = () => isOn('winkel-dollar');
   /** The money of the menu: the saved choice (a bad value is euro), always euro while the flag is off. */
-  const currency = () => (dollarOn() ? cleanCurrency(store.loadGameOption(meta.id, 'currency', 'eur')) : 'eur');
+  // nothing chosen yet: dollars in American English (flag 'en-us', web/js/en-us.js), else euros as before; a choice stays
+  const currency = () => (dollarOn() ? cleanCurrency(store.loadGameOption(meta.id, 'currency', usEnglish() ? 'usd' : 'eur')) : 'eur');
 
   // { tier, roundId (null when random), seed, qs, i, laid, picked, fb (what the last try showed,
   //   until the counter changes), line (what the shopkeeper says now), mistakes, results, tries,

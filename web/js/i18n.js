@@ -6,8 +6,10 @@
 // 'taal-fr' and 'taal-es' (docs/reference/i18n-fr-es.md), Czech, Swedish and Turkish behind 'taal-cs', 'taal-sv' and
 // 'taal-tr' (docs/reference/i18n-cs-sv-tr.md): their tables are always here, but a player can only get one while its
 // flag is on (availableLangs).
+// American English (en-US) is a variant of the English tables, not a language of its own: web/js/en-us.js, flag 'en-us'.
 import { BRAND } from './brand.js';
 import { isOn } from './release.js';
+import { americanize, isUsDevice } from './en-us.js';
 
 /** Every language with a table (the tests check them all). */
 export const LANGS = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'];
@@ -48,6 +50,22 @@ export function getLang() {
   return current;
 }
 
+/** The release flag of American English (Mark, mail of 24 Dec 2026: "aanpassen voor de amerikaanse markt"). */
+export const EN_US_FLAG = 'en-us';
+let usDevice = false;
+const usCache = new Map();
+
+/** Remember the device's languages (navigator.languages): American English needs en-US as its first English tag. */
+export function setDeviceLangs(tags = []) {
+  usDevice = isUsDevice(tags);
+}
+
+/** Is this device American (whatever the flag)? For the red mark on acceptance. */
+export const usRegion = () => usDevice;
+
+/** American English now: the app speaks English, the device is en-US and 'en-us' is on (else British, as before). */
+export const usEnglish = () => usDevice && current === 'en' && isOn(EN_US_FLAG);
+
 /** Switch to `lang` (any language with a table; which ones a player can get is pickLang's and
  *  Settings' business, both through availableLangs). */
 export function setLang(lang) {
@@ -62,6 +80,15 @@ export function onLangChange(fn) {
 
 export function t(key, vars = {}) {
   let s = TABLES[current][key];
+  if (s !== undefined && usEnglish()) {
+    const hit = usCache.get(key);
+    if (hit && hit[0] === s) s = hit[1];
+    else {
+      const us = americanize(key, s);
+      usCache.set(key, [s, us]);
+      s = us;
+    }
+  }
   for (const l of NEXT[current]) s ??= TABLES[l][key];
   s ??= key;
   return s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : k === 'brand' ? BRAND.name : m));

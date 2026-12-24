@@ -20097,7 +20097,7 @@ def secties_fav(browser, base, problems):
 def bz_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, csp=False, release=None):
     """A fresh context and page on the home screen: (ctx, page, cdp, errors, foreign). `release`
     turns release flags on for this page (web/js/release.js; main.js reads it only with ?test)."""
-    ctx = browser.new_context(bypass_csp=not csp, locale={"nl": "nl-NL", "de": "de-DE", "fr": "fr-FR", "es": "es-ES"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
+    ctx = browser.new_context(bypass_csp=not csp, locale={"nl": "nl-NL", "de": "de-DE", "fr": "fr-FR", "es": "es-ES", "en-US": "en-US"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
                               device_scale_factor=2, is_mobile=touch, has_touch=touch)
     if owned:
         ctx.add_init_script(OWNED_APP)
@@ -24858,6 +24858,32 @@ VERF_ON = {"verf": True}
 # parts of before, on in letters_45
 MEER_OFF = {"letters-meer": False, "zweeds-meer": False, "woordzoeker-meer": False, "doolhof-meer": False, "letters-45": False}
 MEER_ON = {k: True for k in MEER_OFF}
+
+
+def en_us(browser, base, problems):
+    """American English ('en-us', web/js/en-us.js; Mark's mail of 24 Dec 2026): on an en-US device with the flag on, the
+    home tiles say Sort the Trash and Coloring, never Rubbish or Colour, and Winkeltje starts in dollars when nothing was
+    chosen; on an en-GB device, and on en-US with the flag off, British English and euros as before."""
+    for lang, flags, trash in (("en-US", {"en-us": True}, "Sort the Trash"), ("en", {"en-us": True}, "Sort the Rubbish"), ("en-US", {"en-us": False}, "Sort the Rubbish")):
+        label = f"en-us {lang} {flags}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, lang, owned=True, release=flags)
+        name = page.inner_text("#tile-afval .tile-name").strip()
+        if name != trash:
+            problems.append(f"{label}: the Afval tile says {name!r}, not {trash!r}")
+        us = trash == "Sort the Trash"
+        home = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-name')].map(e => e.textContent).join(' | ')")
+        if us and ("Rubbish" in home or "Colour" in home):
+            problems.append(f"{label}: a British word on the home screen: {home[:200]}")
+        page.locator("#tile-winkel").scroll_into_view_if_needed()
+        page.locator("#tile-winkel").tap()
+        page.wait_for_timeout(200)
+        cur = "usd" if us else "eur"
+        if page.get_attribute(f"#winkel-menu [data-currency='{cur}']", "aria-pressed") != "true":
+            problems.append(f"{label}: Winkeltje does not start in {cur}")
+        if us:
+            page.screenshot(path=str(SHOTS / "en-us-winkel-menu.png"), full_page=True)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
 
 
 def release_on(flags):
@@ -36315,6 +36341,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "glijhockey-flow": (glijhockey_flow,),
          "glijhockey-layouts": (glijhockey_layouts,),
          "glijhockey-snel": (glijhockey_snel,),
+         "en-us": (en_us,),
          "rusttafel": (rusttafel_hidden, rusttafel_flow, rusttafel_full, rusttafel_layouts),
          "rusttafel-flow": (rusttafel_flow,),
          "rusttafel-full": (rusttafel_full,),
@@ -36523,6 +36550,7 @@ FULL_RUN = [
     ("glijhockey_flow", glijhockey_flow),
     ("glijhockey_layouts", glijhockey_layouts),
     ("glijhockey_snel", glijhockey_snel),
+    ("en_us", en_us),
     ("rusttafel_hidden", rusttafel_hidden),
     ("rusttafel_flow", rusttafel_flow),
     ("rusttafel_full", rusttafel_full),
