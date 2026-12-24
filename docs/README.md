@@ -165,7 +165,7 @@ row in the README's games table.
   shown before they are built (mockups in [design/mockups-2026-12/](design/mockups-2026-12/contact-sheet.png)).
 - [Designs, December 2026 (b)](plans/designs-2026-12b.md): Zoek de verschillen and Zoek de weg, with try-outs on
   acceptance (mockups in [design/mockups-2026-12b/](design/mockups-2026-12b/contact-sheet.png)).
-- [Home sections, December 2026](plans/home-sections-2026-12.md): splitting Leren and Creatief into ten sections
+- [Home sections, December 2026](plans/home-sections-2026-12.md): splitting Leren and Creatief into eleven sections
   parents recognise, with colours, marks and mockups ([design/mockups-2026-12-sections/](design/mockups-2026-12-sections/home-390x844.png)).
 - [Voice 2027](plans/voice-2027.md): a guiding voice through the games (instructions, prompts when idle, right and not
   yet, spoken on tap), the voice bake-off and the plan for January and February 2027.
