@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ac427ab72c';
+const VERSION = 'bubbels-75039b59a7';
 const ASSETS = [
   './',
   'index.html',
@@ -916,12 +916,12 @@ const HASHES = {
   'games/glijhockey/rules.js': '4adf0a63ec676391',
   'games/glijhockey/strings.js': '6382000aff8d849a',
   'games/flipperkast/art.js': 'a0bd67005a793bed',
-  'games/flipperkast/draw.js': '19c4ecf4399af303',
+  'games/flipperkast/draw.js': 'db6507d479028e03',
   'games/flipperkast/flipperkast.css': '612a83a06bb13ec2',
-  'games/flipperkast/flipperkast.js': '39e9d8893c238e5f',
+  'games/flipperkast/flipperkast.js': '52c7cbe1032ec305',
   'games/flipperkast/meta.js': '600beb0794617136',
-  'games/flipperkast/rules.js': '9cac9e0e09f02c52',
-  'games/flipperkast/strings.js': 'bb6b04294a806b1a',
+  'games/flipperkast/rules.js': '05184683ea8679b0',
+  'games/flipperkast/strings.js': 'a2730a030712ee1a',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',
   'games/groei/groei.js': '44cdca67fec31a85',

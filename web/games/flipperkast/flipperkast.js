@@ -182,7 +182,8 @@ export function createFlipperkast(shell) {
     keys.clear();
     if (store.loadGameOption(meta.id, 'lastAge', null) !== a) store.saveGameOption(meta.id, 'lastAge', a);
     const avoid = game && game.age === a ? game.st.layout : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
-    game = { won: store.loadRandomSolved(meta.id)[a] || 0, st: newGame(a, seed, avoid), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 } };
+    const won = store.loadRandomSolved(meta.id)[a] || 0;
+    game = { won, st: newGame(a, seed, avoid, won), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 } };
     store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.layout });
     shell.hideOverlay();
     shell.show('flipperkast');
@@ -416,7 +417,6 @@ export function createFlipperkast(shell) {
         sfx.starShine(2);
       } else if (e.kind === 'boost') {
         sfx.springGo(0.8);
-        game.rainbow = { t: 0, side: e.side };
       } else if (e.kind === 'kickbackLit') {
         game.ring.k = 0.6;
       } else if (e.kind === 'flipHit') {
@@ -448,6 +448,7 @@ export function createFlipperkast(shell) {
       } else if (e.kind === 'ball') {
         showHint(game.age === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
       } else if (e.kind === 'all') {
+        game.finaleSoon = false;
         showHint('', 0);
         letGo();
         sfx.win();
@@ -522,6 +523,7 @@ export function createFlipperkast(shell) {
       if (!f.away && game.st.phase === 'play' && Math.hypot(b.x - f.x, b.y - f.y) < 60) {
         f.away = 1.6;
         sfx.plink(5);
+        burst(f.x, f.y, 10, 4);
       }
       const tx = XC + 130 * Math.sin(f.t * 0.35);
       const ty = (f.away ? 560 : 690) + 25 * Math.sin(f.t * 0.9);
@@ -531,7 +533,7 @@ export function createFlipperkast(shell) {
     if (game.glide && (game.glide.t += dt) > 0.15) game.glide = null;
     if (game.back && ((game.back.t += dt) > (game.back.saved ? 0.5 : 0.9) || game.st.phase !== 'out')) game.back = null;
     // the last shot: its line once the last star has landed in the row
-    if (game.finaleSoon && !game.fly.length) {
+    if (game.finaleSoon && !game.fly.length && game.st.phase !== 'done') {
       game.finaleSoon = false;
       sfx.chime();
       game.ring[`r${rowSlots(game.st).length - 1}`] = 0.5;
@@ -737,7 +739,7 @@ export function createFlipperkast(shell) {
 
   function renderTexts() {
     if (!game) return;
-    $('#fk-table').setAttribute('aria-label', t('flipperkast.board', { n: litCount(game.st), all: goalCount(game.age) }));
+    $('#fk-table').setAttribute('aria-label', t('flipperkast.board', { n: litCount(game.st), all: (game.st.lit.stars.length + game.st.lit.lanes.length + game.st.lit.loops.length) }));
     $('#fk-pause').setAttribute('aria-label', t('flipperkast.pauseBtn'));
     $('#screen-flipperkast').dataset.table = game.st.table;
     if (game.hint) $('#fk-hint').textContent = t(game.hint);
@@ -918,7 +920,7 @@ export function createFlipperkast(shell) {
       fly: game.fly.length,
       spinA: { ...game.spinA },
       sling: { ...game.sling },
-      bfly: st.table === 'tuin' ? around(game.fly2.x, game.fly2.y, 30) : null,
+      bfly: st.table === 'tuin' ? around(game.fly2.x, game.fly2.y, 56) : null,
       parts: game.parts.map((q) => around(q.x, q.y, 16)),
       fx: !!(game.rainbow || game.glide || game.back),
       saverPulse: st.phase === 'play' && saverOn(st) && st.age !== 'a3' && Math.max(AGES[st.age].saver - (st.time - st.launchedAt), st.saverBonus - st.time) < 1.5,
@@ -1150,7 +1152,7 @@ export function createFlipperkast(shell) {
       }
     }
     // the garden's butterfly
-    if (st.table === 'tuin' && need(around(game.fly2.x, game.fly2.y, 30))) butterflyArt(ctx, game.fly2.x, game.fly2.y, calm ? 1 : 0.5 + 0.5 * Math.abs(Math.sin(game.clock * (game.fly2.away ? 14 : 5))));
+    if (st.table === 'tuin' && need(around(game.fly2.x, game.fly2.y, 56))) butterflyArt(ctx, game.fly2.x, game.fly2.y, calm ? 1 : 0.5 + 0.5 * Math.abs(Math.sin(game.clock * (game.fly2.away ? 14 : 5))));
     // the hole: quiet, then glowing for the last shot
     const [hx, hy, hr] = tb.hole;
     if (need(around(hx, hy, hr + 40))) {
@@ -1172,12 +1174,12 @@ export function createFlipperkast(shell) {
       const m = side === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y];
       const [a, b] = low.kicker.map(m);
       // the rubber face bulges out once as it kicks (straight with reduced motion)
-      const bulge = calm ? 0 : (game.sling[side] / 0.25) * 10;
+      const bulge = calm ? 0 : (game.sling[side] / 0.25) * 6;
       const nx = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
       const ny = -(b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
       const dir = side === 'left' ? 1 : -1;
       ctx.strokeStyle = P.slingLit;
-      ctx.lineWidth = WALL_T * 2 + 4;
+      ctx.lineWidth = WALL_T * 2 + 10; // wide enough to cover the band underneath, so no double line
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(a[0], a[1]);
@@ -1333,7 +1335,8 @@ export function createFlipperkast(shell) {
 
   function finish(stars) {
     store.recordStars(meta.id, game.age, stars);
-    store.recordRandomSolved(meta.id, game.age); // how many times this table was finished: it keeps a little thing for each
+    game.won = store.recordRandomSolved(meta.id, game.age); // how many times this table was finished: it keeps a little thing for each
+    bgKey = ''; // the new keepsake shows up on the table at once, during the celebration
     game.stars = stars;
     // a moment of shining (the bumpers one after the other, the row of stars dancing), then the card
     game.celebrate = CELEBRATE;
@@ -1350,7 +1353,7 @@ export function createFlipperkast(shell) {
     shell.showOverlay({
       art,
       title: t(`flipperkast.win${stars}`),
-      text: t('flipperkast.winText'),
+      text: game.won <= 12 ? `${t('flipperkast.winText')} ${t(`flipperkast.keep.${game.st.table}`)}` : t('flipperkast.winText'),
       buttons: [
         [t('flipperkast.again'), 'big primary', () => (shell.hideOverlay(), begin(age, newSeed()))],
         [t('flipperkast.toMenu'), 'big secondary', leave],
@@ -1387,7 +1390,7 @@ export function createFlipperkast(shell) {
             pull: game.st.pull,
             gate: game.st.gate,
             lit: litCount(game.st),
-            goals: goalCount(game.age),
+            goals: (game.st.lit.stars.length + game.st.lit.lanes.length + game.st.lit.loops.length),
             stars: [...game.st.lit.stars],
             starsAt: starsNow(game.st).list,
             layout: game.st.layout,
@@ -1425,8 +1428,9 @@ export function createFlipperkast(shell) {
         lightAllBut: (left = 1) => {
           if (!game) return false;
           const st = game.st;
-          let k = goalCount(game.age) - left;
+          let k = (game.st.lit.stars.length + game.st.lit.lanes.length + game.st.lit.loops.length) - left;
           st.lit.lanes = st.lit.lanes.map(() => k-- > 0);
+          st.lit.loops = st.lit.loops.map(() => k-- > 0);
           st.lit.stars = st.lit.stars.map(() => k-- > 0);
           renderTexts();
           draw();

@@ -112,7 +112,10 @@ test('ages and the free part: the garden (3-5) free, the sea (6-7) and space (8-
   assert.equal(meta.isLocked({ age: 'a8' }, false), true);
   for (const age of AGE_IDS) assert.equal(meta.isLocked({ age }, true), false);
   assert.equal(cleanAge('x'), 'a3');
-  assert.deepEqual(AGE_IDS.map(goalCount), [3, 6, 7]);
+  assert.deepEqual(AGE_IDS.map((a) => goalCount(a)), [3, 6, 7]);
+  // once a table was finished, the sea and space ask a second loop (something new on a replay)
+  assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 1)), [3, 7, 8]);
+  assert.equal(newGame('a8', 1, -1, 2).lit.loops.length, 2);
 });
 
 test('the ages: 3-5 the most forgiving (biggest flippers, slowest ball, the saver always on, no outlanes), 8-10 the quickest', () => {

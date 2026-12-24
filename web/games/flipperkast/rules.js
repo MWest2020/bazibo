@@ -47,6 +47,7 @@ export const FLIP_E = 0.5; // how lively the ball leaves a flipper
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
+export const HELP_AFTER_8 = 40; // 8-10 waits longer before it helps (a skill shot should feel earned)
 export const HELP_AFTER = 25; // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
@@ -93,6 +94,7 @@ export const TABLES = Object.freeze({
     ]),
     lanes: Object.freeze([]),
     loops: Object.freeze(['any']), // one loop over the top, either way
+    loopsAgain: Object.freeze(['any', 'any']), // once the sea was finished: two loops
   }),
   ruimte: Object.freeze({
     bumpers: Object.freeze([[160, 370, 30], [344, 370, 30], [252, 460, 28]]),
@@ -104,6 +106,7 @@ export const TABLES = Object.freeze({
     ]),
     lanes: Object.freeze([[160, 228], [228, 296], [296, 364]]), // between guides at these x; the sensor at LANE_Y
     loops: Object.freeze(['any']), // one loop over the top, either way
+    loopsAgain: Object.freeze(['any', 'any']), // once space was finished: two loops
   }),
 });
 export const LANE_GUIDE = Object.freeze({ y0: 206, y1: 262, t: 5 });
@@ -125,10 +128,13 @@ export const cleanAge = (age) => (AGE_IDS.includes(age) ? age : 'a3');
 export const tableOf = (age) => AGES[cleanAge(age)].table;
 
 /** How many goals a table has (its stars and lanes). */
-export const goalCount = (age) => {
+export const goalCount = (age, won = 0) => {
   const tb = TABLES[tableOf(age)];
-  return tb.layouts[0].length + (tb.swim ? 1 : 0) + tb.lanes.length + tb.loops.length;
+  return tb.layouts[0].length + (tb.swim ? 1 : 0) + tb.lanes.length + loopsFor(tb, won).length;
 };
+
+/** The loops a game asks for: after a first win the sea and space ask two (something new to do). */
+export const loopsFor = (tb, won = 0) => (won > 0 && tb.loopsAgain ? tb.loopsAgain : tb.loops);
 
 /** The layout of stars a new game takes: from the seed, never `avoid` (the last one) when there is another. */
 export function pickLayout(table, seed, avoid = -1) {
@@ -239,7 +245,7 @@ export function flipperLine(age, side, a) {
 }
 
 /** A new game on the table of `age`: the first ball on the spring, nothing lit; a layout of stars other than `avoid`. */
-export function newGame(age, seed = 1, avoid = -1) {
+export function newGame(age, seed = 1, avoid = -1, won = 0) {
   const a = cleanAge(age);
   const cfg = AGES[a];
   const tb = TABLES[cfg.table];
@@ -257,7 +263,8 @@ export function newGame(age, seed = 1, avoid = -1) {
     pull: 0, // the spring: 0..1
     pulling: false,
     gate: false, // the lane's gate, closed once the ball is out on the field
-    lit: { stars: Array.from({ length: stars }, () => false), lanes: tb.lanes.map(() => false), loops: tb.loops.map(() => false) },
+    loops: loopsFor(tb, won),
+    lit: { stars: Array.from({ length: stars }, () => false), lanes: tb.lanes.map(() => false), loops: loopsFor(tb, won).map(() => false) },
     orbit: null, // a loop under way: { side, t }
     riding: false,
     saverBonus: -Infinity,
@@ -470,7 +477,7 @@ function loopCheck(st, ev) {
   const side = st.orbit.side;
   if ((side === 'left' && b.x > ARCH.cx + 120) || (side === 'right' && b.x < ARCH.cx - 120)) {
     st.orbit = null;
-    const loops = TABLES[st.table].loops;
+    const loops = st.loops;
     const k = loops.findIndex((w, i) => !st.lit.loops[i] && (w === 'any' || w === side));
     if (k >= 0) {
       st.lit.loops[k] = true;
@@ -486,7 +493,7 @@ function loopCheck(st, ev) {
 }
 
 /** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
-export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > HELP_AFTER;
+export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > (st.age === 'a8' ? HELP_AFTER_8 : HELP_AFTER);
 
 /** A star still dark for the help to aim at (where it is now): [x, y, r, i], or null. */
 export function helpTarget(st) {
@@ -496,7 +503,17 @@ export function helpTarget(st) {
     const f = swimAt(st.table, st.time + 0.55);
     list.push([f.x, f.y, f.r]);
   }
-  const i = list.findIndex((_, k) => !st.lit.stars[k]);
+  // a dark star with a clear way from the hole (no bumper in between)
+  const [hx, hy] = tb.hole;
+  const R = AGES[st.age].R;
+  const clear = ([x, y]) =>
+    tb.bumpers.every(([bx, by, br]) => {
+      const dx = x - hx;
+      const dy = y - hy;
+      const t = Math.max(0, Math.min(1, ((bx - hx) * dx + (by - hy) * dy) / (dx * dx + dy * dy)));
+      return Math.hypot(bx - hx - dx * t, by - hy - dy * t) > br + R + 6;
+    });
+  const i = list.findIndex((p, k) => !st.lit.stars[k] && clear(p));
   return i < 0 ? null : [...list[i], i];
 }
 
@@ -679,7 +696,9 @@ export function step(st, input = {}, rand = Math.random) {
         if (b.x <= x0 || b.x >= x1) continue;
         ev.push({ kind: 'spin', side, v: Math.abs(b.vy) });
         // the help, with a loop still dark: a ball going up through a spinner gets a push to make it over the top
-        if (helping && b.vy < 0 && st.lit.loops.some((x) => !x)) {
+        // a ball going up fast through a spinner while a loop is still dark gets a push over the top (always a little,
+        // more with the help)
+        if (b.vy < (helping ? 0 : -380) && st.lit.loops.some((x) => !x)) {
           b.vy = -Math.max(-b.vy, Math.min(cfg.vmax, Math.sqrt(2 * cfg.g * 560)));
           ev.push({ kind: 'boost', side });
         }

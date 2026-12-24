@@ -21445,12 +21445,13 @@ def flipperkast_flow(browser, base, problems):
     if not bz_wait(page, "window.__bubbels.flipperkast.state().finale", 3000):
         problems.append(f"{label}: no last shot after the last star: {fk_state(page)}")
     # (its line comes once the last star has flown up to its place in the row)
-    bz_wait(page, "document.querySelector('#fk-hint').textContent.includes('bloem')", 2000)
-    if "bloem" not in page.inner_text("#fk-hint") or page.locator("#fk-hint").is_hidden():
+    # (unless the glowing hole drew the ball in already: then the win comes first and the hint is not needed)
+    bz_wait(page, "document.querySelector('#fk-hint').textContent.includes('bloem') || window.__bubbels.flipperkast.state().phase === 'done'", 2000)
+    if fk_state(page)["phase"] != "done" and ("bloem" not in page.inner_text("#fk-hint") or page.locator("#fk-hint").is_hidden()):
         problems.append(f"{label}: the last shot's hint is {page.inner_text('#fk-hint')!r}")
     page.screenshot(path=str(SHOTS / "flipperkast-finale-390x844.png"))
     hx, hy, hr = fk_state(page)["hole"]
-    page.evaluate(f"window.__bubbels.flipperkast.setBall({hx + hr + 40}, {hy - 10}, -150, 0)")
+    page.evaluate(f"window.__bubbels.flipperkast.setBall({hx + hr + 40}, {hy - 10}, -150, 0)")  # (does nothing once done)
     if not bz_wait(page, "document.querySelector('#overlay') && !document.querySelector('#overlay').hidden", 5000):
         problems.append(f"{label}: no win card: {fk_state(page)}")
     page.wait_for_timeout(200)

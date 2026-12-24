@@ -32,13 +32,15 @@ to everyone (concepts only).
 - **The row of goals** in the top band (smaller icons when there are many): a star per star, a lamp per lane (filled from the left by how many shine, so a
   flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
   little picture (flower, shell, moon), gold once it glows.
-- **The quiet help**: no new goal for `HELP_AFTER` (25) seconds, and the stars still dark glow, the hole glows softly,
-  draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star; with the loop still
-  dark, a ball going up through a spinner gets a push over the top. Never a timer the child sees; it ends at the next
+- **The quiet help**: no new goal for `HELP_AFTER` (25) seconds (8-10: `HELP_AFTER_8`, 40), and the stars still dark glow, the hole glows softly,
+  draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
+  dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
   goal. In the last shot the hole's pull grows the longer it takes.
 - **What a table keeps**: every time a table is finished it keeps a little thing in its lower field (a flower in the
-  garden, a fish in the sea, a star in space; up to twelve), and its menu card says how many times it was finished
-  (`recordRandomSolved`).
+  garden, a fish in the sea, a star in space; up to twelve), shown at once during the celebration and named on the win
+  card ("Er groeit een nieuw bloemetje in de tuin."), and its menu card says how many times it was finished
+  (`recordRandomSolved`). Once the sea or space was finished, a new game there asks two loops instead of one
+  (`loopsAgain`): something new on a replay.
 - **Three layouts of stars per table**: a new game (Nog een keer) takes another layout than the last (`pickLayout`,
   the last one kept per age as `lastLayout`).
 - **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,

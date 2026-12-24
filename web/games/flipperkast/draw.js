@@ -478,37 +478,33 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (kind === 'lane') {
-    // a lane: a round light with the lane's arrow in it, as on the table
-    disc(ctx, x, y, 17 * k, fill, edge, 3.5);
-    ctx.beginPath();
-    ctx.moveTo(x - 8 * k, y - 4 * k);
-    ctx.lineTo(x, y + 5 * k);
-    ctx.lineTo(x + 8 * k, y - 4 * k);
+    // a lane: a little lamp (a rounded square) with the lane's arrow pointing down through it, as on the table
+    roundRect(ctx, x - 15 * k, y - 15 * k, 30 * k, 30 * k, 8 * k);
+    ctx.fillStyle = fill;
+    ctx.fill();
     ctx.strokeStyle = edge;
-    ctx.lineWidth = 3.5;
+    ctx.lineWidth = 3;
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x - 8 * k, y - 5 * k);
+    ctx.lineTo(x + 8 * k, y - 5 * k);
+    ctx.lineTo(x, y + 7 * k);
+    ctx.closePath();
+    ctx.fillStyle = edge;
+    ctx.fill();
     return;
   }
   if (kind === 'loop') {
-    // a round arrow: once over the top
+    // a loop: a little round top (an arch) with the ball running over it
     ctx.beginPath();
-    ctx.arc(x, y + 4 * k, 14 * k, Math.PI * 0.95, Math.PI * 2.15);
+    ctx.arc(x, y + 10 * k, 15 * k, Math.PI, 0);
     ctx.strokeStyle = edge;
-    ctx.lineWidth = 11 * k;
+    ctx.lineWidth = 9 * k;
     ctx.stroke();
     ctx.strokeStyle = fill;
-    ctx.lineWidth = 5 * k;
+    ctx.lineWidth = 4 * k;
     ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x + 14 * k, y + 13 * k);
-    ctx.lineTo(x + 20 * k, y + 2 * k);
-    ctx.lineTo(x + 7 * k, y + 3 * k);
-    ctx.closePath();
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.lineWidth = 3;
-    ctx.strokeStyle = edge;
-    ctx.stroke();
+    disc(ctx, x + 10.6 * k, y - 0.6 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
   if (kind === 'hole') {
@@ -536,9 +532,16 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
         ctx.stroke();
       }
     } else {
-      disc(ctx, x, y, 18 * k, fill, edge, 3.5);
-      disc(ctx, x - 5 * k, y - 4 * k, 5 * k, null, edge, 2);
-      disc(ctx, x + 6 * k, y + 6 * k, 3.5 * k, null, edge, 2);
+      // a crescent moon
+      ctx.beginPath();
+      ctx.arc(x, y, 17 * k, Math.PI * 0.35, Math.PI * 1.65);
+      ctx.arc(x + 8 * k, y - 2 * k, 13 * k, Math.PI * 1.45, Math.PI * 0.6, true);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = edge;
+      ctx.stroke();
     }
     return;
   }
@@ -606,6 +609,15 @@ export function spinnerArt(ctx, P, x0, x1, y, a) {
     }
     ctx.lineWidth = 2;
     ctx.strokeStyle = c > 0 ? P.spinB : P.spinA;
+    ctx.stroke();
+  }
+  // the brackets that hold it to the wall above and below the rod
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  for (const ex of [x0 + 5, x1 - 5]) {
+    ctx.beginPath();
+    ctx.moveTo(ex, y - 10);
+    ctx.lineTo(ex, y + 10);
     ctx.stroke();
   }
   disc(ctx, x0 + 5, y, 7, P.spinB, INK, 2.5);
