@@ -219,9 +219,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   before, their addresses taken out of the CSP by main.js. Neither turns `true` in an app before the issuer's calls are
   deployed and Play Data safety and App Store App Privacy are updated (`store/forms.md`).
   `'test'` (Mark's chat of 23 Dec 2026: "als mensen hun code opzoeken dan ook vermelden dat het bij andere apps te
-  gebruiken is? En daar een page voor maken op westerweel.work?"): `'code-andere-apps'`, "Deze code werkt ook in onze
-  andere apps, zoals Cortibo." wherever a code is (the card after a code opened everything, Settings › Bazibo-code, the
-  store purchase's code card, the devices card); on the website also "Welke apps?" behind the gate to
+  gebruiken is? En daar een page voor maken op westerweel.work?"): `'code-andere-apps'`, "Deze code werkt in meerdere
+  apps van ons." (no single app named: Mark's mail of 24 Dec 2026, "Niet 1 app noemen") wherever a code is (the card
+  after a code opened everything, Settings › Bazibo-code, the store purchase's code card, the devices card) and a small
+  block under Over Bazibo (the website always, the apps once the full version is open); on the website also "Zie welke
+  apps" behind the gate to
   https://westerweel.work/code/ (English /en/code/); in the apps the line only, never a link
   ([one code, all apps](one-code-all-apps.md#the-line-about-our-other-apps)). Sends nothing. Off: none of it.
   On since 11 Dec 2026 (above), `'test'` before (his mail of 10 Dec 2026: "hebben we al gedacht aan 24 inch en 36 inch
@@ -646,4 +648,4 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `app-code-ios-site` | the code card's line where the code works (the website's offer, behind the gate); Vragen en klachten / Help, privacy |
 | `apparaten-vergeten` | Settings › Apparaten van je code and its line (only with a code entered on this device); the code card's devices line; Vragen en klachten / Help, privacy |
 | `app-code-ophalen` | Settings › Mijn code (the apps only, so never on acceptance); Vragen en klachten / Help, privacy, terms |
-| `code-andere-apps` | the line under "Gelukt!" after a code, Settings › Bazibo-code's line and its "Welke apps?" button (only with a code entered on this device) |
+| `code-andere-apps` | the line under "Gelukt!" after a code, Settings › Bazibo-code's line and its "Zie welke apps" button (only with a code entered on this device), the block under Over Bazibo |
