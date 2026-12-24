@@ -488,8 +488,10 @@ test('every new string in all five languages; the store card never names a price
   setLang('nl');
   for (const l of LANGS) {
     for (const k of keys.filter((x) => x.startsWith('myCode.') || x.startsWith('code.devicesLine'))) {
-      const v = tables[l][k];
-      assert.doesNotMatch(v, /https?:|www\.|bazibo\.nl|€|\$|\d+[,.]\d\d|\b(kopen|koop|buy|kaufen|acheter|achète|comprar)\b/i, `${l} ${k}: ${v}`);
+      // the one address allowed: our contact mail as plain text on the store purchase's "Mijn code" card (myCode.store),
+      // as Over Bazibo's contact line has it; never the website
+      const v = k === 'myCode.store' ? tables[l][k].replace('hallo@bazibo.nl', '') : tables[l][k];
+      assert.doesNotMatch(v, /https?:|www\.|bazibo\.nl|@|€|\$|\d+[,.]\d\d|\b(kopen|koop|buy|kaufen|acheter|achète|comprar)\b/i, `${l} ${k}: ${v}`);
     }
   }
 });
@@ -643,4 +645,86 @@ test('in the app builds no link and no address to the code page: only the websit
       if (/^(code\.|about\.|myCode\.|devices\.)/.test(k)) assert.doesNotMatch(String(v), /westerweel\.work\/(en\/)?code/, `${l} ${k}`);
     }
   }
+});
+
+// ---------- 'Mijn code' (Mark's mail of 24 Dec 2026, 10:32: "Ik denk bij For Parent (and caretakers) een tile met My code") ----------
+
+test('Mijn code: the kept code to copy with the line; on the website also "Zie welke apps"; behind the gate', async () => {
+  const off = await setup({ otherOn: false, owned: true });
+  assert.equal(off.mine.hidden, true, 'flag off: no tile');
+  const closed = await setup({ otherOn: true, owned: false, entry: null });
+  assert.equal(closed.mine.hidden, true, 'nothing open: no code to show');
+  const testBuild = await setup({ otherOn: true, owned: true, entry: null });
+  assert.equal(testBuild.mine.hidden, true, 'open without a code or a store purchase (the test build): no tile');
+  for (const inApp of [false, true]) {
+    const s = await setup({ otherOn: true, owned: true, inApp });
+    assert.equal(s.mine.hidden, false, `inApp ${inApp}`);
+    assert.equal(s.block.hidden, false);
+    assert.equal(s.mine.textContent, 'myCode.tile');
+    s.mine.click();
+    assert.equal(s.gates.length, 1, 'behind the parental gate');
+    const card = s.cards.at(-1);
+    assert.equal(card.title, 'myCode.shownTitle');
+    assert.equal(card.text, 'myCode.keptText');
+    assert.equal(card.note, 'code.otherApps');
+    assert.equal(card.field.kind, 'code');
+    const labels = card.buttons.map(([l]) => l);
+    assert.deepEqual(labels, inApp ? ['myCode.copy', 'common.ok'] : ['myCode.copy', 'code.otherAppsMore', 'common.ok']);
+    assert.equal(s.fetchFn.calls.length, 0, 'the kept code is shown from this device: no call');
+    assert.equal(s.opened.length, 0);
+    if (!inApp) {
+      card.buttons[1][2]();
+      assert.equal(s.gates.length, 2, '"Zie welke apps" asks a grown-up again');
+      assert.equal(s.opened.length, 1);
+    }
+  }
+  // with the devices line on, both lines under the code
+  const both = await setup({ otherOn: true, forgetOn: true, owned: true });
+  both.mine.click();
+  assert.equal(both.cards.at(-1).note, 'code.devicesLine code.otherApps');
+});
+
+test('Mijn code after a store purchase: no code, an honest card; the claim only with its own flag', async () => {
+  const store = { ownedByStore: () => true, proof: () => ({ store: 'play', token: TOKEN }) };
+  const s = await setup({ otherOn: true, owned: true, inApp: true, entry: null, native: store });
+  assert.equal(s.mine.hidden, false);
+  assert.equal(s.mine.textContent, 'myCode.tile');
+  s.mine.click();
+  assert.equal(s.gates.length, 1);
+  const card = s.cards.at(-1);
+  assert.equal(card.title, 'myCode.tile');
+  assert.equal(card.text, 'myCode.store');
+  assert.deepEqual(card.buttons.map(([l]) => l), ['common.ok']);
+  assert.equal(card.field, undefined);
+  assert.equal(s.fetchFn.calls.length, 0, 'nothing sent without app-code-ophalen');
+  // with 'app-code-ophalen' on: the issuer's code, as before
+  const f = fakeFetch([200, { code: CODE }]);
+  const claim = await setup({ otherOn: true, claimOn: true, owned: true, inApp: true, entry: null, fetchFn: f, native: store });
+  assert.equal(claim.mine.textContent, 'myCode.get');
+  claim.mine.click();
+  await new Promise((done) => setTimeout(done, 10));
+  assert.equal(f.calls.length, 1);
+  assert.equal(claim.cards.at(-1).text, 'myCode.shown');
+  // a code kept on this device wins over asking the issuer
+  const kept = await setup({ otherOn: true, claimOn: true, owned: true, inApp: true, native: store });
+  kept.mine.click();
+  assert.equal(kept.cards.at(-1).text, 'myCode.keptText');
+  assert.equal(kept.fetchFn.calls.length, 0);
+});
+
+test('Mijn code strings: all eight languages; the store card names no website, no price, only our contact mail', () => {
+  const tables = allStrings();
+  for (const l of LANGS) {
+    for (const k of ['myCode.keptText', 'myCode.store']) assert.ok(typeof tables[l][k] === 'string' && tables[l][k].length > 20, `${l} ${k}`);
+    assert.ok(tables[l]['myCode.store'].includes('hallo@bazibo.nl'), `${l}: the contact mail`);
+    assert.equal(tables[l]['myCode.store'].split('@').length, 2, `${l}: one address`);
+    assert.doesNotMatch(tables[l]['myCode.keptText'], /@|bazibo\.nl|website|web\b|site|Cortibo|Zirabo/i, `${l} keptText names no website or app`);
+    assert.doesNotMatch(tables[l]['myCode.store'].replace('hallo@bazibo.nl', ''), /https?:|www\.|bazibo\.nl|website|\bsite\b|€|\$|\d/i, `${l} store`);
+    // the restore button is named as the app names it
+    assert.ok(tables[l]['myCode.store'].includes(tables[l]['offer.restore'].replace(/\u00ad/g, '')), `${l}: names ${tables[l]['offer.restore']}`);
+  }
+  setLang('nl');
+  assert.equal(t('myCode.tile'), 'Mijn code');
+  assert.match(t('myCode.store'), /^Je hebt de volledige versie via de winkel gekocht\./);
+  assert.doesNotMatch(read('js/code-devices-ui.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /mailto|hallo@/, 'the address only in the strings, plain text');
 });
