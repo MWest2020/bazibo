@@ -455,7 +455,7 @@ export function drawSandBackdrop(ctx, w, h) {
   ctx.lineCap = 'round';
   // the window
   // on the right, clear of the middle where a bottle's neck stands (the window never shows through the glass)
-  const ww = clamp(w * 0.32, 104, 240);
+  const ww = clamp(w * 0.27, 96, 230);
   const wh = Math.min(ww * 0.82, h * 0.34);
   const wx = w - ww - Math.max(16, w * 0.05);
   const wy = Math.max(14, h * 0.07);

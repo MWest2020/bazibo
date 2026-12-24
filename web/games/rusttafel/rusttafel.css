@@ -113,6 +113,9 @@
 /* Kleurenwind's seven colours in one row on a phone: a narrower gap between them */
 #screen-rusttafel[data-act='kleurenwind'] .rt-tools { column-gap: 4px; }
 .rt-break { flex-basis: 100%; height: 4px; }
+.rt-break-phone { flex-basis: 100%; height: 0; } /* Strooien's eight colours four and four on a phone */
+/* the scenes without tools keep the card's margin at the foot too */
+#screen-rusttafel[data-act='vijver'] .rt-stage, #screen-rusttafel[data-act='lichtjes'] .rt-stage { padding-bottom: calc(14px + env(safe-area-inset-bottom, 0px)); }
 .rt-tool-lock {
   position: absolute;
   right: -4px;
@@ -137,9 +140,10 @@
   .rt-tools { gap: 6px; padding: 6px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
   .rt-stage { padding: 0 8px; }
   /* Kleurenwind: the three kinds and the seven colours in one flow, two rows instead of three */
-  .rt-break { display: none; }
+  .rt-break, .rt-break-phone { display: none; }
 }
 @media (min-width: 600px) {
+  .rt-break-phone { display: none; }
   .btn.icon.rt-tool { width: 68px; height: 68px; padding: 6px; border-radius: 20px; }
   .btn.icon.rt-tool.rt-wind-swatch { width: 60px; height: 60px; padding: 5px; border-radius: 18px; }
   .rt-stage { padding: 4px 20px 0; }

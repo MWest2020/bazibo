@@ -296,6 +296,12 @@ export function createRusttafel(shell) {
           refocus(`[data-colour='${k}']`);
         });
         b.dataset.colour = String(k);
+        if (k === 3) {
+          const half = document.createElement('span');
+          half.className = 'rt-break-phone';
+          half.setAttribute('aria-hidden', 'true');
+          box.appendChild(half);
+        }
       });
       // the tools on a row of their own, under the colours (a colour is a disc, a tool a white button)
       const brk = document.createElement('span');
@@ -1072,7 +1078,7 @@ export function createRusttafel(shell) {
     const ch = size.h / tray.rows;
     const still = reduced();
     // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
-    const bw = Math.round(Math.max(84, Math.min(140, size.h * 0.19)));
+    const bw = Math.round(Math.max(72, Math.min(112, size.h * 0.14)));
     const fkey = `${bw}|${topRes}`;
     if (!friend || friend.key !== fkey) friend = { key: fkey, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
     ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
