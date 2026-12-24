@@ -325,12 +325,13 @@ function drawCell(s, look, pix, cx, cy, frame) {
         pix[o] = (look.col[v] || colours(s, look, v))[0];
         continue;
       }
+      const wv = (room[i00] === 0 ? g00 : 0) + (room[i10] === 0 ? g10 : 0) + (room[i01] === 0 ? g01 : 0) + (room[i11] === 0 ? g11 : 0);
+      // the heap's outline, never in the glass (the bottle's own line is there)
       const gv = grown[i00] * g00 + grown[i10] * g10 + grown[i01] * g01 + grown[i11] * g11;
-      if (gv >= lam) {
+      if (gv >= lam && wv < 0.5) {
         pix[o] = INK;
         continue;
       }
-      const wv = (room[i00] === 0 ? g00 : 0) + (room[i10] === 0 ? g10 : 0) + (room[i01] === 0 ? g01 : 0) + (room[i11] === 0 ? g11 : 0);
       // glass and the space round a bottle are clear (the glass's line is drawn over it, rusttafel.js drawGlass)
       pix[o] = wv < 0.5 && room[i] === 2 ? GLASS : PAPER;
     }
@@ -343,7 +344,7 @@ const BANDS = [
   ['#cf9d5a', '#b9874a'], // deep: the second, darker sand
   ['#e3b874', '#cda262'], // furrow
   ['#f2cf8f', '#dfb876'], // flat
-  ['#fbe8c0', '#eed3a0'], // ridge: a bank, a heap, the castle's mound
+  ['#f8e0ae', '#ebcd98'], // ridge: a bank, a heap, the castle's mound
 ].map((p) => p.map((h) => abgr(...hexRgb(h))));
 const LINE_LOW = ['#a87840', '#94683a'].map((h) => abgr(...hexRgb(h))); // furrow against flat sand
 const LINE_HIGH = ['#e0b46e', '#cfa262'].map((h) => abgr(...hexRgb(h))); // flat sand against a ridge

@@ -56,7 +56,7 @@ export function patternMarks(pattern, cx, cy, r, ink, w = 1.6) {
 export function swatchSvg(pot) {
   const i = SAND_COLOURS.indexOf(pot);
   const hex = sandHex(pot);
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="21" r="14.5" fill="${hex}" stroke="${INK}" stroke-width="2.5"/>${patternMarks(PATTERNS[i], 20, 21, 11, markInk(pot))}${shine('M10 17a11 11 0 0 1 6.5-6.5')}</svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="${hex}" stroke="${INK}" stroke-width="2.5"/>${patternMarks(PATTERNS[i], 20, 20, 14, markInk(pot))}${shine('M8 15.5a13 13 0 0 1 7.5-7.5')}</svg>`;
 }
 
 // ---------- tools ----------

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-2659844df7';
+const VERSION = 'bubbels-e7ffd0b60e';
 const ASSETS = [
   './',
   'index.html',
@@ -595,7 +595,7 @@ const HASHES = {
   './': 'f0549da9e1046af8',
   'index.html': 'f0549da9e1046af8',
   'css/style.css': 'e4fdd5595b60c68b',
-  'css/groot.css': '937bd7b8c84e4cb8',
+  'css/groot.css': '07da73b0af86c1a0',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1004,15 +1004,15 @@ const HASHES = {
   'games/speelplek/speelplek.css': '032e592640613cc9',
   'games/speelplek/speelplek.js': '1009c264e01e976c',
   'games/speelplek/strings.js': '392b5648d5ef0a19',
-  'games/rusttafel/art.js': 'f20bffb51c4795a1',
+  'games/rusttafel/art.js': '6999c68f149a973c',
   'games/rusttafel/castle.js': 'a56e7fc452cffc25',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
-  'games/rusttafel/rusttafel.css': 'b1e04a8d1df5f855',
-  'games/rusttafel/rusttafel.js': '22c181f52d53055d',
-  'games/rusttafel/sand-draw.js': '3c159738ab4f0922',
-  'games/rusttafel/sand.js': '8d9e0a7c295b6129',
+  'games/rusttafel/rusttafel.css': 'cab710d8d59278a7',
+  'games/rusttafel/rusttafel.js': 'a9a606cb660b0ee2',
+  'games/rusttafel/sand-draw.js': 'b5161c33eeb63beb',
+  'games/rusttafel/sand.js': 'aef28550582d3e5c',
   'games/rusttafel/scene-art.js': '08bb181a15a0d3e7',
-  'games/rusttafel/scenes.js': '99f8e19cc69565f0',
+  'games/rusttafel/scenes.js': '02c9d460887ec204',
   'games/rusttafel/strings.js': 'f03a7d156467883e',
   'games/rusttafel/tray.js': 'e6220f580c5d687b',
   'games/zweeds/art.js': '3827164726543c68',

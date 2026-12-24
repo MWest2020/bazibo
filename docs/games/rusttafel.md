@@ -18,6 +18,17 @@ castle picture over flat sand bands, flat strooi-sand with a surface line, fish 
 and colours and leaves or petals in Kleurenwind. A separate calm app for people with NAH is a note for Mark only, not
 built.
 
+**Version 3 (24 Dec 2026)**, from Mark's mail of 24 Dec 2026, 18:57, on version 2: "leuker, maar de stijl is nog niet
+bazibo? Zandharkje werkte niet goed. Voor rusttafel wel leuk, voor bazibo meer in de bazibo stijl, anders raar." (The
+calm adult version for NAH and care is the separate app Luwte; this one must look like the rest of Bazibo.) The play
+screen now has the shared header (back, the scene's name, Weer rustig), the scene as a rounded card on the paper and
+the tools as the shared white rounded buttons with the group's chosen look, as Mijn tuintje and Disco. Every scene has a
+Bazibo friend (Bol at the window, Blokje with a spade, Punt on the bank, Bol asleep under the moon), Mijn tuintje's
+pond and night colours, smooth outlined sand instead of pixel grains, and a rake that leaves four even grooves at any
+speed (version 2 dug a little per call, so a normal stroke left nothing to see). Direction, and the pond, lights and
+wind scenes, by the Fable model; reviewed side by side with six other games by agy and a Claude reviewer. The two sand
+activities are now called **Strooien** and **Zandbak**.
+
 For children from 3, and for adults and children who play best with cause and effect (the day care that asked for
 Voorlezen). No text is needed to play; the names are for the grown-up and for screen readers.
 
@@ -50,24 +61,27 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
 
 ## The activities
 
-- **Zandtafel: strooien** (free with four colours): the Zandtest's falling sand, seen from the side. A finger pours
+- **Strooien** (free with four colours): the Zandtest's falling sand, seen from the side, in a sand box with a back wall
+  (a window with Bol looking in, a shelf), standing on a wooden plank. A finger pours
   sand of the chosen colour (any number of fingers at once); grains fall and slide into heaps. Eight colours, Verf
   mengen's pots (geel, rood, blauw, wit free; oranje, groen, paars, zwart in the full version). **Schudden** lifts loose
   grains a little and sideways over 24 frames, so peaks slump (a small wiggle of the tray). The **toverlepel** (full
   version): the grains under it are stirred into one colour, mixed as Verf mengen mixes paint (subtractive, `mix`,
   never an RGB average), with Verf's name in a small bubble and the live line ("Gemengd: groen"). The **flesjes** (full
   version): one button goes through a tall bottle, a round flask, a jar and back to the open tray; in a bottle the sand
-  runs in through its neck wherever the finger is (a funnel), so it fills in layers.
-- **Zandtafel: graven en bouwen** (full version), Mark's top-down tray: a height field seen from above, drawn as four
-  flat bands (a ridge, flat sand, a furrow and the deep, darker second sand) with a one-cell cut-paper edge on the lower
-  right of every step, no grain. **Graven**: a finger digs a furrow, the sand heaped on its banks (sideways, not ahead
-  of the finger). **Harken**: four small furrows at once. **Kasteel**: a tap presses a castle: a mound of wet sand in
-  the field (water runs round it) with a crisp picture of a castle from above over it (drawn at the device's pixels,
-  ink outline, a pennant in one of six colours, a small turn of its own; it grows in, and fades when a finger digs
-  into its middle or Weer rustig's wave passes it); pressed on another castle it takes its place, at most 12.
-  **Water**: a finger pours from a little bucket; the water runs downhill over the sand and fills the low places, so a
-  dug moat fills and a furrow becomes a stream; it soaks slowly into the sand, which darkens. Water is three flat
-  tones (shallow, water, deep). Wet sand holds a steeper slope (the castle's mound stands), dry sand slides flatter.
+  runs in through its neck wherever the finger is (a funnel), so it fills in layers; the glass is one smooth ink line.
+- **Zandbak** (full version; v2 "Graven en bouwen"), Mark's top-down tray: a height field seen from above, drawn as
+  four flat bands (a ridge, flat sand, a furrow and the deep, darker second sand) with a contour line where a furrow
+  meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven**: a finger digs a furrow, the sand
+  heaped on its banks (sideways, not ahead of the finger). **Harken**: four even, parallel grooves with ridges between
+  them, the same at any speed, slow or fast, straight, diagonal or curved, on every screen (tested by real touch at
+  320x568, 390x844, 768x1024 and 1180x820); Weer rustig smooths them away. **Kasteel**: a tap presses a castle: a mound
+  of wet sand in the field (water runs round it) with an upright castle standing on it (a sticker with a face, drawn at
+  the device's pixels, a pennant in one of six colours; it grows in, and fades when a finger digs into its middle or
+  Weer rustig's wave passes it); pressed on another castle it takes its place, at most 12. **Water**: a finger pours
+  from a little bucket; the water runs downhill over the sand and fills the low places, so a dug moat fills and a
+  furrow becomes a stream; it soaks slowly into the sand, which darkens. Water is three flat pond blues. Wet sand holds
+  a steeper slope (the castle's mound stands), dry sand slides flatter.
 - **Vijver** (free): a pond from above with lily pads, stones and seven round fish, flat with ink outlines. A touch
   makes rings that spread and cross (at most 10 at once), each a soft note by where on the pond; a ring rocks the lily
   pads it passes. **The fish answer at once** (Mark: "Vijver reageren de vissen niet, wat ik wel verwacht"): a gentle
@@ -99,27 +113,35 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   the scan direction swapped every step), palette entries 1-8 the pots and 9 up the spoon's mixes (`entryFor`, at most
   `MAX_ENTRIES`, then the nearest), `stir`, `mixDrops`, `setBottle` (walls `WALL` round the inside, `bottleHalf` per
   shape), `calm` (the bottom row runs out a third of a row a step; a bottle from its lowest grains), `fill` (tests and
-  the speed measurement), `patternAt` (fixed to the cell, so falling grains do not flicker).
+  the speed measurement), `patternOf` (a pot's pattern, or the speckle of a mix).
 - `tray.js` (pure): heights `h`, water `w` and wetness `wet` per cell (about 16,000 cells); `dig` (taken sand goes to a
-  ring round the brush, weighted to the sides of the stroke), `rake`, `castle`, `pourWater`, `step` (slopes steeper than
+  ring round the brush, weighted to the sides of the stroke), `rake` (`RAKE_TINES` grooves `gap` cells apart across the
+  stroke, each pressed to `RAKE_DEPTH` under flat sand and never deeper, so a point raked once or ten times, slowly or
+  fast, looks the same; the sand goes on the ridges beside it; raked sand holds a steeper step, `RAKE_HOLD`; rusttafel.js
+  smooths the finger's direction and turns the rake gradually, so a curve has no gaps), `castle`, `pourWater`, `step` (slopes steeper than
   `DRY_SLOPE`, or `WET_SLOPE` where wet, slide a quarter of the excess; water moves a quarter of the surface difference
   per neighbour pair; soaking and slow drying), `calm` (Weer rustig: a wave `WAVE` columns wide runs from left to right in 90 steps and leaves the tray flat, the
   water and the castles it passes gone; only its band changes in a step), `castles` (the pictures' places, `knock`). Digging, sliding and smoothing never
   make or lose sand (tested); water is never made.
-- `sand-draw.js` (pure): the side view one cell, one pixel (CSS scales it up, `pixelated`), only the changed rows
-  (`takeDirty`): a flat paper background, two grain shades, the pattern marks, and a settled grain with nothing above
-  it drawn `SURFACE_MIX` (0.3) towards ink (the heap's surface line; a falling stream stays light). The tray at 2 or 3 pixels
-  per cell (`traySc`): the height and water softened by a 3 x 3 tent, then per pixel interpolated between its four
-  cells and put in its flat band, so a band's edge is a smooth line at the pixel's size; a cell whose 3 x 3 is all one
-  band, dry and all wet or all dry takes its colour without that work (most of the tray). Only the `TILE` x `TILE`
-  cell tiles whose look changed are drawn again (`markTiles`, `takeTiles`; a cell's look is its water tone, wet or
-  dry, and band, `t.look`).
-- `scenes.js`: the models of the Vijver, Lichtjes and Kleurenwind (`pondTouch`, `pondStep`, `lightsStep`,
-  `windStart`/`windMove`/`windStep`, pure) and their drawing (Canvas 2D; the still parts on a canvas of their own,
-  drawn once per size; the rings and the ribbons on a softer canvas; the pads, fish and their marks, the leaves and
-  petals and the castles on a sharp top canvas (`#rt-top`) from cached sprites: CSS pixels for what moves every
-  frame, device pixels (up to 2) for the castles, which are drawn only when they change). Lichtjes: three flat stacked
-  discs a light (a stepped glow, no gradient), one in six coral or pink. A ribbon is one stroke with round joins
+- `sand-draw.js` (pure): the side view (`smoothLook`, `drawSand`) at 3 or 4 pixels per cell: a pixel is sand where the
+  settled sand of its four cells (bilinear) is half or more, so a heap's steps become smooth slopes, its colour the one
+  with the most weight there; flat colours with each colour's pattern at about 12 CSS px, fixed to the canvas (`markAt`);
+  an ink line of about 2.5 CSS px round the heap's outside (the settled sand grown by a cell, taken at the threshold
+  `lam`), never between colours; a cell that changed in the last `LOOSE` frames holds a loose grain, a small round grain
+  outside the heap; open air is clear (the back wall shows), a bottle's inside lightly tinted. Only the cells round a
+  change are drawn again. The tray (`drawTray`) at 3 to 5 pixels per cell (`traySc`): the height and water softened a
+  little, interpolated per pixel and put in its flat band (ridge, flat, furrow, deep; wet sand darker; water in three
+  pond blues), with a contour line about 2 CSS px wide where a furrow meets flat sand (and a lighter one round a ridge),
+  so grooves and channels read as drawn shapes. Only the `TILE` x `TILE` cell tiles whose look changed are drawn again.
+- `castle.js`: the castle, an upright sticker with a face standing on its mound (the door is its mouth), one drawing for
+  the canvas (`castleSprite`) and the pictures (`castleSvg`).
+- `scenes.js` and `scene-art.js` (its path data and colours): the models of the Vijver, Lichtjes and Kleurenwind
+  (`pondTouch`, `pondStep`, `lightsStep`, `windStart`/`windMove`/`windStep`, pure) and their drawing (Canvas 2D and
+  Path2D; the still parts, with the friends, on a canvas of their own at device pixels, drawn once per size; what moves
+  from cached sprites). The fish called by a tap each take a place on a ring round it and keep a little apart. Lichtjes:
+  `LIGHTS` flat lights, one halo and a rimmed core each, in three hues. Kleurenwind: opaque paper strips with an edge
+  and bold marks in their own colour, multiplied where they cross; at most `MAX_BITS` leaves or petals. Strooien's back
+  wall (`drawSandBackdrop`) and Blokje in the Zandbak (`friendSprite`) are drawn here too. A ribbon is one stroke with round joins
   through `ribbonPath`: a smooth quadratic curve through the midpoints, but where the finger turns back sharply (more
   than a right angle) that point is a corner, never a curve with a cusp; a cusp left a small white wedge in the turn on
   some renderers (24 Dec 2026, guarded by `tests/rusttafel.test.js`).
@@ -153,9 +175,10 @@ script's time in each frame). The goal: 55 frames a second or more in every acti
 
 ## Art
 
-Our own, drawn in code after the Fable mockups r0-r4 (`art.js` for the tile, the cards, the tools and the swatches;
-the scenes on canvases in `sand-draw.js` and `scenes.js`). The sand colours are Verf mengen's pots. Version 2 follows
-a visual direction by the Fable model (24 Dec 2026): one ink `#2e2a5a` for every outline, flat fills, one flat offset
-shadow, no gradients; the castle from above (`castleSvg` in `art.js`, the same drawing as `castleSprite` in
-`scenes.js`), the leaves and petals (`LEAVES`, `PETALS`), the three wind buttons (`modeSvg`) and the wind swatches
-(`windSwatchSvg`).
+Our own, drawn in code. Version 3 follows the Fable model's direction of 24 Dec 2026 (one ink `#28245c` on things you
+touch, flat pastel backdrops without outlines, one white shine per object, one flat shadow, Bazibo's friends Blokje,
+Bol and Punt with their own darker edge, ink eyes with a glint and pink cheeks, as in Disco; Mijn tuintje's pond and
+night colours). `art.js`: the tile, the menu's pictures (loose cut-paper objects, no frames), the tools (spade, rake,
+bucket, the castle sticker, spoon, sand box, bottle) and the swatches; `castle.js` the castle; `scene-art.js` and
+`scenes.js` the pond, lights, wind, the back wall and the friends; `sand-draw.js` the sand. The sand colours are Verf
+mengen's pots; Tuintje's frog is redrawn from our own garden art.

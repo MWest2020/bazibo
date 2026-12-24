@@ -358,16 +358,16 @@ export function bottleHalf(id, cols, rows, y) {
       const f = (v - 0.32) / 0.12;
       return neck + (body - neck) * (0.5 - Math.cos(f * Math.PI) / 2);
     }
-    if (v < 0.9) return body;
-    const f = (v - 0.9) / 0.06;
-    return v > 0.96 ? -2 : body * Math.sqrt(Math.max(0, 1 - f * f * 0.5));
+    if (v < 0.92) return body;
+    const f = (v - 0.92) / 0.065;
+    return v > 0.985 ? -2 : body * Math.sqrt(Math.max(0, 1 - f * f * 0.5));
   }
   if (id === 'rond') {
     const top = 0.14;
     if (v < top) return -1;
     const neck = m * 0.09;
     const r = Math.min(W * 0.4, H * 0.3);
-    const cy = H * 0.96 - r;
+    const cy = H * 0.985 - r;
     const dy = y - cy;
     const round = Math.abs(dy) <= r ? Math.sqrt(r * r - dy * dy) : -2;
     if (y > cy + r) return -2;
@@ -380,8 +380,8 @@ export function bottleHalf(id, cols, rows, y) {
   const body = m * 0.4;
   if (v < 0.27) return mouth;
   if (v < 0.33) return mouth + (body - mouth) * ((v - 0.27) / 0.06);
-  if (v < 0.93) return body;
-  return v > 0.96 ? -2 : body * 0.94;
+  if (v < 0.95) return body;
+  return v > 0.985 ? -2 : body * 0.94;
 }
 
 /** Put a bottle in the tray (or take it away with null): its glass and the space round it become walls; the tray empties. */

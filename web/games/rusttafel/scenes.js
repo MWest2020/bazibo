@@ -1031,10 +1031,9 @@ export function drawLightsBase(ctx, w, h, rand = rng(5)) {
 
 /**
  * A light, crisp: one flat halo and a core with a thin rim (no gradient), drawn once per look and size at `R` pixels
- * per CSS px, then stamped. `lit`: the look that comes over it while it is held (a little larger). `star`: a
- * four-pointed star instead of a disc (the pink ones: shape as well as colour).
+ * per CSS px, then stamped. `lit`: the look that comes over it while it is held (a little larger).
  */
-export function glowSprite(doc, size = 40, core = '#fbffd0', halo = '#f4ff9a', rim = '#e6cf7a', lit = false, star = false, R = 1) {
+export function glowSprite(doc, size = 40, core = '#fbffd0', halo = '#f4ff9a', rim = '#c9a94a', lit = false, R = 1) {
   const c = doc.createElement('canvas');
   c.width = Math.ceil(size * R);
   c.height = Math.ceil(size * R);
@@ -1048,16 +1047,7 @@ export function glowSprite(doc, size = 40, core = '#fbffd0', halo = '#f4ff9a', r
   x.fill();
   x.globalAlpha = 1;
   x.beginPath();
-  if (star) {
-    const o = (lit ? 10.5 : 9) * u;
-    const i = (lit ? 3.6 : 3.2) * u;
-    for (let k = 0; k < 8; k++) {
-      const r = k % 2 ? i : o;
-      const a = (k * TAU) / 8 - Math.PI / 2;
-      x.lineTo(m + Math.cos(a) * r, m + Math.sin(a) * r);
-    }
-    x.closePath();
-  } else x.arc(m, m, (lit ? 5.6 : 4.8) * u, 0, TAU);
+  x.arc(m, m, (lit ? 5.6 : 4.8) * u, 0, TAU);
   x.fillStyle = core;
   x.fill();
   x.strokeStyle = rim;
@@ -1077,7 +1067,7 @@ function lightSet(sprites, R) {
   let set = sprites.byRes.get(R);
   if (!set) {
     set = A.LIGHT_HUES.map(([core, halo, rim], hue) =>
-      A.LIGHT_SCALES.map((s) => [false, true].map((lit) => glowSprite(sprites.doc, Math.round(40 * s), core, halo, rim, lit, hue === 2, R))),
+      A.LIGHT_SCALES.map((s) => [false, true].map((lit) => glowSprite(sprites.doc, Math.round(40 * s), core, halo, rim, lit, R))),
     );
     sprites.byRes.set(R, set);
   }
@@ -1136,9 +1126,9 @@ export function drawLights(ctx, l, sprites, fingers) {
 
 /** What rides the wind: broad ribbons, little leaves or petals. */
 export const WIND_MODES = Object.freeze(['linten', 'blaadjes', 'bloemen']);
-export const MAX_BITS = 90; // leaves or petals on the paper at once
+export const MAX_BITS = 40; // leaves or petals on the paper at once (the oldest fade sooner): calm, not a heap
 export const BIT_LIFE = 4.6; // s
-export const BIT_EVERY = 26; // px of a swipe between two leaves
+export const BIT_EVERY = 36; // px of a swipe between two leaves
 export const BREEZE = 16; // px a second: the calm wind to the right
 
 /** A new sheet of paper. `colour`: an index of WIND_COLOURS, or -1: each swipe the next colour. */
@@ -1253,8 +1243,8 @@ export function windStep(k, dt, reduced = false) {
 }
 
 /** A ribbon's paper: a strong tint between a colour's light `hex` and its `solid`, and a darker edge and marks. */
-const ribbonFill = (c) => mixHex(c.hex, c.solid, 0.62);
-const ribbonEdge = (c) => A.tone(c.solid, 0.7);
+const ribbonFill = (c) => mixHex(c.hex, c.solid, 0.55);
+const ribbonEdge = (c) => A.tone(c.solid, 0.88); // its own colour, a little deeper: no dark border
 function mixHex(a, b, t) {
   const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
   return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;

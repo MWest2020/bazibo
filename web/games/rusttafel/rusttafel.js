@@ -39,6 +39,7 @@ const CASTLE_CSS = 30; // a castle mound's radius at least, CSS px (a little mor
 const sceneScale = (w, h) => Math.min(1, Math.sqrt(SCENE_PIXELS / Math.max(1, w * h)));
 const SHH_GAP = 420; // ms between two "shhh"s of one finger
 const PLANK = 14; // CSS px: the wooden plank the sand stands on (rusttafel.css)
+const TRAY_CELLS = 24000; // the Zandbak's grid: finer than v2's 16,000, so contours follow a groove, not the cells
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
 
 export function createRusttafel(shell) {
@@ -584,7 +585,7 @@ export function createRusttafel(shell) {
       SC.drawSandBackdrop(sizeBase(r, dpr), r.width, r.height);
     } else if (act === 'graven') {
       if (!same || !tray) {
-        const g = T.gridFor(r.width, r.height);
+        const g = T.gridFor(r.width, r.height, TRAY_CELLS);
         tray = T.createTray(g.cols, g.rows);
         // a few pixels per cell (each about 1.6 device pixels), so the bands' edges and contours are smooth lines (drawTray)
         traySc = Math.max(3, Math.min(5, Math.round(((r.width / g.cols) * dpr) / 1.6)));
@@ -1178,6 +1179,17 @@ export function createRusttafel(shell) {
           S.fill(sand, part, top);
           schedule();
           return true;
+        },
+        /** How many grooves (furrows below the band) a line down the tray crosses at `fx0`, between `fy0` and `fy1`. */
+        grooves: (fx0, fy0 = 0, fy1 = 1) => {
+          if (!tray) return 0;
+          const x = Math.min(tray.cols - 1, Math.max(0, Math.round(fx0 * (tray.cols - 1))));
+          let n = 0;
+          for (let y = Math.max(1, Math.round(fy0 * tray.rows)); y < Math.min(tray.rows, Math.round(fy1 * tray.rows)); y++) {
+            const low = (v) => v < T.BASE - T.BAND_STEP;
+            if (low(tray.h[y * tray.cols + x]) && !low(tray.h[(y - 1) * tray.cols + x])) n++;
+          }
+          return n;
         },
         /** Keep the loop running (the speed measurement of a still scene). */
         kick: () => schedule(),
