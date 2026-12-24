@@ -195,7 +195,11 @@ let legacySource = null;
 let queue = Promise.resolve();
 let writeFailed = false;
 let settingsTouched = false; // the child changed a setting this session
+// a parent changed these on Onderdelen op het beginscherm this session (never set by section-map.js's migration): only
+// then does a session that could not read the save carry them over into the stored save (mergeSaves)
+let sectionsTouched = { sections: false, order: false, games: false };
 let adopting = null;
+const adoptHooks = [];
 
 function persist() {
   if (!backend) {
@@ -254,7 +258,7 @@ async function readSave(b, tries, delayMs, timeoutMs) {
  * stars per level, the full version if either says so, and the session's settings only if the
  * child changed them. Everything else (unknown fields, a newer version's data) comes from storage.
  */
-export function mergeSaves(stored, session, sessionSettingsChanged) {
+export function mergeSaves(stored, session, sessionSettingsChanged, touched = { sections: true, order: true, games: true }) {
   const out = clone(stored);
   for (const [id, g] of Object.entries(session.games || {})) {
     const mine = isObj(out.games[id]) ? out.games[id] : (out.games[id] = {});
@@ -307,16 +311,19 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
   if (session.settings?.readAloudVoice && typeof session.settings.readAloudVoice === 'object') {
     out.settings = { ...out.settings, readAloudVoice: cleanVoices(session.settings.readAloudVoice) };
   }
-  // sections switched on or off meanwhile (only a parent's choice is in the session)
+  // sections switched on or off meanwhile, only when a parent did it in this session (`touched.sections`; never what the
+  // migration of section-map.js wrote into a session that did not know the stored list: that would wipe it)
   // (the stored list's ids of sections this version does not know stay, as in saveHiddenSections)
-  if (Array.isArray(session.settings?.hiddenSections)) {
+  if (touched?.sections && Array.isArray(session.settings?.hiddenSections)) {
     const theirs = Array.isArray(out.settings?.hiddenSections) ? out.settings.hiddenSections : [];
     const unknown = sectionIds ? theirs.filter((v) => typeof v === 'string' && v.length <= 32 && !sectionIds.has(v)) : [];
     out.settings = { ...out.settings, hiddenSections: [...new Set([...session.settings.hiddenSections, ...unknown])] };
   }
   // the order of the sections chosen meanwhile (only a parent's choice is in the session; sectionsMet is not carried over:
   // a session that could not read the save never knew what the parent had switched off, so the step runs again)
-  if (Array.isArray(session.settings?.sectionOrder)) out.settings = { ...out.settings, sectionOrder: cleanIds(session.settings.sectionOrder) };
+  if (touched?.order && Array.isArray(session.settings?.sectionOrder)) out.settings = { ...out.settings, sectionOrder: cleanIds(session.settings.sectionOrder) };
+  // games shown again by a parent meanwhile (the migration's list itself is never carried over: it runs again)
+  if (touched?.games && Array.isArray(session.settings?.hiddenGames)) out.settings = { ...out.settings, hiddenGames: cleanGameIds(session.settings.hiddenGames) };
   // "Mijn spelletjes" starred in a session that could not read the save (it started without the list): on its
   // own like micGate, so a star never brings the session's default sound and language along; the stored list
   // first, then the session's new stars, so a failed read never loses a star
@@ -346,16 +353,35 @@ function adopt({ timeoutMs = 3000 } = {}) {
     if (!read.ok || pending !== b) return false;
     const { ok, result } = await take(b, read.raw, new Date().toISOString());
     if (!ok) return false;
-    save = mergeSaves(result.save, save, settingsTouched);
+    save = mergeSaves(result.save, save, settingsTouched, sectionsTouched);
     pending = null;
     backend = b;
     persist();
+    // what waited for the real save (section-map.js's migration in main.js): now, on the save as it is
+    for (const fn of adoptHooks.splice(0)) {
+      try {
+        fn();
+      } catch (e) {
+        console.error('storage: after the save was read', e);
+      }
+    }
     return true;
   })().finally(() => {
     if (adopting === attempt) adopting = null; // a later init() may have started its own
   });
   const attempt = adopting;
   return adopting;
+}
+
+/** Whether this session could not read the save yet (it plays in memory and writes nothing until it can). */
+export function readFailed() {
+  return !backend && !!pending;
+}
+
+/** Run `fn` once, right after a read that failed at the start succeeds later (adopt); at once if the save was read. */
+export function whenSaveRead(fn) {
+  if (!readFailed()) return fn();
+  adoptHooks.push(fn);
 }
 
 /** Resolves when a running read-again attempt has finished (for tests). */
@@ -382,6 +408,8 @@ export async function init({
   adopting = null; // an attempt left over from an earlier init() belongs to its own backend
   writeFailed = false;
   settingsTouched = false;
+  sectionsTouched = { sections: false, order: false, games: false };
+  adoptHooks.length = 0;
   legacySource = legacyStorage;
   watchVisibility();
   const read = await readSave(b, tries, retryDelayMs, timeoutMs);
@@ -583,7 +611,8 @@ export function loadHiddenSections() {
 /** Store the sections that are off. An id this version does not know (a section a newer version added) stays in
  *  the list as it was, so a rollback never switches a parent's choice back on. */
 let sectionIds = null; // the sections this version knows (the last saveHiddenSections); mergeSaves keeps the others
-export function saveHiddenSections(list, known) {
+export function saveHiddenSections(list, known, { parent = false } = {}) {
+  if (parent) sectionsTouched.sections = true;
   const keep = new Set(known);
   sectionIds = keep;
   const before = Array.isArray(save.settings.hiddenSections) ? save.settings.hiddenSections : [];
@@ -602,8 +631,9 @@ export function loadSectionOrder() {
   return cleanIds(save.settings.sectionOrder);
 }
 
-export function saveSectionOrder(list) {
+export function saveSectionOrder(list, { parent = false } = {}) {
   if (!Array.isArray(list)) return;
+  if (parent) sectionsTouched.order = true;
   save.settings = { ...save.settings, sectionOrder: cleanIds(list) };
   persist(); // not settingsTouched, like the theme
 }
@@ -616,6 +646,36 @@ export function loadSectionsMet() {
 export function saveSectionsMet(list) {
   if (!Array.isArray(list)) return;
   save.settings = { ...save.settings, sectionsMet: cleanIds(list) };
+  persist();
+}
+
+/** The old sections that were off when section-map.js's mapping last ran (migrateSections `base`); null: never stored
+ *  (a device that met the new sections before it was kept). This device only. */
+export function loadSectionsBase() {
+  return Array.isArray(save.settings.sectionsBase) ? cleanIds(save.settings.sectionsBase) : null;
+}
+
+export function saveSectionsBase(list) {
+  if (!Array.isArray(list)) return;
+  save.settings = { ...save.settings, sectionsBase: cleanIds(list) };
+  persist();
+}
+
+/** Game ids as stored: a game's id shape, each once, at most 80. */
+const cleanGameIds = (list) => [...new Set((Array.isArray(list) ? list : []).filter((v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(v)))].slice(0, 80);
+
+/** The games kept hidden because their old section was off when they moved to a section that is on (section-map.js
+ *  migrateSections `hiddenGames`). This device only, never in a transfer. */
+export function loadHiddenGames() {
+  return cleanGameIds(save.settings.hiddenGames);
+}
+
+/** `parent`: a parent showed games again on Onderdelen op het beginscherm (carried over by mergeSaves); else the
+ *  migration's list (never carried over: it runs again on the save as read). */
+export function saveHiddenGames(list, { parent = false } = {}) {
+  if (!Array.isArray(list)) return;
+  if (parent) sectionsTouched.games = true;
+  save.settings = { ...save.settings, hiddenGames: cleanGameIds(list) };
   persist();
 }
 
