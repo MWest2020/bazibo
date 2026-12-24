@@ -86,7 +86,7 @@ HECHO PARA PEQUES
 • Leer en voz alta, como opción: viene desactivado; un adulto lo activa en Ajustes › Para madres y padres. Un botón con un altavoz lee en voz alta las explicaciones de los juegos. No se envía nada.
 
 SIN ANUNCIOS, SIN RASTREO
-• Sin anuncios, sin cuenta y sin rastreadores: la app no recoge ningún dato. PEGI 3.
+• Sin anuncios, cuentas ni rastreadores: no recogemos nada sobre tu hijo o hija. PEGI 3.
 • Cada juego tiene una parte gratis. Pagar una sola vez lo desbloquea todo, en todos los juegos, también los que vendrán, con puzles, mandalas y rondas nuevas sin fin. Sin suscripción. Solo se puede comprar después de una pregunta para adultos.
 
 Bazibo en español: https://bazibo.nl/es/

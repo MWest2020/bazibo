@@ -58,7 +58,7 @@ def fields(lang):
     out = json.loads(run.stdout)
     if out["problems"]:
         sys.exit("over the store's limits: " + "; ".join(out["problems"]))
-    return out["f"], out["loc"]["play"]
+    return out["f"], out["loc"]
 
 
 def idempotent(s):
@@ -116,15 +116,17 @@ def main():
         sys.exit("more than one --lang only with --text-only")
     todo = []  # (Play's language code, the texts, the images to upload)
     for lang in langs:
-        f, play = fields(lang)
+        f, loc = fields(lang)
+        play = loc["play"]
         uploads = {}
         if not text_only:
-            shots = ROOT / "store" / "screenshots" / lang
+            shots = ROOT / "store" / "screenshots" / loc.get("shots", lang)  # en-us: the English screenshots
             uploads = {t: sorted((shots / folder).glob("*.png")) for folder, t in SETS.items()}
             for t, files in uploads.items():
                 if len(files) != 8:
                     sys.exit(f"{lang} {t}: {len(files)} screenshots, want 8")
-            feature = ROOT / "store" / ("feature-graphic-1024x500.png" if lang == "nl" else f"feature-graphic-{lang}-1024x500.png")
+            art = loc.get("feature", lang)
+            feature = ROOT / "store" / ("feature-graphic-1024x500.png" if art == "nl" else f"feature-graphic-{art}-1024x500.png")
             if feature.is_file():
                 uploads["featureGraphic"] = [feature]
         todo.append((play, f, uploads))
