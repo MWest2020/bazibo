@@ -70,7 +70,7 @@ test('the sitemap lists every page once, on bazibo.nl, each with the same langua
     assert.ok(existsSync(join(WEB, fileFor(loc))), `${loc}: no file ${fileFor(loc)}`);
     // a page with a Dutch and an English twin; the language pages (tools/gen-site.mjs) name every language of the app
     const langPage = /^https:\/\/bazibo\.nl\/[a-z]{2}\/$/.test(loc);
-    assert.deepEqual(Object.keys(alt).sort(), langPage ? ['de', 'en', 'es', 'fr', 'nl', 'x-default'] : ['en', 'nl', 'x-default'], loc);
+    assert.deepEqual(Object.keys(alt).sort(), langPage ? ['cs', 'de', 'en', 'es', 'fr', 'nl', 'sv', 'tr', 'x-default'] : ['en', 'nl', 'x-default'], loc);
     assert.ok(Object.values(alt).includes(loc), `${loc} is not among its own alternates`);
     for (const other of Object.values(alt)) {
       const twin = entries.find((e) => e.loc === other);

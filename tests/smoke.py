@@ -34870,8 +34870,9 @@ def woorden_meer(browser, base, problems):
 # The parts below turn it on for their page (?test only), so they keep checking German after a kill;
 # deutsch_off forces it off.
 DE_ON = {"taal-de": True}
-# French and Spanish as players have them (live since Mark's "Mag live.", 15 Dec 2026): their buttons stand after Deutsch
-FR_ES_LIVE = [l for l in ("fr", "es") if not flag_off(f"taal-{l}")]
+# French and Spanish as players have them (live since Mark's "Mag live.", 15 Dec 2026), then Czech, Swedish and Turkish
+# (live since Mark's "turks, zweeds en fins mogen door" / "czech bedoelde ik", 24 Dec 2026): their buttons stand after Deutsch
+FR_ES_LIVE = [l for l in ("fr", "es", "cs", "sv", "tr") if not flag_off(f"taal-{l}")]
 # step 1 as it was: the German words of step 2 (woorden-de, live since Mark's "alles mag live", 15 Dec 2026) forced off,
 # as a kill leaves them, so every word game still waits here; woorden_de checks them on
 DE_FLAGS = {**DE_ON, "woorden-de": False, "woorden-de-2": False}
