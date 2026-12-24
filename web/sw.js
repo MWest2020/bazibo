@@ -601,7 +601,7 @@ const HASHES = {
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'f9be50a807afe408',
   'js/games.js': '5f7af394ba6c46ec',
-  'js/release.js': '72f2df6eedffa146',
+  'js/release.js': '43460c30f8fbc3bb',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',

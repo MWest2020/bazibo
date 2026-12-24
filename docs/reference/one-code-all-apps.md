@@ -116,7 +116,7 @@ vergeten** too, then enters the code again (behind the gate when it came without
 
 Mark, 23 Dec 2026: "Ik denk als mensen hun code opzoeken dan ook vermelden dat het bij andere apps te gebruiken is? En
 daar een page voor maken op westerweel.work?" And his mail of 24 Dec 2026, 00:45: "Deze code werkt bij meerdere apps, zie
-link. En ook ergens in de over ons pagina in de app. Niet 1 app noemen." Flag `'code-andere-apps'` (`'test'`),
+link. En ook ergens in de over ons pagina in de app. Niet 1 app noemen." Flag `'code-andere-apps'` (`true` since 24 Dec 2026, Mark's mail: "Code live"),
 `code.otherApps`, `code.otherAppsMore` and `about.oneCode` in every language. No single app is named in these lines, nor
 in the devices line above.
 
