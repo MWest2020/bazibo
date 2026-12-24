@@ -955,7 +955,10 @@ export function createFlipperkast(shell) {
 
   /** The boxes (table units) to draw again between two snapshots; ['all'] for everything. */
   function dirty(a, b) {
-    if (!a) fishAt = null;
+    if (!a) {
+      fishAt = null;
+      friendAt = null;
+    }
     if (!a || a.help !== b.help || game.celebrate > 0 || a.lit !== b.lit || a.lanes !== b.lanes || a.finale !== b.finale || a.gate !== b.gate || a.calm !== b.calm || a.kick !== b.kick || a.phase !== b.phase || a.saver !== b.saver) return ['all'];
     const st = game.st;
     const tb = TABLES[st.table];
@@ -969,8 +972,11 @@ export function createFlipperkast(shell) {
       if (game.spin[side] > 0 || a.spinA[side] !== b.spinA[side]) out.push([x0 - 6, SPINNER_Y - 20, x1 + 6, SPINNER_Y + 20]);
       if (a.sling[side] || b.sling[side]) out.push(boxAround(lowerSide(AGES[st.age].outlanes).kicker.map(side === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y]), WALL_T + 16));
     }
-    if (a.bfly) out.push(a.bfly, b.bfly);
-    if (st.lit.loops.length && a.wave !== b.wave) out.push([XL, 0, XR, ARCH.cy - 50]);
+    if (b.bfly && (!friendAt || Math.abs(b.bfly[0] - friendAt[0]) + Math.abs(b.bfly[1] - friendAt[1]) > 2)) {
+      out.push(b.bfly);
+      if (friendAt) out.push(friendAt);
+      friendAt = b.bfly;
+    }
     if (a.fx || b.fx) {
       // the rainbow along the top, the ball gliding into the hole, a ball rolling back along the bottom
       out.push([XL - 10, -10, XR + 10, ARCH.cy], [XL - 10, H - 60, XR + 10, H + 10]);
@@ -1078,6 +1084,7 @@ export function createFlipperkast(shell) {
 
   /** Where the stars of this game are now (the fish's star moves): [x, y, r] each, and the fish's way (+1 / -1). */
   let fishAt = null; // where the fish was last drawn
+  let friendAt = null; // where the butterfly or the satellite was last drawn
   let starsCache = null; // the stars of this moment (several pieces ask in one frame)
   function starsNow(st) {
     if (starsCache && starsCache.t === st.time && starsCache.st === st) return starsCache.v;
@@ -1167,7 +1174,7 @@ export function createFlipperkast(shell) {
       for (const k of [0.12, 0.22, 0.32, 0.42, 0.5, 0.58, 0.68, 0.78, 0.88]) {
         const a = Math.PI + Math.PI * k;
         const rr = ARCH.r - 34;
-        orbitChevron(ctx, P, ARCH.cx + Math.cos(a) * rr, ARCH.cy + Math.sin(a) * rr, a + Math.PI / 2, 0.35 + 0.4 * wave);
+        orbitChevron(ctx, P, ARCH.cx + Math.cos(a) * rr, ARCH.cy + Math.sin(a) * rr, a + Math.PI / 2, 0.6); // steady: the arrows at the entrances breathe
       }
     }
     // the garden's butterfly
