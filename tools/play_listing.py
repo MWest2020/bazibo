@@ -139,6 +139,11 @@ def main():
     done = False
     try:
         before = snapshot(s, edit, plays, text_only)
+        if text_only:
+            # a language Play does not have yet needs its images in the same edit (else it shows another language's)
+            new = sorted(play for play in plays if play not in before["listings"])
+            if new:
+                sys.exit(f"{', '.join(new)}: not on Play yet; the first push needs its images (leave out --text-only)")
         for play, f, uploads in todo:
             ok(s.put(f"{API}/edits/{edit}/listings/{play}", json={
                 "language": play, "title": f["name"], "shortDescription": f["short"], "fullDescription": f["full"]}))

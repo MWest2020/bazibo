@@ -5,7 +5,7 @@ the App Store charges $0.99; one price is clearer ("$0.99 forever"). This tool s
 purchase option of `unlock_all` (Play's oneTimeProducts API) and changes nothing else: before the PATCH it checks that
 the only difference between the product as it is and as it will be is that one price (every other region, the listings,
 the state, the buy option and the price for new regions stay byte for byte as they were). Before and after are written
-to --out (default: the current directory) as JSON, so the change can be read back and undone.
+to --out (default: ~/.local/state/bazibo-play-price/, never the repo) as JSON, so the change can be read back and undone.
 
 Without --commit it only reads and prints the change (a dry run). Rolling back is the same tool with the old price:
 
@@ -70,7 +70,8 @@ def main(argv):
     if "--usd" not in argv:
         sys.exit(__doc__)
     price = money(argv[argv.index("--usd") + 1])
-    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path.cwd()
+    out = Path(argv[argv.index("--out") + 1]) if "--out" in argv else Path.home() / ".local" / "state" / "bazibo-play-price"
+    out.mkdir(parents=True, exist_ok=True)  # never the repo: the JSON is not for a commit
     commit = "--commit" in argv
 
     from google.auth.transport.requests import AuthorizedSession

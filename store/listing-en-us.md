@@ -2,8 +2,8 @@
 
 American English for the US storefronts (Play en-US, App Store en-US), next to the British English of
 `listing-en.md` (en-GB): Mark's mail of 24 Dec 2026 on the US analysis, the default "apart". Keep the two in step.
-Prepared, not submitted: it goes to the stores with the first store release whose app has `'en-us'` `true` (the app then
-says Sort the Trash and Coloring too), on Mark's word. The store's limit is in brackets. The app follows the device language
+Prepared, not submitted: `tools/store-to-fastlane.mjs` uses it only once the release flag `'en-us'` is `true` (the app
+then says Sort the Trash and Coloring too), and it reaches the stores with the next store release, on Mark's word. The store's limit is in brackets. The app follows the device language
 (Dutch, English or German) and can be switched in Settings. The brand name lives in `web/js/brand.js`;
 if it changes (issue #2), change this text too.
 
@@ -85,7 +85,7 @@ MADE FOR CHILDREN
 • Read aloud, as an option: off by default; a parent turns it on in Settings › For parents. A speaker button reads the explanations in the games aloud, in the app's own voice. Nothing is sent.
 
 NO ADS, NO TRACKING
-• No ads, accounts or trackers: we collect nothing about your child. ESRB Everyone, PEGI 3.
+• No ads, accounts or trackers: we collect nothing about your child. PEGI 3.
 • Every game has a free part. Paying once unlocks everything, in every game, including later ones, plus endless new puzzles, mandalas and rounds. No subscription. Buying is only possible after a question for parents.
 
 Privacy and roadmap: https://bazibo.nl

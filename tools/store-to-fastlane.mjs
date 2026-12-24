@@ -5,18 +5,23 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RELEASE } from '../web/js/release.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Five languages in both stores (Mark's mail of 17 Dec 2026: the store listings in French and Spanish, and the iOS
 // version in the EU "met dezelfde vijf taalversies"); German, French and Spanish reach the App Store with the iOS version
 // after 1.19.2.
-// English twice since Mark's mail of 24 Dec 2026 on the US analysis ("aanpassen voor de amerikaanse markt", default
-// "apart"): store/listing-en.md is British English for en-GB, store/listing-en-us.md American English for en-US (Play's
-// and Apple's US storefront); both use the English screenshots and feature graphic (`shots`, `feature`).
+// English twice once the app speaks American English (release flag 'en-us' true; Mark's mail of 24 Dec 2026 on the US
+// analysis, "aanpassen voor de amerikaanse markt", default "apart"): store/listing-en.md is then British English for
+// en-GB and store/listing-en-us.md American English for en-US (Play's and Apple's US storefront), both with the English
+// screenshots and feature graphic (`shots`, `feature`). Until then the British text stays en-US as before, so no store
+// says Sort the Trash while the app says Sort the Rubbish.
+export const EN_US_LIVE = RELEASE['en-us'] === true;
 export const LOCALES = {
   nl: { play: 'nl-NL', apple: 'nl-NL' },
-  en: { play: 'en-GB', apple: 'en-GB' },
-  'en-us': { play: 'en-US', apple: 'en-US', shots: 'en', feature: 'en' },
+  ...(EN_US_LIVE
+    ? { en: { play: 'en-GB', apple: 'en-GB' }, 'en-us': { play: 'en-US', apple: 'en-US', shots: 'en', feature: 'en' } }
+    : { en: { play: 'en-US', apple: 'en-US' } }),
   de: { play: 'de-DE', apple: 'de-DE' },
   fr: { play: 'fr-FR', apple: 'fr-FR' },
   es: { play: 'es-ES', apple: 'es-ES' },

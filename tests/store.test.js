@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { listing, check, LOCALES } from '../tools/store-to-fastlane.mjs';
+import { listing, check, LOCALES, EN_US_LIVE } from '../tools/store-to-fastlane.mjs';
 import { IOS_STORE_PURCHASE } from '../web/js/billing-native.js';
 
 // The texts fastlane pushes to Google Play and the App Store must fit the stores' limits.
@@ -37,8 +37,9 @@ test('store: iPhone and iPad screenshots both survive in the App Store folder', 
       console.log = log;
     }
     // five languages in both stores (Mark's mail of 17 Dec 2026), English as en-GB and en-US (24 Dec 2026)
-    assert.deepEqual(readdirSync(join(out, 'ios')).sort(), ['de-DE', 'en-GB', 'en-US', 'es-ES', 'fr-FR', 'nl-NL']);
-    for (const loc of ['nl-NL', 'en-GB', 'en-US', 'de-DE', 'fr-FR', 'es-ES']) {
+    const locs = Object.values(LOCALES).map((l) => l.apple);
+    assert.deepEqual(readdirSync(join(out, 'ios')).sort(), [...locs].sort());
+    for (const loc of locs) {
       const files = readdirSync(join(out, 'ios-screenshots', loc));
       // 8 per device: the home screen, Planeten, Gevoelens, Kaartpuzzel, Kleurenkermis, Tekenen,
       // Woordzoeker and Aankleden (Google Play takes at most 8 per device; the App Store up to 10)
@@ -90,8 +91,18 @@ test('store: every release note has Dutch and English, each within Google Play\'
 // Mark's mail of 17 Dec 2026: the store texts in five languages, Dogudoku's 48 puzzles (not 60), and never a word about
 // buying anywhere but in the app (Google Play's payments policy, App Store guideline 3.1.1).
 test('store: five languages (English as en-GB and en-US), Dogudoku has 48 puzzles, nothing about buying elsewhere, the familiar form', () => {
-  assert.deepEqual(Object.keys(LOCALES), ['nl', 'en', 'en-us', 'de', 'fr', 'es']);
-  assert.deepEqual([LOCALES.en.play, LOCALES.en.apple, LOCALES['en-us'].play, LOCALES['en-us'].apple], ['en-GB', 'en-GB', 'en-US', 'en-US']);
+  // English as en-GB and en-US only once the app speaks American English ('en-us' true); before that en is en-US
+  if (EN_US_LIVE) {
+    assert.deepEqual(Object.keys(LOCALES), ['nl', 'en', 'en-us', 'de', 'fr', 'es']);
+    assert.deepEqual([LOCALES.en.play, LOCALES.en.apple, LOCALES['en-us'].play, LOCALES['en-us'].apple], ['en-GB', 'en-GB', 'en-US', 'en-US']);
+  } else {
+    assert.deepEqual(Object.keys(LOCALES), ['nl', 'en', 'de', 'fr', 'es']);
+    assert.deepEqual([LOCALES.en.play, LOCALES.en.apple], ['en-US', 'en-US']);
+  }
+  // the American listing is checked either way, so it is ready when the flag goes on
+  const us = listing('en-us');
+  assert.deepEqual(check(us, 'en-us'), []);
+  assert.doesNotMatch(Object.values(us).join('\n'), /\bcode\b|website|webshop|stripe|€|\$|colour|maths|rubbish|adverts/i, 'en-us: a price, a code or British English');
   for (const lang of Object.keys(LOCALES)) {
     const f = listing(lang);
     const all = Object.values(f).join('\n');

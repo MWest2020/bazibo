@@ -174,9 +174,9 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    - progress survives an app update (section 5).
 7. **Forms.** Fill in Target audience (Families), Content rating, Data safety, Ads and App access
    from `store/forms.md`. Fill in the store listing from `store/listing-nl.md` and add the English
-   translations: `store/listing-en.md` as en-GB and `store/listing-en-us.md` as en-US (since Mark's mail of 24 Dec
-   2026, "apart"; `tools/store-to-fastlane.mjs` `LOCALES`; both with the English screenshots and feature graphic, and
-   the release notes' English for both). Upload the screenshots per language
+   translation from `store/listing-en.md` (en-US); once the release flag `'en-us'` is `true` (Mark's mail of 24 Dec
+   2026, "apart"), that file is en-GB and `store/listing-en-us.md` is en-US (`tools/store-to-fastlane.mjs` `LOCALES`;
+   both with the English screenshots and feature graphic, and the release notes' English for both). Upload the screenshots per language
    (`store/screenshots/nl/`, `store/screenshots/en/`), the feature graphics
    (`feature-graphic-1024x500.png`, `feature-graphic-en-1024x500.png`) and the 512 px icon.
 8. **Release.** Promote the build from internal testing to production and send it for review.
