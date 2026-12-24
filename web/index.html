@@ -122,6 +122,7 @@
   <link rel="modulepreload" href="games/tuintje/garden.js" fetchpriority="low">
   <link rel="modulepreload" href="games/speelplek/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/speelplek/rules.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/rusttafel/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/klok/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/letters/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kangoeroe/meta.js" fetchpriority="low">
@@ -242,6 +243,7 @@
   <link rel="modulepreload" href="games/aankleden/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/tuintje/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/speelplek/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/rusttafel/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/zweeds/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/zweeds/clues.js" fetchpriority="low">
   <link rel="modulepreload" href="games/kermis/strings.js" fetchpriority="low">
@@ -313,6 +315,7 @@
   <link rel="stylesheet" href="games/aankleden/aankleden.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/tuintje/tuintje.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/speelplek/speelplek.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/rusttafel/rusttafel.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/piano/piano.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/drums/drums.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/papegaai/papegaai.css" media="print" data-app-styles>
@@ -2337,6 +2340,37 @@
           <p id="sp-say" class="ak-say sp-say" aria-live="polite"></p>
         </div>
       </div>
+    </section>
+
+    <!-- Rusttafel: the five calm activities, and "Voor begeleiders" (behind the gate: sound, softer light) -->
+    <section id="screen-rusttafel-menu" class="screen" data-i18n-aria="games.rusttafel" aria-label="Rusttafel">
+      <header class="bar">
+        <button id="rusttafel-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="rusttafel.menu">Rusttafel</h2>
+        <button id="rt-carer" class="btn secondary rt-carer" type="button"><span data-i18n="rusttafel.carer">Voor begeleiders</span></button>
+      </header>
+      <div class="levels-scroll"><div id="rusttafel-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Rusttafel: one calm scene; every touch answers; the back button is held, Weer rustig brings the start back -->
+    <section id="screen-rusttafel" class="screen" data-i18n-aria="games.rusttafel" aria-label="Rusttafel">
+      <h2 class="sr-only" data-i18n="rusttafel.menu">Rusttafel</h2>
+      <div id="rt-stage" class="rt-stage">
+        <div id="rt-area" class="rt-area" role="img" aria-label="De zandbak">
+          <canvas id="rt-base" class="rt-base" aria-hidden="true" hidden></canvas>
+          <canvas id="rt-fx" class="rt-fx" aria-hidden="true"></canvas>
+          <canvas id="rt-grain" class="rt-grain" aria-hidden="true" hidden></canvas>
+          <div id="rt-dim" class="rt-dim" hidden></div>
+          <p id="rt-bubble" class="rt-bubble" aria-hidden="true" hidden></p>
+        </div>
+        <div id="rt-tools" class="rt-tools" role="group" aria-label="Gereedschap" hidden></div>
+        <button id="rt-back" class="btn icon rt-back" type="button" aria-label="Terug (even vasthouden)"></button>
+        <button id="rt-calm" class="btn icon rt-calm" type="button" aria-label="Weer rustig"></button>
+        <p id="rt-hold-hint" class="rt-hold-hint" aria-hidden="true" hidden></p>
+      </div>
+      <p id="rt-say" class="sr-only" aria-live="polite"></p>
     </section>
 
     <!-- Zweedse puzzel: choose a puzzle per age (mini 4-5, pictures 6-7, pictures and sentences 8-10) -->

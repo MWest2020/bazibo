@@ -139,6 +139,7 @@ export const RELEASE = Object.freeze({
   // Mark's mail of 22 Dec 2026, 19:53, on "Zo zit dat": "Ja, mooi! en de boekenplank mag gratis."
   'boekenplank-gratis': true, // the whole Boekenplank free: every story of every book (Verhalen: De wereld, Uit de Lage Landen, Esopet), Dierenweetjes' cards of this week and every set of Zo zit dat (Van graan tot brood too) open without the full version (each game's meta.js isLocked; the Settings line "Alles op de Boekenplank is gratis", the Plannen / Roadmap lines and the website's game and language pages say so); its own flag so it can be killed alone (Mark: "de boekenplank mag gratis"); off: the free parts of before (two stories a book, today's cards, the first set of each theme)
   verschillen: true, // Zoek de verschillen / Spot the Difference, a new game in Puzzels after Schuifpuzzel (Mark's mail of 23 Dec 2026: "zoek de verschillen bouwen", with the defaults of #529; live on his mail of 23 Dec 2026, ~22:10, on "Zoek de verschillen staat nu op accept": "live"): two of Verhalen's pictures, 3, 5 or 7 differences by age, free with the free stories' pictures at every age; off: no tile
+  rusttafel: 'test', // Rusttafel / Calm Table, one tile in Creatief after Speelplek (the designs of 22 Dec 2026, part 3, with the defaults of #513: one tile inside Creatief, the lit grainy sand): Zandtafel Strooien and Graven en bouwen, Vijver, Lichtjes, Kleurenwind; free: Strooien with four colours and the Vijver; off: no tile
 });
 
 /** The value that shows a flag in the test builds only (see above). */

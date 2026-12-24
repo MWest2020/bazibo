@@ -1,0 +1,334 @@
+// Rusttafel (Calm Table): the falling sand (pours, falls, keeps every grain, the bottle fills through its neck, Weer
+// rustig empties it), the toverlepel (mixes as Verf mengen mixes paint), the tray from above (digging moves sand and
+// never makes or loses any, the castle stands, water runs downhill into a moat and soaks in, Weer rustig smooths it
+// flat), the scenes (rings, fish, lights, ribbons: capped, calm, still with reduced motion), the free part, the
+// pictures, the soft sounds' cap, and the strings in eight languages.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as S from '../web/games/rusttafel/sand.js';
+import * as T from '../web/games/rusttafel/tray.js';
+import * as SC from '../web/games/rusttafel/scenes.js';
+import { drawSandRows, sandTable, drawTray, grainOf } from '../web/games/rusttafel/sand-draw.js';
+import { tileSvg, activitySvg, swatchSvg, toolSvg, bottleSvg, WIND_COLOURS } from '../web/games/rusttafel/art.js';
+import { meta, ACTIVITIES, FREE_ACTIVITIES } from '../web/games/rusttafel/meta.js';
+import { mix, nameOf } from '../web/games/verf/mix.js';
+import { calmRoom, CALM_VOICES, CALM_SCALE } from '../web/js/audio.js';
+import { sanitizePayload } from '../web/js/transfer.js';
+import { allStrings } from '../web/js/i18n.js';
+import '../web/games/rusttafel/strings.js';
+import '../web/games/verf/strings.js';
+
+const LANGS = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'];
+const count = (s) => s.grid.reduce((n, v) => n + (v && v !== S.WALL ? 1 : 0), 0);
+
+test('falling sand: poured grains fall and pile up; no grain is lost or made by falling or by Schudden', () => {
+  const s = S.createSand(60, 90, 3);
+  for (let k = 0; k < 40; k++) {
+    S.pour(s, 30, 10, 1);
+    S.step(s);
+  }
+  const n = count(s);
+  assert.ok(n > 300, `poured ${n}`);
+  assert.equal(s.grains, n);
+  for (let k = 0; k < 400; k++) S.step(s);
+  assert.equal(count(s), n, 'falling keeps every grain');
+  assert.equal(s.moving, 0, 'the pile comes to rest');
+  // the grains lie at the bottom, a heap (wider at the bottom than at its top)
+  const rowFill = (y) => [...s.grid.slice(y * 60, y * 60 + 60)].filter(Boolean).length;
+  assert.ok(rowFill(89) > rowFill(85), 'a heap');
+  for (let y = 0; y < 60; y++) assert.equal(rowFill(y), 0, `row ${y} is empty: the sand fell`);
+  S.shake(s);
+  for (let k = 0; k < 400; k++) S.step(s);
+  assert.equal(count(s), n, 'shaking keeps every grain');
+  assert.equal(s.shake, 0, 'the jolt ends by itself');
+});
+
+test('Weer rustig empties the tray slowly from the bottom, never at once', () => {
+  const s = S.createSand(40, 60, 5);
+  S.fill(s, 0.5);
+  const n = count(s);
+  S.calm(s);
+  S.step(s);
+  assert.ok(count(s) > n * 0.9, 'not at once');
+  for (let k = 0; k < 2000 && s.grains; k++) S.step(s);
+  assert.equal(count(s), 0);
+  assert.equal(s.drain, false);
+});
+
+test('a bottle: glass round its inside, the sand goes in through the neck and fills it in layers; Weer rustig empties it', () => {
+  for (const id of S.BOTTLES) {
+    const s = S.createSand(120, 200, 7);
+    S.setBottle(s, id);
+    assert.ok(s.bottle && s.bottle.neckR > s.bottle.neckL, id);
+    const inside = s.grid.filter((v) => v !== S.WALL).length;
+    // two colours, one after the other: the first lies under the second
+    for (let k = 0; k < 120; k++) {
+      S.pour(s, Math.random() * 120, 100, 1);
+      S.step(s);
+    }
+    for (let k = 0; k < 300; k++) S.step(s);
+    for (let k = 0; k < 120; k++) {
+      S.pour(s, 10, 100, 3);
+      S.step(s);
+    }
+    for (let k = 0; k < 600; k++) S.step(s);
+    assert.equal(s.moving, 0, `${id}: at rest`);
+    const rowsOf = (v) => [...s.grid.keys()].filter((i) => s.grid[i] === v).map((i) => Math.floor(i / 120));
+    const mean = (a) => a.reduce((p, q) => p + q, 0) / a.length;
+    assert.ok(Math.min(...rowsOf(1), ...rowsOf(3)) > s.bottle.top, `${id}: all sand inside, below the mouth`);
+    assert.ok(mean(rowsOf(3)) < mean(rowsOf(1)), `${id}: the second colour lies on the first (layers)`);
+    // nothing outside the glass
+    const cx = (120 - 1) / 2;
+    for (let i = 0; i < s.grid.length; i++) {
+      if (!s.grid[i] || s.grid[i] === S.WALL) continue;
+      const y = Math.floor(i / 120);
+      const half = S.bottleHalf(id, 120, 200, y);
+      if (half === -1) continue;
+      assert.ok(Math.abs((i % 120) - cx) <= half + 0.5, `${id}: a grain outside the bottle at row ${y}`);
+    }
+    assert.ok(S.fullness(s) > 0 && S.fullness(s) < 1, id);
+    assert.ok(inside > 1000, id);
+    S.calm(s);
+    for (let k = 0; k < 4000 && s.grains; k++) S.step(s);
+    assert.equal(count(s), 0, `${id}: Weer rustig empties the bottle`);
+  }
+});
+
+test('the toverlepel mixes the grains under it as Verf mengen mixes paint (yellow and blue make green, never an RGB average)', () => {
+  const s = S.createSand(40, 40, 9);
+  const geel = 1 + S.SAND_COLOURS.indexOf('geel');
+  const blauw = 1 + S.SAND_COLOURS.indexOf('blauw');
+  for (let y = 20; y < 40; y++) for (let x = 0; x < 40; x++) s.grid[y * 40 + x] = x < 20 ? geel : blauw;
+  const res = S.stir(s, 19.5, 30, 6);
+  // yellow and blue in equal parts are Verf's green: the green sand itself (a new entry only for a new colour)
+  assert.ok(res.entry !== 1 + S.SAND_COLOURS.indexOf('geel') && res.entry !== 1 + S.SAND_COLOURS.indexOf('blauw'), 'a new colour');
+  const e = s.palette[res.entry];
+  assert.equal(nameOf(e.drops).hue, 'groen');
+  assert.equal(e.hex, mix(e.drops).colour);
+  // a second stir of the same spot finds one colour: nothing new
+  const again = S.stir(s, 19.5, 30, 6);
+  assert.equal(again.entry, res.entry);
+  // the palette never overflows: the nearest mix is reused
+  for (let k = 0; k < 400; k++) S.entryFor(s, { rood: 1 + (k % 11), geel: 1 + ((k * 7) % 11), blauw: 1 + ((k * 3) % 5) });
+  assert.ok(s.palette.length <= S.MAX_ENTRIES + 1);
+  assert.deepEqual(S.mixDrops([[{ geel: 1 }, 10], [{ blauw: 1 }, 10]]), { geel: 6, blauw: 6 });
+});
+
+test('every sand colour has its own pattern (colour is never the only cue), drawn fixed to the cell', () => {
+  assert.equal(new Set(S.PATTERNS).size, S.SAND_COLOURS.length);
+  assert.equal(S.SAND_COLOURS.length, 8);
+  for (const p of S.PATTERNS.filter((x) => x !== 'plain')) {
+    let marks = 0;
+    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) marks += S.patternAt(p, x, y);
+    assert.ok(marks > 4 && marks < 100, `${p}: ${marks}`);
+  }
+  // the patterns differ from each other on a 12 x 12 patch
+  const sig = (p) => Array.from({ length: 144 }, (_, i) => S.patternAt(p, i % 12, Math.floor(i / 12))).join('');
+  assert.equal(new Set(S.PATTERNS.map(sig)).size, S.PATTERNS.length);
+  // the drawing: a grain's colour depends on its place only (no flicker as grains fall)
+  const s = S.createSand(30, 30, 1);
+  S.fill(s, 0.5);
+  const pix = new Uint32Array(900);
+  const tab = sandTable(s);
+  drawSandRows(s, pix, tab, 0, 29);
+  const again = new Uint32Array(900);
+  drawSandRows(s, again, tab, 0, 29);
+  assert.deepEqual(again, pix);
+  assert.ok(new Set([0, 1, 2, 3].map(() => grainOf(3, 4))).size === 1);
+});
+
+test('the tray from above: digging moves sand, never makes or loses any; the castle stands; Weer rustig smooths it flat', () => {
+  const t = T.createTray(80, 50);
+  const before = T.totals(t).sand;
+  for (let x = 10; x < 70; x += 0.8) T.dig(t, x, 25, T.DIG_R, 0.12, 2, 1, 0);
+  for (let x = 10; x < 70; x += 0.8) T.rake(t, x, 10, 1, 0);
+  for (let k = 0; k < 200; k++) T.step(t);
+  assert.ok(Math.abs(T.totals(t).sand - before) < 1e-2, 'digging and sliding keep the sand');
+  assert.ok(t.h[25 * 80 + 40] < T.BASE - 0.1, 'a furrow');
+  assert.ok(Math.max(t.h[22 * 80 + 40], t.h[28 * 80 + 40], t.h[21 * 80 + 40], t.h[29 * 80 + 40]) > T.BASE, 'its edges heaped');
+  // the castle: wet sand, it stands
+  T.castle(t, 40, 40);
+  for (let k = 0; k < 300; k++) T.step(t);
+  assert.ok(t.h[40 * 80 + 40] > T.BASE + 1.2, 'the castle stands');
+  // dry sand the same height slides flatter
+  const d = T.createTray(40, 40);
+  for (let y = 15; y < 25; y++) for (let x = 15; x < 25; x++) d.h[y * 40 + x] = T.BASE + 1.5;
+  T.touchBox(d, 15, 15, 24, 24); // heights set by hand: tell the tray where to look
+  for (let k = 0; k < 600; k++) T.step(d);
+  const steepest = (tr, x0, x1, y0, y1) => {
+    let m = 0;
+    for (let y = y0; y < y1; y++) for (let x = x0; x < x1; x++) m = Math.max(m, Math.abs(tr.h[y * tr.cols + x] - tr.h[y * tr.cols + x + 1]), Math.abs(tr.h[y * tr.cols + x] - tr.h[(y + 1) * tr.cols + x]));
+    return m;
+  };
+  assert.ok(steepest(d, 5, 34, 5, 34) < T.DRY_SLOPE + 0.02, 'a dry heap slides to a gentle slope');
+  assert.ok(steepest(t, 28, 52, 28, 49) > T.DRY_SLOPE + 0.3, 'the wet castle keeps its steep walls');
+  T.calm(t);
+  for (let k = 0; k < 200 && t.active; k++) T.step(t);
+  assert.ok(t.h.every((v) => Math.abs(v - T.BASE) < 1e-6), 'flat again');
+  assert.equal(t.active, 0, 'still: the loop sleeps');
+});
+
+test('water runs downhill into a dug moat and stays there, then soaks in slowly; nothing is made', () => {
+  const t = T.createTray(60, 60);
+  // a ring-shaped moat round a castle
+  for (let a = 0; a < Math.PI * 2; a += 0.05) T.dig(t, 30 + Math.cos(a) * 14, 30 + Math.sin(a) * 14, 2.6, 0.3, 2, -Math.sin(a), Math.cos(a));
+  T.castle(t, 30, 30, 6);
+  for (let k = 0; k < 400; k++) {
+    T.pourWater(t, 44, 30, 0.08);
+    T.step(t);
+  }
+  const poured = T.totals(t).water;
+  for (let k = 0; k < 400; k++) T.step(t);
+  const w = T.totals(t).water;
+  assert.ok(w <= poured + 1e-6, 'water is never made');
+  // the water lies in the moat: more in the ring than on the flat sand outside it
+  let inRing = 0;
+  let outside = 0;
+  for (let y = 0; y < 60; y++) {
+    for (let x = 0; x < 60; x++) {
+      const r = Math.hypot(x - 30, y - 30);
+      const v = t.w[y * 60 + x];
+      if (r > 11 && r < 17) inRing += v;
+      else if (r > 22) outside += v;
+    }
+  }
+  assert.ok(inRing > outside * 3, `moat ${inRing.toFixed(2)} vs outside ${outside.toFixed(2)}`);
+  // it ran round the ring, both ways from where it was poured
+  let wetRing = 0;
+  for (let a = 0; a < 6.28; a += 0.5) wetRing += t.w[Math.round(30 + Math.sin(a) * 14) * 60 + Math.round(30 + Math.cos(a) * 14)] > 0 ? 1 : 0;
+  assert.ok(wetRing >= 9, `water in ${wetRing} of 13 places round the moat`);
+  // wet sand where the water was
+  assert.ok(t.wet[30 * 60 + 44] > 0.5);
+  for (let k = 0; k < 20000 && T.totals(t).water > 0; k++) T.step(t);
+  assert.equal(T.totals(t).water, 0, 'it soaks in at last');
+});
+
+test('the tray is drawn lit from the top left: a furrow has a dark and a light edge', () => {
+  const t = T.createTray(40, 40);
+  for (let y = 5; y < 35; y++) T.dig(t, 20, y);
+  const pix = new Uint32Array(1600);
+  drawTray(t, pix);
+  const lum = (v) => (v & 255) * 0.3 + ((v >> 8) & 255) * 0.59 + ((v >> 16) & 255) * 0.11;
+  const row = 20 * 40;
+  let darkest = Infinity;
+  let lightest = 0;
+  for (let x = 14; x <= 26; x++) {
+    darkest = Math.min(darkest, lum(pix[row + x]));
+    lightest = Math.max(lightest, lum(pix[row + x]));
+  }
+  const flat = lum(pix[row + 2]);
+  assert.ok(darkest < flat * 0.85 && lightest > flat * 1.05, `${darkest} ${flat} ${lightest}`);
+});
+
+test('the pond: rings capped and fading, a note by place; fish come to a finger and turn away; with reduced motion nothing travels', () => {
+  const p = SC.createPond(800, 600);
+  for (let k = 0; k < 40; k++) SC.pondTouch(p, 100 + k * 10, 300);
+  assert.equal(p.rings.length, SC.MAX_RINGS);
+  const n = SC.pondTouch(p, 400, 300);
+  assert.ok(Number.isInteger(n) && n >= 0 && n <= 9);
+  for (let k = 0; k < 200; k++) SC.pondStep(p, 1 / 60, []);
+  assert.equal(p.rings.length, 0, 'the rings fade');
+  // a finger: the nearest fish drifts to it, never closer than it likes, then turns away
+  const finger = { x: 400, y: 300 };
+  const dist = () => Math.min(...p.fish.map((f) => Math.hypot(f.x - finger.x, f.y - finger.y)));
+  const d0 = dist();
+  for (let k = 0; k < 600; k++) SC.pondStep(p, 1 / 60, [finger]);
+  assert.ok(dist() < d0, 'a fish came closer');
+  for (const f of p.fish) assert.ok(f.x >= 40 && f.x <= 760 && f.y >= 40 && f.y <= 560, 'fish stay in the pond');
+  const still = SC.createPond(800, 600);
+  const at = still.fish.map((f) => [f.x, f.y]);
+  for (let k = 0; k < 100; k++) SC.pondStep(still, 1 / 60, [finger], true);
+  assert.deepEqual(still.fish.map((f) => [f.x, f.y]), at, 'reduced motion: the fish stay where they are');
+});
+
+test('the lights gather round a held finger, each to its nearest; let go they drift apart; with reduced motion they only glow', () => {
+  const l = SC.createLights(800, 600);
+  const a = { id: 1, x: 200, y: 300 };
+  const b = { id: 2, x: 600, y: 300 };
+  for (let k = 0; k < 180; k++) SC.lightsStep(l, 1 / 60, [a, b]);
+  const near = (f) => l.lights.filter((p) => Math.hypot(p.x - f.x, p.y - f.y) < 110).length;
+  assert.ok(near(a) >= 8 && near(b) >= 8, `${near(a)} ${near(b)}`);
+  const held = near(a);
+  for (let k = 0; k < 360; k++) SC.lightsStep(l, 1 / 60, []);
+  assert.ok(near(a) < held / 2, `apart again: ${held} -> ${near(a)}`);
+  assert.ok(l.lights.every((p) => p.owner === -1));
+  const r = SC.createLights(800, 600);
+  const at = r.lights.map((p) => [p.x, p.y]);
+  for (let k = 0; k < 60; k++) SC.lightsStep(r, 1 / 60, [a], true);
+  assert.deepEqual(r.lights.map((p) => [p.x, p.y]), at, 'reduced motion: still');
+  assert.ok(r.lights.some((p) => p.glow > 0.5), 'but they glow');
+});
+
+test('the colour wind: each swipe the next colour, ribbons fade after the finger lifts, at most MAX_RIBBONS at once', () => {
+  const k = SC.createWind(800, 600);
+  for (let i = 0; i < 14; i++) {
+    const r = SC.windStart(k, i, 10, 10 + i * 30);
+    assert.equal(r.c, i % WIND_COLOURS.length);
+    for (let x = 20; x < 400; x += 10) SC.windMove(k, i, x, 10 + i * 30);
+    SC.windEnd(k, i);
+  }
+  assert.ok(k.ribbons.every((r) => r.pts.length <= SC.RIBBON_POINTS));
+  for (let s = 0; s < 60 * (SC.RIBBON_FADE + 0.5); s++) SC.windStep(k, 1 / 60);
+  assert.equal(k.ribbons.length, 0, 'all faded');
+  // each colour its own pattern, and light colours (where they cross they multiply, like pigment)
+  assert.equal(new Set(WIND_COLOURS.map((c) => c.pattern)).size, WIND_COLOURS.length);
+  for (const c of WIND_COLOURS) {
+    const v = [1, 3, 5].map((i) => parseInt(c.hex.slice(i, i + 2), 16));
+    assert.ok(Math.min(...v) > 100, `${c.id} is light`);
+  }
+});
+
+test('the soft sounds: one calm scale, at most CALM_VOICES at once', () => {
+  assert.ok(CALM_SCALE.every((f, i) => i === 0 || f > CALM_SCALE[i - 1]));
+  assert.ok(Math.max(...CALM_SCALE) < 1000, 'low and soft');
+  const ends = Array.from({ length: CALM_VOICES }, () => 5);
+  assert.equal(calmRoom(ends, 1), false);
+  assert.equal(calmRoom(ends, 6), true);
+});
+
+test('the free part: Strooien with the first four colours and the Vijver; the rest in the full version', () => {
+  assert.deepEqual(ACTIVITIES.filter((a) => !meta.isLocked({ activity: a }, false)), FREE_ACTIVITIES);
+  for (const a of ACTIVITIES) assert.equal(meta.isLocked({ activity: a }, true), false);
+  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map((c) => meta.isLocked({ colour: c }, false)), [false, false, false, false, true, true, true, true]);
+  assert.equal(meta.isLocked({ tool: 'lepel' }, false), true);
+  assert.equal(meta.isLocked({ tool: 'fles' }, false), true);
+  assert.equal(meta.isLocked({ tool: 'schud' }, false), false);
+  assert.equal(meta.isLocked({ tool: 'lepel' }, true), false);
+  assert.equal(meta.group, 'creative');
+});
+
+test('the pictures: our own, no ids, url(#), use, style or text', () => {
+  const all = [tileSvg(), ...ACTIVITIES.map(activitySvg), ...S.SAND_COLOURS.map(swatchSvg), ...['lepel', 'schud', 'fles', 'graven', 'harken', 'kasteel', 'water', 'rustig', 'back'].map(toolSvg), ...[null, ...S.BOTTLES].map(bottleSvg)];
+  for (const svg of all) {
+    assert.match(svg, /^<svg[^>]*aria-hidden="true"/);
+    assert.doesNotMatch(svg, /\sid=|url\(#|<use|style=|<text|NaN|undefined/);
+  }
+});
+
+test('the strings: in eight languages; calm words only; "du", "tu", "tú"; no ending on a placeholder', () => {
+  const Tt = allStrings();
+  const keys = Object.keys(Tt.nl).filter((k) => k.startsWith('rusttafel.') || k === 'games.rusttafel');
+  assert.ok(keys.length > 40);
+  for (const lang of LANGS) {
+    for (const k of keys) assert.ok(Tt[lang][k], `${lang} ${k}`);
+    for (const k of keys) assert.doesNotMatch(Tt[lang][k], /\b(fout|verloren|wrong|falsch|Sie|vous|usted|winnen|win)\b/, `${lang} ${k}`);
+  }
+  for (const k of keys) assert.doesNotMatch(Tt.fr[k], / [?!:;]/, `fr ${k}: a non-breaking space before ? ! : ;`);
+  for (const lang of ['cs', 'tr']) for (const k of keys) assert.doesNotMatch(Tt[lang][k], /\}[\p{L}’']/u, `${lang} ${k}`);
+  // every sand colour has its name in every language (Verf mengen's)
+  for (const lang of LANGS) for (const pot of S.SAND_COLOURS) assert.ok(Tt[lang][`verf.c.${pot}`], `${lang} ${pot}`);
+});
+
+test('nothing is saved but the carer\'s two switches; they travel; no network, no clock of its own, no stars', () => {
+  const out = sanitizePayload(JSON.parse('{"games":{"rusttafel":{"sound":false,"soft":true}}}'));
+  assert.deepEqual(out.games.rusttafel, { sound: false, soft: true });
+  const src = readFileSync(new URL('../web/games/rusttafel/rusttafel.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(src, /recordStars|saveProgress|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon/);
+  const saves = [...src.matchAll(/saveGameOption\(meta\.id, '([a-z]+)'/g)].map((m) => m[1]);
+  assert.deepEqual([...new Set(saves)].sort(), ['soft', 'sound']);
+  for (const f of ['sand.js', 'tray.js', 'scenes.js', 'sand-draw.js', 'art.js', 'meta.js']) {
+    const s = readFileSync(new URL(`../web/games/rusttafel/${f}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(s, /storage\.js|localStorage|fetch\(|XMLHttpRequest|Math\.random/, f);
+  }
+});
