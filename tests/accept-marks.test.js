@@ -32,7 +32,8 @@ const playersOn = () => useFlags(resolveFlags(RELEASE, false), false);
 const SITES = {
   'kleuren-foto': ['web/games/kleuren/kleuren.js', /markTest\(c, FOTO_FLAG\)/],
   'app-code-ios-site': ['web/js/main.js', /marks: \{ note: isOn\('app-code-ios-site'\) && 'app-code-ios-site' \}/],
-  'app-code-ophalen': ['web/js/code-devices-ui.js', /markTest\(mine, 'app-code-ophalen'\)/],
+  // Mijn code: the store purchase's code ('app-code-ophalen'), else the kept code or the store card ('code-andere-apps')
+  'app-code-ophalen': ['web/js/code-devices-ui.js', /markTest\(mine, claims\(\) \? 'app-code-ophalen' : 'code-andere-apps'\)/],
   'apparaten-vergeten': ['web/js/code-devices-ui.js', /markTest\(devices, 'apparaten-vergeten'\)/],
   'code-andere-apps': ['web/js/code-devices-ui.js', /markTest\(which, 'code-andere-apps'\)/],
   'woorden-fr': ['web/js/main.js', /markShownBy\(tile, \(on\) => on\(tile\.dataset\.game\) && !hiddenForLang\(tile\.dataset\.game, lang, on\)\)/],

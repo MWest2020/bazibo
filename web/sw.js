@@ -621,7 +621,7 @@ const HASHES = {
   'js/voorlezen-clips.js': '9ce92e6ef3297e15',
   'js/voorlezen-ui.js': '8da31b4d673b6054',
   'js/code-devices.js': 'b61c092be1625fe7',
-  'js/code-devices-ui.js': '5426f3dfecf015d4',
+  'js/code-devices-ui.js': '64f9c0266548593e',
   'js/store-proof.js': '4c598d8920fac9a3',
   'js/apple-receipt.js': '8900f391cd1653cb',
   'js/favorites.js': 'c5bef6ac2df0a813',
