@@ -41,6 +41,12 @@ transfer, like the theme. A section id this version does not know stays in the l
 (`saveHiddenSections`), so a rollback never switches a parent's choice back on; after a failed read a choice made
 in the session is kept (`mergeSaves`).
 
+`settings.sectionOrder` is the order a parent put the sections in (Volgorde, flag `'ouders-volgorde'`; `[]` or none: the
+default), and `settings.sectionsMet` the new sections of `web/js/section-map.js` this device has started with
+(`migrateSections`, so a section a parent had switched off by its old section starts off only once). Both on this device
+only, never in a transfer; an id this version does not know keeps its place in the order. After a failed read the
+session's order wins in the merge; `sectionsMet` is not carried over (the step runs again with the real list).
+
 ## Going back to an older version (rollback)
 
 A rollback ([web release](../how-to/web-release.md#roll-back)) runs older code on a save that newer

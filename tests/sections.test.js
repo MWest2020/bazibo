@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readHidden, shownSections, canHide, setSection } from '../web/js/sections.js';
+import { readHidden, shownSections, canHide, setSection, readOrder, orderedSections, moveSection, canMove, isDefaultOrder } from '../web/js/sections.js';
 import { GROUPS } from '../web/js/games.js';
 import { RELEASE } from '../web/js/release.js';
 import { GROUPS as TILE_GROUPS } from '../web/js/settings-tiles.js';
@@ -105,4 +105,90 @@ test('Settings as tiles: a tile for it in Voor ouders that asks a grown-up first
   assert.ok(tile, 'a tile');
   assert.equal(tile.press, '#btn-sections');
   assert.equal(tile.gate, true);
+});
+
+// ---------- Volgorde (flag 'ouders-volgorde'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?") ----------
+
+test('the order: empty is the default; a stored order is followed, a section it does not name stands behind the one before it', () => {
+  assert.deepEqual(orderedSections(ALL, []), ALL);
+  assert.deepEqual(orderedSections(ALL, undefined), ALL);
+  assert.deepEqual(orderedSections(ALL, ['action', 'creative', 'board', 'puzzles', 'books', 'learning']), ['action', 'creative', 'board', 'puzzles', 'books', 'learning']);
+  // Boekenplank's flag off: not there, the rest in the stored order
+  const noBooks = ALL.filter((x) => x !== 'books');
+  assert.deepEqual(orderedSections(noBooks, ['action', 'books', 'learning']), ['action', 'learning', 'puzzles', 'board', 'creative']);
+  // a section the list does not name at the front goes first (no section before it)
+  assert.deepEqual(orderedSections(['learning', 'books', 'puzzles'], ['puzzles']), ['learning', 'books', 'puzzles']);
+  assert.ok(isDefaultOrder(ALL, []) && isDefaultOrder(ALL, ALL) && !isDefaultOrder(ALL, ['books', 'learning']));
+});
+
+test('reading the order: section-like ids, each once, at most 16; an id this version does not know keeps its place', () => {
+  for (const raw of [undefined, null, 'action', 3, { 0: 'action' }]) assert.deepEqual(readOrder(raw), []);
+  assert.deepEqual(readOrder(['action', 'action', 'ruimte', '__proto__', 7, 'Board', 'x'.repeat(40), 'board']), ['action', 'ruimte', 'board']);
+  assert.equal(readOrder(Array.from({ length: 40 }, (_, i) => `s${i}`)).length, 16);
+});
+
+test('moving: one place up or down among the sections there now; the top cannot go up nor the bottom down', () => {
+  let order = [];
+  assert.equal(canMove(ALL, order, 'learning', -1), false);
+  assert.equal(canMove(ALL, order, 'action', 1), false);
+  assert.equal(canMove(ALL, order, 'creative', -1), true);
+  assert.deepEqual(moveSection(ALL, order, 'learning', -1), [], 'the top cannot go up: nothing changes');
+  order = moveSection(ALL, order, 'creative', -1);
+  assert.deepEqual(order, ['learning', 'books', 'puzzles', 'creative', 'board', 'action']);
+  order = moveSection(ALL, order, 'creative', -1);
+  order = moveSection(ALL, order, 'creative', -1);
+  order = moveSection(ALL, order, 'creative', -1);
+  assert.deepEqual(orderedSections(ALL, order), ['creative', 'learning', 'books', 'puzzles', 'board', 'action']);
+  order = moveSection(ALL, order, 'learning', 1);
+  assert.deepEqual(orderedSections(ALL, order), ['creative', 'books', 'learning', 'puzzles', 'board', 'action']);
+  assert.deepEqual(moveSection(ALL, order, 'zzz', 1), order, 'not a section there: nothing');
+  assert.deepEqual(moveSection(ALL, order, 'books', 2), order, 'one place at a time');
+});
+
+test('moving with a section not there now: it keeps its place in the list and comes back there', () => {
+  const noBooks = ALL.filter((x) => x !== 'books');
+  let order = ['books', 'action', 'learning'];
+  order = moveSection(noBooks, order, 'learning', -1); // learning and action change places, books stays first
+  assert.deepEqual(order.slice(0, 3), ['books', 'learning', 'action']);
+  assert.deepEqual(orderedSections(ALL, order).slice(0, 3), ['books', 'learning', 'action']);
+  // a new section (Tekenen, its flag on) behind Creatief wherever Creatief is
+  const withDrawing = ['learning', 'books', 'puzzles', 'board', 'creative', 'tekenen', 'action'];
+  assert.deepEqual(orderedSections(withDrawing, ['creative', 'learning', 'books', 'puzzles', 'board', 'action']), ['creative', 'tekenen', 'learning', 'books', 'puzzles', 'board', 'action']);
+  assert.deepEqual(orderedSections(withDrawing, moveSection(withDrawing, [], 'tekenen', 1)), ['learning', 'books', 'puzzles', 'board', 'creative', 'action', 'tekenen']);
+});
+
+test('the order persists on this device in settings.sectionOrder, never in a transfer; a session that could not read the save keeps its choice', async () => {
+  const m = new Map();
+  const ls = { getItem: (k) => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)) };
+  await store.init({ backend: store.localStorageBackend(ls), legacyStorage: ls });
+  assert.deepEqual(store.loadSectionOrder(), []);
+  store.saveSectionOrder(['action', 'learning', 7, 'action']);
+  store.saveSectionsMet(['tekenen']);
+  await store.flushed();
+  assert.deepEqual(JSON.parse(m.get(store.SAVE_KEY)).settings.sectionOrder, ['action', 'learning']);
+  await store.init({ backend: store.localStorageBackend(ls), legacyStorage: ls });
+  assert.deepEqual(store.loadSectionOrder(), ['action', 'learning']);
+  assert.deepEqual(store.loadSectionsMet(), ['tekenen']);
+  const sent = payloadOf(store.snapshot()).settings;
+  assert.equal('sectionOrder' in sent || 'sectionsMet' in sent, false, 'Voortgang overzetten does not carry them');
+  store.saveSectionOrder([]);
+  await store.flushed();
+  assert.deepEqual(store.loadSectionOrder(), []);
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en', sectionOrder: ['board'], sectionsMet: ['tekenen'] }, purchase: {} };
+  const merged = store.mergeSaves(stored, { games: {}, settings: { sectionOrder: ['action'], sectionsMet: ['tekenen'] } }, false).settings;
+  assert.deepEqual(merged.sectionOrder, ['action']);
+  assert.deepEqual(merged.sectionsMet, ['tekenen'], 'the stored step stays as it was');
+  assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: {} }, false).settings.sectionOrder, ['board']);
+});
+
+test("the flag 'ouders-volgorde': 'test' until Mark's live, set up only with it on, real buttons with names, nothing outside the save", () => {
+  assert.equal(RELEASE['ouders-volgorde'], 'test');
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /order: isOn\('ouders-volgorde'\) \? \{ get: \(\) => store\.loadSectionOrder\(\), set: \(list\) => store\.saveSectionOrder\(list\)/);
+  assert.match(main, /function orderHome\(\) \{\n  if \(!sectionsUi\?\.order\) return false;/, 'without the flag the home screen keeps the default order');
+  assert.match(main, /if \(fav\) box\.prepend\(fav\);/, 'Mijn spelletjes stays on top');
+  const ui = readFileSync(new URL('../web/js/sections-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /b\.type = 'button';\n\s+b\.className = 'btn icon sections-move-btn';/);
+  assert.match(ui, /b\.setAttribute\('aria-label', t\(`sections\.order\.\$\{dir\}`, \{ name: t\(group\.titleKey\) \}\)\)/);
+  assert.doesNotMatch(ui, /draggable|dragstart|pointerdown/, 'never drag only');
 });

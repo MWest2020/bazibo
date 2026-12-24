@@ -130,6 +130,20 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the games' menus show only the games and age levels for those ages, on this device only
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, a stored choice does nothing. Smoke
   part `leeftijd` (part `secties`).
+  `'test'` since 24 Dec 2026 (Mark's chat of 24 Dec 2026: "ik denk dat alles met tekennen in bazibo een aparte sectie
+  moet worden? niet enkel creatieve?"): `'sectie-tekenen'`, a home section Tekenen / Drawing right after Creatief with
+  Tekenen, Tekenles, Kleurplaten, Verf mengen and Verbind de puntjes (Elastiekbord stays in Leren), the creative family's pink and
+  the sections plan's pencil mark ([home sections plan](../plans/home-sections-2026-12.md); the logo's ring of five is unchanged); the sections are data in `web/js/section-map.js` (`LAYOUTS`:
+  the flag, the new sections with their place and where their games came from, game id → section), which overrides
+  meta.js `group` only while the flag is on ([shell UI](shell-ui.md#sections-as-data)). A parent who had switched Creatief
+  off finds Tekenen off too, once per device (`migrateSections`, `settings.sectionsMet`). Off: the games in Creatief and
+  Leren exactly as before, a stored choice for Tekenen does nothing. Smoke parts `tekenen_sectie_off`, `tekenen_sectie`
+  (part `sectie-tekenen`).
+  `'test'` since 24 Dec 2026 (Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?"): `'ouders-volgorde'`,
+  Volgorde on the screen of `'ouders-secties'` (shows only with it): Omhoog / Omlaag per section and Standaardvolgorde, kept
+  on this device in `settings.sectionOrder`, the home screen follows it, Mijn spelletjes stays on top
+  ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
+  does nothing. Smoke part `volgorde_flow` (part `volgorde`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
@@ -644,6 +658,8 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `rusttafel` (and `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
+| `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |
+| `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
