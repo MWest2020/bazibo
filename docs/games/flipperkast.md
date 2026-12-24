@@ -139,6 +139,14 @@ to everyone (concepts only).
 - Speed: `uv run --with playwright python tools/flipperkast-fps.py` (each table with the demo player, a phone and a
   tablet, the CPU slowed 4 times).
 
+## Speed (4x CPU slowing)
+
+Measured 24 Dec 2026 with `tools/flipperkast-fps.py` (headless Chromium, `Emulation.setCPUThrottlingRate` 4, touch, phone
+390x844 at dpr 3 and tablet 1180x820 at dpr 2, the demo player in play; the script's own work per frame 1-3 ms): 51-56
+frames a second on every table, on a test host that was heavily loaded at the time (an earlier build measured 45-60 in
+the same window, 56-60 on a quieter host). The still table is drawn once into its own canvas; the moving canvas, at most
+2 device pixels per CSS pixel and about 1.2 million pixels, redraws only the boxes that changed.
+
 ## Art
 
 Our own, drawn in code (`art.js` for the tile, the menu pictures and the how-to pictures; the table on the canvas in
