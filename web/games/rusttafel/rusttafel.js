@@ -563,9 +563,9 @@ export function createRusttafel(shell) {
         sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
         if (tools.bottle) S.setBottle(sand, tools.bottle);
         const cell = r.width / g.cols; // CSS px
-        // a few pixels per cell (about one device pixel each, three or four), the patterns' period about 12 CSS px, and
+        // three pixels per cell (more cost more frames than they show), the patterns' period about 12 CSS px, and
         // the outline's threshold for a line of about 2.5 CSS px (sand-draw.js)
-        const sc = Math.max(3, Math.min(4, Math.round((cell * dpr) / 2)));
+        const sc = 3;
         sandLookArgs = [sc, Math.round((12 / cell) * sc), Math.max(0.5, Math.min(0.95, 1.5 - 2.5 / cell))];
         fx.width = g.cols * sc;
         fx.height = g.rows * sc;
@@ -588,7 +588,7 @@ export function createRusttafel(shell) {
         const g = T.gridFor(r.width, r.height, TRAY_CELLS);
         tray = T.createTray(g.cols, g.rows);
         // a few pixels per cell (each about 1.6 device pixels), so the bands' edges and contours are smooth lines (drawTray)
-        traySc = Math.max(3, Math.min(5, Math.round(((r.width / g.cols) * dpr) / 1.6)));
+        traySc = Math.max(3, Math.min(4, Math.round(((r.width / g.cols) * dpr) / 1.6)));
         fx.width = g.cols * traySc;
         fx.height = g.rows * traySc;
         const ctx = fx.getContext('2d', { alpha: false });
@@ -976,15 +976,26 @@ export function createRusttafel(shell) {
       if (tray.dirty) {
         const k = traySc;
         const ctx = fx.getContext('2d', { alpha: false });
-        // each tile through a small image of its own: putImageData of the whole tray's image with a dirty rectangle
-        // still converts the whole image in some engines, once per call
+        // the changed tiles column by column, each column through one image of its own (one putImageData a column of
+        // tiles, not one a tile: Weer rustig's wave changes a whole column at once); putImageData of the whole tray's
+        // image with a dirty rectangle still converts the whole image in some engines, once per call
         const side = T.TILE * k;
-        if (!tileImg || tileImg.width !== side) {
-          tileImg = ctx.createImageData(side, side);
+        const tall = tray.rows * k;
+        if (!tileImg || tileImg.width !== side || tileImg.height !== tall) {
+          tileImg = ctx.createImageData(side, tall);
           tilePix = new Uint32Array(tileImg.data.buffer);
         }
-        const out = { x: 0, y: 0, stride: side };
+        const columns = new Map();
         for (const b of T.takeTiles(tray)) {
+          const c = columns.get(b[0]);
+          if (!c) columns.set(b[0], b.slice());
+          else {
+            c[1] = Math.min(c[1], b[1]);
+            c[3] = Math.max(c[3], b[3]);
+          }
+        }
+        const out = { x: 0, y: 0, stride: side };
+        for (const b of columns.values()) {
           out.x = b[0] * k;
           out.y = b[1] * k;
           drawTray(tray, tilePix, b, k, out, trayLine());

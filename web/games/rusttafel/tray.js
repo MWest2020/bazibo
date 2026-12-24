@@ -267,9 +267,13 @@ export function step(t) {
     if (y > cy1) cy1 = y;
   };
   const shown = (x, y) => markTiles(t, x, y, x + 1, y + 1);
-  // sand: between each cell and its right and lower neighbour, a step steeper than the sand holds slides down
+  // sand: between each cell and its right and lower neighbour, a step steeper than the sand holds slides down (not in
+  // Weer rustig's wave, which smooths its band itself; behind it all is flat)
+  const waveA = full ? Math.max(0, Math.floor(waveFront(t) - WAVE) - 1) : cols;
+  const waveB = full ? Math.ceil(waveFront(t)) + 1 : -1;
   for (let y = y0; y <= y1; y++) {
     for (let x = x0; x <= x1; x++) {
+      if (x >= waveA && x <= waveB) continue;
       const i = y * cols + x;
       let m = 0;
       if (x + 1 < cols) m += slide(h, wet, i, i + 1);

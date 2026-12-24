@@ -165,33 +165,43 @@ export function drawSand(s, look, pix, dirty, all = false) {
   if (hi < lo) return null;
   lo = Math.max(0, lo - 1);
   hi = Math.min(rows - 1, hi + 1);
-  const touched = [];
+  // wide: cells whose settled sand changed (the outline round them and the pixels two cells round may change); own: a
+  // loose grain came or went with no settled sand changing (only that cell's own pixels change: a falling stream)
+  const wide = [];
+  const own = [];
   for (let y = lo; y <= hi; y++) {
     for (let x = 0, i = y * cols; x < cols; x++, i++) {
       const v = grid[i];
+      let changed = false;
       if (v !== seen[i]) {
         seen[i] = v;
         age[i] = frame;
-        touched.push(i);
+        changed = true;
       }
       const st = v && v !== WALL && frame - age[i] >= LOOSE ? 1 : 0;
       if (st !== settled[i]) {
         settled[i] = st;
-        if (age[i] !== frame) touched.push(i);
-      }
+        wide.push(i);
+      } else if (changed) own.push(i);
     }
   }
   if (all) {
-    touched.length = 0;
-    for (let i = 0; i < cols * rows; i++) touched.push(i);
+    wide.length = 0;
+    own.length = 0;
+    for (let i = 0; i < cols * rows; i++) wide.push(i);
   }
-  if (!touched.length) return null;
-  // the outline's field: the settled sand grown by a cell, round every changed cell
-  for (const i of touched) {
+  if (!wide.length && !own.length) return null;
+  // the outline's field: the settled sand grown by a cell, round every cell whose settled sand changed (each once)
+  const gstamp = look.gstamp || (look.gstamp = new Int32Array(cols * rows).fill(-1));
+  const regrown = []; // cells whose outline field changed
+  for (const i of wide) {
     const x = i % cols;
     const y = (i - x) / cols;
     for (let yy = Math.max(0, y - 1); yy <= Math.min(rows - 1, y + 1); yy++) {
       for (let xx = Math.max(0, x - 1); xx <= Math.min(cols - 1, x + 1); xx++) {
+        const j = yy * cols + xx;
+        if (gstamp[j] === frame) continue;
+        gstamp[j] = frame;
         let g = 0;
         for (let a = Math.max(0, yy - 1); a <= Math.min(rows - 1, yy + 1) && !g; a++) {
           const r = a * cols;
@@ -202,22 +212,26 @@ export function drawSand(s, look, pix, dirty, all = false) {
             }
           }
         }
-        grown[yy * cols + xx] = g;
+        if (grown[j] !== g) {
+          grown[j] = g;
+          regrown.push(j);
+        }
       }
     }
   }
-  // the cells to draw again: two round each change (a pixel looks at its four cells, the outline one further)
+  // the cells to draw again: a pixel looks at the settled sand and the outline field of its own and the next cells, so
+  // one round a settled change and one round an outline change; the cell itself for a loose grain
   let x0 = cols;
   let x1 = -1;
   let y0 = rows;
   let y1 = -1;
-  for (const i of touched) {
+  const redraw = (i, k) => {
     const x = i % cols;
     const y = (i - x) / cols;
-    const ya = Math.max(0, y - 2);
-    const yb = Math.min(rows - 1, y + 2);
-    const xa = Math.max(0, x - 2);
-    const xb = Math.min(cols - 1, x + 2);
+    const ya = Math.max(0, y - k);
+    const yb = Math.min(rows - 1, y + k);
+    const xa = Math.max(0, x - k);
+    const xb = Math.min(cols - 1, x + k);
     if (xa < x0) x0 = xa;
     if (xb > x1) x1 = xb;
     if (ya < y0) y0 = ya;
@@ -230,7 +244,10 @@ export function drawSand(s, look, pix, dirty, all = false) {
         drawCell(s, look, pix, xx, yy, frame);
       }
     }
-  }
+  };
+  for (const i of wide) redraw(i, 1);
+  for (const i of regrown) redraw(i, 1);
+  for (const i of own) redraw(i, 0);
   return [x0 * sc, y0 * sc, (x1 + 1) * sc - 1, (y1 + 1) * sc - 1];
 }
 
