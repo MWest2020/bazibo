@@ -74,7 +74,6 @@
 }
 .rt-area canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; pointer-events: none; }
 .rt-area canvas[hidden] { display: none; }
-.rt-pixelated { image-rendering: pixelated; }
 .rt-dim { position: absolute; inset: 0; background: rgba(20, 16, 44, 0.38); pointer-events: none; z-index: 2; }
 .rt-dim[hidden] { display: none; }
 .rt-shaking { animation: rt-wiggle 0.4s ease-in-out; }
@@ -106,11 +105,11 @@
 .btn.icon.rt-tool[aria-pressed='true'] { background: var(--bz-group-tint); outline: 3px solid var(--bz-group-acc); outline-offset: -3px; }
 .btn.icon.rt-tool[aria-pressed='true']:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; box-shadow: inset 0 0 0 3px var(--bz-group-acc); }
 .btn.icon.rt-tool.rt-wind-swatch { width: 48px; height: 48px; padding: 4px; border-radius: 16px; }
-/* a colour is a bare round disc, as Kleurplaten's and Tekenen's colours (no white button round it); chosen: a ring in the group's colour */
+/* a colour is a bare round disc, as Kleurplaten's and Tekenen's colours (no white button round it); chosen: their ring */
 .btn.icon.rt-tool.rt-swatch { background: transparent; box-shadow: none; border-radius: 50%; padding: 1px; }
 .btn.icon.rt-tool.rt-swatch:active { transform: scale(0.94); box-shadow: none; }
-.btn.icon.rt-tool.rt-swatch[aria-pressed='true'] { background: transparent; outline: none; box-shadow: 0 0 0 3px var(--bz-surface), 0 0 0 6px var(--bz-group-acc); }
-.btn.icon.rt-tool.rt-swatch[aria-pressed='true']:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 7px; box-shadow: 0 0 0 3px var(--bz-surface), 0 0 0 6px var(--bz-group-acc); }
+.btn.icon.rt-tool.rt-swatch[aria-pressed='true'] { background: transparent; outline: none; box-shadow: 0 0 0 3px var(--bz-surface), 0 0 0 6px var(--bz-brand); }
+.btn.icon.rt-tool.rt-swatch[aria-pressed='true']:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 7px; box-shadow: 0 0 0 3px var(--bz-surface), 0 0 0 6px var(--bz-brand); }
 /* Kleurenwind's seven colours in one row on a phone: a narrower gap between them */
 #screen-rusttafel[data-act='kleurenwind'] .rt-tools { column-gap: 4px; }
 .rt-break { flex-basis: 100%; height: 4px; }

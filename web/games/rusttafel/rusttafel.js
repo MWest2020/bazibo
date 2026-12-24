@@ -297,6 +297,11 @@ export function createRusttafel(shell) {
         });
         b.dataset.colour = String(k);
       });
+      // the tools on a row of their own, under the colours (a colour is a disc, a tool a white button)
+      const brk = document.createElement('span');
+      brk.className = 'rt-break';
+      brk.setAttribute('aria-hidden', 'true');
+      box.appendChild(brk);
       const lepel = button('rt-lepel', toolSvg('lepel'), t('rusttafel.tool.lepel'), locked({ tool: 'lepel' }) ? undefined : tools.tool === 'lepel', locked({ tool: 'lepel' }), () => {
         tools.tool = tools.tool === 'lepel' ? 'pour' : 'lepel';
         renderTools();
@@ -316,7 +321,8 @@ export function createRusttafel(shell) {
         schedule();
       });
       shake.dataset.tool = 'schud';
-      const fles = button('rt-fles', bottleSvg(tools.bottle), t(`rusttafel.bottle.${tools.bottle || 'none'}`), undefined, locked({ tool: 'fles' }), () => {
+      // pressed while a bottle stands in the tray (its name says which one)
+      const fles = button('rt-fles', bottleSvg(tools.bottle), t(`rusttafel.bottle.${tools.bottle || 'none'}`), locked({ tool: 'fles' }) ? undefined : !!tools.bottle, locked({ tool: 'fles' }), () => {
         const next = BOTTLE_CYCLE[(BOTTLE_CYCLE.indexOf(tools.bottle) + 1) % BOTTLE_CYCLE.length];
         tools.bottle = next;
         if (sand) {
@@ -390,10 +396,10 @@ export function createRusttafel(shell) {
       }
     });
   }
-  // whether the last tool press came from the keyboard or a screen reader: only then does the focus follow the button
-  // that is drawn again (after a finger's press it would show the focus ring on the chosen tool)
+  // the focus follows the button that is drawn again; after a finger's press without its ring (focusVisible: false;
+  // an engine without that option may show it)
   let byKeys = false;
-  const refocus = (sel) => byKeys && $('#rt-tools').querySelector(sel)?.focus();
+  const refocus = (sel) => $('#rt-tools').querySelector(sel)?.focus(byKeys ? undefined : { focusVisible: false });
   // when a pointer last went down anywhere (a click right after it belongs to that press, already handled on its
   // pointerup, even when the button it pressed was drawn again under it)
   let lastPress = -1e9;
@@ -542,7 +548,8 @@ export function createRusttafel(shell) {
     if (!top.hidden) {
       // castles are drawn only when they change: device pixels; the pond and the leaves move every frame: one canvas
       // pixel per CSS pixel at most, fewer on a big screen (sceneScale), as the scenes were measured
-      topRes = act === 'graven' || act === 'strooien' ? topScale(r.width, r.height, dpr) : sceneScale(r.width, r.height);
+      // the leaves and petals a little sharper than one pixel per CSS px (their ink outlines), within the budget
+      topRes = act === 'graven' || act === 'strooien' ? topScale(r.width, r.height, dpr) : act === 'kleurenwind' ? Math.min(Math.min(dpr, 1.5), Math.sqrt((SCENE_PIXELS * 1.3) / Math.max(1, r.width * r.height))) : sceneScale(r.width, r.height);
       const tw = Math.round(r.width * topRes);
       const th = Math.round(r.height * topRes);
       if (top.width !== tw || top.height !== th) {
@@ -595,11 +602,11 @@ export function createRusttafel(shell) {
         trayPix = new Uint32Array(trayImg.data.buffer);
         drawTray(tray, trayPix, undefined, traySc, null, trayLine());
         T.takeTiles(tray);
-        tray.castlesChanged = true; // the top canvas (castles, Blokje) is drawn once at the start
         shownCastles.clear();
         castleSprites.clear();
         ctx.putImageData(trayImg, 0, 0);
       }
+      tray.castlesChanged = true; // layout cleared the top canvas: the castles and Blokje are drawn again
     } else if (act === 'vijver' || act === 'lichtjes') {
       // at most one canvas pixel per CSS pixel (sceneScale): soft round shapes need no more, and a cheap tablet keeps its
       // frames (measured: device pixels halved the frame rate of the pond and the lights at 4x CPU slowing)
@@ -944,16 +951,19 @@ export function createRusttafel(shell) {
     ctx.lineTo(left[left.length - 1][0], yEnd);
     ctx.lineTo(right[right.length - 1][0], yEnd);
     for (let k = right.length - 1; k >= 0; k--) ctx.lineTo(right[k][0], right[k][1]);
-    // the mouth's lip: a short rim out to each side
-    const lip = Math.max(5, cell * 2);
-    ctx.moveTo(left[0][0] - lip, left[0][1]);
-    ctx.lineTo(left[0][0], left[0][1]);
-    ctx.moveTo(right[0][0], right[0][1]);
-    ctx.lineTo(right[0][0] + lip, right[0][1]);
     ctx.lineJoin = 'round';
     ctx.lineCap = 'round';
     ctx.strokeStyle = '#28245c';
     ctx.lineWidth = 3;
+    ctx.stroke();
+    // the mouth: a rounded glass collar a little wider than the neck
+    const lip = Math.max(5, cell * 2);
+    const cw = right[0][0] - left[0][0] + lip * 2;
+    const chh = Math.max(7, cell * 2.6);
+    ctx.beginPath();
+    ctx.roundRect(left[0][0] - lip, left[0][1] - chh, cw, chh, chh / 2);
+    ctx.fillStyle = '#e4f3f8';
+    ctx.fill();
     ctx.stroke();
     // one shine down the upper left of the inside
     ctx.strokeStyle = 'rgba(255,255,255,0.6)';
@@ -1062,8 +1072,9 @@ export function createRusttafel(shell) {
     const ch = size.h / tray.rows;
     const still = reduced();
     // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
-    const bw = Math.round(Math.max(84, Math.min(116, size.h * 0.15)));
-    if (!friend || friend.key !== bw) friend = { key: bw, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
+    const bw = Math.round(Math.max(84, Math.min(140, size.h * 0.19)));
+    const fkey = `${bw}|${topRes}`;
+    if (!friend || friend.key !== fkey) friend = { key: fkey, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
     ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
     // upright stickers standing on their mounds, the lower one in front (Fable's direction v3: never turned)
     const list = [...shownCastles.values()].sort((p, q) => p.c.y - q.c.y);

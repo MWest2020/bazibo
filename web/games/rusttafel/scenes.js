@@ -389,7 +389,7 @@ export function drawPondBase(ctx, w, h) {
     ctx.restore();
   }
   // a friend: Punt sits on the bank and watches the fish
-  paintFriend(ctx, 'punt', w - m * 0.17, h - m * 0.04, 84 * u);
+  paintFriend(ctx, 'punt', w - m * 0.17, h - m * 0.03, 100 * u);
 }
 
 /** A friend (scene-art.js friendArt), `tall` CSS px high, the middle of its foot on (x, y). */
@@ -678,7 +678,7 @@ function frogSprite(doc, p, wide, res) {
   const [c, x] = spriteCanvas(doc, W, H, res);
   x.translate(4 - B.x0 * k, 4 - B.y0 * k);
   x.scale(k, k);
-  A.paintSvg(x, A.FROG, 2.4 / (2 * k)); // its outline 2.4 CSS px
+  A.paintSvg(x, A.FROG, Math.min(1, 2.4 / (2 * k))); // its outline 2.4 CSS px at most
   c.res = res;
   c.ox = 4 - B.x0 * k; // where it sits, in the sprite
   c.oy = 4 - B.y0 * k;
@@ -896,63 +896,14 @@ export function lightsStep(l, dt, fingers, reduced = false) {
   return count;
 }
 
-/** Bol asleep, `d` CSS px across, standing on (x, y): no outline but a thick edge in a darker blue, ink shoes. */
+/** Bol asleep (scene-art.js friendArt bol-slaap: its day colours, so it shows on the dark lawn), its body `d` CSS px across, sitting on (x, y). */
 function sleepingBol(ctx, x, y, d) {
-  const N = A.NIGHT;
-  const r = d / 2;
-  const e = d * 0.07;
-  ctx.save();
-  ctx.translate(x, y - r - d * 0.05);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
-  // where it lies on the lawn
-  ctx.fillStyle = N.edge;
+  // where it sits on the lawn
+  ctx.fillStyle = A.NIGHT.edge;
   ctx.beginPath();
-  ctx.ellipse(0, r + d * 0.05, r * 1.05, r * 0.2, 0, 0, TAU);
+  ctx.ellipse(x, y - d * 0.03, d * 0.6, d * 0.1, 0, 0, TAU);
   ctx.fill();
-  ctx.fillStyle = A.INK;
-  for (const sd of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(sd * r * 0.42, r + d * 0.01, r * 0.3, r * 0.15, 0, 0, TAU);
-    ctx.fill();
-  }
-  ctx.rotate(-0.1); // its head a little to one side
-  ctx.fillStyle = N.bol;
-  ctx.strokeStyle = N.bolEdge;
-  ctx.lineWidth = e;
-  ctx.beginPath();
-  ctx.arc(0, 0, r - e / 2, 0, TAU);
-  ctx.fill();
-  ctx.stroke();
-  // one shine
-  ctx.strokeStyle = '#ffffff';
-  ctx.globalAlpha = 0.35;
-  ctx.lineWidth = d * 0.05;
-  ctx.beginPath();
-  ctx.arc(0, 0, r * 0.68, Math.PI * 1.12, Math.PI * 1.4);
-  ctx.stroke();
-  // cheeks, closed eyes, a small smile
-  ctx.globalAlpha = 0.5;
-  ctx.fillStyle = '#ff8fb1';
-  for (const sd of [-1, 1]) {
-    ctx.beginPath();
-    ctx.arc(sd * r * 0.52, r * 0.22, d * 0.062, 0, TAU);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-  ctx.strokeStyle = A.INK;
-  ctx.lineWidth = Math.max(2.5, d * 0.042);
-  const q = d / 72;
-  ctx.beginPath();
-  for (const sd of [-1, 1]) {
-    const ex = sd * r * 0.32;
-    ctx.moveTo(ex - 5 * q, 0);
-    ctx.quadraticCurveTo(ex, 4.5 * q, ex + 5 * q, 0);
-  }
-  ctx.moveTo(-4 * q, r * 0.3);
-  ctx.quadraticCurveTo(0, r * 0.3 + 3.5 * q, 4 * q, r * 0.3);
-  ctx.stroke();
-  ctx.restore();
+  paintFriend(ctx, 'bol-slaap', x, y, (d * 92) / 68); // its body `d` across
 }
 
 /** Mijn tuintje's garden by night (still), drawn once per size: its sky, stars, moon, hills, fence and lawn, and Bol asleep. */

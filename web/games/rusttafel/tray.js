@@ -2,8 +2,8 @@
 // down variant? En kasteel met water of zo."; docs/plans/designs-2026-12.md). Pure: no DOM, no clock; tested in
 // tests/rusttafel.test.js.
 //
-// A height field on a coarse grid (about 16,000 cells). A finger digs a furrow: the sand under it is lowered and heaped
-// on the furrow's edges. The rake digs four small furrows at once. The castle mould presses a tower of wet sand (wet
+// A height field on a coarse grid (rusttafel.js TRAY_CELLS, about 24,000 cells). A finger digs a furrow: the sand under it is lowered and heaped
+// on the furrow's edges. The rake presses four even grooves at once. The castle mould presses a tower of wet sand (wet
 // sand holds a steeper slope, so a castle stands; dry sand slides flatter). The bucket pours water: a second, thin
 // layer that runs downhill over the field and fills the low places, so a dug moat fills and a furrow becomes a stream;
 // water soaks slowly into the sand it touches, darkening it. Weer rustig is a slow wave that smooths everything flat.
@@ -97,7 +97,6 @@ export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
  */
 export function rake(t, x, y, dx, dy, gap = RAKE_GAP, tw = gap * 0.36) {
   const { cols, rows, h, wet } = t;
-  if (t.castles.length) knock(t, x, y);
   const len = Math.hypot(dx, dy) || 1;
   const nx = -dy / len;
   const ny = dx / len;
@@ -107,6 +106,7 @@ export function rake(t, x, y, dx, dy, gap = RAKE_GAP, tw = gap * 0.36) {
     const o = (k - (RAKE_TINES - 1) / 2) * gap;
     const cx = x + nx * o;
     const cy = y + ny * o;
+    if (t.castles.length) knock(t, cx, cy); // a tine through a castle's middle knocks it down, as digging does
     let got = 0;
     for (let gy = Math.max(0, Math.floor(cy - reach)); gy <= Math.min(rows - 1, Math.ceil(cy + reach)); gy++) {
       for (let gx = Math.max(0, Math.floor(cx - reach)); gx <= Math.min(cols - 1, Math.ceil(cx + reach)); gx++) {

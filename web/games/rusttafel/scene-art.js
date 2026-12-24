@@ -115,10 +115,21 @@ export const fishBody = (c, c2) =>
   `<circle cx="39.4" cy="9.9" r="1" fill="#ffffff"/><circle cx="39.4" cy="20.3" r="1" fill="#ffffff"/>` +
   `<circle cx="33.8" cy="9.600" r="2" fill="#ff8fb1" opacity="0.75"/><circle cx="33.8" cy="22.4" r="2" fill="#ff8fb1" opacity="0.75"/>`;
 
-/** Mijn tuintje's frog (our own, garden-art.js kikker), sitting on (0, 0); its frame is -12.5..13 by -20.8..0. */
-export const FROG_BOX = Object.freeze({ x0: -12.5, y0: -20.8, x1: 13, y1: 0 });
+/**
+ * The pond's frog, sitting on (0, 0), looking at you: Mijn tuintje's frog colours with the friends' face (ink dot eyes
+ * with a white glint, rosy cheeks, a small smile). An animal: ink round it.
+ */
+export const FROG_BOX = Object.freeze({ x0: -14, y0: -21.5, x1: 14, y1: 0 });
 export const FROG =
-  '<g stroke="#28245c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="7.8" cy="-15.5" r="3" fill="#7cc47a"/><path d="M-10,-4 C-11,-11 -5,-15 2,-15.5 C7,-16 11,-13 11.5,-9 C12,-5 8,-2 2,-1.5 L-7,-1.5 C-9,-1.5 -10,-2.5 -10,-4 Z" fill="#7cc47a"/><path d="M3,-10 C6.5,-10 9.5,-8.5 9.8,-5.8 C9.8,-3.5 6.8,-2.5 3.5,-2.5 C2,-4.5 2,-8 3,-10 Z" fill="#fff6e0" stroke="none"/><path d="M-9.5,-4.5 C-11,-9 -7.5,-11.5 -4,-10.5 C-1,-9.5 -0.5,-5.5 -3.5,-3.5 L-11,-1.5 L-5,-1.5" fill="#4f9a55"/><path d="M5,-7.5 L7,-2 L10,-1.5 M6.5,-10.5 Q9.2,-9.5 11,-11" fill="none"/><circle cx="3.8" cy="-16" r="3.3" fill="#7cc47a"/><circle cx="4.2" cy="-16" r="2" fill="#ffffff" stroke="none"/><circle cx="4.7" cy="-16" r="1.2" fill="#28245c" stroke="none"/><circle cx="5.1" cy="-16.5" r="0.45" fill="#ffffff" stroke="none"/><circle cx="8" cy="-15.5" r="1.9" fill="#ffffff" stroke="none"/><circle cx="8.2" cy="-15.5" r="1.2" fill="#28245c" stroke="none"/><circle cx="8.6" cy="-16" r="0.45" fill="#ffffff" stroke="none"/><circle cx="5.2" cy="-11.5" r="1.4" fill="#ff8fb1" opacity="0.55" stroke="none"/></g>';
+  `<g stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">` +
+  `<ellipse cx="-9" cy="-2.200" rx="4.800" ry="2.400" fill="#4f9a55"/><ellipse cx="9" cy="-2.200" rx="4.800" ry="2.400" fill="#4f9a55"/>` +
+  `<circle cx="-5.500" cy="-15.800" r="4.300" fill="#7cc47a"/><circle cx="5.500" cy="-15.800" r="4.300" fill="#7cc47a"/>` +
+  `<path d="M-11.500-3.500C-13.500-12-8-16.500 0-16.500C8-16.500 13.500-12 11.500-3.500C10.800-.8-10.800-.8-11.500-3.500Z" fill="#7cc47a"/>` +
+  `<ellipse cx="0" cy="-4.600" rx="6" ry="3.200" fill="#fff6e0" stroke="none"/>` +
+  `<path d="M-3-9.800Q0-7 3-9.800" fill="none" stroke-width="1.500"/></g>` +
+  `<circle cx="-5.500" cy="-15.600" r="2.100" fill="${INK}"/><circle cx="5.500" cy="-15.600" r="2.100" fill="${INK}"/>` +
+  `<circle cx="-6.200" cy="-16.400" r="0.750" fill="#ffffff"/><circle cx="4.800" cy="-16.400" r="0.750" fill="#ffffff"/>` +
+  `<circle cx="-8" cy="-9.600" r="1.900" fill="#ff8fb1" opacity="0.7"/><circle cx="8" cy="-9.600" r="1.900" fill="#ff8fb1" opacity="0.7"/>`;
 
 // ---------- Lichtjes: Mijn tuintje's garden by night ----------
 
@@ -134,8 +145,6 @@ export const NIGHT = Object.freeze({
   moon: '#fff1b8',
   moonRim: '#e6cf7a',
   cloud: '#8e9bc4',
-  bol: '#4a86b8',
-  bolEdge: '#2d5f8c',
 });
 /** The hills in Tuintje's 400 x 300 box (the lawn's line at y 120). */
 export const HILL_BACK = 'M0 118Q60 84 130 104T260 96T400 108V130H0Z';
@@ -207,14 +216,34 @@ export function friendArt(kind) {
   if (kind === 'punt') {
     const c = FRIENDS.punt;
     return {
-      box: [8, 10, 92, 104],
+      box: [4, 10, 96, 125],
       svg:
+        // short legs over the bank's edge, ink shoes; short arms at its sides (Disco's limbs, sitting)
+        `<path d="M36 94L34 114M64 94L66 114" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+        `<ellipse cx="30" cy="118.500" rx="10" ry="5.500" fill="${INK}"/><ellipse cx="70" cy="118.500" rx="10" ry="5.500" fill="${INK}"/>` +
+        `<path d="M29 68L15 84M71 68L85 84" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+        `<circle cx="13.500" cy="86" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="86.500" cy="86" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>` +
         `<path d="M50 20L86 96H14Z" fill="${c.body}" stroke="${c.edge}" stroke-width="4" stroke-linejoin="round"/>` +
         `<path d="M41 47L47 34" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>` +
         `<circle cx="50" cy="20" r="6" fill="#ffd166" stroke="${c.edge}" stroke-width="3"/>` +
-        faceSvg(50, 68, c.cheek, 0.85) +
-        `<ellipse cx="36" cy="97.500" rx="10" ry="5.500" fill="${INK}"/><ellipse cx="64" cy="97.500" rx="10" ry="5.500" fill="${INK}"/>` +
-        `<circle cx="17" cy="88" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="83" cy="88" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`,
+        faceSvg(50, 68, c.cheek, 0.85),
+    };
+  }
+  if (kind === 'bol-slaap') {
+    // Bol asleep, sitting: its day colours, arms resting, short legs, closed eyes
+    const c = FRIENDS.bol;
+    return {
+      box: [2, 26, 98, 118],
+      svg:
+        `<path d="M37 92L33 108M63 92L67 108" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+        `<ellipse cx="28" cy="112" rx="10" ry="5.500" fill="${INK}"/><ellipse cx="72" cy="112" rx="10" ry="5.500" fill="${INK}"/>` +
+        `<path d="M20 60L11 78M80 60L89 78" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+        `<circle cx="10" cy="80" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="90" cy="80" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>` +
+        `<circle cx="50" cy="62" r="34" fill="${c.body}" stroke="${c.edge}" stroke-width="4"/>` +
+        `<path d="M28 46Q36 34 50 32" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>` +
+        `<path d="M33 61Q39 66.500 45 61M55 61Q61 66.500 67 61" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>` +
+        `<circle cx="31" cy="71" r="4.500" fill="${c.cheek}" opacity="0.7"/><circle cx="69" cy="71" r="4.500" fill="${c.cheek}" opacity="0.7"/>` +
+        `<path d="M45 72Q50 76.500 55 72" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`,
     };
   }
   if (kind === 'bol') {

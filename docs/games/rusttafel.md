@@ -114,7 +114,7 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   `MAX_ENTRIES`, then the nearest), `stir`, `mixDrops`, `setBottle` (walls `WALL` round the inside, `bottleHalf` per
   shape), `calm` (the bottom row runs out a third of a row a step; a bottle from its lowest grains), `fill` (tests and
   the speed measurement), `patternOf` (a pot's pattern, or the speckle of a mix).
-- `tray.js` (pure): heights `h`, water `w` and wetness `wet` per cell (about 16,000 cells); `dig` (taken sand goes to a
+- `tray.js` (pure): heights `h`, water `w` and wetness `wet` per cell (about 24,000 cells, `TRAY_CELLS`); `dig` (taken sand goes to a
   ring round the brush, weighted to the sides of the stroke), `rake` (`RAKE_TINES` grooves `gap` cells apart across the
   stroke, each pressed to `RAKE_DEPTH` under flat sand and never deeper, so a point raked once or ten times, slowly or
   fast, looks the same; the sand goes on the ridges beside it; raked sand holds a steeper step, `RAKE_HOLD`; rusttafel.js
@@ -123,16 +123,17 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   per neighbour pair; soaking and slow drying), `calm` (Weer rustig: a wave `WAVE` columns wide runs from left to right in 90 steps and leaves the tray flat, the
   water and the castles it passes gone; only its band changes in a step), `castles` (the pictures' places, `knock`). Digging, sliding and smoothing never
   make or lose sand (tested); water is never made.
-- `sand-draw.js` (pure): the side view (`smoothLook`, `drawSand`) at 3 or 4 pixels per cell: a pixel is sand where the
+- `sand-draw.js` (pure): the side view (`smoothLook`, `drawSand`) at 3 pixels per cell: a pixel is sand where the
   settled sand of its four cells (bilinear) is half or more, so a heap's steps become smooth slopes, its colour the one
   with the most weight there; flat colours with each colour's pattern at about 12 CSS px, fixed to the canvas (`markAt`);
   an ink line of about 2.5 CSS px round the heap's outside (the settled sand grown by a cell, taken at the threshold
   `lam`), never between colours; a cell that changed in the last `LOOSE` frames holds a loose grain, a small round grain
   outside the heap; open air is clear (the back wall shows), a bottle's inside lightly tinted. Only the cells round a
-  change are drawn again. The tray (`drawTray`) at 3 to 5 pixels per cell (`traySc`): the height and water softened a
+  change are drawn again. The tray (`drawTray`) at 3 or 4 pixels per cell (`traySc`): the height and water softened a
   little, interpolated per pixel and put in its flat band (ridge, flat, furrow, deep; wet sand darker; water in three
   pond blues), with a contour line about 2 CSS px wide where a furrow meets flat sand (and a lighter one round a ridge),
-  so grooves and channels read as drawn shapes. Only the `TILE` x `TILE` cell tiles whose look changed are drawn again.
+  so grooves and channels read as drawn shapes. Only the `TILE` x `TILE` cell tiles whose look changed are drawn again,
+  one span of tiles per column of them (one `putImageData` a column).
 - `castle.js`: the castle, an upright sticker with a face standing on its mound (the door is its mouth), one drawing for
   the canvas (`castleSprite`) and the pictures (`castleSvg`).
 - `scenes.js` and `scene-art.js` (its path data and colours): the models of the Vijver, Lichtjes and Kleurenwind

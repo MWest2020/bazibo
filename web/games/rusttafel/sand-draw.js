@@ -241,7 +241,7 @@ export function drawSand(s, look, pix, dirty, all = false) {
         const j = yy * cols + xx;
         if (stamp[j] === frame) continue;
         stamp[j] = frame;
-        drawCell(s, look, pix, xx, yy, frame);
+        drawCell(s, look, pix, xx, yy);
       }
     }
   };
@@ -251,9 +251,9 @@ export function drawSand(s, look, pix, dirty, all = false) {
   return [x0 * sc, y0 * sc, (x1 + 1) * sc - 1, (y1 + 1) * sc - 1];
 }
 
-function drawCell(s, look, pix, cx, cy, frame) {
+function drawCell(s, look, pix, cx, cy) {
   const { cols, rows, grid } = s;
-  const { settled, grown, room, sc, subA, subT, L, lam, W, loose, age } = look;
+  const { settled, grown, room, sc, subA, subT, L, lam, W, loose } = look;
   const i = cy * cols + cx;
   const v = grid[i];
   const ox = cx * sc;
@@ -289,19 +289,18 @@ function drawCell(s, look, pix, cx, cy, frame) {
     return;
   }
   // the edge of something: pixel by pixel
-  const isLoose = v && v !== WALL && frame - age[i] < LOOSE;
   for (let jy = 0; jy < sc; jy++) {
     const py = oy + jy;
     const ya = Math.min(rows - 1, Math.max(0, cy + subA[jy]));
     const yb = Math.min(rows - 1, ya + 1);
-    const ty = cy + subA[jy] < 0 ? 1 : subT[jy];
+    const ty = cy + subA[jy] < 0 ? 0 : subT[jy];
     const ra = ya * cols;
     const rb = yb * cols;
     let o = py * W + ox;
     for (let jx = 0; jx < sc; jx++, o++) {
       const xa = Math.min(cols - 1, Math.max(0, cx + subA[jx]));
       const xb = Math.min(cols - 1, xa + 1);
-      const tx = cx + subA[jx] < 0 ? 1 : subT[jx];
+      const tx = cx + subA[jx] < 0 ? 0 : subT[jx];
       const i00 = ra + xa;
       const i10 = ra + xb;
       const i01 = rb + xa;
@@ -338,7 +337,9 @@ function drawCell(s, look, pix, cx, cy, frame) {
         pix[o] = c[2][(py % L) * L + ((ox + jx) % L)] ? c[1] : c[0];
         continue;
       }
-      if (isLoose && loose[jy * sc + jx]) {
+      // a grain outside the heap's shape (falling, or a lone one resting on the peak): a small round grain of its colour,
+      // never an ink blot
+      if (v && v !== WALL && loose[jy * sc + jx]) {
         pix[o] = (look.col[v] || colours(s, look, v))[0];
         continue;
       }

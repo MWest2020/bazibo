@@ -4005,8 +4005,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .btn.icon.rt-tool.rt-wind-swatch { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); border-radius: calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .btn.icon.rt-tool.rt-swatch { background: transparent; box-shadow: none; border-radius: 50%; padding: calc(1px * var(--bz-ui)); }
 :where(html.groot-scherm) .btn.icon.rt-tool.rt-swatch:active { transform: scale(0.94); box-shadow: none; }
-:where(html.groot-scherm) .btn.icon.rt-tool.rt-swatch[aria-pressed='true'] { background: transparent; outline: none; box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-surface), 0 0 0 calc(6px * var(--bz-ui)) var(--bz-group-acc); }
-:where(html.groot-scherm) .btn.icon.rt-tool.rt-swatch[aria-pressed='true']:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(7px * var(--bz-ui)); box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-surface), 0 0 0 calc(6px * var(--bz-ui)) var(--bz-group-acc); }
+:where(html.groot-scherm) .btn.icon.rt-tool.rt-swatch[aria-pressed='true'] { background: transparent; outline: none; box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-surface), 0 0 0 calc(6px * var(--bz-ui)) var(--bz-brand); }
+:where(html.groot-scherm) .btn.icon.rt-tool.rt-swatch[aria-pressed='true']:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(7px * var(--bz-ui)); box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--bz-surface), 0 0 0 calc(6px * var(--bz-ui)) var(--bz-brand); }
 :where(html.groot-scherm) #screen-rusttafel[data-act='kleurenwind'] .rt-tools { column-gap: calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-break { flex-basis: 100%; height: calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-tool-lock { right: calc(-4px * var(--bz-ui)); bottom: calc(-4px * var(--bz-ui)); width: calc(22px * var(--bz-ui)); height: calc(22px * var(--bz-ui)); border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-shadow-s); }
