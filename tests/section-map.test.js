@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LAYOUTS, sectionsFor, groupOf, orderGames, activeLayouts, migrateSections, foldTargets, FOLD_MIN, ALL_SECTION_IDS, flagOfSection } from '../web/js/section-map.js';
+import { LAYOUTS, sectionsFor, groupOf, orderGames, activeLayouts, migrateSections, foldTargets, FOLD_MIN, ALL_SECTION_IDS, flagOfSection, effectiveHidden, storeHidden, oldSections } from '../web/js/section-map.js';
 import { GAMES, GROUPS, hiddenForLang, shownHere } from '../web/js/games.js';
 import { RELEASE, resolveFlags, released } from '../web/js/release.js';
 import { gameShown } from '../web/js/ages.js';
@@ -93,17 +93,19 @@ test('every layout: a known flag in RELEASE, one line each (killable), sections 
 
 test('the first start with Tekenen: a parent who had switched Creatief off finds Tekenen off too, once', () => {
   const on = only('sectie-tekenen');
+  const pick = ({ hidden, met, order, changed }) => ({ hidden, met, order, changed });
   let r = migrateSections({ hidden: ['creative', 'action'], met: [] }, on);
-  assert.deepEqual(r, { hidden: ['creative', 'action', 'tekenen'], met: ['tekenen'], order: [], changed: true });
+  assert.deepEqual(pick(r), { hidden: ['creative', 'action', 'tekenen'], met: ['tekenen'], order: [], changed: true });
+  assert.deepEqual(r.base, ['creative']);
   // once: a parent who then switches Tekenen on again keeps it on
-  r = migrateSections({ hidden: ['creative', 'action'], met: r.met }, on);
-  assert.deepEqual(r, { hidden: ['creative', 'action'], met: ['tekenen'], order: [], changed: false });
+  r = migrateSections({ hidden: ['creative', 'action'], met: r.met, base: r.base }, on);
+  assert.deepEqual(pick(r), { hidden: ['creative', 'action'], met: ['tekenen'], order: [], changed: false });
   // Creatief on: Tekenen on
   assert.deepEqual(migrateSections({ hidden: ['action'], met: [] }, on).hidden, ['action']);
   // the flag off: nothing happens, nothing is met (it waits for the day the flag is on)
-  assert.deepEqual(migrateSections({ hidden: ['creative'], met: [] }, off), { hidden: ['creative'], met: [], order: [], changed: false });
+  assert.deepEqual(migrateSections({ hidden: ['creative'], met: [] }, off), { hidden: ['creative'], met: [], order: [], hiddenGames: [], base: [], changed: false });
   // junk in the save
-  assert.deepEqual(migrateSections({ hidden: 'creative', met: 7 }, on), { hidden: [], met: ['tekenen'], order: [], changed: true });
+  assert.deepEqual(pick(migrateSections({ hidden: 'creative', met: 7 }, on)), { hidden: [], met: ['tekenen'], order: [], changed: true });
   // a parent's order: Tekenen right where Creatief stands
   assert.deepEqual(migrateSections({ order: ['creative', 'learning', 'books'] }, on).order, ['creative', 'tekenen', 'learning', 'books']);
 });
@@ -134,7 +136,7 @@ test('the fold rule: a section with a fold and fewer than FOLD_MIN tiles showing
   assert.deepEqual(foldTargets({ creative: 10, tekenen: 2 }, on), { tekenen: 'creative' });
   assert.deepEqual(foldTargets({ creative: 10, tekenen: 0 }, on), {}, 'nothing showing: the section just hides');
   assert.deepEqual(foldTargets({ tekenen: 2 }, on), {}, 'its fold is not there');
-  assert.deepEqual(foldTargets({ creative: 10, tekenen: 2 }, on, LAYOUTS, (id) => id !== 'creative'), {}, 'never into a section a parent switched off');
+  assert.deepEqual(foldTargets({ creative: 0, tekenen: 2 }, on), {}, 'never into a section with no tiles showing');
   assert.deepEqual(foldTargets({ creative: 10, tekenen: 2 }, off), {}, 'flag off: no fold');
   // a chain, and a loop that never resolves
   const chain = [{ flag: 'x', sections: [{ id: 'a', fold: 'b' }, { id: 'b', fold: 'puzzles' }], games: {} }];
@@ -148,16 +150,19 @@ test('the fold rule: a section with a fold and fewer than FOLD_MIN tiles showing
 
 const PLAN = JSON.parse(read('docs/design/mockups-2026-12-sections/taxonomy.json')).aanbevolen;
 const V2 = LAYOUTS.find((l) => l.flag === 'secties-v2');
+const DEFAULT_V2 = ['rekenen', 'taal', 'puzzles', 'tekenen', 'books', 'wereld', 'ik', 'muziek', 'vrij', 'board', 'action'];
 const v2 = only('secties-v2');
 const PLAYERS = resolveFlags(RELEASE, false);
 const ACCEPT = resolveFlags(RELEASE, true);
 // the flags of players (or of the acceptance site) with 'secties-v2' on
 const flagsOn = (base) => (f) => released(f, { ...base, 'secties-v2': true });
 
-test("'secties-v2' on: the eleven sections in the plan's order, every game where taxonomy.json puts it, in its tile order", () => {
+test("'secties-v2' on: the eleven sections in the proposed default order, every game where taxonomy.json puts it, in its tile order", () => {
   assert.ok(V2, 'the layout is there');
-  assert.deepEqual(sectionsFor(v2).map((g) => g.id), PLAN.map(([id]) => id));
-  assert.deepEqual(sectionsFor(v2).map((g) => g.titleKey), PLAN.map(([id]) => `home.group.${id}`));
+  // the default order: the proposal of Mark's mail of 24 Dec 2026, 19:30 ("standaard onze nummering ook aanpassen")
+  assert.deepEqual(sectionsFor(v2).map((g) => g.id), DEFAULT_V2);
+  assert.deepEqual([...V2.order].sort(), PLAN.map(([id]) => id).sort(), 'the plan\'s eleven, each once');
+  for (const g of sectionsFor(v2)) assert.equal(g.titleKey, `home.group.${g.id}`);
   // the table is the plan's, exactly: the same games, the same sections, the same order
   assert.deepEqual(Object.entries(V2.games), PLAN.flatMap(([id, , games]) => games.map((g) => [g, id])));
   assert.equal(Object.keys(V2.games).length, GAMES.length, 'every game named once');
@@ -207,10 +212,10 @@ test("'secties-v2' migration: Leren off -> Rekenen, Taal, Wereld off; Creatief o
   assert.deepEqual(migrateSections({ hidden: ['learning'], met: [] }, v2).met, ['rekenen', 'taal', 'wereld', 'ik', 'tekenen', 'muziek', 'vrij']);
   // once: a parent who then switches Taal on again keeps it on
   const first = migrateSections({ hidden: ['learning'], met: [] }, v2);
-  const again = migrateSections({ hidden: ['learning', 'rekenen', 'wereld'], met: first.met }, v2);
+  const again = migrateSections({ hidden: ['learning', 'rekenen', 'wereld'], met: first.met, base: first.base, hiddenGames: first.hiddenGames }, v2);
   assert.deepEqual([again.hidden, again.changed], [['learning', 'rekenen', 'wereld'], false]);
   // flag off: nothing happens
-  assert.deepEqual(migrateSections({ hidden: ['learning'], met: [] }, off), { hidden: ['learning'], met: [], order: [], changed: false });
+  assert.deepEqual(migrateSections({ hidden: ['learning'], met: [] }, off), { hidden: ['learning'], met: [], order: [], hiddenGames: [], base: [], changed: false });
 });
 
 test("'secties-v2' and a parent's order: the new sections stand where their old one stood, in the plan's order", () => {
@@ -227,7 +232,7 @@ test("'secties-v2' and a parent's order: the new sections stand where their old 
   assert.deepEqual(shown(o3), ['tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'books', 'puzzles', 'board', 'muziek', 'vrij', 'action']);
   // no stored order: the default
   assert.deepEqual(order([]), []);
-  assert.deepEqual(shown([]), PLAN.map(([id]) => id));
+  assert.deepEqual(shown([]), DEFAULT_V2);
   // and with the flag off again the stored ids of before still work (the new ones are not there then)
   assert.deepEqual(orderedSections(sectionsFor(off).map((g) => g.id), o1), ['action', 'creative', 'books', 'learning', 'puzzles', 'board']);
 });
@@ -258,8 +263,8 @@ test("'secties-v2' fold rule per language: Taal joins Puzzels where fewer than t
       const c = tileCounts({ on: players, app, lang });
       assert.equal(c.taal, 1, `${lang}: Taal is Egeltje alone`);
       assert.deepEqual(foldTargets(c, players), { taal: 'puzzles' }, `${lang}${app ? ' app' : ''}`);
-      // never into a section a parent switched off
-      assert.deepEqual(foldTargets(c, players, LAYOUTS, (id) => id !== 'puzzles'), {}, `${lang}: Puzzels off`);
+      // into Puzzels also when a parent switched it off: Egeltje is off with it, Taal never pops out on its own
+      assert.deepEqual(foldTargets(c, players), { taal: 'puzzles' }, `${lang}: Puzzels off`);
     }
   }
   // French with its words (woorden-fr, 'test' on acceptance): Taal stays
@@ -308,4 +313,65 @@ test("'secties-v2' titles in all eight languages, and the meta.js comments of th
   for (const [game, why] of [['elastiek', /elastiekje is geen rekenen/], ['beweeg', /Dit ben ik/], ['codeer', /Rekenen/]]) {
     assert.match(read(`web/games/${game}/meta.js`), new RegExp(`group: '[a-z]+', //.*'secties-v2'.*${why.source}`), game);
   }
+});
+
+// ---------- the review of #560: a parent's "off" holds through the new sections, a rollback and a later change ----------
+
+test("review #560: games that move out of a section a parent switched off stay hidden in the section they move to", () => {
+  const kept = (hidden, on = v2, met = []) => migrateSections({ hidden, met }, on).hiddenGames.sort();
+  // Leren off: Rekenen, Taal and Wereld are off; what went elsewhere stays hidden there
+  assert.deepEqual(kept(['learning']), ['elastiek', 'gevoelens', 'kermis', 'puntjes']);
+  // with Tekenen met before ('sectie-tekenen' on): Verbind de puntjes was in Tekenen, which is on, so it shows
+  assert.deepEqual(kept(['learning'], only('sectie-tekenen', 'secties-v2'), ['tekenen']), ['elastiek', 'gevoelens', 'kermis']);
+  // Creatief off: Papegaai (the microphone) and Lachspiegel (the camera) do not come back in Dit ben ik
+  assert.deepEqual(kept(['creative']), ['lachspiegel', 'papegaai']);
+  assert.deepEqual(kept(['action']), ['beweeg'], 'Actie off: Beweegdisco stays hidden');
+  assert.deepEqual(kept(['puzzles']), ['woordzoeker', 'zweeds'], 'Puzzels off: the word games stay hidden in Taal');
+  // a section that is off itself hides its games anyway: nothing to keep for those
+  assert.deepEqual(kept(['learning', 'creative', 'action']), ['elastiek', 'kermis']);
+  assert.deepEqual(kept([]), []);
+  // once: a parent who shows them again (an empty list) keeps them shown
+  const first = migrateSections({ hidden: ['creative'], met: [] }, v2);
+  const again = migrateSections({ hidden: first.hidden, met: first.met, base: first.base, hiddenGames: [] }, v2);
+  assert.deepEqual([again.hiddenGames, again.changed], [[], false]);
+});
+
+test("review #560: an old section switched off or on while 'secties-v2' was off is mapped again when it comes back", () => {
+  const first = migrateSections({ hidden: [], met: [] }, v2);
+  assert.deepEqual(first.base, []);
+  assert.deepEqual(oldSections(v2), ['learning', 'creative', 'action', 'puzzles']);
+  // the flag killed, the parent switches Leren off, the flag on again
+  const back = migrateSections({ hidden: ['learning'], met: first.met, base: first.base, hiddenGames: first.hiddenGames }, v2);
+  assert.deepEqual(back.hidden, ['learning', 'rekenen', 'taal', 'wereld']);
+  assert.deepEqual(back.hiddenGames.sort(), ['elastiek', 'gevoelens', 'kermis', 'puntjes']);
+  assert.deepEqual(back.base, ['learning']);
+  // and Puzzels off meanwhile: the word games stay hidden in Taal
+  assert.deepEqual(migrateSections({ hidden: ['puzzles'], met: first.met, base: [], hiddenGames: [] }, v2).hiddenGames, ['woordzoeker', 'zweeds']);
+  // Leren on again while the flag was off: its new sections and games come back with it
+  const on = migrateSections({ hidden: ['rekenen', 'taal', 'wereld'], met: back.met, base: ['learning'], hiddenGames: back.hiddenGames }, v2);
+  assert.deepEqual([on.hidden, on.hiddenGames, on.base], [[], [], []]);
+  // Dit ben ik: off again only when all three of its sections are off
+  const all = migrateSections({ hidden: ['learning', 'creative', 'action'], met: first.met, base: ['learning', 'creative'] }, v2);
+  assert.ok(all.hidden.includes('ik'));
+  // a device that met the sections before `base` was kept (null): nothing is mapped again, base is written
+  const legacy = migrateSections({ hidden: ['learning'], met: first.met }, v2);
+  assert.deepEqual([legacy.hidden, legacy.hiddenGames, legacy.base, legacy.changed], [['learning'], [], ['learning'], true]);
+});
+
+test("review #560: a rollback ('secties-v2' off) counts an old section off when all its new sections are, and a parent's choice keeps the two in step", () => {
+  // the flag off: Leren off when Rekenen, Taal and Wereld are all off (Dit ben ik came from three: it does not count)
+  assert.deepEqual(effectiveHidden(['rekenen', 'taal', 'wereld'], off), ['rekenen', 'taal', 'wereld', 'learning']);
+  assert.deepEqual(effectiveHidden(['rekenen', 'taal'], off), ['rekenen', 'taal'], 'Wereld on: Leren shows');
+  assert.deepEqual(effectiveHidden(['tekenen', 'muziek', 'vrij', 'ik'], off), ['tekenen', 'muziek', 'vrij', 'ik', 'creative']);
+  // only for a layout that took the old section away: Tekenen of 'sectie-tekenen' off says nothing about Creatief
+  assert.deepEqual(effectiveHidden(['tekenen'], off), ['tekenen']);
+  // the flag on: nothing derived (Leren is not there)
+  assert.deepEqual(effectiveHidden(['rekenen', 'taal', 'wereld'], v2), ['rekenen', 'taal', 'wereld']);
+  // a parent's choice with the flag on: the old section follows its new ones
+  assert.deepEqual(storeHidden(['rekenen', 'taal', 'wereld'], v2), ['rekenen', 'taal', 'wereld', 'learning']);
+  assert.deepEqual(storeHidden(['learning', 'rekenen', 'wereld'], v2), ['rekenen', 'wereld'], 'Taal on again: Leren is no longer off');
+  // with the flag off: Leren switched on again takes Rekenen, Taal and Wereld with it (else it would stay off)
+  assert.deepEqual(storeHidden([], off).length, 0);
+  assert.deepEqual(storeHidden(['rekenen', 'taal', 'wereld', 'action'].filter((x) => x !== 'learning'), off), ['action']);
+  assert.deepEqual(storeHidden(['learning', 'rekenen', 'taal', 'wereld'], off), ['learning', 'rekenen', 'taal', 'wereld']);
 });

@@ -13,7 +13,7 @@ import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections, orderedSections } from './sections.js';
-import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, ALL_SECTION_IDS } from './section-map.js';
+import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, effectiveHidden, storeHidden, oldSections, ALL_SECTION_IDS } from './section-map.js';
 import { V2_MARKS, V2_MARKS_DARK } from './section-marks.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
@@ -832,7 +832,7 @@ function showTilesForLang() {
   let changed = false;
   if (agesOn()) useAges(store.loadAges()); // read from the save every time (a save read late is the truth at once)
   for (const tile of document.querySelectorAll('#tile-groups .tile')) {
-    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game);
+    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game) || keptOff(tile.dataset.game);
     if (tile.hidden !== hide) changed = true;
     tile.hidden = hide;
     // acceptance only: the red mark of a tile that is there because of a 'test' flag (its game's, or a language's words)
@@ -868,11 +868,14 @@ function foldTiles() {
     const tiles = tilesOf(id);
     if (tiles) tiles.append(...[...tiles.children].sort((a, b) => (TILE_POS.get(a) ?? 0) - (TILE_POS.get(b) ?? 0)));
   }
+  // the tiles the language and the ages leave (a game kept hidden by a parent's "off" still counts: a parent's choice
+  // never makes a section fold away, e.g. Dit ben ik with Creatief off into a Vrij spelen that is off too)
   const counts = {};
-  for (const g of SECTIONS) if (tilesOf(g.id)) counts[g.id] = tilesOf(g.id).querySelectorAll('.tile:not([hidden])').length;
-  // never into a section a parent switched off
+  const lang = getLang();
+  for (const g of SECTIONS) if (tilesOf(g.id)) counts[g.id] = [...tilesOf(g.id).querySelectorAll('.tile')].filter((tile) => !tileGone(tile.dataset.game, lang)).length;
+  // also into a section a parent switched off: the tiles are then off with it (foldTargets)
   const shown = sectionsUi ? shownSections(presentSections(), sectionsUi.hidden()) : null;
-  const into = foldTargets(counts, isOn, undefined, (id) => !shown || shown.includes(id));
+  const into = foldTargets(counts, isOn);
   for (const [from, to] of Object.entries(into)) {
     if (shown && !shown.includes(from)) continue; // a section a parent switched off lends nothing: its tiles stay hidden
     for (const tile of [...tilesOf(from).children]) {
@@ -900,12 +903,63 @@ function orderHome() {
 /** A new section of section-map.js (flag 'sectie-tekenen': Tekenen) starts switched off where a parent had switched off
  *  the sections its games came from (Creatief); once per section on this device (migrateSections). */
 function meetNewSections() {
+  // a save that could not be read yet: the step waits for the real one (it would write an empty list over the parent's,
+  // the review of #560), and runs once it is read (storage.js whenSaveRead)
+  if (store.readFailed()) {
+    store.whenSaveRead(() => {
+      meetNewSections();
+      showTilesForLang();
+      sectionsUi?.render();
+    });
+    return;
+  }
   const order = store.loadSectionOrder();
-  const met = migrateSections({ hidden: store.loadHiddenSections(), met: store.loadSectionsMet(), order }, isOn);
+  const met = migrateSections({ hidden: store.loadHiddenSections(), met: store.loadSectionsMet(), order, hiddenGames: store.loadHiddenGames(), base: store.loadSectionsBase() }, isOn);
   if (!met.changed) return;
   store.saveHiddenSections(met.hidden, ALL_SECTION_IDS);
   store.saveSectionsMet(met.met);
+  store.saveHiddenGames(met.hiddenGames);
+  store.saveSectionsBase(met.base);
   if (met.order.join() !== order.join()) store.saveSectionOrder(met.order); // a parent's order: the new section where its old one stands
+}
+/** What Onderdelen op het beginscherm reads and writes (sections-ui.js): the sections that are off as the home screen
+ *  treats them (section-map.js effectiveHidden: an old section is off after a rollback when all its new ones are), and a
+ *  parent's choice stored in step (storeHidden), marked as the parent's (storage.js carries it over a failed read). A
+ *  section switched on again shows the games kept hidden in it (migrateSections hiddenGames). */
+const sectionsStore = {
+  loadHiddenSections: () => effectiveHidden(store.loadHiddenSections(), isOn),
+  saveHiddenSections(list, known) {
+    const before = effectiveHidden(store.loadHiddenSections(), isOn);
+    const next = storeHidden(list, isOn);
+    store.saveHiddenSections(next, known, { parent: true });
+    const onAgain = before.filter((id) => !list.includes(id));
+    const kept = store.loadHiddenGames();
+    const left = kept.filter((id) => !onAgain.includes(sectionOf(GAMES.find((g) => g.id === id))));
+    if (left.length !== kept.length) store.saveHiddenGames(left, { parent: true });
+    // the old sections as they are now: the next start maps only what changes after this (migrateSections base)
+    const olds = oldSections(isOn);
+    if (olds.length) store.saveSectionsBase(olds.filter((x) => next.includes(x)));
+  },
+};
+/** The games kept hidden (migrateSections hiddenGames), by the section they came from, for Onderdelen's note:
+ *  [{ from, title, games: their names }] (only games this page shows). */
+function keptGroups() {
+  const out = [];
+  for (const id of store.loadHiddenGames()) {
+    const g = SHOWN.find((x) => x.id === id);
+    if (!g) continue;
+    const from = firstSectionOf(g);
+    let row = out.find((r) => r.from === from);
+    if (!row) out.push((row = { from, title: t(`home.group.${from}`), games: [] }));
+    row.games.push(t(g.titleKey).replace(/\u00AD/g, ''));
+  }
+  return out;
+}
+/** A game's section with no layout of section-map.js on (meta.js `group`): the old section named in Onderdelen's note. */
+const firstSectionOf = (game) => groupOf(game, () => false);
+/** Whether game `id` is kept hidden: it moved out of a section a parent had switched off (migrateSections hiddenGames). */
+function keptOff(id) {
+  return !!sectionsUi && store.loadHiddenGames().includes(id);
 }
 // Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
 let favorites = null;
@@ -939,6 +993,10 @@ function ageOff(id) {
 }
 /** A tile the home screen does not show: a word game in a language without its words, or a game outside the ages. */
 function tileOff(id, lang) {
+  return tileGone(id, lang) || keptOff(id);
+}
+/** A tile the language or the ages take away (what the fold rule counts against: foldTiles). */
+function tileGone(id, lang) {
   return hiddenForLang(id, lang) || ageOff(id) || testOff(id);
 }
 /** The smoke test only (?test, an init script; a link cannot set it): tiles taken off as a language would, to check
@@ -947,7 +1005,7 @@ const testOff = (id) => TESTING && Array.isArray(window.__baziboTileOff) && wind
 /** Whether game `id` sits in a section a parent switched off (then no other game opens it either). */
 function inSectionOff(id) {
   if (!sectionsUi) return false;
-  if (ageOff(id)) return true;
+  if (ageOff(id) || keptOff(id)) return true;
   // where its tile stands now (a tile lent by the fold rule counts in the section it stands in)
   const group = document.querySelector(`#tile-groups .tile-group:not(.fav-group) .tile[data-game="${id}"]`)?.closest('.tile-group')?.dataset.group ?? sectionOf(GAMES.find((g) => g.id === id));
   return GROUP_IDS.has(group) && !shownSections(presentSections(), sectionsUi.hidden()).includes(group);
@@ -1835,14 +1893,16 @@ async function boot() {
     sectionsUi = setupSections({
       $,
       t,
-      store,
+      store: sectionsStore,
       groups: SECTIONS,
       known: ALL_SECTION_IDS,
+      // the games kept hidden since a parent's "off" of before, with the way to show them again
+      kept: { groups: keptGroups, show: (from) => store.saveHiddenGames(store.loadHiddenGames().filter((id) => firstSectionOf(GAMES.find((g) => g.id === id)) !== from), { parent: true }) },
       present: presentSections,
       namesOf: (id) => tilesOfSection(id).map((tile) => tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || ''),
       markOf: markOfSection,
       // Volgorde (flag 'ouders-volgorde', 'test'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?")
-      order: isOn('ouders-volgorde') ? { get: () => store.loadSectionOrder(), set: (list) => store.saveSectionOrder(list), flag: 'ouders-volgorde' } : null,
+      order: isOn('ouders-volgorde') ? { get: () => store.loadSectionOrder(), set: (list) => store.saveSectionOrder(list, { parent: true }), flag: 'ouders-volgorde' } : null,
       askParent,
       hideOverlay,
       show,
@@ -1856,7 +1916,7 @@ async function boot() {
       // menu at its next render (fold.js applyAges)
       ages: isOn('ouders-leeftijd') ? { get: () => store.loadAges(), set: (list) => (store.saveAges(list), showTilesForLang()) } : null,
     });
-    if (isOn('ouders-leeftijd')) showTilesForLang();
+    showTilesForLang(); // the ages, and the games kept hidden (keptOff), now that the screen is there
     onLangChange(() => sectionsUi.render());
   }
   // Alleen gratis spellen: a parent's choice, only while the full version is not owned (owned, nothing is locked)
