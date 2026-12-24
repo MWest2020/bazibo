@@ -18,6 +18,12 @@ neither Zoek de verschillen nor Voorlezen, so one version name stays one content
 promotional text) and the iPhone and iPad screenshots were brought up to date for this version (store listing check). The
 en-US, de-DE, fr-FR and es-ES notes were proofread by agy (Gemini, a second model) on 23 Dec 2026 (all four changed a
 little). Android gets the same with 1.21.1 or later (version code 27 or higher).
+Built from `production` f532a21 (prod/2026-12-24T013018Z, promote run 51482849738): iOS build 15.1 (ios run 51484048112,
+VALID), App Store version 1.21.1 (45e0b746-1d09-46ff-8bc3-a71a7cab1d0d) with these five "What's New" texts, the new
+descriptions and promotional texts, the 80 new screenshots (iPhone 6.7"/6.9" and iPad 13", five languages), review notes
+on what is new (Voorlezen off by default, bundled audio, nothing sent) and a fresh review code (`app-review-1.21.1`);
+submitted for App Review through the API on 24 Dec 2026 (review submission e7171306-803f-4862-bc73-b12ba8a803df,
+WAITING_FOR_REVIEW); nothing else was in review. No Android 1.21.1 and no partner APK for it (iOS only, as 1.20.1).
 
 nl-NL:
 

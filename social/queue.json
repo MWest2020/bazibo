@@ -493,6 +493,32 @@
       "posted_at": null
     },
     {
+      "id": "dec-28-voorlezen-verschillen",
+      "title": "Voorlezen als optie, en Zoek de verschillen",
+      "kind": "release",
+      "not_before": "2026-12-28",
+      "status": "draft",
+      "note": "Sinds 24 december live op bazibo.nl: Zoek de verschillen (productie e02b86c, promote 51469532935, op je \"live\" van 23 december) en Voorlezen als optie, standaard uit (productie f532a21, promote 51482849738, op je \"top. dan een post en het optioneel maken\"). iPhone en iPad krijgen beide met versie 1.21.1 (ingediend bij Apple), Android met de volgende update. Carrousel van 3 op donkerblauw (de post ervoor, dec-27-glijhockey-willekeurig, is crème). Schermafbeeldingen van bazibo-prod.pages.dev (hetzelfde als bazibo.nl) als gratis webversie, met Voorlezen door een ouder aangezet; zonder kinderen. Collab met je eigen account (Westerweel Works), zoals elke Bazibo-post. Achter de Glijhockey-post en vóór de reels; vroegst maandag 28 december om 19:00, één per dag.",
+      "caption": "Voorlezen: nu als optie, met een Nederlandse en een Vlaamse stem.\n\nVoor kinderen die (nog) niet zo goed lezen. Zet het aan bij Instellingen › Voor ouders › Voorlezen. Dan komt er bij de uitleg in de spelletjes een grote knop met een luidspreker: tik erop en de uitleg wordt voorgelezen. Kies de stem van Pim, of de Vlaamse stem van Nathalie. Het staat standaard uit, en er wordt niets verstuurd.\n\nEn nieuw: Zoek de verschillen. Twee plaatjes uit onze verhalen, bijna hetzelfde. Tik wat anders is: 3 verschillen voor 3-5 jaar, 5 voor 6-7 en 7 voor 8-10. Geen klok, en nooit fout.\n\nNu op bazibo.nl. In de apps komt het met de volgende update.\n\nSwipe voor alle drie, en speel gratis op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #voorlezen #lezen #puzzelen #kleuters #kinderspelletjes #spelenderwijsleren #zonderreclame",
+      "x_caption": "Voorlezen: nu als optie, met een Nederlandse en een Vlaamse stem.\n\nEn nieuw: Zoek de verschillen.\n\nNu op bazibo.nl.",
+      "images": [
+        {
+          "file": "dec-28-voorlezen-verschillen/1.jpg",
+          "alt": "Donkerblauwe afbeelding met bovenaan het Bazibo-logo en een roze label Nieuw. De kop: Voorlezen: nu als optie, met een Nederlandse en een Vlaamse stem. De tekst: Voor kinderen die nog niet zo goed lezen. Ouders zetten het aan. Daaronder een luidspreker met Voorlezen en de speltegel van Zoek de verschillen. Rechts een telefoon met het scherm Voorlezen in de Bazibo-app: Uit, Aan (gekozen) en Aan, en meteen voorlezen; bij Stem Pim (gekozen) en Nathalie (Vlaams), met eronder over de stemmen; onderaan de knop Lees voor. Linksonder: Swipe voor beide. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-28-voorlezen-verschillen/2.jpg",
+          "alt": "Donkerblauwe afbeelding met het label Nieuw en de kop Een knop die voorleest. De tekst: Bij de uitleg in de spelletjes komt een grote knop met een luidspreker. Tik erop en de uitleg wordt voorgelezen, door Pim of door Nathalie (Vlaams). Het staat standaard uit en er wordt niets verstuurd. Rechts een telefoon met de uitleg van Treintje, Leg het spoor, met daaronder de knop Lees voor, de uitlegtekst en de knop Oké. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        },
+        {
+          "file": "dec-28-voorlezen-verschillen/3.jpg",
+          "alt": "Donkerblauwe afbeelding met het label Nieuw en de kop Zoek de verschillen. De tekst: Nieuw: twee plaatjes uit onze verhalen, bijna hetzelfde. Tik wat anders is: 3, 5 of 7 verschillen, per leeftijd. Geen klok, en nooit fout. Rechts een telefoon met Zoek de verschillen in de Bazibo-app, 3-5 jaar, De schildpad en de haas: twee bijna gelijke plaatjes van een haas en een schildpad in het gras, met ringen om twee gevonden verschillen, en de regel 2 van de 3 gevonden. Zoek nog even verder. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
