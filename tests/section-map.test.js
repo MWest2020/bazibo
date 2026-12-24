@@ -375,3 +375,18 @@ test("review #560: a rollback ('secties-v2' off) counts an old section off when 
   assert.deepEqual(storeHidden(['rekenen', 'taal', 'wereld', 'action'].filter((x) => x !== 'learning'), off), ['action']);
   assert.deepEqual(storeHidden(['learning', 'rekenen', 'taal', 'wereld'], off), ['learning', 'rekenen', 'taal', 'wereld']);
 });
+
+test("re-review of #567: Tekenen of 'sectie-tekenen' is a parent's own switch; a kept choice survives an unrelated change", () => {
+  const tekenOnly = only('sectie-tekenen');
+  // only 'sectie-tekenen' on: switching Tekenen off keeps it off (it is a section there, not one of secties-v2's)
+  assert.deepEqual(storeHidden(['tekenen'], tekenOnly), ['tekenen']);
+  assert.deepEqual(storeHidden(['tekenen'], tekenOnly, LAYOUTS, []), ['tekenen']);
+  // and it never makes Creatief count as off by itself
+  assert.deepEqual(effectiveHidden(['tekenen'], tekenOnly), ['tekenen']);
+  assert.deepEqual(effectiveHidden(['tekenen', 'muziek', 'vrij'], tekenOnly), ['tekenen', 'muziek', 'vrij', 'creative'], 'the ones not there now');
+  // every flag off: a stale Tekenen choice stays when the parent changes something else (Creatief never was off)
+  assert.deepEqual(storeHidden(['tekenen', 'action'], off, LAYOUTS, ['tekenen']), ['tekenen', 'action']);
+  // but Creatief switched on again (it was off by its new sections) takes them with it
+  assert.deepEqual(storeHidden([], off, LAYOUTS, ['tekenen', 'muziek', 'vrij']), []);
+  assert.deepEqual(storeHidden(['action'], off, LAYOUTS, ['rekenen', 'taal', 'wereld']), ['action'], 'Leren on again');
+});

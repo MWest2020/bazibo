@@ -36400,6 +36400,23 @@ def secties_v2_review(browser, base, problems):
     if any(x in shown for x in ("rekenen", "taal", "wereld")) or "gevoelens" in page.evaluate(VISIBLE_TILES_JS):
         problems.append(f"{name}: Leren off while the flag was off, the home screen shows {shown}")
     ctx.close()
+    # the re-review of #567: with only 'sectie-tekenen' on, Tekenen switched off stays off (it is a section of its own there)
+    name = f"{label} tekenen alone"
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({**TEKEN_SECTIE_ON, **VOLGORDE_ON}))
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", name)
+    volgorde_open(page)
+    b = page.locator("#screen-sections [data-section='tekenen'] [data-section-on='false']")
+    b.scroll_into_view_if_needed()
+    b.tap()
+    page.wait_for_timeout(200)
+    if page.get_attribute("#screen-sections [data-section='tekenen'] [data-section-on='false']", "aria-pressed") != "true":
+        problems.append(f"{name}: Tekenen's Uit snapped back")
+    volgorde_home(page)
+    if "tekenen" in page.evaluate(SECTIES_JS) or "tekenen" not in (page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.hiddenSections") or []):
+        problems.append(f"{name}: Tekenen is not off: {page.evaluate(SECTIES_JS)}")
+    ctx.close()
     # the flag off (a rollback): Rekenen, Taal and Wereld off means Leren off
     if flag_off("secties-v2"):
         name = f"{label} rollback"

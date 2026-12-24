@@ -928,7 +928,7 @@ const sectionsStore = {
   loadHiddenSections: () => effectiveHidden(store.loadHiddenSections(), isOn),
   saveHiddenSections(list, known) {
     const before = effectiveHidden(store.loadHiddenSections(), isOn);
-    const next = storeHidden(list, isOn);
+    const next = storeHidden(list, isOn, undefined, store.loadHiddenSections());
     store.saveHiddenSections(next, known, { parent: true });
     const onAgain = before.filter((id) => !list.includes(id));
     const kept = store.loadHiddenGames();
