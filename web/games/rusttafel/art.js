@@ -155,7 +155,7 @@ function lightsCard() {
  * mengen does.
  */
 export const WIND_COLOURS = Object.freeze([
-  Object.freeze({ id: 'geel', hex: '#ffdf85', solid: '#e9b43f', pattern: 'dots' }),
+  Object.freeze({ id: 'geel', hex: '#ffd766', solid: '#e9b43f', pattern: 'dots' }),
   Object.freeze({ id: 'blauw', hex: '#a3d2f2', solid: '#74b4ea', pattern: 'hstripes' }),
   Object.freeze({ id: 'roze', hex: '#f5a9cb', solid: '#ef84b6', pattern: 'cross' }),
   Object.freeze({ id: 'groen', hex: '#9bdcd2', solid: '#4cc0b4', pattern: 'checks' }),
