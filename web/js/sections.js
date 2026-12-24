@@ -118,3 +118,20 @@ export function moveSection(present, order, id, by) {
 export function isDefaultOrder(present, order) {
   return orderedSections(present, order).join() === present.join();
 }
+
+/** Section `id` to place `to` (0-based) among the sections there now (drag and drop on Onderdelen; Mark's mail of
+ *  24 Dec 2026, 19:30: "voor de ouders een drag en drop, of in elk geval een nummering"): the new list to store, built
+ *  from moveSection one place at a time, so the ids of sections not there now keep their places as they do there. */
+export function placeSection(present, order, id, to) {
+  let list = readOrder(order);
+  const now = orderedSections(present, list);
+  let at = now.indexOf(id);
+  const want = Math.max(0, Math.min(now.length - 1, Math.trunc(Number(to))));
+  if (at < 0 || !Number.isFinite(want)) return list;
+  while (at !== want) {
+    const by = want > at ? 1 : -1;
+    list = moveSection(present, list, id, by);
+    at += by;
+  }
+  return list;
+}
