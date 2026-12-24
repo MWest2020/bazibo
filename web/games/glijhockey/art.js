@@ -62,8 +62,10 @@ export function modeArt(mode) {
   return `<svg viewBox="0 0 120 80" aria-hidden="true"><rect x="3" y="14" width="114" height="52" rx="14" fill="${COLOURS.table}" stroke="${INK}" stroke-width="3.5"/><path d="M60 16v48" stroke="${COLOURS.line}" stroke-width="3" stroke-dasharray="4 5"/>${pusherSvg('a', 32, 39, 17)}${pusherSvg('b', 88, 39, 17)}</svg>`;
 }
 
-/** Menu: Rustig (one slow wave) or Wat sneller (a quicker wave). */
+/** Menu: Rustig (one slow wave) or Wat sneller (a quicker wave); Snel (the speeds by age, 'glijhockey-snel'): three
+ *  quick streaks and a small puck. */
 export function speedArt(speed) {
+  if (speed === 'snel') return `<svg viewBox="0 0 96 80" aria-hidden="true"><path d="M8 28h48M18 40h46M8 52h48" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>${puckSvg(82, 40, 7)}</svg>`;
   const d = speed === 'fast' ? 'M8 40q8-18 16 0t16 0 16 0 16 0 16 0' : 'M8 40q18-22 36 0t36 0';
   return `<svg viewBox="0 0 96 80" aria-hidden="true"><path d="${d}" fill="none" stroke="${INK}" stroke-width="6" stroke-linecap="round"/>${puckSvg(speed === 'fast' ? 84 : 86, 40, 9)}</svg>`;
 }
