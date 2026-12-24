@@ -470,7 +470,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   sneller opt-in in the full version, to 3, 5 or 7 ([Glijhockey](../games/glijhockey.md); smoke part `glijhockey`:
   `glijhockey_hidden` checks there is no tile and no way in while it is off, `glijhockey_flow` and `glijhockey_layouts`
   force it on). Off: no tile, Actie as before, its line on Plannen / Roadmap hidden (`data-release`), no website page.
-  `'test'` since 24 Dec 2026 (Mark's chat of 24 Dec 2026: "hockey op bazibo moet ook een snellere versie hebben. nu on de
+  `true` since 24 Dec 2026 (Mark's mail of 24 Dec 2026, 23:54 CET: "hockey live"; `'test'` from earlier that day, on his
+  chat of 24 Dec 2026: "hockey op bazibo moet ook een snellere versie hebben. nu on de
   leeftijd 6-8+ is het te langzaam. misschien mogelijkheid iets kleinere pucks?"): `'glijhockey-snel'`, Glijhockey's speeds
   by age: three speed cards, each with its age (Rustig 3-5 exactly as before, Wat sneller 6-7 quicker with a slightly
   smaller puck, Snel 8-10 a small, fast puck and a quicker Bol; [Glijhockey](../games/glijhockey.md#speeds-by-age); smoke
