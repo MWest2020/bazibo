@@ -59,7 +59,11 @@ start with them off, `DEFAULTS_OFF`): Settings › "Al een code?" behind the gat
 one POST with `code` and a 32-hex `device` and no cookie or referrer, nothing else outside the app, no
 word or link about buying outside the app's own purchase, and the website's privacy page with the count
 lines; Settings' "Voor
-ouders: ik heb een code" behind the gate (gone once open, absent in the app); `sw_update`, on its
+ouders: ik heb een code" behind the gate (gone once open, absent in the app); `mijn_code` (also alone, `tests/smoke.py
+mijn_code`; flag `code-andere-apps`): Settings › Voor ouders › Mijn code, no tile before the full version is open, the
+website's code after the mail's link (the card with the code read-only, Kopieer de code onto the clipboard, the line and
+"Zie welke apps" behind the gate to westerweel.work/code/), a stand-in Android app's code (no way out, no address in the
+page), a store purchase (the card that there is no code, only Oké) and the flag off (no tile), `shots/mijn-code-*`; `sw_update`, on its
 own server over a copy of `web/`: the build from before the update fix, opened from a `#unlock=`
 link, replaced by a new one (the worker reloads the old page itself and the code comes along as
 `?unlock=`), then a new build reaching the page on the home screen without a second reload, and
