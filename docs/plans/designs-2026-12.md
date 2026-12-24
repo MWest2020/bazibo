@@ -379,6 +379,14 @@ moving in every moment, as a still scene sleeps). Goal: 55 or more in every acti
 - **Not proven:** a real cheap tablet's GPU and screen (headless composites in software, at 60 Hz), warming up over
   minutes, and sound. The numbers were noisy while the machine was busy (load 15-30 on 4 cores during the first runs:
   20-50 fps); these are from a quiet machine (load about 3).
+- **Version 2 (24 Dec 2026, #557):** the flat tray at 2-3 pixels a cell drawn tile by tile where its look changed,
+  the castle as a picture, Weer rustig as a wave, the pond on one canvas, leaves and petals from cached sprites. The
+  machine was busy all afternoon (load 6-11 on 4 cores; the fixed loop 110-260 ms unslowed instead of 76-85), so
+  `tools/rusttafel-fps.py --target 340` slows the CPU only until that loop takes the reference's 340 ms. Phone 390x844:
+  57-60 everywhere (strooien 60, graven dig and water 60, Weer rustig 55, vijver 58, lichtjes 60, kleurenwind ribbons
+  60, leaves 52-58, drift 58-60). Tablet 1180x820: the sand 55-60; the canvas scenes 33-43, the same as `main` in the
+  same minutes (vijver 36 / 37, lichtjes 37 / 39, ribbons 52 / 34 between runs): on a busy machine the software
+  compositor is the limit there, not the script (under 2 ms a frame). To measure again on a quiet machine.
 
 ### Magic sand: where is it?
 

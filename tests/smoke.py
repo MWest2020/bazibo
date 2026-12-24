@@ -21023,6 +21023,27 @@ def rusttafel_flow(browser, base, problems):
     st = rt_state(page)
     if st["act"] != "vijver" or st["rings"] != 3:
         problems.append(f"{label}: three taps on the pond made {st['rings']} rings")
+    # a gentle tap calls the fish: within a second the fish in reach are closer (Mark, 24 Dec 2026: "Vijver reageren
+    # de vissen niet, wat ik wel verwacht"); a quick second tap scatters them
+    page.wait_for_timeout(2500)
+    x, y = rt_at(page, 0.5, 0.45)
+    ox, oy = rt_at(page, 0, 0)
+    dist = lambda fish: sorted(((fx - (x - ox)) ** 2 + (fy - (y - oy)) ** 2) ** 0.5 for fx, fy in fish)
+    before = dist(rt_state(page)["fish"])
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(1000)
+    after = dist(rt_state(page)["fish"])
+    if not sum(after[:3]) < sum(before[:3]) - 60:
+        problems.append(f"{label}: a tap on the pond, the three nearest fish {[round(d) for d in before[:3]]} -> {[round(d) for d in after[:3]]} px in a second")
+    page.screenshot(path=str(SHOTS / "rusttafel-vijver-tap-390x844.png"))
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(80)
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(900)
+    scattered = dist(rt_state(page)["fish"])
+    if not sum(scattered[:3]) > sum(after[:3]) + 60:
+        problems.append(f"{label}: two quick taps, the nearest fish {[round(d) for d in after[:3]]} -> {[round(d) for d in scattered[:3]]} px: not scattered")
+    page.wait_for_timeout(2500)
     x, y = rt_at(page, 0.5, 0.5)
     fish0 = rt_state(page)["fish"]
     d0 = min(((fx - (x - rt_at(page, 0, 0)[0])) ** 2 + (fy - (y - rt_at(page, 0, 0)[1])) ** 2) ** 0.5 for fx, fy in fish0)
@@ -21052,7 +21073,7 @@ def rusttafel_full(browser, base, problems):
     mengen's) on screen and in the live line; the bottles one after the other (sand only inside the glass); Graven en
     bouwen: a real drag digs a furrow (sand moved, never made or lost), the castle by a tap, water from the bucket;
     Lichtjes: two fingers at once each gather lights, let go they drift apart; Kleurenwind: two swipes, two ribbons
-    in two colours that fade; the back button from the keyboard leaves at once; with reduced motion the fish stay
+    in two colours that fade, a chosen colour for the next swipes, leaves and petals that ride the wind and fade; the back button from the keyboard leaves at once; with reduced motion the fish stay
     still; no voice, nothing from outside."""
     label = "rusttafel full"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=RT_ON)
@@ -21123,6 +21144,8 @@ def rusttafel_full(browser, base, problems):
     page.wait_for_timeout(200)
     if rt_state(page)["sand"]["sand"] <= st["sand"]["sand"] + 10:
         problems.append(f"{label}: the castle mould pressed no castle")
+    if rt_state(page)["castles"] != 1:
+        problems.append(f"{label}: the castle picture: {rt_state(page)['castles']}")
     page.locator("#rt-tools [data-tool='water']").tap()
     page.wait_for_timeout(150)
     x, y = rt_at(page, 0.3, 0.33)
@@ -21162,6 +21185,30 @@ def rusttafel_full(browser, base, problems):
     page.screenshot(path=str(SHOTS / "rusttafel-kleurenwind-390x844.png"))
     if not bz_wait(page, "window.__bubbels.rusttafel.state().ribbons === 0", 6000):
         problems.append(f"{label}: the ribbons did not fade")
+    # a colour chosen: every swipe that colour; leaves and petals ride the wind and fade (Mark, 24 Dec 2026: "kleurtjes
+    # kiezen, iets van blaadjes of zo")
+    page.locator("#rt-tools [data-wcolour='3']").tap()
+    page.wait_for_timeout(150)
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.1, 0.3)), tuple(rt_at(page, 0.9, 0.4))])
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.1, 0.6)), tuple(rt_at(page, 0.9, 0.7))])
+    st = rt_state(page)
+    if st["windColour"] != 3 or st["ribbonColours"][-2:] != [3, 3]:
+        problems.append(f"{label}: a chosen colour gave {st['windColour']} {st['ribbonColours']}")
+    if page.locator("#rt-tools [data-wcolour='3']").get_attribute("aria-pressed") != "true":
+        problems.append(f"{label}: the chosen colour is not pressed")
+    for mode in ("blaadjes", "bloemen"):
+        page.locator(f"#rt-tools [data-mode='{mode}']").tap()
+        page.wait_for_timeout(150)
+        rt_swipe(cdp, page, [tuple(rt_at(page, 0.15, 0.5)), tuple(rt_at(page, 0.85, 0.45))])
+        st = rt_state(page)
+        if st["windMode"] != mode or st["bits"] < 8:
+            problems.append(f"{label}: {mode}: mode {st['windMode']}, {st['bits']} on the paper")
+        page.screenshot(path=str(SHOTS / f"rusttafel-{mode}-390x844.png"))
+    vm_axe(page, "rusttafel-blaadjes", problems)
+    if not bz_wait(page, "window.__bubbels.rusttafel.state().bits === 0", 9000):
+        problems.append(f"{label}: the leaves did not fade")
+    page.locator("#rt-tools [data-mode='linten']").tap()
+    page.locator("#rt-tools [data-wcolour='-1']").tap()
     vm_axe(page, "rusttafel-kleurenwind", problems)
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
