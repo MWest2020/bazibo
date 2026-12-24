@@ -30,6 +30,7 @@ export const MIDLINE = H / 2;
 export const CORNER_R = 110; // the table's rounded corners
 export const BAND = 30; // the frame round the table, where the goal dots are
 const SLIP = 160; // a puck held against a wall slips out along it
+const HELD = 4; // steps a puck touches a pusher on a rounded corner before it counts as held there (smaller pucks)
 
 export const MODES = Object.freeze(['samen', 'bol']);
 export const SPEED_IDS = Object.freeze(['calm', 'fast']);
@@ -367,6 +368,7 @@ export function step(st, rand = Math.random) {
     pk.vy = 0;
   }
   // a puck pinched against a wall by a pusher: the pusher gives way, the puck stays on the table
+  const held = { a: 0, b: 0 };
   for (const side of SIDES) {
     const p = st.pushers[side];
     const d = Math.hypot(pk.x - p.x, pk.y - p.y);
@@ -396,20 +398,23 @@ export function step(st, rand = Math.random) {
       }
     }
     // the speeds by age ('glijhockey-snel'): a smaller puck fits between a pusher and a rounded corner, so a puck held
-    // against a corner slips out along it too, towards the middle line (never rattling there for good)
-    if (R < PUCK_R && Math.hypot(pk.x - p.x, pk.y - p.y) < PUSHER_R + R + 2) {
-      const c = cornerOf(pk.x, pk.y);
-      if (c && Math.hypot(pk.x - c[0], pk.y - c[1]) >= CORNER_R - R - 1) {
-        const dx = pk.x - c[0];
-        const dy = pk.y - c[1];
-        const d = Math.hypot(dx, dy) || 1;
-        // along the corner (its tangent), the way that goes to the middle line
-        const k = (dx / d) * Math.sign(MIDLINE - pk.y) >= 0 ? 1 : -1;
-        pk.vx = (-dy / d) * k * SLIP;
-        pk.vy = (dx / d) * k * SLIP;
-      }
+    // against a corner slips out along it too, towards the middle line (never rattling there for good). Only a held
+    // puck: slow, or touching that pusher on the corner for HELD steps in a row (rattling); a puck just struck out of
+    // the corner keeps its speed
+    const c = R < PUCK_R && Math.hypot(pk.x - p.x, pk.y - p.y) < PUSHER_R + R + 2 ? cornerOf(pk.x, pk.y) : null;
+    const onCorner = !!c && Math.hypot(pk.x - c[0], pk.y - c[1]) >= CORNER_R - R - 1;
+    held[side] = onCorner ? (st.held?.[side] || 0) + 1 : 0;
+    if (onCorner && (Math.hypot(pk.vx, pk.vy) <= SLIP * 2 || held[side] >= HELD)) {
+      const dx = pk.x - c[0];
+      const dy = pk.y - c[1];
+      const d = Math.hypot(dx, dy) || 1;
+      // along the corner (its tangent), the way that goes to the middle line
+      const k = (dx / d) * Math.sign(MIDLINE - pk.y) >= 0 ? 1 : -1;
+      pk.vx = (-dy / d) * k * SLIP;
+      pk.vy = (dx / d) * k * SLIP;
     }
   }
+  if (R < PUCK_R) st.held = held;
   if (scored) {
     st.score[scored]++;
     st.last = scored;
