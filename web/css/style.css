@@ -44,6 +44,13 @@
   --bz-board-acc: #d9663f;    --bz-board-tint: #fbe8de;    --bz-board-ink: #9d4524;
   --bz-creative-acc: #c8508a; --bz-creative-tint: #fae4ef; --bz-creative-ink: #993963;
   --bz-action-acc: #3f86d0;   --bz-action-tint: #e4eefa;   --bz-action-ink: #2a5f94;
+  /* the new sections of 'secties-v2' (js/section-map.js; docs/design/mockups-2026-12-sections/design.json): a nuance
+     one step round the wheel from their family (Taal, Wereld: ochre; Muziek, Vrij spelen: pink), Dit ben ik a leaf green */
+  --bz-taal-acc: #b9742c; --bz-taal-tint: #fbe7d5; --bz-taal-ink: #824c16;
+  --bz-wereld-acc: #8b8e1c; --bz-wereld-tint: #edf1d0; --bz-wereld-ink: #5c5f0c;
+  --bz-ik-acc: #3f8f4e; --bz-ik-tint: #e3f2e2; --bz-ik-ink: #2a6a37;
+  --bz-muziek-acc: #b257b4; --bz-muziek-tint: #f4e4f7; --bz-muziek-ink: #843a87;
+  --bz-vrij-acc: #d4526c; --bz-vrij-tint: #fde6e4; --bz-vrij-ink: #a23448;
   /* the group of the screen in view; outside a game, the brand */
   --bz-group-acc: var(--bz-brand);
   --bz-group-tint: var(--bz-brand-tint);
@@ -137,6 +144,11 @@
   --bz-board-acc: #ef8a62;    --bz-board-tint: #3c2118;    --bz-board-ink: #ffb898;
   --bz-creative-acc: #e683b3; --bz-creative-tint: #3b1c2d; --bz-creative-ink: #f6b4d3;
   --bz-action-acc: #6aa8eb;   --bz-action-tint: #182a40;   --bz-action-ink: #a8cbf5;
+  --bz-taal-acc: #dd9850; --bz-taal-tint: #3d2616; --bz-taal-ink: #f6c6a0;
+  --bz-wereld-acc: #b3b548; --bz-wereld-tint: #2f3013; --bz-wereld-ink: #dcdd94;
+  --bz-ik-acc: #6cbf78; --bz-ik-tint: #18321d; --bz-ik-ink: #a9e2b1;
+  --bz-muziek-acc: #cf87d6; --bz-muziek-tint: #351e3b; --bz-muziek-ink: #ebbcf0;
+  --bz-vrij-acc: #ee8296; --bz-vrij-tint: #3e1c23; --bz-vrij-ink: #f9b7c2;
   --bz-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
   --bz-shadow-s: 0 8px 16px rgba(0, 0, 0, 0.32);
   color-scheme: dark;
@@ -159,6 +171,12 @@
 :root[data-theme="dark"] [data-group="creative"] { --bz-paper-acc: #c8508a; --bz-paper-tint: #fae4ef; --bz-paper-ink: #993963; }
 :root[data-theme="dark"] [data-group="action"] { --bz-paper-acc: #3f86d0; --bz-paper-tint: #e4eefa; --bz-paper-ink: #2a5f94; }
 :root[data-theme="dark"] [data-group="tekenen"] { --bz-paper-acc: #c8508a; --bz-paper-tint: #fae4ef; --bz-paper-ink: #993963; }
+:root[data-theme="dark"] [data-group="rekenen"] { --bz-paper-acc: #b97f0a; --bz-paper-tint: #f7edd4; --bz-paper-ink: #7d5606; }
+:root[data-theme="dark"] [data-group="taal"] { --bz-paper-acc: #b9742c; --bz-paper-tint: #fbe7d5; --bz-paper-ink: #824c16; }
+:root[data-theme="dark"] [data-group="wereld"] { --bz-paper-acc: #8b8e1c; --bz-paper-tint: #edf1d0; --bz-paper-ink: #5c5f0c; }
+:root[data-theme="dark"] [data-group="ik"] { --bz-paper-acc: #3f8f4e; --bz-paper-tint: #e3f2e2; --bz-paper-ink: #2a6a37; }
+:root[data-theme="dark"] [data-group="muziek"] { --bz-paper-acc: #b257b4; --bz-paper-tint: #f4e4f7; --bz-paper-ink: #843a87; }
+:root[data-theme="dark"] [data-group="vrij"] { --bz-paper-acc: #d4526c; --bz-paper-tint: #fde6e4; --bz-paper-ink: #a23448; }
 :root[data-theme="dark"] :is(.af-thing, .bw-card.upnext, .btn.dc-fx, .dj-head, .btn.dj-pad, .btn.dj-btn.recording, .btn.dj-fxpad, .rule,
   .doolhof-target, .doolhof-big, .doolhof-slot, .btn.drums-pill, .drums-muted, .drums-bar, .dstep.now,
   .gsq.special .num, .count-pop, .gv-level, .km-ask, .km-chip, .kg-prompt, .kg-linebox, .kg-hop.undo, .kg-option, .kg-pip,
@@ -1023,6 +1041,19 @@ html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5
 /* Tekenen (flag 'sectie-tekenen', js/section-map.js): the base pink of the creative family, as the sections plan of
    December 2026 has it (docs/plans/home-sections-2026-12.md; its mark, a pencil cut in three pieces, in main.js) */
 [data-group="tekenen"] { --bz-group-acc: var(--bz-creative-acc); --bz-group-tint: var(--bz-creative-tint); --bz-group-ink: var(--bz-creative-ink); }
+/* the sections of 'secties-v2' (js/section-map.js, docs/plans/home-sections-2026-12.md): Rekenen keeps the learning
+   family's ochre and Tekenen the creative family's pink (above); the others their own nuance (the tokens at the top) */
+[data-group="rekenen"] { --bz-group-acc: var(--bz-learning-acc); --bz-group-tint: var(--bz-learning-tint); --bz-group-ink: var(--bz-learning-ink); }
+[data-group="taal"] { --bz-group-acc: var(--bz-taal-acc); --bz-group-tint: var(--bz-taal-tint); --bz-group-ink: var(--bz-taal-ink); }
+[data-group="wereld"] { --bz-group-acc: var(--bz-wereld-acc); --bz-group-tint: var(--bz-wereld-tint); --bz-group-ink: var(--bz-wereld-ink); }
+[data-group="ik"] { --bz-group-acc: var(--bz-ik-acc); --bz-group-tint: var(--bz-ik-tint); --bz-group-ink: var(--bz-ik-ink); }
+[data-group="muziek"] { --bz-group-acc: var(--bz-muziek-acc); --bz-group-tint: var(--bz-muziek-tint); --bz-group-ink: var(--bz-muziek-ink); }
+[data-group="vrij"] { --bz-group-acc: var(--bz-vrij-acc); --bz-group-tint: var(--bz-vrij-tint); --bz-group-ink: var(--bz-vrij-ink); }
+/* Boekenplank's mark of 'secties-v2' has a lighter violet scrap in the dark look (main.js markOfSection) */
+.group-mark .mark-dark { display: none; }
+:root[data-theme="dark"] .group-mark .mark-light { display: none; }
+:root[data-theme="dark"] .group-mark .mark-dark { display: contents; }
+.group-mark .mark-light { display: contents; }
 /* Boekenplank (books): the brand's purple, no scrap of the logo's ring (GROUPS in js/games.js) */
 [data-group="books"] { --bz-group-acc: var(--bz-brand); --bz-group-tint: var(--bz-brand-tint); --bz-group-ink: var(--bz-brand-dark); }
 /* Mijn spelletjes (home-favorites.js): the brand's purple too, with a gold star as its mark */

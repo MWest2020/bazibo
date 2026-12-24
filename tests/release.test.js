@@ -38,6 +38,7 @@ const APP = Object.freeze({
   'apparaten-vergeten': 'forget devices of a code, on the website and in the apps (js/code-devices.js, js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'code-andere-apps': 'where a code is and under Over Bazibo, the line that it works in several of our apps (no single app named), and on the website a button to westerweel.work/code/ (js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'sectie-tekenen': 'the home screen: Tekenen as a section of its own after Creatief, the sections as data (js/section-map.js LAYOUTS; Mark, 24 Dec 2026)',
+  'secties-v2': 'the home screen: the eleven sections of the sections plan (js/section-map.js LAYOUTS; Mark\'s mail of 24 Dec 2026, 17:03: "Akkoord. Top!")',
   voorlezen: 'Voorlezen: a speaker button on how-to cards, play screens and menus, set behind the gate in Settings (js/voorlezen.js, js/voorlezen-ui.js)',
 });
 

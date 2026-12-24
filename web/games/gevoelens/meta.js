@@ -5,7 +5,7 @@
 export const meta = Object.freeze({
   id: 'gevoelens',
   titleKey: 'games.gevoelens',
-  group: 'learning', // the section on the home screen (GROUPS in js/games.js)
+  group: 'learning', // the section with 'secties-v2' off (GROUPS in js/games.js); with it on Dit ben ik (js/section-map.js): Mark, 24 Dec 2026, "Gevoelens is geen wereld"
   freeTiers: Object.freeze(['t1']),
   /** Is this round (`{ tier }`) behind the full version? */
   isLocked(round, owned) {

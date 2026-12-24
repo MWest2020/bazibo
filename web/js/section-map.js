@@ -7,10 +7,8 @@
 // niet enkel creatieve?"; release flag 'sectie-tekenen'): a section Tekenen right after Creatief, with everything about
 // drawing and colouring in it (Tekenen, Tekenles, Kleurplaten, Verf mengen, and Verbind de puntjes, where the child draws
 // the picture and then colours it; Elastiekbord stays in Leren). A later new set of sections (Leren split up, say) is
-// one more entry here, a colour in style.css and a mark in main.js (SECTION_MARKS): no new code paths. The sections plan
-// of December 2026 (docs/plans/home-sections-2026-12.md, taxonomy.json: Leren into rekenen, taal and wereld, Creatief into
-// tekenen, muziek and vrij) is such an entry once Mark chooses: `remove: ['learning', 'creative']`, the new sections with
-// `from`, and `fold` where a section can run short (Taal in French: fewer than three tiles, so into Puzzels).
+// one more entry here, a colour in style.css and a mark (main.js SECTION_MARKS, section-marks.js): no new code paths. The
+// sections plan of December 2026 (docs/plans/home-sections-2026-12.md, taxonomy.json) is the second entry, 'secties-v2'.
 //
 // A layout entry:
 //   flag      the release flag (release.js) that turns it on
@@ -23,11 +21,13 @@
 //               fold   (optional) the section its tiles join while fewer than FOLD_MIN of them show (the language, the
 //                      ages a parent chose); its heading is not shown then (foldTargets)
 //   remove    (optional) ids of sections that are no longer there while it is on (their games moved elsewhere)
+//   supersedes (optional) flags of earlier layouts that are out while this one is on (activeLayouts)
+//   ordered   (optional) true: `games` is in tile order, and the tiles follow it (orderGames)
 //   games     game id -> section id, over meta.js `group`
 // A later entry wins over an earlier one for the same game. The ids of sections never change meaning (they are kept in
 // the save: settings.hiddenSections, settings.sectionOrder, settings.sectionsMet).
 
-import { GROUPS } from './games.js';
+import { GAMES, GROUPS } from './games.js';
 import { isOn } from './release.js';
 
 const freeze = (o) => Object.freeze(o);
@@ -38,10 +38,70 @@ export const LAYOUTS = freeze([
     sections: freeze([freeze({ id: 'tekenen', titleKey: 'home.group.tekenen', after: 'creative', from: freeze(['creative']), fold: 'creative' })]),
     games: freeze({ kleuren: 'tekenen', tekenen: 'tekenen', tekenles: 'tekenen', verf: 'tekenen', puntjes: 'tekenen' }),
   }),
+  // The eleven sections of the sections plan of December 2026 (docs/plans/home-sections-2026-12.md, the recommended
+  // option; Mark's mail of 24 Dec 2026, 17:03: "Akkoord. Top!"; release flag 'secties-v2'). Leren becomes Rekenen, Taal
+  // and Wereld, Creatief becomes Tekenen, Muziek and Vrij spelen, and Dit ben ik is new (Gevoelens from Leren,
+  // Beweegdisco from Actie, Papegaai and Lachspiegel from Creatief). Every game is named here, in its tile order
+  // (docs/design/mockups-2026-12-sections/taxonomy.json, tests/section-map.test.js holds the two equal). It supersedes
+  // 'sectie-tekenen': with both on, Tekenen is this layout's (behind Bordspellen, with Muziek and Vrij spelen after it).
+  freeze({
+    flag: 'secties-v2',
+    supersedes: freeze(['sectie-tekenen']),
+    remove: freeze(['learning', 'creative']),
+    ordered: true,
+    sections: freeze([
+      freeze({ id: 'rekenen', titleKey: 'home.group.rekenen', first: true, from: freeze(['learning']) }),
+      freeze({ id: 'taal', titleKey: 'home.group.taal', after: 'rekenen', from: freeze(['learning']), fold: 'puzzles' }),
+      freeze({ id: 'wereld', titleKey: 'home.group.wereld', after: 'taal', from: freeze(['learning']) }),
+      freeze({ id: 'ik', titleKey: 'home.group.ik', after: 'wereld', from: freeze(['learning', 'creative', 'action']), fold: 'vrij' }),
+      freeze({ id: 'tekenen', titleKey: 'home.group.tekenen', after: 'board', from: freeze(['creative']) }),
+      freeze({ id: 'muziek', titleKey: 'home.group.muziek', after: 'tekenen', from: freeze(['creative']) }),
+      freeze({ id: 'vrij', titleKey: 'home.group.vrij', after: 'muziek', from: freeze(['creative']) }),
+    ]),
+    games: freeze({
+    // rekenen
+    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', codeer: 'rekenen',
+    // taal
+    letters: 'taal', doolhof: 'taal', woordzoeker: 'taal', zweeds: 'taal',
+    // wereld
+    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld',
+    // ik
+    gevoelens: 'ik', beweeg: 'ik', papegaai: 'ik', lachspiegel: 'ik',
+    // books
+    verhalen: 'books', weetjes: 'books', uitleg: 'books',
+    // puzzles
+    legpuzzel: 'puzzles', memory: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
+    // board
+    vier: 'board', dammen: 'board', baghchal: 'board', kamertje: 'board', schaak: 'board', ganzen: 'board', pachisi: 'board', kwartet: 'board', sps: 'board',
+    // tekenen
+    tekenen: 'tekenen', tekenles: 'tekenen', kleuren: 'tekenen', verf: 'tekenen', puntjes: 'tekenen',
+    // muziek
+    piano: 'muziek', drums: 'muziek', dj: 'muziek', disco: 'muziek',
+    // vrij
+    aankleden: 'vrij', speelplek: 'vrij', tuintje: 'vrij', rusttafel: 'vrij',
+    // action
+    blokken: 'action', bubbels: 'action', glijhockey: 'action', slang: 'action',
+    }),
+  }),
 ]);
 
 /** The layouts that are on now (`on`: release.js isOn, or a stand-in). */
-export const activeLayouts = (on = isOn, layouts = LAYOUTS) => layouts.filter((l) => on(l.flag) === true);
+export function activeLayouts(on = isOn, layouts = LAYOUTS) {
+  const live = layouts.filter((l) => on(l.flag) === true);
+  // a layout that is on puts out the ones it supersedes ('secties-v2' brings its own Tekenen)
+  const gone = new Set(live.flatMap((l) => l.supersedes || []));
+  return live.filter((l) => !gone.has(l.flag));
+}
+
+/** The games (their metas) in the order of their tiles now: the order of the last layout that is on and `ordered`
+ *  (its `games` in tile order), else as given (GAMES order). A game it does not name keeps its place behind them. */
+export function orderGames(games, on = isOn, layouts = LAYOUTS) {
+  const layout = activeLayouts(on, layouts).filter((l) => l.ordered && l.games).at(-1);
+  if (!layout) return [...games];
+  const ids = Object.keys(layout.games);
+  const rank = (g) => (ids.includes(g?.id) ? ids.indexOf(g.id) : ids.length);
+  return games.map((g, i) => [g, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([g]) => g);
+}
 
 /** The sections of the home screen in their default order, as { id, titleKey } (GROUPS with the layouts that are on). */
 export function sectionsFor(on = isOn, layouts = LAYOUTS) {
@@ -72,9 +132,12 @@ export function groupOf(game, on = isOn, layouts = LAYOUTS) {
 /** Every section id any layout can have (a stored choice for one that is not there now stays as it is). */
 export const ALL_SECTION_IDS = freeze([...new Set([...GROUPS.map((g) => g.id), ...LAYOUTS.flatMap((l) => (l.sections || []).map((s) => s.id))])]);
 
-/** The flag that shows section `id` (one of a layout), or null (a section of GROUPS). */
-export function flagOfSection(id, layouts = LAYOUTS) {
-  return layouts.find((l) => (l.sections || []).some((s) => s.id === id))?.flag || null;
+/** The flag that shows section `id` as it is now, or null (a section of GROUPS no layout that is on changes): the last
+ *  layout that is on and has the section or moves a game into it, else the first layout that has the section. */
+export function flagOfSection(id, on = isOn, layouts = LAYOUTS) {
+  const movesIn = (l) => Object.entries(l.games || {}).some(([game, to]) => to === id && GAMES.find((g) => g.id === game)?.group !== id);
+  const now = activeLayouts(on, layouts).filter((l) => (l.sections || []).some((s) => s.id === id) || movesIn(l)).at(-1);
+  return now?.flag || layouts.find((l) => (l.sections || []).some((s) => s.id === id))?.flag || null;
 }
 
 /** Fewer tiles than this showing in a section with a `fold`, and its tiles join that section (the sections plan's rule). */
@@ -123,7 +186,13 @@ export function migrateSections({ hidden = [], met = [], order = [] } = {}, on =
   let changed = false;
   for (const layout of activeLayouts(on, layouts)) {
     for (const s of layout.sections || []) {
-      if (seen.includes(s.id)) continue;
+      if (seen.includes(s.id)) {
+        // met before (Tekenen of 'sectie-tekenen'): its siblings of this layout go behind it when it stands right behind
+        // its old section (Creatief, Tekenen: Muziek and Vrij spelen behind Tekenen, as in the default order)
+        const old = s.from?.find((f) => list.includes(f));
+        if (old && list.indexOf(s.id) === list.indexOf(placed.get(old) || old) + 1) placed.set(old, s.id);
+        continue;
+      }
       seen.push(s.id);
       changed = true;
       if (s.from?.length && s.from.every((f) => off.includes(f)) && !off.includes(s.id)) off.push(s.id);

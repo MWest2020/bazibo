@@ -144,6 +144,18 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   on this device in `settings.sectionOrder`, the home screen follows it, Mijn spelletjes stays on top
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
   does nothing. Smoke part `volgorde_flow` (part `volgorde`).
+  `'test'` since 24 Dec 2026 (Mark's mail of 24 Dec 2026, 17:03, on the second round of the sections plan: "Akkoord.
+  Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, Rekenen, Taal, Wereld, Dit ben ik, Boekenplank,
+  Puzzels, Bordspellen, Tekenen, Muziek, Vrij spelen, Actie ([home sections plan](../plans/home-sections-2026-12.md), the
+  recommended option; one more entry of `LAYOUTS` in `web/js/section-map.js`, every game named in its tile order), each
+  with its colour (`--bz-<id>-*` in style.css) and its cut-paper mark (`web/js/section-marks.js`, design.json's); the
+  logo's ring is unchanged. It supersedes `'sectie-tekenen'` (with both on, Tekenen is this layout's). A parent's switches
+  map forward once per device: Leren off: Rekenen, Taal and Wereld off; Creatief off: Tekenen, Muziek and Vrij spelen
+  off; Dit ben ik off only when Leren, Creatief and Actie were all off; a stored order puts the new sections where
+  their old one stood. Taal folds into Puzzels where fewer than three of its tiles show (French without its words,
+  Spanish, Czech, Swedish, Turkish), never into a section a parent switched off. Off: the sections of before, meta.js
+  `group` as it is, a stored choice for a new section does nothing. Meant to go live together with `'ouders-volgorde'`.
+  Smoke parts `secties_v2_off`, `secties_v2` (part `secties-v2`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,
@@ -665,6 +677,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |
 | `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
+| `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
