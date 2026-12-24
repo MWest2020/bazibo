@@ -66,8 +66,8 @@
   flex-wrap: wrap;
   justify-content: center;
   align-content: center;
-  gap: 8px;
-  padding: 8px 8px calc(8px + env(safe-area-inset-bottom, 0px));
+  gap: 10px 7px;
+  padding: 9px 5px calc(9px + env(safe-area-inset-bottom, 0px));
   background: var(--bz-surface);
   border-top: 3px solid var(--bz-ink);
 }
@@ -86,8 +86,9 @@
   touch-action: manipulation;
 }
 .rt-tool > svg { width: 100%; height: 100%; display: block; }
-.rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 2.5px var(--bz-ink), 0 0 0 5px var(--bz-surface), 0 0 0 7.5px var(--bz-ink); }
-.rt-tool.rt-wind-swatch { width: 44px; height: 44px; padding: 3px; }
+/* chosen: one thick ink ring (4 px out, 1.5 px in), narrower than the gap, so it never touches a neighbour */
+.rt-tool[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--bz-ink), inset 0 0 0 1.5px var(--bz-ink); }
+.rt-tool.rt-wind-swatch { width: 48px; height: 48px; padding: 4px; }
 .rt-break { flex-basis: 100%; height: 0; }
 .rt-tool:focus-visible { outline: 3px solid var(--bz-focus); outline-offset: 6px; }
 .rt-tool-lock {

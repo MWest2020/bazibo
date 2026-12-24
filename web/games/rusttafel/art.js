@@ -110,7 +110,7 @@ function trayCard() {
   // a furrow with its ridge and its cut-paper edge, a pool, and a castle from above
   s += `<path d="M14 34c20-14 40 10 66-6" fill="none" stroke="#f9e3b4" stroke-width="13" stroke-linecap="round"/><path d="M14 34c20-14 40 10 66-6" fill="none" stroke="#dcae6c" stroke-width="7" stroke-linecap="round"/><path d="M15 36c20-14 40 10 66-6" fill="none" stroke="#b98a52" stroke-width="2" stroke-linecap="round"/>`;
   s += `<path d="M18 70c6-10 26-10 34-2s-2 18-16 18-24-6-18-16z" fill="#9fdcd4"/><path d="M23 72c6-7 20-7 25-1s-2 12-12 12-17-4-13-11z" fill="#4cc0b4"/>`;
-  s += `<g transform="translate(88 30) scale(1.35)">${castleSvg('#ef84b6')}</g>`;
+  s += `<g transform="translate(84 20) scale(1.6)">${castleSvg('#ef84b6', true, true)}</g>`;
   s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
   return s;
 }
@@ -118,7 +118,8 @@ function trayCard() {
 /** A round fish seen from above, nose to +x (the pond and its card). */
 export function fishSvg(x, y, rot, c, c2, sc = 1) {
   const DK = INK;
-  return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(${sc})"><path d="M-26 0C-44 -6 -58 -22 -62 -14S-52 0 -62 14S-44 6 -26 0z" fill="${c2}" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/><ellipse cx="0" cy="0" rx="34" ry="23" fill="${c}" stroke="${DK}" stroke-width="3"/><circle cx="20" cy="-11" r="4.2" fill="${INK}"/><circle cx="20" cy="11" r="4.2" fill="${INK}"/></g>`;
+  const fin = (sd) => `<ellipse cx="2" cy="${sd * 24}" rx="11" ry="6.5" transform="rotate(${sd * 34} 2 ${sd * 24})" fill="${c2}" stroke="${DK}" stroke-width="3"/>`;
+  return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(${sc})"><path d="M-26 0C-44 -6 -58 -22 -62 -14S-52 0 -62 14S-44 6 -26 0z" fill="${c2}" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/>${fin(-1)}${fin(1)}<ellipse cx="0" cy="0" rx="34" ry="23" fill="${c}" stroke="${DK}" stroke-width="3"/><ellipse cx="-8" cy="-3" rx="12" ry="8" fill="${c2}"/><circle cx="20" cy="-11" r="4.2" fill="${INK}"/><circle cx="20" cy="11" r="4.2" fill="${INK}"/></g>`;
 }
 
 function pondCard() {
@@ -185,7 +186,7 @@ export function windSwatchSvg(i) {
       const a1 = ((k + 1) / 6) * Math.PI * 2 - Math.PI / 2;
       s += `<path d="M20 20L${f1(20 + Math.cos(a0) * 17)} ${f1(20 + Math.sin(a0) * 17)}A17 17 0 0 1 ${f1(20 + Math.cos(a1) * 17)} ${f1(20 + Math.sin(a1) * 17)}Z" fill="${c.solid}"/>`;
     });
-    return `<svg viewBox="0 0 40 40" aria-hidden="true">${s}<circle cx="20" cy="20" r="17" fill="none" stroke="${INK}" stroke-width="2.5"/></svg>`;
+    return `<svg viewBox="0 0 40 40" aria-hidden="true">${s}<circle cx="20" cy="20" r="17" fill="none" stroke="${INK}" stroke-width="2.5"/><circle cx="20" cy="20" r="4.5" fill="#ffffff" stroke="${INK}" stroke-width="2"/></svg>`;
   }
   const c = WIND_COLOURS[i];
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${c.solid}" stroke="${INK}" stroke-width="2.5"/>${patternMarks(c.pattern, 20, 20, 15, INK)}</svg>`;
@@ -196,15 +197,23 @@ const leafAt = (shape, fill, tf) => `<g transform="${tf}"><path d="${shape[0]}" 
 const MODE_SVG = {
   linten: `<path d="M6 13C14 5 22 17 30 11C35 7 39 8 42 11V20C39 17 35 16 30 20C22 26 14 14 6 22Z" fill="#a3d2f2" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M6 25C14 17 22 29 30 23C35 19 39 20 42 23V32C39 29 35 28 30 32C22 38 14 26 6 34Z" fill="#f5a9cb" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`,
   blaadjes: leafAt(LEAVES[0], '#f08a5e', 'translate(24 22) rotate(-30) scale(1.45) translate(-12 -12)') + leafAt(LEAVES[2], '#e9b43f', 'translate(33 34) rotate(40) scale(0.85) translate(-12 -12)'),
-  bloemen: [0, 120, 240].map((a, k) => leafAt(PETALS[0], ['#ef84b6', '#fae4ef', '#ef84b6'][k], `translate(24 24) rotate(${a - 90}) translate(9 0) scale(0.95) translate(-3 -12)`)).join('') + `<circle cx="24" cy="24" r="3.5" fill="#e9b43f" stroke="${INK}" stroke-width="1.8"/>`,
+  bloemen: [0, 72, 144, 216, 288].map((a) => leafAt(PETALS[0], '#ef84b6', `translate(24 24) rotate(${a - 90}) translate(3.5 0) scale(0.95) translate(-3 -12)`)).join('') + `<circle cx="24" cy="24" r="4" fill="#e9b43f" stroke="${INK}" stroke-width="1.8"/>`,
 };
 export const modeSvg = (id) => `<svg viewBox="0 0 48 48" aria-hidden="true">${MODE_SVG[id] || ''}</svg>`;
 
-/** A castle seen from above (40 x 40, its middle at 20 20): eight merlons, the wall, the yard, a pennant. */
-export function castleSvg(flag = '#ef84b6', shadow = true) {
-  let m = '';
-  for (let k = 0; k < 8; k++) m += `<rect x="16.5" y="2.5" width="7" height="7" rx="1.5" transform="rotate(${k * 45} 20 20)"/>`;
-  return `${shadow ? '<circle cx="23" cy="24" r="15.5" fill="#b98a52"/>' : ''}<g fill="#f9e3b4" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round">${m}<circle cx="20" cy="20" r="13.5"/></g><circle cx="20" cy="20" r="8" fill="#dcae6c" stroke="${INK}" stroke-width="2"/><path d="M20 20V11" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M20 10.5l8.5 3.2-8.5 3.2z" fill="${flag}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="1.6" fill="${INK}"/>`;
+/**
+ * A sand castle seen from above (40 x 40, its middle at 20 20): a square wall with its battlements (the notches drawn as
+ * ticks across the wall's top), a round tower on every corner, the yard, the keep with its pennant. `small`: for a
+ * little picture (the menu card), without the ticks and the keep. scenes.js castleSprite draws the same.
+ */
+export function castleSvg(flag = '#ef84b6', shadow = true, small = false) {
+  const T = [[9.7, 9.7], [30.3, 9.7], [30.3, 30.3], [9.7, 30.3]];
+  const sh = shadow ? `<g fill="#b98a52"><rect x="11.7" y="12.2" width="20.6" height="20.6" rx="1"/>${T.map(([x, y]) => `<circle cx="${f1(x + 2)}" cy="${f1(y + 2.5)}" r="4.4"/>`).join('')}</g>` : '';
+  const wall = `<rect x="9.7" y="9.7" width="20.6" height="20.6" rx="1" fill="#f9e3b4" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="14.7" y="14.7" width="10.6" height="10.6" rx="1" fill="#dcae6c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
+  const ticks = `<path d="M17 9.7v5M20 9.7v5M23 9.7v5M17 25.3v5M20 25.3v5M23 25.3v5M9.7 17h5M9.7 20h5M9.7 23h5M25.3 17h5M25.3 20h5M25.3 23h5" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
+  const towers = T.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4" fill="#f9e3b4" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="1.7" fill="#dcae6c"/>`).join('');
+  const keep = `<circle cx="20" cy="20" r="3.7" fill="#f9e3b4" stroke="${INK}" stroke-width="2"/>`;
+  return `${sh}${wall}${small ? '' : ticks}${towers}${small ? '' : keep}<path d="M20 20V9.5" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M20 9l9.5 3.6-9.5 3.6z" fill="${flag}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="1.5" fill="${INK}"/>`;
 }
 export const FLAGS = Object.freeze(['#ef84b6', '#e9b43f', '#74b4ea', '#f08a5e', '#a79bf2', '#4cc0b4']);
 

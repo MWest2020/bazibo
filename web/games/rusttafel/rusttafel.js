@@ -74,6 +74,8 @@ export function createRusttafel(shell) {
   let windPatterns = [];
   let glow = null;
   let traySc = 1; // tray pixels per cell, each way
+  let tileImg = null; // one tile's pixels on their way to the canvas
+  let tilePix = null;
   let topRes = 1; // top canvas pixels per CSS px
   const castleSprites = new Map();
   const shownCastles = new Map(); // id -> { c, born, gone }
@@ -511,8 +513,9 @@ export function createRusttafel(shell) {
     base.hidden = !(act === 'vijver' || act === 'lichtjes');
     top.hidden = !(act === 'graven' || act === 'vijver' || act === 'kleurenwind');
     if (!top.hidden) {
-      // castles are drawn only when they change: device pixels; the pond and the leaves move every frame: CSS pixels
-      topRes = act === 'graven' ? topScale(r.width, r.height, dpr) : Math.min(1, topScale(r.width, r.height, dpr));
+      // castles are drawn only when they change: device pixels; the pond and the leaves move every frame: one canvas
+      // pixel per CSS pixel at most, fewer on a big screen (sceneScale), as the scenes were measured
+      topRes = act === 'graven' ? topScale(r.width, r.height, dpr) : sceneScale(r.width, r.height);
       const tw = Math.round(r.width * topRes);
       const th = Math.round(r.height * topRes);
       if (top.width !== tw || top.height !== th) {
@@ -571,6 +574,8 @@ export function createRusttafel(shell) {
       const bctx = base.getContext('2d');
       bctx.setTransform(k, 0, 0, k, 0, 0);
       if (act === 'vijver') {
+        fx.width = 1; // everything that moves is on the top canvas
+        fx.height = 1;
         if (!same || !pond) pond = SC.createPond(r.width, r.height);
         SC.drawPondBase(bctx, r.width, r.height);
       } else {
@@ -835,24 +840,40 @@ export function createRusttafel(shell) {
       if (tray.dirty) {
         const k = traySc;
         const ctx = fx.getContext('2d', { alpha: false });
+        // each tile through a small image of its own: putImageData of the whole tray's image with a dirty rectangle
+        // still converts the whole image in some engines, once per call
+        const side = T.TILE * k;
+        if (!tileImg || tileImg.width !== side) {
+          tileImg = ctx.createImageData(side, side);
+          tilePix = new Uint32Array(tileImg.data.buffer);
+        }
+        const W = tray.cols * k;
         for (const b of T.takeTiles(tray)) {
           drawTray(tray, trayPix, b, k);
-          ctx.putImageData(trayImg, 0, 0, b[0] * k, b[1] * k, (b[2] - b[0] + 1) * k, (b[3] - b[1] + 1) * k);
+          const x0 = b[0] * k;
+          const y0 = b[1] * k;
+          const w = (b[2] - b[0] + 1) * k;
+          const h = (b[3] - b[1] + 1) * k;
+          for (let y = 0; y < h; y++) tilePix.set(trayPix.subarray((y0 + y) * W + x0, (y0 + y) * W + x0 + w), y * side);
+          ctx.putImageData(tileImg, x0, y0, 0, 0, w, h);
         }
       }
       drawCastles(performance.now());
     } else if (act === 'vijver' && pond) {
-      const ctx = fx.getContext('2d');
-      ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
-      SC.drawRings(ctx, pond, reduced());
-      SC.drawPondTop(top.getContext('2d'), pond, topRes);
+      // the rings, the pads and the fish on the one top canvas (the water is the still canvas under it)
+      const tctx = top.getContext('2d');
+      SC.drawRings(tctx, pond, reduced());
+      SC.drawPondTop(tctx, pond, topRes, false);
     } else if (act === 'lichtjes' && lights && glow) {
       const ctx = fx.getContext('2d');
       ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
       SC.drawLights(ctx, lights, glow, [...fingers.values()]);
     } else if (act === 'kleurenwind' && wind) {
       const ctx = fx.getContext('2d');
-      SC.drawWind(ctx, wind, windPatterns, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
+      // the ribbons' paper only while there are ribbons, and once more after the last one went
+      const ribbons = wind.ribbons.some((r) => !r.bits);
+      if (ribbons || wind.hadRibbons !== false) SC.drawWind(ctx, wind, windPatterns, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
+      wind.hadRibbons = ribbons;
       if (wind.bits.length || wind.hadBits) {
         SC.drawBits(top.getContext('2d'), wind, bitLook);
         wind.hadBits = wind.bits.length > 0;
@@ -996,6 +1017,10 @@ export function createRusttafel(shell) {
           glowing: lights ? lights.lights.filter((p) => p.glow > 0.2).length : 0,
           ribbons: wind ? wind.ribbons.length : 0,
           ribbonColours: wind ? wind.ribbons.map((r) => r.c) : [],
+          bits: wind ? wind.bits.length : 0,
+          windMode: tools.wmode,
+          windColour: tools.wcolour,
+          castles: tray ? tray.castles.length : 0,
           w: size.w,
           h: size.h,
         }),

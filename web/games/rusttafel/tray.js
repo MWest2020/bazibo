@@ -155,6 +155,9 @@ export const waterClass = (v) => (v <= 0.004 ? 0 : v < SHALLOW ? 1 : v < DEEP_WA
 
 export const BAND_STEP = 0.12; // sand-draw.js: a ridge above BASE + this, a furrow below BASE - this
 
+/** The look of flat, dry sand without water (`t.look`). */
+const FLAT_LOOK = 2 << 3;
+
 export const WAVE = 8; // columns: the width of Weer rustig's wave
 
 /**
@@ -192,6 +195,10 @@ export function step(t) {
     return 0;
   }
   const [x0, y0, x1, y1] = bx;
+  let lx0 = x0;
+  let lx1 = x1;
+  let ly0 = y0;
+  let ly1 = y1;
   let cx0 = cols;
   let cy0 = rows;
   let cx1 = -1;
@@ -250,19 +257,6 @@ export function step(t) {
     }
     if (!left && !water) t.wetBox = false;
   }
-  // what each cell looks like (its water's tone, wet or dry, its sand's band): a cell that looks different is drawn again
-  if (!t.look || t.look.length !== h.length) t.look = new Uint8Array(h.length);
-  for (let y = y0; y <= y1; y++) {
-    for (let x = x0; x <= x1; x++) {
-      const i = y * cols + x;
-      const v = h[i];
-      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3);
-      if (c !== t.look[i]) {
-        t.look[i] = c;
-        shown(x, y);
-      }
-    }
-  }
   if (full) {
     // Weer rustig: in the wave's band every cell goes towards flat sand, more the further behind the front it is; behind
     // the band all is flat; the castles it passes are washed away
@@ -289,9 +283,13 @@ export function step(t) {
       }
     }
     if (xb >= xa) {
-      markTiles(t, xa, 0, xb, rows - 1);
+      // part of this step's work; only the cells that look different are drawn again (the look pass below)
       seen(xa, 0);
       seen(xb, rows - 1);
+      lx0 = Math.min(lx0, xa);
+      lx1 = Math.max(lx1, xb);
+      ly0 = 0;
+      ly1 = rows - 1;
     }
     const n = t.castles.length;
     t.castles = t.castles.filter((c) => c.x > f - WAVE / 2);
@@ -303,7 +301,23 @@ export function step(t) {
       w.fill(0);
       wet.fill(0);
       t.wetBox = false;
-      markTiles(t, 0, 0, cols - 1, rows - 1);
+      lx0 = 0;
+      ly0 = 0;
+      lx1 = cols - 1;
+      ly1 = rows - 1;
+    }
+  }
+  // what each cell looks like (its water's tone, wet or dry, its sand's band): a cell that looks different is drawn again
+  if (!t.look || t.look.length !== h.length) t.look = new Uint8Array(h.length).fill(FLAT_LOOK);
+  for (let y = ly0; y <= ly1; y++) {
+    for (let x = lx0; x <= lx1; x++) {
+      const i = y * cols + x;
+      const v = h[i];
+      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3);
+      if (c !== t.look[i]) {
+        t.look[i] = c;
+        shown(x, y);
+      }
     }
   }
   change += water;

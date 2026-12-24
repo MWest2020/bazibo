@@ -21,7 +21,7 @@ export function grainOf(x, y) {
 }
 const GRAIN = [0.94, 1, 1, 1]; // one grain in four a touch darker: enough to read as sand
 const INK_RGB = [46, 42, 90];
-export const SURFACE_MIX = 0.4; // a settled heap's top grain: its colour this far towards ink
+export const SURFACE_MIX = 0.3; // a settled heap's top grain: its colour this far towards ink
 
 /** Sand colours soften a little towards warm sand, so a pot's paint reads as coloured sand. */
 export function sandTone(hex) {
@@ -122,9 +122,9 @@ const BANDS = [
   ['#c08a4e', '#a87840'], // deep: the second, darker sand
   ['#dcae6c', '#c4975a'], // furrow
   ['#f2cf8f', '#dfb876'], // flat
-  ['#f9e3b4', '#ecd09a'], // ridge: a bank, a heap, the castle's mound
+  ['#fbe8c0', '#eed3a0'], // ridge: a bank, a heap, the castle's mound
 ].map((p) => p.map((h) => abgr(...hexRgb(h))));
-const EDGE = ['#b98a52', '#9c7440'].map((h) => abgr(...hexRgb(h)));
+const EDGE = ['#ad7c44', '#8f6838'].map((h) => abgr(...hexRgb(h)));
 const WATERS = ['#9fdcd4', '#4cc0b4', '#2a8f88'].map((h) => abgr(...hexRgb(h)));
 const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2);
 

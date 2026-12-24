@@ -160,6 +160,11 @@ export function pondStep(p, dt, fingers, reduced = false) {
         target = q;
       }
     }
+    // a finger still held where it called them: they stay and nibble round it
+    if (target && f.goal && f.lure > 0 && Math.hypot(target.x - f.goal.x, target.y - f.goal.y) < 40) {
+      f.goal = { x: target.x, y: target.y };
+      f.lure = Math.max(f.lure, 0.5);
+    }
     let want;
     let speed;
     let turn = 1.4;
@@ -370,7 +375,7 @@ function fishSprite(doc, f, res) {
   x.lineWidth = 2 / f.s;
   for (const sd of [-1, 1]) {
     x.beginPath();
-    x.ellipse(4, sd * 22, 10, 5.5, sd * 0.5, 0, TAU);
+    x.ellipse(2, sd * 24, 11, 6.5, sd * 0.6, 0, TAU);
     x.fillStyle = f.c2;
     x.fill();
     x.stroke();
@@ -472,11 +477,11 @@ export function drawRings(ctx, p, reduced = false) {
 }
 
 /** The pads, the fish and their little marks, every frame, onto the sharp top canvas (cleared first). */
-export function drawPondTop(ctx, p, res = 1) {
-  ctx.clearRect(0, 0, p.w, p.h);
+export function drawPondTop(ctx, p, res = 1, clear = true) {
+  if (clear) ctx.clearRect(0, 0, p.w, p.h);
   ctx.lineCap = 'round';
   ctx.strokeStyle = FOAM;
-  ctx.lineWidth = 1.5;
+  ctx.lineWidth = 2;
   for (const q of p.splash) {
     if (q.age < 0) continue;
     const t = q.age / q.life;
@@ -862,6 +867,7 @@ export function drawWind(ctx, k, patterns, width, scale = 1) {
   ctx.lineJoin = 'round';
   ctx.lineWidth = width;
   for (const r of k.ribbons) {
+    if (r.bits) continue; // a swipe of leaves or petals: only its leaves show
     ctx.globalAlpha = r.alpha * 0.92;
     ctx.strokeStyle = patterns[r.c];
     ctx.beginPath();
@@ -880,7 +886,7 @@ export function drawWind(ctx, k, patterns, width, scale = 1) {
   ctx.globalCompositeOperation = 'source-over';
   // a soft white dot where a finger is
   for (const r of k.ribbons) {
-    if (!r.down) continue;
+    if (!r.down || r.bits) continue;
     const [x, y] = r.pts[r.pts.length - 1];
     ctx.fillStyle = 'rgba(255,255,255,0.85)';
     ctx.beginPath();
@@ -911,11 +917,6 @@ export function bitSprite(cache, doc, shape, kind, colour, res, paths) {
   x.translate(3, 3);
   x.scale(k, k);
   const path = new Path2D(d);
-  x.save();
-  x.translate(2 / k, 3 / k);
-  x.fillStyle = 'rgba(46,42,90,0.12)';
-  x.fill(path);
-  x.restore();
   x.fillStyle = colour;
   x.fill(path);
   x.lineJoin = 'round';
@@ -967,57 +968,79 @@ export function drawCastle(ctx, sprite, x, y, d, rot, alpha = 1, grow = 1) {
 export function castleSprite(doc, flag, res, unit = 1) {
   const [c, x] = spriteCanvas(doc, 40, 40, res);
   const lw = (w) => w / Math.max(0.5, unit);
+  const T = [[9.7, 9.7], [30.3, 9.7], [30.3, 30.3], [9.7, 30.3]];
   x.lineJoin = 'round';
   x.lineCap = 'round';
+  // one flat shadow, down and to the right
   x.fillStyle = '#b98a52';
-  x.beginPath();
-  x.arc(23, 24, 15.5, 0, TAU);
-  x.fill();
-  x.fillStyle = '#f9e3b4';
-  x.strokeStyle = INK;
-  x.lineWidth = lw(2.5);
-  for (let k = 0; k < 8; k++) {
-    x.save();
-    x.translate(20, 20);
-    x.rotate((k * Math.PI) / 4);
+  x.fillRect(11.7, 12.2, 20.6, 20.6);
+  for (const [tx, ty] of T) {
     x.beginPath();
-    // a merlon: a small rounded square (no roundRect: older WebViews)
-    x.moveTo(-2, -17.5);
-    x.arcTo(3.5, -17.5, 3.5, -10.5, 1.5);
-    x.arcTo(3.5, -10.5, -3.5, -10.5, 1.5);
-    x.arcTo(-3.5, -10.5, -3.5, -17.5, 1.5);
-    x.arcTo(-3.5, -17.5, 3.5, -17.5, 1.5);
-    x.closePath();
+    x.arc(tx + 2, ty + 2.5, 4.4, 0, TAU);
     x.fill();
-    x.stroke();
-    x.restore();
   }
+  // the wall and the yard inside it
+  x.strokeStyle = INK;
+  x.fillStyle = '#f9e3b4';
+  x.lineWidth = lw(2.5);
   x.beginPath();
-  x.arc(20, 20, 13.5, 0, TAU);
+  x.rect(9.7, 9.7, 20.6, 20.6);
   x.fill();
   x.stroke();
   x.fillStyle = '#dcae6c';
   x.lineWidth = lw(2);
   x.beginPath();
-  x.arc(20, 20, 8, 0, TAU);
+  x.rect(14.7, 14.7, 10.6, 10.6);
+  x.fill();
+  x.stroke();
+  // the battlements: ticks across the wall's top
+  x.lineWidth = lw(1.5);
+  x.beginPath();
+  for (const q of [17, 20, 23]) {
+    for (const e of [9.7, 25.3]) {
+      x.moveTo(q, e);
+      x.lineTo(q, e + 5);
+      x.moveTo(e, q);
+      x.lineTo(e + 5, q);
+    }
+  }
+  x.stroke();
+  // a round tower on every corner
+  for (const [tx, ty] of T) {
+    x.fillStyle = '#f9e3b4';
+    x.lineWidth = lw(2.5);
+    x.beginPath();
+    x.arc(tx, ty, 4.4, 0, TAU);
+    x.fill();
+    x.stroke();
+    x.fillStyle = '#dcae6c';
+    x.beginPath();
+    x.arc(tx, ty, 1.7, 0, TAU);
+    x.fill();
+  }
+  // the keep, the pole and its pennant
+  x.fillStyle = '#f9e3b4';
+  x.lineWidth = lw(2);
+  x.beginPath();
+  x.arc(20, 20, 3.7, 0, TAU);
   x.fill();
   x.stroke();
   x.beginPath();
   x.moveTo(20, 20);
-  x.lineTo(20, 11);
+  x.lineTo(20, 9.5);
   x.stroke();
   x.fillStyle = flag;
   x.lineWidth = lw(1.5);
   x.beginPath();
-  x.moveTo(20, 10.5);
-  x.lineTo(28.5, 13.7);
-  x.lineTo(20, 16.9);
+  x.moveTo(20, 9);
+  x.lineTo(29.5, 12.6);
+  x.lineTo(20, 16.2);
   x.closePath();
   x.fill();
   x.stroke();
   x.fillStyle = INK;
   x.beginPath();
-  x.arc(20, 20, 1.6, 0, TAU);
+  x.arc(20, 20, 1.5, 0, TAU);
   x.fill();
   return c;
 }
