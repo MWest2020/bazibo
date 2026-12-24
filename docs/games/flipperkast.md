@@ -29,7 +29,7 @@ to everyone (concepts only).
   the hole glows (the garden's big flower, the sea's shell, space's moon) and draws a ball that comes near gently in: the
   last shot, then a moment of shining and the win card. Before that the hole is a toy: it keeps the ball a moment and
   pops it out again. No score, no clock, no time limit.
-- **The row of goals** in the top band (smaller icons when there are many): a star per star, a lamp per lane (filled from the left by how many shine, so a
+- **The row of goals** in the top band (smaller icons when there are many): a star per star, a round lamp per lane (as on the table) (filled from the left by how many shine, so a
   flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
   little picture (flower, shell, moon), gold once it glows.
 - **The quiet help**: no new goal for `HELP_AFTER` (25) seconds (8-10: `HELP_AFTER_8`, 40), and the stars still dark glow, the hole glows softly,
@@ -37,7 +37,8 @@ to everyone (concepts only).
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
   goal. In the last shot the hole's pull grows the longer it takes.
 - **What a table keeps**: every time a table is finished it keeps a little thing in its lower field (a flower in the
-  garden, a fish in the sea, a star in space; up to twelve), shown at once during the celebration and named on the win
+  garden, a fish in the sea, a star in space, in a soft gold ring; up to twelve, each in a place of its own), shown at
+  once during the celebration and named on the win
   card ("Er groeit een nieuw bloemetje in de tuin."), and its menu card says how many times it was finished
   (`recordRandomSolved`). Once the sea or space was finished, a new game there asks two loops instead of one
   (`loopsAgain`): something new on a replay.
@@ -60,10 +61,10 @@ to everyone (concepts only).
   (`TAP_HOLD`). Flippers go up quickly and come down a little softer. Where the device can, a very short buzz on a
   flipper hitting the ball and a star lighting, only while the sound is on.
 - **For children who do not read yet**: soft tap rings at the bottom of each half of the screen (under the table, off
-  the field) before the first launch and when the hint says to tap left or right.
+  the field) before the first launch and when the hint says to tap left or right. \"Tik links of rechts\" comes only until the child has flipped five times in a game.
 - **Toys that count for nothing**: a spinner across each side at the foot of the round top (a ball rolling through spins
-  it, with soft ticks), the hole before the last shot, the loop's rainbow in the garden, and the garden's butterfly,
-  which drifts over the lower field and flutters up when the ball comes near (no collision).
+  it, with soft ticks), the hole before the last shot, the loop's rainbow in the garden, the garden's butterfly and
+  space's satellite, which drift over the field and flutter away when the ball comes near (no collision).
 - **Keys**: ArrowLeft, Z, A or the left Shift for the left flipper; ArrowRight, M, L, / or the right Shift for the right
   one; Space, ArrowDown or Enter for the spring (held and let go). Escape or P pauses.
 - **The pause**: a round button in the frame's top left corner. Its card: Verder spelen, Opnieuw beginnen, Naar het
