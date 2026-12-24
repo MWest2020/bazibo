@@ -14,6 +14,13 @@
 // The physics runs in fixed steps (STEP, 120 a second) whatever the screen's frame rate, so a slow phone plays the
 // same game. A fast puck never passes through a pusher: each step is cut into substeps so short that the puck and a
 // pusher move less than half the puck's radius towards each other in one (`substeps`, tested at the top speeds).
+//
+// By age (release flag 'glijhockey-snel'; Mark's chat of 24 Dec 2026: "hockey op bazibo moet ook een snellere versie
+// hebben. nu on de leeftijd 6-8+ is het te langzaam. misschien mogelijkheid iets kleinere pucks?"): with the flag on the
+// menu has three speeds, each named by its age: Rustig for 3-5 (exactly as before), Wat sneller for 6-7 (quicker than
+// before, a slightly smaller puck) and Snel for 8-10 (new: a small, fast puck and a quicker Bol). Still one top speed per
+// choice, never faster as a match goes on. `speedParams(speed, snel)` gives the numbers; with the flag off everything is
+// as before (SPEEDS, SPEED_IDS).
 export const W = 600;
 export const H = 1000;
 export const STEP = 1 / 120;
@@ -26,15 +33,31 @@ const SLIP = 160; // a puck held against a wall slips out along it
 
 export const MODES = Object.freeze(['samen', 'bol']);
 export const SPEED_IDS = Object.freeze(['calm', 'fast']);
+/** The speeds with 'glijhockey-snel' on, youngest first, each for its age (`SPEED_AGES`). */
+export const SNEL_SPEED_IDS = Object.freeze(['calm', 'fast', 'snel']);
+export const SPEED_AGES = Object.freeze({ calm: '3-5', fast: '6-7', snel: '8-10' });
 export const TARGETS = Object.freeze([3, 5, 7]);
 export const SIDES = Object.freeze(['a', 'b']);
 
 // Per speed: the puck's top speed and friction (per second), how hard a puck bounces off a wall and a pusher, the
-// pushers' top speed, the goal's width, and Bol: its top speed, how late it sees the puck (s), how hard it may hit.
+// pushers' top speed, the goal's width, and Bol: its top speed, how late it sees the puck (s), how hard it may hit;
+// and the puck's radius (`puckR`).
 export const SPEEDS = Object.freeze({
-  calm: Object.freeze({ puckMax: 850, friction: 0.55, wallBounce: 0.85, hitBounce: 0.9, pusherMax: 1500, goalW: 320, bolSpeed: 240, bolDelay: 0.34, bolHitMax: 460, bolWobble: 170 }),
-  fast: Object.freeze({ puckMax: 1250, friction: 0.42, wallBounce: 0.88, hitBounce: 0.92, pusherMax: 2000, goalW: 260, bolSpeed: 330, bolDelay: 0.26, bolHitMax: 640, bolWobble: 130 }),
+  calm: Object.freeze({ puckMax: 850, friction: 0.55, wallBounce: 0.85, hitBounce: 0.9, pusherMax: 1500, goalW: 320, bolSpeed: 240, bolDelay: 0.34, bolHitMax: 460, bolWobble: 170, puckR: PUCK_R }),
+  fast: Object.freeze({ puckMax: 1250, friction: 0.42, wallBounce: 0.88, hitBounce: 0.92, pusherMax: 2000, goalW: 260, bolSpeed: 330, bolDelay: 0.26, bolHitMax: 640, bolWobble: 130, puckR: PUCK_R }),
 });
+
+/** With 'glijhockey-snel' on: Rustig (3-5) exactly as before, Wat sneller (6-7) quicker, Snel (8-10) a small, fast puck. */
+export const SNEL_SPEEDS = Object.freeze({
+  calm: SPEEDS.calm,
+  fast: Object.freeze({ puckMax: 1600, friction: 0.3, wallBounce: 0.9, hitBounce: 0.95, pusherMax: 2400, goalW: 260, bolSpeed: 400, bolDelay: 0.22, bolHitMax: 780, bolWobble: 120, puckR: 26 }),
+  snel: Object.freeze({ puckMax: 2000, friction: 0.24, wallBounce: 0.92, hitBounce: 0.96, pusherMax: 2800, goalW: 250, bolSpeed: 560, bolDelay: 0.16, bolHitMax: 1000, bolWobble: 90, puckR: 22 }),
+});
+
+/** The numbers of a speed (`snel`: the flag 'glijhockey-snel' on); an unknown one is Rustig. */
+export const speedParams = (speed, snel = false) => (snel ? SNEL_SPEEDS : SPEEDS)[speed] || SPEEDS.calm;
+/** The numbers of a match. */
+const cfg = (st) => speedParams(st.speed, st.snel);
 
 export const GOAL_PAUSE = 1.1; // seconds between a goal and the puck coming back
 export const SERVE_DIST = 240; // how far the puck glides into the half of the one who let it in
@@ -53,11 +76,13 @@ export function rng(seed) {
   };
 }
 
-/** A clean choice: unknown values fall back to the calm defaults (samen, calm, to 5). */
-export function cleanChoice(c = {}) {
+/** A clean choice: unknown values fall back to the calm defaults (samen, calm, to 5). `snel`: the flag
+ *  'glijhockey-snel' on (Snel is a choice only then; with it off a remembered Snel is Wat sneller). */
+export function cleanChoice(c = {}, snel = false) {
+  const ids = snel ? SNEL_SPEED_IDS : SPEED_IDS;
   return {
     mode: MODES.includes(c.mode) ? c.mode : 'samen',
-    speed: SPEED_IDS.includes(c.speed) ? c.speed : 'calm',
+    speed: ids.includes(c.speed) ? c.speed : c.speed === 'snel' ? 'fast' : 'calm',
     to: TARGETS.includes(c.to) ? c.to : 5,
   };
 }
@@ -77,11 +102,11 @@ export function clampPusher(side, x, y) {
 /** The half of the table a point is in ('a' the bottom, 'b' the top). The line itself belongs to `a`. */
 export const halfOf = (y) => (y >= MIDLINE ? 'a' : 'b');
 
-/** How many substeps a step needs at this speed so nothing passes through a pusher. */
-export function substeps(speed) {
-  const s = SPEEDS[speed] || SPEEDS.calm;
+/** How many substeps a step needs at this speed so nothing passes through a pusher (half its own puck's radius). */
+export function substeps(speed, snel = false) {
+  const s = speedParams(speed, snel);
   const rel = (s.puckMax + s.pusherMax) * STEP;
-  return Math.max(1, Math.ceil(rel / (PUCK_R * 0.5)));
+  return Math.max(1, Math.ceil(rel / (s.puckR * 0.5)));
 }
 
 function pusherAt(side) {
@@ -89,11 +114,13 @@ function pusherAt(side) {
   return { x: h.x, y: h.y, vx: 0, vy: 0, tx: h.x, ty: h.y };
 }
 
-/** A new match: 0-0, the puck in the middle, gliding slowly to side `a` (the child, or the first of two). */
-export function newMatch(choice, seed = 1) {
-  const c = cleanChoice(choice);
+/** A new match: 0-0, the puck in the middle, gliding slowly to side `a` (the child, or the first of two). `snel`: the
+ *  flag 'glijhockey-snel' on (the speeds by age). */
+export function newMatch(choice, seed = 1, { snel = false } = {}) {
+  const c = cleanChoice(choice, snel);
   const st = {
     ...c,
+    snel: !!snel,
     seed: seed >>> 0,
     score: { a: 0, b: 0 },
     puck: { x: W / 2, y: MIDLINE, vx: 0, vy: 0 },
@@ -112,7 +139,7 @@ export function newMatch(choice, seed = 1) {
 
 /** The puck back in the middle, gliding slowly into `to`'s half (it stops there by friction). */
 export function serve(st, to) {
-  const s = SPEEDS[st.speed];
+  const s = cfg(st);
   st.puck = { x: W / 2, y: MIDLINE, vx: 0, vy: (to === 'a' ? 1 : -1) * s.friction * SERVE_DIST };
   st.phase = 'play';
   st.serveTo = to;
@@ -126,12 +153,14 @@ export function setTarget(st, side, x, y) {
   st.pushers[side].ty = p.y;
 }
 
-const goalHalf = (st) => SPEEDS[st.speed].goalW / 2;
+const goalHalf = (st) => cfg(st).goalW / 2;
+/** The radius of this match's puck. */
+export const puckR = (st) => cfg(st).puckR;
 export const inMouth = (st, x) => Math.abs(x - W / 2) < goalHalf(st);
 
 /** Bol's wish: where it wants to be, from the puck as it was `bolDelay` ago (it is a little late, on purpose). */
 export function bolTarget(st, rand) {
-  const s = SPEEDS[st.speed];
+  const s = cfg(st);
   const lag = Math.max(1, Math.round(s.bolDelay / STEP));
   const seen = st.bol.hist.length >= lag ? st.bol.hist[st.bol.hist.length - lag] : st.bol.hist[0] || st.puck;
   const me = st.pushers.b;
@@ -146,7 +175,7 @@ export function bolTarget(st, rand) {
     st.bol.plan = 'go';
     st.bol.aim = (rand() * 2 - 1) * s.bolWobble;
   }
-  const reach = PUSHER_R + PUCK_R - 14;
+  const reach = PUSHER_R + s.puckR - 14;
   const near = Math.hypot(me.x - seen.x, me.y - seen.y) < reach + 40;
   const k = near ? -20 : reach;
   // behind the puck as seen from the goal it aims at, then through it; where it cannot get behind (the puck in a
@@ -192,8 +221,8 @@ function capSpeed(pk, max) {
 function hitPusher(st, side, ev) {
   const pk = st.puck;
   const p = st.pushers[side];
-  const s = SPEEDS[st.speed];
-  const min = PUSHER_R + PUCK_R;
+  const s = cfg(st);
+  const min = PUSHER_R + s.puckR;
   let dx = pk.x - p.x;
   let dy = pk.y - p.y;
   let d = Math.hypot(dx, dy);
@@ -219,27 +248,35 @@ function hitPusher(st, side, ev) {
   }
 }
 
+/** The centre of the rounded corner a point is in (inside its square), or null. */
+function cornerOf(x, y) {
+  const cx = x < CORNER_R ? CORNER_R : x > W - CORNER_R ? W - CORNER_R : null;
+  const cy = y < CORNER_R ? CORNER_R : y > H - CORNER_R ? H - CORNER_R : null;
+  return cx === null || cy === null ? null : [cx, cy];
+}
+
 /** The puck against the walls; through a goal's mouth it goes in (and is drawn in, never stuck half-way). */
 function walls(st, ev) {
   const pk = st.puck;
-  const s = SPEEDS[st.speed];
+  const s = cfg(st);
+  const R = s.puckR;
   let bumped = false;
-  if (pk.x < PUCK_R) {
-    pk.x = PUCK_R;
+  if (pk.x < R) {
+    pk.x = R;
     if (pk.vx < 0) (pk.vx = -pk.vx * s.wallBounce), (bumped = true);
-  } else if (pk.x > W - PUCK_R) {
-    pk.x = W - PUCK_R;
+  } else if (pk.x > W - R) {
+    pk.x = W - R;
     if (pk.vx > 0) (pk.vx = -pk.vx * s.wallBounce), (bumped = true);
   }
   const mouth = inMouth(st, pk.x);
-  if (pk.y < PUCK_R) {
+  if (pk.y < R) {
     if (!mouth) {
-      pk.y = PUCK_R;
+      pk.y = R;
       if (pk.vy < 0) (pk.vy = -pk.vy * s.wallBounce), (bumped = true);
     } else if (pk.vy > -90) pk.vy = -90; // in the mouth: the goal takes it
-  } else if (pk.y > H - PUCK_R) {
+  } else if (pk.y > H - R) {
     if (!mouth) {
-      pk.y = H - PUCK_R;
+      pk.y = H - R;
       if (pk.vy > 0) (pk.vy = -pk.vy * s.wallBounce), (bumped = true);
     } else if (pk.vy < 90) pk.vy = 90;
   }
@@ -256,7 +293,7 @@ function walls(st, ev) {
     const dx = pk.x - cx;
     const dy = pk.y - cy;
     const d = Math.hypot(dx, dy);
-    const max = CORNER_R - PUCK_R;
+    const max = CORNER_R - R;
     if (d <= max) continue;
     const nx = dx / d;
     const ny = dy / d;
@@ -271,8 +308,8 @@ function walls(st, ev) {
   }
   if (bumped) ev.push({ kind: 'wall' });
   // wholly past the line: a goal for the other side
-  if (pk.y < -PUCK_R) return 'a';
-  if (pk.y > H + PUCK_R) return 'b';
+  if (pk.y < -R) return 'a';
+  if (pk.y > H + R) return 'b';
   return null;
 }
 
@@ -284,7 +321,8 @@ function walls(st, ev) {
 export function step(st, rand = Math.random) {
   const ev = [];
   if (st.phase === 'done') return ev;
-  const s = SPEEDS[st.speed];
+  const s = cfg(st);
+  const R = s.puckR;
   st.time += STEP;
   if (st.phase === 'goal') {
     st.wait -= STEP;
@@ -302,7 +340,7 @@ export function step(st, rand = Math.random) {
     const t = bolTarget(st, rand);
     setTarget(st, 'b', t.x, t.y);
   }
-  const n = substeps(st.speed);
+  const n = substeps(st.speed, st.snel);
   const dt = STEP / n;
   const from = { a: { x: st.pushers.a.x, y: st.pushers.a.y }, b: { x: st.pushers.b.x, y: st.pushers.b.y } };
   for (const side of SIDES) movePusher(st.pushers[side], side, side === 'b' && st.mode === 'bol' ? s.bolSpeed : s.pusherMax, STEP);
@@ -332,17 +370,43 @@ export function step(st, rand = Math.random) {
   for (const side of SIDES) {
     const p = st.pushers[side];
     const d = Math.hypot(pk.x - p.x, pk.y - p.y);
-    if (d < PUSHER_R + PUCK_R - 0.5 && d > 1e-6) {
-      const back = clampPusher(side, pk.x + ((p.x - pk.x) / d) * (PUSHER_R + PUCK_R), pk.y + ((p.y - pk.y) / d) * (PUSHER_R + PUCK_R));
+    if (d < PUSHER_R + R - 0.5 && d > 1e-6) {
+      const back = clampPusher(side, pk.x + ((p.x - pk.x) / d) * (PUSHER_R + R), pk.y + ((p.y - pk.y) / d) * (PUSHER_R + R));
       p.x = back.x;
       p.y = back.y;
+      // the speeds by age (a smaller puck): a pusher at the edge of its half cannot give way all the way, so the puck
+      // steps out the rest, where the table has room for it (else it is held, and slips out below)
+      if (R < PUCK_R) {
+        const e = Math.hypot(pk.x - p.x, pk.y - p.y);
+        if (e < PUSHER_R + R && e > 1e-6) {
+          const nx = p.x + ((pk.x - p.x) / e) * (PUSHER_R + R);
+          const ny = p.y + ((pk.y - p.y) / e) * (PUSHER_R + R);
+          const c = cornerOf(nx, ny);
+          const room = nx >= R && nx <= W - R && ny >= R && ny <= H - R && (!c || Math.hypot(nx - c[0], ny - c[1]) <= CORNER_R - R);
+          if (room) (pk.x = nx), (pk.y = ny);
+        }
+      }
       // held against a wall: it slips out along the wall, towards the middle (never stuck under a pusher)
-      const atWall = pk.x <= PUCK_R + 1 || pk.x >= W - PUCK_R - 1 || pk.y <= PUCK_R + 1 || pk.y >= H - PUCK_R - 1;
-      if (atWall && Math.hypot(pk.x - p.x, pk.y - p.y) < PUSHER_R + PUCK_R + 2) {
+      const atWall = pk.x <= R + 1 || pk.x >= W - R - 1 || pk.y <= R + 1 || pk.y >= H - R - 1;
+      if (atWall && Math.hypot(pk.x - p.x, pk.y - p.y) < PUSHER_R + R + 2) {
         const sx = Math.sign(W / 2 - pk.x) || 1;
         const sy = Math.sign(MIDLINE - pk.y) || 1;
-        if (pk.x <= PUCK_R + 1 || pk.x >= W - PUCK_R - 1) pk.vy = sy * SLIP;
-        if (pk.y <= PUCK_R + 1 || pk.y >= H - PUCK_R - 1) pk.vx = sx * SLIP;
+        if (pk.x <= R + 1 || pk.x >= W - R - 1) pk.vy = sy * SLIP;
+        if (pk.y <= R + 1 || pk.y >= H - R - 1) pk.vx = sx * SLIP;
+      }
+    }
+    // the speeds by age ('glijhockey-snel'): a smaller puck fits between a pusher and a rounded corner, so a puck held
+    // against a corner slips out along it too, towards the middle line (never rattling there for good)
+    if (R < PUCK_R && Math.hypot(pk.x - p.x, pk.y - p.y) < PUSHER_R + R + 2) {
+      const c = cornerOf(pk.x, pk.y);
+      if (c && Math.hypot(pk.x - c[0], pk.y - c[1]) >= CORNER_R - R - 1) {
+        const dx = pk.x - c[0];
+        const dy = pk.y - c[1];
+        const d = Math.hypot(dx, dy) || 1;
+        // along the corner (its tangent), the way that goes to the middle line
+        const k = (dx / d) * Math.sign(MIDLINE - pk.y) >= 0 ? 1 : -1;
+        pk.vx = (-dy / d) * k * SLIP;
+        pk.vy = (dx / d) * k * SLIP;
       }
     }
   }

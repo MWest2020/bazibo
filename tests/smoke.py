@@ -20730,6 +20730,100 @@ def glijhockey_layouts(browser, base, problems):
         ctx.close()
 
 
+
+GH_SNEL_ON = {"glijhockey": True, "glijhockey-snel": True}
+
+GH_FPS_JS = """(ms) => new Promise((done) => {
+  const t = [];
+  const tick = (now) => { t.push(now); if (now - t[0] < ms) requestAnimationFrame(tick); else done(t); };
+  requestAnimationFrame(tick);
+})"""
+
+
+def gh_fps(page, ms=2500):
+    """The page's frame rate over `ms` (rAF timestamps): (frames a second, the longest frame in ms)."""
+    t = page.evaluate(GH_FPS_JS, ms)
+    gaps = [b - a for a, b in zip(t, t[1:])]
+    return (len(gaps) / ((t[-1] - t[0]) / 1000) if gaps else 0, max(gaps) if gaps else 0)
+
+
+def glijhockey_snel(browser, base, problems):
+    """Glijhockey's speeds by age ('glijhockey-snel' forced on with 'glijhockey'; Mark's chat of 24 Dec 2026): at 390x844
+    under the real CSP without the full version the three speed cards with their ages (Rustig 3-5 free and chosen, Wat
+    sneller 6-7 and Snel 8-10 in the fold, each offering only OK on the web), axe; with the full version at 390x844 and
+    1180x820 Snel chosen by a real tap, a match in Snel with its small puck (22 units, the pushers as big as ever), a real
+    swipe through the puck sending it fast to the other goal, and the frame rate of a match with the puck flying at 4x
+    CPU slowdown (written to shots/glijhockey-snel-fps.json; below 30 frames a second is a problem), the table drawn box
+    by box the same as drawn afresh (nothing left behind); axe on the table;
+    with the flag off the two speeds of before (the other parts)."""
+    label = "glijhockey snel"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=GH_SNEL_ON)
+    bz_tile(page, "glijhockey", "Glijhockey", "Actie", label, problems)
+    cards = page.eval_on_selector_all("#glijhockey-menu .gh-speed", "els => els.map(e => [e.dataset.speed, e.querySelector('.option-age')?.textContent || '', e.getAttribute('aria-pressed'), e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [["calm", "3-5 jaar", "true", False, False], ["fast", "6-7 jaar", None, True, True], ["snel", "8-10 jaar", None, True, True]]
+    if cards != want:
+        problems.append(f"{label}: the speed cards are {cards}")
+    page.screenshot(path=str(SHOTS / "glijhockey-snel-menu-390x844.png"), full_page=True)
+    vm_axe(page, "glijhockey-snel-menu", problems)
+    for sel in ("#glijhockey-menu .gh-speed[data-speed='fast']", "#glijhockey-menu .gh-speed[data-speed='snel']"):
+        bz_locked_offers_ok(page, sel, "glijhockey-menu", label, problems)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    fps = {}
+    for w, h, lang in ((390, 844, "nl"), (1180, 820, "en")):
+        label = f"glijhockey snel {w}x{h}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=GH_SNEL_ON)
+        page.locator("#tile-glijhockey").scroll_into_view_if_needed()
+        page.locator("#tile-glijhockey").tap()
+        page.wait_for_timeout(200)
+        page.locator("#glijhockey-menu .gh-mode[data-mode='bol']").tap()
+        page.wait_for_timeout(100)
+        page.locator("#glijhockey-menu .gh-speed[data-speed='snel']").scroll_into_view_if_needed()
+        page.locator("#glijhockey-menu .gh-speed[data-speed='snel']").tap()
+        page.wait_for_timeout(100)
+        snel = page.locator("#glijhockey-menu .gh-speed[data-speed='snel']")
+        age = snel.locator(".option-age").inner_text()
+        if snel.get_attribute("aria-pressed") != "true" or age != ("8-10 jaar" if lang == "nl" else "Ages 8-10"):
+            problems.append(f"{label}: Snel by a tap: pressed {snel.get_attribute('aria-pressed')}, age {age!r}")
+        page.screenshot(path=str(SHOTS / f"glijhockey-snel-menu-{w}x{h}-{lang}.png"), full_page=True)
+        page.locator("#gh-play").scroll_into_view_if_needed()
+        page.locator("#gh-play").tap()
+        page.wait_for_timeout(250)
+        gh_ok_card(page)
+        st = gh_state(page)
+        if not st or st["speed"] != "snel" or not st["snel"] or st["puckR"] != 22 or 2 * GH_PUSHER * st["scale"] < 64:
+            problems.append(f"{label}: the match: {st and {k: st[k] for k in ('speed', 'snel', 'puckR', 'scale')}}")
+        # a real swipe through the small puck: it flies off fast towards Bol's goal
+        page.evaluate("window.__bubbels.glijhockey.home(); window.__bubbels.glijhockey.setPuck(300, 720, 0, 0)")
+        page.wait_for_timeout(50)
+        bz_finger(cdp, page, [tuple(gh_at(page, 300, 860)), tuple(gh_at(page, 300, 560))], steps=4)
+        page.wait_for_timeout(30)
+        st = gh_state(page)
+        if st["hits"] < 1 or st["puck"]["vy"] >= -400:
+            problems.append(f"{label}: a real swipe through the small puck: hits {st['hits']} puck {st['puck']}")
+        page.screenshot(path=str(SHOTS / f"glijhockey-snel-table-{w}x{h}-{lang}.png"))
+        vm_axe(page, f"glijhockey-snel-table-{w}x{h}", problems)
+        # the frame rate with the puck flying, at 4x CPU slowdown (a mid-range phone or tablet)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 4})
+        page.evaluate("window.__bubbels.glijhockey.setPuck(120, 520, 1400, 1300)")
+        rate, worst = gh_fps(page)
+        cdp.send("Emulation.setCPUThrottlingRate", {"rate": 1})
+        fps[f"{w}x{h}"] = {"fps": round(rate, 1), "longest_frame_ms": round(worst, 1)}
+        if not gh_state(page)["running"] and gh_state(page)["phase"] != "goal":
+            problems.append(f"{label}: the match stopped while measuring")
+        if rate < 30:
+            problems.append(f"{label}: {rate:.0f} frames a second at 4x CPU slowdown")
+        # only the boxes that changed are drawn each frame: nothing may be left behind (the same as drawing it all)
+        page.evaluate("window.__bubbels.glijhockey.setPuck(300, 40, -900, 1500)")
+        page.wait_for_timeout(700)
+        ghosts = page.evaluate("window.__bubbels.glijhockey.ghosts()")
+        if ghosts:
+            problems.append(f"{label}: {ghosts} colour values differ from the table drawn afresh")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    (SHOTS / "glijhockey-snel-fps.json").write_text(json.dumps({"x4": fps, "note": "headless Chromium; x4 = CDP CPU throttling, a stand-in for a mid-range phone or tablet, not a measurement on one"}, indent=1))
+
+
 # ---------- Rusttafel (Calm Table) ----------
 
 RT_ON = {"rusttafel": True}
@@ -36203,9 +36297,10 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "groei": (groei_hidden, groei_flow, groei_more),
-         "glijhockey": (glijhockey_hidden, glijhockey_flow, glijhockey_layouts),
+         "glijhockey": (glijhockey_hidden, glijhockey_flow, glijhockey_layouts, glijhockey_snel),
          "glijhockey-flow": (glijhockey_flow,),
          "glijhockey-layouts": (glijhockey_layouts,),
+         "glijhockey-snel": (glijhockey_snel,),
          "rusttafel": (rusttafel_hidden, rusttafel_flow, rusttafel_full, rusttafel_layouts),
          "rusttafel-flow": (rusttafel_flow,),
          "rusttafel-full": (rusttafel_full,),
@@ -36413,6 +36508,7 @@ FULL_RUN = [
     ("glijhockey_hidden", glijhockey_hidden),
     ("glijhockey_flow", glijhockey_flow),
     ("glijhockey_layouts", glijhockey_layouts),
+    ("glijhockey_snel", glijhockey_snel),
     ("rusttafel_hidden", rusttafel_hidden),
     ("rusttafel_flow", rusttafel_flow),
     ("rusttafel_full", rusttafel_full),

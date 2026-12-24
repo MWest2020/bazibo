@@ -44,6 +44,8 @@ const SITES = {
   'ouders-volgorde': ['web/js/sections-ui.js', /markTest\(moves, order\.flag\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],
   'picturedoku-4plus': ['web/games/picturedoku/picturedoku.js', /if \(p\.starter\) markTest\(b, FOUR_PLUS\)/],
+  // Glijhockey's speeds by age (Mark's chat of 24 Dec 2026): each speed card of the menu
+  'glijhockey-snel': ['web/games/glijhockey/glijhockey.js', /markTest\(card, SNEL\)/],
   // Willekeurig per age (the design round of 22 Dec 2026): each game's per-age Willekeurig cards
   'woordzoeker-willekeurig': ['web/games/woordzoeker/woordzoeker.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
   'zweeds-willekeurig': ['web/games/zweeds/zweeds.js', /grid\.appendChild\(markTest\(card, WILLEKEURIG\)\)/],
