@@ -39,6 +39,8 @@ no scoreboard in the middle; the game itself is old and belongs to everyone (con
 - **Accessible**: real buttons with names; the table is one picture whose name says the count; a live line says each
   goal and the end; pushers 64 px or more across on a 390 px phone; with reduced motion the puck still moves (the game
   is motion) but its faint trail does not show.
+- **By age** (flag `'glijhockey-snel'`, acceptance only): Rustig 3-5, Wat sneller 6-7 and Snel 8-10 with a small, fast
+  puck ([speeds by age](#speeds-by-age)).
 - Free: Rustig, to 3 and to 5, together and against Bol, as often as wanted. The full version adds Wat sneller and to
   7 (in the menu's fold; a locked card offers the full version).
 - No voice; the shell's sounds: a soft tok on a hit (louder for a harder hit), a click off a wall (both rate-limited),
@@ -46,6 +48,53 @@ no scoreboard in the middle; the game itself is old and belongs to everyone (con
 - Saved under `games.glijhockey`: only the menu's choice (`lastMode`, `lastSpeed`, `lastTo`) and the how-to cards seen
   (`howSeen`). A match in hand is kept while the app stays open (Verder spelen in the menu); nothing about a match is
   stored or sent.
+
+## Speeds by age
+
+Behind the release flag `'glijhockey-snel'` (`'test'`, acceptance only, since 24 Dec 2026), after Mark's chat of 24 Dec
+2026: "hockey op bazibo moet ook een snellere versie hebben. nu on de leeftijd 6-8+ is het te langzaam. misschien
+mogelijkheid iets kleinere pucks?". The menu's "Hoe snel?" has three cards, each with its age (like Blokkenregen's), and
+each tagged for Leeftijden (`tagAges`; a remembered speed outside a parent's ages falls back with `shownOr`):
+
+| Card | Age | Puck top speed | Friction | Puck radius | Pusher top speed | Goal | Bol: speed, late, hardest hit |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| Rustig | 3-5 | 850 (as before) | 0.55 | 30 | 1500 | 320 | 240, 0.34 s, 460 |
+| Wat sneller | 6-7 | 1600 (was 1250) | 0.30 (was 0.42) | 26 (was 30) | 2400 (was 2000) | 260 | 400, 0.22 s, 780 |
+| Snel (new) | 8-10 | 2000 | 0.24 | 22 | 2800 | 250 | 560, 0.16 s, 1000 |
+
+- Rustig is the very same numbers (`SNEL_SPEEDS.calm === SPEEDS.calm`) and plays move for move as with the flag off
+  (tested). The pushers keep their size at every age (64 px or more on a phone). Still one top speed per choice, never
+  faster as a match goes on; Bol keeps its threshold at every speed (the child of the design wins 3 in 4 or more).
+- Free stays Rustig, to 3 and to 5; Wat sneller and Snel are in the full version (the fold; the locked card's line names
+  both, `lockedLeadAge`).
+- The smaller puck: `substeps` cuts each step by that puck's own radius (never through a pusher at the top speeds); a
+  puck held against a rounded corner slips out along it towards the line, and a pusher at the edge of its half that
+  cannot give way lets the puck step out where there is room (both only for a puck smaller than Rustig's, so Rustig is
+  untouched). Tested at 60 and at 30 frames a second with fingers jumping and shots at top speed.
+- Measured with the test's children (60 matches each, to 5; `avg puck` while in play, a rally is the times the puck
+  crosses the line between two goals), flag off → on:
+
+  | | Rustig 3-5 | Wat sneller (before) | Wat sneller 6-7 | Snel 8-10 |
+  | --- | --- | --- | --- | --- |
+  | Tegen Bol, a child who hits often: puck | 329 | 583 | 797 | 1055 |
+  | Tegen Bol, a child who hits often: goals a minute | 5.7 | 5.6 | 7.6 | 9.8 |
+  | Tegen Bol, the child of the design: puck | 296 | 483 | 574 | 767 |
+  | Tegen Bol, the child of the design: rally | 6.3 | 12.7 | 9.2 | 10.1 |
+  | Samen, the children of the design: puck | 352 | 549 | 643 | 816 |
+  | Samen, the children of the design: goals a minute | 6.1 | 7.8 | 9.1 | 9.2 |
+
+- Drawing (only with the flag on): what stands still is drawn once into two layers (under and over the puck), the puck,
+  its trail and the pushers into small pictures; each frame only the boxes where they were and are now are drawn again
+  (`drawLayered`; the smoke part checks the table is then the same as drawn afresh, `ghosts`). Headless Chromium at 4x
+  CPU slowdown, Tegen Bol with the puck flying (`shots/glijhockey-snel-fps.json`, 24 Dec 2026, the host busy):
+
+  | Screen | Before (draw it all) | With the layers |
+  | --- | --- | --- |
+  | phone 390x844, dpr 2 | 47-49 fps, 18 ms a frame to draw | 59-60 fps, 5 ms |
+  | tablet 768x1024, dpr 2 | (34 ms to draw) | (10 ms to draw) |
+  | tablet 1180x820, dpr 2 | 19-21 fps, 42 ms to draw | 57-59 fps, 13 ms |
+
+- Off: the two speeds of before, exactly as they were (drawn as before too); a remembered Snel plays Wat sneller.
 
 ## Rules and internals
 
@@ -72,13 +121,18 @@ no scoreboard in the middle; the game itself is old and belongs to everyone (con
   serve and the end; Bol's threshold in both speeds, never a smash; Bol gets the puck out of every corner; matches of
   two children end; the table on the screen both ways and the keys; the pictures; the strings in eight languages; a
   transfer.
+- `tests/glijhockey.test.js`, speeds by age: Rustig the same move for move with the flag on, the order of the numbers,
+  the free part, never through a pusher with the smaller pucks, no tunnelling at 60 and 30 frames a second, Bol's
+  threshold, corners, a transfer of Snel.
 - Smoke (`tests/smoke.py glijhockey`, the flag forced on): `glijhockey_hidden` (no tile, no way in while the flag is
   off); `glijhockey_flow` at 390x844 by real touches (the menu and its fold, Samen with two fingers at once, one per
   half, both pushers moving in the same frame, a finger over the line, a second finger in a half, a touch broken off by
   the system pausing the match with nothing lost, the end card in two halves and Nog een keer; Tegen Bol with a real
   swipe through the puck, its end card; the background and the back button; axe); `glijhockey_layouts` at 390x844,
   768x1024 and 1180x820 (the table upright or on its side, on screen, the pushers 64 px or more, the pause button 48 px
-  or more on the line, no sideways scroll; screenshots).
+  or more on the line, no sideways scroll; screenshots). `glijhockey_snel` (both flags forced on) at 390x844 and 1180x820: the three speed cards with their ages,
+  Wat sneller and Snel in the fold without the full version (the locked card offers it), Snel with the full version by a
+  real tap, the small puck on the table, a real swipe through it, the frame rate of a match at 4x CPU slowdown, axe.
 
 ## Art
 

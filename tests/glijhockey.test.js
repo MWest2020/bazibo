@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { W, H, MIDLINE, PUCK_R, PUSHER_R, CORNER_R, STEP, SPEEDS, SPEED_IDS, MODES, TARGETS, KEYS, GOAL_PAUSE, cleanChoice, newMatch, step, setTarget, clampPusher, halfOf, homeOf, substeps, fitTable, toTable, toScreen, screenDir, rng } from '../web/games/glijhockey/rules.js';
+import { W, H, MIDLINE, PUCK_R, PUSHER_R, CORNER_R, STEP, SPEEDS, SPEED_IDS, SNEL_SPEEDS, SNEL_SPEED_IDS, SPEED_AGES, speedParams, puckR, MODES, TARGETS, KEYS, GOAL_PAUSE, cleanChoice, newMatch, step, setTarget, clampPusher, halfOf, homeOf, substeps, fitTable, toTable, toScreen, screenDir, rng } from '../web/games/glijhockey/rules.js';
 import { tileSvg, modeArt, speedArt, toArt, dotsRowSvg, howSvg, smallTableSvg } from '../web/games/glijhockey/art.js';
 import { meta } from '../web/games/glijhockey/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
@@ -38,8 +38,8 @@ function child(side, r, goalie = true) {
   };
 }
 
-function play(choice, seed, limit = 900) {
-  const st = newMatch(choice, seed);
+function play(choice, seed, limit = 900, opts) {
+  const st = newMatch(choice, seed, opts);
   const r = rng(seed * 7919);
   const kids = [child('a', rng(seed * 31 + 5))];
   // two children together: the second one pushes now and then but does not keep goal (two perfect goalies would
@@ -49,7 +49,7 @@ function play(choice, seed, limit = 900) {
   let bolTop = 0;
   while (st.phase !== 'done' && st.time < limit) {
     for (const k of kids) k(st);
-    for (const e of step(st, r)) if (e.kind === 'hit' && e.side === 'b') bolTop = Math.max(bolTop, e.v);
+    for (const e of step(st, r)) if (e.kind === 'hit' && e.side === 'b' && st.mode === 'bol') bolTop = Math.max(bolTop, e.v);
     top = Math.max(top, Math.hypot(st.puck.vx, st.puck.vy));
   }
   return { st, top, bolTop };
@@ -304,4 +304,183 @@ test('a transfer keeps the menu choice and the how-to cards seen; nothing else i
   assert.deepEqual(out.games.glijhockey.howSeen, { samen: true });
   const src = readFileSync(new URL('../web/games/glijhockey/glijhockey.js', import.meta.url), 'utf8');
   assert.doesNotMatch(src, /recordStars|saveProgress|localStorage|fetch\(|XMLHttpRequest|setTimeout\(/, 'no stars, no storage of its own, no network, no clock');
+});
+
+// ---------- the speeds by age (release flag 'glijhockey-snel'; Mark's chat of 24 Dec 2026: "hockey op bazibo moet ook een
+// snellere versie hebben. nu on de leeftijd 6-8+ is het te langzaam. misschien mogelijkheid iets kleinere pucks?") ----------
+
+const SNEL = { snel: true };
+
+test('speeds by age: Rustig 3-5 exactly as before, Wat sneller 6-7 quicker, Snel 8-10 a small fast puck; off: as before', () => {
+  assert.deepEqual(SNEL_SPEED_IDS, ['calm', 'fast', 'snel']);
+  assert.deepEqual(SPEED_AGES, { calm: '3-5', fast: '6-7', snel: '8-10' });
+  // off: the two speeds of before, their numbers untouched; a remembered Snel plays Wat sneller
+  assert.deepEqual(SPEED_IDS, ['calm', 'fast']);
+  for (const id of SPEED_IDS) assert.equal(speedParams(id), SPEEDS[id]);
+  assert.equal(speedParams('snel'), SPEEDS.calm);
+  assert.equal(cleanChoice({ speed: 'snel' }).speed, 'fast');
+  assert.equal(cleanChoice({ speed: 'snel' }, true).speed, 'snel');
+  assert.equal(newMatch({ speed: 'snel' }, 1).speed, 'fast');
+  assert.equal(newMatch({ speed: 'snel' }, 1, SNEL).speed, 'snel');
+  // Rustig is the very same object: 3-5 plays exactly as before
+  assert.equal(SNEL_SPEEDS.calm, SPEEDS.calm);
+  const [x, y] = [SNEL_SPEEDS.fast, SNEL_SPEEDS.snel];
+  assert.ok(SPEEDS.calm.puckMax < SPEEDS.fast.puckMax && SPEEDS.fast.puckMax < x.puckMax && x.puckMax < y.puckMax, 'faster with each age, and 6-7 faster than before');
+  assert.ok(SPEEDS.fast.friction > x.friction && x.friction > y.friction, 'glides further');
+  assert.ok(SPEEDS.fast.bolSpeed < x.bolSpeed && x.bolSpeed < y.bolSpeed, 'a quicker Bol');
+  assert.ok(PUCK_R > x.puckR && x.puckR > y.puckR && y.puckR >= 20, 'a slightly smaller puck, never tiny');
+  assert.equal(SPEEDS.calm.puckR, PUCK_R);
+  assert.equal(SPEEDS.fast.puckR, PUCK_R);
+  assert.ok(y.goalW >= 240, 'goals still wide enough');
+  assert.equal(puckR(newMatch({ speed: 'snel' }, 1, SNEL)), y.puckR);
+  // the pushers stay the same size for every age (kid-sized, 64 px or more on a phone)
+  assert.ok(PUSHER_R * 2 * fitTable(390, 844).s >= 64);
+});
+
+test('speeds by age: Rustig with the flag on plays move for move as with it off', () => {
+  for (const mode of MODES) {
+    for (let seed = 1; seed <= 6; seed++) {
+      const runs = [undefined, SNEL].map((opts) => {
+        const { st } = play({ mode, speed: 'calm', to: 3 }, seed, 300, opts);
+        return JSON.stringify({ score: st.score, puck: st.puck, pushers: st.pushers, time: st.time, hits: st.hits });
+      });
+      assert.equal(runs[0], runs[1], `${mode} ${seed}`);
+    }
+  }
+});
+
+test('speeds by age: the free part is the same (Rustig); Wat sneller and Snel are in the full version', () => {
+  assert.equal(meta.isLocked({ speed: 'calm' }, false), false);
+  assert.equal(meta.isLocked({ speed: 'fast' }, false), true);
+  assert.equal(meta.isLocked({ speed: 'snel' }, false), true);
+  assert.equal(meta.isLocked({ speed: 'snel' }, true), false);
+});
+
+test('speeds by age: never through a pusher at the top speeds, with the smaller pucks', () => {
+  for (const speed of SNEL_SPEED_IDS) {
+    const s = SNEL_SPEEDS[speed];
+    const n = substeps(speed, true);
+    assert.ok(((s.puckMax + s.pusherMax) * STEP) / n < s.puckR / 2, `${speed}: ${n} substeps`);
+    for (let off = -70; off <= 70; off += 5) {
+      const st = newMatch({ speed }, 1, SNEL);
+      st.pushers.a.x = st.pushers.a.tx = W / 2 + off;
+      st.pushers.a.y = H - 300;
+      st.pushers.a.ty = MIDLINE + PUSHER_R;
+      st.puck = { x: W / 2, y: MIDLINE + 40, vx: 0, vy: s.puckMax };
+      let met = false;
+      for (let i = 0; i < 60; i++) {
+        const ev = step(st, rng(1));
+        if (ev.some((e) => e.kind === 'hit' && e.side === 'a')) met = true;
+        const d = Math.hypot(st.puck.x - st.pushers.a.x, st.puck.y - st.pushers.a.y);
+        assert.ok(d >= PUSHER_R + s.puckR - 0.5, `${speed} ${off}: overlap ${d}`);
+        if (met) break;
+      }
+      // (a glancing touch at the very edge may send the puck on, past the pusher: that is round it, not through it)
+      if (Math.abs(off) < (PUSHER_R + s.puckR) * 0.85) {
+        assert.ok(met && st.puck.vy < 0 && st.puck.y < st.pushers.a.y, `${speed} ${off}: the puck went through`);
+      }
+    }
+  }
+});
+
+/** A wild finger, sampled once a screen frame: big jumps across its half, swipes through the puck. */
+function wildFinger(side, r) {
+  return (st) => {
+    const pk = st.puck;
+    if (r() < 0.5) setTarget(st, side, pk.x + (r() * 2 - 1) * 60, pk.y + (side === 'a' ? 1 : -1) * (r() * 2 - 1) * 60);
+    else setTarget(st, side, r() * W, side === 'a' ? MIDLINE + r() * MIDLINE : r() * MIDLINE);
+  };
+}
+
+test('speeds by age: at 60 and at 30 frames a second, fingers jumping and the puck at top speed, nothing tunnels', () => {
+  // the physics runs in fixed steps whatever the frame rate; a slow phone only gets its fingers less often
+  for (const fps of [60, 30]) {
+    const per = Math.round(1 / STEP / fps);
+    for (const speed of SNEL_SPEED_IDS) {
+      const s = SNEL_SPEEDS[speed];
+      const R = s.puckR;
+      for (let seed = 1; seed <= 12; seed++) {
+        const r = rng(seed * 101 + fps);
+        const st = newMatch({ mode: 'samen', speed, to: 7 }, seed, SNEL);
+        const fingers = [wildFinger('a', r), wildFinger('b', r)];
+        for (let frame = 0; frame < fps * 40 && st.phase !== 'done'; frame++) {
+          for (const f of fingers) f(st);
+          if (frame % (fps * 2) === 0 && st.phase === 'play') {
+            // a hard shot now and then, straight at a pusher
+            const p = st.pushers[r() < 0.5 ? 'a' : 'b'];
+            const d = Math.hypot(p.x - st.puck.x, p.y - st.puck.y) || 1;
+            st.puck.vx = ((p.x - st.puck.x) / d) * s.puckMax;
+            st.puck.vy = ((p.y - st.puck.y) / d) * s.puckMax;
+          }
+          for (let k = 0; k < per; k++) {
+            // (a serve puts the puck back in the middle, wherever the pushers are: the next step pushes them apart)
+            if (step(st, r).some((e) => e.kind === 'serve') || st.phase !== 'play') continue;
+            const pk = st.puck;
+            const where = `${fps} fps ${speed} ${seed} frame ${frame}`;
+            for (const side of SIDES_OF) {
+              const p = st.pushers[side];
+              // (held against a wall or a corner by a pusher at the edge of its half, which cannot give way further, the puck
+              // may sit in it by a few units for a moment, as in Rustig before: never a fifth of its radius, and it slips out)
+              assert.ok(Math.hypot(pk.x - p.x, pk.y - p.y) >= PUSHER_R + R - R / 5, `${where}: in ${side}'s pusher`);
+            }
+            assert.ok(pk.x >= R - 1e-6 && pk.x <= W - R + 1e-6, `${where}: through a side wall ${pk.x}`);
+            const mouth = Math.abs(pk.x - W / 2) < s.goalW / 2;
+            if (!mouth) assert.ok(pk.y >= R - 1e-6 && pk.y <= H - R + 1e-6, `${where}: through an end ${pk.y}`);
+            // (a puck slipping out from under a pusher along a wall may be a hair over for one step; each step starts capped)
+            assert.ok(Math.hypot(pk.vx, pk.vy) <= s.puckMax * 1.02, `${where}: faster than its top speed: ${Math.hypot(pk.vx, pk.vy)}`);
+          }
+        }
+      }
+    }
+  }
+});
+const SIDES_OF = ['a', 'b'];
+
+test('speeds by age: Bol stays gentle (the child of the design wins 3 in 4 or more), still scores, never smashes', () => {
+  for (const speed of ['fast', 'snel']) {
+    let wins = 0;
+    let bolGoals = 0;
+    const N = 80;
+    const s = SNEL_SPEEDS[speed];
+    for (let seed = 1; seed <= N; seed++) {
+      const { st, top, bolTop } = play({ mode: 'bol', speed, to: 5 }, seed, 900, SNEL);
+      assert.equal(st.phase, 'done', `${speed} ${seed}: the match did not end`);
+      assert.ok(top <= s.puckMax + 1e-6);
+      assert.ok(bolTop <= s.bolHitMax + 1e-6, `${speed} ${seed}: Bol hit at ${bolTop}`);
+      if (st.score.a > st.score.b) wins++;
+      bolGoals += st.score.b;
+    }
+    console.log(`glijhockey by age ${speed} (${SPEED_AGES[speed]}): the child of the design won ${wins} of ${N} to 5 against Bol; Bol scored ${bolGoals}`);
+    assert.ok(wins >= N * 0.75, `${speed}: ${wins}/${N}`);
+    assert.ok(bolGoals >= N / 2, `${speed}: Bol scores now and then (${bolGoals})`);
+  }
+});
+
+test('speeds by age: Bol gets the smaller puck out of every corner, a puck held in a rounded corner slips out, matches of two end', () => {
+  for (const speed of ['fast', 'snel']) {
+    const R = SNEL_SPEEDS[speed].puckR;
+    const arc = (cx, cy, ax, ay) => [cx + ax * (CORNER_R - R), cy + ay * (CORNER_R - R)];
+    for (const [x, y] of [[R, R], [W - R, R], [R, MIDLINE - R], [W - R, MIDLINE - R], [W / 2, R + 2], arc(CORNER_R, CORNER_R, -0.28, -0.96), arc(W - CORNER_R, CORNER_R, 0.28, -0.96), arc(CORNER_R, CORNER_R, -0.7, -0.7)]) {
+      const st = newMatch({ mode: 'bol', speed }, 4, SNEL);
+      st.puck = { x, y, vx: 0, vy: 0 };
+      setTarget(st, 'a', W / 2, H - 140);
+      let out = false;
+      for (let i = 0; i < 120 * 8 && !out; i++) {
+        step(st, rng(9));
+        out = st.puck.y > MIDLINE || st.phase !== 'play';
+      }
+      assert.ok(out, `${speed}: stuck at ${x.toFixed(0)},${y.toFixed(0)}`);
+    }
+    for (let seed = 1; seed <= 20; seed++) assert.equal(play({ mode: 'samen', speed, to: 5 }, seed, 900, SNEL).st.phase, 'done', `${speed} samen ${seed}`);
+  }
+});
+
+test('speeds by age: the Snel picture is our own (a small puck, no ids or text); a transfer keeps Snel', () => {
+  const svg = speedArt('snel');
+  assert.doesNotMatch(svg, /\bid=|url\(#|<use|style=|<text/);
+  assert.match(svg, /aria-hidden="true"/);
+  assert.notEqual(svg, speedArt('fast'));
+  assert.equal(speedArt('calm'), speedArt('x'), 'Rustig as before');
+  const out = sanitizePayload(JSON.parse('{"games":{"glijhockey":{"lastSpeed":"snel"}}}'));
+  assert.equal(out.games.glijhockey.lastSpeed, 'snel');
 });

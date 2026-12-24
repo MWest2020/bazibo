@@ -12,17 +12,23 @@
 // the physics steps at a fixed rate (rules.js STEP) whatever the frame rate. Nothing is saved but the menu's choice
 // (`lastMode`, `lastSpeed`, `lastTo`) and the how-to cards seen (`howSeen`): no stars, it is a game against someone.
 import { meta } from './meta.js';
-import { W, H, MIDLINE, PUCK_R, PUSHER_R, CORNER_R, BAND, STEP, MODES, SPEED_IDS, TARGETS, SPEEDS, KEYS, KEY_SPEED, cleanChoice, newMatch, step, setTarget, halfOf, homeOf, fitTable, toTable, toScreen, screenDir, rng } from './rules.js';
+import { W, H, MIDLINE, PUSHER_R, CORNER_R, BAND, STEP, MODES, SPEED_IDS, SNEL_SPEED_IDS, SPEED_AGES, TARGETS, speedParams, puckR, KEYS, KEY_SPEED, cleanChoice, newMatch, step, setTarget, halfOf, homeOf, fitTable, toTable, toScreen, screenDir, rng } from './rules.js';
 import { COLOURS, INK, modeArt, speedArt, toArt, dotsRowSvg, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
+import { isOn, markTest } from '../../js/release.js';
+import { tagAges, shownOr } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
 const SOUND_GAP = { hit: 70, wall: 110 }; // ms: a puck rattling along a wall never turns into a buzz
+// The speeds by age (Mark's chat of 24 Dec 2026: "hockey op bazibo moet ook een snellere versie hebben. nu on de leeftijd
+// 6-8+ is het te langzaam. misschien mogelijkheid iets kleinere pucks?"): Rustig 3-5, Wat sneller 6-7, Snel 8-10 (a
+// small puck); off: the two speeds of before, exactly as they were (rules.js SNEL_SPEEDS)
+const SNEL = 'glijhockey-snel';
 
 export function createGlijhockey(shell) {
   const { t, tap } = shell;
@@ -34,9 +40,18 @@ export function createGlijhockey(shell) {
   const hiddenPage = () => document.visibilityState === 'hidden';
   const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
-  /** The menu's choice as saved, a locked part falling back to the free one (a refund, the website). */
+  const snel = () => isOn(SNEL);
+  const lockedLead = () => t(snel() ? 'glijhockey.lockedLeadAge' : 'glijhockey.lockedLead');
+  const speedIds = () => (snel() ? SNEL_SPEED_IDS : SPEED_IDS);
+
+  /** The menu's choice as saved, a locked part falling back to the free one (a refund, the website); with the speeds by
+   *  age, a speed outside a parent's ages (Leeftijden) falls back to one inside them. */
   function chosen() {
-    const c = cleanChoice({ mode: store.loadGameOption(meta.id, 'lastMode', 'samen'), speed: store.loadGameOption(meta.id, 'lastSpeed', 'calm'), to: store.loadGameOption(meta.id, 'lastTo', 5) });
+    const c = cleanChoice({ mode: store.loadGameOption(meta.id, 'lastMode', 'samen'), speed: store.loadGameOption(meta.id, 'lastSpeed', 'calm'), to: store.loadGameOption(meta.id, 'lastTo', 5) }, snel());
+    if (snel()) {
+      const open = SNEL_SPEED_IDS.filter((s) => !locked({ speed: s }));
+      c.speed = shownOr(open.includes(c.speed) ? c.speed : 'calm', open, (s) => SPEED_AGES[s]);
+    }
     if (locked({ speed: c.speed })) c.speed = 'calm';
     if (locked({ to: c.to })) c.to = 5;
     return c;
@@ -44,6 +59,7 @@ export function createGlijhockey(shell) {
 
   // { st (rules), rand, paused, why ('pause' | 'cancel' | 'bg'), hint, trail }
   let game = null;
+  let layers = null; // the speeds by age: the table's layers and pictures, { key, base, top, sprites, drawn } (draw)
   let fit = fitTable(1, 1);
   let raf = 0;
   let lastT = 0;
@@ -118,21 +134,27 @@ export function createGlijhockey(shell) {
     }
     box.appendChild(menuHead(t('glijhockey.speedHead')));
     const speeds = row('gh-speeds');
-    for (const s of SPEED_IDS) {
+    const byAge = snel();
+    for (const s of speedIds()) {
       const isLocked = locked({ speed: s });
       const card = optionCard({
         art: speedArt(s),
         title: t(`glijhockey.speed.${s}`),
-        sub: t(`glijhockey.speedSub.${s}`),
+        sub: t(byAge && s !== 'calm' ? `glijhockey.speedSubAge.${s}` : `glijhockey.speedSub.${s}`),
+        age: byAge ? t('glijhockey.age', { age: SPEED_AGES[s] }) : '',
         pressed: isLocked ? undefined : c.speed === s,
         locked: isLocked,
         cls: 'wide gh-speed',
         label: isLocked ? t('glijhockey.lockedAria', { name: t(`glijhockey.speed.${s}`) }) : '',
       });
       card.dataset.speed = s;
+      if (byAge) {
+        tagAges(SPEED_AGES[s], card); // Leeftijden (ages.js): a speed outside a parent's ages hides
+        markTest(card, SNEL); // acceptance only: the red mark while the speeds by age are 'test' (release.js)
+      }
       card.addEventListener('click', () => {
         tap();
-        if (locked({ speed: s })) shell.offerUnlock(t('glijhockey.lockedLead'));
+        if (locked({ speed: s })) shell.offerUnlock(lockedLead());
         else pick('lastSpeed', s);
       });
       speeds.appendChild(card);
@@ -152,7 +174,7 @@ export function createGlijhockey(shell) {
       card.dataset.to = String(n);
       card.addEventListener('click', () => {
         tap();
-        if (locked({ to: n })) shell.offerUnlock(t('glijhockey.lockedLead'));
+        if (locked({ to: n })) shell.offerUnlock(lockedLead());
         else pick('lastTo', n);
       });
       tos.appendChild(card);
@@ -179,15 +201,15 @@ export function createGlijhockey(shell) {
   // ---------- a match ----------
 
   function begin(mode, speed, to, seed) {
-    const c = cleanChoice({ mode, speed, to });
+    const c = cleanChoice({ mode, speed, to }, snel());
     if (locked({ speed: c.speed }) || locked({ to: c.to })) {
-      shell.offerUnlock(t('glijhockey.lockedLead'));
+      shell.offerUnlock(lockedLead());
       return;
     }
     stopLoop();
     letGo();
     keys.clear();
-    game = { st: newMatch(c, seed), rand: rng(seed ^ 0x5bd1e995), paused: false, why: '', hint: c.mode === 'bol', trail: [] };
+    game = { st: newMatch(c, seed, { snel: snel() }), rand: rng(seed ^ 0x5bd1e995), paused: false, why: '', hint: c.mode === 'bol', trail: [] };
     $('#gh-end').hidden = true;
     shell.hideOverlay();
     shell.show('glijhockey');
@@ -446,6 +468,7 @@ export function createGlijhockey(shell) {
     const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     canvas.width = Math.round(r.width * dpr);
     canvas.height = Math.round(r.height * dpr);
+    layers = null; // a canvas sized again is empty: the next frame draws it all
     canvas.style.width = `${r.width}px`;
     canvas.style.height = `${r.height}px`;
     // the pause button on the line between the halves, at its edge: nobody's side
@@ -541,23 +564,20 @@ export function createGlijhockey(shell) {
     }
   }
 
-  function draw() {
-    const canvas = $('#gh-table');
-    const ctx = canvas.getContext?.('2d');
-    if (!ctx || !game) return;
-    const dpr = canvas.width / Math.max(1, canvas.clientWidth || 1);
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  /** The table in table units on `c` (the canvas's pixels per CSS px `dpr`, upright or on its side). */
+  function tableSpace(c, dpr) {
+    c.setTransform(dpr, 0, 0, dpr, 0, 0);
     const s = fit.s;
     if (fit.rot) {
-      ctx.translate(fit.x + H * s, fit.y);
-      ctx.rotate(Math.PI / 2);
-    } else ctx.translate(fit.x, fit.y);
-    ctx.scale(s, s);
-    const st = game.st;
-    const b = st.mode === 'bol' ? 'bol' : 'b';
-    const goalW = SPEEDS[st.speed].goalW;
+      c.translate(fit.x + H * s, fit.y);
+      c.rotate(Math.PI / 2);
+    } else c.translate(fit.x, fit.y);
+    c.scale(s, s);
+  }
+
+  /** What stands still under the puck: the frame, the two halves, the dots on the ice, the goal areas, the line and the
+   *  middle circle. Leaves the table's clip on (`ctx.save()` and the clip, for the puck and the pushers). */
+  function drawBase(ctx, goalW, b) {
     // the frame (the band with the goal dots), then the table in two halves
     roundRect(ctx, -BAND, -BAND, W + BAND * 2, H + BAND * 2, CORNER_R + BAND * 0.6);
     ctx.fillStyle = '#ffffff';
@@ -597,20 +617,10 @@ export function createGlijhockey(shell) {
     ctx.stroke();
     ctx.setLineDash([]);
     disc(ctx, W / 2, MIDLINE, 90, null, COLOURS.line, 4);
-    // the puck and its faint trail (no trail with reduced motion), then the pushers
-    const pk = st.puck;
-    if (st.phase !== 'goal') {
-      if (!reduced()) {
-        game.trail.forEach(([x, y], i) => disc(ctx, x, y, PUCK_R * (0.6 + i * 0.05), `rgba(245,197,66,${0.08 + i * 0.04})`));
-      }
-      const d = screenDir(fit, 0, 1);
-      disc(ctx, pk.x + d.x * 5, pk.y + d.y * 5, PUCK_R, COLOURS.puck.dark, INK, 4);
-      disc(ctx, pk.x, pk.y, PUCK_R, COLOURS.puck.fill, INK, 4);
-      disc(ctx, pk.x, pk.y, PUCK_R * 0.52, null, COLOURS.puck.dark, 3.5);
-    }
-    drawPusher(ctx, b, st.pushers.b.x, st.pushers.b.y);
-    drawPusher(ctx, 'a', st.pushers.a.x, st.pushers.a.y);
-    ctx.restore();
+  }
+
+  /** What lies over the puck: the table's edge, the goals' dark mouths and the goal dots. */
+  function drawTop(ctx, goalW, b, st) {
     roundRect(ctx, 0, 0, W, H, CORNER_R);
     ctx.lineWidth = 5;
     ctx.strokeStyle = INK;
@@ -627,6 +637,178 @@ export function createGlijhockey(shell) {
       dotOnCanvas(ctx, 'a', W + BAND / 2, H - CORNER_R - 20 - i * 32, i < st.score.a);
       dotOnCanvas(ctx, b, -BAND / 2, CORNER_R + 20 + i * 32, i < st.score.b);
     }
+  }
+
+  /** The puck with its faint trail (no trail with reduced motion), then the pushers. */
+  function drawMoving(ctx, st, b, R) {
+    const pk = st.puck;
+    if (st.phase !== 'goal') {
+      if (!reduced()) {
+        game.trail.forEach(([x, y], i) => disc(ctx, x, y, R * (0.6 + i * 0.05), `rgba(245,197,66,${0.08 + i * 0.04})`));
+      }
+      const d = screenDir(fit, 0, 1);
+      disc(ctx, pk.x + d.x * 5, pk.y + d.y * 5, R, COLOURS.puck.dark, INK, 4);
+      disc(ctx, pk.x, pk.y, R, COLOURS.puck.fill, INK, 4);
+      disc(ctx, pk.x, pk.y, R * 0.52, null, COLOURS.puck.dark, 3.5);
+    }
+    drawPusher(ctx, b, st.pushers.b.x, st.pushers.b.y);
+    drawPusher(ctx, 'a', st.pushers.a.x, st.pushers.a.y);
+  }
+
+  // With the speeds by age ('glijhockey-snel') a quick puck needs every frame, also on a slow phone or tablet. What
+  // stands still is drawn once into two layers of its own (under and over the puck), the puck, its trail and the pushers
+  // once into small pictures of their own; each frame only the boxes where they were and are now are drawn again, from
+  // those (the same picture as drawing it all). Off: everything drawn every frame, as before.
+
+  const newLayer = (w, h) => {
+    const c = document.createElement('canvas');
+    c.width = w;
+    c.height = h;
+    return c;
+  };
+
+  /** A small picture of one moving thing, drawn by `paint(ctx)` round (0, 0) in table units, turned as the table lies. */
+  function sprite(reach, k, paint) {
+    const n = Math.ceil(reach * 2 * k) + 4;
+    const c = newLayer(n, n);
+    const cx = c.getContext('2d');
+    cx.translate(n / 2, n / 2);
+    if (fit.rot) cx.rotate(Math.PI / 2);
+    cx.scale(k, k);
+    paint(cx);
+    return c;
+  }
+
+  /** The centre of the rounded corner (table units) whose square a point is in, or null. */
+  function cornerOf(x, y) {
+    const cx = x < CORNER_R ? CORNER_R : x > W - CORNER_R ? W - CORNER_R : null;
+    const cy = y < CORNER_R ? CORNER_R : y > H - CORNER_R ? H - CORNER_R : null;
+    return cx === null || cy === null ? null : [cx, cy];
+  }
+
+  /** Boxes that overlap become one, so nothing is copied twice over. */
+  function disjoint(boxes) {
+    const out = boxes.map((q) => [...q]);
+    for (let i = 0; i < out.length; i++) {
+      for (let j = i + 1; j < out.length; j++) {
+        const [a, b] = [out[i], out[j]];
+        if (a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3]) {
+          out[i] = [Math.min(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[2], b[2]), Math.max(a[3], b[3])];
+          out.splice(j, 1);
+          i = -1;
+          break;
+        }
+      }
+    }
+    return out;
+  }
+
+  function drawLayered(canvas, ctx, dpr, st, b, goalW, R) {
+    const k = fit.s * dpr;
+    const key = `${canvas.width}x${canvas.height} ${dpr} ${fit.rot} ${fit.s} ${fit.x} ${fit.y} ${goalW} ${b} ${R} ${st.to} ${st.score.a} ${st.score.b}`;
+    const fresh = layers?.key !== key;
+    if (fresh) {
+      const base = newLayer(canvas.width, canvas.height);
+      const bctx = base.getContext('2d');
+      tableSpace(bctx, dpr);
+      drawBase(bctx, goalW, b);
+      bctx.restore();
+      const top = newLayer(canvas.width, canvas.height);
+      const tctx = top.getContext('2d');
+      tableSpace(tctx, dpr);
+      drawTop(tctx, goalW, b, st);
+      const d = screenDir(fit, 0, 1);
+      const sprites = {
+        a: sprite(PUSHER_R + 12, k, (c) => drawPusher(c, 'a', 0, 0)),
+        [b]: sprite(PUSHER_R + 12, k, (c) => drawPusher(c, b, 0, 0)),
+        puck: sprite(R + 10, k, (c) => {
+          disc(c, d.x * 5, d.y * 5, R, COLOURS.puck.dark, INK, 4);
+          disc(c, 0, 0, R, COLOURS.puck.fill, INK, 4);
+          disc(c, 0, 0, R * 0.52, null, COLOURS.puck.dark, 3.5);
+        }),
+        trail: sprite(R, k, (c) => disc(c, 0, 0, R, 'rgb(245,197,66)')),
+      };
+      layers = { key, base, top, sprites, drawn: [] };
+    }
+    const { sprites } = layers;
+    // where each moving thing is drawn now (canvas pixels, whole), and its box
+    const at = (x, y) => {
+      const p = toScreen(fit, x, y);
+      return [Math.round(p.x * dpr), Math.round(p.y * dpr)];
+    };
+    const items = [];
+    for (const side of ['b', 'a']) {
+      const p = st.pushers[side];
+      items.push([sprites[side === 'a' ? 'a' : b], ...at(p.x, p.y), 1, 1]);
+    }
+    if (st.phase !== 'goal') {
+      if (!reduced()) game.trail.forEach(([x, y], i) => items.push([sprites.trail, ...at(x, y), 0.6 + i * 0.05, 0.08 + i * 0.04]));
+      items.push([sprites.puck, ...at(st.puck.x, st.puck.y), 1, 1]);
+    }
+    // the trail under the puck, the pushers over both, the child's on top (as drawn before)
+    items.push(items.shift(), items.shift());
+    const now = items.map(([img, x, y, f]) => {
+      const h = (img.width * f) / 2;
+      return [Math.floor(x - h) - 1, Math.floor(y - h) - 1, Math.ceil(x + h) + 1, Math.ceil(y + h) + 1];
+    });
+    const rects = disjoint(fresh ? [[0, 0, canvas.width, canvas.height]] : [...layers.drawn, ...now])
+      .map(([x0, y0, x1, y1]) => [Math.max(0, x0), Math.max(0, y0), Math.min(canvas.width, x1), Math.min(canvas.height, y1)])
+      .filter(([x0, y0, x1, y1]) => x1 > x0 && y1 > y0)
+      .map(([x0, y0, x1, y1]) => [x0, y0, x1 - x0, y1 - y0]);
+    // a box wholly on the ice (away from the table's edge, the goals and the dots) needs no clear, no edge and nothing
+    // over it: the table under it is opaque, and nothing of the layer over the puck lies there
+    const ice = (x, y, w, h) =>
+      [[x, y], [x + w, y], [x, y + h], [x + w, y + h]].every(([px, py]) => {
+        const q = toTable(fit, px / dpr, py / dpr);
+        const c = cornerOf(q.x, q.y);
+        return q.x >= 8 && q.x <= W - 8 && q.y >= 8 && q.y <= H - 8 && (!c || Math.hypot(q.x - c[0], q.y - c[1]) <= CORNER_R - 8);
+      });
+    const open = rects.map((r) => ice(...r));
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    rects.forEach(([x, y, w, h], i) => {
+      if (!open[i]) ctx.clearRect(x, y, w, h);
+      ctx.drawImage(layers.base, x, y, w, h, x, y, w, h);
+    });
+    // the table's own edge holds the puck in a goal's mouth and the pushers' shadows (only needed near it)
+    ctx.save();
+    if (!open.every(Boolean)) {
+      tableSpace(ctx, dpr);
+      roundRect(ctx, 0, 0, W, H, CORNER_R);
+      ctx.clip();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+    for (const [img, x, y, f, alpha] of items) {
+      const w = img.width * f;
+      ctx.globalAlpha = alpha;
+      if (f === 1) ctx.drawImage(img, x - img.width / 2, y - img.height / 2);
+      else ctx.drawImage(img, x - w / 2, y - w / 2, w, w);
+    }
+    ctx.globalAlpha = 1;
+    ctx.restore();
+    rects.forEach(([x, y, w, h], i) => open[i] || ctx.drawImage(layers.top, x, y, w, h, x, y, w, h));
+    layers.drawn = now;
+  }
+
+  function draw() {
+    const canvas = $('#gh-table');
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx || !game) return;
+    const dpr = canvas.width / Math.max(1, canvas.clientWidth || 1);
+    const st = game.st;
+    const b = st.mode === 'bol' ? 'bol' : 'b';
+    const goalW = speedParams(st.speed, st.snel).goalW;
+    const R = puckR(st);
+    if (st.snel) {
+      drawLayered(canvas, ctx, dpr, st, b, goalW, R);
+      return;
+    }
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    tableSpace(ctx, dpr);
+    drawBase(ctx, goalW, b);
+    drawMoving(ctx, st, b, R);
+    ctx.restore();
+    drawTop(ctx, goalW, b, st);
   }
 
   function dotOnCanvas(ctx, kind, x, y, on) {
@@ -743,6 +925,8 @@ export function createGlijhockey(shell) {
           game && {
             mode: game.st.mode,
             speed: game.st.speed,
+            snel: game.st.snel,
+            puckR: puckR(game.st),
             to: game.st.to,
             score: { ...game.st.score },
             phase: game.st.phase,
@@ -784,6 +968,36 @@ export function createGlijhockey(shell) {
           renderTexts();
           draw();
           return true;
+        },
+        /** What a frame costs to draw (ms, the canvas flushed each time), the puck gliding across the table `n` times. */
+        drawCost: (n = 60) => {
+          if (!game) return -1;
+          const ctx = $('#gh-table').getContext('2d');
+          const pk = game.st.puck;
+          const t0 = performance.now();
+          for (let i = 0; i < n; i++) {
+            pk.x = 100 + ((i * 37) % 400);
+            pk.y = 100 + ((i * 53) % 800);
+            game.trail.push([pk.x, pk.y]);
+            if (game.trail.length > 6) game.trail.shift();
+            draw();
+            ctx.getImageData(0, 0, 1, 1);
+          }
+          return (performance.now() - t0) / n;
+        },
+        /** With the speeds by age: how many colour values of the table differ from drawing it all afresh (0: the boxes
+         *  drawn again each frame left nothing behind). */
+        ghosts: () => {
+          if (!game) return -1;
+          const c = $('#gh-table');
+          const ctx = c.getContext('2d');
+          const before = ctx.getImageData(0, 0, c.width, c.height).data;
+          layers = null;
+          draw();
+          const after = ctx.getImageData(0, 0, c.width, c.height).data;
+          let n = 0;
+          for (let i = 0; i < before.length; i++) if (Math.abs(before[i] - after[i]) > 8) n++;
+          return n;
         },
         /** The pushers parked at home (no finger), so a test starts from a known place. */
         home: () => {
