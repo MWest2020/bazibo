@@ -1,0 +1,116 @@
+# Flipperkast (Pinball)
+
+A pinball table for one child, upright on the screen, in `web/games/flipperkast/` (id `flipperkast`, in Actie right after
+Glijhockey; the tables, the physics and the goal in `rules.js`, pure and tested; the pictures in `art.js`; the menu, the
+canvas, the fingers, the keys and the cards in `flipperkast.js`). Built on Mark's chat of 24 Dec 2026: "en een flipperkast
+als actiespelletje in bazibo". Behind the release flag `flipperkast`: `'test'` (acceptance only) since 24 Dec 2026,
+waiting for Mark's look and live. Our own tables and look: a garden, the sea and space in Bazibo's paper colours, no
+real machine's theme, name, art, layout or sounds; no score numbers, no arcade lights; the game itself is old and belongs
+to everyone (concepts only).
+
+- **The tables, one per age** (the menu asks "Hoe oud ben je?"):
+  - **3-5, de tuin** (the garden): big flippers, a slow ball, three stars. The ball saver is always on and the outlanes
+    are closed: nothing is ever lost. At rest the flippers' tips are too close for the ball to fall between them, so a
+    ball that comes down waits in the V until the child taps.
+  - **6-7, de zee** (the sea): shells for bumpers, five stars of which one swims (a little fish carrying it drifts
+    slowly to and fro at one pace), a quicker ball. The ball saver holds for the first 8 seconds after a launch; the
+    outlanes stay closed.
+  - **8-10, de ruimte** (space): planets for bumpers, four stars and three lanes, the quickest ball, open outlanes with a
+    kickback in each (it sends one ball per ball back up, its little arrow lit while it still can) and a ball saver of 5
+    seconds.
+- **The goal**: make every star shine, then shoot the ball into the hole. A star is a round target; hit by the ball it
+  turns gold, stays gold and flies up to its place in the row of goals in the frame's top band (the table holds its
+  breath a moment as it lights). On the space table each lane lights when the ball rolls through it while it is dark; a
+  flip moves the lit lanes round (left to the left, right to the right), so an older child can line a dark one up, and
+  the moon pops the ball up through the middle lane after turning it dark if a dark one is left. Once everything shines
+  the hole glows (the garden's big flower, the sea's shell, space's moon) and draws a ball that comes near gently in: the
+  last shot, then a moment of shining and the win card. Before that the hole is a toy: it keeps the ball a moment and
+  pops it out again. No score, no clock, no time limit.
+- **Three layouts of stars per table**: a new game (Nog een keer) takes another layout than the last (`pickLayout`,
+  the last one kept per age as `lastLayout`).
+- **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,
+  saved, "Hup, daar is de bal weer!") and after a short pause the next ball waits on the spring. Lit stars stay lit.
+- **The stars at the end** (the win card, the menu) count the balls that ran out without the saver, as extra tries,
+  never time: 0-2 three stars, 3-5 two, more one (`starsFor`). 3-5 always gets three, so its win card shows the
+  garden's picture instead of a rating. While the ball saver holds, a soft bridge of light shows between the flippers.
+- **Touch**: the whole screen is the touch zone, not just the table. A finger on the left half holds the left flipper
+  up, on the right half the right one, for as long as it stays down; two fingers, both. While the ball waits on the
+  spring the right half pulls the spring instead (no flipper, no sound of one): let go and the ball shoots. A quick tap is
+  enough (every launch reaches the field); holding longer pulls harder; a soft arrow by the spring shows the way. A touch
+  the system breaks off only lets go.
+- **Keys**: ArrowLeft, Z, A or the left Shift for the left flipper; ArrowRight, M, L, / or the right Shift for the right
+  one; Space, ArrowDown or Enter for the spring (held and let go). Escape or P pauses.
+- **The pause**: a round button in the frame's top left corner. Its card: Verder spelen, Opnieuw beginnen, Naar het
+  menu. The game pauses by itself in the background and on the Android back button (a second back: the menu, where
+  Verder spelen keeps the game).
+- **Hints**: one short line, never a card and never on the field or over the flippers: under the table where a tall
+  phone has room, else in the frame's top band. How to launch while the ball waits, "Tik links of rechts" after the
+  first launch and when a ball lies on a flipper a while, and where the last shot goes.
+- **Accessible**: real buttons with names; the table is one picture whose name says how many stars shine; a live line
+  says each star, lane and ball; big touch zones (half the screen each). With reduced motion the ball still moves (the
+  game is motion) but its faint trail, the rings round a star that lights, the star flying to the row, the breathing
+  outlines, the bumpers' swell and fading glow and the celebration's dancing row do not show (a hit bumper only changes
+  colour). No flashing: a bumper glows softly and fades in a third of a second.
+- **Sounds**: our own, synthesised in `web/js/audio.js` (`flipTok`, `bumperBoing`, `slingBoing`, `starShine`,
+  `springGo`, `ballHome`, `holeGulp`, `holePop`, `wallTap`), soft and rate-limited, following the app's sound setting; the shell's win tune at the end. No
+  voice. Voorlezen reads the how-to cards (the table has no header, so Flipperkast is in `NO_PLAY_LINE`).
+- **Free**: the garden (3-5), as often as wanted. The full version adds the sea (6-7) and space (8-10), in the menu's
+  fold; a locked card offers the full version.
+- Saved under `games.flipperkast`: the stars per age (`recordStars`), the last age (`lastAge`), the last layout per age
+  (`lastLayout`, so the next game takes another) and the how-to cards seen (`howSeen`). A game in hand is kept while the app stays open (Verder spelen); nothing about it is stored or sent.
+
+## Rules and internals
+
+- **Fixed steps**: the physics runs at `STEP` (120 a second) whatever the screen's frame rate, at most 12 steps a frame
+  (a long stall never rushes to catch up), only while the table is in view with no card over it and the page visible.
+  Input (fingers, keys) is read once a frame.
+- **The table's units**: `W` x `H` (560 x 1000), upright, y down; the shooter lane right of `LANE_X`, the round top an
+  arch (`ARCH`). The screen only scales (`fitTable`), with a frame (`BAND`, `BAND_TOP` for the row of stars).
+- **Never through anything**: every wall has a thickness (`WALL_T`) and each step is cut into substeps so the ball and a
+  swinging flipper's tip close in by less than `SUB_SHARE` of the ball's radius in one (`substeps`). Tested by firing
+  the ball at each age's top speed at both flippers (down, up and swinging) from every direction and at every wall, and
+  by long games at 60 and at 30 frames a second in which the ball never leaves the table. The same tests fail when the
+  substeps are taken out.
+- **Flippers** are tapered capsules turning about their pivots at one speed per age (`omega`); a contact gets the
+  flipper's own speed at that point, so a flip sends the ball up. Bumpers and slingshots kick the ball out at one speed
+  per age (`bumperKick`, `slingKick`); the ball never goes faster than its age's `vmax`.
+- **One pace per age**: gravity, the top speed and the kicks never change as a game goes on (the hard rule on moving
+  things); nothing speeds up.
+- **The spring and the gate**: the ball rests on the spring; a launch at any pull reaches the field (`launchSpeed`); a
+  gate closes the lane's top once the ball is out, and opens again for the next ball.
+- **Never stuck**: round things stand apart from each other and from the walls by more than a ball, and clear of the
+  hole, in every layout and wherever the fish swims (tested), and a ball that lies still somewhere other than on a
+  flipper gets a soft nudge after `STILL_TIME`. A ball lying on a flipper waits for the child (a hint after a while). A
+  slingshot's kick turns a little either way each time, so two slingshots never play the ball back and forth for ever.
+- **The hole** (`TABLES[table].hole`): a ball rolling over its middle drops in; before the last shot it is kept
+  `HOLD_TIME` and popped out up and away (space: up through the middle lane), and cannot take the ball again for
+  `HOLE_COOL`; in the last shot it draws a ball within `HOLE_PULL` gently in.
+- **Every table can be finished** (`tests/flipperkast.solvable.test.js`): a simple player that flips when the ball comes
+  near (`botInput`) finishes every table (every layout, the last shot included) on 24 seeds, the median game within two
+  minutes, and a child tapping at random finishes the garden without losing a ball. Measured with that player (24
+  seeds): the garden about 13 s, the sea about 29 s, space about 93 s (median; space with about 4 balls run out, where
+  skill shows); a child tapping at random about 25 s in the garden.
+- **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
+  the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
+
+## Tests
+
+- `tests/flipperkast.test.js`: the ages and the free part; one pace per age; the tables (inside the field, nothing
+  overlapping, no pocket a ball could stick in); never through a flipper (down, up, swinging) or a wall at the top
+  speeds; the substeps; long games at 60 and 30 fps never leaving the table or lying still; the spring; the ball saver;
+  the goal and the stars; the lanes; the nudge and the ball waiting in the V; the screen and the keys; the pictures; the
+  strings in eight languages; nothing sent.
+- `tests/flipperkast.solvable.test.js`: every table finished by play (above).
+- Smoke (`tests/smoke.py flipperkast`, the flag forced on): `flipperkast_hidden` (no tile, no way in while the flag is
+  off); `flipperkast_flow` at 390x844 by real touches (the menu and its fold, the how-to card, the spring by a press on
+  the right half, two fingers, a tap sending the ball up, the keys, the pause, the background and the back button, the
+  last star and the win card, the save; axe); `flipperkast_layouts` at 390x844, 768x1024 and 1180x820 (every table on
+  screen, the pause button, the screen's far edges working the flippers, no sideways scroll; screenshots).
+- Speed: `uv run --with playwright python tools/flipperkast-fps.py` (each table with the demo player, a phone and a
+  tablet, the CPU slowed 4 times).
+
+## Art
+
+Our own, drawn in code (`art.js` for the tile, the menu pictures and the how-to pictures; the table on the canvas in
+`flipperkast.js` in the same colours, its still parts drawn once per size into a second canvas). The garden's flowers,
+the sea's shells and space's planets are bumpers; the stars are round targets.

@@ -369,3 +369,77 @@ export function shh(vol = 1) {
   if (!calmStart(t, 0.35)) return;
   hiss(t, 0.35, 0.07 * vol, 'bandpass', 2400, 1500, 0.7);
 }
+
+// Flipperkast (Pinball): our own soft table sounds, never an arcade's bells, buzzers or rattles. A flipper's woody "tok",
+// a bumper's round "boing" (each bumper its own note), a slingshot's rubbery twang, a star that starts to shine (a bell
+// that climbs with every star), the spring letting go, and a cheerful "hop" when the next ball is there.
+const boingGate = makeLimiter();
+export function flipTok() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.003;
+  tone('triangle', 230, 150, t, 0.05, 0.2, 0.002);
+  hiss(t, 0.025, 0.08, 'bandpass', 1400, 900, 1.6);
+}
+
+export function bumperBoing(i = 0) {
+  if (!on() || !boingGate(ac.currentTime, 0.05)) return;
+  const f = [392, 466.16, 523.25, 587.33][Math.abs(Math.round(Number(i) || 0)) % 4];
+  const t = ac.currentTime + 0.003;
+  tone('sine', f * 0.7, f * 1.25, t, 0.13, 0.24, 0.003);
+  tone('triangle', f * 2, f * 2.3, t, 0.06, 0.05, 0.002);
+}
+
+export function slingBoing() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.003;
+  tone('triangle', 560, 400, t, 0.08, 0.15, 0.002);
+  tone('sine', 280, 220, t, 0.07, 0.1, 0.002);
+}
+
+export function starShine(n = 1) {
+  if (!on()) return;
+  const k = Math.max(0, Math.min(CALM_SCALE.length - 2, Math.round(Number(n) || 0)));
+  const t = ac.currentTime + 0.01;
+  tone('sine', CALM_SCALE[k], CALM_SCALE[k], t, 0.4, 0.15);
+  tone('sine', CALM_SCALE[k + 1] * 2, CALM_SCALE[k + 1] * 2, t + 0.09, 0.5, 0.09);
+  tone('triangle', CALM_SCALE[k + 1] * 4, CALM_SCALE[k + 1] * 4, t + 0.09, 0.2, 0.02);
+}
+
+export function springGo(p = 0.5) {
+  if (!on()) return;
+  const q = Math.max(0, Math.min(1, Number(p) || 0));
+  const t = ac.currentTime + 0.004;
+  hiss(t, 0.16, 0.16 + q * 0.14, 'bandpass', 500, 1800 + q * 900, 1);
+  tone('sine', 300, 520 + q * 200, t, 0.1, 0.12);
+}
+
+export function ballHome() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  tone('sine', 392, 392, t, 0.16, 0.15);
+  tone('sine', 523.25, 523.25, t + 0.12, 0.24, 0.15);
+}
+
+/** Flipperkast: the ball dropping into the hole (a soft round "plop"), popping out again, a wall's light wooden tap. */
+export function holeGulp() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.004;
+  tone('sine', 520, 180, t, 0.16, 0.22, 0.004);
+  tone('sine', 260, 140, t + 0.05, 0.12, 0.12, 0.004);
+}
+
+export function holePop() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.004;
+  tone('sine', 220, 660, t, 0.12, 0.2, 0.003);
+  hiss(t, 0.06, 0.06, 'bandpass', 1600, 2600, 1.4);
+}
+
+const tapGate = makeLimiter();
+export function wallTap(v = 1) {
+  if (!on() || !tapGate(ac.currentTime, 0.08)) return;
+  const q = Math.max(0.2, Math.min(1, Number(v) || 0));
+  const t = ac.currentTime + 0.003;
+  tone('triangle', 900, 620, t, 0.03, 0.09 * q, 0.002);
+  tone('sine', 300, 220, t, 0.04, 0.08 * q, 0.002);
+}

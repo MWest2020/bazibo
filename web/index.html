@@ -146,6 +146,7 @@
   <link rel="modulepreload" href="games/groei/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/glijhockey/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/flipperkast/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/piano/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/papegaai/meta.js" fetchpriority="low">
@@ -231,6 +232,7 @@
   <link rel="modulepreload" href="games/elastiek/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/blokken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/glijhockey/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/flipperkast/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/mollen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/groei/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/sps/strings.js" fetchpriority="low">
@@ -301,6 +303,7 @@
   <link rel="stylesheet" href="games/elastiek/elastiek.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/blokken/blokken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/glijhockey/glijhockey.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/flipperkast/flipperkast.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/mollen/mollen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/groei/groei.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/sps/sps.css" media="print" data-app-styles>
@@ -1989,6 +1992,30 @@
         <div id="gh-end" class="gh-end" hidden></div>
       </div>
       <p id="gh-say" class="sr-only" aria-live="polite"></p>
+    </section>
+
+    <!-- Flipperkast: choose an age (a table per age) -->
+    <section id="screen-flipperkast-menu" class="screen" data-i18n-aria="games.flipperkast" aria-label="Flipperkast">
+      <header class="bar">
+        <button id="flipperkast-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="flipperkast.menu">Flipperkast</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="flipperkast-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Flipperkast: the table on one canvas (the whole screen is the touch zone: left half, right half), the pause button -->
+    <section id="screen-flipperkast" class="screen" data-i18n-aria="games.flipperkast" aria-label="Flipperkast">
+      <h2 class="sr-only" data-i18n="flipperkast.menu">Flipperkast</h2>
+      <div id="fk-stage" class="fk-stage">
+        <canvas id="fk-still" class="fk-table" aria-hidden="true"></canvas>
+        <canvas id="fk-table" class="fk-table" role="img" aria-label="De flipperkast"></canvas>
+        <button id="fk-pause" class="btn icon fk-pause" type="button" data-i18n-aria="flipperkast.pauseBtn" aria-label="Pauze"></button>
+        <p id="fk-hint" class="fk-hint" hidden></p>
+      </div>
+      <p id="fk-say" class="sr-only" aria-live="polite"></p>
     </section>
 
     <!-- Mollentuin: choose an age (an endless stream of gardens per age) -->

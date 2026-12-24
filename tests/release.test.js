@@ -118,10 +118,10 @@ test('a game hidden by its flag ships hidden on Plannen and Roadmap (no script: 
 // since 21 Dec 2026, schuif (Schuifpuzzel) since 22 Dec 2026); uitleg (Zo zit dat) the designs of 22 Dec 2026 (#513), live since Mark's "Ja, mooi!" of 22 Dec 2026;
 // glijhockey (Glijhockey) the designs of 22 Dec 2026, part 2, after Mark's Aanraaktest (live since 23 Dec 2026);
 // verschillen (Zoek de verschillen) Mark's mail of 23 Dec 2026 ("zoek de verschillen bouwen"; live since his "live" of 23 Dec 2026); rusttafel
-// (Rusttafel) the designs of 22 Dec 2026, part 3, with the defaults of #513.
+// (Rusttafel) the designs of 22 Dec 2026, part 3, with the defaults of #513; flipperkast (Flipperkast) Mark's chat of 24 Dec 2026.
 // app-code-ophalen and apparaten-vergeten (one code for all our apps, 16 Dec 2026) wait for the issuer and for Play Data
 // safety and App Store App Privacy (store/forms.md).
-const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'rusttafel'];
+const WAITING = ['kleuren-foto', 'app-code-ios-site', 'app-code-ophalen', 'apparaten-vergeten', 'rusttafel', 'flipperkast'];
 // Live on Mark's "Alles goed zo. Mag live allemaal. Boekenplank ook leuk." (mail of 11 Dec 2026, 11:04): true,
 // or false after a kill (promote.yml), never back to 'test'.
 const LIVE_11_DEC = ['verhalen', 'instellingen-tegels', 'groot-scherm', 'gevoelens-ok', 'letters-45', 'woordzoeker-groter', 'tekenen-tools', 'tekenen-stempels2', 'tekenen-kleurwiel', 'tuintje-nacht', 'tuintje-merel', 'tuintje-zwemmen', 'afval-meer', 'winkel-briefjes', 'winkel-dollar'];

@@ -82,6 +82,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Slangetje / Snake](docs/games/slang.md) | Action | 3-10 | A snake that eats numbers in order, the letters of a word or one colour. |
 | [Blokkenregen / Block Rain](docs/games/blokken.md) | Action | 3-10 | Chunky shapes fall slowly into a well; a full row floats away, and nothing is ever lost. |
 | [Glijhockey / Glide Hockey](docs/games/glijhockey.md) | Action | - | Air hockey for two on one screen, a finger per half, or against gentle Bol; calm by default (on acceptance first). |
+| [Flipperkast / Pinball](docs/games/flipperkast.md) | Action | 3-10 | An upright pinball table per age: tap left or right for the flippers, make every star shine, then shoot the ball into the glowing hole; a ball that runs out is just the next ball (on acceptance first). |
 | [Beweegdisco / Move Disco](docs/games/beweeg.md) | Action | 3-10 | Blokje shows a move to the music and the child joins in; warm-up, cool-down, a calm mode. |
 
 ## Foto → kleurplaat

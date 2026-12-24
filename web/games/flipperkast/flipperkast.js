@@ -1,0 +1,1096 @@
+// Flipperkast (Pinball): a pinball table on one canvas, upright, for one child (docs/games/flipperkast.md). The rules and
+// the physics are pure (rules.js); this file is the menu, the canvas, the fingers, the keys, the pause and the win card.
+//
+// Fingers (Pointer Events): a finger on the left half of the screen holds the left flipper up, on the right half the
+// right one, for as long as it stays down (two fingers, both flippers). While the ball waits on the spring, the right
+// half also pulls the spring: let go and the ball shoots (a quick tap is enough: every launch reaches the field). The
+// whole screen is the touch zone, not just the table. A touch the system breaks off (`pointercancel`) only lets go.
+//
+// The loop runs only while the table is in view with no card over it (never on a card, the menu, in the background);
+// the physics steps at a fixed rate (rules.js STEP) whatever the frame rate. The table's still parts are drawn once per
+// size into a second canvas; a frame draws that picture, then only what moves or lights.
+//
+// Saved under games.flipperkast: the stars per age (recordStars: the balls that ran out count as extra tries, never
+// time), the last age (`lastAge`) and the how-to cards seen (`howSeen`). A game in hand is kept while the app stays open
+// (Verder spelen in the menu); nothing about it is stored or sent.
+import { meta } from './meta.js';
+import {
+  W, H, STEP, AGES, AGE_IDS, TABLES, XL, XR, LANE_X, XC, ARCH, WALL_T, PIVOTS, PLUNGER_TOP, PLUNGER_PULL, LANE_CX, GATE,
+  LANE_GUIDE, LANE_Y, BAND, BAND_TOP, FLIP_REST, KICKBACK_Y, cleanAge, goalCount, litCount, newGame, step, flipperLine,
+  archPoints, lowerSide, swimAt, saverOn, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
+} from './rules.js';
+import { INK, PALETTES, ageArt, howSvg } from './art.js';
+import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge } from './draw.js';
+import * as store from '../../js/storage.js';
+import { newSeed } from '../../js/random.js';
+import * as sfx from '../../js/audio.js';
+import { foldLocked } from '../../js/fold.js';
+import { menuHead, optionCard, starsHtml } from '../../js/menu.js';
+import { tagAges } from '../../js/ages.js';
+
+const $ = (sel) => document.querySelector(sel);
+const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13M15.5 5.5v13" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round"/></svg>';
+const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
+const SOUND_GAP = { bumper: 60, wall: 120, flip: 50, sling: 80 }; // ms: a ball rattling between bumpers never turns into a buzz
+const AGE_TAG = Object.freeze({ a3: '3-5', a6: '6-7', a8: '8-10' });
+const ROW_LEFT = 116; // the row of stars in the top band starts right of the pause button (table units)
+const FLY = 0.6; // seconds a star that just lit takes to fly up to its place in the row
+const HITSTOP = 0.045; // seconds the table holds its breath when a star lights (not with reduced motion)
+const CELEBRATE = 1.4; // seconds of shining before the win card, the ball resting in the hole
+const GLOW = 0.32; // seconds a bumper or slingshot glows softly after a hit (a fade, never a blink)
+
+export function createFlipperkast(shell) {
+  const { t, tap } = shell;
+  const owned = () => shell.unlock.owned;
+  const locked = (age) => meta.isLocked({ age }, owned());
+  const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
+  const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+  const overlayUp = () => !$('#overlay').hidden;
+  const hiddenPage = () => document.visibilityState === 'hidden';
+  const reduced = () => !!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const starsOf = () => store.loadProgress(meta.id)?.stars || {};
+
+  // { st (rules), age, rand, paused, glow: { id: seconds }, ring: { star i: seconds }, hint: '', hintFor, bot }
+  let game = null;
+  let fit = fitTable(1, 1);
+  let raf = 0;
+  let lastT = 0;
+  let acc = 0;
+  let bgKey = ''; // the still parts of the table (#fk-still), drawn once per size and table
+  let box = { x: 0, y: 0, w: 1, h: 1, dpr: 1 }; // where the two canvases sit in the stage (CSS px)
+  let under = 0; // CSS px under the table (a tall phone): where the hint line goes
+  let drawn = null;
+  let fullDraws = 0; // frames drawn whole (the speed tool reads it)
+  let clipRects = null; // this frame's dirty boxes (table units), or null: everything
+  /** Does anything of a thing in this box need drawing this frame? (outside every dirty box: skip it, it is still there) */
+  const need = (box) => !clipRects || clipRects.some((r) => box[0] < r[2] && box[2] > r[0] && box[1] < r[3] && box[3] > r[1]);
+  const around = (x, y, pad) => [x - pad, y - pad, x + pad, y + pad]; // what the top canvas showed last frame (to redraw only the parts that changed)
+  const touches = new Map(); // pointerId -> 'left' | 'right'
+  const keys = new Set(); // 'left' | 'right' | 'pull'
+  const heard = { bumper: 0, wall: 0, flip: 0, sling: 0 };
+  const frames = [];
+  const costs = [];
+
+  shell.unlock.onChange(() => {
+    if (onScreen('flipperkast-menu')) renderMenu();
+  });
+  shell.onShow((name) => {
+    if (name === 'flipperkast-menu') renderMenu();
+    if (name === 'flipperkast') {
+      layout();
+      schedule();
+    } else {
+      letGo();
+      stopLoop();
+    }
+  });
+  shell.onLangChange(() => {
+    if (onScreen('flipperkast-menu')) renderMenu();
+    if (game) renderTexts();
+  });
+  globalThis.addEventListener?.('resize', () => {
+    if (game && onScreen('flipperkast')) layout();
+  });
+  document.addEventListener('visibilitychange', () => {
+    // the background pauses the game with its card: back in the app, the child chooses to go on
+    if (hiddenPage() && game && onScreen('flipperkast') && !game.paused && game.st.phase !== 'done') pause();
+    if (hiddenPage()) stopLoop();
+  });
+
+  // ---------- menu ----------
+
+  function renderMenu() {
+    const box = $('#flipperkast-menu');
+    box.textContent = '';
+    if (game && game.st.phase !== 'done') {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'flipperkast-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('flipperkast.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        shell.show('flipperkast');
+        pause();
+      });
+      box.appendChild(cont);
+    }
+    box.appendChild(menuHead(t('flipperkast.pick')));
+    const row = document.createElement('div');
+    row.className = 'option-row fk-ages';
+    const stars = starsOf();
+    const last = store.loadGameOption(meta.id, 'lastAge', null);
+    for (const age of AGE_IDS) {
+      const isLocked = locked(age);
+      const table = t(`flipperkast.table.${AGES[age].table}`);
+      const n = stars[age] || 0;
+      const card = optionCard({
+        art: ageArt(age),
+        title: t(`flipperkast.age.${age}`),
+        sub: `${table}. ${t(`flipperkast.sub.${age}`)}`,
+        locked: isLocked,
+        cls: `wide fk-age${!isLocked && age === last ? ' lead' : ''}`,
+        label: isLocked ? t('flipperkast.lockedAria', { age: t(`flipperkast.age.${age}`) }) : '',
+      });
+      // the stars once played: three small shapes, and their count for screen readers
+      if (!isLocked && n) {
+        const text = card.querySelector('.option-text');
+        text.insertAdjacentHTML('beforeend', starsHtml(n));
+        const sr = document.createElement('span');
+        sr.className = 'sr-only';
+        sr.textContent = t('flipperkast.starsAria', { n });
+        text.appendChild(sr);
+      }
+      card.dataset.age = age;
+      tagAges(AGE_TAG[age], card); // Leeftijden (ages.js): an age outside a parent's ages hides
+      card.addEventListener('click', () => {
+        tap();
+        sfx.unlock();
+        if (locked(age)) shell.offerUnlock(t('flipperkast.lockedLead'));
+        else begin(age, newSeed());
+      });
+      row.appendChild(card);
+    }
+    box.appendChild(row);
+    foldLocked(box);
+  }
+
+  $('#flipperkast-menu-back').addEventListener('click', () => {
+    tap();
+    shell.show('home');
+  });
+
+  // ---------- a game ----------
+
+  function begin(age, seed) {
+    const a = cleanAge(age);
+    if (locked(a)) {
+      shell.offerUnlock(t('flipperkast.lockedLead'));
+      return;
+    }
+    stopLoop();
+    letGo();
+    keys.clear();
+    if (store.loadGameOption(meta.id, 'lastAge', null) !== a) store.saveGameOption(meta.id, 'lastAge', a);
+    const avoid = game && game.age === a ? game.st.layout : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
+    game = { st: newGame(a, seed, avoid), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0 };
+    store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.layout });
+    shell.hideOverlay();
+    shell.show('flipperkast');
+    renderTexts();
+    layout();
+    say('');
+    showHint(a === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
+    if (!seenHow()[a]) {
+      shell.showOverlay({
+        art: howSvg(a),
+        title: t('flipperkast.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
+        text: t(`flipperkast.how.${a}`),
+        buttons: [
+          [
+            t('common.ok'),
+            'big primary',
+            () => {
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [a]: true });
+              shell.hideOverlay();
+              schedule();
+            },
+          ],
+        ],
+      });
+    } else schedule();
+  }
+
+  function leave() {
+    stopLoop();
+    letGo();
+    shell.hideOverlay();
+    shell.show('flipperkast-menu');
+  }
+
+  /** The pause card (the pause button, the back button, the background). */
+  function pause() {
+    if (!game) return;
+    game.paused = true;
+    letGo();
+    keys.clear();
+    stopLoop();
+    draw();
+    if (!onScreen('flipperkast')) return;
+    shell.showOverlay({
+      art: `<span class="fk-ov-pause">${PAUSE_SVG}</span>`,
+      title: t('flipperkast.pauseTitle'),
+      text: t('flipperkast.pauseText'),
+      buttons: [
+        [t('flipperkast.resume'), 'big primary', resume],
+        [t('flipperkast.restart'), 'big secondary', () => (shell.hideOverlay(), begin(game.age, newSeed()))],
+        [t('flipperkast.toMenu'), 'big secondary', leave],
+      ],
+    });
+  }
+
+  function resume() {
+    shell.hideOverlay();
+    if (!game) return;
+    game.paused = false;
+    schedule();
+  }
+
+  $('#fk-pause').innerHTML = PAUSE_SVG;
+  $('#fk-pause').addEventListener('click', () => {
+    tap();
+    pause();
+  });
+
+  // ---------- the loop ----------
+
+  const running = () => !!game && !game.paused && (game.st.phase !== 'done' || game.celebrate > 0) && onScreen('flipperkast') && !overlayUp() && !hiddenPage();
+
+  function stopLoop() {
+    if (raf) globalThis.cancelAnimationFrame?.(raf);
+    raf = 0;
+  }
+
+  function schedule() {
+    if (raf || !running()) {
+      draw();
+      return;
+    }
+    lastT = performance.now();
+    acc = 0;
+    raf = requestAnimationFrame(frame);
+  }
+
+  /** What the child holds now: fingers and keys (or the demo player on the acceptance site). */
+  function input() {
+    const held = { left: keys.has('left'), right: keys.has('right'), pull: keys.has('pull') };
+    for (const side of touches.values()) held[side] = true;
+    if (game.bot) {
+      const b = botInput(game.st, game.bot, game.rand, 0.85);
+      held.left ||= b.left;
+      held.right ||= b.right;
+      held.pull ||= b.pull;
+    } else if (game.st.phase === 'ready') {
+      // while the ball waits on the spring the right half pulls the spring (and only that: no flipper, no tok)
+      held.pull ||= held.right;
+      held.right = false;
+    }
+    return held;
+  }
+
+  function frame(now) {
+    raf = 0;
+    if (!running()) {
+      draw();
+      return;
+    }
+    const t0 = performance.now();
+    const dt = Math.min(0.1, Math.max(0, (now - lastT) / 1000));
+    acc += dt;
+    lastT = now;
+    game.clock += dt;
+    let n = 0;
+    if (game.freeze > 0) {
+      // a star just lit: the table holds its breath a moment
+      game.freeze -= dt;
+      acc = 0;
+    }
+    while (acc >= STEP && n < 12 && game.st.phase !== 'done' && game.freeze <= 0) {
+      handle(step(game.st, input(), game.rand));
+      acc -= STEP;
+      n++;
+    }
+    if (n >= 12) acc = 0; // a long stall (a slow phone, a breakpoint): never a rush to catch up
+    for (const f of game.fly) f.t += dt;
+    for (const f of game.fly.filter((x) => x.t >= FLY)) game.ring[`r${f.slot}`] = 0.5; // it lands: its place swells once
+    game.fly = game.fly.filter((x) => x.t < FLY);
+    if (game.celebrate > 0) {
+      game.celebrate -= dt;
+      // the bumpers shine one after the other while the stars dance
+      const k = Math.floor(game.clock * 6) % TABLES[game.st.table].bumpers.length;
+      if (!reduced()) game.glow[`b${k}`] = GLOW;
+      if (game.celebrate <= 0) {
+        game.celebrate = 0;
+        draw();
+        showWin();
+        return;
+      }
+    }
+    for (const k of Object.keys(game.glow)) if ((game.glow[k] -= dt) <= 0) delete game.glow[k];
+    for (const k of Object.keys(game.ring)) if ((game.ring[k] -= dt) <= 0) delete game.ring[k];
+    tickHint(dt);
+    const b = game.st.ball;
+    if (game.st.phase === 'play') {
+      game.trail.push([b.x, b.y]);
+      if (game.trail.length > 5) game.trail.shift();
+    } else game.trail = [];
+    draw();
+    frames.push(now);
+    costs.push([now, performance.now() - t0]);
+    if (frames.length > 600) frames.splice(0, 300), costs.splice(0, 300);
+    if (game.st.phase === 'done' && game.celebrate <= 0) return;
+    raf = requestAnimationFrame(frame);
+  }
+
+  function handle(events) {
+    const now = performance.now();
+    const gate = (k) => {
+      if (now - heard[k] < SOUND_GAP[k]) return false;
+      heard[k] = now;
+      return true;
+    };
+    for (const e of events) {
+      if (e.kind === 'flip') {
+        if (gate('flip')) sfx.flipTok();
+      } else if (e.kind === 'launch') {
+        sfx.springGo(e.p);
+        if (game.hint.startsWith('flipperkast.hintLaunch')) showHint('', 0);
+        if (game.st.balls === 1 && !game.flipHinted) {
+          game.flipHinted = true;
+          showHint('flipperkast.hintFlip', 2.6);
+        }
+      } else if (e.kind === 'bumper') {
+        game.glow[`b${e.i}`] = GLOW;
+        if (gate('bumper')) sfx.bumperBoing(e.i);
+      } else if (e.kind === 'sling') {
+        game.glow[`s${e.side}`] = GLOW;
+        if (gate('sling')) sfx.slingBoing();
+      } else if (e.kind === 'star') {
+        if (e.first) {
+          game.ring[`t${e.i}`] = 0.9;
+          sfx.starShine(litCount(game.st));
+          say(t('flipperkast.starLit'));
+          lit(starsNow(game.st).list[e.i], e.i);
+        } else sfx.plink(2 + e.i);
+      } else if (e.kind === 'lane') {
+        game.ring[`l${e.i}`] = 0.9;
+        sfx.starShine(litCount(game.st));
+        say(t('flipperkast.laneLit'));
+        const [x0, x1] = TABLES[game.st.table].lanes[e.i];
+        lit([(x0 + x1) / 2, LANE_Y], game.st.lit.stars.length + e.i);
+      } else if (e.kind === 'laneShift') {
+        sfx.tick();
+      } else if (e.kind === 'hole') {
+        sfx.holeGulp();
+      } else if (e.kind === 'pop') {
+        sfx.holePop();
+      } else if (e.kind === 'kickback') {
+        sfx.springGo(0.7);
+      } else if (e.kind === 'finale') {
+        sfx.chime();
+        game.ring[`r${rowSlots(game.st).length - 1}`] = 0.5;
+        const key = `flipperkast.finale.${game.st.table}`;
+        say(t(key));
+        showHint(key, 3.2);
+        renderTexts();
+      } else if (e.kind === 'wall') {
+        if (gate('wall')) sfx.wallTap(e.v / 1200);
+      } else if (e.kind === 'saved' || e.kind === 'out') {
+        sfx.ballHome();
+        const key = e.kind === 'saved' ? 'flipperkast.saved' : 'flipperkast.out';
+        say(t(key));
+        showHint(key, 1.6);
+      } else if (e.kind === 'ball') {
+        showHint(game.age === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
+      } else if (e.kind === 'all') {
+        letGo();
+        sfx.win();
+        renderTexts();
+        finish(e.stars);
+      }
+    }
+  }
+
+  /** A star or lane just lit: the table holds its breath a moment, the star flies up to its place in the row. */
+  function lit(at, slot) {
+    renderTexts();
+    if (reduced()) return;
+    game.freeze = HITSTOP;
+    game.fly.push({ x: at[0], y: at[1], slot, t: 0 });
+  }
+
+  // ---------- hints: one short line off the table's field ----------
+
+  function showHint(key, seconds) {
+    if (!game) return;
+    game.hint = key;
+    game.hintFor = seconds; // 0: until something makes it go
+    const el = $('#fk-hint');
+    el.textContent = key ? t(key) : '';
+    el.hidden = !key;
+    placeHint();
+  }
+
+  function tickHint(dt) {
+    if (!game.hint) {
+      // a ball lying on a flipper a while: the child may not know what to do
+      const st = game.st;
+      if (st.phase === 'play' && st.onFlipper && Math.hypot(st.ball.vx, st.ball.vy) < 30 && !touches.size && !keys.size) {
+        game.idle += dt;
+        if (game.idle > 2.5) showHint('flipperkast.hintFlip', 2.4);
+      } else game.idle = 0;
+      return;
+    }
+    if (game.hintFor > 0 && (game.hintFor -= dt) <= 0) showHint('', 0);
+  }
+
+  function placeHint() {
+    const el = $('#fk-hint');
+    if (el.hidden || !game) return;
+    // under the table where there is room (a tall phone), else over the row of goals in the frame's top band: never on
+    // the field, never over the flippers
+    const r = stage.getBoundingClientRect();
+    const side = (r.width - (W + 2 * BAND) * fit.s) / 2; // a wide screen: the room beside the table
+    const el2 = $('#fk-hint');
+    let p;
+    if (under >= 56) p = toScreen(fit, W / 2, H + BAND + under / fit.s / 2);
+    else if (side >= 200) {
+      p = toScreen(fit, W + BAND, H * 0.78);
+      p.x += side / 2;
+      el2.style.maxWidth = `${Math.round(side - 24)}px`;
+    } else p = toScreen(fit, W / 2 + 40, -BAND_TOP / 2);
+    el.style.left = `${Math.round(p.x)}px`;
+    el.style.top = `${Math.round(p.y)}px`;
+  }
+
+  // ---------- fingers and keys ----------
+
+  const stage = $('#fk-stage');
+
+  function letGo() {
+    for (const id of touches.keys()) {
+      try {
+        stage.releasePointerCapture(id);
+      } catch {
+        // already let go
+      }
+    }
+    touches.clear();
+  }
+
+  stage.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('button')) return;
+    if (!game || !onScreen('flipperkast') || overlayUp()) return;
+    e.preventDefault();
+    if (game.paused) {
+      pause(); // the card was closed some other way: it comes back, nothing moves
+      return;
+    }
+    if (game.st.phase === 'done') return;
+    sfx.unlock();
+    const r = stage.getBoundingClientRect();
+    touches.set(e.pointerId, sideOfTouch(r.width, e.clientX - r.left));
+    try {
+      stage.setPointerCapture(e.pointerId);
+    } catch {
+      // not every engine captures a touch
+    }
+    schedule();
+  });
+  const up = (e) => {
+    touches.delete(e.pointerId);
+  };
+  stage.addEventListener('pointerup', up);
+  stage.addEventListener('pointercancel', up);
+  stage.addEventListener('lostpointercapture', up);
+  stage.addEventListener('contextmenu', (e) => e.preventDefault());
+
+  const keyOf = (e) => KEYS[e.code === 'ShiftLeft' || e.code === 'ShiftRight' ? e.code : e.key.length === 1 ? e.key.toLowerCase() : e.key];
+  document.addEventListener('keydown', (e) => {
+    if (!game || !onScreen('flipperkast') || overlayUp() || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.key === 'Escape' || e.key === 'p' || e.key === 'P') {
+      if (!game.paused && game.st.phase !== 'done') pause();
+      return;
+    }
+    const k = keyOf(e);
+    if (!k || game.paused || game.st.phase === 'done') return;
+    if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return; // the pause button keeps its keys
+    e.preventDefault();
+    sfx.unlock();
+    keys.add(k);
+    schedule();
+  });
+  document.addEventListener('keyup', (e) => {
+    const k = keyOf(e);
+    if (k) keys.delete(k);
+  });
+
+  // ---------- drawing ----------
+
+  function layout() {
+    if (!game) return;
+    const r = stage.getBoundingClientRect();
+    if (r.width <= 0 || r.height <= 0) return;
+    fit = fitTable(r.width, r.height);
+    // on a tall screen the table sits near the top and the room under it holds the hint line, off the field
+    const spare = r.height - (H + BAND + BAND_TOP) * fit.s;
+    if (spare > 0) fit.y = BAND_TOP * fit.s + Math.min(spare, 10);
+    under = spare - Math.min(Math.max(spare, 0), 10);
+    // two canvases of the same size: the still table underneath (drawn once per size), what moves on top; at most 2
+    // device pixels per CSS pixel (a third costs a slow phone more than it shows)
+    // device pixels per CSS pixel (a third costs a slow phone more than it shows); both only as big as the table with
+    // its frame, not the whole screen (the whole screen stays the touch zone)
+    // and at most about 1.2 million pixels each (a slow tablet copies the moving one to the screen every frame)
+    const tw = (W + 2 * BAND) * fit.s;
+    const th = (H + BAND + BAND_TOP) * fit.s;
+    const dpr = Math.max(1, Math.min(2, globalThis.devicePixelRatio || 1, Math.sqrt(1.2e6 / Math.max(1, tw * th))));
+    box = { x: Math.floor(fit.x - BAND * fit.s), y: Math.floor(fit.y - BAND_TOP * fit.s) };
+    box.w = Math.ceil(fit.x + (W + BAND) * fit.s) - box.x;
+    box.h = Math.ceil(fit.y + (H + BAND) * fit.s) - box.y;
+    box.dpr = dpr;
+    for (const canvas of [$('#fk-still'), $('#fk-table')]) {
+      canvas.width = Math.round(box.w * dpr);
+      canvas.height = Math.round(box.h * dpr);
+      canvas.style.left = `${box.x}px`;
+      canvas.style.top = `${box.y}px`;
+      canvas.style.width = `${box.w}px`;
+      canvas.style.height = `${box.h}px`;
+    }
+    bgKey = '';
+    drawn = null;
+    // the pause button in the frame's top left corner, wholly on the screen
+    // the pause button inside the frame's top band, in its left corner
+    const pb = $('#fk-pause');
+    const half = (pb.offsetWidth || 48) / 2;
+    const at = toScreen(fit, -BAND, -BAND_TOP / 2);
+    pb.style.left = `${Math.round(Math.max(half + 2, at.x + 10 + half))}px`;
+    pb.style.top = `${Math.round(Math.max(half + 2, at.y))}px`;
+    placeHint();
+    draw();
+  }
+
+  function renderTexts() {
+    if (!game) return;
+    $('#fk-table').setAttribute('aria-label', t('flipperkast.board', { n: litCount(game.st), all: goalCount(game.age) }));
+    $('#fk-pause').setAttribute('aria-label', t('flipperkast.pauseBtn'));
+    $('#screen-flipperkast').dataset.table = game.st.table;
+    if (game.hint) $('#fk-hint').textContent = t(game.hint);
+  }
+
+  /** What a screen reader hears (a star that lights, a ball that comes back). */
+  function say(text) {
+    $('#fk-say').textContent = text;
+  }
+
+  /** The table's still parts in table units (into the background canvas). */
+  function drawStill(ctx) {
+    const st = game.st;
+    const P = PALETTES[st.table];
+    const cfg = AGES[st.age];
+    const low = lowerSide(cfg.outlanes);
+    const sides = [['left', (p) => p], ['right', ([x, y]) => [2 * XC - x, y]]];
+    const RB = 24; // the field's round bottom corners
+    const trace = (pts, dx = 0, dy = 0) => {
+      ctx.beginPath();
+      pts.forEach(([x, y], i) => (i ? ctx.lineTo(x + dx, y + dy) : ctx.moveTo(x + dx, y + dy)));
+    };
+    // a wall's soft shadow on the field, a little down and to the right
+    const shadow = (pts, t2 = WALL_T) => {
+      trace(pts, 3, 6);
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(46,42,90,0.12)';
+      ctx.lineWidth = t2 * 2 + 5;
+      ctx.stroke();
+    };
+    // the cabinet: a rounded frame round everything, the top band for the row of stars
+    roundRect(ctx, -BAND, -BAND_TOP, W + BAND * 2, H + BAND + BAND_TOP, 46);
+    ctx.fillStyle = P.frame;
+    ctx.fill();
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    // the rail round the field: the arch on top, straight down the sides, round corners at the bottom
+    const corner = (cx, cy, a0) => Array.from({ length: 7 }, (_, i) => [cx + RB * Math.cos(a0 + (i * Math.PI) / 12), cy + RB * Math.sin(a0 + (i * Math.PI) / 12)]);
+    const loop = [...archPoints(40), ...corner(XR - RB, H - RB, 0), ...corner(XL + RB, H - RB, Math.PI / 2), [XL, ARCH.cy]];
+    const laneWall = [[LANE_X, H], [LANE_X, GATE.b[1]]];
+    const slopes = sides.map(([, m]) => [low.walls[0][0], ...low.kicker, low.walls[1][1]].map(m));
+    const guides = [...new Set(TABLES[st.table].lanes.flat())].map((x) => [[x, LANE_GUIDE.y0], [x, LANE_GUIDE.y1]]);
+    ctx.save();
+    trace(loop);
+    ctx.fillStyle = P.field;
+    ctx.fill();
+    ctx.clip();
+    decorate(ctx, st.table, P);
+    // the shooter lane, a little deeper, from the gate down
+    trace([GATE.b, GATE.a, [XR, H + 10], [LANE_X, H + 10]]);
+    ctx.fillStyle = P.lane;
+    ctx.fill();
+    // the drain between the flippers (with open outlanes: under them too): a quiet gutter the ball rolls out into
+    const gutter = (x0, x1) => {
+      ctx.beginPath();
+      ctx.moveTo(x0, 950);
+      ctx.quadraticCurveTo((x0 + x1) / 2, 950 + (x1 - x0) * 0.14, x1, 950);
+      ctx.lineTo(x1, H + 10);
+      ctx.lineTo(x0, H + 10);
+      ctx.closePath();
+      ctx.fillStyle = P.drain;
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    };
+    gutter(PIVOTS.left.x, PIVOTS.right.x);
+    if (cfg.outlanes) {
+      gutter(XL, PIVOTS.left.x);
+      gutter(PIVOTS.right.x, LANE_X);
+    } else {
+      // the lower corners (the aprons), closed below the slingshots down to the bottom
+      sides.forEach(([side], k) => {
+        const piv = PIVOTS[side];
+        trace([...slopes[k], [piv.x, piv.y], [piv.x, H + 10], [side === 'left' ? XL : LANE_X, H + 10]]);
+        ctx.closePath();
+        ctx.fillStyle = P.apron;
+        ctx.fill();
+      });
+    }
+    // the walls' soft shadows on the field
+    shadow(loop);
+    shadow(laneWall);
+    slopes.forEach((pts) => shadow(pts));
+    guides.forEach((pts) => shadow(pts, LANE_GUIDE.t));
+    ctx.restore();
+    // the slopes down to the flippers: one rail each, the slingshot a soft band of its own colour round its middle
+    sides.forEach(([side, m], k) => {
+      const piv = PIVOTS[side];
+      wallLine(ctx, [[piv.x, piv.y], [piv.x, H]], P.wall);
+      wallLine(ctx, slopes[k], P.wall);
+      trace(low.kicker.map(m));
+      ctx.lineCap = 'round';
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = WALL_T * 2 + 9;
+      ctx.stroke();
+      ctx.strokeStyle = P.sling;
+      ctx.lineWidth = WALL_T * 2 + 4;
+      ctx.stroke();
+      for (const [x, y, r] of low.posts) disc(ctx, m([x, y])[0], y, r + 1, P.wall, INK, 3.5);
+    });
+    // the rail round the field, the lane's wall with the little posts the gate hangs between
+    wallLine(ctx, loop, P.wall);
+    wallLine(ctx, laneWall, P.wall);
+    disc(ctx, GATE.b[0], GATE.b[1], 9, P.wall, INK, 3.5);
+    disc(ctx, GATE.a[0], GATE.a[1], 9, P.wall, INK, 3.5);
+    // the lanes' guides (space)
+    guides.forEach((pts) => wallLine(ctx, pts, P.wall, LANE_GUIDE.t));
+    // the flippers' pivots sit on little round posts
+    for (const [side] of sides) disc(ctx, PIVOTS[side].x, PIVOTS[side].y, cfg.flipR[0] + 4, P.wall, INK, 3);
+  }
+
+  function draw() {
+    const canvas = $('#fk-table');
+    const ctx = canvas.getContext?.('2d');
+    if (!ctx || !game) return;
+    const st = game.st;
+    const P = PALETTES[st.table];
+    const cfg = AGES[st.age];
+    const dpr = box.dpr;
+    const k = dpr * fit.s;
+    const ox = dpr * (fit.x - box.x);
+    const oy = dpr * (fit.y - box.y);
+    // the still picture on the canvas underneath, made once per size and table
+    const key = `${canvas.width}x${canvas.height}:${st.table}:${st.age}:${fit.s}`;
+    if (bgKey !== key) {
+      const bg = $('#fk-still');
+      const b = bg.getContext('2d');
+      b.setTransform(1, 0, 0, 1, 0, 0);
+      b.clearRect(0, 0, bg.width, bg.height);
+      b.setTransform(k, 0, 0, k, ox, oy);
+      drawStill(b);
+      bgKey = key;
+      drawn = null;
+    }
+    // only the parts that changed since the last frame are cleared and drawn again (clipped): a slow phone rasters a
+    // few small boxes round the ball and the flippers, not the whole table
+    const now = snapshot();
+    const rects = dirty(drawn, now);
+    if (rects[0] === 'all') fullDraws++;
+    drawn = now;
+    if (!rects.length) return;
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    if (rects[0] !== 'all') {
+      ctx.beginPath();
+      for (const [x0, y0, x1, y1] of rects) ctx.rect(Math.floor(ox + x0 * k), Math.floor(oy + y0 * k), Math.ceil((x1 - x0) * k) + 2, Math.ceil((y1 - y0) * k) + 2);
+      ctx.clip();
+    }
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.setTransform(k, 0, 0, k, ox, oy);
+    clipRects = rects[0] === 'all' ? null : rects;
+    drawMoving(ctx, st, P, cfg);
+    clipRects = null;
+    ctx.restore();
+  }
+
+  /** What the top canvas shows now, in a few numbers (compared with the last frame's by `dirty`). */
+  function snapshot() {
+    const st = game.st;
+    const cfg = AGES[st.age];
+    const b = st.ball;
+    const ballBox = st.phase === 'out' ? null : boxAround([[b.x, b.y], ...game.trail], cfg.R + 10);
+    const flips = {};
+    for (const side of ['left', 'right']) {
+      const L = flipperLine(st.age, side, st.flippers[side].a);
+      flips[side] = { a: st.flippers[side].a, up: st.flippers[side].up, box: boxAround([[L.p.x, L.p.y], [L.q.x, L.q.y]], L.r0 + 8) };
+    }
+    const glows = Object.keys(game.glow).concat(Object.keys(game.ring));
+    const now = starsNow(st);
+    const fishBox = now.fish >= 0 ? boxAround([now.list[now.fish]], now.list[now.fish][2] * 1.7 + 12) : null;
+    return {
+      ballBox, flips, fishBox, pull: st.pull, gate: st.gate, phase: st.phase, lit: litCount(st), lanes: st.lit.lanes.join(), finale: st.finale,
+      kick: `${st.kickback.left}${st.kickback.right}`, saver: st.phase === 'play' && saverOn(st), glows, calm: reduced(),
+      fly: game.fly.length,
+      wave: breath(),
+    };
+  }
+
+  function boxAround(pts, pad) {
+    let x0 = Infinity;
+    let y0 = Infinity;
+    let x1 = -Infinity;
+    let y1 = -Infinity;
+    for (const [x, y] of pts) {
+      x0 = Math.min(x0, x - pad);
+      y0 = Math.min(y0, y - pad);
+      x1 = Math.max(x1, x + pad);
+      y1 = Math.max(y1, y + pad);
+    }
+    return [x0, y0, x1, y1];
+  }
+
+  /** The boxes (table units) to draw again between two snapshots; ['all'] for everything. */
+  function dirty(a, b) {
+    if (!a || game.celebrate > 0 || a.lit !== b.lit || a.lanes !== b.lanes || a.finale !== b.finale || a.gate !== b.gate || a.calm !== b.calm || a.kick !== b.kick || a.phase !== b.phase || a.saver !== b.saver) return ['all'];
+    const st = game.st;
+    const tb = TABLES[st.table];
+    const out = [];
+    if (a.ballBox) out.push(a.ballBox);
+    if (b.ballBox) out.push(b.ballBox);
+    // a star flying up to the row: the stretch between where it lit and its place, and the row
+    if (a.fly || b.fly) {
+      const slots = rowSlots(st);
+      for (const f of game.fly) out.push(boxAround([[f.x, f.y], [slots[f.slot].x, slots[f.slot].y]], 90));
+      out.push([0, -BAND_TOP, W, 0]);
+    }
+    if (a.fishBox) out.push(a.fishBox, b.fishBox);
+    for (const side of ['left', 'right']) {
+      if (a.flips[side].a !== b.flips[side].a || a.flips[side].up !== b.flips[side].up) out.push(a.flips[side].box, b.flips[side].box);
+    }
+    if (a.pull !== b.pull || (st.phase === 'ready' && a.wave !== b.wave)) out.push([LANE_X, 780, XR + 10, H + 10]);
+    // what breathes: the dark stars, the glowing hole (not with reduced motion)
+    if (!b.calm && a.wave !== b.wave) {
+      const now = starsNow(st);
+      now.list.forEach(([x, y, r], i) => {
+        if (!st.lit.stars[i]) out.push(boxAround([[x, y]], r * (i === now.fish ? 1.7 : 1) + 12));
+      });
+      if (st.finale) out.push(boxAround([tb.hole], tb.hole[2] + 30));
+    }
+    if (st.phase === 'hole') out.push(boxAround([tb.hole], tb.hole[2] + 30));
+    // a bumper, slingshot, star or lane glowing now or a moment ago
+    const low = lowerSide(AGES[st.age].outlanes);
+    const stars = starsNow(st).list;
+    for (const id of new Set([...a.glows, ...b.glows])) {
+      const n = Number(id.slice(1));
+      if (id[0] === 'b') out.push(boxAround([tb.bumpers[n]], tb.bumpers[n][2] * 1.5 + 30));
+      else if (id[0] === 't') out.push(boxAround([stars[n]], stars[n][2] * 1.7 + 40));
+      else if (id[0] === 'l') out.push(boxAround([[(tb.lanes[n][0] + tb.lanes[n][1]) / 2, LANE_Y]], 50));
+      else if (id[0] === 'r') out.push([0, -BAND_TOP, W, 0]);
+      else if (id[0] === 's') {
+        const m = id.slice(1) === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y];
+        out.push(boxAround(low.kicker.map(m), WALL_T + 8));
+      }
+    }
+    return out;
+  }
+
+  /** Where the stars of this game are now (the fish's star moves): [x, y, r] each, and the fish's way (+1 / -1). */
+  let starsCache = null; // the stars of this moment (several pieces ask in one frame)
+  function starsNow(st) {
+    if (starsCache && starsCache.t === st.time && starsCache.st === st) return starsCache.v;
+    const v = starsAt(st);
+    starsCache = { t: st.time, st, v };
+    return v;
+  }
+
+  function starsAt(st) {
+    const tb = TABLES[st.table];
+    const list = tb.layouts[st.layout].map((x) => [...x]);
+    let dir = 1;
+    if (tb.swim) {
+      const f = swimAt(st.table, st.time);
+      list.push([f.x, f.y, f.r]);
+      dir = f.vx >= 0 ? 1 : -1;
+    }
+    return { list, dir, fish: tb.swim ? list.length - 1 : -1 };
+  }
+
+  /** The row of goals in the top band: a star per star, an arrow per lane, the hole last; where each sits. */
+  function rowSlots(st) {
+    const kinds = [...st.lit.stars.map((on) => ['star', on]), ...st.lit.lanes.map((on) => ['lane', on]), ['hole', st.finale]];
+    const gap = Math.min(60, (W - ROW_LEFT - 30) / kinds.length);
+    return kinds.map(([kind, on], i) => ({ kind, on, x: (W + ROW_LEFT) / 2 + (i - (kinds.length - 1) / 2) * gap, y: -BAND_TOP / 2 + 2 }));
+  }
+
+  /** The slow breathing of the dark stars and the glowing hole, in a few steps (each step redraws a few small boxes). */
+  function breath() {
+    if (reduced()) return 0.5;
+    return Math.round((0.5 + 0.5 * Math.sin((game.clock * Math.PI * 2) / 2.2)) * 5) / 5;
+  }
+
+  /** Everything that moves or lights, in table units. */
+  function drawMoving(ctx, st, P, cfg) {
+    const calm = reduced();
+    const tb = TABLES[st.table];
+    const wave = breath();
+    // the lanes (space): a soft arrow in each, lit once rolled through
+    tb.lanes.forEach(([x0, x1], i) => {
+      const cx = (x0 + x1) / 2;
+      if (!need(around(cx, LANE_Y, 60))) return;
+      laneArrow(ctx, P, cx, LANE_Y, st.lit.lanes[i]);
+      const ring = game.ring[`l${i}`];
+      if (ring && !calm) disc(ctx, cx, LANE_Y, 16 + (0.9 - ring) * 30, null, `rgba(245,197,66,${ring * 0.7})`, 4);
+    });
+    // the hole: quiet, then glowing for the last shot
+    const [hx, hy, hr] = tb.hole;
+    if (need(around(hx, hy, hr + 40))) holeArt(ctx, st.table, P, hx, hy, hr, st.finale, wave, st.phase === 'hole');
+    // the bumpers (a soft glow and a little swell after a hit; with reduced motion only the colour)
+    tb.bumpers.forEach(([x, y, r], i) => {
+      if (!need(around(x, y, r * 1.6 + 30))) return;
+      const g = game.glow[`b${i}`] || 0;
+      bumperArt(ctx, st.table, P, x, y, calm ? r : r * (1 + 0.1 * (g / GLOW)), calm ? (g ? 0.6 : 0) : g / GLOW);
+    });
+    // the slingshots glow softly when they kick
+    const low = lowerSide(cfg.outlanes);
+    for (const side of ['left', 'right']) {
+      const g = game.glow[`s${side}`];
+      if (!g) continue;
+      const m = side === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y];
+      const [a, b] = low.kicker.map(m);
+      ctx.strokeStyle = P.slingLit;
+      ctx.lineWidth = WALL_T * 2 + 4;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(a[0], a[1]);
+      ctx.lineTo(b[0], b[1]);
+      ctx.stroke();
+    }
+    // the kickbacks (space): lit while they still send a ball back up
+    if (cfg.outlanes) {
+      const gx = (XL + low.walls[0][0][0]) / 2;
+      kickbackLight(ctx, P, gx, KICKBACK_Y + 40, st.kickback.left);
+      kickbackLight(ctx, P, 2 * XC - gx, KICKBACK_Y + 40, st.kickback.right);
+    }
+    // the stars (the fish's star swims); a ring grows once round a star that just lit (not with reduced motion)
+    const now = starsNow(st);
+    now.list.forEach(([x, y, r], i) => {
+      if (!need(around(x, y, r * 1.8 + 40))) return;
+      const on = st.lit.stars[i];
+      const ring = game.ring[`t${i}`];
+      const pop = calm || !ring ? 0 : Math.max(0, ring - 0.6) / 0.3;
+      if (i === now.fish) fishStar(ctx, P, x, y, r, on, now.dir, wave, pop);
+      else starTarget(ctx, P, x, y, r, on, wave, pop);
+      if (ring && !calm) disc(ctx, x, y, r + 4 + (0.9 - ring) * 34, null, `rgba(245,197,66,${ring * 0.8})`, 5);
+    });
+    // the gate over the lane, once the ball is out
+    if (st.gate) wallLine(ctx, [GATE.a, GATE.b], P.wall, WALL_T * 0.7);
+    // the spring, and while the ball waits on it a soft arrow beside it showing which way it goes
+    const top = PLUNGER_TOP + st.pull * PLUNGER_PULL;
+    ctx.strokeStyle = st.table === 'ruimte' ? P.wall : INK; // the coils show on the dark lane too
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    const coils = 5;
+    for (let k = 0; k <= coils * 2; k++) {
+      const y = top + 8 + ((H - 4 - top - 8) * k) / (coils * 2);
+      ctx.lineTo(LANE_CX + (k % 2 ? 12 : -12), y);
+    }
+    ctx.stroke();
+    roundRect(ctx, LANE_CX - 20, top - 2, 40, 12, 6);
+    ctx.fillStyle = P.flipper;
+    ctx.fill();
+    ctx.lineWidth = 3.5;
+    ctx.stroke();
+    if (st.phase === 'ready' && !st.pulling) {
+      const lift = calm ? 0 : wave * 10;
+      ctx.beginPath();
+      ctx.moveTo(LANE_CX - 12, 820 - lift);
+      ctx.lineTo(LANE_CX, 800 - lift);
+      ctx.lineTo(LANE_CX + 12, 820 - lift);
+      ctx.strokeStyle = P.starLit;
+      ctx.lineWidth = 6;
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.stroke();
+    }
+    // the ball saver: a soft bridge between the flippers while it holds
+    if (st.phase === 'play' && saverOn(st)) {
+      const l = flipperLine(st.age, 'left', FLIP_REST);
+      const r2 = flipperLine(st.age, 'right', FLIP_REST);
+      saverBridge(ctx, P, l.q.x - 6, r2.q.x + 6, l.q.y + 26, st.age === 'a3' ? 0.55 : 0.9);
+    }
+    // the flippers
+    for (const side of ['left', 'right']) {
+      const L = flipperLine(st.age, side, st.flippers[side].a);
+      if (need([Math.min(L.p.x, L.q.x) - 40, Math.min(L.p.y, L.q.y) - 40, Math.max(L.p.x, L.q.x) + 40, Math.max(L.p.y, L.q.y) + 40])) flipperArt(ctx, P, L, st.flippers[side].up);
+    }
+    // the ball (a faint trail behind it, none with reduced motion); in the hole it sits in its mouth
+    if (st.phase !== 'out') {
+      const b = st.ball;
+      if (!calm && st.phase === 'play') game.trail.slice(-3).forEach(([x, y], i) => disc(ctx, x, y, cfg.R * (0.5 + i * 0.08), `rgba(255,255,255,${0.1 + i * 0.05})`));
+      ballArt(ctx, P, b.x, b.y, st.phase === 'hole' ? cfg.R * 0.8 : cfg.R);
+    }
+    // the row of goals in the top band, gold once each shines; a star that just lit flies up to its place
+    const slots = rowSlots(st);
+    if (need([0, -BAND_TOP, W, 0])) slots.forEach((sl, i) => {
+      const flying = game.fly.some((f) => f.slot === i);
+      const pop = game.ring[`r${i}`] && !calm ? game.ring[`r${i}`] / 0.5 : 0;
+      rowIcon(ctx, P, sl.kind, sl.x, sl.y, sl.on && !flying, game.celebrate > 0 && !calm ? 0.5 + 0.5 * Math.sin(game.clock * 9 + i) : pop);
+    });
+    for (const f of game.fly) {
+      const k = Math.min(1, f.t / FLY);
+      const e = 1 - (1 - k) * (1 - k);
+      const sl = slots[f.slot];
+      const x = f.x + (sl.x - f.x) * e;
+      const y = f.y + (sl.y - f.y) * e - Math.sin(k * Math.PI) * 60;
+      starShape(ctx, x, y, 20 + 8 * Math.sin(k * Math.PI));
+      ctx.fillStyle = P.starLit;
+      ctx.fill();
+      ctx.lineWidth = 3.5;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+  }
+
+  // ---------- the end: every star shines ----------
+
+  function finish(stars) {
+    store.recordStars(meta.id, game.age, stars);
+    game.stars = stars;
+    // a moment of shining (the bumpers one after the other, the row of stars dancing), then the card
+    game.celebrate = CELEBRATE;
+    say(t('flipperkast.winText'));
+    raf = 0;
+    schedule();
+  }
+
+  function showWin() {
+    if (!game || game.st.phase !== 'done' || !onScreen('flipperkast') || overlayUp()) return;
+    const { age, stars } = game;
+    // 3-5 always gets three, so no rating: its table's picture instead
+    const art = age === 'a3' ? `<span class="fk-ov-table">${ageArt(age)}</span>` : [0, 1, 2].map((k) => `<svg class="star ${k < stars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('');
+    shell.showOverlay({
+      art,
+      title: t(`flipperkast.win${stars}`),
+      text: t('flipperkast.winText'),
+      buttons: [
+        [t('flipperkast.again'), 'big primary', () => (shell.hideOverlay(), begin(age, newSeed()))],
+        [t('flipperkast.toMenu'), 'big secondary', leave],
+      ],
+    });
+  }
+
+  return {
+    async init() {
+      return true;
+    },
+    open() {
+      shell.show('flipperkast-menu');
+    },
+    leave,
+    pause: () => {
+      if (game && onScreen('flipperkast') && !game.paused) pause();
+    },
+    testHook() {
+      const at = (x, y) => {
+        const r = stage.getBoundingClientRect();
+        const p = toScreen(fit, x, y);
+        return [r.left + p.x, r.top + p.y];
+      };
+      return {
+        state: () =>
+          game && {
+            age: game.age,
+            table: game.st.table,
+            phase: game.st.phase,
+            ball: { ...game.st.ball },
+            flippers: { left: game.st.flippers.left.up, right: game.st.flippers.right.up },
+            angles: { left: game.st.flippers.left.a, right: game.st.flippers.right.a },
+            pull: game.st.pull,
+            gate: game.st.gate,
+            lit: litCount(game.st),
+            goals: goalCount(game.age),
+            stars: [...game.st.lit.stars],
+            starsAt: starsNow(game.st).list,
+            layout: game.st.layout,
+            finale: game.st.finale,
+            hole: [...TABLES[game.st.table].hole],
+            celebrate: game.celebrate,
+            R: AGES[game.age].R,
+            lanes: [...game.st.lit.lanes],
+            lost: game.st.lost,
+            saved: game.st.saved,
+            balls: game.st.balls,
+            resets: game.st.resets,
+            paused: game.paused,
+            running: !!raf,
+            hint: game.hint,
+            touches: [...touches.values()],
+            scale: fit.s,
+            time: game.st.time,
+          },
+        start: (age, seed = 1) => {
+          if (locked(age)) return false;
+          begin(age, seed >>> 0);
+          return true;
+        },
+        at,
+        /** The ball put somewhere (for the smoke test: on a flipper, over a star, into the drain). */
+        setBall: (x, y, vx = 0, vy = 0) => {
+          if (!game) return false;
+          Object.assign(game.st.ball, { x, y, vx, vy });
+          game.st.phase = 'play';
+          game.st.gate = true;
+          return true;
+        },
+        /** Light every goal but `left` of them (the smoke test then plays the last one). */
+        lightAllBut: (left = 1) => {
+          if (!game) return false;
+          const st = game.st;
+          let k = goalCount(game.age) - left;
+          st.lit.lanes = st.lit.lanes.map(() => k-- > 0);
+          st.lit.stars = st.lit.stars.map(() => k-- > 0);
+          renderTexts();
+          draw();
+          return true;
+        },
+        /** The acceptance site's demo: a simple player (rules.js botInput) holds the flippers (screenshots, the GIF, fps). */
+        demo: (on = true) => {
+          if (!game) return false;
+          game.bot = on ? {} : null;
+          schedule();
+          return true;
+        },
+        stats: () => {
+          const span = frames.length > 1 ? frames[frames.length - 1] - frames[0] : 0;
+          const gaps = frames.slice(1).map((x, k) => x - frames[k]).sort((a, b) => a - b);
+          const sorted = costs.map((c) => c[1]).sort((a, b) => a - b);
+          const q = (a, p) => (a.length ? a[Math.min(a.length - 1, Math.floor(p * a.length))] : 0);
+          return {
+            fps: span ? ((frames.length - 1) * 1000) / span : 0,
+            frames: frames.length,
+            gapP95: q(gaps, 0.95),
+            gapMax: gaps.length ? gaps[gaps.length - 1] : 0,
+            costAvg: sorted.length ? sorted.reduce((a, b) => a + b, 0) / sorted.length : 0,
+            costP95: q(sorted, 0.95),
+            costMax: sorted.length ? sorted[sorted.length - 1] : 0,
+            fullDraws,
+          };
+        },
+        resetStats: () => {
+          fullDraws = 0;
+          frames.length = 0;
+          costs.length = 0;
+        },
+      };
+    },
+  };
+}

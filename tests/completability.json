@@ -4,6 +4,7 @@
     "aankleden": "no level to win: every piece goes on every friend and comes off again, one tap each, from any outfit a random child reaches (one piece per slot, a dress alone)",
     "afval": "every rubbish item of every round has a bin it belongs in",
     "blokken": "every age's goal can be reached by a careful player, and random children never leave a stuck well (a full well empties)",
+    "flipperkast": "every table's stars (and the space table's lanes) can be lit in every layout and the glowing hole then draws the last shot in: a ball that runs out only brings the next one, a player who flips when the ball comes near finishes every table on many seeds, and a child tapping at random finishes the garden (3-5) without losing a ball (tests/flipperkast.solvable.test.js)",
     "bubbels": "every level in levels.json and every random board can be cleared",
     "dogudoku": "every puzzle in puzzles.json and every random puzzle has exactly one solution, and when no rule is broken but a puppy has no spot left, what does not belong gets an orange ring",
     "doolhof": "every round: every letter reachable and a way past the crows, from wherever a random child walked",

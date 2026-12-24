@@ -464,6 +464,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   pictures at every age ([Zoek de verschillen](../games/verschillen.md); smoke part `verschillen`: `verschillen_hidden`
   checks there is no tile and no way in while it is off, the other parts force it on). Off: no tile, Puzzels as before,
   its line on Plannen / Roadmap hidden (`data-release`), no website page.
+  `'test'` since 24 Dec 2026, waiting for Mark's look and live (Mark's chat of 24 Dec 2026: "en een flipperkast als
+  actiespelletje in bazibo"): the game `flipperkast` (Flipperkast / Pinball, in Actie right after Glijhockey): an upright
+  table of our own per age, the goal to make every star shine and then shoot the ball into the glowing hole; the garden
+  (3-5: big flippers, a slow ball, the ball saver always on, closed outlanes) free, the sea (6-7) and space (8-10: a
+  quicker ball, open outlanes with kickbacks, three lanes) with the full version ([Flipperkast](../games/flipperkast.md); smoke part `flipperkast`: `flipperkast_hidden` checks there is
+  no tile and no way in while it is off, `flipperkast_flow` and `flipperkast_layouts` force it on). Off: no tile, Actie
+  as before, its line on Plannen / Roadmap hidden (`data-release`), no website page.
   `'test'` since 23 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, part 3, with the defaults of
   #513: one tile inside Creatief, built in the plan's order, the lit and grainy sand): the game `rusttafel` (Rusttafel /
   Calm Table, in Creatief right after Speelplek): calm play where every touch answers, the Zandtafel (Strooien: falling
@@ -655,7 +662,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `rusttafel` (and `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| `flipperkast`, `rusttafel` (and `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |

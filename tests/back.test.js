@@ -53,6 +53,10 @@ test('back: a Picturedoku puzzle goes to its list, the list to home', () => {
   assert.equal(backAction({ screen: 'glijhockey' }), 'glijhockey-pause');
   assert.equal(backAction({ screen: 'glijhockey', overlay: 'card' }), 'glijhockey-menu');
   assert.equal(backAction({ screen: 'glijhockey-menu' }), 'home');
+  // Flipperkast: a game pauses (its card); a card over it (pause, how-to, win) goes to the menu
+  assert.equal(backAction({ screen: 'flipperkast' }), 'flipperkast-pause');
+  assert.equal(backAction({ screen: 'flipperkast', overlay: 'card' }), 'flipperkast-menu');
+  assert.equal(backAction({ screen: 'flipperkast-menu' }), 'home');
   // Rusttafel: the device's back button (a grown-up's) leaves the scene at once (the screen's own is held); a card closes
   assert.equal(backAction({ screen: 'rusttafel' }), 'rusttafel-menu');
   assert.equal(backAction({ screen: 'rusttafel', overlay: 'card' }), 'close');
