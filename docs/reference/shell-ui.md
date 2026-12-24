@@ -79,19 +79,29 @@ under a finger). Pure rules in `web/js/favorites.js` (`tests/favorites.test.js`)
 ### Sections as data
 
 The sections and which game sits in which are data in `web/js/section-map.js` (Mark's chat of 24 Dec 2026, Tekenen;
-built so a later restructure is a data change). `GROUPS` (games.js) and each meta.js `group` are the layout with every
-flag off; each entry of `LAYOUTS` changes it while its release flag is on: `sections` (new ids with their title key, the
-section they stand behind, and `from`, the sections their games came from), optional `remove`, and `games` (game id →
-section id). main.js builds the home screen from `sectionsFor(isOn)` and asks `groupOf(game, isOn)` for a game's section
-everywhere (the tiles, a game screen's colour `data-group`, a game in a switched-off section, Onderdelen op het
-beginscherm); `tools/gen-site.mjs` does the same with `textOn`, so the website's rows follow the app. On the first start
-with a layout on, a new section starts switched off when a parent had switched off every section in its `from`
-(`migrateSections`, once per section per device, `settings.sectionsMet`). A stored order without the new section puts it
-right behind the section before it in the default order (`orderedSections`). A new section needs its colour in style.css
-(`--bz-<id>-acc/-tint/-ink`, light and dark, `[data-group]`) and, as it is no scrap of the logo's ring, its own mark in
-main.js `SECTION_MARKS`. The first layout, `'sectie-tekenen'`: **Tekenen** / Drawing after Creatief with Tekenen,
-Tekenles, Kleurplaten, Verf mengen and Verbind de puntjes (Elastiekbord stays in Leren), leaf green `#4f8a2b` and a pencil
-over a scribble (`PENCIL_MARK`). Tests: `tests/section-map.test.js`, `tests/brand.test.js`.
+built so a later restructure, such as the [home sections plan](../plans/home-sections-2026-12.md), is a data change).
+`GROUPS` (games.js) and each meta.js `group` are the layout with every flag off; each entry of `LAYOUTS` changes it while
+its release flag is on: `sections` (new ids with their title key, the section they stand behind or `first`, `from`, the
+sections their games came from, and an optional `fold`), optional `remove`, and `games` (game id → section id). main.js
+builds the home screen from `sectionsFor(isOn)` and asks `groupOf(game, isOn)` for a game's section everywhere (the
+tiles, a game screen's colour `data-group`, a game in a switched-off section, Onderdelen op het beginscherm);
+`tools/gen-site.mjs` does the same with `textOn`, so the website's rows follow the app.
+
+- **Migration** (`migrateSections`, once per new section per device, `settings.sectionsMet`): a new section starts
+  switched off when a parent had switched off every section in its `from` (Leren off: Rekenen, Taal and Wereld off), and
+  in a parent's stored order it takes the place of its first `from` (the three where Leren stood). A stored order without
+  it otherwise puts it right behind the section before it in the default order (`orderedSections`).
+- **Fold** (`foldTargets`, `FOLD_MIN` = 3, the plan's rule): a section with a `fold` and 1 or 2 tiles showing now (the
+  language, a parent's ages) lends its tiles to that section, never to one a parent switched off, and its heading is not
+  shown; they go back as soon as enough show again (`foldTiles` in main.js). Tekenen folds into Creatief.
+- A new section needs its colour in style.css (`[data-group="<id>"]`, light and dark) and, as it is no scrap of the
+  logo's ring, its own mark in main.js `SECTION_MARKS`.
+
+The first layout, `'sectie-tekenen'`: **Tekenen** / Drawing after Creatief with Tekenen, Tekenles, Kleurplaten, Verf mengen
+and Verbind de puntjes (Elastiekbord stays in Leren), id `tekenen`, the creative family's pink and the plan's mark (a
+pencil cut in three pieces, `PENCIL_MARK`, held to `docs/design/mockups-2026-12-sections/design.json`). Until the rest
+of the plan comes, Creatief and Tekenen stand side by side in the same pink; their marks and names tell them apart.
+Tests: `tests/section-map.test.js` (also the plan's ten sections from `taxonomy.json` as a layout), `tests/brand.test.js`.
 
 ## Onderdelen op het beginscherm
 

@@ -13,7 +13,7 @@ import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
 import { shownSections, orderedSections } from './sections.js';
-import { sectionsFor, groupOf, flagOfSection, migrateSections, ALL_SECTION_IDS } from './section-map.js';
+import { sectionsFor, groupOf, flagOfSection, migrateSections, foldTargets, ALL_SECTION_IDS } from './section-map.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
 import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS } from './i18n.js';
@@ -659,18 +659,17 @@ const SHELF_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" 
   '<path d="M57 79L68 30.5Q69 28 71.5 28.6L80 30.6Q82.4 31.2 81.8 33.8L71 81.5Z" fill="#c8508a"/>' +
   '<rect x="8" y="80" width="80" height="8" rx="3" fill="#382e9c"/></svg>';
 
-// Tekenen's mark (flag 'sectie-tekenen', section-map.js): a pencil in the section's green over a purple scribble, with
-// the learning scrap's ochre for the wood and the creative scrap's pink for the eraser (the section is no group of the
-// logo's ring, as Boekenplank). Presentation attributes only.
+// Tekenen's mark (flag 'sectie-tekenen', section-map.js): the sections plan's pencil cut in three pieces, cream on the
+// creative family's pink scrap (docs/design/mockups-2026-12-sections/design.json, tests/brand.test.js holds it to that);
+// no b of its own, as Boekenplank. Presentation attributes only.
 const PENCIL_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' +
-  '<path d="M10 84C20 70 28 92 40 80S60 70 70 84" fill="none" stroke="#4f43c4" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>' +
-  '<path d="M43 72.4L31.7 61L70.3 22.3L81.7 33.7Z" fill="#4f8a2b"/>' +
-  '<path d="M81.7 33.7L70.3 22.3L73.1 19.5L84.5 30.9Z" fill="#fbf7f0"/>' +
-  '<path d="M84.5 30.9L73.1 19.5L76.5 16.1Q79 13.6 81.5 16.1L88 22.6Q90.5 25.1 88 27.4Z" fill="#c8508a"/>' +
-  '<path d="M43 72.4L31.7 61L26 78Z" fill="#b97f0a"/>' +
-  '<path d="M32.3 75.9L28.1 71.7L26 78Z" fill="#382e9c"/></svg>';
+  '<path d="M7.5 10.5L41 5L90.5 8L89 36L92.5 89L60 92L9 90L5.5 58Z" fill="#c8508a"/>' +
+  '<path d="M19.5 79L41 69.5L27 56.5Z" fill="#fbf7f0"/>' +
+  '<path d="M19.5 79L29 75L22.5 69Z" fill="#c8508a"/>' +
+  '<path d="M43.5 67L29.5 54L54.5 27L68.5 40Z" fill="#fbf7f0"/>' +
+  '<path d="M71.5 36.8L57.5 24L66 15L80 28Z" fill="#fbf7f0"/></svg>';
 // the marks of the sections that are no group of the logo's ring; the others have the b on their scrap (logo.js markSvg)
-const SECTION_MARKS = { books: SHELF_MARK, drawing: PENCIL_MARK };
+const SECTION_MARKS = { books: SHELF_MARK, tekenen: PENCIL_MARK };
 const markOfSection = (id) => SECTION_MARKS[id] || markSvg(id);
 
 /** The tiles of one game: one, or for a game with books (Verhalen's `shelves`, its meta.js) one per book whose
@@ -682,6 +681,8 @@ function tilesOf(game) {
   return game.booksShown(isOn).map((book) => ({ game, book })); // only a flag that is `true` (meta.js booksShown)
 }
 
+// each tile's place in the order it was built (a tile lent to another section by foldTiles goes back to it)
+const TILE_POS = new Map();
 /** One section per group (SECTIONS: GROUPS in games.js with section-map.js's layouts) with its games' tiles, in GAMES order. The art is
  *  drawn into each `.tile-art` later (drawTileArt and friends); the texts come from translateDom. */
 function buildTiles() {
@@ -721,6 +722,7 @@ function buildTiles() {
     tiles.setAttribute('aria-labelledby', head.id);
     for (const { game, book } of list.flatMap(tilesOf)) {
       const tile = document.createElement('button');
+      TILE_POS.set(tile, TILE_POS.size);
       tile.id = book ? `tile-${game.id}-${book.id}` : `tile-${game.id}`;
       tile.className = game.status !== 'ready' ? 'tile soon' : book ? 'tile book' : 'tile';
       tile.type = 'button';
@@ -819,12 +821,13 @@ function showTilesForLang() {
   let changed = false;
   if (agesOn()) useAges(store.loadAges()); // read from the save every time (a save read late is the truth at once)
   for (const tile of document.querySelectorAll('#tile-groups .tile')) {
-    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game);
+    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game);
     if (tile.hidden !== hide) changed = true;
     tile.hidden = hide;
     // acceptance only: the red mark of a tile that is there because of a 'test' flag (its game's, or a language's words)
     markShownBy(tile, (on) => on(tile.dataset.game) && !hiddenForLang(tile.dataset.game, lang, on));
   }
+  if (foldTiles()) changed = true;
   // Onderdelen op het beginscherm (flag 'ouders-secties'): a section a parent switched off hides too
   const on = sectionsUi ? shownSections(presentSections(), sectionsUi.hidden()) : null;
   for (const section of document.querySelectorAll('#tile-groups .tile-group')) {
@@ -835,6 +838,38 @@ function showTilesForLang() {
   if (orderHome()) changed = true;
   if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen (not those of a section that is off)
   else if (changed) layoutTiles();
+}
+/** The sections plan's fold rule (section-map.js foldTargets, a section's `fold` in LAYOUTS): a section with fewer than
+ *  FOLD_MIN tiles showing now (the language, the ages a parent chose) lends its tiles to its fold section, whose heading
+ *  they then stand under; they go back as soon as there are enough again. Whether anything moved. */
+function foldTiles() {
+  const box = $('#tile-groups');
+  const tilesOf = (id) => box.querySelector(`.tile-group:not(.fav-group)[data-group="${id}"] .tiles`);
+  const before = [...box.querySelectorAll('.tile[data-fold-home]')].map((tile) => tile.id).join();
+  // every lent tile home first, in its own place
+  const homes = new Set();
+  for (const tile of box.querySelectorAll('.tile[data-fold-home]')) {
+    homes.add(tile.dataset.foldHome);
+    tilesOf(tile.dataset.foldHome)?.append(tile);
+    delete tile.dataset.foldHome;
+  }
+  for (const id of homes) {
+    const tiles = tilesOf(id);
+    if (tiles) tiles.append(...[...tiles.children].sort((a, b) => (TILE_POS.get(a) ?? 0) - (TILE_POS.get(b) ?? 0)));
+  }
+  const counts = {};
+  for (const g of SECTIONS) if (tilesOf(g.id)) counts[g.id] = tilesOf(g.id).querySelectorAll('.tile:not([hidden])').length;
+  // never into a section a parent switched off
+  const shown = sectionsUi ? shownSections(presentSections(), sectionsUi.hidden()) : null;
+  const into = foldTargets(counts, isOn, undefined, (id) => !shown || shown.includes(id));
+  for (const [from, to] of Object.entries(into)) {
+    if (shown && !shown.includes(from)) continue; // a section a parent switched off lends nothing: its tiles stay hidden
+    for (const tile of [...tilesOf(from).children]) {
+      tile.dataset.foldHome = from;
+      tilesOf(to).append(tile);
+    }
+  }
+  return [...box.querySelectorAll('.tile[data-fold-home]')].map((tile) => tile.id).join() !== before;
 }
 /** Volgorde (flag 'ouders-volgorde', shown with 'ouders-secties'): the sections of the home screen in the order a parent
  *  chose (sections.js orderedSections); Mijn spelletjes stays on top, Overig at the end. Whether anything moved. */
@@ -854,10 +889,12 @@ function orderHome() {
 /** A new section of section-map.js (flag 'sectie-tekenen': Tekenen) starts switched off where a parent had switched off
  *  the sections its games came from (Creatief); once per section on this device (migrateSections). */
 function meetNewSections() {
-  const met = migrateSections({ hidden: store.loadHiddenSections(), met: store.loadSectionsMet() }, isOn);
+  const order = store.loadSectionOrder();
+  const met = migrateSections({ hidden: store.loadHiddenSections(), met: store.loadSectionsMet(), order }, isOn);
   if (!met.changed) return;
   store.saveHiddenSections(met.hidden, ALL_SECTION_IDS);
   store.saveSectionsMet(met.met);
+  if (met.order.join() !== order.join()) store.saveSectionOrder(met.order); // a parent's order: the new section where its old one stands
 }
 // Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
 let favorites = null;
@@ -891,13 +928,17 @@ function ageOff(id) {
 }
 /** A tile the home screen does not show: a word game in a language without its words, or a game outside the ages. */
 function tileOff(id, lang) {
-  return hiddenForLang(id, lang) || ageOff(id);
+  return hiddenForLang(id, lang) || ageOff(id) || testOff(id);
 }
+/** The smoke test only (?test, an init script; a link cannot set it): tiles taken off as a language would, to check
+ *  the fold rule (section-map.js foldTargets) in a browser while no language or age makes a section that short yet. */
+const testOff = (id) => TESTING && Array.isArray(window.__baziboTileOff) && window.__baziboTileOff.includes(id);
 /** Whether game `id` sits in a section a parent switched off (then no other game opens it either). */
 function inSectionOff(id) {
   if (!sectionsUi) return false;
   if (ageOff(id)) return true;
-  const group = sectionOf(GAMES.find((g) => g.id === id));
+  // where its tile stands now (a tile lent by the fold rule counts in the section it stands in)
+  const group = document.querySelector(`#tile-groups .tile-group:not(.fav-group) .tile[data-game="${id}"]`)?.closest('.tile-group')?.dataset.group ?? sectionOf(GAMES.find((g) => g.id === id));
   return GROUP_IDS.has(group) && !shownSections(presentSections(), sectionsUi.hidden()).includes(group);
 }
 showTilesForLang();

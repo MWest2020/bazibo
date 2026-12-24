@@ -7,14 +7,21 @@
 // niet enkel creatieve?"; release flag 'sectie-tekenen'): a section Tekenen right after Creatief, with everything about
 // drawing and colouring in it (Tekenen, Tekenles, Kleurplaten, Verf mengen, and Verbind de puntjes, where the child draws
 // the picture and then colours it; Elastiekbord stays in Leren). A later new set of sections (Leren split up, say) is
-// one more entry here, a colour in style.css and a mark in main.js (SECTION_MARKS): no new code paths.
+// one more entry here, a colour in style.css and a mark in main.js (SECTION_MARKS): no new code paths. The sections plan
+// of December 2026 (docs/plans/home-sections-2026-12.md, taxonomy.json: Leren into rekenen, taal and wereld, Creatief into
+// tekenen, muziek and vrij) is such an entry once Mark chooses: `remove: ['learning', 'creative']`, the new sections with
+// `from`, and `fold` where a section can run short (Taal in French: fewer than three tiles, so into Puzzels).
 //
 // A layout entry:
 //   flag      the release flag (release.js) that turns it on
-//   sections  new sections: { id, titleKey, after, from }
-//               after  the section it stands right behind in the default order (missing: at the end)
+//   sections  new sections: { id, titleKey, after, from, fold }
+//               after  the section it stands right behind in the default order (missing: at the end; `first: true`
+//                      instead: at the front)
 //               from   the sections its games came from: on this device's first start with the layout on, a new section
-//                      starts switched off when a parent had switched off every one of them (migrateSections)
+//                      starts switched off when a parent had switched off every one of them, and in a parent's order
+//                      it takes their place (migrateSections)
+//               fold   (optional) the section its tiles join while fewer than FOLD_MIN of them show (the language, the
+//                      ages a parent chose); its heading is not shown then (foldTargets)
 //   remove    (optional) ids of sections that are no longer there while it is on (their games moved elsewhere)
 //   games     game id -> section id, over meta.js `group`
 // A later entry wins over an earlier one for the same game. The ids of sections never change meaning (they are kept in
@@ -28,8 +35,8 @@ const freeze = (o) => Object.freeze(o);
 export const LAYOUTS = freeze([
   freeze({
     flag: 'sectie-tekenen',
-    sections: freeze([freeze({ id: 'drawing', titleKey: 'home.group.drawing', after: 'creative', from: freeze(['creative']) })]),
-    games: freeze({ kleuren: 'drawing', tekenen: 'drawing', tekenles: 'drawing', verf: 'drawing', puntjes: 'drawing' }),
+    sections: freeze([freeze({ id: 'tekenen', titleKey: 'home.group.tekenen', after: 'creative', from: freeze(['creative']), fold: 'creative' })]),
+    games: freeze({ kleuren: 'tekenen', tekenen: 'tekenen', tekenles: 'tekenen', verf: 'tekenen', puntjes: 'tekenen' }),
   }),
 ]);
 
@@ -47,8 +54,8 @@ export function sectionsFor(on = isOn, layouts = LAYOUTS) {
       if (list.some((g) => g.id === s.id)) continue;
       // two new sections behind the same one keep their own order
       const anchor = prev && prev.after === s.after ? prev.id : s.after;
-      const at = list.findIndex((g) => g.id === anchor);
-      list.splice(at < 0 ? list.length : at + 1, 0, { id: s.id, titleKey: s.titleKey });
+      const at = s.first ? -1 : list.findIndex((g) => g.id === anchor);
+      list.splice(s.first ? 0 : at < 0 ? list.length : at + 1, 0, { id: s.id, titleKey: s.titleKey });
       prev = s;
     }
   }
@@ -70,15 +77,49 @@ export function flagOfSection(id, layouts = LAYOUTS) {
   return layouts.find((l) => (l.sections || []).some((s) => s.id === id))?.flag || null;
 }
 
+/** Fewer tiles than this showing in a section with a `fold`, and its tiles join that section (the sections plan's rule). */
+export const FOLD_MIN = 3;
+
+/**
+ * Which sections fold into which now: `counts` is { section id: tiles that show in it now } for the sections there (a
+ * section not in `counts` is not there). A section with a `fold` and 1 to FOLD_MIN - 1 tiles showing goes into its fold,
+ * or that one's fold if it folds too, as long as the one it lands in is there (`open(id)`: not switched off by a parent).
+ * Returns { id: the section its tiles go to }.
+ */
+export function foldTargets(counts, on = isOn, layouts = LAYOUTS, open = () => true) {
+  const fold = new Map();
+  for (const l of activeLayouts(on, layouts)) for (const s of l.sections || []) if (s.fold) fold.set(s.id, s.fold);
+  const short = (id) => fold.has(id) && counts[id] > 0 && counts[id] < FOLD_MIN;
+  const out = {};
+  for (const id of Object.keys(counts)) {
+    if (!short(id)) continue;
+    let to = fold.get(id);
+    const seen = new Set([id]);
+    while (to && short(to)) {
+      if (seen.has(to)) to = null; // a loop: stays where it is
+      else {
+        seen.add(to);
+        to = fold.get(to);
+      }
+    }
+    if (to && to in counts && !seen.has(to) && open(to)) out[id] = to;
+  }
+  return out;
+}
+
 /**
  * The first start with a layout on: a new section starts switched off when a parent had switched off every section its
  * games came from (Creatief off: Tekenen off too, so nothing turns up that the parent hid). Once per section per device:
  * `met` lists the new sections this device has already started with; a parent who switches one on again later keeps it on.
- * Returns { hidden, met, changed } (new lists; the old ones are not touched).
+ * A parent's order (`order`, as stored; empty: the default) gets each new section right where its first old one stands
+ * (Leren split in three: the three where Leren was).
+ * Returns { hidden, met, order, changed } (new lists; the old ones are not touched).
  */
-export function migrateSections({ hidden = [], met = [] } = {}, on = isOn, layouts = LAYOUTS) {
+export function migrateSections({ hidden = [], met = [], order = [] } = {}, on = isOn, layouts = LAYOUTS) {
   const off = Array.isArray(hidden) ? hidden.filter((v) => typeof v === 'string') : [];
   const seen = Array.isArray(met) ? met.filter((v) => typeof v === 'string') : [];
+  const list = Array.isArray(order) ? order.filter((v) => typeof v === 'string') : [];
+  const placed = new Map(); // an old section -> the last new section put behind it in the parent's order
   let changed = false;
   for (const layout of activeLayouts(on, layouts)) {
     for (const s of layout.sections || []) {
@@ -86,7 +127,13 @@ export function migrateSections({ hidden = [], met = [] } = {}, on = isOn, layou
       seen.push(s.id);
       changed = true;
       if (s.from?.length && s.from.every((f) => off.includes(f)) && !off.includes(s.id)) off.push(s.id);
+      // a parent's order: the new section where its first old one stands (behind the ones put there before it)
+      const old = s.from?.find((f) => list.includes(f));
+      if (old && !list.includes(s.id)) {
+        list.splice(list.indexOf(placed.get(old) || old) + 1, 0, s.id);
+        placed.set(old, s.id);
+      }
     }
   }
-  return { hidden: off, met: seen, changed };
+  return { hidden: off, met: seen, order: list, changed };
 }

@@ -131,8 +131,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   part `leeftijd` (part `secties`).
   `'test'` since 24 Dec 2026 (Mark's chat of 24 Dec 2026: "ik denk dat alles met tekennen in bazibo een aparte sectie
   moet worden? niet enkel creatieve?"): `'sectie-tekenen'`, a home section Tekenen / Drawing right after Creatief with
-  Tekenen, Tekenles, Kleurplaten, Verf mengen and Verbind de puntjes (Elastiekbord stays in Leren), its own leaf green and
-  a pencil as its mark (the logo's ring of five is unchanged); the sections are data in `web/js/section-map.js` (`LAYOUTS`:
+  Tekenen, Tekenles, Kleurplaten, Verf mengen and Verbind de puntjes (Elastiekbord stays in Leren), the creative family's pink and
+  the sections plan's pencil mark ([home sections plan](../plans/home-sections-2026-12.md); the logo's ring of five is unchanged); the sections are data in `web/js/section-map.js` (`LAYOUTS`:
   the flag, the new sections with their place and where their games came from, game id → section), which overrides
   meta.js `group` only while the flag is on ([shell UI](shell-ui.md#sections-as-data)). A parent who had switched Creatief
   off finds Tekenen off too, once per device (`migrateSections`, `settings.sectionsMet`). Off: the games in Creatief and

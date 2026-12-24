@@ -35553,7 +35553,7 @@ def tekenen_sectie_off(browser, base, problems):
         return
     for url in ("/index.html?test", "/index.html"):
         ctx = browser.new_context(locale="nl-NL", **PHONE)
-        ctx.add_init_script(sectie_seed({"hiddenSections": ["drawing"], "sectionOrder": ["drawing", "action"]}))
+        ctx.add_init_script(sectie_seed({"hiddenSections": ["tekenen"], "sectionOrder": ["tekenen", "action"]}))
         if "test" not in url:
             ctx.add_init_script(release_on({**TEKEN_SECTIE_ON, **VOLGORDE_ON}))  # without ?test this must do nothing
         page = ctx.new_page()
@@ -35567,7 +35567,7 @@ def tekenen_sectie_off(browser, base, problems):
         want = {"kleuren": "creative", "tekenen": "creative", "tekenles": "creative", "verf": "creative", "puntjes": "learning"}
         if where_now != want:
             problems.append(f"{label} {url}: the drawing games are in {where_now}")
-        if page.locator("#group-drawing, .sections-move, #btn-sections-order-reset").count():
+        if page.locator("#group-tekenen, .sections-move, #btn-sections-order-reset").count():
             problems.append(f"{label} {url}: something of Tekenen or Volgorde is in the page")
         if page.evaluate("document.getElementById('screen-tekenen')?.dataset.group") != "creative":
             problems.append(f"{label} {url}: Tekenen's screen is not in Creatief's colour")
@@ -35588,27 +35588,27 @@ def tekenen_sectie(browser, base, problems):
         name = f"{label} {w}x{h}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, touch=w < 1000, csp=True, release=TEKEN_SECTIE_ON)
         got = [g for g in page.evaluate(ALL_SECTIONS_JS) if g != "mine"]
-        if got != ["learning", "books", "puzzles", "board", "creative", "drawing", "action"]:
+        if got != ["learning", "books", "puzzles", "board", "creative", "tekenen", "action"]:
             problems.append(f"{name}: the sections are {got}")
         where_now = page.evaluate(SECTION_OF_JS, DRAWING_GAMES + ["elastiek", "aankleden"])
-        if any(where_now[g] != "drawing" for g in DRAWING_GAMES) or where_now["elastiek"] != "learning" or where_now["aankleden"] != "creative":
+        if any(where_now[g] != "tekenen" for g in DRAWING_GAMES) or where_now["elastiek"] != "learning" or where_now["aankleden"] != "creative":
             problems.append(f"{name}: the games are in {where_now}")
-        head = page.inner_text("#group-drawing")
-        if head != "Tekenen" or not page.locator("#tile-groups .tile-group[data-group='drawing'] .group-mark svg").count():
+        head = page.inner_text("#group-tekenen")
+        if head != "Tekenen" or not page.locator("#tile-groups .tile-group[data-group='tekenen'] .group-mark svg").count():
             problems.append(f"{name}: the section's heading {head!r} or its mark is missing")
         groups = page.evaluate("['tekenen', 'kleuren', 'verf', 'puntjes'].map((id) => document.getElementById(`screen-${id}`)?.dataset.group)")
-        if any(g != "drawing" for g in groups):
+        if any(g != "tekenen" for g in groups):
             problems.append(f"{name}: the drawing games' screens are in {groups}")
-        accent = page.evaluate("getComputedStyle(document.querySelector('#tile-groups .tile-group[data-group=\"drawing\"]')).getPropertyValue('--bz-group-acc').trim()")
-        if accent.lower() != "#4f8a2b":
+        accent = page.evaluate("getComputedStyle(document.querySelector('#tile-groups .tile-group[data-group=\"tekenen\"]')).getPropertyValue('--bz-group-acc').trim()")
+        if accent.lower() != "#c8508a":
             problems.append(f"{name}: Tekenen's accent is {accent!r}")
         sectie_grid_ok(page, name, problems)
-        page.locator("#tile-groups .tile-group[data-group='drawing']").scroll_into_view_if_needed()
+        page.locator("#tile-groups .tile-group[data-group='tekenen']").scroll_into_view_if_needed()
         page.wait_for_timeout(150)
         page.screenshot(path=str(SHOTS / f"tekenen-sectie-{w}x{h}.png"))
         if w == 390:
             vm_axe(page, "tekenen-sectie-home", problems)
-        tile = page.locator("#tile-groups .tile-group[data-group='drawing'] #tile-tekenen")
+        tile = page.locator("#tile-groups .tile-group[data-group='tekenen'] #tile-tekenen")
         tile.tap() if w < 1000 else tile.click()
         if not bz_wait(page, "!!document.querySelector('.screen.active:not(#screen-home)') || !document.getElementById('overlay').hidden", 6000):
             problems.append(f"{name}: the Tekenen tile opened nothing")
@@ -35616,7 +35616,7 @@ def tekenen_sectie(browser, base, problems):
         ctx.close()
     # Onderdelen op het beginscherm: Creatief off before Tekenen came -> Tekenen off too, once; then the parent's word holds
     for settings, want_drawing, case in (({"hiddenSections": ["creative"]}, False, "creative off"),
-                                         ({"hiddenSections": ["creative"], "sectionsMet": ["drawing"]}, True, "creative off, Tekenen met"),
+                                         ({"hiddenSections": ["creative"], "sectionsMet": ["tekenen"]}, True, "creative off, Tekenen met"),
                                          ({"hiddenSections": ["action"]}, True, "action off")):
         name = f"{label} {case}"
         ctx = browser.new_context(locale="nl-NL", **PHONE)
@@ -35627,17 +35627,17 @@ def tekenen_sectie(browser, base, problems):
         page.on("pageerror", lambda e: errs.append(str(e)))
         start_page(page, base + "/index.html?test", name)
         shown = page.evaluate(SECTIES_JS)
-        if ("drawing" in shown) != want_drawing or "creative" in shown and "creative" in settings["hiddenSections"]:
+        if ("tekenen" in shown) != want_drawing or "creative" in shown and "creative" in settings["hiddenSections"]:
             problems.append(f"{name}: the home screen shows {shown}")
         saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings")
-        if saved.get("sectionsMet") != ["drawing"]:
+        if saved.get("sectionsMet") != ["tekenen"]:
             problems.append(f"{name}: sectionsMet in the save is {saved.get('sectionsMet')!r}")
-        if not want_drawing and "drawing" not in (saved.get("hiddenSections") or []):
+        if not want_drawing and "tekenen" not in (saved.get("hiddenSections") or []):
             problems.append(f"{name}: Tekenen is not off in the save: {saved.get('hiddenSections')}")
         if case == "creative off":
             # the reload: still off (the parent's list), and the parent can switch it on in Onderdelen
             start_page(page, base + "/index.html?test", name)
-            if "drawing" in page.evaluate(SECTIES_JS):
+            if "tekenen" in page.evaluate(SECTIES_JS):
                 problems.append(f"{name}: after a reload Tekenen shows")
             page.tap("#btn-settings")
             page.wait_for_selector("#screen-settings.active")
@@ -35646,19 +35646,49 @@ def tekenen_sectie(browser, base, problems):
             solve_gate(page, "nl")
             page.wait_for_selector("#screen-sections.active")
             rows = page.evaluate(SECTIONS_ROWS_JS)
-            if rows != ["learning", "books", "puzzles", "board", "creative", "drawing", "action"]:
+            if rows != ["learning", "books", "puzzles", "board", "creative", "tekenen", "action"]:
                 problems.append(f"{name}: Onderdelen lists {rows}")
-            page.locator("#screen-sections [data-section='drawing'] [data-section-on='true']").tap()
+            page.locator("#screen-sections [data-section='tekenen'] [data-section-on='true']").tap()
             page.wait_for_timeout(150)
             page.locator("#screen-sections [data-go='settings']").tap()
             page.locator("#screen-settings [data-go='home']").tap()
             page.wait_for_timeout(200)
             shown = page.evaluate(SECTIES_JS)
-            if "drawing" not in shown or "creative" in shown:
+            if "tekenen" not in shown or "creative" in shown:
                 problems.append(f"{name}: Tekenen on again shows {shown}")
             start_page(page, base + "/index.html?test", name)
-            if "drawing" not in page.evaluate(SECTIES_JS):
+            if "tekenen" not in page.evaluate(SECTIES_JS):
                 problems.append(f"{name}: Tekenen switched on was off again after a reload (the step ran twice)")
+        if errs:
+            problems.append(f"{name}: page errors {errs[:2]}")
+        ctx.close()
+    # the fold rule (section-map.js foldTargets): with three of Tekenen's tiles taken off (the smoke test's own hook, as a
+    # language would), its two left stand in Creatief and its heading is gone; with Creatief switched off they stay home
+    for settings, case in (({}, "fold"), ({"hiddenSections": ["creative"], "sectionsMet": ["tekenen"]}, "fold, creative off")):
+        name = f"{label} {case}"
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on(TEKEN_SECTIE_ON))
+        ctx.add_init_script("window.__baziboTileOff = ['kleuren', 'tekenen', 'tekenles'];")
+        ctx.add_init_script(sectie_seed(settings))
+        page = ctx.new_page()
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        start_page(page, base + "/index.html?test", name)
+        page.wait_for_timeout(200)
+        where_now = page.evaluate(SECTION_OF_JS, ["verf", "puntjes"])
+        shown = page.evaluate(SECTIES_JS)
+        if case == "fold":
+            if where_now != {"verf": "creative", "puntjes": "creative"} or "tekenen" in shown:
+                problems.append(f"{name}: Verf mengen and Verbind de puntjes are in {where_now}, sections {shown}")
+            vis = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group[data-group=\"creative\"] .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
+            if vis[-2:] != ["verf", "puntjes"]:
+                problems.append(f"{name}: Creatief's tiles end with {vis[-3:]}")
+            sectie_grid_ok(page, name, problems)
+            page.locator("#tile-groups #tile-puntjes").scroll_into_view_if_needed()
+            page.wait_for_timeout(120)
+            page.screenshot(path=str(SHOTS / "tekenen-sectie-fold.png"))
+        elif where_now != {"verf": "tekenen", "puntjes": "tekenen"} or "tekenen" not in shown or "creative" in shown:
+            problems.append(f"{name}: with Creatief off the tiles are in {where_now}, sections {shown}")
         if errs:
             problems.append(f"{name}: page errors {errs[:2]}")
         ctx.close()
@@ -35678,17 +35708,17 @@ def tekenen_sectie(browser, base, problems):
         if case == "mine":
             if order[0] != "mine" or not page.locator("#fav-group [data-game='tekenen']").count():
                 problems.append(f"{name}: Mijn spelletjes is not on top with Tekenen in it ({order})")
-            if not page.locator("#tile-groups .tile-group[data-group='drawing'] #tile-tekenen.fav").count():
+            if not page.locator("#tile-groups .tile-group[data-group='tekenen'] #tile-tekenen.fav").count():
                 problems.append(f"{name}: Tekenen's own tile has no star")
         if case == "ages 8":
-            visible = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group[data-group=\"drawing\"] .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
+            visible = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group[data-group=\"tekenen\"] .tile')].filter((t) => !t.hidden).map((t) => t.dataset.game)")
             print(f"[{name}] Tekenen shows {visible}")
             if not visible:
                 problems.append(f"{name}: Tekenen is empty at 8 and up")
-        if "drawing" not in page.evaluate(SECTIES_JS):
+        if "tekenen" not in page.evaluate(SECTIES_JS):
             problems.append(f"{name}: no Tekenen section ({page.evaluate(SECTIES_JS)})")
         sectie_grid_ok(page, name, problems)
-        page.locator("#tile-groups .tile-group[data-group='drawing']").scroll_into_view_if_needed()
+        page.locator("#tile-groups .tile-group[data-group='tekenen']").scroll_into_view_if_needed()
         page.wait_for_timeout(120)
         page.screenshot(path=str(SHOTS / f"tekenen-sectie-{case.replace(' ', '-')}.png"))
         if case == "dark":
@@ -35724,7 +35754,7 @@ def volgorde_flow(browser, base, problems):
     follows with Mijn spelletjes on top, the grid balanced; the order survives a reload; Standaardvolgorde puts the
     default back. Axe on the screen. Flag off: no buttons, the stored order does nothing. Screenshots `shots/volgorde-*`."""
     label = "volgorde"
-    default = ["learning", "books", "puzzles", "board", "creative", "drawing", "action"]
+    default = ["learning", "books", "puzzles", "board", "creative", "tekenen", "action"]
     for w, h in ((390, 844), (1280, 800)):
         name = f"{label} {w}x{h}"
         touch = w < 1000
@@ -35744,14 +35774,14 @@ def volgorde_flow(browser, base, problems):
         quiet = sorted((b["s"], b["dir"]) for b in btns if b["quiet"])
         if quiet != [("action", "down"), ("learning", "up")]:
             problems.append(f"{name}: quiet buttons {quiet}")
-        if next(b["name"] for b in btns if b["s"] == "drawing" and b["dir"] == "up") != "Tekenen omhoog":
-            problems.append(f"{name}: Tekenen's Omhoog is named {[b['name'] for b in btns if b['s'] == 'drawing']}")
+        if next(b["name"] for b in btns if b["s"] == "tekenen" and b["dir"] == "up") != "Tekenen omhoog":
+            problems.append(f"{name}: Tekenen's Omhoog is named {[b['name'] for b in btns if b['s'] == 'tekenen']}")
         if page.get_attribute("#btn-sections-order-reset", "aria-disabled") != "true":
             problems.append(f"{name}: Standaardvolgorde is not quiet with the default order")
         page.screenshot(path=str(SHOTS / f"volgorde-screen-{w}x{h}.png"), full_page=True)
         if touch:
             vm_axe(page, "volgorde-screen", problems)
-        up = "#screen-sections [data-section='drawing'] [data-move='up']"
+        up = "#screen-sections [data-section='tekenen'] [data-move='up']"
         for _ in range(2):
             if touch:
                 page.locator(up).tap()
@@ -35760,11 +35790,11 @@ def volgorde_flow(browser, base, problems):
                 page.keyboard.press("Enter")
             page.wait_for_timeout(150)
         rows = page.evaluate(SECTIONS_ROWS_JS)
-        want = ["learning", "books", "puzzles", "drawing", "board", "creative", "action"]
+        want = ["learning", "books", "puzzles", "tekenen", "board", "creative", "action"]
         if rows != want:
             problems.append(f"{name}: after Tekenen up twice the screen lists {rows}")
         focus = page.evaluate("[document.activeElement?.closest('[data-section]')?.dataset.section, document.activeElement?.dataset.move]")
-        if focus != ["drawing", "up"]:
+        if focus != ["tekenen", "up"]:
             problems.append(f"{name}: the focus went to {focus}")
         page.wait_for_timeout(120)
         said = page.inner_text("#screen-sections .sections-say")
@@ -35776,7 +35806,7 @@ def volgorde_flow(browser, base, problems):
             page.keyboard.press("Tab")
             page.keyboard.press("Space")
             page.wait_for_timeout(150)
-            want = ["books", "learning", "puzzles", "drawing", "board", "creative", "action"]
+            want = ["books", "learning", "puzzles", "tekenen", "board", "creative", "action"]
             if page.evaluate(SECTIONS_ROWS_JS) != want:
                 problems.append(f"{name}: Tab and Space on Leren's Omlaag: {page.evaluate(SECTIONS_ROWS_JS)}")
         page.screenshot(path=str(SHOTS / f"volgorde-moved-{w}x{h}.png"), full_page=True)

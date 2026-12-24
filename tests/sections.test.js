@@ -152,9 +152,9 @@ test('moving with a section not there now: it keeps its place in the list and co
   assert.deepEqual(order.slice(0, 3), ['books', 'learning', 'action']);
   assert.deepEqual(orderedSections(ALL, order).slice(0, 3), ['books', 'learning', 'action']);
   // a new section (Tekenen, its flag on) behind Creatief wherever Creatief is
-  const withDrawing = ['learning', 'books', 'puzzles', 'board', 'creative', 'drawing', 'action'];
-  assert.deepEqual(orderedSections(withDrawing, ['creative', 'learning', 'books', 'puzzles', 'board', 'action']), ['creative', 'drawing', 'learning', 'books', 'puzzles', 'board', 'action']);
-  assert.deepEqual(orderedSections(withDrawing, moveSection(withDrawing, [], 'drawing', 1)), ['learning', 'books', 'puzzles', 'board', 'creative', 'action', 'drawing']);
+  const withDrawing = ['learning', 'books', 'puzzles', 'board', 'creative', 'tekenen', 'action'];
+  assert.deepEqual(orderedSections(withDrawing, ['creative', 'learning', 'books', 'puzzles', 'board', 'action']), ['creative', 'tekenen', 'learning', 'books', 'puzzles', 'board', 'action']);
+  assert.deepEqual(orderedSections(withDrawing, moveSection(withDrawing, [], 'tekenen', 1)), ['learning', 'books', 'puzzles', 'board', 'creative', 'action', 'tekenen']);
 });
 
 test('the order persists on this device in settings.sectionOrder, never in a transfer; a session that could not read the save keeps its choice', async () => {
@@ -163,21 +163,21 @@ test('the order persists on this device in settings.sectionOrder, never in a tra
   await store.init({ backend: store.localStorageBackend(ls), legacyStorage: ls });
   assert.deepEqual(store.loadSectionOrder(), []);
   store.saveSectionOrder(['action', 'learning', 7, 'action']);
-  store.saveSectionsMet(['drawing']);
+  store.saveSectionsMet(['tekenen']);
   await store.flushed();
   assert.deepEqual(JSON.parse(m.get(store.SAVE_KEY)).settings.sectionOrder, ['action', 'learning']);
   await store.init({ backend: store.localStorageBackend(ls), legacyStorage: ls });
   assert.deepEqual(store.loadSectionOrder(), ['action', 'learning']);
-  assert.deepEqual(store.loadSectionsMet(), ['drawing']);
+  assert.deepEqual(store.loadSectionsMet(), ['tekenen']);
   const sent = payloadOf(store.snapshot()).settings;
   assert.equal('sectionOrder' in sent || 'sectionsMet' in sent, false, 'Voortgang overzetten does not carry them');
   store.saveSectionOrder([]);
   await store.flushed();
   assert.deepEqual(store.loadSectionOrder(), []);
-  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en', sectionOrder: ['board'], sectionsMet: ['drawing'] }, purchase: {} };
-  const merged = store.mergeSaves(stored, { games: {}, settings: { sectionOrder: ['action'], sectionsMet: ['drawing'] } }, false).settings;
+  const stored = { version: 1, games: {}, settings: { muted: true, lang: 'en', sectionOrder: ['board'], sectionsMet: ['tekenen'] }, purchase: {} };
+  const merged = store.mergeSaves(stored, { games: {}, settings: { sectionOrder: ['action'], sectionsMet: ['tekenen'] } }, false).settings;
   assert.deepEqual(merged.sectionOrder, ['action']);
-  assert.deepEqual(merged.sectionsMet, ['drawing'], 'the stored step stays as it was');
+  assert.deepEqual(merged.sectionsMet, ['tekenen'], 'the stored step stays as it was');
   assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: {} }, false).settings.sectionOrder, ['board']);
 });
 

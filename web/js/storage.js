@@ -28,7 +28,7 @@
 //                                         // flag 'ouders-secties'); this device only, never transferred
 //                 sectionOrder: ['creative', 'learning'],  // the order a parent put the sections in (sections.js,
 //                                         // flag 'ouders-volgorde'; none/[] = the default); this device only, never transferred
-//                 sectionsMet: ['drawing'],  // the new sections of section-map.js's layouts this device has started with
+//                 sectionsMet: ['tekenen'],  // the new sections of section-map.js's layouts this device has started with
 //                                         // (migrateSections: once each); this device only, never transferred
 //                 ages: ['3-5', '6-7'],   // Leeftijden: the age bands a parent chose (ages.js, flag 'ouders-leeftijd';
 //                                         // none/[] = every age); this device only, never transferred

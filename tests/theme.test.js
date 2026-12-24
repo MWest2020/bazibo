@@ -256,7 +256,7 @@ test('the dark tokens keep the contrast rules: text 4.5:1 on the page, the cards
   }
   assert.ok(ratio(t['on-brand'], t.brand) >= 4.5, 'text on the brand button');
   assert.ok(ratio(t['on-accent'], '#f08a5e') >= 4.5, 'ink on the accent button');
-  for (const g of ['learning', 'puzzles', 'board', 'creative', 'action', 'drawing']) {
+  for (const g of ['learning', 'puzzles', 'board', 'creative', 'action']) {
     for (const bg of [t.base, t.surface]) assert.ok(ratio(t[`${g}-acc`], bg) >= 3, `${g} accent on ${bg}`);
     for (const bg of [t[`${g}-tint`], t.base, t.surface]) assert.ok(ratio(t[`${g}-ink`], bg) >= 4.5, `${g} ink on ${bg}`);
   }
