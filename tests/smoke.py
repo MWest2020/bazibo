@@ -36022,8 +36022,8 @@ def volgorde_flow(browser, base, problems):
 SECTIES_V2_ON = {"secties-v2": True, **TEKEN_SECTIE_ON, **VOLGORDE_ON}
 V2_PLAN = json.loads((ROOT / "docs/design/mockups-2026-12-sections/taxonomy.json").read_text())["aanbevolen"]
 V2_DESIGN = {s["id"]: s for s in json.loads((ROOT / "docs/design/mockups-2026-12-sections/design.json").read_text())["sections"]}
-# the default order of the eleven (section-map.js `order`, the proposal for Mark's mail of 24 Dec 2026, 19:30)
-V2_SECTIONS = ["rekenen", "taal", "puzzles", "tekenen", "books", "wereld", "ik", "muziek", "vrij", "board", "action"]
+# the default order of the eleven (section-map.js `order`, Mark's mail of 25 Dec 2026, 00:05)
+V2_SECTIONS = ["tekenen", "puzzles", "rekenen", "taal", "books", "ik", "wereld", "muziek", "vrij", "board", "action"]
 V2_SECTION_OF = {g: sid for sid, _, games in V2_PLAN for g in games}
 V2_TITLES = {"nl": {"books": "Boekenplank", "puzzles": "Puzzels", "board": "Bordspellen", "action": "Actie"},
              "en": {"books": "Bookshelf", "puzzles": "Puzzles", "board": "Board games", "action": "Action"}}
@@ -36181,7 +36181,7 @@ def secties_v2(browser, base, problems):
     for _ in range(2):
         page.locator("#screen-sections [data-section='muziek'] [data-move='up']").tap()
         page.wait_for_timeout(150)
-    want = ["rekenen", "taal", "puzzles", "tekenen", "books", "muziek", "wereld", "ik", "vrij", "board", "action"]
+    want = ["tekenen", "puzzles", "rekenen", "taal", "books", "muziek", "ik", "wereld", "vrij", "board", "action"]
     if page.evaluate(SECTIONS_ROWS_JS) != want:
         problems.append(f"{name}: after Muziek up twice: {page.evaluate(SECTIONS_ROWS_JS)}")
     nums = page.evaluate("[...document.querySelectorAll('#screen-sections [data-section] .sections-num')].map((n) => n.textContent)")

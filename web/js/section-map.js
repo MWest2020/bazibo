@@ -49,11 +49,9 @@ export const LAYOUTS = freeze([
     flag: 'secties-v2',
     supersedes: freeze(['sectie-tekenen']),
     remove: freeze(['learning', 'creative']),
-    // the default order (Mark's mail of 24 Dec 2026, 19:30: "en ik denk standaard onze nummering ook aanpassen"; a
-    // proposal, his to settle): what a child and a parent reach for most first (sums, letters, puzzles, drawing), the
-    // free books in the middle, the rest of school and the child's own section after, the free play of the youngest
-    // together, and the games that want a second player or quick hands last
-    order: freeze(['rekenen', 'taal', 'puzzles', 'tekenen', 'books', 'wereld', 'ik', 'muziek', 'vrij', 'board', 'action']),
+    // the default order, Mark's (mail of 25 Dec 2026, 00:05: "mijn spelletjes, tekenen, puzzels, rekenen, taal, boekenplank,
+    // dit ben ik, wereld, muziek, vrij spel en actie standaard"; Bordspellen, which he did not name, right before Actie)
+    order: freeze(['tekenen', 'puzzles', 'rekenen', 'taal', 'books', 'ik', 'wereld', 'muziek', 'vrij', 'board', 'action']),
     ordered: true,
     sections: freeze([
       freeze({ id: 'rekenen', titleKey: 'home.group.rekenen', first: true, from: freeze(['learning']) }),

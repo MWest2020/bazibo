@@ -150,7 +150,8 @@ test('the fold rule: a section with a fold and fewer than FOLD_MIN tiles showing
 
 const PLAN = JSON.parse(read('docs/design/mockups-2026-12-sections/taxonomy.json')).aanbevolen;
 const V2 = LAYOUTS.find((l) => l.flag === 'secties-v2');
-const DEFAULT_V2 = ['rekenen', 'taal', 'puzzles', 'tekenen', 'books', 'wereld', 'ik', 'muziek', 'vrij', 'board', 'action'];
+// Mark's default order (mail of 25 Dec 2026, 00:05; Bordspellen, not named, right before Actie)
+const DEFAULT_V2 = ['tekenen', 'puzzles', 'rekenen', 'taal', 'books', 'ik', 'wereld', 'muziek', 'vrij', 'board', 'action'];
 const v2 = only('secties-v2');
 const PLAYERS = resolveFlags(RELEASE, false);
 const ACCEPT = resolveFlags(RELEASE, true);
@@ -159,7 +160,7 @@ const flagsOn = (base) => (f) => released(f, { ...base, 'secties-v2': true });
 
 test("'secties-v2' on: the eleven sections in the proposed default order, every game where taxonomy.json puts it, in its tile order", () => {
   assert.ok(V2, 'the layout is there');
-  // the default order: the proposal of Mark's mail of 24 Dec 2026, 19:30 ("standaard onze nummering ook aanpassen")
+  // the default order: Mark's of 25 Dec 2026, 00:05
   assert.deepEqual(sectionsFor(v2).map((g) => g.id), DEFAULT_V2);
   assert.deepEqual([...V2.order].sort(), PLAN.map(([id]) => id).sort(), 'the plan\'s eleven, each once');
   for (const g of sectionsFor(v2)) assert.equal(g.titleKey, `home.group.${g.id}`);
