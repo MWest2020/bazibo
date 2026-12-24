@@ -20569,6 +20569,407 @@ def glijhockey_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Rusttafel (Calm Table) ----------
+
+RT_ON = {"rusttafel": True}
+
+
+def rt_state(page):
+    return page.evaluate("window.__bubbels.rusttafel.state()")
+
+
+def rt_at(page, fx, fy):
+    """A point of the play area (shares of its width and height) on the page."""
+    return page.evaluate(f"window.__bubbels.rusttafel.at({fx}, {fy})")
+
+
+def rt_touch(cdp, kind, fingers):
+    """Touch events with fingers of fixed ids: [(id, x, y)]."""
+    cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for (i, x, y) in fingers]})
+
+
+def rt_swipe(cdp, page, pts, steps=8, fid=1, gap=16):
+    """One finger along these points (touch events) and up; a moment after, so the next tap is a tap of its own."""
+    x, y = pts[0]
+    rt_touch(cdp, "touchStart", [(fid, x, y)])
+    for (x1, y1) in pts[1:]:
+        for k in range(1, steps + 1):
+            rt_touch(cdp, "touchMove", [(fid, x + (x1 - x) * k / steps, y + (y1 - y) * k / steps)])
+            page.wait_for_timeout(gap)
+        x, y = x1, y1
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(200)
+
+
+def rt_open(page, act):
+    """From the Rusttafel's menu, a real tap on an activity's card."""
+    choose(page, f"#rusttafel-menu .rt-act[data-act='{act}']", tap=True)
+    page.wait_for_timeout(350)
+
+
+def rt_hold_back(cdp, page, ms):
+    b = page.locator("#rt-back").bounding_box()
+    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
+    rt_touch(cdp, "touchStart", [(9, x, y)])
+    page.wait_for_timeout(ms)
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(250)
+
+
+def rusttafel_hidden(browser, base, problems):
+    """The Rusttafel while its release flag is off ('test' in release.js; web/ as served here is no test build), at
+    390x844 under the real CSP: no tile, Creatief as before (Speelplek in it), no way in by #rusttafel-menu or
+    ?game=rusttafel, and without ?test the smoke test's own flags do nothing."""
+    label = "rusttafel hidden"
+    off = flag_off("rusttafel")
+    for url in ("/index.html?test", "/index.html#rusttafel-menu", "/index.html?game=rusttafel#rusttafel", "/index.html?test#rusttafel-menu"):
+        if not off and "test" not in url:
+            continue
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"rusttafel": False}))
+        elif "test" not in url:
+            ctx.add_init_script(release_on(RT_ON))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='rusttafel']").count():
+            problems.append(f"{label} {url}: a Rusttafel tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        if "rusttafel" in tiles or "speelplek" not in tiles:
+            problems.append(f"{label} {url}: Creatief shows {tiles}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def rusttafel_flow(browser, base, problems):
+    """The Rusttafel at 390x844 by real touches under the real CSP, the flag on, the free version: the tile in Creatief
+    right after Speelplek; the menu (Strooien and the Vijver free, Graven en bouwen, Lichtjes and Kleurenwind in the fold
+    offering only OK on the web; axe); Voor begeleiders behind the gate: sound and Zachter licht saying aan or uit, only
+    those two saved, the dim layer on the play screen; Strooien: four colours free and four with a padlock (one offers
+    only OK and leaves the child at the table), the toverlepel and the bottle locked, Schudden free; two fingers pouring
+    at once by real touches, both heaps there; a colour by a real tap; Weer rustig lets the sand run out slowly; the
+    back button: a short press stays (its hint shows), held it leaves; the Vijver: real taps make rings, a held finger
+    draws a fish nearer; the device's back button leaves at once; axe on the play screens; no voice, nothing from
+    outside."""
+    label = "rusttafel"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=RT_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+    if "rusttafel" not in tiles or tiles.index("rusttafel") != tiles.index("speelplek") + 1:
+        problems.append(f"{label}: Creatief is {tiles}, the Rusttafel not right after Speelplek")
+    bz_tile(page, "rusttafel", "Rusttafel", "Creatief", label, problems)
+    if where(page) != ["rusttafel-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cards = page.eval_on_selector_all("#rusttafel-menu .rt-act", "els => els.map(e => [e.dataset.act, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    want = [["strooien", False, False], ["vijver", False, False], ["graven", True, True], ["lichtjes", True, True], ["kleurenwind", True, True]]
+    if cards != want:
+        problems.append(f"{label}: the menu is {cards}")
+    page.screenshot(path=str(SHOTS / "rusttafel-menu-390x844.png"), full_page=True)
+    vm_axe(page, "rusttafel-menu", problems)
+    bz_locked_offers_ok(page, "#rusttafel-menu .rt-act[data-act='lichtjes']", "rusttafel-menu", label, problems)
+    # Voor begeleiders: behind the gate, two switches
+    page.locator("#rt-carer").tap()
+    page.wait_for_timeout(150)
+    solve_gate(page, "nl")
+    page.wait_for_timeout(200)
+    pressed = card_buttons(page)
+    if pressed != ["Geluid: aan", "Zachter licht: uit", "Klaar"]:
+        problems.append(f"{label}: the carer's card is {pressed}")
+    page.screenshot(path=str(SHOTS / "rusttafel-carer-390x844.png"))
+    vm_axe(page, "rusttafel-carer", problems)
+    page.locator("#ov-buttons button").nth(1).tap()
+    page.wait_for_timeout(150)
+    page.locator("#ov-buttons button").nth(0).tap()
+    page.wait_for_timeout(150)
+    pressed = card_buttons(page)
+    if pressed[:2] != ["Geluid: uit", "Zachter licht: aan"] or page.evaluate("document.activeElement.textContent") != "Geluid: uit":
+        problems.append(f"{label}: after two taps the switches are {pressed}")
+    page.locator("#ov-buttons button", has_text="Klaar").tap()
+    page.wait_for_timeout(150)
+    saved = page.evaluate("window.__bubbels.save().games.rusttafel")
+    if saved != {"sound": False, "soft": True}:
+        problems.append(f"{label}: saved {saved}")
+    # Strooien
+    rt_open(page, "strooien")
+    st = rt_state(page)
+    if where(page) != ["rusttafel", False] or st["act"] != "strooien" or not st["dim"] or st["sound"]:
+        problems.append(f"{label}: Strooien opened {where(page)} {st}")
+    tools = page.eval_on_selector_all("#rt-tools .rt-tool", "els => els.map(e => [e.dataset.colour || e.dataset.tool, e.classList.contains('rt-locked')])")
+    want = [[str(k), k >= 4] for k in range(8)] + [["lepel", True], ["schud", False], ["fles", True]]
+    if tools != want:
+        problems.append(f"{label}: the tools are {tools}")
+    for b in page.locator("#rt-tools .rt-tool").all() + [page.locator("#rt-back"), page.locator("#rt-calm")]:
+        box = b.bounding_box()
+        if not bz_on_screen(box, 390, 844) or min(box["width"], box["height"]) < 48:
+            problems.append(f"{label}: a button is {box}")
+    # two fingers pouring at once, one left, one right
+    a, b = rt_at(page, 0.25, 0.3), rt_at(page, 0.75, 0.3)
+    rt_touch(cdp, "touchStart", [(1, *a), (2, *b)])
+    for k in range(20):
+        rt_touch(cdp, "touchMove", [(1, a[0] + (k % 4), a[1]), (2, b[0] - (k % 4), b[1])])
+        page.wait_for_timeout(30)
+    if rt_state(page)["fingers"] != 2:
+        problems.append(f"{label}: two fingers down, the table follows {rt_state(page)['fingers']}")
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(200)
+    bz_wait(page, "window.__bubbels.rusttafel.state().moving === 0", 6000)
+    heaps = page.evaluate("""(() => { const c = document.querySelector('#rt-fx'); const x = c.getContext('2d'); const w = c.width, h = c.height;
+      const at = (fx) => { const d = x.getImageData(Math.floor(fx * w), h - 3, 1, 1).data; return [d[0], d[1], d[2]]; };
+      return [at(0.25), at(0.5), at(0.75)]; })()""")
+    st = rt_state(page)
+    if st["grains"] < 300 or heaps[0] == heaps[1] and heaps[2] == heaps[1]:
+        problems.append(f"{label}: two fingers poured {st['grains']} grains, the floor reads {heaps}")
+    page.screenshot(path=str(SHOTS / "rusttafel-strooien-390x844.png"))
+    vm_axe(page, "rusttafel-strooien", problems)
+    page.locator("#rt-tools [data-colour='1']").tap()
+    page.wait_for_timeout(120)
+    if rt_state(page)["colour"] != 1 or page.get_attribute("#rt-tools [data-colour='1']", "aria-pressed") != "true":
+        problems.append(f"{label}: a tap on red gave {rt_state(page)['colour']}")
+    page.locator("#rt-tools [data-colour='6']").tap()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != [TEXT["nl"]["ok"]]:
+        problems.append(f"{label}: a locked colour offers {card_buttons(page)}")
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if where(page) != ["rusttafel", False] or rt_state(page)["colour"] != 1:
+        problems.append(f"{label}: after the locked colour {where(page)} {rt_state(page)['colour']}")
+    page.locator("#rt-tools [data-tool='schud']").tap()
+    page.wait_for_timeout(1200)
+    n = rt_state(page)["grains"]
+    page.locator("#rt-calm").tap()
+    page.wait_for_timeout(250)
+    st = rt_state(page)
+    if not st["drain"] or st["grains"] == 0 or st["grains"] < n * 0.5:
+        problems.append(f"{label}: Weer rustig: drain {st['drain']}, {n} -> {st['grains']} grains (not slowly)")
+    if not bz_wait(page, "window.__bubbels.rusttafel.state().grains === 0", 9000):
+        problems.append(f"{label}: Weer rustig left {rt_state(page)['grains']} grains")
+    if "rustig" not in page.inner_text("#rt-say"):
+        problems.append(f"{label}: the live line says {page.inner_text('#rt-say')!r}")
+    # the back button: a short press stays and shows its hint; held, it leaves
+    rt_hold_back(cdp, page, 200)
+    if where(page) != ["rusttafel", False] or page.locator("#rt-hold-hint").is_hidden():
+        problems.append(f"{label}: a short press on back gave {where(page)}, hint hidden {page.locator('#rt-hold-hint').is_hidden()}")
+    rt_hold_back(cdp, page, page.evaluate("window.__bubbels.rusttafel.holdMs") + 300)
+    if where(page) != ["rusttafel-menu", False]:
+        problems.append(f"{label}: a held back gave {where(page)}")
+    # the Vijver
+    rt_open(page, "vijver")
+    for (fx, fy) in ((0.3, 0.3), (0.7, 0.5), (0.4, 0.8)):
+        x, y = rt_at(page, fx, fy)
+        page.touchscreen.tap(x, y)
+        page.wait_for_timeout(120)
+    st = rt_state(page)
+    if st["act"] != "vijver" or st["rings"] != 3:
+        problems.append(f"{label}: three taps on the pond made {st['rings']} rings")
+    x, y = rt_at(page, 0.5, 0.5)
+    fish0 = rt_state(page)["fish"]
+    d0 = min(((fx - (x - rt_at(page, 0, 0)[0])) ** 2 + (fy - (y - rt_at(page, 0, 0)[1])) ** 2) ** 0.5 for fx, fy in fish0)
+    rt_touch(cdp, "touchStart", [(1, x, y)])
+    page.wait_for_timeout(2200)
+    ox, oy = rt_at(page, 0, 0)
+    d1 = min(((fx - (x - ox)) ** 2 + (fy - (y - oy)) ** 2) ** 0.5 for fx, fy in rt_state(page)["fish"])
+    page.screenshot(path=str(SHOTS / "rusttafel-vijver-390x844.png"))
+    rt_touch(cdp, "touchEnd", [])
+    if not d1 < d0:
+        problems.append(f"{label}: a held finger, the nearest fish {d0:.0f} -> {d1:.0f} px")
+    vm_axe(page, "rusttafel-vijver", problems)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page) != ["rusttafel-menu", False]:
+        problems.append(f"{label}: the device's back button gave {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: back from the menu gave {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def rusttafel_full(browser, base, problems):
+    """The full version at 390x844 by real touches: the toverlepel stirs two colours into one with its name (Verf
+    mengen's) on screen and in the live line; the bottles one after the other (sand only inside the glass); Graven en
+    bouwen: a real drag digs a furrow (sand moved, never made or lost), the castle by a tap, water from the bucket;
+    Lichtjes: two fingers at once each gather lights, let go they drift apart; Kleurenwind: two swipes, two ribbons
+    in two colours that fade; the back button from the keyboard leaves at once; with reduced motion the fish stay
+    still; no voice, nothing from outside."""
+    label = "rusttafel full"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=RT_ON)
+    page.locator("#tile-rusttafel").scroll_into_view_if_needed()
+    page.locator("#tile-rusttafel").tap()
+    page.wait_for_timeout(200)
+    if page.locator("#rusttafel-menu .locked").count():
+        problems.append(f"{label}: something is locked in the full version")
+    rt_open(page, "strooien")
+    if page.locator("#rt-tools .rt-locked").count():
+        problems.append(f"{label}: a tool is locked in the full version")
+    # two colours side by side, then the spoon through both
+    for colour, fx in ((0, 0.4), (2, 0.6)):
+        page.locator(f"#rt-tools [data-colour='{colour}']").tap()
+        page.wait_for_timeout(150)
+        x, y = rt_at(page, fx, 0.6)
+        rt_touch(cdp, "touchStart", [(1, x, y)])
+        page.wait_for_timeout(900)
+        rt_touch(cdp, "touchEnd", [])
+        page.wait_for_timeout(250)
+    bz_wait(page, "window.__bubbels.rusttafel.state().moving === 0", 6000)
+    page.locator("#rt-tools [data-tool='lepel']").tap()
+    page.wait_for_timeout(150)
+    if rt_state(page)["tool"] != "lepel":
+        problems.append(f"{label}: the spoon is not taken: {rt_state(page)['tool']}")
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.42, 0.97)), tuple(rt_at(page, 0.58, 0.95)), tuple(rt_at(page, 0.45, 0.96))], steps=10)
+    st = rt_state(page)
+    say = page.inner_text("#rt-say")
+    if st["lastMix"] == 0 or not say.startswith("Gemengd: ") or page.locator("#rt-bubble").is_hidden():
+        problems.append(f"{label}: the spoon: mix {st['lastMix']}, live line {say!r}, bubble hidden {page.locator('#rt-bubble').is_hidden()}")
+    page.screenshot(path=str(SHOTS / "rusttafel-lepel-390x844.png"))
+    # the bottles
+    names = []
+    for _ in range(4):
+        page.locator("#rt-tools [data-tool='fles']").tap()
+        page.wait_for_timeout(150)
+        names.append(rt_state(page)["bottle"])
+    if names != ["hoog", "rond", "pot", None]:
+        problems.append(f"{label}: the bottle button goes {names}")
+    page.locator("#rt-tools [data-tool='fles']").tap()  # the tall bottle
+    page.wait_for_timeout(150)
+    page.locator("#rt-tools [data-colour='4']").tap()
+    page.wait_for_timeout(150)
+    x, y = rt_at(page, 0.1, 0.5)  # far from the neck: it still goes in
+    rt_touch(cdp, "touchStart", [(1, x, y)])
+    page.wait_for_timeout(1200)
+    rt_touch(cdp, "touchEnd", [])
+    bz_wait(page, "window.__bubbels.rusttafel.state().moving === 0", 6000)
+    if rt_state(page)["grains"] < 200:
+        problems.append(f"{label}: the bottle got {rt_state(page)['grains']} grains")
+    page.screenshot(path=str(SHOTS / "rusttafel-fles-390x844.png"))
+    # Graven en bouwen
+    page.locator("#rt-back").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(200)
+    if where(page) != ["rusttafel-menu", False]:
+        problems.append(f"{label}: Enter on the back button gave {where(page)}")
+    rt_open(page, "graven")
+    st0 = rt_state(page)
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.15, 0.3)), tuple(rt_at(page, 0.85, 0.35)), tuple(rt_at(page, 0.5, 0.5))], steps=12)
+    st = rt_state(page)
+    if abs(st["sand"]["sand"] - st0["sand"]["sand"]) > 0.05 or not st["trayActive"]:
+        problems.append(f"{label}: a furrow: sand {st0['sand']} -> {st['sand']}, active {st['trayActive']}")
+    page.locator("#rt-tools [data-tool='kasteel']").tap()
+    page.wait_for_timeout(150)
+    x, y = rt_at(page, 0.5, 0.75)
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(200)
+    if rt_state(page)["sand"]["sand"] <= st["sand"]["sand"] + 10:
+        problems.append(f"{label}: the castle mould pressed no castle")
+    page.locator("#rt-tools [data-tool='water']").tap()
+    page.wait_for_timeout(150)
+    x, y = rt_at(page, 0.3, 0.33)
+    rt_touch(cdp, "touchStart", [(1, x, y)])
+    page.wait_for_timeout(800)
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(300)
+    if rt_state(page)["sand"]["water"] <= 0:
+        problems.append(f"{label}: the bucket poured no water")
+    page.screenshot(path=str(SHOTS / "rusttafel-graven-390x844.png"))
+    vm_axe(page, "rusttafel-graven", problems)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    # Lichtjes: two fingers at once
+    rt_open(page, "lichtjes")
+    a, b = rt_at(page, 0.3, 0.35), rt_at(page, 0.7, 0.6)
+    rt_touch(cdp, "touchStart", [(1, *a), (2, *b)])
+    page.wait_for_timeout(2000)
+    st = rt_state(page)
+    page.screenshot(path=str(SHOTS / "rusttafel-lichtjes-390x844.png"))
+    rt_touch(cdp, "touchEnd", [])
+    if st["fingers"] != 2 or st["gathered"] < 12:
+        problems.append(f"{label}: two fingers on Lichtjes gathered {st['gathered']} ({st['fingers']} fingers)")
+    page.wait_for_timeout(300)
+    if rt_state(page)["gathered"] != 0:
+        problems.append(f"{label}: let go, {rt_state(page)['gathered']} lights stay caught")
+    vm_axe(page, "rusttafel-lichtjes", problems)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    # Kleurenwind: two swipes
+    rt_open(page, "kleurenwind")
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.1, 0.2)), tuple(rt_at(page, 0.9, 0.8))])
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.9, 0.2)), tuple(rt_at(page, 0.1, 0.8))])
+    st = rt_state(page)
+    if st["ribbons"] != 2 or st["ribbonColours"] != [0, 1]:
+        problems.append(f"{label}: two swipes made {st['ribbons']} ribbons {st['ribbonColours']}")
+    page.screenshot(path=str(SHOTS / "rusttafel-kleurenwind-390x844.png"))
+    if not bz_wait(page, "window.__bubbels.rusttafel.state().ribbons === 0", 6000):
+        problems.append(f"{label}: the ribbons did not fade")
+    vm_axe(page, "rusttafel-kleurenwind", problems)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: the fish stay where they are, a touch still answers (a ring)
+    ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True, reduced_motion="reduce")
+    ctx.add_init_script(release_on(RT_ON))
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", "start")
+    page.evaluate("window.__bubbels.rusttafel ? 0 : 0")
+    page.locator("#tile-rusttafel").scroll_into_view_if_needed()
+    page.locator("#tile-rusttafel").tap()
+    page.wait_for_timeout(200)
+    rt_open(page, "vijver")
+    fish = rt_state(page)["fish"]
+    x, y = rt_at(page, 0.5, 0.5)
+    page.touchscreen.tap(x, y)
+    page.wait_for_timeout(1000)
+    st = rt_state(page)
+    if st["fish"] != fish or st["rings"] != 1:
+        problems.append(f"{label} reduced motion: fish {fish} -> {st['fish']}, rings {st['rings']}")
+    ctx.close()
+
+
+def rusttafel_layouts(browser, base, problems):
+    """Every activity, the full version, on a phone (390x844), a small phone (320x568), a tablet upright (768x1024) and
+    a wide tablet (1180x820, in English): the play area fills the screen above or beside the tools, every button 48 px
+    or more and on screen, the back button and Weer rustig never over a tool, no sideways scroll (screenshots)."""
+    for w, h, lang in ((390, 844, "nl"), (320, 568, "nl"), (768, 1024, "nl"), (1180, 820, "en")):
+        label = f"rusttafel {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=RT_ON)
+        if lang == "en" and page.inner_text("#tile-rusttafel .tile-name").strip() != "Calm Table":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-rusttafel .tile-name')!r}")
+        page.locator("#tile-rusttafel").scroll_into_view_if_needed()
+        page.locator("#tile-rusttafel").tap()
+        page.wait_for_timeout(200)
+        page.screenshot(path=str(SHOTS / f"rusttafel-menu-{w}x{h}-{lang}.png"), full_page=True)
+        for act in ("strooien", "graven", "vijver", "lichtjes", "kleurenwind"):
+            page.evaluate(f"window.__bubbels.rusttafel.start('{act}')")
+            page.wait_for_timeout(300)
+            area = page.locator("#rt-area").bounding_box()
+            if not bz_on_screen(area, w, h) or area["width"] * area["height"] < w * h * 0.55:
+                problems.append(f"{label} {act}: the play area is {area}")
+            buttons = page.locator("#rt-tools .rt-tool").all()
+            corner = [page.locator("#rt-back").bounding_box(), page.locator("#rt-calm").bounding_box()]
+            for c in corner:
+                if not bz_on_screen(c, w, h) or min(c["width"], c["height"]) < 48:
+                    problems.append(f"{label} {act}: a corner button is {c}")
+            for b in buttons:
+                box = b.bounding_box()
+                if not bz_on_screen(box, w, h) or min(box["width"], box["height"]) < 48:
+                    problems.append(f"{label} {act}: a tool is {box}")
+                if any(bz_overlap(box, c) for c in corner):
+                    problems.append(f"{label} {act}: a tool lies under the back button or Weer rustig")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {act}: the page scrolls sideways")
+            x, y = rt_at(page, 0.5, 0.45)
+            rt_swipe(cdp, page, [(x, y), (x + 40, y + 30)], steps=4)
+            page.wait_for_timeout(400)
+            page.screenshot(path=str(SHOTS / f"rusttafel-{act}-{w}x{h}-{lang}.png"))
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- Mollentuin (Mole Garden) ----------
 
 def ml_state(page):
@@ -35011,6 +35412,10 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "glijhockey": (glijhockey_hidden, glijhockey_flow, glijhockey_layouts),
          "glijhockey-flow": (glijhockey_flow,),
          "glijhockey-layouts": (glijhockey_layouts,),
+         "rusttafel": (rusttafel_hidden, rusttafel_flow, rusttafel_full, rusttafel_layouts),
+         "rusttafel-flow": (rusttafel_flow,),
+         "rusttafel-full": (rusttafel_full,),
+         "rusttafel-layouts": (rusttafel_layouts,),
          "sps": (sps_flow, sps_layouts),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
@@ -35210,6 +35615,10 @@ FULL_RUN = [
     ("glijhockey_hidden", glijhockey_hidden),
     ("glijhockey_flow", glijhockey_flow),
     ("glijhockey_layouts", glijhockey_layouts),
+    ("rusttafel_hidden", rusttafel_hidden),
+    ("rusttafel_flow", rusttafel_flow),
+    ("rusttafel_full", rusttafel_full),
+    ("rusttafel_layouts", rusttafel_layouts),
     ("sps_flow", sps_flow),
     ("sps_layouts", sps_layouts),
     ("kralen_flow", kralen_flow),

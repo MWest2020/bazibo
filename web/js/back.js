@@ -127,6 +127,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'tuintje') return 'tuintje-leave';
   if (screen === 'tuintje-kleur') return 'tuintje-garden';
   if (screen === 'speelplek') return 'speelplek-leave';
+  if (screen === 'rusttafel') return 'rusttafel-menu'; // the device's back button is a grown-up's: it leaves at once (the screen's own is held)
   if (screen === 'sps') return 'sps-menu';
   if (screen === 'lachspiegel') return 'lachspiegel-menu';
   if (screen === 'mollen') return 'mollen-menu';

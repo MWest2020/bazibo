@@ -318,3 +318,54 @@ export function pianoNote(f, vol = 1) {
   tone('sine', f * 3.98, f * 3.98, t, 0.09, 0.1 * vol, 0.001); // the marimba overtone, short
   hiss(t, 0.018, 0.06 * vol, 'bandpass', f * 3, f * 2.5, 2); // the mallet touching the key
 }
+
+// Rusttafel: soft sounds for calm play where every touch answers (docs/games/rusttafel.md). One calm scale (C major
+// pentatonic over two octaves, low), so any order of notes sounds fine; a slow attack (never a click), a long soft tail;
+// at most CALM_VOICES sounding at once and at least CALM_GAP between two, so many hands on one tablet stay a soft hum,
+// never a din (the design's soft audio limiter). The sand's "shhh" is filtered noise, quiet.
+export const CALM_SCALE = Object.freeze([261.63, 293.66, 329.63, 392, 440, 523.25, 587.33, 659.25, 783.99, 880]);
+export const CALM_VOICES = 6;
+const CALM_GAP = 0.07;
+const calmGate = makeLimiter();
+let calmEnds = [];
+/** Whether one more calm sound may start at `now` (s): the voice cap and the gap. Pure on its arguments, so it is tested. */
+export function calmRoom(ends, now, cap = CALM_VOICES) {
+  return ends.filter((e) => e > now).length < cap;
+}
+function calmStart(now, dur) {
+  calmEnds = calmEnds.filter((e) => e > now);
+  if (!calmRoom(calmEnds, now) || !calmGate(now, CALM_GAP)) return false;
+  calmEnds.push(now + dur);
+  return true;
+}
+
+/** A soft note of the calm scale (step 0-9, wrapped), `vol` 0..1, about `dur` seconds of tail. */
+export function calmNote(step = 0, vol = 1, dur = 1.6) {
+  if (!on()) return;
+  const k = Number.isFinite(Number(step)) ? Math.round(Number(step)) : 0;
+  const f = CALM_SCALE[((k % CALM_SCALE.length) + CALM_SCALE.length) % CALM_SCALE.length];
+  const t = ac.currentTime + 0.01;
+  if (!calmStart(t, dur)) return;
+  tone('sine', f, f, t, dur, 0.13 * vol, 0.06);
+  tone('triangle', f * 2, f * 2, t, dur * 0.4, 0.02 * vol, 0.05);
+}
+
+/** Three notes of the scale together, softly (Lichtjes: the lights drifting apart). */
+export function calmChord(step = 0, vol = 1) {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  if (!calmStart(t, 2.2)) return;
+  for (const [d, k] of [[0, 1], [2, 0.8], [4, 0.6]]) {
+    const n = step + d;
+    const f = CALM_SCALE[((n % CALM_SCALE.length) + CALM_SCALE.length) % CALM_SCALE.length];
+    tone('sine', f, f, t + d * 0.04, 2.2, 0.07 * vol * k, 0.12);
+  }
+}
+
+/** The sand's soft "shhh" (`vol` 0..1): a short breath of filtered noise. */
+export function shh(vol = 1) {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  if (!calmStart(t, 0.35)) return;
+  hiss(t, 0.35, 0.07 * vol, 'bandpass', 2400, 1500, 0.7);
+}
