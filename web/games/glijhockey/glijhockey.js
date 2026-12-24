@@ -59,7 +59,7 @@ export function createGlijhockey(shell) {
 
   // { st (rules), rand, paused, why ('pause' | 'cancel' | 'bg'), hint, trail }
   let game = null;
-  let layers = null; // the speeds by age: the table's layers and pictures, { key, base, top, sprites, drawn } (draw)
+  let layers = null; // the speeds by age: the table's layers and pictures, { size, score, base, top, sprites, drawn, full } (draw)
   let fit = fitTable(1, 1);
   let raf = 0;
   let lastT = 0;
@@ -145,7 +145,8 @@ export function createGlijhockey(shell) {
         pressed: isLocked ? undefined : c.speed === s,
         locked: isLocked,
         cls: 'wide gh-speed',
-        label: isLocked ? t('glijhockey.lockedAria', { name: t(`glijhockey.speed.${s}`) }) : '',
+        // the speeds by age: a locked card's name keeps its age ("Snel, 8-10 jaar, volledige versie")
+        label: isLocked ? t('glijhockey.lockedAria', { name: byAge ? t('glijhockey.speedAgeAria', { name: t(`glijhockey.speed.${s}`), age: t('glijhockey.age', { age: SPEED_AGES[s] }) }) : t(`glijhockey.speed.${s}`) }) : '',
       });
       card.dataset.speed = s;
       if (byAge) {
@@ -240,6 +241,7 @@ export function createGlijhockey(shell) {
   function leave() {
     stopLoop();
     letGo();
+    freeLayers();
     shell.hideOverlay();
     shell.show('glijhockey-menu');
   }
@@ -272,8 +274,15 @@ export function createGlijhockey(shell) {
     game.paused = false;
     game.why = '';
     if (game.st.phase === 'done') showEnd();
+    redrawLayers();
     schedule();
   }
+
+  // a canvas whose context the system took and gave back is empty: draw it all again from fresh layers
+  $('#gh-table').addEventListener('contextrestored', () => {
+    redrawLayers();
+    draw();
+  });
 
   $('#gh-pause').innerHTML = PAUSE_SVG;
   $('#gh-pause').addEventListener('click', () => {
@@ -297,6 +306,7 @@ export function createGlijhockey(shell) {
     }
     lastT = performance.now();
     acc = 0;
+    redrawLayers(); // a new loop starts from the whole table
     raf = requestAnimationFrame(frame);
   }
 
@@ -468,7 +478,7 @@ export function createGlijhockey(shell) {
     const dpr = Math.min(3, globalThis.devicePixelRatio || 1);
     canvas.width = Math.round(r.width * dpr);
     canvas.height = Math.round(r.height * dpr);
-    layers = null; // a canvas sized again is empty: the next frame draws it all
+    if (layers) layers.full = true; // a canvas sized again is empty: the next frame draws it all
     canvas.style.width = `${r.width}px`;
     canvas.style.height = `${r.height}px`;
     // the pause button on the line between the halves, at its edge: nobody's side
@@ -672,6 +682,7 @@ export function createGlijhockey(shell) {
     const n = Math.ceil(reach * 2 * k) + 4;
     const c = newLayer(n, n);
     const cx = c.getContext('2d');
+    if (!cx) return null;
     cx.translate(n / 2, n / 2);
     if (fit.rot) cx.rotate(Math.PI / 2);
     cx.scale(k, k);
@@ -703,22 +714,36 @@ export function createGlijhockey(shell) {
     return out;
   }
 
+  /** Lets the layers' memory go at once (an iPhone allows only so much canvas memory). */
+  function freeLayers() {
+    if (!layers) return;
+    for (const c of [layers.base, layers.top, ...Object.values(layers.sprites || {})]) if (c) (c.width = 0), (c.height = 0);
+    layers = null;
+  }
+
+  /** The layers drawn again on the next frame, into the same canvases (a resume, a new loop, a context given back). */
+  const redrawLayers = () => layers && (layers.size = '');
+
+  const lostCtx = (c) => !c || !!c.isContextLost?.();
+
+  /** Draws a frame from the layers; false when they cannot be made (no canvas memory left): then draw it all. */
   function drawLayered(canvas, ctx, dpr, st, b, goalW, R) {
     const k = fit.s * dpr;
-    const key = `${canvas.width}x${canvas.height} ${dpr} ${fit.rot} ${fit.s} ${fit.x} ${fit.y} ${goalW} ${b} ${R} ${st.to} ${st.score.a} ${st.score.b}`;
-    const fresh = layers?.key !== key;
-    if (fresh) {
-      const base = newLayer(canvas.width, canvas.height);
+    const size = `${canvas.width}x${canvas.height} ${dpr} ${fit.rot} ${fit.s} ${fit.x} ${fit.y} ${goalW} ${b} ${R}`;
+    const score = `${st.to} ${st.score.a} ${st.score.b}`;
+    if (!layers || layers.size !== size || lostCtx(layers.bctx) || lostCtx(layers.tctx)) {
+      // the same two canvases are drawn again while they can be (only a new size gives them new pixels)
+      const old = layers;
+      for (const c of Object.values(old?.sprites || {})) if (c) (c.width = 0), (c.height = 0);
+      const base = old?.base || newLayer(0, 0);
+      const top = old?.top || newLayer(0, 0);
+      for (const c of [base, top]) {
+        if (c.width !== canvas.width || c.height !== canvas.height) (c.width = canvas.width), (c.height = canvas.height);
+      }
       const bctx = base.getContext('2d');
-      tableSpace(bctx, dpr);
-      drawBase(bctx, goalW, b);
-      bctx.restore();
-      const top = newLayer(canvas.width, canvas.height);
       const tctx = top.getContext('2d');
-      tableSpace(tctx, dpr);
-      drawTop(tctx, goalW, b, st);
       const d = screenDir(fit, 0, 1);
-      const sprites = {
+      const sprites = bctx && tctx && {
         a: sprite(PUSHER_R + 12, k, (c) => drawPusher(c, 'a', 0, 0)),
         [b]: sprite(PUSHER_R + 12, k, (c) => drawPusher(c, b, 0, 0)),
         puck: sprite(R + 10, k, (c) => {
@@ -728,8 +753,29 @@ export function createGlijhockey(shell) {
         }),
         trail: sprite(R, k, (c) => disc(c, 0, 0, R, 'rgb(245,197,66)')),
       };
-      layers = { key, base, top, sprites, drawn: [] };
+      layers = { size, score: '', base, top, bctx, tctx, sprites: sprites || {}, drawn: [], full: true };
+      if (!sprites || Object.values(sprites).some((c) => !c)) {
+        freeLayers();
+        return false;
+      }
+      bctx.setTransform(1, 0, 0, 1, 0, 0);
+      bctx.clearRect(0, 0, base.width, base.height);
+      tableSpace(bctx, dpr);
+      drawBase(bctx, goalW, b);
+      bctx.restore();
     }
+    if (layers.score !== score) {
+      // only the layer over the puck has the goal dots
+      const { tctx, top } = layers;
+      tctx.setTransform(1, 0, 0, 1, 0, 0);
+      tctx.clearRect(0, 0, top.width, top.height);
+      tableSpace(tctx, dpr);
+      drawTop(tctx, goalW, b, st);
+      layers.score = score;
+      layers.full = true;
+    }
+    const fresh = layers.full;
+    layers.full = false;
     const { sprites } = layers;
     // where each moving thing is drawn now (canvas pixels, whole), and its box
     const at = (x, y) => {
@@ -787,21 +833,19 @@ export function createGlijhockey(shell) {
     ctx.restore();
     rects.forEach(([x, y, w, h], i) => open[i] || ctx.drawImage(layers.top, x, y, w, h, x, y, w, h));
     layers.drawn = now;
+    return true;
   }
 
   function draw() {
     const canvas = $('#gh-table');
     const ctx = canvas.getContext?.('2d');
-    if (!ctx || !game) return;
+    if (!ctx || !game || ctx.isContextLost?.()) return;
     const dpr = canvas.width / Math.max(1, canvas.clientWidth || 1);
     const st = game.st;
     const b = st.mode === 'bol' ? 'bol' : 'b';
     const goalW = speedParams(st.speed, st.snel).goalW;
     const R = puckR(st);
-    if (st.snel) {
-      drawLayered(canvas, ctx, dpr, st, b, goalW, R);
-      return;
-    }
+    if (st.snel && drawLayered(canvas, ctx, dpr, st, b, goalW, R)) return;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     tableSpace(ctx, dpr);
@@ -992,7 +1036,7 @@ export function createGlijhockey(shell) {
           const c = $('#gh-table');
           const ctx = c.getContext('2d');
           const before = ctx.getImageData(0, 0, c.width, c.height).data;
-          layers = null;
+          freeLayers();
           draw();
           const after = ctx.getImageData(0, 0, c.width, c.height).data;
           let n = 0;

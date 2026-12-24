@@ -484,3 +484,37 @@ test('speeds by age: the Snel picture is our own (a small puck, no ids or text);
   const out = sanitizePayload(JSON.parse('{"games":{"glijhockey":{"lastSpeed":"snel"}}}'));
   assert.equal(out.games.glijhockey.lastSpeed, 'snel');
 });
+
+test('speeds by age: a hard strike on a cornered puck leaves fast (the corner slip is only for a held puck)', () => {
+  // review of #559: the slip along a rounded corner took the speed of every shot out of a corner (160)
+  for (const speed of ['fast', 'snel']) {
+    const s = SNEL_SPEEDS[speed];
+    for (const [cx, cy, side] of [[CORNER_R, H - CORNER_R, 'a'], [W - CORNER_R, H - CORNER_R, 'a'], [CORNER_R, CORNER_R, 'b'], [W - CORNER_R, CORNER_R, 'b']]) {
+      for (const ang of [0, 30, 60, -30, -60]) {
+        const st = newMatch({ mode: 'samen', speed, to: 7 }, 1, SNEL);
+        const R = puckR(st);
+        const ox = Math.sign(cx - W / 2);
+        const oy = Math.sign(cy - MIDLINE);
+        const px = cx + ox * (CORNER_R - R) * Math.SQRT1_2;
+        const py = cy + oy * (CORNER_R - R) * Math.SQRT1_2;
+        st.puck = { x: px, y: py, vx: 0, vy: 0 };
+        // the pusher comes from the table's side, turned by `ang`, and strikes through the puck
+        const dir = Math.atan2(cy - py, cx - px) + (ang * Math.PI) / 180;
+        const from = clampPusher(side, px + Math.cos(dir) * 200, py + Math.sin(dir) * 200);
+        Object.assign(st.pushers[side], { x: from.x, y: from.y });
+        const other = side === 'a' ? 'b' : 'a';
+        setTarget(st, other, W / 2, other === 'a' ? H - 140 : 140);
+        let hit = -1;
+        let top = 0;
+        for (let i = 0; i < 90; i++) {
+          if (hit < 0) setTarget(st, side, px - Math.cos(dir) * 60, py - Math.sin(dir) * 60);
+          else setTarget(st, side, from.x, from.y);
+          if (step(st, rng(1)).some((e) => e.kind === 'hit' && e.side === side) && hit < 0) hit = i;
+          top = Math.max(top, Math.hypot(st.puck.vx, st.puck.vy));
+        }
+        assert.ok(hit >= 0, `${speed} ${cx},${cy} ${ang}: no strike`);
+        assert.ok(top > s.puckMax * 0.5, `${speed} corner ${cx},${cy} at ${ang}°: the puck left at ${top.toFixed(0)}`);
+      }
+    }
+  }
+});

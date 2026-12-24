@@ -20765,6 +20765,9 @@ def glijhockey_snel(browser, base, problems):
         problems.append(f"{label}: the speed cards are {cards}")
     page.screenshot(path=str(SHOTS / "glijhockey-snel-menu-390x844.png"), full_page=True)
     vm_axe(page, "glijhockey-snel-menu", problems)
+    names = page.eval_on_selector_all("#glijhockey-menu .gh-speed.locked", "els => els.map(e => e.getAttribute('aria-label'))")
+    if names != ["Wat sneller, 6-7 jaar, volledige versie", "Snel, 8-10 jaar, volledige versie"]:
+        problems.append(f"{label}: the locked speed cards are named {names}")
     for sel in ("#glijhockey-menu .gh-speed[data-speed='fast']", "#glijhockey-menu .gh-speed[data-speed='snel']"):
         bz_locked_offers_ok(page, sel, "glijhockey-menu", label, problems)
     bz_done(label, page, errors, foreign, problems)
@@ -20819,6 +20822,17 @@ def glijhockey_snel(browser, base, problems):
         ghosts = page.evaluate("window.__bubbels.glijhockey.ghosts()")
         if ghosts:
             problems.append(f"{label}: {ghosts} colour values differ from the table drawn afresh")
+        # a goal redraws only the goal dots, in the same layer canvases; the pause and Verder spelen draw it all again
+        page.evaluate("window.__bubbels.glijhockey.setPuck(300, 60, 0, -900)")
+        bz_wait(page, "window.__bubbels.glijhockey.state().score.a === 1", 3000)
+        page.wait_for_timeout(1500)
+        page.locator("#gh-pause").tap()
+        page.wait_for_timeout(150)
+        page.locator("#ov-buttons button").first.tap()
+        page.wait_for_timeout(400)
+        ghosts = page.evaluate("window.__bubbels.glijhockey.ghosts()")
+        if gh_state(page)["score"]["a"] != 1 or ghosts:
+            problems.append(f"{label}: after a goal and a pause: score {gh_state(page)['score']}, {ghosts} colour values differ")
         bz_done(label, page, errors, foreign, problems)
         ctx.close()
     (SHOTS / "glijhockey-snel-fps.json").write_text(json.dumps({"x4": fps, "note": "headless Chromium; x4 = CDP CPU throttling, a stand-in for a mid-range phone or tablet, not a measurement on one"}, indent=1))
