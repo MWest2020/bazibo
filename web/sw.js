@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-d5e2e13395';
+const VERSION = 'bubbels-ec70fd43ee';
 const ASSETS = [
   './',
   'index.html',
@@ -581,8 +581,8 @@ const ASSETS = [
 const HASHES = {
   './': 'acfa61aa7d71385c',
   'index.html': 'acfa61aa7d71385c',
-  'css/style.css': '56a02a3051224c5c',
-  'css/groot.css': '545e9748e5c4c26a',
+  'css/style.css': '82520f01a5d06534',
+  'css/groot.css': 'f3d23acd1b7f4078',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -590,9 +590,9 @@ const HASHES = {
   'js/main.js': 'a4519cc2b4cc0767',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': 'a3198dce1ff2b65e',
+  'js/i18n.js': 'b266b9688c743dc6',
   'js/games.js': '3a48e022c0a2b2e4',
-  'js/release.js': '53cfb63a7c17034f',
+  'js/release.js': '6735205d96ba7561',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -608,7 +608,7 @@ const HASHES = {
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/voorlezen.js': '7d7b455f1f1137f3',
   'js/voorlezen-clips.js': '9ce92e6ef3297e15',
-  'js/voorlezen-ui.js': 'f4420e6c5134fc3d',
+  'js/voorlezen-ui.js': '8da31b4d673b6054',
   'js/code-devices.js': 'b61c092be1625fe7',
   'js/code-devices-ui.js': 'a054551f4353b6b9',
   'js/store-proof.js': '4c598d8920fac9a3',
@@ -1135,8 +1135,8 @@ const HASHES = {
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',
-  'nl/privacy/index.html': 'f3cbf38477cf7d14',
-  'en/privacy/index.html': '13cdc58e8ab29999',
+  'nl/privacy/index.html': '9529bd4141567b34',
+  'en/privacy/index.html': 'a4e1ecd4f70cac3c',
   'nl/voorwaarden/index.html': '1248364c47aedeed',
   'en/terms/index.html': '280e4b5aecee8e91',
   'nl/vragen/index.html': '9abea9ed5ea41e08',

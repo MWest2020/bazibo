@@ -13868,7 +13868,7 @@ def donker_a11y(browser, base, problems):
 # ---------- Instellingen als tegels (Settings as tiles) ----------
 # Mark's mail of 10 Dec 2026 ("in settings ... werken met tiles o.i.d. nu alles onder elkaar is onoverzichtelijk")
 # and his answer to the proposal (issue #326): "Variant A". Flag instellingen-tegels; js/settings-tiles.js.
-TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False, "ouders-speeltijd": False}  # Beginscherm and Speeltijd off: this part counts the tiles (secties_flow and speeltijd_flow have them on)
+TEGELS_ON = {"instellingen-tegels": True, "ouders-instagram": True, "ouders-secties": False, "ouders-speeltijd": False, "voorlezen": False}  # Beginscherm, Speeltijd and Voorlezen off: this part counts the tiles (secties_flow, speeltijd_flow and voorlezen_flow have them on)
 TEGELS = {"nl": (["Bazibo", "Voor ouders"], ["Volledige versie", "Ik heb een code", "Voortgang overzetten", "Over Bazibo", "Vragen en klachten", "Instagram", "Privacy", "Voorwaarden", "Plannen"]),
           "en": (["Bazibo", "For parents"], ["Full version", "I have a code", "Move progress", "About Bazibo", "Questions and complaints", "Instagram", "Privacy", "Terms", "Roadmap"])}
 
@@ -19501,6 +19501,10 @@ def voorlezen_own_voice(browser, base, problems):
             elif page.get_attribute("[data-voice='pim']", "aria-pressed") != "true":
                 problems.append(f"{lab}: Pim is not the default")
             else:
+                # Nathalie's base model is CC BY 4.0 (Hi-Fi TTS): the credit under the choice (#536)
+                credit = page.inner_text("#voorlezen-credit") if page.locator("#voorlezen-credit").count() else ""
+                if "Hi-Fi TTS" not in credit or "CC BY 4.0" not in credit or "Nathalie" not in credit:
+                    problems.append(f"{lab}: the voices' credit says {credit!r}")
                 for b in voices.all():
                     bb = b.bounding_box()
                     if not bb or bb["height"] < 48 or not bz_on_screen(bb, 390, 844):

@@ -150,6 +150,7 @@ html:lang(cs):where(.groot-scherm), html:lang(sv):where(.groot-scherm), html:lan
 @media (max-width: 480px) { :where(html.groot-scherm) .bar.voorlees-hud4 .btn.icon svg { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); } }
 :where(html.groot-scherm) .voorlezen-seg .seg-btn { min-height: calc(56px * var(--bz-ui)); }
 :where(html.groot-scherm) .voorlezen-note { max-width: calc(480px * var(--bz-ui)); margin: calc(16px * var(--bz-ui)) auto calc(12px * var(--bz-ui)); font-weight: 700; line-height: 1.4; }
+:where(html.groot-scherm) .voorlezen-credit { margin: calc(12px * var(--bz-ui)) auto 0; font-weight: 400; font-size: var(--bz-text-s); }
 :where(html.groot-scherm) .voorlezen-scroll > .btn.voorlees-inline { margin: 0 auto; }
 :where(html.groot-scherm) .sections-lead { max-width: calc(480px * var(--bz-ui)); margin: calc(4px * var(--bz-ui)) auto calc(16px * var(--bz-ui)); font-weight: 700; line-height: 1.4; }
 :where(html.groot-scherm) .sections-head { gap: calc(8px * var(--bz-ui)); margin-bottom: calc(8px * var(--bz-ui)); }
