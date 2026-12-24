@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b1f1e37f1c';
+const VERSION = 'bubbels-4dc5725de9';
 const ASSETS = [
   './',
   'index.html',
@@ -600,7 +600,7 @@ const HASHES = {
   './': 'c488d2513584ac13',
   'index.html': 'c488d2513584ac13',
   'css/style.css': 'e4fdd5595b60c68b',
-  'css/groot.css': 'c52f3bd15949dac0',
+  'css/groot.css': '699259e5886572be',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -636,7 +636,7 @@ const HASHES = {
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
-  'js/audio.js': '2fae4b3a5ff4e11a',
+  'js/audio.js': '35ee611cb6cfa893',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': 'd1fc7fb305dc6e17',
@@ -915,13 +915,13 @@ const HASHES = {
   'games/glijhockey/meta.js': '085aa3ca5d074412',
   'games/glijhockey/rules.js': '4adf0a63ec676391',
   'games/glijhockey/strings.js': '6382000aff8d849a',
-  'games/flipperkast/art.js': 'fe0d67d56f670733',
-  'games/flipperkast/draw.js': 'dbe79e5eb85e4229',
-  'games/flipperkast/flipperkast.css': 'dafcedd3fb627db7',
-  'games/flipperkast/flipperkast.js': 'd2b6a0e9f6d321dc',
+  'games/flipperkast/art.js': '424b5aedc9d28fcd',
+  'games/flipperkast/draw.js': '3cc3cf03d602fd7a',
+  'games/flipperkast/flipperkast.css': '612a83a06bb13ec2',
+  'games/flipperkast/flipperkast.js': '1dfbfec4e29bbbc2',
   'games/flipperkast/meta.js': '600beb0794617136',
-  'games/flipperkast/rules.js': 'a1eda4c70f88e086',
-  'games/flipperkast/strings.js': 'ae934b05a4445847',
+  'games/flipperkast/rules.js': 'ec58fcb0c64e486a',
+  'games/flipperkast/strings.js': 'b18892f07cfb815e',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',
   'games/groei/groei.js': '44cdca67fec31a85',

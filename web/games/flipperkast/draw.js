@@ -470,25 +470,29 @@ export function laneArrow(ctx, P, cx, y, on) {
 }
 
 /** One goal in the row at the top: a star, a lane's arrow, or the hole (last); filled once it shines. `pop` swells it. */
-export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin') {
-  const k = 1 + 0.25 * pop;
+export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 1) {
+  const k = (1 + 0.25 * pop) * size;
   const fill = on ? P.starLit : P.rowOff;
   const edge = on ? INK : P.rowOffEdge;
   ctx.lineWidth = 3.5;
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (kind === 'lane') {
-    // a lane's arrow
-    ctx.beginPath();
-    ctx.moveTo(x - 13 * k, y - 8 * k);
-    ctx.lineTo(x, y + 8 * k);
-    ctx.lineTo(x + 13 * k, y - 8 * k);
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 12 * k;
-    ctx.stroke();
-    ctx.strokeStyle = fill;
-    ctx.lineWidth = 6 * k;
-    ctx.stroke();
+    // a lane's lamp: a round little bulb on a base, rays once it is lit
+    roundRect(ctx, x - 7 * k, y + 8 * k, 14 * k, 9 * k, 3 * k);
+    ctx.fillStyle = on ? INK : P.rowOffEdge;
+    ctx.fill();
+    disc(ctx, x, y - 2 * k, 12 * k, fill, edge, 3);
+    if (on) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5;
+      for (const a of [-2.4, -1.57, -0.74]) {
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a) * 15 * k, y - 2 * k + Math.sin(a) * 15 * k);
+        ctx.lineTo(x + Math.cos(a) * 20 * k, y - 2 * k + Math.sin(a) * 20 * k);
+        ctx.stroke();
+      }
+    }
     return;
   }
   if (kind === 'loop') {
@@ -577,4 +581,58 @@ export function saverBridge(ctx, P, x0, x1, y, alpha = 1) {
   ctx.setLineDash([2, 12]);
   ctx.stroke();
   ctx.restore();
+}
+
+/** A spinner hanging across a side at the foot of the round top: a flat plate on a rod, turned by `a` (it spins when the
+ *  ball rolls through; seen from above, so its width follows the cosine). */
+export function spinnerArt(ctx, P, x0, x1, y, a) {
+  const cx = (x0 + x1) / 2;
+  const half = (x1 - x0) / 2 - 6;
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.moveTo(x0 + 2, y);
+  ctx.lineTo(x1 - 2, y);
+  ctx.stroke();
+  const h = Math.abs(Math.cos(a)) * 12 + 2;
+  roundRect(ctx, cx - half, y - h / 2, half * 2, h, Math.min(6, h / 2));
+  ctx.fillStyle = Math.cos(a) > 0 ? P.spinA : P.spinB;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  disc(ctx, x0 + 2, y, 4, P.wall, INK, 2.5);
+  disc(ctx, x1 - 2, y, 4, P.wall, INK, 2.5);
+}
+
+/** A soft dot on the way along the round top (where a loop goes), breathing while the loop is still dark. */
+export function orbitChevron(ctx, P, x, y, ang, alpha) {
+  void ang;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  disc(ctx, x, y, 5, P.orbit);
+  ctx.restore();
+}
+
+/** The garden's butterfly: two round pairs of wings (open by `flap` 0..1), a little body. No collision: a friend. */
+export function butterflyArt(ctx, x, y, flap) {
+  const w = 0.45 + 0.55 * flap;
+  for (const s of [-1, 1]) {
+    ctx.beginPath();
+    ctx.ellipse(x + s * 9 * w, y - 4, 9 * w, 8, s * 0.4, 0, Math.PI * 2);
+    ctx.fillStyle = '#f2b84b';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(x + s * 7 * w, y + 6, 6 * w, 5.5, -s * 0.3, 0, Math.PI * 2);
+    ctx.fillStyle = '#e8789f';
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.beginPath();
+  ctx.ellipse(x, y, 2.8, 9, 0, 0, Math.PI * 2);
+  ctx.fillStyle = INK;
+  ctx.fill();
 }

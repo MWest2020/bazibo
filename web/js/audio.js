@@ -443,3 +443,17 @@ export function wallTap(v = 1) {
   tone('triangle', 900, 620, t, 0.03, 0.09 * q, 0.002);
   tone('sine', 300, 220, t, 0.04, 0.08 * q, 0.002);
 }
+
+/** Flipperkast: a ball the saver caught bouncing back (a bright upward "boing"), and a loop over the top (four soft notes up). */
+export function savedBounce() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.005;
+  tone('sine', 330, 880, t, 0.16, 0.2, 0.004);
+  tone('triangle', 660, 1320, t + 0.06, 0.1, 0.06, 0.003);
+}
+
+export function loopSweep() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('sine', f, f, t + i * 0.07, 0.3, 0.11));
+}

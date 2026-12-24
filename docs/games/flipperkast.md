@@ -29,7 +29,7 @@ to everyone (concepts only).
   the hole glows (the garden's big flower, the sea's shell, space's moon) and draws a ball that comes near gently in: the
   last shot, then a moment of shining and the win card. Before that the hole is a toy: it keeps the ball a moment and
   pops it out again. No score, no clock, no time limit.
-- **The row of goals** in the top band: a star per star, an arrow per lane (filled from the left by how many shine, so a
+- **The row of goals** in the top band (smaller icons when there are many): a star per star, a lamp per lane (filled from the left by how many shine, so a
   flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
   little picture (flower, shell, moon), gold once it glows.
 - **Three layouts of stars per table**: a new game (Nog een keer) takes another layout than the last (`pickLayout`,
@@ -39,17 +39,22 @@ to everyone (concepts only).
 - **The stars at the end** (the win card, the menu) count the balls that ran out without the saver, as extra tries,
   never time: 0-2 three stars, 3-5 two, more one (`starsFor`). 3-5 always gets three, so its win card shows the
   garden's picture instead of a rating. While the ball saver holds, a soft bridge of light shows between the flippers;
-  in its last second and a half it breathes quicker. A ball that runs out rolls visibly back along the bottom to the
+  in its last second and a half it breathes quicker. It counts from the moment the ball is out on the field, and on the
+  sea and space every goal that lights holds it three seconds more (`SAVER_BONUS`). A ball that runs out rolls visibly back along the bottom to the
   spring (a saved one quicker, with a bright little sound).
 - **Touch**: the whole screen is the touch zone, not just the table. A finger on the left half holds the left flipper
   up, on the right half the right one, for as long as it stays down; two fingers, both. While the ball waits on the
-  spring the right half pulls the spring instead (no flipper, no sound of one): let go and the ball shoots. A quick tap is
+  spring any touch pulls the spring instead (no flipper, no sound of one): let go and the ball shoots; a little bar
+  beside the spring fills as it is pulled. A quick tap is
   enough (every launch reaches the field); holding longer pulls harder; a soft arrow by the spring shows the way. A touch
   the system breaks off only lets go. A tap so quick that it starts and ends between two frames still lifts its flipper
   (`TAP_HOLD`). Flippers go up quickly and come down a little softer. Where the device can, a very short buzz on a
   flipper hitting the ball and a star lighting, only while the sound is on.
-- **For children who do not read yet**: a pulsing hand on the spring before the first launch, and on both sides when the
-  hint says to tap left or right.
+- **For children who do not read yet**: soft tap rings at the bottom of each half of the screen (under the table, off
+  the field) before the first launch and when the hint says to tap left or right.
+- **Toys that count for nothing**: a spinner across each side at the foot of the round top (a ball rolling through spins
+  it, with soft ticks), the hole before the last shot, the loop's rainbow in the garden, and the garden's butterfly,
+  which drifts over the lower field and flutters up when the ball comes near (no collision).
 - **Keys**: ArrowLeft, Z, A or the left Shift for the left flipper; ArrowRight, M, L, / or the right Shift for the right
   one; Space, ArrowDown or Enter for the spring (held and let go). Escape or P pauses.
 - **The pause**: a round button in the frame's top left corner. Its card: Verder spelen, Opnieuw beginnen, Naar het

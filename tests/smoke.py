@@ -21501,7 +21501,7 @@ def flipperkast_layouts(browser, base, problems):
                 page.locator("#ov-buttons button").first.tap()
             page.wait_for_timeout(250)
             st = fk_state(page)
-            corners = [page.evaluate(f"window.__bubbels.flipperkast.at({x}, {y})") for (x, y) in ((-18, -84), (FK_W + 18, FK_H + 18))]
+            corners = [page.evaluate(f"window.__bubbels.flipperkast.at({x}, {y})") for (x, y) in ((-18, -92), (FK_W + 18, FK_H + 18))]
             for (x, y) in corners:
                 if not (-0.5 <= x <= w + 0.5 and -0.5 <= y <= h + 0.5):
                     problems.append(f"{label} {age}: a corner of the table is off screen ({x:.0f}, {y:.0f})")
@@ -21519,8 +21519,8 @@ def flipperkast_layouts(browser, base, problems):
             fk_touch(cdp, "touchStart", [(1, 4, h - 40), (2, w - 4, h - 40)])
             fk_frames(page)
             st = fk_state(page)
-            # (the ball waits on the spring: the right half pulls the spring instead of lifting the flipper)
-            if not (st["flippers"]["left"] and (st["flippers"]["right"] or st["pull"] > 0)):
+            # (while the ball waits on the spring any touch pulls the spring instead of lifting a flipper)
+            if not ((st["flippers"]["left"] and st["flippers"]["right"]) or (st["phase"] == "ready" and st["pull"] > 0)):
                 problems.append(f"{label} {age}: the screen's edges gave {st['flippers']}, pull {st['pull']}")
             fk_touch(cdp, "touchEnd", [])
             page.evaluate("window.__bubbels.flipperkast.demo(true)")

@@ -44,6 +44,8 @@ export const TAP_POWER = 0.55; // a quick tap launches with this much (enough: e
 export const HOLD_TIME = 0.75; // seconds the hole keeps the ball before it pops it out again
 export const HOLE_COOL = 0.9; // seconds after a pop before the hole can take the ball again
 export const FLIP_E = 0.5; // how lively the ball leaves a flipper
+export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
+export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
@@ -257,6 +259,7 @@ export function newGame(age, seed = 1, avoid = -1) {
     lit: { stars: Array.from({ length: stars }, () => false), lanes: tb.lanes.map(() => false), loops: tb.loops.map(() => false) },
     orbit: null, // a loop under way: { side, t }
     riding: false,
+    saverBonus: -Infinity,
     finale: false, // every star shines: the hole glows, the ball in it is the last shot
     kickback: { left: true, right: true }, // open outlanes (8-10): each sends one ball per ball back up, then waits for the next ball
     hole: { cool: 0, wait: 0 },
@@ -280,7 +283,8 @@ export const litCount = (st) => st.lit.stars.filter(Boolean).length + st.lit.lan
 export const allLit = (st) => st.lit.stars.every(Boolean) && st.lit.lanes.every(Boolean) && st.lit.loops.every(Boolean);
 
 /** Is the ball saver on now (a ball that runs out comes back as if nothing happened)? */
-export const saverOn = (st) => st.time - st.launchedAt <= AGES[st.age].saver;
+export const saverOn = (st) => st.time - st.launchedAt <= AGES[st.age].saver || st.time <= st.saverBonus;
+export const SAVER_BONUS = 3; // 6-10: each goal that lights holds the ball saver this many seconds more
 
 /** How many substeps a step needs now so nothing passes through anything (the ball and a moving flipper's tip). */
 export function substeps(st) {
@@ -399,6 +403,7 @@ function collide(st, ev, rand) {
       if (vin > 25 && ready(o.id, 0.2)) {
         const first = !st.lit.stars[o.i];
         st.lit.stars[o.i] = true;
+        if (first) goalLit(st);
         ev.push({ kind: 'star', i: o.i, first });
         st.hits++;
       }
@@ -464,7 +469,10 @@ function loopCheck(st, ev) {
     st.orbit = null;
     const loops = TABLES[st.table].loops;
     const k = loops.findIndex((w, i) => !st.lit.loops[i] && (w === 'any' || w === side));
-    if (k >= 0) st.lit.loops[k] = true;
+    if (k >= 0) {
+      st.lit.loops[k] = true;
+      goalLit(st);
+    }
     ev.push({ kind: 'loop', side, i: k, first: k >= 0 });
     // space: a loop lights the outlanes' kickbacks again
     if (AGES[st.age].outlanes && !(st.kickback.left && st.kickback.right)) {
@@ -472,6 +480,11 @@ function loopCheck(st, ev) {
       ev.push({ kind: 'kickbackLit' });
     }
   }
+}
+
+/** A goal lit (6-10): the ball saver holds a few seconds more, a reward that keeps the ball in play. */
+function goalLit(st) {
+  if (Number.isFinite(AGES[st.age].saver)) st.saverBonus = st.time + SAVER_BONUS;
 }
 
 /** Is the ball somewhere it can never be (outside the walls)? Then it is put back on the spring (never in play). */
@@ -629,6 +642,13 @@ export function step(st, input = {}, rand = Math.random) {
       ev.push({ kind: 'hole' });
       return ev;
     }
+    // the spinners at the foot of the round top, left and right: the ball rolling up or down through one spins it (a toy)
+    if ((py - SPINNER_Y) * (b.y - SPINNER_Y) <= 0 && py !== b.y) {
+      for (const side of ['left', 'right']) {
+        const [x0, x1] = SPINNERS[side];
+        if (b.x > x0 && b.x < x1) ev.push({ kind: 'spin', side, v: Math.abs(b.vy) });
+      }
+    }
     // the lanes at the top light as the ball rolls through them (either way)
     if (st.lit.lanes.length && (py - LANE_Y) * (b.y - LANE_Y) <= 0 && py !== b.y) {
       TABLES[st.table].lanes.forEach(([x0, x1], i) => {
@@ -637,6 +657,7 @@ export function step(st, input = {}, rand = Math.random) {
         // a dark lane lights; through one that already shines nothing changes (a flip lines up a dark one)
         if (st.lit.lanes[i]) return;
         st.lit.lanes[i] = true;
+        goalLit(st);
         ev.push({ kind: 'lane', i, first: true });
       });
     }
@@ -644,7 +665,10 @@ export function step(st, input = {}, rand = Math.random) {
   const b2 = st.ball;
   loopCheck(st, ev);
   // the lane's gate closes once the ball is out on the field; a soft launch that falls back waits on the spring again
-  if (!st.gate && b2.x < LANE_X - cfg.R - WALL_T) st.gate = true;
+  if (!st.gate && b2.x < LANE_X - cfg.R - WALL_T) {
+    st.gate = true;
+    st.launchedAt = st.time; // the ball saver counts from the moment the ball is out on the field
+  }
   if (!st.gate && b2.x > LANE_X && b2.y >= PLUNGER_TOP - cfg.R - 1 && b2.vy >= 0) {
     st.phase = 'ready';
     onSpring(st);
@@ -736,7 +760,7 @@ export function botInput(st, me, rand, skill = 0.85) {
 // ---------- the screen ----------
 
 export const BAND = 18; // the frame round the table
-export const BAND_TOP = 84; // the frame at the top: the row of goals and the pause button
+export const BAND_TOP = 92; // the frame at the top: the row of goals and the pause button
 
 /** The table as big as fits in a box of cw x ch CSS px, upright: { s (px per unit), x, y (the table's corner) }. */
 export function fitTable(cw, ch) {

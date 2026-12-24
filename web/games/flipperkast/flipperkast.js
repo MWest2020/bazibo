@@ -17,10 +17,10 @@ import { meta } from './meta.js';
 import {
   W, H, STEP, AGES, AGE_IDS, TABLES, XL, XR, LANE_X, XC, ARCH, WALL_T, PIVOTS, PLUNGER_TOP, PLUNGER_PULL, LANE_CX, GATE,
   LANE_GUIDE, LANE_Y, BAND, BAND_TOP, FLIP_REST, KICKBACK_Y, cleanAge, goalCount, litCount, newGame, step, flipperLine,
-  archPoints, lowerSide, swimAt, saverOn, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
+  archPoints, lowerSide, swimAt, saverOn, SPINNERS, SPINNER_Y, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
 } from './rules.js';
 import { INK, PALETTES, ageArt, howSvg } from './art.js';
-import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge } from './draw.js';
+import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt } from './draw.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -34,7 +34,7 @@ const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-
 const SOUND_GAP = { bumper: 60, wall: 120, flip: 50, sling: 80 }; // ms: a ball rattling between bumpers never turns into a buzz
 const AGE_TAG = Object.freeze({ a3: '3-5', a6: '6-7', a8: '8-10' });
 const ROW_LEFT = 132; // the row of stars in the top band starts right of the pause button (table units)
-const HAND_SVG = '<svg viewBox="-12 -4 40 56" aria-hidden="true"><path d="M0 0c0-6 9-6 9 0v14c4-2 9-1 10 3v12c0 9-6 14-14 14S-8 38-8 30V18c0-4 5-5 8-3z" fill="#f3d2b5" stroke="#2e2a5a" stroke-width="2.6" stroke-linejoin="round"/></svg>';
+const TAP_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#2e2a5a" stroke-width="2.5" stroke-dasharray="4 5"/><circle cx="24" cy="24" r="12" fill="#f5c542" stroke="#2e2a5a" stroke-width="3"/></svg>';
 const TAP_HOLD = 90; // ms a touch lifts its flipper at least (a quick tap between two frames is never lost)
 const FLY = 0.6; // seconds a star that just lit takes to fly up to its place in the row
 const HITSTOP = 0.045; // seconds the table holds its breath when a star lights (not with reduced motion)
@@ -175,7 +175,7 @@ export function createFlipperkast(shell) {
     keys.clear();
     if (store.loadGameOption(meta.id, 'lastAge', null) !== a) store.saveGameOption(meta.id, 'lastAge', a);
     const avoid = game && game.age === a ? game.st.layout : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
-    game = { st: newGame(a, seed, avoid), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, cue: '' };
+    game = { st: newGame(a, seed, avoid), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 } };
     store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.layout });
     shell.hideOverlay();
     shell.show('flipperkast');
@@ -277,9 +277,10 @@ export function createFlipperkast(shell) {
       held.right ||= b.right;
       held.pull ||= b.pull;
     } else if (game.st.phase === 'ready') {
-      // while the ball waits on the spring the right half pulls the spring (and only that: no flipper, no tok)
-      held.pull ||= held.right;
+      // while the ball waits on the spring any touch pulls the spring (and only that: no flipper, no tok)
+      held.pull ||= held.right || held.left;
       held.right = false;
+      held.left = false;
     }
     return held;
   }
@@ -366,6 +367,7 @@ export function createFlipperkast(shell) {
         if (gate('bumper')) sfx.bumperBoing(e.i);
       } else if (e.kind === 'sling') {
         game.glow[`s${e.side}`] = GLOW;
+        game.sling[e.side] = 0.25;
         if (gate('sling')) sfx.slingBoing();
       } else if (e.kind === 'star') {
         if (e.first) {
@@ -384,14 +386,22 @@ export function createFlipperkast(shell) {
         say(t('flipperkast.laneLit'));
         const [x0, x1] = TABLES[game.st.table].lanes[e.i];
         lit([(x0 + x1) / 2, LANE_Y], game.st.lit.stars.length + game.st.lit.lanes.filter(Boolean).length - 1);
+        // the first lane that lights: how the lights move (once a game)
+        if (!game.lanesTold && game.st.lit.lanes.some((x) => !x)) {
+          game.lanesTold = true;
+          showHint('flipperkast.hintLanes', 3);
+        }
       } else if (e.kind === 'loop') {
         // a loop over the top: a rainbow along the round top (a goal on the sea and space, a toy in the garden)
         game.rainbow = { t: 0, side: e.side };
-        sfx.starShine(e.first ? litCount(game.st) : 3);
+        sfx.loopSweep();
         if (e.first) {
           say(t('flipperkast.loopLit'));
           lit([ARCH.cx, ARCH.cy - ARCH.r + 30], game.st.lit.stars.length + game.st.lit.lanes.length + e.i);
         }
+      } else if (e.kind === 'spin') {
+        game.spin[e.side] = Math.min(40, game.spin[e.side] + e.v / 30);
+        sfx.tick();
       } else if (e.kind === 'kickbackLit') {
         game.ring.k = 0.6;
       } else if (e.kind === 'flipHit') {
@@ -413,7 +423,7 @@ export function createFlipperkast(shell) {
       } else if (e.kind === 'wall') {
         if (gate('wall')) sfx.wallTap(e.v / 1200);
       } else if (e.kind === 'saved' || e.kind === 'out') {
-        if (e.kind === 'saved') sfx.starShine(6);
+        if (e.kind === 'saved') sfx.savedBounce();
         else sfx.ballHome();
         game.back = { x: game.lastBall.x, t: 0, saved: e.kind === 'saved' };
         const key = e.kind === 'saved' ? 'flipperkast.saved' : 'flipperkast.out';
@@ -422,6 +432,7 @@ export function createFlipperkast(shell) {
       } else if (e.kind === 'ball') {
         showHint(game.age === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
       } else if (e.kind === 'all') {
+        showHint('', 0);
         letGo();
         sfx.win();
         renderTexts();
@@ -479,6 +490,26 @@ export function createFlipperkast(shell) {
     }
     game.parts = game.parts.filter((q) => q.life > 0);
     if (game.rainbow && (game.rainbow.t += dt) > 1.1) game.rainbow = null;
+    for (const side of ['left', 'right']) {
+      game.spinA[side] += game.spin[side] * dt;
+      game.spin[side] = game.spin[side] < 0.3 ? 0 : game.spin[side] * Math.exp(-1.6 * dt);
+      game.sling[side] = Math.max(0, game.sling[side] - dt);
+    }
+    // the garden's butterfly drifts slowly over the lower field; a ball that comes near sends it fluttering up a while
+    if (game.st.table === 'tuin' && !reduced()) {
+      const f = game.fly2;
+      f.t += dt;
+      f.away = Math.max(0, f.away - dt);
+      const b = game.st.ball;
+      if (!f.away && game.st.phase === 'play' && Math.hypot(b.x - f.x, b.y - f.y) < 60) {
+        f.away = 1.6;
+        sfx.plink(5);
+      }
+      const tx = XC + 130 * Math.sin(f.t * 0.35);
+      const ty = (f.away ? 560 : 690) + 25 * Math.sin(f.t * 0.9);
+      f.x += (tx - f.x) * Math.min(1, dt * (f.away ? 3 : 1.2));
+      f.y += (ty - f.y) * Math.min(1, dt * (f.away ? 3 : 1.2));
+    }
     if (game.glide && (game.glide.t += dt) > 0.15) game.glide = null;
     if (game.back && ((game.back.t += dt) > (game.back.saved ? 0.5 : 0.9) || game.st.phase !== 'out')) game.back = null;
     // the last shot: its line once the last star has landed in the row
@@ -493,7 +524,10 @@ export function createFlipperkast(shell) {
     cue();
   }
 
-  /** For children who do not read yet: a pulsing hand where to touch (the spring at first, both sides when the ball waits). */
+  /**
+   * For children who do not read yet: soft tap rings at the bottom of each half of the screen, where a finger goes (both
+   * halves while the first ball waits on the spring, and when the hint says to tap left or right). Off the field.
+   */
   function cue() {
     const st = game.st;
     let want = '';
@@ -505,15 +539,16 @@ export function createFlipperkast(shell) {
     box.textContent = '';
     box.hidden = !want;
     if (!want) return;
-    const sides = want === 'launch' ? ['right'] : ['left', 'right'];
     const r = stage.getBoundingClientRect();
-    for (const side of sides) {
+    // under the table where there is room, else at the bottom of the screen, a quarter in from each side
+    const bottom = fit.y + (H + BAND) * fit.s;
+    const y = under >= 56 ? bottom + under / 2 : r.height - 40;
+    for (const side of ['left', 'right']) {
       const h = document.createElement('span');
-      h.className = `fk-hand fk-hand-${side}`;
-      h.innerHTML = HAND_SVG;
-      const p = toScreen(fit, side === 'left' ? XC - 150 : want === 'launch' ? LANE_CX - 30 : XC + 150, want === 'launch' ? 860 : 760);
-      h.style.left = `${Math.round(Math.min(r.width - 40, Math.max(40, p.x)))}px`;
-      h.style.top = `${Math.round(p.y)}px`;
+      h.className = `fk-tap fk-tap-${side}`;
+      h.innerHTML = TAP_SVG;
+      h.style.left = `${Math.round(side === 'left' ? r.width * 0.12 : r.width * 0.88)}px`;
+      h.style.top = `${Math.round(y)}px`;
       box.appendChild(h);
     }
   }
@@ -555,9 +590,10 @@ export function createFlipperkast(shell) {
     if (under >= 56) p = toScreen(fit, W / 2, H + BAND + under / fit.s / 2);
     else if (side >= 200) {
       // a wide screen: beside the table, near its flippers
-      p = toScreen(fit, W + BAND, H * 0.82);
-      p.x += Math.min(side / 2, 150);
-      el2.style.maxWidth = `${Math.round(Math.min(side - 24, 280))}px`;
+      const width = Math.min(side - 40, 240);
+      p = toScreen(fit, W + BAND, H * 0.8);
+      p.x += 20 + width / 2;
+      el2.style.maxWidth = `${Math.round(width)}px`;
     } else p = toScreen(fit, W / 2 + 40, -BAND_TOP / 2);
     el.style.left = `${Math.round(p.x)}px`;
     el.style.top = `${Math.round(p.y)}px`;
@@ -721,7 +757,7 @@ export function createFlipperkast(shell) {
     // the rail round the field: the arch on top, straight down the sides, round corners at the bottom
     const corner = (cx, cy, a0) => Array.from({ length: 7 }, (_, i) => [cx + RB * Math.cos(a0 + (i * Math.PI) / 12), cy + RB * Math.sin(a0 + (i * Math.PI) / 12)]);
     const loop = [...archPoints(40), ...corner(XR - RB, H - RB, 0), ...corner(XL + RB, H - RB, Math.PI / 2), [XL, ARCH.cy]];
-    const laneWall = [[LANE_X, H], [LANE_X, GATE.b[1]]];
+    const laneWall = [[LANE_X, H - WALL_T - 2], [LANE_X, GATE.b[1]]]; // (ends inside the bottom rail, no cap past it)
     const slopes = sides.map(([, m]) => [low.walls[0][0], ...low.kicker, low.walls[1][1]].map(m));
     const guides = [...new Set(TABLES[st.table].lanes.flat())].map((x) => [[x, LANE_GUIDE.y0], [x, LANE_GUIDE.y1]]);
     ctx.save();
@@ -771,7 +807,7 @@ export function createFlipperkast(shell) {
     // the slopes down to the flippers: one rail each, the slingshot a soft band of its own colour round its middle
     sides.forEach(([side, m], k) => {
       const piv = PIVOTS[side];
-      wallLine(ctx, [[piv.x, piv.y], [piv.x, H]], P.wall);
+      wallLine(ctx, [[piv.x, piv.y], [piv.x, H - WALL_T - 2]], P.wall);
       wallLine(ctx, slopes[k], P.wall);
       trace(low.kicker.map(m));
       ctx.lineCap = 'round';
@@ -857,6 +893,9 @@ export function createFlipperkast(shell) {
       ballBox, flips, fishBox, pull: st.pull, gate: st.gate, phase: st.phase, lit: litCount(st), lanes: st.lit.lanes.join(), finale: st.finale,
       kick: `${st.kickback.left}${st.kickback.right}`, saver: st.phase === 'play' && saverOn(st), glows, calm: reduced(),
       fly: game.fly.length,
+      spinA: { ...game.spinA },
+      sling: { ...game.sling },
+      bfly: st.table === 'tuin' ? around(game.fly2.x, game.fly2.y, 30) : null,
       parts: game.parts.map((q) => around(q.x, q.y, 16)),
       fx: !!(game.rainbow || game.glide || game.back),
       saverPulse: st.phase === 'play' && saverOn(st) && st.age !== 'a3' && AGES[st.age].saver - (st.time - st.launchedAt) < 1.5,
@@ -889,6 +928,13 @@ export function createFlipperkast(shell) {
     if (b.ballBox) out.push(b.ballBox);
     // a star flying up to the row: the stretch between where it lit and its place, and the row
     out.push(...a.parts, ...b.parts);
+    for (const side of ['left', 'right']) {
+      const [x0, x1] = SPINNERS[side];
+      if (game.spin[side] > 0 || a.spinA[side] !== b.spinA[side]) out.push([x0 - 6, SPINNER_Y - 20, x1 + 6, SPINNER_Y + 20]);
+      if (a.sling[side] || b.sling[side]) out.push(boxAround(lowerSide(AGES[st.age].outlanes).kicker.map(side === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y]), WALL_T + 16));
+    }
+    if (a.bfly) out.push(a.bfly, b.bfly);
+    if (st.lit.loops.length && a.wave !== b.wave) out.push([XL, 0, XR, ARCH.cy - 50]);
     if (a.fx || b.fx) {
       // the rainbow along the top, the ball gliding into the hole, a ball rolling back along the bottom
       out.push([XL - 10, -10, XR + 10, ARCH.cy], [XL - 10, H - 60, XR + 10, H + 10]);
@@ -965,7 +1011,8 @@ export function createFlipperkast(shell) {
     const lanes = st.lit.lanes.filter(Boolean).length;
     const kinds = [...st.lit.stars.map((on) => ['star', on]), ...st.lit.lanes.map((_, i) => ['lane', i < lanes]), ...st.lit.loops.map((on) => ['loop', on]), ['hole', st.finale]];
     const gap = Math.min(60, (W - ROW_LEFT - 30) / kinds.length);
-    return kinds.map(([kind, on], i) => ({ kind, on, x: (W + ROW_LEFT) / 2 + (i - (kinds.length - 1) / 2) * gap, y: -BAND_TOP / 2 + 2 }));
+    const size = Math.min(1, gap / 52); // many goals (space): smaller icons, never touching
+    return kinds.map(([kind, on], i) => ({ kind, on, size, x: (W + ROW_LEFT) / 2 + (i - (kinds.length - 1) / 2) * gap, y: -BAND_TOP / 2 + 2 }));
   }
 
   /** The slow breathing of the dark stars and the glowing hole, in a few steps (each step redraws a few small boxes). */
@@ -987,6 +1034,21 @@ export function createFlipperkast(shell) {
       const ring = game.ring[`l${i}`];
       if (ring && !calm) disc(ctx, cx, LANE_Y, 16 + (0.9 - ring) * 30, null, `rgba(245,197,66,${ring * 0.7})`, 4);
     });
+    // the spinners at the foot of the round top (a toy: a ball rolling through spins one)
+    for (const side of ['left', 'right']) {
+      const [x0, x1] = SPINNERS[side];
+      if (need([x0 - 6, SPINNER_Y - 20, x1 + 6, SPINNER_Y + 20])) spinnerArt(ctx, P, x0, x1, SPINNER_Y, game.spinA[side]);
+    }
+    // where a loop goes: soft chevrons along the round top, breathing while the loop is still dark (sea, space)
+    if (st.lit.loops.length && !st.lit.loops.every(Boolean) && need([XL, 0, XR, ARCH.cy])) {
+      for (const k of [0.12, 0.22, 0.32, 0.42, 0.5, 0.58, 0.68, 0.78, 0.88]) {
+        const a = Math.PI + Math.PI * k;
+        const rr = ARCH.r - 34;
+        orbitChevron(ctx, P, ARCH.cx + Math.cos(a) * rr, ARCH.cy + Math.sin(a) * rr, a + Math.PI / 2, 0.35 + 0.4 * wave);
+      }
+    }
+    // the garden's butterfly
+    if (st.table === 'tuin' && need(around(game.fly2.x, game.fly2.y, 30))) butterflyArt(ctx, game.fly2.x, game.fly2.y, calm ? 1 : 0.5 + 0.5 * Math.abs(Math.sin(game.clock * (game.fly2.away ? 14 : 5))));
     // the hole: quiet, then glowing for the last shot
     const [hx, hy, hr] = tb.hole;
     if (need(around(hx, hy, hr + 40))) holeArt(ctx, st.table, P, hx, hy, hr, st.finale, wave, st.phase === 'hole');
@@ -1003,12 +1065,17 @@ export function createFlipperkast(shell) {
       if (!g) continue;
       const m = side === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y];
       const [a, b] = low.kicker.map(m);
+      // the rubber face bulges out once as it kicks (straight with reduced motion)
+      const bulge = calm ? 0 : (game.sling[side] / 0.25) * 10;
+      const nx = (b[1] - a[1]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const ny = -(b[0] - a[0]) / Math.hypot(b[0] - a[0], b[1] - a[1]);
+      const dir = side === 'left' ? 1 : -1;
       ctx.strokeStyle = P.slingLit;
       ctx.lineWidth = WALL_T * 2 + 4;
       ctx.lineCap = 'round';
       ctx.beginPath();
       ctx.moveTo(a[0], a[1]);
-      ctx.lineTo(b[0], b[1]);
+      ctx.quadraticCurveTo((a[0] + b[0]) / 2 + nx * bulge * dir, (a[1] + b[1]) / 2 + ny * bulge * dir, b[0], b[1]);
       ctx.stroke();
     }
     // the kickbacks (space): lit while they still send a ball back up
@@ -1051,6 +1118,15 @@ export function createFlipperkast(shell) {
     ctx.fill();
     ctx.lineWidth = 3.5;
     ctx.stroke();
+    if (st.pull > 0) {
+      // how hard: a little bar beside the spring fills as it is pulled
+      roundRect(ctx, LANE_X + 4, PLUNGER_TOP - 70, 7, 60, 3.5);
+      ctx.fillStyle = 'rgba(46,42,90,0.15)';
+      ctx.fill();
+      roundRect(ctx, LANE_X + 4, PLUNGER_TOP - 10 - 60 * st.pull, 7, 60 * st.pull, 3.5);
+      ctx.fillStyle = P.starLit;
+      ctx.fill();
+    }
     if (st.phase === 'ready' && !st.pulling) {
       const lift = calm ? 0 : wave * 10;
       ctx.beginPath();
@@ -1129,7 +1205,7 @@ export function createFlipperkast(shell) {
     if (need([0, -BAND_TOP, W, 0])) slots.forEach((sl, i) => {
       const flying = game.fly.some((f) => f.slot === i);
       const pop = game.ring[`r${i}`] && !calm ? game.ring[`r${i}`] / 0.5 : 0;
-      rowIcon(ctx, P, sl.kind, sl.x, sl.y, sl.on && !flying, game.celebrate > 0 && !calm ? 0.5 + 0.5 * Math.sin(game.clock * 9 + i) : pop, st.table);
+      rowIcon(ctx, P, sl.kind, sl.x, sl.y, sl.on && !flying, game.celebrate > 0 && !calm ? 0.5 + 0.5 * Math.sin(game.clock * 9 + i) : pop * 0.6, st.table, sl.size);
     });
     for (const f of game.fly) {
       const k = Math.min(1, f.t / FLY);
