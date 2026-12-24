@@ -302,16 +302,36 @@ export function flipperArt(ctx, P, L, up) {
  */
 export function starTarget(ctx, P, x, y, r, on, breathe = 0.5, pop = 0) {
   const R = r * (1 + 0.12 * pop);
-  if (on) disc(ctx, x, y, R + 8, P.glow);
-  else disc(ctx, x, y, R + 4.5 + breathe * 2.5, null, P.starRing, 3.5 + breathe * 2);
+  // dark: asleep (a muted star, a quiet breathing ring); lit: full gold, a warm halo and two little twinkles that stay
+  if (on) disc(ctx, x, y, R + 10, P.glow);
+  else disc(ctx, x, y, R + 4 + breathe * 2.5, null, P.starRing, 2.5 + breathe * 1.5);
   disc(ctx, x + 2, y + 4, R, SHADE);
   disc(ctx, x, y, R, on ? P.starBaseLit : P.starBase, INK, 4);
-  starShape(ctx, x, y + R * 0.03, R * 0.74);
+  starShape(ctx, x, y + R * 0.03, R * (on ? 0.8 : 0.7));
   ctx.fillStyle = on ? P.starLit : P.starOff;
   ctx.fill();
   ctx.lineJoin = 'round';
-  ctx.lineWidth = on ? 3 : 3.5;
+  ctx.lineWidth = on ? 3.5 : 3;
   ctx.strokeStyle = on ? INK : P.starOffEdge;
+  ctx.stroke();
+  if (on) {
+    twinkle(ctx, x + R * 0.95, y - R * 0.85, R * 0.32);
+    twinkle(ctx, x - R * 1.0, y + R * 0.55, R * 0.22);
+  }
+}
+
+/** A small four-pointed twinkle (white with an ink edge). */
+export function twinkle(ctx, x, y, s) {
+  ctx.beginPath();
+  ctx.moveTo(x, y - s);
+  ctx.quadraticCurveTo(x, y, x + s, y);
+  ctx.quadraticCurveTo(x, y, x, y + s);
+  ctx.quadraticCurveTo(x, y, x - s, y);
+  ctx.quadraticCurveTo(x, y, x, y - s);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill();
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = INK;
   ctx.stroke();
 }
 
@@ -450,34 +470,84 @@ export function laneArrow(ctx, P, cx, y, on) {
 }
 
 /** One goal in the row at the top: a star, a lane's arrow, or the hole (last); filled once it shines. `pop` swells it. */
-export function rowIcon(ctx, P, kind, x, y, on, pop = 0) {
+export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin') {
   const k = 1 + 0.25 * pop;
+  const fill = on ? P.starLit : P.rowOff;
+  const edge = on ? INK : P.rowOffEdge;
   ctx.lineWidth = 3.5;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   if (kind === 'lane') {
-    roundRect(ctx, x - 20 * k, y - 18 * k, 40 * k, 36 * k, 10 * k);
-    ctx.fillStyle = on ? P.starLit : P.rowOff;
-    ctx.fill();
-    ctx.strokeStyle = on ? INK : P.rowOffEdge;
+    // a lane's arrow
+    ctx.beginPath();
+    ctx.moveTo(x - 13 * k, y - 8 * k);
+    ctx.lineTo(x, y + 8 * k);
+    ctx.lineTo(x + 13 * k, y - 8 * k);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 12 * k;
+    ctx.stroke();
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = 6 * k;
+    ctx.stroke();
+    return;
+  }
+  if (kind === 'loop') {
+    // a round arrow: once over the top
+    ctx.beginPath();
+    ctx.arc(x, y + 4 * k, 14 * k, Math.PI * 0.95, Math.PI * 2.15);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 11 * k;
+    ctx.stroke();
+    ctx.strokeStyle = fill;
+    ctx.lineWidth = 5 * k;
     ctx.stroke();
     ctx.beginPath();
-    ctx.moveTo(x - 9 * k, y - 4 * k);
-    ctx.lineTo(x, y + 6 * k);
-    ctx.lineTo(x + 9 * k, y - 4 * k);
-    ctx.strokeStyle = on ? INK : P.rowOffEdge;
-    ctx.lineWidth = 4;
-    ctx.lineCap = 'round';
+    ctx.moveTo(x + 14 * k, y + 13 * k);
+    ctx.lineTo(x + 20 * k, y + 2 * k);
+    ctx.lineTo(x + 7 * k, y + 3 * k);
+    ctx.closePath();
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = edge;
     ctx.stroke();
     return;
   }
   if (kind === 'hole') {
-    disc(ctx, x, y, 19 * k, on ? P.starLit : P.rowOff, on ? INK : P.rowOffEdge, 3.5);
-    disc(ctx, x, y, 9 * k, on ? INK : P.rowOffEdge);
+    // the hole's own little picture: the garden's flower, the sea's shell, space's moon
+    if (table === 'tuin') {
+      for (let i = 0; i < 6; i++) {
+        const a = (i * Math.PI) / 3;
+        disc(ctx, x + Math.cos(a) * 11 * k, y + Math.sin(a) * 11 * k, 8 * k, fill, edge, 2.5);
+      }
+      disc(ctx, x, y, 8 * k, on ? INK : P.rowOff, edge, 2.5);
+    } else if (table === 'zee') {
+      ctx.beginPath();
+      ctx.moveTo(x, y + 14 * k);
+      ctx.arc(x, y + 2 * k, 18 * k, Math.PI * 1.08, Math.PI * 1.92);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+      ctx.strokeStyle = edge;
+      ctx.stroke();
+      for (const dx of [-7, 0, 7]) {
+        ctx.beginPath();
+        ctx.moveTo(x, y + 12 * k);
+        ctx.lineTo(x + dx * 1.6 * k, y - 12 * k);
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+    } else {
+      disc(ctx, x, y, 18 * k, fill, edge, 3.5);
+      disc(ctx, x - 5 * k, y - 4 * k, 5 * k, null, edge, 2);
+      disc(ctx, x + 6 * k, y + 6 * k, 3.5 * k, null, edge, 2);
+    }
     return;
   }
   starShape(ctx, x, y, 22 * k);
-  ctx.fillStyle = on ? P.starLit : P.rowOff;
+  ctx.fillStyle = fill;
   ctx.fill();
-  ctx.strokeStyle = on ? INK : P.rowOffEdge;
+  ctx.strokeStyle = edge;
   ctx.stroke();
 }
 

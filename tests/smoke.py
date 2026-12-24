@@ -21238,6 +21238,7 @@ def flipperkast_flow(browser, base, problems):
     if not (st["flippers"]["left"] and st["flippers"]["right"]):
         problems.append(f"{label}: two fingers gave {st['flippers']}")
     fk_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(150)  # (a touch lifts its flipper at least 90 ms, so a quick tap is never lost)
     fk_frames(page)
     st = fk_state(page)
     if st["flippers"]["left"] or st["flippers"]["right"]:
@@ -21302,7 +21303,8 @@ def flipperkast_flow(browser, base, problems):
     # every star shines: the hole glows, the hint says where the last shot goes; the ball rolling by is drawn in
     if not bz_wait(page, "window.__bubbels.flipperkast.state().finale", 3000):
         problems.append(f"{label}: no last shot after the last star: {fk_state(page)}")
-    page.wait_for_timeout(150)
+    # (its line comes once the last star has flown up to its place in the row)
+    bz_wait(page, "document.querySelector('#fk-hint').textContent.includes('bloem')", 2000)
     if "bloem" not in page.inner_text("#fk-hint") or page.locator("#fk-hint").is_hidden():
         problems.append(f"{label}: the last shot's hint is {page.inner_text('#fk-hint')!r}")
     page.screenshot(path=str(SHOTS / "flipperkast-finale-390x844.png"))

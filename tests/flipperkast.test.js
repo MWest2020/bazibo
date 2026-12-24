@@ -16,6 +16,9 @@ import '../web/games/flipperkast/strings.js';
 // docs/games/flipperkast.md): the ages and the free part, the tables, the physics (never through a flipper or a wall at
 // the top speeds, at 60 and at 30 frames a second), the spring, the ball saver, the goal and the stars, the screen.
 
+// a seeded random for every step the tests take (the nudge, the slingshots' turn, the hole's pop): the same every run
+const TR = rng(2026);
+
 /** Play `seconds` of a game with a frame driver of `fps` (the screen's loop: input sampled once a frame). */
 function playFrames(st, fps, seconds, inputAt, rand, check) {
   let acc = 0;
@@ -80,6 +83,17 @@ function throughFlipper(st, side, px, py, label) {
   assert.ok(segDist(px, py, st.ball.x, st.ball.y, L.p.x, L.p.y, L.q.x, L.q.y) > 0, `${label}: the ball crossed the flipper`);
 }
 
+/** A ball shot hard up one side along the round top (a loop). */
+function loopShot(st, side) {
+  const R = AGES[st.age].R;
+  st.phase = 'play';
+  st.gate = true;
+  st.orbit = null;
+  st.hole.cool = st.time + 5;
+  const x = side === 'left' ? XL + WALL_T + R + 10 : LANE_X - WALL_T - R - 10;
+  st.ball = { x, y: ARCH.cy + 40, vx: 0, vy: -AGES[st.age].vmax };
+}
+
 /** Can a ball fly straight from (x0, y0) to (x1, y1) without touching a wall or a round thing? */
 function clearPath(st, x0, y0, x1, y1) {
   const R = AGES[st.age].R;
@@ -98,7 +112,7 @@ test('ages and the free part: the garden (3-5) free, the sea (6-7) and space (8-
   assert.equal(meta.isLocked({ age: 'a8' }, false), true);
   for (const age of AGE_IDS) assert.equal(meta.isLocked({ age }, true), false);
   assert.equal(cleanAge('x'), 'a3');
-  assert.deepEqual(AGE_IDS.map(goalCount), [3, 5, 7]);
+  assert.deepEqual(AGE_IDS.map(goalCount), [3, 6, 8]);
 });
 
 test('the ages: 3-5 the most forgiving (biggest flippers, slowest ball, the saver always on, no outlanes), 8-10 the quickest', () => {
@@ -220,7 +234,7 @@ test('the sea: one star swims slowly to and fro, at one pace, and a ball that me
   st.gate = true;
   const f = swimAt('zee', st.time + STEP);
   st.ball = { x: f.x, y: sw.y - sw.r - AGES.a6.R - 6, vx: 0, vy: 300 };
-  for (let k = 0; k < 20 && !st.lit.stars[i]; k++) step(st, {});
+  for (let k = 0; k < 20 && !st.lit.stars[i]; k++) step(st, {}, TR);
   assert.ok(st.lit.stars[i], "the fish's star lit");
 });
 
@@ -250,7 +264,7 @@ test('never through a flipper: a ball at the top speed from every direction, ont
             for (let i = 0; i < 40 && st.phase === 'play'; i++) {
               const px = st.ball.x;
               const py = st.ball.y;
-              step(st, input);
+              step(st, input, TR);
               throughFlipper(st, side, px, py, `${age} ${side} ${mode} k${k} a${a}`);
             }
             shots++;
@@ -285,7 +299,7 @@ test('a swinging flipper never passes through a ball lying on it or rolling down
           for (let i = 0; i < 30 && st.phase === 'play'; i++) {
             const px = st.ball.x;
             const py = st.ball.y;
-            step(st, { [side]: true });
+            step(st, { [side]: true }, TR);
             throughFlipper(st, side, px, py, `${age} ${side} k${k} v${v}`);
             const L = flipperLine(age, side, st.flippers[side].a);
             const { t, d } = aboveAxis(L, st.ball.x, st.ball.y);
@@ -325,7 +339,7 @@ test('never through a wall: the top speed into the side walls, the arch, the lan
         st.ball = { x: mx + nx * (cfg.R + 40), y: my + ny * (cfg.R + 40), vx: vx * cfg.vmax, vy: vy * cfg.vmax };
         if (outside(st)) continue; // (a point of the lane side of the inner wall)
         for (let i = 0; i < 20 && st.phase === 'play'; i++) {
-          step(st, {});
+          step(st, {}, TR);
           const d = (st.ball.x - mx) * nx + (st.ball.y - my) * ny;
           const along = Math.abs((st.ball.x - mx) * ny - (st.ball.y - my) * nx);
           if (along < len / 2) assert.ok(d > 0, `${age} ${s.id} a${a}: through the wall (${d.toFixed(1)})`);
@@ -390,9 +404,9 @@ test('the spring: a tap and a full pull, and everything between, reach the field
       const st = newGame(age, 1);
       assert.equal(st.phase, 'ready');
       assert.equal(st.ball.x, LANE_CX);
-      for (let i = 0; i < hold; i++) step(st, { pull: true });
+      for (let i = 0; i < hold; i++) step(st, { pull: true }, TR);
       if (hold) assert.ok(st.pull > 0 && st.ball.y > PLUNGER_TOP - AGES[age].R, 'the ball goes down with the spring');
-      const ev = step(st, {});
+      const ev = step(st, {}, TR);
       if (!hold) {
         // nothing held: nothing happens
         assert.equal(st.phase, 'ready');
@@ -401,7 +415,7 @@ test('the spring: a tap and a full pull, and everything between, reach the field
       assert.ok(ev.some((e) => e.kind === 'launch'));
       let gate = false;
       for (let i = 0; i < 400 && !gate; i++) {
-        step(st, {});
+        step(st, {}, TR);
         gate = st.gate;
       }
       assert.ok(gate, `${age}: held ${hold} steps, the ball reached the field`);
@@ -417,7 +431,7 @@ test('the ball saver: 3-5 never loses a ball; 6-7 and 8-10 get it back in the fi
     st.launchedAt = st.time - at;
     st.ball = { x: XC, y: DRAIN_Y - 6, vx: 0, vy: 400 };
     const ev = [];
-    for (let i = 0; i < 10; i++) ev.push(...step(st, {}));
+    for (let i = 0; i < 10; i++) ev.push(...step(st, {}, TR));
     return ev;
   };
   const st3 = newGame('a3', 1);
@@ -427,7 +441,7 @@ test('the ball saver: 3-5 never loses a ball; 6-7 and 8-10 get it back in the fi
     const st = newGame(age, 1);
     assert.ok(drain(st, 1).some((e) => e.kind === 'saved'));
     assert.equal(st.lost, 0);
-    for (let i = 0; i < 200; i++) step(st, {});
+    for (let i = 0; i < 200; i++) step(st, {}, TR);
     assert.equal(st.phase, 'ready', 'the next ball waits on the spring');
     assert.ok(drain(st, AGES[age].saver + 1).some((e) => e.kind === 'out'));
     assert.equal(st.lost, 1);
@@ -437,7 +451,7 @@ test('the ball saver: 3-5 never loses a ball; 6-7 and 8-10 get it back in the fi
   st.lit.stars[0] = true;
   drain(st, 60);
   const ev = [];
-  for (let i = 0; i < 120; i++) ev.push(...step(st, {}));
+  for (let i = 0; i < 120; i++) ev.push(...step(st, {}, TR));
   assert.ok(ev.some((e) => e.kind === 'ball'));
   assert.equal(st.phase, 'ready');
   assert.equal(st.lit.stars[0], true);
@@ -467,14 +481,21 @@ test('the goal: every star (and every lane) lit, then the glowing hole; the star
             const s2 = tb.layouts[L][i] || [swimAt(st.table, st.time + 0.05).x, tb.swim.y, tb.swim.r];
             put(s2[0], s2[1] - s2[2] - AGES[age].R - 8, 0, 500);
           }
-          events.push(...step(st, {}));
+          events.push(...step(st, {}, TR));
         }
         assert.ok(st.lit.stars[i], `${age} layout ${L}: star ${i} lit`);
       });
       tb.lanes.forEach(([x0, x1], i) => {
         put((x0 + x1) / 2, LANE_GUIDE.y0 - 30, 0, 300);
-        for (let k = 0; k < 40 && !st.lit.lanes[i]; k++) events.push(...step(st, {}));
+        for (let k = 0; k < 40 && !st.lit.lanes[i]; k++) events.push(...step(st, {}, TR));
         assert.ok(st.lit.lanes[i], `${age}: lane ${i} lit`);
+      });
+      st.lit.loops.forEach((_, i) => {
+        for (let k = 0; k < 3 && !st.lit.loops[i]; k++) {
+          loopShot(st, k % 2 ? 'right' : 'left');
+          for (let j = 0; j < 160 && !st.lit.loops[i]; j++) events.push(...step(st, {}, TR));
+        }
+        assert.ok(st.lit.loops[i], `${age}: loop ${i} lit`);
       });
       assert.equal(st.finale, true, 'every star shines: the hole glows');
       assert.ok(events.some((e) => e.kind === 'finale'));
@@ -483,12 +504,12 @@ test('the goal: every star (and every lane) lit, then the glowing hole; the star
       const [hx, hy, hr] = tb.hole;
       st.hole.cool = 0;
       st.ball = { x: hx + hr + 40, y: hy - 10, vx: -120, vy: 0 };
-      for (let k = 0; k < 240 && st.phase !== 'done'; k++) events.push(...step(st, {}));
+      for (let k = 0; k < 240 && st.phase !== 'done'; k++) events.push(...step(st, {}, TR));
       assert.equal(st.phase, 'done');
       const all = events.find((e) => e.kind === 'all');
       assert.ok(all && all.stars === 3);
       // done: nothing moves any more
-      assert.deepEqual(step(st, { left: true }), []);
+      assert.deepEqual(step(st, { left: true }, TR), []);
     }
   }
 });
@@ -501,15 +522,15 @@ test('the hole: before the last shot it keeps the ball a moment and pops it out 
     st.gate = true;
     st.ball = { x: hx, y: hy - 20, vx: 0, vy: 100 };
     const ev = [];
-    for (let k = 0; k < 10 && st.phase === 'play'; k++) ev.push(...step(st, {}));
+    for (let k = 0; k < 10 && st.phase === 'play'; k++) ev.push(...step(st, {}, TR));
     assert.equal(st.phase, 'hole');
     assert.ok(ev.some((e) => e.kind === 'hole'));
-    for (let k = 0; k < Math.ceil(HOLD_TIME / STEP) + 2; k++) ev.push(...step(st, {}));
+    for (let k = 0; k < Math.ceil(HOLD_TIME / STEP) + 2; k++) ev.push(...step(st, {}, TR));
     assert.equal(st.phase, 'play');
     assert.ok(ev.some((e) => e.kind === 'pop'));
     assert.ok(st.ball.vy < -300, 'popped up');
     // not straight back in
-    for (let k = 0; k < 60; k++) step(st, {});
+    for (let k = 0; k < 60; k++) step(st, {}, TR);
     assert.notEqual(st.phase, 'hole');
   }
 });
@@ -521,31 +542,62 @@ test('the lanes (space): a dark lane lights when the ball rolls through; a flip 
   const [x0, x1] = TABLES.ruimte.lanes[2];
   const lit = [];
   st.ball = { x: (x0 + x1) / 2, y: LANE_GUIDE.y0 - 30, vx: 0, vy: 300 };
-  for (let k = 0; k < 30; k++) for (const e of step(st, {})) if (e.kind === 'lane') lit.push(e.i);
+  for (let k = 0; k < 30; k++) for (const e of step(st, {}, TR)) if (e.kind === 'lane') lit.push(e.i);
   assert.deepEqual(lit, [2]);
   // through it again: nothing new
   st.time += 1;
   st.ball = { x: (x0 + x1) / 2, y: LANE_GUIDE.y0 - 30, vx: 0, vy: 300 };
-  for (let k = 0; k < 30; k++) for (const e of step(st, {})) if (e.kind === 'lane') lit.push(e.i);
+  for (let k = 0; k < 30; k++) for (const e of step(st, {}, TR)) if (e.kind === 'lane') lit.push(e.i);
   assert.deepEqual(lit, [2]);
   // a left flip moves the lit lane one to the left, a right flip one to the right
   st.ball = { x: XC, y: 500, vx: 0, vy: 0 };
-  step(st, { left: true });
+  step(st, { left: true }, TR);
   assert.deepEqual(st.lit.lanes, [false, true, false]);
-  step(st, {});
-  step(st, { right: true });
+  step(st, {}, TR);
+  step(st, { right: true }, TR);
   assert.deepEqual(st.lit.lanes, [false, false, true]);
   // the hole turns the middle lane dark before it pops the ball up through it
   st.lit.lanes = [false, true, false];
   const [hx, hy] = TABLES.ruimte.hole;
   st.ball = { x: hx, y: hy - 10, vx: 0, vy: 50 };
-  for (let k = 0; k < 140 && !(st.lit.lanes[1] && st.lit.lanes.filter(Boolean).length === 2); k++) step(st, {});
-  assert.equal(st.lit.lanes.filter(Boolean).length, 2, `the pop lit another lane: ${st.lit.lanes}`);
+  const rand = rng(5);
+  let popped = false;
+  for (let k = 0; k < 140 && !(popped && st.lit.lanes[1]); k++) for (const e of step(st, {}, rand)) if (e.kind === 'pop') popped = true;
+  assert.ok(popped && st.lit.lanes[1], `the pop went up through the middle lane: ${st.lit.lanes}`);
+  assert.ok(st.lit.lanes.filter(Boolean).length >= 2, `the pop lit another lane: ${st.lit.lanes}`);
   // all lit: flips move nothing
   st.lit.lanes = [true, true, true];
-  step(st, {});
-  step(st, { left: true });
+  step(st, {}, TR);
+  step(st, { left: true }, TR);
   assert.deepEqual(st.lit.lanes, [true, true, true]);
+});
+
+test('loops: up one side and over the round top is a loop (a goal on the sea and on space, a toy in the garden); a launch is none', () => {
+  for (const age of AGE_IDS) {
+    for (const side of ['left', 'right']) {
+      const st = newGame(age, 1);
+      loopShot(st, side);
+      const ev = [];
+      for (let k = 0; k < 160; k++) ev.push(...step(st, {}, TR));
+      const loop = ev.find((e) => e.kind === 'loop');
+      assert.ok(loop && loop.side === side, `${age} ${side}: a loop`);
+      assert.equal(loop.first, TABLES[st.table].loops.length > 0, `${age}: counts only where loops are goals`);
+    }
+    // a launch from the spring runs along the round top too, but it is no loop
+    const st = newGame(age, 1);
+    for (let k = 0; k < 90; k++) step(st, { pull: true }, TR);
+    const ev = [];
+    ev.push(...step(st, {}, TR));
+    // the ride from the spring over the top and down the far side (about a second)
+    let top = false;
+    for (let k = 0; k < 360 && !(top && st.ball.y > ARCH.cy + 60); k++) {
+      ev.push(...step(st, {}, TR));
+      if (st.ball.y < 200) top = true;
+    }
+    assert.ok(top, `${age}: the launch went over the top`);
+    assert.ok(!ev.some((e) => e.kind === 'loop'), `${age}: a launch is no loop`);
+  }
+  assert.deepEqual(TABLES.tuin.loops, []);
 });
 
 test('the kickbacks (space): an outlane sends one ball back up per ball, then the next ball has them again', () => {
@@ -555,14 +607,14 @@ test('the kickbacks (space): an outlane sends one ball back up per ball, then th
   st.launchedAt = -100; // no ball saver
   st.ball = { x: 48, y: KICKBACK_Y - 5, vx: 0, vy: 400 };
   const ev = [];
-  for (let k = 0; k < 5; k++) ev.push(...step(st, {}));
+  for (let k = 0; k < 5; k++) ev.push(...step(st, {}, TR));
   assert.ok(ev.some((e) => e.kind === 'kickback' && e.side === 'left'));
   assert.ok(st.ball.vy < 0);
   assert.equal(st.kickback.left, false);
   st.ball = { x: 48, y: KICKBACK_Y - 5, vx: 0, vy: 400 };
-  for (let k = 0; k < 30; k++) ev.push(...step(st, {}));
+  for (let k = 0; k < 30; k++) ev.push(...step(st, {}, TR));
   assert.ok(ev.some((e) => e.kind === 'out'));
-  for (let k = 0; k < 200; k++) step(st, {});
+  for (let k = 0; k < 200; k++) step(st, {}, TR);
   assert.deepEqual(st.kickback, { left: true, right: true });
   assert.equal(newGame('a3', 1).kickback.left, true);
   assert.equal(saverOn(newGame('a3', 1)), true);
@@ -581,7 +633,7 @@ test('a ball lying still off the flippers gets a soft nudge; one lying on a flip
     st.ball.vy = 0;
     st.ball.x = x;
     st.ball.y = y - r - AGES.a6.R + 0.5;
-    nudge = step(st, {}).some((e) => e.kind === 'nudge');
+    nudge = step(st, {}, TR).some((e) => e.kind === 'nudge');
   }
   assert.ok(nudge, 'nudged');
   // 3-5: a ball in the V between the flippers at rest stays there until a flipper moves
@@ -590,13 +642,13 @@ test('a ball lying still off the flippers gets a soft nudge; one lying on a flip
   g.gate = true;
   g.ball = { x: XC, y: 820, vx: 0, vy: 0 };
   const ev = [];
-  for (let i = 0; i < 6 * 120; i++) ev.push(...step(g, {}));
+  for (let i = 0; i < 6 * 120; i++) ev.push(...step(g, {}, TR));
   assert.equal(g.phase, 'play', 'the ball waits in the V');
   assert.ok(g.onFlipper);
   assert.ok(!ev.some((e) => e.kind === 'nudge' || e.kind === 'saved'));
   // a tap: off it goes
-  for (let i = 0; i < 20; i++) step(g, { left: true });
-  for (let i = 0; i < 30; i++) step(g, {});
+  for (let i = 0; i < 20; i++) step(g, { left: true }, TR);
+  for (let i = 0; i < 30; i++) step(g, {}, TR);
   assert.ok(g.ball.y < 780, `up it went (${g.ball.y.toFixed(0)})`);
 });
 

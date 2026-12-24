@@ -2847,6 +2847,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) #screen-flipperkast[data-table='tuin'] .fk-stage { background: rgba(95, 194, 168, 0.1); }
 :where(html.groot-scherm) #screen-flipperkast[data-table='zee'] .fk-stage { background: rgba(106, 168, 232, 0.1); }
 :where(html.groot-scherm) #screen-flipperkast[data-table='ruimte'] .fk-stage { background: rgba(155, 140, 240, 0.12); }
+:where(html.groot-scherm) .fk-cue { inset: 0; }
+:where(html.groot-scherm) .fk-hand { width: calc(44px * var(--bz-ui)); height: calc(62px * var(--bz-ui)); transform: translate(-50%, -20%); }
+:where(html.groot-scherm) .fk-hand svg { width: 100%; height: 100%; }
 /* games/mollen/mollen.css */
 :where(html.groot-scherm) .ml-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
 :where(html.groot-scherm) .ml-age .option-art > svg { border-radius: calc(8px * var(--bz-ui)); }

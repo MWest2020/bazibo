@@ -12,13 +12,16 @@ to everyone (concepts only).
   - **3-5, de tuin** (the garden): big flippers, a slow ball, three stars. The ball saver is always on and the outlanes
     are closed: nothing is ever lost. At rest the flippers' tips are too close for the ball to fall between them, so a
     ball that comes down waits in the V until the child taps.
-  - **6-7, de zee** (the sea): shells for bumpers, five stars of which one swims (a little fish carrying it drifts
+  - **6-7, de zee** (the sea): shells for bumpers, a loop over the top, five stars of which one swims (a little fish carrying it drifts
     slowly to and fro at one pace), a quicker ball. The ball saver holds for the first 8 seconds after a launch; the
     outlanes stay closed.
-  - **8-10, de ruimte** (space): planets for bumpers, four stars and three lanes, the quickest ball, open outlanes with a
-    kickback in each (it sends one ball per ball back up, its little arrow lit while it still can) and a ball saver of 5
+  - **8-10, de ruimte** (space): planets for bumpers, four stars, three lanes and a loop over the top, the quickest ball,
+    open outlanes with a kickback in each (it sends one ball back up, its little arrow lit while it still can; a new ball
+    or a loop lights both again) and a ball saver of 5
     seconds.
-- **The goal**: make every star shine, then shoot the ball into the hole. A star is a round target; hit by the ball it
+- **The goal**: make every star shine, then shoot the ball into the hole. On the sea and space a loop is one of the
+  goals: the ball shot up one side so hard that it runs along the round top and down the other side (a launch from the
+  spring never counts); in the garden a loop is a toy, a rainbow along the top. A star is a round target; hit by the ball it
   turns gold, stays gold and flies up to its place in the row of goals in the frame's top band (the table holds its
   breath a moment as it lights). On the space table each lane lights when the ball rolls through it while it is dark; a
   flip moves the lit lanes round (left to the left, right to the right), so an older child can line a dark one up, and
@@ -26,18 +29,27 @@ to everyone (concepts only).
   the hole glows (the garden's big flower, the sea's shell, space's moon) and draws a ball that comes near gently in: the
   last shot, then a moment of shining and the win card. Before that the hole is a toy: it keeps the ball a moment and
   pops it out again. No score, no clock, no time limit.
+- **The row of goals** in the top band: a star per star, an arrow per lane (filled from the left by how many shine, so a
+  flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
+  little picture (flower, shell, moon), gold once it glows.
 - **Three layouts of stars per table**: a new game (Nog een keer) takes another layout than the last (`pickLayout`,
   the last one kept per age as `lastLayout`).
 - **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,
   saved, "Hup, daar is de bal weer!") and after a short pause the next ball waits on the spring. Lit stars stay lit.
 - **The stars at the end** (the win card, the menu) count the balls that ran out without the saver, as extra tries,
   never time: 0-2 three stars, 3-5 two, more one (`starsFor`). 3-5 always gets three, so its win card shows the
-  garden's picture instead of a rating. While the ball saver holds, a soft bridge of light shows between the flippers.
+  garden's picture instead of a rating. While the ball saver holds, a soft bridge of light shows between the flippers;
+  in its last second and a half it breathes quicker. A ball that runs out rolls visibly back along the bottom to the
+  spring (a saved one quicker, with a bright little sound).
 - **Touch**: the whole screen is the touch zone, not just the table. A finger on the left half holds the left flipper
   up, on the right half the right one, for as long as it stays down; two fingers, both. While the ball waits on the
   spring the right half pulls the spring instead (no flipper, no sound of one): let go and the ball shoots. A quick tap is
   enough (every launch reaches the field); holding longer pulls harder; a soft arrow by the spring shows the way. A touch
-  the system breaks off only lets go.
+  the system breaks off only lets go. A tap so quick that it starts and ends between two frames still lifts its flipper
+  (`TAP_HOLD`). Flippers go up quickly and come down a little softer. Where the device can, a very short buzz on a
+  flipper hitting the ball and a star lighting, only while the sound is on.
+- **For children who do not read yet**: a pulsing hand on the spring before the first launch, and on both sides when the
+  hint says to tap left or right.
 - **Keys**: ArrowLeft, Z, A or the left Shift for the left flipper; ArrowRight, M, L, / or the right Shift for the right
   one; Space, ArrowDown or Enter for the spring (held and let go). Escape or P pauses.
 - **The pause**: a round button in the frame's top left corner. Its card: Verder spelen, Opnieuw beginnen, Naar het
@@ -49,7 +61,8 @@ to everyone (concepts only).
 - **Accessible**: real buttons with names; the table is one picture whose name says how many stars shine; a live line
   says each star, lane and ball; big touch zones (half the screen each). With reduced motion the ball still moves (the
   game is motion) but its faint trail, the rings round a star that lights, the star flying to the row, the breathing
-  outlines, the bumpers' swell and fading glow and the celebration's dancing row do not show (a hit bumper only changes
+  outlines, the bumpers' swell, fading glow and little bits, the rainbow, the stars' fountain at the win and the celebration's
+  dancing row do not show; the hands do not pulse; no buzz (a hit bumper only changes
   colour). No flashing: a bumper glows softly and fades in a third of a second.
 - **Sounds**: our own, synthesised in `web/js/audio.js` (`flipTok`, `bumperBoing`, `slingBoing`, `starShine`,
   `springGo`, `ballHome`, `holeGulp`, `holePop`, `wallTap`), soft and rate-limited, following the app's sound setting; the shell's win tune at the end. No
@@ -88,8 +101,8 @@ to everyone (concepts only).
 - **Every table can be finished** (`tests/flipperkast.solvable.test.js`): a simple player that flips when the ball comes
   near (`botInput`) finishes every table (every layout, the last shot included) on 24 seeds, the median game within two
   minutes, and a child tapping at random finishes the garden without losing a ball. Measured with that player (24
-  seeds): the garden about 13 s, the sea about 29 s, space about 93 s (median; space with about 4 balls run out, where
-  skill shows); a child tapping at random about 25 s in the garden.
+  seeds): the garden about 19 s, the sea about 45 s, space about 2 minutes (median; space with about 4 balls run out,
+  where skill shows); a child tapping at random about 25 s in the garden.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
 

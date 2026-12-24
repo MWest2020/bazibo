@@ -58,3 +58,11 @@
 #screen-flipperkast[data-table='tuin'] .fk-stage { background: rgba(95, 194, 168, 0.1); }
 #screen-flipperkast[data-table='zee'] .fk-stage { background: rgba(106, 168, 232, 0.1); }
 #screen-flipperkast[data-table='ruimte'] .fk-stage { background: rgba(155, 140, 240, 0.12); }
+
+/* for children who do not read yet: a hand where to touch, pulsing softly (still with reduced motion) */
+.fk-cue { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+.fk-cue[hidden] { display: none; }
+.fk-hand { position: absolute; width: 44px; height: 62px; transform: translate(-50%, -20%); animation: fk-tap 1.1s ease-in-out infinite; }
+.fk-hand svg { width: 100%; height: 100%; display: block; }
+@keyframes fk-tap { 0%, 100% { transform: translate(-50%, -20%); } 50% { transform: translate(-50%, -6%) scale(0.92); } }
+@media (prefers-reduced-motion: reduce) { .fk-hand { animation: none; } }

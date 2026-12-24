@@ -37,7 +37,8 @@ export const PLUNGER_PULL = 38; // how far the spring is pulled at most (never p
 export const LANE_CX = (LANE_X + XR) / 2; // the ball's x on the spring
 export const DRAIN_Y = 992; // below this (in the field) a ball has run out
 export const GATE = Object.freeze({ a: Object.freeze([XR, 296]), b: Object.freeze([LANE_X, 330]) }); // closes the lane once the ball is out
-export const SERVE_WAIT = 0.8; // seconds between a ball running out and the next one on the spring
+export const SERVE_WAIT = 0.9; // seconds between a ball running out and the next one on the spring (it rolls back to it)
+export const SAVED_WAIT = 0.5; // the same for a ball the saver caught
 export const PULL_FULL = 0.8; // seconds of holding to pull the spring all the way
 export const TAP_POWER = 0.55; // a quick tap launches with this much (enough: every launch reaches the field)
 export const HOLD_TIME = 0.75; // seconds the hole keeps the ball before it pops it out again
@@ -63,6 +64,8 @@ export const AGES = Object.freeze({
 // glows, and the ball in it is the last shot), three layouts of stars (round targets that light up and stay lit: the
 // goal; a new game takes another layout than the last) and, on the space table, three lanes at the top between short
 // guides (roll through a dark one and it lights; a flip moves the lit ones round, so a child can line a dark one up).
+// A loop: the ball shot up one side so hard that it runs along the round top and down the other side; on the sea one is
+// a goal (sea and space), in the garden it is a toy (`loops`).
 // On the sea table one star swims: a fish carrying it drifts slowly to and fro (`swim`: [reach, seconds a round]).
 export const TABLES = Object.freeze({
   tuin: Object.freeze({
@@ -74,6 +77,7 @@ export const TABLES = Object.freeze({
       Object.freeze([[172, 470, 30], [332, 470, 30], [252, 600, 28]]),
     ]),
     lanes: Object.freeze([]),
+    loops: Object.freeze([]), // the garden: a loop over the top is a toy (a rainbow), not a goal
   }),
   zee: Object.freeze({
     bumpers: Object.freeze([[160, 330, 33], [344, 330, 33], [252, 240, 30]]),
@@ -85,6 +89,7 @@ export const TABLES = Object.freeze({
       Object.freeze([[364, 200, 24], [100, 410, 24], [404, 410, 24], [252, 655, 24]]),
     ]),
     lanes: Object.freeze([]),
+    loops: Object.freeze(['any']), // one loop over the top, either way
   }),
   ruimte: Object.freeze({
     bumpers: Object.freeze([[160, 370, 30], [344, 370, 30], [252, 460, 28]]),
@@ -95,6 +100,7 @@ export const TABLES = Object.freeze({
       Object.freeze([[252, 560, 23], [110, 560, 23], [394, 560, 23], [252, 650, 23]]),
     ]),
     lanes: Object.freeze([[160, 228], [228, 296], [296, 364]]), // between guides at these x; the sensor at LANE_Y
+    loops: Object.freeze(['any']), // one loop over the top, either way
   }),
 });
 export const LANE_GUIDE = Object.freeze({ y0: 206, y1: 262, t: 5 });
@@ -118,7 +124,7 @@ export const tableOf = (age) => AGES[cleanAge(age)].table;
 /** How many goals a table has (its stars and lanes). */
 export const goalCount = (age) => {
   const tb = TABLES[tableOf(age)];
-  return tb.layouts[0].length + (tb.swim ? 1 : 0) + tb.lanes.length;
+  return tb.layouts[0].length + (tb.swim ? 1 : 0) + tb.lanes.length + tb.loops.length;
 };
 
 /** The layout of stars a new game takes: from the seed, never `avoid` (the last one) when there is another. */
@@ -248,7 +254,9 @@ export function newGame(age, seed = 1, avoid = -1) {
     pull: 0, // the spring: 0..1
     pulling: false,
     gate: false, // the lane's gate, closed once the ball is out on the field
-    lit: { stars: Array.from({ length: stars }, () => false), lanes: tb.lanes.map(() => false) },
+    lit: { stars: Array.from({ length: stars }, () => false), lanes: tb.lanes.map(() => false), loops: tb.loops.map(() => false) },
+    orbit: null, // a loop under way: { side, t }
+    riding: false,
     finale: false, // every star shines: the hole glows, the ball in it is the last shot
     kickback: { left: true, right: true }, // open outlanes (8-10): each sends one ball per ball back up, then waits for the next ball
     hole: { cool: 0, wait: 0 },
@@ -268,8 +276,8 @@ export function newGame(age, seed = 1, avoid = -1) {
   return st;
 }
 
-export const litCount = (st) => st.lit.stars.filter(Boolean).length + st.lit.lanes.filter(Boolean).length;
-export const allLit = (st) => st.lit.stars.every(Boolean) && st.lit.lanes.every(Boolean);
+export const litCount = (st) => st.lit.stars.filter(Boolean).length + st.lit.lanes.filter(Boolean).length + st.lit.loops.filter(Boolean).length;
+export const allLit = (st) => st.lit.stars.every(Boolean) && st.lit.lanes.every(Boolean) && st.lit.loops.every(Boolean);
 
 /** Is the ball saver on now (a ball that runs out comes back as if nothing happened)? */
 export const saverOn = (st) => st.time - st.launchedAt <= AGES[st.age].saver;
@@ -421,12 +429,48 @@ function collide(st, ev, rand) {
     const om = side === 'left' ? f.w : -f.w;
     const rx = c.x - L.p.x;
     const ry = c.y - L.p.y;
-    resolve(b, dx, dy, reach - d, FLIP_E, -om * ry, om * rx);
+    const hit = resolve(b, dx, dy, reach - d, FLIP_E, -om * ry, om * rx);
+    if (om && hit > 150 && ready(`flip-${side}`, 0.15)) ev.push({ kind: 'flipHit', side });
   }
   const v = Math.hypot(b.vx, b.vy);
   if (v > cfg.vmax) {
     b.vx *= cfg.vmax / v;
     b.vy *= cfg.vmax / v;
+  }
+}
+
+/**
+ * A loop over the top: the ball comes up one side into the band along the round top (going up, out on the field), and
+ * runs along it over the middle to the other side. A launch from the spring never counts (it starts in the lane).
+ */
+export const ORBIT_BAND = 50; // how near the round top the ball must run (beyond touching it)
+function loopCheck(st, ev) {
+  const cfg = AGES[st.age];
+  const b = st.ball;
+  const d = Math.hypot(b.x - ARCH.cx, b.y - ARCH.cy);
+  const band = b.y < ARCH.cy && d > ARCH.r - WALL_T - cfg.R - ORBIT_BAND;
+  if (st.riding && b.y > ARCH.cy + 40 && b.x < LANE_X) st.riding = false;
+  if (!band || st.phase !== 'play') {
+    st.orbit = null;
+    return;
+  }
+  if (!st.orbit) {
+    if (st.riding && b.y > ARCH.cy + 40 && b.x < LANE_X) st.riding = false; // the launch's ride over the top is over
+    if (!st.riding && st.gate && b.vy < 0 && b.y > ARCH.cy - 170) st.orbit = { side: b.x < ARCH.cx ? 'left' : 'right', t: st.time };
+    return;
+  }
+  const side = st.orbit.side;
+  if ((side === 'left' && b.x > ARCH.cx + 120) || (side === 'right' && b.x < ARCH.cx - 120)) {
+    st.orbit = null;
+    const loops = TABLES[st.table].loops;
+    const k = loops.findIndex((w, i) => !st.lit.loops[i] && (w === 'any' || w === side));
+    if (k >= 0) st.lit.loops[k] = true;
+    ev.push({ kind: 'loop', side, i: k, first: k >= 0 });
+    // space: a loop lights the outlanes' kickbacks again
+    if (AGES[st.age].outlanes && !(st.kickback.left && st.kickback.right)) {
+      st.kickback = { left: true, right: true };
+      ev.push({ kind: 'kickbackLit' });
+    }
   }
 }
 
@@ -451,8 +495,8 @@ function onSpring(st) {
 /** The launch speed for a spring pulled `p` (0..1): even the softest reaches the field. */
 export function launchSpeed(age, p) {
   const cfg = AGES[cleanAge(age)];
-  const lo = Math.sqrt(2 * cfg.g * 900);
-  const hi = Math.sqrt(2 * cfg.g * 1180);
+  const lo = Math.sqrt(2 * cfg.g * 860);
+  const hi = Math.sqrt(2 * cfg.g * 1250);
   const q = Math.max(0, Math.min(1, p));
   return lo + (hi - lo) * q;
 }
@@ -482,7 +526,7 @@ export function step(st, input = {}, rand = Math.random) {
     }
     f.up = want;
     const target = want ? FLIP_UP : FLIP_REST;
-    const da = cfg.omega * STEP;
+    const da = cfg.omega * STEP * (want ? 1 : 0.7); // up quick, down a little softer
     f.a = target < f.a ? Math.max(target, f.a - da) : Math.min(target, f.a + da);
     f.w = (f.a - from[side]) / STEP;
   }
@@ -500,7 +544,7 @@ export function step(st, input = {}, rand = Math.random) {
         const lanes = st.lit.lanes;
         for (let k = 0; k < lanes.length && st.lit.lanes[1] && !lanes.every(Boolean); k++) st.lit.lanes = [...st.lit.lanes.slice(1), st.lit.lanes[0]];
         if (st.lit.lanes !== lanes) ev.push({ kind: 'laneShift', side: 'left' });
-        st.ball.vx = (rand() < 0.5 ? -1 : 1) * (60 + rand() * 80);
+        st.ball.vx = (rand() < 0.5 ? -1 : 1) * (20 + rand() * 40);
         st.ball.vy = -Math.sqrt(2 * cfg.g * 240);
       } else {
         // up and to one side, past the bumper above the hole
@@ -538,6 +582,7 @@ export function step(st, input = {}, rand = Math.random) {
       st.ball.vy = -launchSpeed(st.age, p);
       st.phase = 'play';
       st.launchedAt = st.time;
+      st.riding = true; // the ride from the spring over the top is no loop
       ev.push({ kind: 'launch', p });
       return ev;
     }
@@ -597,6 +642,7 @@ export function step(st, input = {}, rand = Math.random) {
     }
   }
   const b2 = st.ball;
+  loopCheck(st, ev);
   // the lane's gate closes once the ball is out on the field; a soft launch that falls back waits on the spring again
   if (!st.gate && b2.x < LANE_X - cfg.R - WALL_T) st.gate = true;
   if (!st.gate && b2.x > LANE_X && b2.y >= PLUNGER_TOP - cfg.R - 1 && b2.vy >= 0) {
@@ -634,7 +680,7 @@ export function step(st, input = {}, rand = Math.random) {
     if (saved) st.saved++;
     else st.lost++;
     st.phase = 'out';
-    st.wait = SERVE_WAIT;
+    st.wait = saved ? SAVED_WAIT : SERVE_WAIT; // a saved ball is back quicker
     st.gate = false;
     ev.push({ kind: saved ? 'saved' : 'out', lost: st.lost });
     return ev;
