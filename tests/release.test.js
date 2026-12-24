@@ -37,6 +37,7 @@ const APP = Object.freeze({
   kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
   'apparaten-vergeten': 'forget devices of a code, on the website and in the apps (js/code-devices.js, js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'code-andere-apps': 'where a code is and under Over Bazibo, the line that it works in several of our apps (no single app named), and on the website a button to westerweel.work/code/ (js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
+  'sectie-tekenen': 'the home screen: Tekenen as a section of its own after Creatief, the sections as data (js/section-map.js LAYOUTS; Mark, 24 Dec 2026)',
   voorlezen: 'Voorlezen: a speaker button on how-to cards, play screens and menus, set behind the gate in Settings (js/voorlezen.js, js/voorlezen-ui.js)',
 });
 

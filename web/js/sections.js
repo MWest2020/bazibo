@@ -5,12 +5,17 @@
 // sections on the home screen.
 //
 // The list holds the ids of the sections that are off (GROUPS in games.js: learning, books, puzzles, board,
-// creative, action; Mijn spelletjes is not a section a parent switches off). At least one section of the home
-// screen always stays on: a parent can never empty it.
+// creative, action, and those of section-map.js's layouts: drawing; Mijn spelletjes is not a section a parent switches
+// off). At least one section of the home screen always stays on: a parent can never empty it.
+//
+// The order (release flag 'ouders-volgorde'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?"):
+// settings.sectionOrder, on this device only, the section ids in the order a parent put them; empty is the default
+// order. A section the list does not name (a new one, or one whose flag came on) stands right behind the one before it
+// in the default order, so Tekenen comes after Creatief wherever a parent put Creatief.
 
-import { GROUPS } from './games.js';
+import { ALL_SECTION_IDS } from './section-map.js';
 
-const KNOWN = new Set(GROUPS.map((g) => g.id));
+const KNOWN = new Set(ALL_SECTION_IDS);
 const MAX = 16; // a bound on what a save can hold; more than there are sections
 
 /** Whatever is stored, as a clean list: known section ids, each once, in their order. An id this version does
@@ -46,4 +51,70 @@ export function setSection(present, hidden, id, on) {
   if (on) return now.filter((x) => x !== id);
   if (now.includes(id) || !canHide(present, now, id)) return now;
   return [...now, id];
+}
+
+// ---------- the order (flag 'ouders-volgorde') ----------
+
+const ID = /^[a-z][a-z0-9-]{0,31}$/;
+
+/** A stored order as a clean list: section-like ids, each once (an id this version does not know stays: a newer
+ *  version may have written it, and it keeps its place). */
+export function readOrder(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const v of raw.slice(0, MAX)) if (typeof v === 'string' && ID.test(v) && !out.includes(v)) out.push(v);
+  return out;
+}
+
+/** `list` with each id of `base` it lacks put right behind the nearest one before it in `base` (none: at the front). */
+function fillIn(list, base) {
+  const out = [...list];
+  base.forEach((id, i) => {
+    if (out.includes(id)) return;
+    let at = 0;
+    for (let k = i - 1; k >= 0; k--) {
+      const j = out.indexOf(base[k]);
+      if (j >= 0) {
+        at = j + 1;
+        break;
+      }
+    }
+    out.splice(at, 0, id);
+  });
+  return out;
+}
+
+/** The sections there now (`present`, in the default order) in the order a parent chose (`order`, as stored). */
+export function orderedSections(present, order) {
+  const mine = readOrder(order).filter((id) => present.includes(id));
+  return fillIn(mine, present);
+}
+
+/** Whether section `id` can move `by` places (-1 up, +1 down) among those there now. */
+export function canMove(present, order, id, by) {
+  const now = orderedSections(present, order);
+  const i = now.indexOf(id);
+  return i >= 0 && i + by >= 0 && i + by < now.length;
+}
+
+/** Section `id` one place up (`by` -1) or down (+1) among the sections there now: the new list to store. The ids of
+ *  sections that are not there now keep their places in it (a section whose flag is off comes back where it was). */
+export function moveSection(present, order, id, by) {
+  const stored = readOrder(order);
+  const full = fillIn(stored, orderedSections(present, stored));
+  const now = full.filter((x) => present.includes(x));
+  const i = now.indexOf(id);
+  const j = i + by;
+  if (i < 0 || j < 0 || j >= now.length || Math.abs(by) !== 1) return stored;
+  const other = now[j];
+  const a = full.indexOf(id);
+  const b = full.indexOf(other);
+  full[a] = other;
+  full[b] = id;
+  return full;
+}
+
+/** Whether the stored order is the default for the sections there now (then Standaardvolgorde has nothing to do). */
+export function isDefaultOrder(present, order) {
+  return orderedSections(present, order).join() === present.join();
 }

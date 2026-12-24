@@ -93,3 +93,23 @@ test("Boekenplank's mark (SHELF_MARK in main.js, no scrap of the logo's ring) ke
   const allowed = new Set(['#fbf7f0', ...[...tokens.matchAll(/--bz-(?:brand|brand-dark|learning-acc|creative-acc):\s*(#[0-9a-f]{6})/g)].map((x) => x[1])]);
   for (const [, c] of svg.matchAll(/fill="(#[0-9a-f]{6})"/g)) assert.ok(allowed.has(c), `${c} is no brand colour`);
 });
+
+test("Tekenen (flag 'sectie-tekenen') wears the creative family's pink, as the sections plan of December 2026 has it", () => {
+  const css = read('web/css/style.css');
+  assert.match(css, /\[data-group="tekenen"\] \{ --bz-group-acc: var\(--bz-creative-acc\); --bz-group-tint: var\(--bz-creative-tint\); --bz-group-ink: var\(--bz-creative-ink\); \}/);
+});
+
+test("Tekenen's mark (PENCIL_MARK in main.js, the plan's pencil cut in three pieces) keeps the drawing rules and the brand's colours; the logo's ring is unchanged", () => {
+  const src = read('web/js/main.js');
+  const m = /const PENCIL_MARK = ([\s\S]*?);\n/.exec(src);
+  assert.ok(m, 'PENCIL_MARK in main.js');
+  const svg = [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]).join('');
+  assert.match(svg, /^<svg [^>]*aria-hidden="true"/);
+  assert.doesNotMatch(svg, /\sid=|url\(#|style=|<use|href=|<text/);
+  const plan = JSON.parse(read('docs/design/mockups-2026-12-sections/design.json')).sections.find((s) => s.id === 'tekenen');
+  assert.equal(svg, plan.mark, "the plan's mark, as it is");
+  const css = read('web/css/style.css');
+  const allowed = new Set(['#fbf7f0', ...[...css.matchAll(/--bz-(?:brand|brand-dark|learning-acc|creative-acc):\s*(#[0-9a-f]{6})/g)].map((x) => x[1])]);
+  for (const [, c] of svg.matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/g)) assert.ok(allowed.has(c), `${c} is no brand colour`);
+  assert.throws(() => markSvg('tekenen'), /no such group/, 'no b of its own: the ring stays the five groups');
+});

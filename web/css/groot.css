@@ -161,6 +161,12 @@ html:lang(cs):where(.groot-scherm), html:lang(sv):where(.groot-scherm), html:lan
 :where(html.groot-scherm) .sections-row .setting-text { font-size: 0.95rem; }
 :where(html.groot-scherm) .sections-row .seg-btn[aria-disabled="true"] { border-style: dashed; }
 :where(html.groot-scherm) .sections-note { max-width: calc(480px * var(--bz-ui)); margin: calc(12px * var(--bz-ui)) auto 0; font-weight: 800; }
+:where(html.groot-scherm) .sections-head-moves h3 { flex: 1; min-width: 0; }
+:where(html.groot-scherm) .sections-move { gap: calc(8px * var(--bz-ui)); flex: none; }
+:where(html.groot-scherm) .btn.icon.sections-move-btn { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); }
+:where(html.groot-scherm) .sections-move-btn svg { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); margin: auto; }
+:where(html.groot-scherm) .btn.icon.sections-move-btn[aria-disabled="true"], :where(html.groot-scherm) .sections-order-reset .btn[aria-disabled="true"] { box-shadow: inset 0 0 0 calc(2px * var(--bz-ui)) var(--bz-ink-quiet); }
+:where(html.groot-scherm) .sections-order-reset { margin: calc(4px * var(--bz-ui)) 0 calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .sections-say { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); margin: calc(-1px * var(--bz-ui)); clip-path: inset(50%); }
 :where(html.groot-scherm) .settings-scroll.tiles-on { flex-direction: column; gap: calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .tiles-on .set-quick { grid-template-columns: 1fr; gap: calc(12px * var(--bz-ui)); width: 100%; max-width: calc(1040px * var(--bz-ui)); margin: 0 auto; }

@@ -22,6 +22,7 @@ import { readFileSync, writeFileSync, mkdirSync, existsSync, readdirSync, rmSync
 import { dirname, join, resolve, relative, isAbsolute } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAMES, GROUPS, WORD_GAMES, hiddenForLang } from '../web/js/games.js';
+import { sectionsFor, groupOf, LAYOUTS } from '../web/js/section-map.js';
 import { released, RELEASE, TEST } from '../web/js/release.js';
 import { t, setLang } from '../web/js/i18n.js';
 import { BRAND } from '../web/js/brand.js';
@@ -90,9 +91,13 @@ const titleOf = (g, lang) => {
   setLang(lang);
   return clean(t(g.titleKey));
 };
+// the rows of the home screen as the app has them (web/js/section-map.js): GROUPS with the layouts whose flags are on
+// here (textOn: for players, or 'test' in the acceptance copy), and each game in the row the app puts it in
+const SECTION_KEYS = new Map([...GROUPS, ...LAYOUTS.flatMap((l) => l.sections || [])].map((g) => [g.id, g.titleKey]));
+const siteSections = () => sectionsFor((f) => textOn(f));
 const groupTitle = (id, lang) => {
   setLang(lang);
-  return t(GROUPS.find((g) => g.id === id).titleKey);
+  return t(SECTION_KEYS.get(id));
 };
 export const slugOf = (title) =>
   title.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -252,7 +257,7 @@ export function siteGames() {
     }
     return {
       id: g.id,
-      group: g.group,
+      group: groupOf(g, (f) => textOn(f)),
       title,
       slug: { nl: slugOf(title.nl), en: slugOf(title.en) },
       ages: AGES[g.id],
@@ -506,7 +511,7 @@ ${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.tit
 // the sections with a game a player can see, as words: "Leren, puzzels, bordspellen, creatief en actie"
 const LIST_WORDS = { nl: { board: 'bordspellen', books: 'verhalen', and: 'en' }, en: { board: 'board games', books: 'stories', and: 'and' } };
 function groupList(lang, games = siteGames()) {
-  const names = GROUPS.filter((g) => games.some((x) => x.group === g.id))
+  const names = siteSections().filter((g) => games.some((x) => x.group === g.id))
     .map((g) => (LIST_WORDS[lang][g.id] || groupTitle(g.id, lang)).toLowerCase());
   const s = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${LIST_WORDS[lang].and} ${names.at(-1)}` : names.join('');
   return s.charAt(0).toUpperCase() + s.slice(1);
@@ -516,7 +521,7 @@ function indexPage(lang, games) {
   const u = UI[lang];
   const dir = DIRS.games[lang];
   const nl = lang === 'nl';
-  const groups = GROUPS.map((gr) => {
+  const groups = siteSections().map((gr) => {
     const list = games.filter((g) => g.group === gr.id);
     if (!list.length) return '';
     return `  <h2>${esc(groupTitle(gr.id, lang))}</h2>
@@ -570,7 +575,7 @@ function teachersPage(lang, games) {
   const nl = lang === 'nl';
   const dir = DIRS.teachers[lang];
   const link = (g) => `<a href="${rel(dir, gameDir(g, lang))}">${esc(g.title[lang])}</a>`;
-  const byGroup = (list) => GROUPS.map((gr) => {
+  const byGroup = (list) => siteSections().map((gr) => {
     const l = list.filter((g) => g.group === gr.id);
     return l.length ? `<li><strong>${esc(groupTitle(gr.id, lang))}</strong>: ${l.map(link).join(', ')}</li>` : '';
   }).filter(Boolean).join('\n    ');
@@ -609,7 +614,7 @@ ${textOn('site-naast-methode') ? METHOD.nl : ''}
   <h2 id="digibord">Een spel openen op het digibord</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in de browser van het digibord.</li>
-    <li>Het startscherm heeft een rij per soort: ${GROUPS.filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'nl'))).join(', ')}. Tik op de tegel van het spel. Elke spelpagina hieronder zegt in welke rij het staat.</li>
+    <li>Het startscherm heeft een rij per soort: ${siteSections().filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'nl'))).join(', ')}. Tik op de tegel van het spel. Elke spelpagina hieronder zegt in welke rij het staat.</li>
     <li>Het geluid zet je uit bij Instellingen › Geluid; daar kies je ook de taal.</li>
     <li>Volledig scherm: F11 in de browser (Windows).</li>
   </ol>
@@ -651,7 +656,7 @@ ${textOn('site-naast-methode') ? METHOD.en : ''}
   <h2 id="whiteboard">Opening a game on the whiteboard</h2>
   <ol>
     <li>Open <strong>bazibo.nl</strong> in the whiteboard's browser.</li>
-    <li>The home screen has a row per kind: ${GROUPS.filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'en'))).join(', ')}. Tap the game's tile. Each game page below says which row it is in.</li>
+    <li>The home screen has a row per kind: ${siteSections().filter((g) => siteGames().some((x) => x.group === g.id)).map((g) => esc(groupTitle(g.id, 'en'))).join(', ')}. Tap the game's tile. Each game page below says which row it is in.</li>
     <li>Turn the sound off in Settings › Sound; the language is chosen there too.</li>
     <li>Full screen: F11 in the browser (Windows).</li>
   </ol>
@@ -931,7 +936,7 @@ function langPage(lang, games) {
   const name = (g) => (own ? g.title[lang] : nameIn(g.id, lang));
   // a game here because of a 'test' flag (its words in this language): the red mark in the acceptance copy
   const item = (g) => testSpan(() => playedIn(g.id, lang), own ? `<a href="${rel(dir, gameDir(g, lang))}">${esc(name(g))}</a>` : esc(name(g)));
-  const groups = GROUPS.map((gr) => {
+  const groups = siteSections().map((gr) => {
     const list = here.filter((g) => g.group === gr.id);
     if (!list.length) return '';
     return `  <h3>${esc(groupTitle(gr.id, lang))}</h3>\n  <p>${list.map(item).join(' · ')}</p>`;
@@ -1009,7 +1014,7 @@ function llms(games, full) {
     '- Open source under the MIT licence: https://github.com/MWest2020/bazibo',
     '',
   ];
-  for (const gr of GROUPS) {
+  for (const gr of siteSections()) {
     const list = games.filter((g) => g.group === gr.id);
     if (!list.length) continue;
     lines.push(`## Games: ${groupTitle(gr.id, 'en')} (${groupTitle(gr.id, 'nl')})`, '');

@@ -26,6 +26,10 @@
 //                 kerst: false,           // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
 //                 hiddenSections: ['action'],  // sections of the home screen a parent switched off (sections.js,
 //                                         // flag 'ouders-secties'); this device only, never transferred
+//                 sectionOrder: ['creative', 'learning'],  // the order a parent put the sections in (sections.js,
+//                                         // flag 'ouders-volgorde'; none/[] = the default); this device only, never transferred
+//                 sectionsMet: ['tekenen'],  // the new sections of section-map.js's layouts this device has started with
+//                                         // (migrateSections: once each); this device only, never transferred
 //                 ages: ['3-5', '6-7'],   // Leeftijden: the age bands a parent chose (ages.js, flag 'ouders-leeftijd';
 //                                         // none/[] = every age); this device only, never transferred
 //                 onlyFree: true,         // Alleen gratis spellen: a parent hid the full version's choices (free-only.js
@@ -310,6 +314,9 @@ export function mergeSaves(stored, session, sessionSettingsChanged) {
     const unknown = sectionIds ? theirs.filter((v) => typeof v === 'string' && v.length <= 32 && !sectionIds.has(v)) : [];
     out.settings = { ...out.settings, hiddenSections: [...new Set([...session.settings.hiddenSections, ...unknown])] };
   }
+  // the order of the sections chosen meanwhile (only a parent's choice is in the session; sectionsMet is not carried over:
+  // a session that could not read the save never knew what the parent had switched off, so the step runs again)
+  if (Array.isArray(session.settings?.sectionOrder)) out.settings = { ...out.settings, sectionOrder: cleanIds(session.settings.sectionOrder) };
   // "Mijn spelletjes" starred in a session that could not read the save (it started without the list): on its
   // own like micGate, so a star never brings the session's default sound and language along; the stored list
   // first, then the session's new stars, so a failed read never loses a star
@@ -584,6 +591,32 @@ export function saveHiddenSections(list, known) {
   const mine = (Array.isArray(list) ? list : []).filter((v) => typeof v === 'string' && keep.has(v));
   save.settings = { ...save.settings, hiddenSections: [...new Set([...mine, ...unknown])] };
   persist(); // not settingsTouched, like the theme
+}
+
+/** A list of section ids as stored: strings of a section's shape, each once, at most 16. */
+const cleanIds = (list) => [...new Set((Array.isArray(list) ? list : []).filter((v) => typeof v === 'string' && /^[a-z][a-z0-9-]{0,31}$/.test(v)))].slice(0, 16);
+
+/** The order of the sections (sections.js, flag 'ouders-volgorde'): the ids in a parent's order, as stored ([]: the
+ *  default; sections.js orderedSections reads it). This device only, never in a transfer, like the theme. */
+export function loadSectionOrder() {
+  return cleanIds(save.settings.sectionOrder);
+}
+
+export function saveSectionOrder(list) {
+  if (!Array.isArray(list)) return;
+  save.settings = { ...save.settings, sectionOrder: cleanIds(list) };
+  persist(); // not settingsTouched, like the theme
+}
+
+/** The new sections (section-map.js migrateSections) this device has already started with. This device only. */
+export function loadSectionsMet() {
+  return cleanIds(save.settings.sectionsMet);
+}
+
+export function saveSectionsMet(list) {
+  if (!Array.isArray(list)) return;
+  save.settings = { ...save.settings, sectionsMet: cleanIds(list) };
+  persist();
 }
 
 /**

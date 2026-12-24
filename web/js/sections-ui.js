@@ -7,23 +7,31 @@
 // one block per section of the home screen (its mark, its name, the games in it, Aan / Uit). A switch takes effect
 // at once and is kept on this device. The last section that shows cannot be switched off: its Uit says so in a
 // calm line instead.
+//
+// Volgorde (flag 'ouders-volgorde'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?"): each block gets
+// Omhoog / Omlaag (real buttons, 48 px, a name that says which section; the first one's Omhoog and the last one's Omlaag
+// are quiet), and under the blocks Standaardvolgorde. A move takes effect at once, is kept on this device and is said
+// in the live region ("Tekenen staat nu op plek 3 van 7."); the focus stays on the button that was pressed.
 
-import { canHide, readHidden, setSection, shownSections } from './sections.js';
+import { canHide, canMove, isDefaultOrder, moveSection, orderedSections, readHidden, setSection, shownSections } from './sections.js';
+import { markTest } from './release.js';
 import { BANDS, bandOn, readAges, setBand } from './ages.js';
 
 /**
- * deps: $, t, store (loadHiddenSections, saveHiddenSections), groups (GROUPS of games.js), present() (the ids of
+ * deps: $, t, store (loadHiddenSections, saveHiddenSections), groups (SECTIONS of main.js: { id, titleKey } in the default
+ * order), known (optional: every section id a stored choice may name, section-map.js ALL_SECTION_IDS), present() (the ids of
  * the sections the home screen has now, in order), namesOf(id) (the names of its tiles now), markOf(id) (its mark, an SVG
  * string), askParent, hideOverlay, show, tap, starting, onShow, onChange(hidden) (the home screen again).
  * onlyFree (optional, only with the flag 'ouders-gratis'): { get(), set(on), hidden() }, Alleen gratis spellen (#407): a
  * block under the sections with Aan / Uit, hidden while hidden() (the full version owned).
  * ages (optional, only with the flag 'ouders-leeftijd'): { get(), set(list) }, Leeftijden (ages.js): a block under the
  * sections with one toggle per age band (3-5, 6-7, 8 and up), at least one on.
- * Returns { hidden(): the list now, render }.
+ * order (optional, only with the flag 'ouders-volgorde'): { get(), set(list), flag }, the order a parent chose (sections.js).
+ * Returns { hidden(): the list now, order(): the stored order (null without the flag), render }.
  */
 export function setupSections(deps) {
-  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null } = deps;
-  const known = groups.map((g) => g.id);
+  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null, order = null } = deps;
+  const known = deps.known || groups.map((g) => g.id);
   // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
   const current = () => readHidden(store.loadHiddenSections(), known);
 
@@ -84,11 +92,39 @@ export function setupSections(deps) {
     agesBox.className = 'setting sections-ages';
     agesBox.id = 'sections-ages';
   }
-  scroll.append(lead, list, ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
+  // Volgorde (flag 'ouders-volgorde'): a line under the lead, and Standaardvolgorde under the blocks
+  const orderText = order ? document.createElement('p') : null;
+  const orderBox = order ? document.createElement('div') : null;
+  const reset = order ? document.createElement('button') : null;
+  if (order) {
+    orderText.className = 'sections-lead sections-order-text';
+    orderText.id = 'sections-order-text';
+    orderBox.className = 'sections-order-reset';
+    reset.type = 'button';
+    reset.id = 'btn-sections-order-reset';
+    reset.className = 'btn secondary wide';
+    orderBox.append(reset);
+    markTest(orderText, order.flag);
+    markTest(orderBox, order.flag);
+  }
+  scroll.append(lead, ...(order ? [orderText] : []), list, ...(order ? [orderBox] : []), ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
-  /** One block per section the home screen has now: mark, name, the games in it, Aan / Uit. */
+  /** A line for screen readers in the live region (said again when it is the same). */
+  function announce(text) {
+    say.textContent = '';
+    clearTimeout(sayTimer);
+    sayTimer = setTimeout(() => (say.textContent = text), 30);
+  }
+
+  const ARROW = {
+    up: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+    down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  };
+
+  /** One block per section the home screen has now: mark, name, the games in it, Aan / Uit (and with Volgorde, in the
+   *  parent's order, Omhoog / Omlaag). */
   function render() {
     head.textContent = t('sections.title');
     text.textContent = t('sections.text');
@@ -99,9 +135,18 @@ export function setupSections(deps) {
     const ids = present();
     const hidden = current();
     const shown = shownSections(ids, hidden);
+    const stored = order ? order.get() : [];
+    const rows = order ? orderedSections(ids, stored) : ids;
     list.replaceChildren();
     note.remove();
-    for (const id of ids) {
+    if (order) {
+      orderText.textContent = t('sections.order.text');
+      reset.textContent = t('sections.order.reset');
+      // the default order already: nothing to do (quiet, still focusable)
+      if (isDefaultOrder(ids, stored)) reset.setAttribute('aria-disabled', 'true');
+      else reset.removeAttribute('aria-disabled');
+    }
+    for (const id of rows) {
       const group = groups.find((g) => g.id === id);
       const row = document.createElement('div');
       row.className = 'setting sections-row';
@@ -117,6 +162,23 @@ export function setupSections(deps) {
       name.id = `sections-name-${id}`;
       name.textContent = t(group.titleKey);
       top.append(mark, name);
+      if (order) {
+        const moves = document.createElement('div');
+        moves.className = 'sections-move';
+        for (const [dir, by] of [['up', -1], ['down', 1]]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'btn icon sections-move-btn';
+          b.dataset.move = dir;
+          b.innerHTML = ARROW[dir];
+          b.setAttribute('aria-label', t(`sections.order.${dir}`, { name: t(group.titleKey) }));
+          if (!canMove(ids, stored, id, by)) b.setAttribute('aria-disabled', 'true');
+          moves.append(b);
+        }
+        markTest(moves, order.flag);
+        top.classList.add('sections-head-moves');
+        top.append(moves);
+      }
       const count = document.createElement('p');
       count.className = 'setting-text';
       count.textContent = namesOf(id).join(', ');
@@ -243,6 +305,25 @@ export function setupSections(deps) {
   });
 
   list.addEventListener('click', (e) => {
+    const m = e.target.closest('[data-move]');
+    if (m && order) {
+      if (starting()) return;
+      tap();
+      if (m.getAttribute('aria-disabled') === 'true') return;
+      const id = m.closest('[data-section]').dataset.section;
+      const dir = m.dataset.move;
+      const ids = present();
+      const next = moveSection(ids, order.get(), id, dir === 'up' ? -1 : 1);
+      order.set(next);
+      render();
+      const now = orderedSections(ids, next);
+      const group = groups.find((g) => g.id === id);
+      // the focus stays on the button pressed (quiet now at the top or the bottom, still focusable)
+      list.querySelector(`[data-section="${id}"] [data-move="${dir}"]`)?.focus({ preventScroll: false });
+      announce(t('sections.order.moved', { name: t(group.titleKey), n: now.indexOf(id) + 1, total: now.length }));
+      onChange(current());
+      return;
+    }
     const b = e.target.closest('[data-section-on]');
     if (!b || starting()) return;
     tap();
@@ -265,6 +346,17 @@ export function setupSections(deps) {
     onChange(next);
   });
 
+  reset?.addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    if (reset.getAttribute('aria-disabled') === 'true') return;
+    order.set([]);
+    render();
+    reset.focus({ preventScroll: true });
+    announce(t('sections.order.resetDone'));
+    onChange(current());
+  });
+
   open.addEventListener('click', () => {
     if (starting()) return;
     tap();
@@ -277,5 +369,5 @@ export function setupSections(deps) {
     if (name === 'sections' || name === 'settings') render();
   });
   render();
-  return { hidden: current, render };
+  return { hidden: current, order: order ? () => order.get() : null, render };
 }
