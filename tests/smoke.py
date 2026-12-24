@@ -35906,6 +35906,250 @@ def volgorde_flow(browser, base, problems):
         ctx.close()
 
 
+# ---------- the eleven sections of the sections plan (js/section-map.js, flag 'secties-v2') ----------
+# Mark's mail of 24 Dec 2026, 17:03, on the second round of docs/plans/home-sections-2026-12.md: "Akkoord. Top!".
+# 'test' until his "secties live"; it supersedes 'sectie-tekenen' (both on here, as on the acceptance site).
+SECTIES_V2_ON = {"secties-v2": True, **TEKEN_SECTIE_ON, **VOLGORDE_ON}
+V2_PLAN = json.loads((ROOT / "docs/design/mockups-2026-12-sections/taxonomy.json").read_text())["aanbevolen"]
+V2_DESIGN = {s["id"]: s for s in json.loads((ROOT / "docs/design/mockups-2026-12-sections/design.json").read_text())["sections"]}
+V2_SECTIONS = [sid for sid, _, _ in V2_PLAN]
+V2_SECTION_OF = {g: sid for sid, _, games in V2_PLAN for g in games}
+V2_TITLES = {"nl": {"books": "Boekenplank", "puzzles": "Puzzels", "board": "Bordspellen", "action": "Actie"},
+             "en": {"books": "Bookshelf", "puzzles": "Puzzles", "board": "Board games", "action": "Action"}}
+TILES_OF_JS = """(id) => [...document.querySelectorAll(`#tile-groups .tile-group[data-group="${id}"] .tile`)].filter((t) => !t.hidden).map((t) => t.dataset.game)"""
+ACCENTS_JS = """() => Object.fromEntries([...document.querySelectorAll('#tile-groups > .tile-group:not(.fav-group)')].map((s) => [s.dataset.group, getComputedStyle(s).getPropertyValue('--bz-group-acc').trim().toLowerCase()]))"""
+HEADS_JS = """() => Object.fromEntries([...document.querySelectorAll('#tile-groups > .tile-group:not(.fav-group):not([hidden])')].map((s) => [s.dataset.group, s.querySelector('.group-name').textContent.trim()]))"""
+MARK_SHOWN_JS = """(id) => [...document.querySelectorAll(`#tile-groups .tile-group[data-group="${id}"] .group-mark svg`)].filter((s) => s.getBoundingClientRect().width > 0).map((s) => s.querySelector('path').getAttribute('fill'))"""
+
+
+def v2_title(sid, lang):
+    return V2_TITLES[lang].get(sid) or V2_DESIGN[sid][lang]
+
+
+def v2_home_ok(page, name, problems, lang="nl", dark=False):
+    """The eleven sections in the plan's order, each game where taxonomy.json puts it in its tile order, the names, the
+    colours (light or dark) and a mark per section, the grid balanced."""
+    got = [g for g in page.evaluate(ALL_SECTIONS_JS) if g != "mine"]
+    if got != V2_SECTIONS:
+        problems.append(f"{name}: the sections are {got}")
+    for sid, _, games in V2_PLAN:
+        tiles = list(dict.fromkeys(page.evaluate(TILES_OF_JS, sid)))
+        want = [g for g in games if page.locator(f"#tile-groups .tile[data-game='{g}']").count()]
+        if tiles != want:
+            problems.append(f"{name}: {sid} has {tiles}, not {want}")
+    heads = page.evaluate(HEADS_JS)
+    want_heads = {sid: v2_title(sid, lang) for sid in V2_SECTIONS}
+    if heads != want_heads:
+        problems.append(f"{name}: the headings are {heads}")
+    acc = page.evaluate(ACCENTS_JS)
+    for sid in ("rekenen", "taal", "wereld", "ik", "tekenen", "muziek", "vrij"):
+        want = V2_DESIGN[sid]["dark" if dark else "light"]["acc"]
+        if acc.get(sid) != want:
+            problems.append(f"{name}: {sid}'s accent is {acc.get(sid)!r}, not {want}")
+    for sid in V2_SECTIONS:
+        fills = page.evaluate(MARK_SHOWN_JS, sid)
+        want = "#7a6ee6" if dark and sid == "books" else V2_DESIGN[sid]["light"]["acc"]
+        if fills != [want]:
+            problems.append(f"{name}: {sid}'s mark shows {fills}, not one scrap in {want}")
+    sectie_grid_ok(page, name, problems)
+
+
+def secties_v2(browser, base, problems):
+    """'secties-v2' on (with 'sectie-tekenen' and 'ouders-volgorde', as on the acceptance site), under the real CSP:
+    at 390x844 and 1280x800 the eleven sections of the plan in its order with every game where taxonomy.json puts it,
+    the names, colours and cut-paper marks of design.json, the grid balanced, a game's screens in its section's colour
+    (Gevoelens: Dit ben ik, Elastiekjesbord: Puzzels, Code: Rekenen), a tile that opens its game; axe. The dark look (the
+    dark tokens, Boekenplank's lighter scrap; axe), English at 320x568 (the names fit, nothing scrolls sideways). The
+    migration of a parent's switches (Leren off: Rekenen, Taal, Wereld off; Leren, Creatief and Actie off: Dit ben ik
+    too) and of a stored order (into the old section's place), Volgorde on the new sections with a reload, the fold rule
+    (French as players have it: Egeltje in Puzzels, no Taal heading; Puzzels off: no fold). Screenshots `shots/secties-v2-*`."""
+    label = "secties-v2"
+    for w, h in ((390, 844), (1280, 800)):
+        name = f"{label} {w}x{h}"
+        touch = w < 1000
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, touch=touch, csp=True, release=SECTIES_V2_ON)
+        v2_home_ok(page, name, problems)
+        where_now = {k: v for k, v in page.evaluate(SECTION_OF_JS, list(V2_SECTION_OF)).items() if v}
+        wrong = {k: v for k, v in where_now.items() if v != V2_SECTION_OF[k]}
+        if wrong or len(where_now) < 55:
+            problems.append(f"{name}: games in the wrong section {wrong} ({len(where_now)} tiles found)")
+        screens = page.evaluate("['gevoelens', 'elastiek', 'codeer', 'beweeg', 'piano', 'aankleden'].map((id) => document.getElementById(`screen-${id}`)?.dataset.group)")
+        if screens != ["ik", "puzzles", "rekenen", "ik", "muziek", "vrij"]:
+            problems.append(f"{name}: the games' screens are in {screens}")
+        page.screenshot(path=str(SHOTS / f"secties-v2-{w}x{h}.png"), full_page=True)
+        page.screenshot(path=str(SHOTS / f"secties-v2-{w}x{h}-top.png"))
+        if touch:
+            vm_axe(page, "secties-v2-home", problems)
+        tile = page.locator("#tile-groups .tile-group[data-group='ik'] #tile-gevoelens")
+        tile.scroll_into_view_if_needed()
+        tile.tap() if touch else tile.click()
+        if not bz_wait(page, "!!document.querySelector('.screen.active:not(#screen-home)') || !document.getElementById('overlay').hidden", 6000):
+            problems.append(f"{name}: the Gevoelens tile opened nothing")
+        bz_done(name, page, errors, foreign, problems)
+        ctx.close()
+    # the dark look
+    name = f"{label} dark"
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({**SECTIES_V2_ON, "donker-instelling": True}))
+    ctx.add_init_script(sectie_seed({"theme": "dark"}))
+    page = ctx.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    start_page(page, base + "/index.html?test", name)
+    page.wait_for_timeout(200)
+    if page.evaluate("document.documentElement.dataset.theme") != "dark":
+        problems.append(f"{name}: the page is not dark")
+    v2_home_ok(page, name, problems, dark=True)
+    page.screenshot(path=str(SHOTS / "secties-v2-dark.png"), full_page=True)
+    vm_axe(page, "secties-v2-dark", problems)
+    if errs:
+        problems.append(f"{name}: page errors {errs[:2]}")
+    ctx.close()
+    # English at 320x568
+    name = f"{label} en 320"
+    ctx = browser.new_context(locale="en-GB", viewport={"width": 320, "height": 568}, device_scale_factor=2, is_mobile=True, has_touch=True)
+    ctx.add_init_script(release_on(SECTIES_V2_ON))
+    page = ctx.new_page()
+    start_page(page, base + "/index.html?test", name)
+    v2_home_ok(page, name, problems, lang="en")
+    over = page.evaluate("document.documentElement.scrollWidth - innerWidth")
+    if over > 1:
+        problems.append(f"{name}: the page scrolls sideways by {over}px")
+    clipped = page.evaluate("[...document.querySelectorAll('#tile-groups .group-name')].filter((h) => h.scrollWidth > h.clientWidth + 1).map((h) => h.textContent)")
+    if clipped:
+        problems.append(f"{name}: headings cut off {clipped}")
+    page.screenshot(path=str(SHOTS / "secties-v2-en-320.png"), full_page=True)
+    volgorde_open(page, "en")
+    if page.evaluate("document.documentElement.scrollWidth - innerWidth") > 1:
+        problems.append(f"{name}: Onderdelen scrolls sideways")
+    page.screenshot(path=str(SHOTS / "secties-v2-en-320-sections.png"), full_page=True)
+    ctx.close()
+    # a parent's switches and order of before, mapped forward once
+    for settings, want_shown, want_order, case in (
+            ({"hiddenSections": ["learning"]}, [s for s in V2_SECTIONS if s not in ("rekenen", "taal", "wereld")], None, "learning off"),
+            ({"hiddenSections": ["learning", "creative", "action"]}, ["books", "puzzles", "board"], None, "learning creative action off"),
+            ({"hiddenSections": ["creative"], "sectionsMet": ["tekenen"], "sectionOrder": ["action", "creative", "tekenen", "books", "learning", "puzzles", "board"]},
+             None, ["action", "tekenen", "muziek", "vrij", "books", "rekenen", "taal", "wereld", "ik", "puzzles", "board"], "order of before")):
+        name = f"{label} {case}"
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on(SECTIES_V2_ON))
+        ctx.add_init_script(sectie_seed(settings))
+        page = ctx.new_page()
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        start_page(page, base + "/index.html?test", name)
+        page.wait_for_timeout(200)
+        shown = [s for s in page.evaluate(SECTIES_JS) if s != "mine"]
+        if want_shown is not None and shown != want_shown:
+            problems.append(f"{name}: the home screen shows {shown}")
+        if want_order is not None:
+            got = [s for s in page.evaluate(ALL_SECTIONS_JS) if s != "mine"]
+            if got != want_order:
+                problems.append(f"{name}: the order is {got}")
+            if "tekenen" not in shown or "muziek" in shown or "vrij" in shown:
+                problems.append(f"{name}: Creatief off (Tekenen met and on): the home screen shows {shown}")
+        saved = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings")
+        if sorted(saved.get("sectionsMet") or []) != sorted(["tekenen", "rekenen", "taal", "wereld", "ik", "muziek", "vrij"]):
+            problems.append(f"{name}: sectionsMet in the save is {saved.get('sectionsMet')!r}")
+        # once: a reload changes nothing
+        start_page(page, base + "/index.html?test", name)
+        page.wait_for_timeout(150)
+        if [s for s in page.evaluate(SECTIES_JS) if s != "mine"] != shown:
+            problems.append(f"{name}: after a reload the home screen shows {page.evaluate(SECTIES_JS)}")
+        page.screenshot(path=str(SHOTS / f"secties-v2-{case.replace(' ', '-')}.png"), full_page=True)
+        if errs:
+            problems.append(f"{name}: page errors {errs[:2]}")
+        ctx.close()
+    # Volgorde on the eleven: Muziek up twice, the home screen follows, a reload keeps it, Standaardvolgorde
+    name = f"{label} volgorde"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release=SECTIES_V2_ON)
+    volgorde_open(page)
+    rows = page.evaluate(SECTIONS_ROWS_JS)
+    if rows != V2_SECTIONS:
+        problems.append(f"{name}: Onderdelen lists {rows}")
+    for _ in range(2):
+        page.locator("#screen-sections [data-section='muziek'] [data-move='up']").tap()
+        page.wait_for_timeout(150)
+    want = ["rekenen", "taal", "wereld", "ik", "books", "puzzles", "muziek", "board", "tekenen", "vrij", "action"]
+    if page.evaluate(SECTIONS_ROWS_JS) != want:
+        problems.append(f"{name}: after Muziek up twice: {page.evaluate(SECTIONS_ROWS_JS)}")
+    said = page.inner_text("#screen-sections .sections-say")
+    if said != "Muziek staat nu op plek 7 van 11.":
+        problems.append(f"{name}: the live region says {said!r}")
+    page.screenshot(path=str(SHOTS / "secties-v2-volgorde.png"), full_page=True)
+    vm_axe(page, "secties-v2-volgorde", problems)
+    volgorde_home(page)
+    if [s for s in page.evaluate(ALL_SECTIONS_JS) if s != "mine"] != want:
+        problems.append(f"{name}: the home screen is in the order {page.evaluate(ALL_SECTIONS_JS)}")
+    sectie_grid_ok(page, name, problems)
+    start_page(page, base + "/index.html?test", name)
+    if [s for s in page.evaluate(ALL_SECTIONS_JS) if s != "mine"] != want:
+        problems.append(f"{name}: after a reload the order is {page.evaluate(ALL_SECTIONS_JS)}")
+    volgorde_open(page)
+    reset = page.locator("#btn-sections-order-reset")
+    reset.scroll_into_view_if_needed()
+    reset.click()
+    page.wait_for_timeout(150)
+    volgorde_home(page)
+    if [s for s in page.evaluate(ALL_SECTIONS_JS) if s != "mine"] != V2_SECTIONS:
+        problems.append(f"{name}: after Standaardvolgorde the home screen is {page.evaluate(ALL_SECTIONS_JS)}")
+    bz_done(name, page, errors, foreign, problems)
+    ctx.close()
+    # the fold rule: French as players have it (no French words yet): Egeltje stands in Puzzels, no Taal heading;
+    # with Puzzels switched off it never folds into it (Taal shows with Egeltje alone)
+    for settings, case in (({"lang": "fr"}, "fold fr"), ({"lang": "fr", "hiddenSections": ["puzzles"], "sectionsMet": ["tekenen", "rekenen", "taal", "wereld", "ik", "muziek", "vrij"]}, "fold fr, puzzles off")):
+        name = f"{label} {case}"
+        ctx = browser.new_context(locale="fr-FR", **PHONE)
+        ctx.add_init_script(release_on(SECTIES_V2_ON))
+        ctx.add_init_script(sectie_seed(settings))
+        page = ctx.new_page()
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
+        start_page(page, base + "/index.html?test", name)
+        page.wait_for_timeout(200)
+        where_now = page.evaluate(SECTION_OF_JS, ["doolhof"])
+        shown = page.evaluate(SECTIES_JS)
+        if case == "fold fr":
+            if where_now != {"doolhof": "puzzles"} or "taal" in shown:
+                problems.append(f"{name}: Egeltje is in {where_now}, sections {shown}")
+            if page.evaluate(TILES_OF_JS, "puzzles")[-1:] != ["doolhof"]:
+                problems.append(f"{name}: Puzzels ends with {page.evaluate(TILES_OF_JS, 'puzzles')[-2:]}")
+            sectie_grid_ok(page, name, problems)
+        elif where_now != {"doolhof": "taal"} or "taal" not in shown or "puzzles" in shown:
+            problems.append(f"{name}: with Puzzels off Egeltje is in {where_now}, sections {shown}")
+        page.screenshot(path=str(SHOTS / f"secties-v2-{case.replace(' ', '-').replace(',', '')}.png"), full_page=True)
+        if errs:
+            problems.append(f"{name}: page errors {errs[:2]}")
+        ctx.close()
+
+
+def secties_v2_off(browser, base, problems):
+    """With 'secties-v2' off (as for players), under the real CSP at 390x844: the sections of before, a stored choice for
+    a new section (hidden, an order) does nothing, no new mark; without ?test the flag cannot be turned on."""
+    label = "secties-v2 off"
+    if not flag_off("secties-v2"):
+        return
+    for url in ("/index.html?test", "/index.html"):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(sectie_seed({"hiddenSections": ["rekenen", "vrij"], "sectionOrder": ["vrij", "action"]}))
+        if "test" not in url:
+            ctx.add_init_script(release_on(SECTIES_V2_ON))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        start_page(page, base + url, label)
+        got = [g for g in page.evaluate(ALL_SECTIONS_JS) if g != "mine"]
+        if got != ["learning", "books", "puzzles", "board", "creative", "action"]:
+            problems.append(f"{label} {url}: the sections are {got}")
+        if page.evaluate("document.getElementById('screen-gevoelens')?.dataset.group") != "learning":
+            problems.append(f"{label} {url}: Gevoelens' screen is not in Leren's colour")
+        if page.locator("#tile-groups .group-mark .mark-dark").count():
+            problems.append(f"{label} {url}: a mark of secties-v2 is in the page")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:2]}")
+        ctx.close()
+
+
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (talen_off, talen_layouts),
          "talen3": (talen3_off, talen3_cs, talen3_sv, talen3_tr), "talen3-cs": (talen3_cs,), "talen3-sv": (talen3_sv,), "talen3-tr": (talen3_tr,),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
@@ -36011,6 +36255,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow, leeftijd_flow),
          "sectie-tekenen": (tekenen_sectie_off, tekenen_sectie),
          "volgorde": (volgorde_flow,),
+         "secties-v2": (secties_v2_off, secties_v2),
          "leeftijd": (leeftijd_flow,),
          "speeltijd": (speeltijd_flow, speeltijd_glas),
          "zandloper": (speeltijd_glas,),
@@ -36296,6 +36541,8 @@ FULL_RUN = [
     ("tekenen_sectie_off", tekenen_sectie_off),
     ("tekenen_sectie", tekenen_sectie),
     ("volgorde_flow", volgorde_flow),
+    ("secties_v2_off", secties_v2_off),
+    ("secties_v2", secties_v2),
     ("speeltijd_flow", speeltijd_flow),
     ("speeltijd_glas", speeltijd_glas),
     ("voorlezen_flow", voorlezen_flow),

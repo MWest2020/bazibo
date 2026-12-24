@@ -5,7 +5,7 @@
 export const meta = Object.freeze({
   id: 'papegaai',
   titleKey: 'games.papegaai',
-  group: 'creative', // the section on the home screen (GROUPS in js/games.js)
+  group: 'creative', // the section with 'secties-v2' off (GROUPS in js/games.js); with it on Dit ben ik (js/section-map.js): the child's own voice
   freeVoices: Object.freeze(['gewoon', 'muis', 'beer']),
   /** Is this voice behind the full version? Recording and playing back are never locked. */
   isLocked(voiceId, owned) {

@@ -229,7 +229,7 @@ test('website only: the tile and the way in never show inside the apps, whatever
   assert.equal(shownHere({ webOnly: 'yes' }, true), true, 'only webOnly: true hides a game');
   assert.equal(shownHere(undefined, true), true);
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
-  assert.match(main, /const SHOWN = GAMES\.filter\(\(g\) => released\(g\.id, RELEASE_FLAGS\) && shownHere\(g, inApp\(window\)\)\);/, 'every tile and every way in goes through SHOWN');
+  assert.match(main, /const SHOWN = orderGames\(GAMES\.filter\(\(g\) => released\(g\.id, RELEASE_FLAGS\) && shownHere\(g, inApp\(window\)\)\), isOn\);/, 'every tile and every way in goes through SHOWN');
   assert.ok(LOADERS.lachspiegel);
 });
 

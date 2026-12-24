@@ -101,7 +101,22 @@ The first layout, `'sectie-tekenen'`: **Tekenen** / Drawing after Creatief with 
 and Verbind de puntjes (Elastiekbord stays in Leren), id `tekenen`, the creative family's pink and the plan's mark (a
 pencil cut in three pieces, `PENCIL_MARK`, held to `docs/design/mockups-2026-12-sections/design.json`). Until the rest
 of the plan comes, Creatief and Tekenen stand side by side in the same pink; their marks and names tell them apart.
-Tests: `tests/section-map.test.js` (also the plan's ten sections from `taxonomy.json` as a layout), `tests/brand.test.js`.
+Tests: `tests/section-map.test.js`, `tests/brand.test.js`.
+
+The second layout, `'secties-v2'` (Mark's "Akkoord. Top!", mail of 24 Dec 2026, 17:03): the plan's eleven sections,
+`remove: ['learning', 'creative']`, Rekenen first, then Taal, Wereld, Dit ben ik (id `ik`), Boekenplank, Puzzels,
+Bordspellen, Tekenen, Muziek, Vrij spelen (id `vrij`), Actie. `games` names all games in their tile order and
+`ordered: true` makes the home screen and the website follow that order (`orderGames`); `supersedes:
+['sectie-tekenen']` puts the first layout out while this one is on (`activeLayouts`), so Tekenen stands behind
+Bordspellen with Muziek and Vrij spelen after it. `from`: Leren for Rekenen, Taal and Wereld; Creatief for Tekenen,
+Muziek and Vrij spelen; Leren, Creatief and Actie for Dit ben ik (off only when all three were). `fold`: Taal → Puzzels,
+Dit ben ik → Vrij spelen. A Tekenen already met keeps the parent's word, and in a stored order Muziek and Vrij spelen go
+behind it when it stands right behind Creatief. Colours: Rekenen and Tekenen keep their family's (learning, creative);
+Taal, Wereld, Muziek, Vrij spelen and Dit ben ik have their own tokens (`--bz-<id>-acc/tint/ink`, light and dark, and
+the dark look's light paper), all from design.json; marks in `web/js/section-marks.js` (Boekenplank's with a lighter
+scrap in the dark look, `.mark-light` / `.mark-dark`). The red mark on acceptance goes on every section the layout makes
+or moves a game into (`flagOfSection`). Tests: `tests/section-map.test.js` (the table equals taxonomy.json, migration,
+order, fold per language, ages), `tests/brand.test.js` (marks and colours equal design.json); smoke part `secties-v2`.
 
 ## Onderdelen op het beginscherm
 

@@ -40,6 +40,7 @@ const SITES = {
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
   // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)
   'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
+  'secties-v2': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'ouders-volgorde': ['web/js/sections-ui.js', /markTest\(moves, order\.flag\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],
   'picturedoku-4plus': ['web/games/picturedoku/picturedoku.js', /if \(p\.starter\) markTest\(b, FOUR_PLUS\)/],
