@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-382931ee7e';
+const VERSION = 'bubbels-c6e3ce952d';
 const ASSETS = [
   './',
   'index.html',
@@ -422,6 +422,7 @@ const ASSETS = [
   'games/rusttafel/rusttafel.js',
   'games/rusttafel/sand-draw.js',
   'games/rusttafel/sand.js',
+  'games/rusttafel/scene-art.js',
   'games/rusttafel/scenes.js',
   'games/rusttafel/strings.js',
   'games/rusttafel/tray.js',
@@ -594,7 +595,7 @@ const HASHES = {
   './': 'f0549da9e1046af8',
   'index.html': 'f0549da9e1046af8',
   'css/style.css': 'e4fdd5595b60c68b',
-  'css/groot.css': 'fcf7f1b5ae4192fa',
+  'css/groot.css': '937bd7b8c84e4cb8',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -652,7 +653,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '976a9db7fe865732',
+  'js/tile-art.js': '61c40667231767cf',
   'js/game-loaders.js': '9b8b5d3058b2482d',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1006,12 +1007,13 @@ const HASHES = {
   'games/rusttafel/art.js': '97d8770405be0571',
   'games/rusttafel/castle.js': '3382d8d566845a69',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
-  'games/rusttafel/rusttafel.css': 'e43ac019ff9ff8cd',
-  'games/rusttafel/rusttafel.js': '8d134eb28dbb6acd',
-  'games/rusttafel/sand-draw.js': '0dc1ec94ef3f3153',
+  'games/rusttafel/rusttafel.css': '9625b270908b38a5',
+  'games/rusttafel/rusttafel.js': '8977d98f0b8cded8',
+  'games/rusttafel/sand-draw.js': 'e19db07aa1bc0180',
   'games/rusttafel/sand.js': '8d9e0a7c295b6129',
-  'games/rusttafel/scenes.js': 'f960439134c27f9d',
-  'games/rusttafel/strings.js': '1f83243bba7d2230',
+  'games/rusttafel/scene-art.js': '87897396ada42a48',
+  'games/rusttafel/scenes.js': '0948cf4956a71872',
+  'games/rusttafel/strings.js': '8645775202f5d8a4',
   'games/rusttafel/tray.js': 'e6220f580c5d687b',
   'games/zweeds/art.js': '3827164726543c68',
   'games/zweeds/clues.js': '0ac10e0c887d1d3b',

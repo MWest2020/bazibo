@@ -8,6 +8,7 @@
 // Reduced motion: nothing travels; a ring appears and fades where it is, the fish and the lights stay where they are
 // and only glow, a ribbon still follows the finger (that is the child's own motion) and fades in place.
 import { WIND_COLOURS } from './art.js';
+import * as A from './scene-art.js';
 
 export const MAX_RINGS = 10;
 export const RING_LIFE = 2.6; // s
@@ -42,11 +43,12 @@ export function createPond(w, h, seed = 7) {
   const rand = rng(seed);
   const m = Math.min(w, h);
   const pads = [];
-  for (const [fx, fy, fr, flower] of [[0.16, 0.5, 0.075, true], [0.25, 0.62, 0.052, false], [0.54, 0.17, 0.065, false], [0.62, 0.84, 0.078, true], [0.3, 0.9, 0.048, false], [0.92, 0.52, 0.058, false]]) {
-    pads.push({ x: fx * w, y: fy * h, r: fr * Math.sqrt(w * h) * 1.05, rot: rand() * TAU, flower, rock: 0, rv: 0 });
-  }
+  const big = clamp(Math.sqrt(w * h) / 460, 0.85, 1.3); // the pads: 64-104 px across on a phone, 1.3 times that on a tablet
+  [[0.16, 0.5, true], [0.25, 0.62, false], [0.54, 0.17, false], [0.62, 0.84, true], [0.3, 0.9, false], [0.92, 0.52, false]].forEach(([fx, fy, flower], i) => {
+    pads.push({ x: fx * w, y: fy * h, r: (A.PAD_SIZES[i] / 2) * big, rot: rand() * TAU, flower, rock: 0, rv: 0 });
+  });
   const fish = [];
-  const colours = [['#f59a62', '#ffd9b8'], ['#ffd23f', '#fff1b8'], ['#fff7ee', '#f59a62'], ['#f59a62', '#fff7ee'], ['#ffd23f', '#fff1b8'], ['#ef84b6', '#fae4ef'], ['#fff7ee', '#ffd23f']];
+  const colours = A.FISH_COLOURS;
   for (let k = 0; k < FISH; k++) {
     const x = (0.2 + rand() * 0.6) * w;
     const y = (0.2 + rand() * 0.6) * h;
@@ -72,7 +74,7 @@ export function pondTouch(p, x, y, fast = false) {
   for (const f of p.fish) {
     const d = Math.hypot(f.x - x, f.y - y);
     if (d > R) continue;
-    const nose = [f.x + Math.cos(f.a) * 30 * f.s, f.y + Math.sin(f.a) * 30 * f.s];
+    const nose = [f.x + Math.cos(f.a) * fishLength(f) * 0.42, f.y + Math.sin(f.a) * fishLength(f) * 0.42];
     if (fast) {
       f.flee = FLEE_TIME * (1 - (d / R) * 0.4);
       f.lure = 0;
@@ -87,6 +89,18 @@ export function pondTouch(p, x, y, fast = false) {
       for (let b = 0; b < 3; b++) splash(p, 'bubble', nose[0] + (b - 1) * 4, nose[1], 0, b * 0.15);
     }
     f.startle = 0.35; // a little wiggle: it has seen it
+  }
+  if (!fast) {
+    // each called fish gets its own place on a ring round the touch (in the order they lie round it), so they come
+    // as a flower, noses in, and never as one knot
+    const called = p.fish.filter((f) => f.lure > 0 && f.goal && f.goal.x === x && f.goal.y === y);
+    const bearing = (f) => Math.atan2(f.y - y, f.x - x);
+    called.sort((a, b) => bearing(a) - bearing(b));
+    const n = called.length;
+    // turned so the places lie as near the fish as evenly spaced places can
+    let off = 0;
+    called.forEach((f, i) => (off += ((((bearing(f) - (i * TAU) / n + Math.PI) % TAU) + TAU) % TAU) - Math.PI));
+    called.forEach((f, i) => (f.slot = (i * TAU) / n + off / n));
   }
   return Math.round(clamp(1 - y / p.h, 0, 1) * 6 + clamp(x / p.w, 0, 1) * 3);
 }
@@ -180,15 +194,19 @@ export function pondStep(p, dt, fingers, reduced = false) {
         splash(p, 'wake', f.x - Math.cos(f.a) * 40 * f.s, f.y - Math.sin(f.a) * 40 * f.s, f.a);
       }
     } else if (f.lure > 0 && f.goal) {
-      // called: to the touch, quickly; there, a slow nibbling circle round it
-      const d = Math.hypot(f.goal.x - f.x, f.goal.y - f.y);
-      const there = d < 34 * f.s + 20;
-      want = there ? Math.atan2(f.goal.y - f.y, f.goal.x - f.x) + 1.25 : Math.atan2(f.goal.y - f.y, f.goal.x - f.x);
-      speed = there ? 26 : clamp(d * 1.6, 60, 130);
+      // called: quickly to its own place on a ring round the touch; there it stays, its nose to the touch
+      const len = fishLength(f);
+      const slot = f.slot ?? Math.atan2(f.y - f.goal.y, f.x - f.goal.x);
+      const tx = f.goal.x + Math.cos(slot) * len * 0.95;
+      const ty = f.goal.y + Math.sin(slot) * len * 0.95;
+      const d = Math.hypot(tx - f.x, ty - f.y);
+      const there = d < 9;
+      want = there ? Math.atan2(f.goal.y - f.y, f.goal.x - f.x) : Math.atan2(ty - f.y, tx - f.x);
+      speed = there ? 0 : clamp(d * 2.2, 22, 130);
       turn = 5;
       if (there && !f.nibbled) {
         f.nibbled = true;
-        splash(p, 'nibble', f.x + Math.cos(f.a) * 30 * f.s, f.y + Math.sin(f.a) * 30 * f.s);
+        splash(p, 'nibble', f.x + Math.cos(f.a) * len * 0.42, f.y + Math.sin(f.a) * len * 0.42);
       }
       if (f.lure <= dt) f.shy = 1.6; // done: it turns away for a while
     } else if (target && f.shy <= 0 && best > 70) {
@@ -215,11 +233,28 @@ export function pondStep(p, dt, fingers, reduced = false) {
     f.x = clamp(f.x + Math.cos(f.a) * f.v * dt, margin, p.w - margin);
     f.y = clamp(f.y + Math.sin(f.a) * f.v * dt, margin, p.h - margin);
   }
+  // room for each other: two fish closer than most of a body's length are gently pushed apart (never a jump)
+  for (let i = 0; i < p.fish.length; i++) {
+    for (let j = i + 1; j < p.fish.length; j++) {
+      const a = p.fish[i];
+      const b = p.fish[j];
+      const min = (fishLength(a) + fishLength(b)) * 0.4;
+      let dx = b.x - a.x;
+      let dy = b.y - a.y;
+      const d = Math.hypot(dx, dy);
+      if (d >= min) continue;
+      if (d < 0.01) [dx, dy] = [Math.cos(i * 2.4 + j), Math.sin(i * 2.4 + j)];
+      const push = Math.min((min - d) * 3, 40) * dt * 0.5; // px this step, each
+      const k = push / Math.max(d, 0.01);
+      a.x = clamp(a.x - dx * k, margin, p.w - margin);
+      a.y = clamp(a.y - dy * k, margin, p.h - margin);
+      b.x = clamp(b.x + dx * k, margin, p.w - margin);
+      b.y = clamp(b.y + dy * k, margin, p.h - margin);
+    }
+  }
 }
 
-const INK = '#2e2a5a';
-const FOAM = '#d6f6f2';
-const SHADE = 'rgba(46,42,90,0.22)';
+const INK = '#2e2a5a'; // the castle's (castleSprite)
 export const MAX_SPLASH = 36; // bubbles, wakes and nibbles alive at once
 
 /** A small calm mark on the water: bubbles from a fish's mouth, a wake behind it, a nibble ring at its nose. */
@@ -234,45 +269,271 @@ export function pondSplashes(p, dt) {
   p.splash = p.splash.filter((q) => q.age < q.life);
 }
 
-/** The pond's still parts (flat water with darker patches, banks, stones), drawn once per size into the bottom canvas. */
+/** A soft closed blob round (cx, cy) onto the context's path: a still place of deeper water. */
+function blob(ctx, cx, cy, rx, ry, rand, n = 9) {
+  const pts = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * TAU;
+    const k = 0.84 + rand() * 0.3;
+    pts.push([cx + Math.cos(a) * rx * k, cy + Math.sin(a) * ry * k]);
+  }
+  ctx.beginPath();
+  ctx.moveTo((pts[n - 1][0] + pts[0][0]) / 2, (pts[n - 1][1] + pts[0][1]) / 2);
+  for (let i = 0; i < n; i++) {
+    const q = pts[(i + 1) % n];
+    ctx.quadraticCurveTo(pts[i][0], pts[i][1], (pts[i][0] + q[0]) / 2, (pts[i][1] + q[1]) / 2);
+  }
+  ctx.closePath();
+}
+
+/** Two tufts of grass at (x, y), Mijn tuintje's, `s` times as large. */
+function tuft(ctx, x, y, s = 1) {
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x + 3 * s, y - 7 * s);
+  ctx.lineTo(x + 6 * s, y);
+  ctx.moveTo(x + 8 * s, y);
+  ctx.lineTo(x + 10 * s, y - 5 * s);
+  ctx.lineTo(x + 12 * s, y);
+  ctx.stroke();
+}
+
+/** How much larger the pond's things are on a big screen: 1 on a phone, 1.3 on a tablet. */
+const pondScale = (w, h) => clamp(Math.sqrt(w * h) / 460, 0.85, 1.3);
+
+/**
+ * The pond's still parts, drawn once per size into the bottom canvas: Mijn tuintje's pond, large. Light water with
+ * still places of deeper water and a few white shines, two lawn banks with a sand lip and tufts (no outline: a
+ * backdrop), and stones (things: ink round them).
+ */
 export function drawPondBase(ctx, w, h) {
-  ctx.fillStyle = '#17808a';
-  ctx.fillRect(0, 0, w, h);
+  const C = A.POND;
   const m = Math.min(w, h);
-  // still, darker cut-paper patches: the deep places
-  ctx.fillStyle = '#126f7b';
-  for (const [fx, fy, fr, sq] of [[0.52, 0.5, 0.42, 0.8], [0.8, 0.26, 0.3, 1.1], [0.22, 0.74, 0.3, 0.9]]) {
-    const r = fr * m;
-    ctx.beginPath();
-    ctx.ellipse(fx * w, fy * h, r, r * sq, 0.4, 0, TAU);
+  const u = pondScale(w, h);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = C.water;
+  ctx.fillRect(0, 0, w, h);
+  const rand = rng(23);
+  ctx.fillStyle = C.deep;
+  for (const [fx, fy, fr, sq] of [[0.54, 0.5, 0.4, 0.82], [0.84, 0.2, 0.24, 1.1], [0.16, 0.8, 0.26, 0.9]]) {
+    blob(ctx, fx * w, fy * h, fr * m, fr * m * sq, rand);
     ctx.fill();
   }
-  // the banks, top left and bottom right, with stones
-  ctx.lineWidth = 3;
+  // white shines, still
+  ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.strokeStyle = INK;
-  ctx.fillStyle = '#8fce6f';
-  ctx.beginPath();
-  ctx.moveTo(-4, -4);
-  ctx.lineTo(m * 0.42, -4);
-  ctx.bezierCurveTo(m * 0.36, m * 0.08, m * 0.24, m * 0.1, m * 0.2, m * 0.16);
-  ctx.bezierCurveTo(m * 0.14, m * 0.22, m * 0.08, m * 0.26, -4, m * 0.28);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(w + 4, h + 4);
-  ctx.lineTo(w - m * 0.42, h + 4);
-  ctx.bezierCurveTo(w - m * 0.36, h - m * 0.08, w - m * 0.24, h - m * 0.1, w - m * 0.2, h - m * 0.16);
-  ctx.bezierCurveTo(w - m * 0.14, h - m * 0.22, w - m * 0.08, h - m * 0.26, w + 4, h - m * 0.28);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
+  ctx.strokeStyle = '#ffffff';
+  ctx.globalAlpha = 0.5;
   ctx.lineWidth = 2.5;
-  for (const [x, y, rx, ry, c] of [[m * 0.26, m * 0.06, m * 0.05, m * 0.035, '#d9d3c4'], [m * 0.13, m * 0.14, m * 0.04, m * 0.03, '#c5bfb2'], [w - m * 0.26, h - m * 0.06, m * 0.05, m * 0.035, '#d9d3c4'], [w - m * 0.12, h - m * 0.15, m * 0.04, m * 0.03, '#c5bfb2']]) {
+  ctx.beginPath();
+  for (const [fx, fy, len] of [[0.4, 0.37, 20], [0.76, 0.33, 16], [0.6, 0.55, 22], [0.14, 0.4, 16], [0.82, 0.68, 18], [0.42, 0.74, 20], [0.26, 0.26, 16], [0.56, 0.93, 18]]) {
+    const x = fx * w;
+    const y = fy * h;
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + (len * u) / 2, y - 2.5 * u, x + len * u, y);
+  }
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  // the banks, top left and bottom right: a sand lip where the lawn meets the water
+  const bank = (flip) => {
+    const g = flip ? 1.28 : 1; // the bottom right bank is larger: Punt sits on it
+    const X = (v) => (flip ? w - v * g : v);
+    const Y = (v) => (flip ? h - v * g : v);
     ctx.beginPath();
-    ctx.ellipse(x, y, rx, ry, 0, 0, TAU);
-    ctx.fillStyle = c;
+    ctx.moveTo(X(-8), Y(-8));
+    ctx.lineTo(X(m * 0.44), Y(-8));
+    ctx.bezierCurveTo(X(m * 0.38), Y(m * 0.09), X(m * 0.25), Y(m * 0.09), X(m * 0.2), Y(m * 0.16));
+    ctx.bezierCurveTo(X(m * 0.15), Y(m * 0.23), X(m * 0.09), Y(m * 0.25), X(-8), Y(m * 0.29));
+    ctx.closePath();
+  };
+  for (const flip of [false, true]) {
+    bank(flip);
+    ctx.strokeStyle = C.lip;
+    ctx.lineWidth = 12 * u;
+    ctx.stroke();
+    ctx.fillStyle = C.lawn;
+    ctx.fill();
+    ctx.strokeStyle = C.grass;
+    ctx.lineWidth = 2.2 * u;
+    for (const [bx, by] of flip ? [[0.3, 0.04], [0.33, 0.13], [0.03, 0.31]] : [[0.05, 0.075], [0.19, 0.05], [0.035, 0.2]]) {
+      const x = flip ? w - bx * m - 12 * u : bx * m;
+      const y = flip ? h - by * m + 7 * u : by * m;
+      tuft(ctx, x, y, 1.25 * u);
+    }
+  }
+  // stones on the lips
+  const sr = clamp(m * 0.05, 14, 21);
+  for (const [x, y, k] of [[m * 0.3, m * 0.065, 1], [m * 0.125, m * 0.2, 0.78], [w - m * 0.39, h - m * 0.075, 0.85], [w - m * 0.045, h - m * 0.345, 1]]) {
+    const rx = sr * k;
+    const ry = rx * 0.74;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, -0.15, 0, TAU);
+    ctx.fillStyle = C.stone;
+    ctx.fill();
+    ctx.strokeStyle = A.INK;
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+    ctx.strokeStyle = '#ffffff';
+    ctx.globalAlpha = 0.55;
+    ctx.lineWidth = 2.2;
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx * 0.62, ry * 0.58, -0.15, Math.PI * 1.08, Math.PI * 1.5);
+    ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // a friend: Punt sits on the bank and watches the fish
+  paintFriend(ctx, 'punt', w - m * 0.155, h - m * 0.045, 62 * u);
+}
+
+/** A friend (scene-art.js friendArt), `tall` CSS px high, the middle of its foot on (x, y). */
+function paintFriend(ctx, kind, x, y, tall) {
+  const { box, svg } = A.friendArt(kind);
+  const k = tall / (box[3] - box[1]);
+  ctx.save();
+  ctx.translate(x - ((box[0] + box[2]) / 2) * k, y - box[3] * k);
+  ctx.scale(k, k);
+  A.paintSvg(ctx, svg);
+  ctx.restore();
+}
+
+/**
+ * A friend's picture as a canvas `px` pixels wide (its foot at the bottom): 'blokje' standing with a red toy spade,
+ * 'punt' sitting, 'bol' peeking (head and hands). Its `ratio` is its height over its width.
+ */
+export function friendSprite(doc, kind, px) {
+  const { box, svg } = A.friendArt(kind);
+  const k = px / (box[2] - box[0]);
+  const c = doc.createElement('canvas');
+  c.width = Math.max(1, Math.round(px));
+  c.height = Math.max(1, Math.round((box[3] - box[1]) * k));
+  c.ratio = (box[3] - box[1]) / (box[2] - box[0]);
+  const x = c.getContext('2d');
+  x.scale(k, k);
+  x.translate(-box[0], -box[1]);
+  A.paintSvg(x, svg);
+  return c;
+}
+
+/**
+ * Strooien's still back wall, behind the sand (CSS px): a pale wall with soft dots, and in its upper part a window
+ * (a thing: ink round its frame) with the sky, a cloud and the sun, and Bol peeking over the sill from outside; a
+ * little shelf with a plant beside it. The lowest third and more stays plain: the sand lands there.
+ */
+export function drawSandBackdrop(ctx, w, h) {
+  const R = A.ROOM;
+  const u = clamp(Math.sqrt(w * h) / 460, 0.9, 1.3);
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = R.wall;
+  ctx.fillRect(0, 0, w, h);
+  // wallpaper: soft dots, a shade lighter, over the upper part only
+  ctx.fillStyle = R.dot;
+  const step = 34 * u;
+  for (let row = 0, y = step * 0.6; y < h * 0.6; row++, y += step) {
+    for (let x = (row % 2 ? step : step / 2); x < w; x += step) {
+      ctx.beginPath();
+      ctx.arc(x, y, 3.2 * u, 0, TAU);
+      ctx.fill();
+    }
+  }
+  const round = (x, y, ww, hh, r) => {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + ww, y, x + ww, y + hh, r);
+    ctx.arcTo(x + ww, y + hh, x, y + hh, r);
+    ctx.arcTo(x, y + hh, x, y, r);
+    ctx.arcTo(x, y, x + ww, y, r);
+    ctx.closePath();
+  };
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  // the window
+  const ww = clamp(w * 0.44, 130, 250);
+  const wh = Math.min(ww * 0.78, h * 0.36);
+  const wx = w * 0.56 - ww / 2 + (w > 700 ? w * 0.08 : 0);
+  const wy = Math.max(14, h * 0.07);
+  const f = 8 * u; // the frame's width
+  round(wx, wy, ww, wh, 12 * u);
+  ctx.fillStyle = R.frame;
+  ctx.fill();
+  ctx.strokeStyle = A.INK;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  const gx = wx + f;
+  const gy = wy + f;
+  const gw = ww - f * 2;
+  const gh = wh - f * 2;
+  ctx.save();
+  round(gx, gy, gw, gh, 6 * u);
+  ctx.clip();
+  ctx.fillStyle = R.sky;
+  ctx.fillRect(gx, gy, gw, gh);
+  ctx.fillStyle = R.lawn;
+  ctx.beginPath();
+  ctx.moveTo(gx, gy + gh * 0.8);
+  ctx.quadraticCurveTo(gx + gw * 0.45, gy + gh * 0.62, gx + gw, gy + gh * 0.78);
+  ctx.lineTo(gx + gw, gy + gh);
+  ctx.lineTo(gx, gy + gh);
+  ctx.fill();
+  // Tuintje's cloud and sun
+  const [cd, cx0, cy0, cw] = A.CLOUDS[0];
+  const cs = (gw * 0.34) / cw;
+  ctx.save();
+  ctx.translate(gx + gw * 0.08, gy + gh * 0.12);
+  ctx.scale(cs, cs);
+  ctx.translate(-cx0, -cy0);
+  ctx.fillStyle = '#ffffff';
+  ctx.fill(new Path2D(cd));
+  ctx.restore();
+  const sr = gh * 0.13;
+  ctx.fillStyle = R.sun;
+  ctx.strokeStyle = R.sunRim;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(gx + gw - sr * 2, gy + sr * 1.9, sr, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  // Bol outside, peeking over the sill
+  const bol = A.friendArt('bol');
+  const bk = (gh * 0.6) / (bol.box[3] - bol.box[1]);
+  ctx.translate(gx + gw * 0.56 - 50 * bk, gy + gh - 77 * bk);
+  ctx.scale(bk, bk);
+  A.paintSvg(ctx, bol.svg);
+  ctx.restore();
+  // the glass's edge and the sill
+  round(gx, gy, gw, gh, 6 * u);
+  ctx.strokeStyle = A.INK;
+  ctx.lineWidth = 2.5;
+  ctx.stroke();
+  round(wx - 8 * u, wy + wh - 3 * u, ww + 16 * u, 11 * u, 5 * u);
+  ctx.fillStyle = R.frame;
+  ctx.fill();
+  ctx.stroke();
+  // a little shelf with a plant, beside the window
+  const sw = clamp(wx - 30 * u, 0, 86 * u);
+  if (sw > 50 * u) {
+    const sx = (wx - sw) / 2;
+    const sy = wy + wh * 0.62;
+    round(sx, sy, sw, 8 * u, 4 * u);
+    ctx.fillStyle = R.shelf;
+    ctx.fill();
+    ctx.stroke();
+    const px = sx + sw / 2;
+    ctx.fillStyle = R.leaf;
+    for (const sd of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(px, sy - 16 * u);
+      ctx.quadraticCurveTo(px + sd * 20 * u, sy - 30 * u, px + sd * 13 * u, sy - 44 * u);
+      ctx.quadraticCurveTo(px - sd * 2 * u, sy - 34 * u, px, sy - 16 * u);
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.moveTo(px - 13 * u, sy - 20 * u);
+    ctx.lineTo(px + 13 * u, sy - 20 * u);
+    ctx.lineTo(px + 10 * u, sy);
+    ctx.lineTo(px - 10 * u, sy);
+    ctx.closePath();
+    ctx.fillStyle = R.pot;
     ctx.fill();
     ctx.stroke();
   }
@@ -290,55 +551,77 @@ function spriteCanvas(doc, w, h, res) {
   return [c, x];
 }
 
-/** A lily pad with its flower and flat shadow, drawn once at `res` (then only stamped, turned, every frame). */
+/** A lily pad with its flower and a flat shade under it, drawn once at `res` (then only stamped, turned, every frame). */
 function padSprite(doc, pad, res) {
   if (pad.sprite && pad.res === res) return pad.sprite;
+  const C = A.POND;
   const r = pad.r;
-  const S = Math.ceil(r * 2.5);
+  const S = Math.ceil(r * 2 + 16);
   const [c, x] = spriteCanvas(doc, S, S, res);
   x.translate(S / 2, S / 2);
-  x.fillStyle = SHADE;
-  x.beginPath();
-  x.moveTo(3, 4);
-  x.arc(3, 4, r, 0.22, TAU - 0.22);
-  x.closePath();
+  const leaf = () => {
+    x.beginPath();
+    x.moveTo(r * 0.1, 0);
+    x.arc(0, 0, r, 0.24, TAU - 0.24); // the notch of a lily pad
+    x.closePath();
+  };
+  // the shade: the same shape in deeper water, down and to the right on the screen whatever way the pad is turned
+  const cs = Math.cos(-pad.rot);
+  const sn = Math.sin(-pad.rot);
+  x.save();
+  x.translate(3 * cs - 4 * sn, 3 * sn + 4 * cs);
+  leaf();
+  x.fillStyle = C.padShade;
   x.fill();
-  x.beginPath();
-  x.moveTo(0, 0);
-  x.arc(0, 0, r, 0.22, TAU - 0.22); // the notch of a lily pad
-  x.closePath();
-  x.fillStyle = '#62b96b';
+  x.restore();
+  leaf();
+  x.fillStyle = C.pad;
   x.fill();
-  x.lineWidth = 2.5;
   x.lineJoin = 'round';
-  x.strokeStyle = INK;
-  x.stroke();
-  x.strokeStyle = '#8ed68e';
-  x.lineWidth = 2;
   x.lineCap = 'round';
+  x.strokeStyle = C.vein;
+  x.lineWidth = 2;
   x.beginPath();
   for (const a of [1.05, 2.1, 3.14, 4.19, 5.24]) {
-    x.moveTo(r * 0.12 * Math.cos(a), r * 0.12 * Math.sin(a));
-    x.lineTo(Math.cos(a) * r * 0.74, Math.sin(a) * r * 0.74);
+    x.moveTo(r * 0.16 * Math.cos(a), r * 0.16 * Math.sin(a));
+    x.lineTo(Math.cos(a) * r * 0.68, Math.sin(a) * r * 0.68);
   }
   x.stroke();
+  leaf();
+  x.lineWidth = 2.5;
+  x.strokeStyle = A.INK;
+  x.stroke();
+  // one shine along the rim, up and to the left on the screen (never across the notch)
+  let mid = (((Math.PI * 1.25 - pad.rot) % TAU) + TAU) % TAU;
+  if (mid < 0.75) mid = 0.75;
+  else if (mid > TAU - 0.75) mid = TAU - 0.75;
+  x.strokeStyle = '#ffffff';
+  x.globalAlpha = 0.55;
+  x.lineWidth = 3;
+  x.beginPath();
+  x.arc(0, 0, r - 6.5, mid - 0.36, mid + 0.36);
+  x.stroke();
+  x.globalAlpha = 1;
   if (pad.flower) {
-    x.translate(-r * 0.3, -r * 0.1);
-    for (let k = 0; k < 8; k++) {
-      x.save();
-      x.rotate((k * TAU) / 8);
-      x.beginPath();
-      x.ellipse(0, -r * 0.24, r * 0.12, r * 0.22, 0, 0, TAU);
-      x.fillStyle = k % 2 ? '#fae4ef' : '#ffffff';
-      x.fill();
-      x.lineWidth = 2;
-      x.strokeStyle = INK;
-      x.stroke();
-      x.restore();
+    const fr = clamp(r * 0.42, 15, 21); // the flower's radius
+    x.translate(-r * 0.3, -r * 0.08);
+    x.lineWidth = 2;
+    x.strokeStyle = A.INK;
+    for (const odd of [1, 0]) {
+      for (let k = odd; k < 6; k += 2) {
+        x.save();
+        x.rotate((k * TAU) / 6);
+        x.beginPath();
+        x.ellipse(0, -fr * 0.56, fr * 0.3, fr * 0.44, 0, 0, TAU);
+        x.fillStyle = odd ? C.petal2 : C.petal;
+        x.fill();
+        x.stroke();
+        x.restore();
+      }
     }
     x.beginPath();
-    x.arc(0, 0, r * 0.13, 0, TAU);
-    x.fillStyle = '#e9b43f';
+    x.arc(0, 0, fr * 0.3, 0, TAU);
+    x.fillStyle = C.heart;
     x.fill();
     x.stroke();
   }
@@ -356,139 +639,137 @@ function drawPad(ctx, pad, res) {
   ctx.restore();
 }
 
-/** A fish's body, fins, back patch, shadow and eyes, drawn once at `res` (its tail is drawn every frame: it wags). */
-function fishSprite(doc, f, res) {
-  if (f.sprite && f.res === res) return f.sprite;
-  const W = 100 * f.s;
-  const H = 84 * f.s;
+/** Mijn tuintje's frog, `wide` CSS px across, drawn once at `res`; it sits on the largest pad and rocks with it. */
+function frogSprite(doc, p, wide, res) {
+  if (p.frog && p.frog.res === res) return p.frog;
+  const B = A.FROG_BOX;
+  const k = wide / (B.x1 - B.x0);
+  const W = wide + 8;
+  const H = (B.y1 - B.y0) * k + 8;
   const [c, x] = spriteCanvas(doc, W, H, res);
-  x.translate(W / 2 - 4 * f.s, H / 2 - 4 * f.s);
-  x.scale(f.s, f.s);
-  const lw = 2.5 / f.s; // the outline the same 2.5 CSS px on every fish
-  x.lineJoin = 'round';
-  x.fillStyle = SHADE;
-  x.beginPath();
-  x.ellipse(3 / f.s, 4 / f.s, 34, 23, 0, 0, TAU);
-  x.fill();
-  x.strokeStyle = INK;
-  // two side fins under the body
-  x.lineWidth = 2 / f.s;
-  for (const sd of [-1, 1]) {
-    x.beginPath();
-    x.ellipse(2, sd * 24, 11, 6.5, sd * 0.6, 0, TAU);
-    x.fillStyle = f.c2;
-    x.fill();
-    x.stroke();
-  }
-  x.lineWidth = lw;
-  x.beginPath();
-  x.ellipse(0, 0, 34, 23, 0, 0, TAU);
-  x.fillStyle = f.c;
-  x.fill();
-  // a flat patch on its back, its own marking
-  x.save();
-  x.clip();
-  x.fillStyle = f.c2;
-  x.beginPath();
-  x.ellipse(-8 + (f.mark % 3) * 6, (f.mark % 2 ? -1 : 1) * 6, 13, 9, 0.3, 0, TAU);
-  x.fill();
-  x.restore();
-  x.beginPath();
-  x.ellipse(0, 0, 34, 23, 0, 0, TAU);
-  x.stroke();
-  x.fillStyle = INK;
-  for (const sd of [-1, 1]) {
-    x.beginPath();
-    x.arc(20, 11 * sd, 4.2, 0, TAU);
-    x.fill();
-  }
-  f.sprite = c;
-  f.res = res;
+  x.translate(4 - B.x0 * k, 4 - B.y0 * k);
+  x.scale(k, k);
+  A.paintSvg(x, A.FROG, 2.4 / (2 * k)); // its outline 2.4 CSS px
+  c.res = res;
+  c.ox = 4 - B.x0 * k; // where it sits, in the sprite
+  c.oy = 4 - B.y0 * k;
+  p.frog = c;
   return c;
 }
 
-function drawFish(ctx, f, res) {
-  const sp = fishSprite(ctx.canvas.ownerDocument, f, res);
+function drawFrog(ctx, p, res) {
+  const pad = p.pads[A.FROG_PAD];
+  if (!pad) return;
+  const sp = frogSprite(ctx.canvas.ownerDocument, p, clamp(pad.r * 0.8, 34, 52), res);
   ctx.save();
-  ctx.translate(f.x, f.y);
+  ctx.translate(pad.x, pad.y);
+  ctx.rotate(pad.rock);
+  ctx.drawImage(sp, -sp.ox + 1, -sp.oy + sp.cssH * 0.4, sp.cssW, sp.cssH);
+  ctx.restore();
+}
+
+/** A fish's length in CSS px: 46 on a phone, up to 60 on a tablet. */
+const fishLength = (f) => clamp(46 + (f.s - 0.42) * 60, 46, 60);
+const TAIL = [0, 0.21, 0, -0.21]; // the tail's places as it wags (12 degrees each way)
+
+/**
+ * A fish from above, whole, drawn once at `res` in three pictures: its tail straight, to one side and to the other
+ * (the frame only stamps one of them, turned).
+ */
+function fishSprites(doc, f, res) {
+  if (f.sprites && f.res === res) return f.sprites;
+  const B = A.FISH_BOX;
+  const k = fishLength(f) / B.w;
+  const pad = 5; // room round the box, in its units (the tail swings out)
+  const line = 2.5 / (2.4 * k); // the outline 2.5 CSS px on every fish
+  f.sprites = [0, 0.21, -0.21].map((turn) => {
+    const [c, x] = spriteCanvas(doc, (B.w + pad * 2) * k, (B.h + pad * 2) * k, res);
+    x.scale(k, k);
+    x.translate(pad, pad);
+    x.save();
+    x.translate(B.tx, B.ty);
+    x.rotate(turn);
+    x.translate(-B.tx, -B.ty);
+    A.paintSvg(x, A.fishTail(f.c2), line);
+    x.restore();
+    A.paintSvg(x, A.fishBody(f.c, f.c2), line);
+    c.px = (B.px + pad) * k;
+    c.py = (B.py + pad) * k;
+    return c;
+  });
+  f.res = res;
+  return f.sprites;
+}
+
+function drawFish(ctx, f, res) {
+  const sps = fishSprites(ctx.canvas.ownerDocument, f, res);
+  // the tail: one of three pictures, a step every 0.4 s or slower (f.wob runs at most 2.75 a second)
+  const turn = TAIL[Math.floor(f.wob * 0.9) & 3];
+  const sp = sps[turn > 0 ? 1 : turn < 0 ? 2 : 0];
   // a ring passing: the body rocks once, about 6 degrees
   const wig = f.wig > 0 ? Math.sin((1 - f.wig / 0.4) * TAU) * 0.1 : 0;
-  ctx.rotate(f.a + wig);
   ctx.save();
-  ctx.scale(f.s, f.s);
-  const tail = Math.sin(f.wob * 6) * (0.18 * clamp(f.v / 30, 0, 1) + (f.startle || 0) * 0.5);
-  ctx.lineWidth = 2.5 / f.s;
-  ctx.strokeStyle = INK;
-  ctx.lineJoin = 'round';
-  ctx.translate(-26, 0);
-  ctx.rotate(tail);
-  ctx.beginPath();
-  ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(-18, -6, -32, -22, -36, -14);
-  ctx.bezierCurveTo(-40, -6, -26, 0, -36, 14);
-  ctx.bezierCurveTo(-32, 22, -18, 6, 0, 0);
-  ctx.fillStyle = f.c2;
-  ctx.fill();
-  ctx.stroke();
+  ctx.translate(f.x, f.y);
+  ctx.rotate(f.a + wig);
+  ctx.drawImage(sp, -sp.px, -sp.py, sp.cssW, sp.cssH);
   ctx.restore();
-  ctx.drawImage(sp, -sp.cssW / 2 + 4 * f.s, -sp.cssH / 2 + 4 * f.s, sp.cssW, sp.cssH);
-  ctx.restore();
+}
+
+/** A ring's strength at `age`: two flat steps (0.8, 0.45) and gone, each change a calm 0.3 s or more. */
+function ringAlpha(age) {
+  const t = age / RING_LIFE;
+  if (t < 0.4) return 0.8;
+  if (t < 0.52) return 0.8 - ((t - 0.4) / 0.12) * 0.35;
+  if (t < 0.8) return 0.45;
+  return clamp(0.45 * (1 - (t - 0.8) / 0.2), 0, 1);
 }
 
 /** The rings, every frame, onto the low canvas (cleared first). */
 export function drawRings(ctx, p, reduced = false) {
   ctx.clearRect(0, 0, p.w, p.h);
   ctx.lineCap = 'round';
-  ctx.strokeStyle = FOAM;
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#ffffff';
+  ctx.lineWidth = 3;
   for (const r of p.rings) {
-    const life = r.age / RING_LIFE;
-    const fade = 1 - life;
-    if (reduced) {
-      // nothing travels: three still rings that fade where they are
-      for (const [rr, o] of [[18, 0.9], [34, 0.6], [50, 0.35]]) {
-        ctx.globalAlpha = clamp(fade * o, 0, 1);
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(r.x, r.y, rr, 0, TAU);
-        ctx.stroke();
-      }
-      continue;
-    }
-    // two flat rings a touch (each stroke of a big ring costs a cheap tablet: few of them)
-    for (let k = 0; k < 2; k++) {
-      const rr = r.age * RING_SPEED - k * 26;
-      if (rr < 4) continue;
-      const o = clamp(fade * (0.85 - k * 0.3), 0, 1);
-      if (o < 0.03) continue;
+    // three white rings a touch, one after the other, as one stroke (each stroke of a big ring costs a cheap tablet)
+    const o = ringAlpha(r.age);
+    if (o > 0.02) {
       ctx.globalAlpha = o;
-      ctx.lineWidth = k ? 2.5 : 3.5;
       ctx.beginPath();
-      ctx.arc(r.x, r.y, rr, 0, TAU);
+      for (let k = 0; k < 3; k++) {
+        // reduced: nothing travels, three still rings that fade where they are
+        const rr = reduced ? 18 + k * 16 : r.age * RING_SPEED - k * 24;
+        if (rr < 5) continue;
+        ctx.moveTo(r.x + rr, r.y);
+        ctx.arc(r.x, r.y, rr, 0, TAU);
+      }
       ctx.stroke();
     }
-    // the touch itself: a soft white dot that fades in the first second
-    ctx.globalAlpha = clamp(1 - r.age, 0, 1) * 0.8;
-    ctx.fillStyle = '#ffffff';
-    ctx.beginPath();
-    ctx.arc(r.x, r.y, 9, 0, TAU);
-    ctx.fill();
+    // the touch itself: a white dot that fades in the first second
+    if (r.age < 1 && !reduced) {
+      ctx.globalAlpha = (1 - r.age) * 0.8;
+      ctx.beginPath();
+      ctx.arc(r.x, r.y, 8, 0, TAU);
+      ctx.fill();
+    }
   }
   ctx.globalAlpha = 1;
 }
 
-/** The pads, the fish and their little marks, every frame, onto the sharp top canvas (cleared first). */
+/** The pads, the fish, the frog and the fish's little marks, every frame, onto the top canvas. */
 export function drawPondTop(ctx, p, res = 1, clear = true) {
   if (clear) ctx.clearRect(0, 0, p.w, p.h);
   ctx.lineCap = 'round';
-  ctx.strokeStyle = FOAM;
-  ctx.lineWidth = 2;
+  ctx.strokeStyle = '#ffffff';
   for (const q of p.splash) {
     if (q.age < 0) continue;
     const t = q.age / q.life;
     ctx.globalAlpha = clamp(1 - t, 0, 1) * 0.9;
+    ctx.lineWidth = q.kind === 'nibble' ? 2.5 : 2;
     ctx.beginPath();
     if (q.kind === 'bubble') ctx.arc(q.x, q.y - t * 14, q.r, 0, TAU);
-    else if (q.kind === 'nibble') ctx.arc(q.x, q.y, 6 + t * 8, 0, TAU);
+    else if (q.kind === 'nibble') ctx.arc(q.x, q.y, 5 + t * 5, 0, TAU);
     else {
       // a wake: a small V behind the tail
       const bx = Math.cos(q.a);
@@ -505,6 +786,7 @@ export function drawPondTop(ctx, p, res = 1, clear = true) {
   ctx.globalAlpha = 1;
   for (const pad of p.pads) drawPad(ctx, pad, res);
   for (const f of p.fish) drawFish(ctx, f, res);
+  drawFrog(ctx, p, res);
 }
 
 // ---------- Lichtjes ----------
@@ -554,7 +836,7 @@ export function lightsStep(l, dt, fingers, reduced = false) {
       if (reduced) continue;
       // a place on a sunflower spiral round the finger
       const a = n * 2.39996 + l.t * 0.25;
-      const d = 16 + Math.sqrt(n) * 13;
+      const d = 18 + Math.sqrt(n) * 15; // 15 px and more between two lights: a bunch of little lamps, never a blot
       const tx = near.x + Math.cos(a) * d;
       const ty = near.y + Math.sin(a) * d;
       const k = clamp(dt * 2.2, 0, 1);
@@ -589,108 +871,265 @@ export function lightsStep(l, dt, fingers, reduced = false) {
   return count;
 }
 
-/** The evening sky (still), drawn once per size. */
-export function drawLightsBase(ctx, w, h, rand = rng(5)) {
-  ctx.fillStyle = '#1e2258';
-  ctx.fillRect(0, 0, w, h);
-  // still stars: small dots and a few four-pointed paper stars, no twinkle
-  ctx.fillStyle = '#c9cdf5';
-  for (let k = 0; k < 26; k++) {
-    ctx.globalAlpha = 0.45 + rand() * 0.35;
+/** Bol asleep, `d` CSS px across, standing on (x, y): no outline but a thick edge in a darker blue, ink shoes. */
+function sleepingBol(ctx, x, y, d) {
+  const N = A.NIGHT;
+  const r = d / 2;
+  const e = d * 0.07;
+  ctx.save();
+  ctx.translate(x, y - r - d * 0.05);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  // where it lies on the lawn
+  ctx.fillStyle = N.edge;
+  ctx.beginPath();
+  ctx.ellipse(0, r + d * 0.05, r * 1.05, r * 0.2, 0, 0, TAU);
+  ctx.fill();
+  ctx.fillStyle = A.INK;
+  for (const sd of [-1, 1]) {
     ctx.beginPath();
-    ctx.arc(rand() * w, rand() * h * 0.66, 1.5 + rand(), 0, TAU);
+    ctx.ellipse(sd * r * 0.42, r + d * 0.01, r * 0.3, r * 0.15, 0, 0, TAU);
     ctx.fill();
   }
-  ctx.globalAlpha = 0.85;
-  for (let k = 0; k < 6; k++) {
-    const x = rand() * w;
-    const y = rand() * h * 0.6;
-    const r = 0.9 + rand() * 0.5;
+  ctx.rotate(-0.1); // its head a little to one side
+  ctx.fillStyle = N.bol;
+  ctx.strokeStyle = N.bolEdge;
+  ctx.lineWidth = e;
+  ctx.beginPath();
+  ctx.arc(0, 0, r - e / 2, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  // one shine
+  ctx.strokeStyle = '#ffffff';
+  ctx.globalAlpha = 0.35;
+  ctx.lineWidth = d * 0.05;
+  ctx.beginPath();
+  ctx.arc(0, 0, r * 0.68, Math.PI * 1.12, Math.PI * 1.4);
+  ctx.stroke();
+  // cheeks, closed eyes, a small smile
+  ctx.globalAlpha = 0.5;
+  ctx.fillStyle = '#ff8fb1';
+  for (const sd of [-1, 1]) {
     ctx.beginPath();
-    for (const [px, py] of [[0, -6], [1.5, -1.5], [6, 0], [1.5, 1.5], [0, 6], [-1.5, 1.5], [-6, 0], [-1.5, -1.5]]) ctx.lineTo(x + px * r, y + py * r);
+    ctx.arc(sd * r * 0.52, r * 0.22, d * 0.062, 0, TAU);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = A.INK;
+  ctx.lineWidth = Math.max(2.5, d * 0.042);
+  const q = d / 72;
+  ctx.beginPath();
+  for (const sd of [-1, 1]) {
+    const ex = sd * r * 0.32;
+    ctx.moveTo(ex - 5 * q, 0);
+    ctx.quadraticCurveTo(ex, 4.5 * q, ex + 5 * q, 0);
+  }
+  ctx.moveTo(-4 * q, r * 0.3);
+  ctx.quadraticCurveTo(0, r * 0.3 + 3.5 * q, 4 * q, r * 0.3);
+  ctx.stroke();
+  ctx.restore();
+}
+
+/** Mijn tuintje's garden by night (still), drawn once per size: its sky, stars, moon, hills, fence and lawn, and Bol asleep. */
+export function drawLightsBase(ctx, w, h, rand = rng(5)) {
+  const N = A.NIGHT;
+  const u = clamp(Math.sqrt(w * h) / 460, 0.9, 1.3);
+  const y0 = Math.round(h * 0.74); // the lawn's line
+  ctx.globalAlpha = 1;
+  ctx.fillStyle = N.sky;
+  ctx.fillRect(0, 0, w, h);
+  // still stars: dots, and a few four-pointed ones
+  ctx.fillStyle = N.star;
+  A.STARS.forEach(([sx, sy], k) => {
+    ctx.globalAlpha = k % 2 ? 0.7 : 0.95;
+    ctx.beginPath();
+    ctx.arc((sx / 400) * w, (sy / 130) * y0 * 0.86 + 6, (k % 3 ? 1.4 : 2.1) * u, 0, TAU);
+    ctx.fill();
+  });
+  ctx.globalAlpha = 0.9;
+  for (const [fx, fy, r] of [[0.14, 0.3, 1.1], [0.46, 0.13, 0.85], [0.68, 0.42, 1], [0.3, 0.55, 0.8], [0.86, 0.6, 0.9]]) {
+    const x = fx * w + (rand() - 0.5) * 8;
+    const y = fy * y0;
+    ctx.beginPath();
+    for (const [px, py] of [[0, -6], [1.5, -1.5], [6, 0], [1.5, 1.5], [0, 6], [-1.5, 1.5], [-6, 0], [-1.5, -1.5]]) ctx.lineTo(x + px * r * u, y + py * r * u);
     ctx.closePath();
     ctx.fill();
   }
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#262b68';
-  ctx.beginPath();
-  ctx.moveTo(0, h * 0.8);
-  ctx.quadraticCurveTo(w * 0.2, h * 0.7, w * 0.36, h * 0.76);
-  ctx.quadraticCurveTo(w * 0.6, h * 0.82, w * 0.75, h * 0.74);
-  ctx.quadraticCurveTo(w * 0.9, h * 0.7, w, h * 0.76);
-  ctx.lineTo(w, h);
-  ctx.lineTo(0, h);
-  ctx.fill();
-  ctx.fillStyle = '#2d3378';
-  ctx.beginPath();
-  ctx.moveTo(0, h * 0.9);
-  ctx.quadraticCurveTo(w * 0.3, h * 0.82, w * 0.5, h * 0.88);
-  ctx.quadraticCurveTo(w * 0.78, h * 0.94, w, h * 0.86);
-  ctx.lineTo(w, h);
-  ctx.lineTo(0, h);
-  ctx.fill();
-  // two round trees on the hills
-  ctx.fillStyle = '#232861';
-  for (const [fx, fy, r] of [[0.08, 0.74, 0.05], [0.88, 0.7, 0.045]]) {
+  // the moon (56 px on a phone) and its thin cloud, top right
+  const ms = (56 * u) / 24;
+  ctx.save();
+  ctx.translate(w - 112 * ms - 14 * u, 10 * u);
+  ctx.scale(ms, ms);
+  ctx.globalAlpha = 0.55;
+  ctx.fillStyle = N.cloud;
+  ctx.fill(new Path2D(A.THIN_CLOUD));
+  ctx.globalAlpha = 1;
+  const moon = new Path2D(A.MOON);
+  ctx.fillStyle = N.moon;
+  ctx.fill(moon);
+  ctx.strokeStyle = N.moonRim;
+  ctx.lineWidth = 2.5 / ms;
+  ctx.lineJoin = 'round';
+  ctx.stroke(moon);
+  ctx.restore();
+  // the hills, stretched to the garden as Tuintje's are, and two trees on the far one
+  const hy = clamp(h / 300, 1, 1.8) * 0.9;
+  const hills = (d, fill) => {
+    ctx.save();
+    ctx.translate(0, y0);
+    ctx.scale(w / 400, hy);
+    ctx.translate(0, -120);
+    ctx.fillStyle = fill;
+    ctx.fill(new Path2D(d));
+    ctx.restore();
+  };
+  hills(A.HILL_BACK, N.hillBack);
+  hills(A.HILL_FRONT, N.hillFront);
+  ctx.fillStyle = N.hillBack;
+  for (const [fx, s] of [[0.1, 1], [0.9, 0.8]]) {
     const x = fx * w;
-    const y = fy * h;
-    const rr = r * Math.min(w, h) * 1.6;
-    ctx.beginPath();
-    ctx.arc(x, y - rr, rr, 0, TAU);
-    ctx.fill();
-    ctx.fillRect(x - rr * 0.12, y - rr * 0.4, rr * 0.24, rr * 1.1);
+    const r = 15 * u * s;
+    ctx.fillRect(x - r * 0.16, y0 - r * 2.2, r * 0.32, r * 2.2);
+    for (const [dx, dy, k] of [[-0.7, -2.1, 0.8], [0.7, -2.2, 0.85], [0, -3, 1]]) {
+      ctx.beginPath();
+      ctx.arc(x + dx * r, y0 + dy * r, r * k, 0, TAU);
+      ctx.fill();
+    }
   }
+  // the lawn, its edge and the fence
+  ctx.fillStyle = N.lawn;
+  ctx.fillRect(0, y0, w, h - y0);
+  ctx.strokeStyle = N.edge;
+  ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.beginPath();
+  ctx.moveTo(0, y0);
+  ctx.lineTo(w, y0);
+  ctx.stroke();
+  ctx.strokeStyle = N.fence;
+  ctx.lineWidth = 4 * u;
+  const n = Math.max(8, Math.round(w / (25 * u * 1.15)));
+  const step = w / n;
+  ctx.beginPath();
+  for (let k = 0; k < n; k++) {
+    const x = k * step;
+    ctx.moveTo(x + step * 0.24, y0);
+    ctx.lineTo(x + step * 0.24, y0 - 14 * u);
+    ctx.moveTo(x + step * 0.08, y0 - 10 * u);
+    ctx.lineTo(x + step * 0.88, y0 - 10 * u);
+  }
+  ctx.stroke();
+  ctx.strokeStyle = N.grass;
+  ctx.lineWidth = 2 * u;
+  for (const [fx, fy] of [[0.06, 0.2], [0.5, 0.3], [0.8, 0.22], [0.92, 0.7], [0.62, 0.8], [0.4, 0.62], [0.08, 0.78], [0.7, 0.5]]) tuft(ctx, fx * w, y0 + fy * (h - y0) + 8 * u, 1.1 * u);
+  // a friend: Bol asleep on the lawn
+  const d = 72 * u;
+  sleepingBol(ctx, clamp(w * 0.24, d * 0.8, w - d), y0 + (h - y0) * 0.5 + d * 0.5, d);
 }
 
-/** A light: three flat stacked discs (a stepped glow, no gradient), drawn once per colour, then stamped. */
-export function glowSprite(doc, size = 64, core = '#ffe9a8', halo = '233,180,63') {
+/**
+ * A light, crisp: one flat halo and a core with a thin rim (no gradient), drawn once per look and size at `R` pixels
+ * per CSS px, then stamped. `lit`: the look that comes over it while it is held (a little larger). `star`: a
+ * four-pointed star instead of a disc (the pink ones: shape as well as colour).
+ */
+export function glowSprite(doc, size = 40, core = '#fbffd0', halo = '#f4ff9a', rim = '#e6cf7a', lit = false, star = false, R = 1) {
   const c = doc.createElement('canvas');
-  c.width = size;
-  c.height = size;
+  c.width = Math.ceil(size * R);
+  c.height = Math.ceil(size * R);
   const x = c.getContext('2d');
-  const m = size / 2;
-  const r = size / 6.4;
-  for (const [k, fill] of [[3.2, `rgba(${halo},0.10)`], [2, `rgba(${halo},0.24)`], [1, core]]) {
-    x.fillStyle = fill;
-    x.beginPath();
-    x.arc(m, m, r * k, 0, TAU);
-    x.fill();
-  }
+  const u = (size / 40) * R;
+  const m = (size * R) / 2;
+  x.globalAlpha = lit ? 0.3 : 0.2;
+  x.fillStyle = halo;
+  x.beginPath();
+  x.arc(m, m, (lit ? 12.5 : 9.5) * u, 0, TAU);
+  x.fill();
+  x.globalAlpha = 1;
+  x.beginPath();
+  if (star) {
+    const o = (lit ? 10.5 : 9) * u;
+    const i = (lit ? 3.6 : 3.2) * u;
+    for (let k = 0; k < 8; k++) {
+      const r = k % 2 ? i : o;
+      const a = (k * TAU) / 8 - Math.PI / 2;
+      x.lineTo(m + Math.cos(a) * r, m + Math.sin(a) * r);
+    }
+    x.closePath();
+  } else x.arc(m, m, (lit ? 5.6 : 4.8) * u, 0, TAU);
+  x.fillStyle = core;
+  x.fill();
+  x.strokeStyle = rim;
+  x.lineWidth = 1.5 * u;
+  x.lineJoin = 'round';
+  x.stroke();
+  c.css = size;
   return c;
 }
 
-/** The three lights' looks: warm gold, and one in six coral or pink (decoration only). */
+/** The lights' looks, made per canvas resolution when first drawn: per hue (warm, gold, pink) and size, plain and lit. */
 export function lightSprites(doc) {
-  return [glowSprite(doc), glowSprite(doc, 64, '#ffd2bd', '240,138,94'), glowSprite(doc, 64, '#ffd6e8', '239,132,182')];
+  return { doc, byRes: new Map() };
 }
+
+function lightSet(sprites, R) {
+  let set = sprites.byRes.get(R);
+  if (!set) {
+    set = A.LIGHT_HUES.map(([core, halo, rim], hue) =>
+      A.LIGHT_SCALES.map((s) => [false, true].map((lit) => glowSprite(sprites.doc, Math.round(40 * s), core, halo, rim, lit, hue === 2, R))),
+    );
+    sprites.byRes.set(R, set);
+  }
+  return set;
+}
+
+const MARK_FADE = 0.3; // s: a finger's ring comes and goes calmly
 
 export function drawLights(ctx, l, sprites, fingers) {
   ctx.clearRect(0, 0, l.w, l.h);
-  ctx.globalCompositeOperation = 'lighter'; // where lights meet they glow brighter
-  for (const f of fingers) {
-    const R = gatherR(l) * 0.45;
-    ctx.globalAlpha = 0.5;
-    ctx.drawImage(sprites[0], f.x - R, f.y - R, R * 2, R * 2);
-  }
+  ctx.globalCompositeOperation = 'source-over'; // plain: a gathered cluster stays a bunch of separate little lamps
+  const tf = ctx.getTransform ? ctx.getTransform().a : 1;
+  const looks = lightSet(sprites, tf > 1.05 ? 2 : 1); // sharp sprites when the canvas has more than a pixel per CSS px
   for (const p of l.lights) {
-    const tw = 0.8 + Math.sin(p.tw) * 0.1;
-    const size = 30 * p.s * (1 + p.glow * 0.4);
-    ctx.globalAlpha = clamp(tw + p.glow * 0.2, 0, 1);
-    ctx.drawImage(sprites[p.slot % 6 === 0 ? 1 : p.slot % 6 === 3 ? 2 : 0], p.x - size / 2, p.y - size / 2, size, size);
+    const hue = p.slot % 10;
+    const set = looks[hue < 5 ? 0 : hue < 8 ? 1 : 2][p.s < 0.9 ? 0 : p.s < 1.1 ? 1 : 2];
+    const sp = set[0];
+    const half = sp.css / 2;
+    ctx.globalAlpha = 0.92 + Math.sin(p.tw) * 0.08; // a slow breath, never a blink
+    ctx.drawImage(sp, p.x - half, p.y - half, sp.css, sp.css);
+    if (p.glow > 0.02) {
+      ctx.globalAlpha = p.glow;
+      ctx.drawImage(set[1], p.x - half, p.y - half, sp.css, sp.css);
+    }
   }
-  ctx.globalAlpha = 1;
-  ctx.globalCompositeOperation = 'source-over';
-  for (const f of fingers) {
-    ctx.fillStyle = 'rgba(255,248,224,0.9)';
+  // where a finger is: a ring with nothing inside, fading in and out
+  const marks = l.marks || (l.marks = new Map());
+  const dt = clamp(l.t - (l.markT ?? l.t), 0, 0.1);
+  l.markT = l.t;
+  for (const m of marks.values()) m.on = false;
+  fingers.forEach((f, i) => {
+    const id = f.id ?? i;
+    let m = marks.get(id);
+    if (!m) marks.set(id, (m = { x: f.x, y: f.y, a: 0 }));
+    m.x = f.x;
+    m.y = f.y;
+    m.on = true;
+  });
+  ctx.strokeStyle = A.NIGHT.star;
+  ctx.lineWidth = 3;
+  for (const [id, m] of marks) {
+    m.a = clamp(m.a + (m.on ? dt : -dt) / MARK_FADE, 0, 1);
+    if (!m.on && m.a <= 0) {
+      marks.delete(id);
+      continue;
+    }
+    ctx.globalAlpha = 0.6 * m.a;
     ctx.beginPath();
-    ctx.arc(f.x, f.y, 12, 0, TAU);
-    ctx.fill();
-    ctx.strokeStyle = 'rgba(255,248,224,0.7)';
-    ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.arc(f.x, f.y, 21, 0, TAU);
+    ctx.arc(m.x, m.y, 22, 0, TAU);
     ctx.stroke();
   }
+  ctx.globalAlpha = 1;
 }
 
 // ---------- Kleurenwind ----------
@@ -813,38 +1252,58 @@ export function windStep(k, dt, reduced = false) {
   k.bits = k.bits.filter((b) => b.age < b.life && b.x < k.w + 40 && b.y < k.h + 40);
 }
 
-/** The pattern tile of a colour (its marks a darker shade: colour is never the only cue). */
-export function windTile(doc, c, size = 24) {
+/** A ribbon's paper: a strong tint between a colour's light `hex` and its `solid`, and a darker edge and marks. */
+const ribbonFill = (c) => mixHex(c.hex, c.solid, 0.62);
+const ribbonEdge = (c) => A.tone(c.solid, 0.7);
+function mixHex(a, b, t) {
+  const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  return `#${[0, 1, 2].map((i) => Math.round(ch(a, i) + (ch(b, i) - ch(a, i)) * t).toString(16).padStart(2, '0')).join('')}`;
+}
+
+/**
+ * The pattern tile of a colour, for the ribbon's second stroke (drawWind, 'color-dodge' over the ribbon's edge
+ * colour): its ground lifts the edge colour (`solid`) back up to the ribbon's light tint (`hex`), its marks are black
+ * and leave the edge colour as it is. So a ribbon is a paper strip in `hex` with a 3 px edge and marks in `solid`
+ * (colour is never the only cue). `size`: the marks' period in CSS px; the tile has twice as many pixels (`px`).
+ */
+export function windTile(doc, c, size = 22) {
+  const R = 2;
   const cv = doc.createElement('canvas');
-  cv.width = size;
-  cv.height = size;
+  cv.width = size * R;
+  cv.height = size * R;
+  cv.px = R;
   const x = cv.getContext('2d');
-  x.fillStyle = c.hex;
-  x.fillRect(0, 0, size, size);
-  x.fillStyle = 'rgba(46,42,90,0.28)';
-  x.strokeStyle = 'rgba(46,42,90,0.28)';
-  x.lineWidth = 2.5;
+  const ch = (hex, i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16);
+  // dodge: result = below / (1 - tile); below = paper x solid, wanted = paper x hex, so tile = 1 - solid / hex
+  x.fillStyle = `rgb(${[0, 1, 2].map((i) => Math.round(255 * (1 - Math.min(1, ch(ribbonEdge(c), i) / Math.max(1, ch(ribbonFill(c), i)))))).join(',')})`;
+  x.fillRect(0, 0, size * R, size * R);
+  x.scale(R, R);
+  x.fillStyle = '#000000';
+  x.strokeStyle = '#000000';
+  x.lineWidth = 4;
   x.lineCap = 'round';
   const s = size;
-  if (c.pattern === 'dots') for (const [a, b] of [[0.25, 0.25], [0.75, 0.75]]) (x.beginPath(), x.arc(a * s, b * s, 2.6, 0, TAU), x.fill());
-  else if (c.pattern === 'hstripes') for (const b of [0.25, 0.75]) (x.beginPath(), x.moveTo(0, b * s), x.lineTo(s, b * s), x.stroke());
+  // few, bold marks: one or two a tile
+  if (c.pattern === 'dots') for (const [a, b] of [[0.25, 0.25], [0.75, 0.75]]) (x.beginPath(), x.arc(a * s, b * s, 2.8, 0, TAU), x.fill());
+  else if (c.pattern === 'hstripes') (x.beginPath(), x.moveTo(-3, s / 2), x.lineTo(s + 3, s / 2), x.stroke());
   else if (c.pattern === 'diag') {
     x.beginPath();
-    x.moveTo(0, s);
-    x.lineTo(s, 0);
     x.moveTo(-s / 2, s / 2);
     x.lineTo(s / 2, -s / 2);
+    x.moveTo(-3, s + 3);
+    x.lineTo(s + 3, -3);
     x.moveTo(s / 2, s * 1.5);
     x.lineTo(s * 1.5, s / 2);
     x.stroke();
-  } else if (c.pattern === 'checks') x.fillRect(s * 0.15, s * 0.15, s * 0.3, s * 0.3), x.fillRect(s * 0.6, s * 0.6, s * 0.3, s * 0.3);
-  else if (c.pattern === 'rings') (x.beginPath(), x.arc(s / 2, s / 2, s * 0.28, 0, TAU), x.stroke());
+  } else if (c.pattern === 'checks') (x.fillRect(s * 0.1, s * 0.1, 6.5, 6.5), x.fillRect(s * 0.6, s * 0.6, 6.5, 6.5));
+  else if (c.pattern === 'rings') ((x.lineWidth = 3.2), x.beginPath(), x.arc(s / 2, s / 2, s * 0.27, 0, TAU), x.stroke());
   else if (c.pattern === 'cross') {
+    x.lineWidth = 3.6;
     x.beginPath();
-    x.moveTo(s * 0.3, s / 2);
-    x.lineTo(s * 0.7, s / 2);
-    x.moveTo(s / 2, s * 0.3);
-    x.lineTo(s / 2, s * 0.7);
+    x.moveTo(s * 0.22, s / 2);
+    x.lineTo(s * 0.78, s / 2);
+    x.moveTo(s / 2, s * 0.22);
+    x.lineTo(s / 2, s * 0.78);
     x.stroke();
   }
   return cv;
@@ -876,79 +1335,154 @@ export function ribbonPath(path, pts) {
   if (pts.length > 1) path.lineTo(...pts[pts.length - 1]);
 }
 
+/** A breezy day (still), at the ribbons' canvas size: a pale sky, a low hill, two clouds and the sun. */
+function windBackdrop(doc, w, h, scale) {
+  const D = A.DAY;
+  const c = doc.createElement('canvas');
+  c.width = Math.max(1, Math.round(w * scale));
+  c.height = Math.max(1, Math.round(h * scale));
+  const x = c.getContext('2d');
+  x.scale(scale, scale);
+  const u = clamp(Math.sqrt(w * h) / 460, 0.9, 1.3);
+  x.fillStyle = D.sky;
+  x.fillRect(0, 0, w, h);
+  // one low hill over the bottom 12%, and a nearer rise in front of it
+  x.fillStyle = D.hill;
+  x.beginPath();
+  x.moveTo(0, h * 0.9);
+  x.quadraticCurveTo(w * 0.28, h * 0.84, w * 0.55, h * 0.9);
+  x.quadraticCurveTo(w * 0.8, h * 0.95, w, h * 0.88);
+  x.lineTo(w, h);
+  x.lineTo(0, h);
+  x.fill();
+  x.fillStyle = D.hill2;
+  x.beginPath();
+  x.moveTo(0, h * 0.97);
+  x.quadraticCurveTo(w * 0.5, h * 0.9, w, h * 0.965);
+  x.lineTo(w, h);
+  x.lineTo(0, h);
+  x.fill();
+  // Tuintje's clouds, 90 and 64 px wide on a phone
+  x.fillStyle = '#ffffff';
+  for (const [k, fx, fy, wide] of [[0, 0.08, 0.07, 90], [1, 0.46, 0.17, 64]]) {
+    const [d, x0, y0, cw] = A.CLOUDS[k];
+    const s = (wide * u) / cw;
+    x.save();
+    x.translate(fx * w, fy * h);
+    x.scale(s, s);
+    x.translate(-x0, -y0);
+    x.fill(new Path2D(d));
+    x.restore();
+  }
+  // the sun, top right
+  const r = 22 * u;
+  x.fillStyle = D.sun;
+  x.strokeStyle = D.sunRim;
+  x.lineWidth = 2.5;
+  x.beginPath();
+  x.arc(w - r - 20 * u, r + 18 * u, r - 1.25, 0, TAU);
+  x.fill();
+  x.stroke();
+  return c;
+}
+
 /**
- * Every ribbon, each as one stroke (a stroke never darkens itself), multiplied over the paper: where two cross, their
- * colours mix as paint does (multiplying takes light away, like pigment; never an RGB average). `scale`: the canvas
- * pixels per CSS px.
+ * Every ribbon as a paper streamer, multiplied over the sky: where two cross, their colours mix as paint does
+ * (multiplying takes light away, like pigment; never an RGB average). A ribbon is two strokes of one path (a stroke
+ * never darkens itself): its edge colour multiplied in at the full width, then the same path 6 px narrower with its
+ * tile dodged over it (windTile), which lifts the inside back to the light tint and leaves the marks and a 3 px edge.
+ * `scale`: the canvas pixels per CSS px.
  */
+const EDGES = WIND_COLOURS.map(ribbonEdge);
+
 export function drawWind(ctx, k, patterns, width, scale = 1) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.globalCompositeOperation = 'source-over';
   ctx.globalAlpha = 1;
-  ctx.fillStyle = '#fcf8f1';
-  ctx.fillRect(0, 0, k.w * scale, k.h * scale);
+  const doc = ctx.canvas && ctx.canvas.ownerDocument;
+  if (doc && (!k.bg || k.bgScale !== scale)) {
+    k.bg = windBackdrop(doc, k.w, k.h, scale);
+    k.bgScale = scale;
+  }
+  if (k.bg) ctx.drawImage(k.bg, 0, 0);
+  else {
+    ctx.fillStyle = A.DAY.sky;
+    ctx.fillRect(0, 0, k.w * scale, k.h * scale);
+  }
   ctx.setTransform(scale, 0, 0, scale, 0, 0);
-  ctx.globalCompositeOperation = 'multiply';
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
-  ctx.lineWidth = width;
   for (const r of k.ribbons) {
     if (r.bits) continue; // a swipe of leaves or petals: only its leaves show
-    ctx.globalAlpha = r.alpha * 0.92;
-    ctx.strokeStyle = patterns[r.c];
+    const pat = patterns[r.c];
+    if (pat && !pat.rtSet && pat.setTransform && typeof DOMMatrix === 'function') {
+      pat.setTransform(new DOMMatrix([0.5, 0, 0, 0.5, 0, 0])); // the tile has two pixels per CSS px
+      pat.rtSet = true;
+    }
+    ctx.globalAlpha = Math.min(1, r.alpha * 2.2); // opaque paper for the first half of its fade, then gone in 1.4 s
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.strokeStyle = EDGES[r.c];
+    ctx.lineWidth = width;
     ctx.beginPath();
     ribbonPath(ctx, r.pts);
+    ctx.stroke();
+    ctx.globalCompositeOperation = 'color-dodge';
+    ctx.strokeStyle = pat;
+    ctx.lineWidth = width - 7;
     ctx.stroke();
   }
   ctx.globalAlpha = 1;
   ctx.globalCompositeOperation = 'source-over';
-  // a soft white dot where a finger is
+  // where a finger is: a white bead with an edge in the ribbon's colour
+  ctx.lineWidth = 3;
   for (const r of k.ribbons) {
     if (!r.down || r.bits) continue;
     const [x, y] = r.pts[r.pts.length - 1];
-    ctx.fillStyle = 'rgba(255,255,255,0.85)';
+    ctx.fillStyle = '#ffffff';
+    ctx.strokeStyle = EDGES[r.c];
     ctx.beginPath();
-    ctx.arc(x, y, 12, 0, TAU);
+    ctx.arc(x, y, 11, 0, TAU);
     ctx.fill();
-    ctx.strokeStyle = 'rgba(46,42,90,0.35)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.arc(x, y, 20, 0, TAU);
     ctx.stroke();
   }
   ctx.setTransform(1, 0, 0, 1, 0, 0);
 }
 
 /**
- * The sprites of the leaves and petals: per shape and colour one small canvas at `res`, made when first needed.
- * `paths`: art.js LEAVES and PETALS (outline, rib).
+ * The sprites of the leaves and petals, stickers with ink: per shape and colour one small canvas at `res`, made when
+ * first needed. A leaf has a vein in its own darker tone, a petal a white shine. (`paths`: art.js LEAVES and PETALS,
+ * not used any more: the shapes are scene-art.js LEAF_SHAPES and PETAL_SHAPES.)
  */
 export function bitSprite(cache, doc, shape, kind, colour, res, paths) {
   const key = `${shape}${kind}${colour}${res}`;
   if (cache.has(key)) return cache.get(key);
   const leaf = shape === 'blad';
-  const set = leaf ? paths.leaves : paths.petals;
-  const [d, rib] = set[kind % set.length];
-  const L = leaf ? 32 : 22; // CSS px along its long axis
-  const k = L / 24;
-  const [c, x] = spriteCanvas(doc, L + 6, L + 6, res);
-  x.translate(3, 3);
+  const set = leaf ? A.LEAF_SHAPES : A.PETAL_SHAPES;
+  const [d, mark, long] = set[kind % set.length];
+  const L = leaf ? 29 : 26; // CSS px along its long axis (times a leaf's own size, 0.8-1.25)
+  const k = L / long;
+  const [c, x] = spriteCanvas(doc, L + 8, L + 8, res);
+  x.translate((L + 8) / 2, (L + 8) / 2);
   x.scale(k, k);
+  const fill = /^#f{3}(f{3})?$/i.test(colour) ? '#fff6e0' : colour; // a white petal is cream: it shows on the sky
   const path = new Path2D(d);
-  x.fillStyle = colour;
+  x.fillStyle = fill;
   x.fill(path);
   x.lineJoin = 'round';
   x.lineCap = 'round';
-  x.strokeStyle = INK;
+  x.strokeStyle = leaf ? A.tone(fill) : '#ffffff';
+  x.globalAlpha = leaf ? 1 : 0.6;
+  x.lineWidth = (leaf ? 1.5 : 1.6) / k;
+  x.stroke(new Path2D(mark));
+  x.globalAlpha = 1;
+  x.strokeStyle = A.INK;
   x.lineWidth = 2 / k;
   x.stroke(path);
-  x.lineWidth = (leaf ? 1.5 : 1.25) / k;
-  x.stroke(new Path2D(rib));
   cache.set(key, c);
   return c;
 }
 
-/** The leaves and petals, every frame, onto the sharp top canvas (cleared first). `colourOf(bit)`: its fill. */
+/** The leaves and petals, every frame, onto the sharp top canvas (cleared first). `sprite(bit)`: its picture. */
 export function drawBits(ctx, k, sprite) {
   ctx.clearRect(0, 0, k.w, k.h);
   for (const b of k.bits) {
@@ -957,7 +1491,6 @@ export function drawBits(ctx, k, sprite) {
     if (a <= 0) continue;
     const sp = sprite(b);
     ctx.globalAlpha = a;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
     const res = ctx.res || 1;
     const c = Math.cos(b.rot) * b.size * res;
     const sn = Math.sin(b.rot) * b.size * res;

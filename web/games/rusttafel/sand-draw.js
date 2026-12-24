@@ -8,7 +8,7 @@
 //   colours; the pattern of each colour (colour is never the only cue) at a period of about 12 CSS px, fixed to the
 //   canvas. An ink line of about 2.5 CSS px round the heap's outside (the settled sand grown by one cell, taken at a
 //   threshold that sets the line's width), never between two colours. A grain that moved in the last LOOSE frames is
-//   loose (falling, sliding): a small round grain, outside the heap. A bottle is glass with an ink outline.
+//   loose (falling, sliding): a small round grain, outside the heap. A bottle's glass is clear with a light tint (its ink line is drawn over it as a path).
 //   Only the cells round a change are drawn again.
 // - The tray from above: four flat height bands with contour lines, water in three flat tones (drawTray).
 import { WALL, PATTERNS, MIX_PATTERN, patternOf } from './sand.js';
@@ -18,8 +18,8 @@ const hexRgb = (h) => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16),
 const abgr = (r, g, b) => (0xff000000 | (Math.max(0, Math.min(255, b | 0)) << 16) | (Math.max(0, Math.min(255, g | 0)) << 8) | Math.max(0, Math.min(255, r | 0))) >>> 0;
 const INK_RGB = hexRgb('#28245c');
 const INK = abgr(...INK_RGB);
-const PAPER = abgr(...hexRgb('#fdf3e1')); // the card's cream: open air
-const GLASS = abgr(...hexRgb('#e4f3f8')); // the air inside a bottle
+const PAPER = 0; // open air: clear, the back wall shows (scenes.js drawSandBackdrop)
+const GLASS = ((0x99 << 24) | (0xf8 << 16) | (0xf3 << 8) | 0xe4) >>> 0; // the air inside a bottle: #e4f3f8 over the wall
 export const LOOSE = 3; // frames after a cell changed that its grain is loose (falling, sliding)
 
 /** Sand colours soften a little towards warm sand, so a pot's paint reads as coloured sand. */
@@ -87,7 +87,7 @@ export function markAt(pattern, x, y, p) {
  * What stays the same between frames of a tray (worked out again for a new size or when a bottle goes in): the pixels
  * per cell `sc`, the pattern period `period` (pixels, even) and the outline's threshold `lam` (0.5: a line one cell wide,
  * up to 0.95: about 0.55 cell), the room of every cell (0 glass or the space round a bottle, 1 open air, 2 inside a
- * bottle), the inside grown by a cell (for the glass's ink line), the pattern bitmaps and the colours per palette entry.
+ * bottle), the pattern bitmaps and the colours per palette entry.
  */
 export function smoothLook(s, sc = 3, period = 16, lam = 0.5) {
   const { cols, rows, grid } = s;
@@ -95,20 +95,6 @@ export function smoothLook(s, sc = 3, period = 16, lam = 0.5) {
   const room = new Uint8Array(n);
   const top = s.bottle ? s.bottle.top : rows;
   for (let i = 0; i < n; i++) room[i] = grid[i] === WALL ? 0 : s.bottle && i >= top * cols ? 2 : 1;
-  const inside = new Uint8Array(n); // a cell next to (or in) the inside of a bottle: where the glass's line may be
-  if (s.bottle) {
-    for (let y = 0; y < rows; y++) {
-      for (let x = 0; x < cols; x++) {
-        let v = 0;
-        for (let dy = -1; dy <= 1 && !v; dy++) for (let dx = -1; dx <= 1 && !v; dx++) {
-          const xx = x + dx;
-          const yy = y + dy;
-          if (xx >= 0 && xx < cols && yy >= 0 && yy < rows && room[yy * cols + xx] === 2) v = 1;
-        }
-        inside[y * cols + x] = v;
-      }
-    }
-  }
   const p = Math.max(6, period & ~1);
   const L = p * 3; // every pattern's own period divides it
   const pats = {};
@@ -129,7 +115,7 @@ export function smoothLook(s, sc = 3, period = 16, lam = 0.5) {
   const loose = new Uint8Array(sc * sc); // a loose grain: its cell without the corner pixels, a small round grain
   for (let jy = 0; jy < sc; jy++) for (let jx = 0; jx < sc; jx++) loose[jy * sc + jx] = corner(jx, jy) ? 0 : 1;
   return {
-    sc, L, lam, room, inside, pats, subA, subT, loose,
+    sc, L, lam, room, pats, subA, subT, loose,
     W: cols * sc,
     settled: new Uint8Array(n), // settled sand
     grown: new Uint8Array(n), // the settled sand grown by one cell (the outline)
@@ -250,7 +236,7 @@ export function drawSand(s, look, pix, dirty, all = false) {
 
 function drawCell(s, look, pix, cx, cy, frame) {
   const { cols, rows, grid } = s;
-  const { settled, grown, room, inside, sc, subA, subT, L, lam, W, loose, age } = look;
+  const { settled, grown, room, sc, subA, subT, L, lam, W, loose, age } = look;
   const i = cy * cols + cx;
   const v = grid[i];
   const ox = cx * sc;
@@ -277,7 +263,7 @@ function drawCell(s, look, pix, cx, cy, frame) {
   const r = room[i];
   if (!grown[i] && !grown[i + xl] && !grown[i + xr] && !grown[i + yu] && !grown[i + yd] && !grown[i + yu + xl] && !grown[i + yu + xr] && !grown[i + yd + xl] && !grown[i + yd + xr]
     && room[i + xl] === r && room[i + xr] === r && room[i + yu] === r && room[i + yd] === r && room[i + yu + xl] === r && room[i + yu + xr] === r && room[i + yd + xl] === r && room[i + yd + xr] === r) {
-    const air = r === 2 ? GLASS : r === 1 ? PAPER : inside[i] ? INK : PAPER;
+    const air = r === 2 ? GLASS : PAPER;
     const grain = v && v !== WALL ? (look.col[v] || colours(s, look, v))[0] : 0;
     for (let jy = 0; jy < sc; jy++) {
       let o = (oy + jy) * W + ox;
@@ -345,11 +331,8 @@ function drawCell(s, look, pix, cx, cy, frame) {
         continue;
       }
       const wv = (room[i00] === 0 ? g00 : 0) + (room[i10] === 0 ? g10 : 0) + (room[i01] === 0 ? g01 : 0) + (room[i11] === 0 ? g11 : 0);
-      if (wv >= 0.5) {
-        // glass and the space round a bottle: the glass's ink line along the inside, else the paper
-        const iv = inside[i00] * g00 + inside[i10] * g10 + inside[i01] * g01 + inside[i11] * g11;
-        pix[o] = iv >= lam ? INK : PAPER;
-      } else pix[o] = room[i] === 2 ? GLASS : PAPER;
+      // glass and the space round a bottle are clear (the glass's line is drawn over it, rusttafel.js drawGlass)
+      pix[o] = wv < 0.5 && room[i] === 2 ? GLASS : PAPER;
     }
   }
 }
@@ -366,16 +349,15 @@ const LINE_LOW = ['#a87840', '#94683a'].map((h) => abgr(...hexRgb(h))); // furro
 const LINE_HIGH = ['#e0b46e', '#cfa262'].map((h) => abgr(...hexRgb(h))); // flat sand against a ridge
 const WATERS = ['#9ed8f5', '#56b6e8', '#3f9ad6'].map((h) => abgr(...hexRgb(h)));
 const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2);
-const LINE_PX = 2; // the contour's width, tray pixels
 
 /**
  * Draw the tray seen from above into `pix` (Uint32, cols*sc x rows*sc), only `box` ([x0, y0, x1, y1] in cells). Each
  * pixel takes the height, water and wetness between its four cells (bilinear) and then its flat band, so a band's edge
  * is a smooth line at the pixel's size, not a cell's step. Then the contours: a pixel on the low side of the furrow's
- * edge with a pixel LINE_PX away on the high side is the furrow's line (so a rake's groove and a dug channel read as
+ * edge with a pixel `line` pixels away on the high side is the furrow's line (so a rake's groove and a dug channel read as
  * drawn shapes, cut paper), and the same, lighter, round a ridge. Water has no line.
  */
-export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, out = null) {
+export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, out = null, line = 2) {
   const { cols, rows, h, w, wet } = t;
   // a cell's band and wetness (band * 2 + wet, 8: water): a cell whose 3 x 3 is all one such look gives every pixel
   // round it that look without interpolating (most of the tray)
@@ -394,7 +376,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
   }
   const W = cols * sc;
   const inv = 1 / sc;
-  const M = LINE_PX; // the margin of pixels round the box the contours look at
+  const M = Math.max(1, line); // the contour's width in pixels: the margin round the box the contours look at
   const ox0 = box[0] * sc - M;
   const ox1 = (box[2] + 1) * sc - 1 + M;
   const oy0 = box[1] * sc - M;
@@ -474,7 +456,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       const wt = c & 1;
       let colour = BANDS[band][wt];
       if (band === 1 || band === 2) {
-        // the highest band LINE_PX away, across and along
+        // the highest band `line` pixels away, across and along
         const up = Math.max(bandAt(o - M), bandAt(o + M), bandAt(o - M * nx), bandAt(o + M * nx));
         if (band === 1 && up >= 2) colour = LINE_LOW[wt];
         else if (band === 2 && up === 3) colour = LINE_HIGH[wt];

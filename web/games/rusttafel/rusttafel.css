@@ -72,17 +72,6 @@
   box-sizing: border-box;
   pointer-events: none;
 }
-/* the sand box's wooden rim, an ink line where the wood meets the sand (over the canvases, under the fingers' cards) */
-#screen-rusttafel[data-act='graven'] .rt-area::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border: 10px solid #d9b48a;
-  border-radius: inherit;
-  box-shadow: inset 0 0 0 2.5px #28245c;
-  pointer-events: none;
-  z-index: 1;
-}
 .rt-area canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; pointer-events: none; }
 .rt-area canvas[hidden] { display: none; }
 .rt-pixelated { image-rendering: pixelated; }
@@ -116,7 +105,9 @@
 .btn.icon.rt-tool > svg { width: 100%; height: 100%; display: block; fill: none; }
 .btn.icon.rt-tool[aria-pressed='true'] { background: var(--bz-group-tint); outline: 3px solid var(--bz-group-acc); outline-offset: -3px; }
 .btn.icon.rt-tool[aria-pressed='true']:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; box-shadow: inset 0 0 0 3px var(--bz-group-acc); }
-.btn.icon.rt-tool.rt-wind-swatch { width: 46px; height: 46px; padding: 3px; border-radius: 16px; }
+.btn.icon.rt-tool.rt-wind-swatch { width: 48px; height: 48px; padding: 4px; border-radius: 16px; }
+/* Kleurenwind's seven colours in one row on a phone: a narrower gap between them */
+#screen-rusttafel[data-act='kleurenwind'] .rt-tools { column-gap: 4px; }
 .rt-break { flex-basis: 100%; height: 4px; }
 .rt-tool-lock {
   position: absolute;
@@ -134,12 +125,20 @@
 }
 .rt-tool-lock svg { width: 15px; height: 15px; }
 
+/* a small phone: a lower header and smaller tools, so the scene keeps most of the screen */
+@media (max-height: 640px) and (max-aspect-ratio: 1/1) {
+  .rt-hud { padding-top: 6px; padding-bottom: 4px; }
+  .rt-hud .btn.icon, .rt-hud .btn.secondary.rt-calm { width: 50px; height: 50px; }
+  .btn.icon.rt-tool, .btn.icon.rt-tool.rt-wind-swatch { width: 48px; height: 48px; padding: 4px; border-radius: 16px; }
+  .rt-tools { gap: 6px; padding: 6px 0 calc(8px + env(safe-area-inset-bottom, 0px)); }
+  .rt-stage { padding: 0 8px; }
+}
 @media (min-width: 600px) {
   .btn.icon.rt-tool { width: 68px; height: 68px; padding: 6px; border-radius: 20px; }
   .btn.icon.rt-tool.rt-wind-swatch { width: 60px; height: 60px; padding: 5px; border-radius: 18px; }
   .rt-stage { padding: 4px 20px 0; }
 }
-@media (min-aspect-ratio: 1/1) {
+@media (min-aspect-ratio: 1/1) and (max-height: 560px) {
   .rt-stage {
     grid-template-rows: minmax(0, 1fr);
     grid-template-columns: minmax(0, 1fr) auto;
@@ -159,8 +158,9 @@
   .rt-break { grid-column: 1 / -1; height: 6px; }
 }
 @media (min-aspect-ratio: 1/1) and (max-height: 460px) {
+  /* a phone on its side: the tools in a column beside the card, smaller */
   .btn.icon.rt-tool { width: 50px; height: 50px; padding: 4px; }
-  .btn.icon.rt-tool.rt-wind-swatch { width: 44px; height: 44px; }
+  .btn.icon.rt-tool.rt-wind-swatch { width: 48px; height: 48px; }
   .rt-tools { gap: 6px; }
 }
 
