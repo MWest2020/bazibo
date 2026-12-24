@@ -38,14 +38,23 @@ made after a failed read wins in the merge.
 `settings.hiddenSections` is the list of sections of the home screen a parent switched off (Onderdelen op het
 beginscherm, `web/js/sections.js`, flag `'ouders-secties'`): group ids of `GROUPS`, on this device only, never in a
 transfer, like the theme. A section id this version does not know stays in the list when it is written again
-(`saveHiddenSections`), so a rollback never switches a parent's choice back on; after a failed read a choice made
-in the session is kept (`mergeSaves`).
+(`saveHiddenSections`), so a rollback never switches a parent's choice back on; after a failed read a choice a parent
+made in the session on Onderdelen is kept (`mergeSaves`, only with `{ parent: true }`: the migration's list never is, so
+a session that could not read the save never writes an empty list over the parent's; the review of #560).
 
 `settings.sectionOrder` is the order a parent put the sections in (Volgorde, flag `'ouders-volgorde'`; `[]` or none: the
 default), and `settings.sectionsMet` the new sections of `web/js/section-map.js` this device has started with
 (`migrateSections`, so a section a parent had switched off by its old section starts off only once). Both on this device
 only, never in a transfer; an id this version does not know keeps its place in the order. After a failed read the
 session's order wins in the merge; `sectionsMet` is not carried over (the step runs again with the real list).
+The migration itself waits for the real save (`readFailed`, `whenSaveRead` in main.js `meetNewSections`).
+
+`settings.hiddenGames` (the review of #560): games kept hidden because they moved out of a section a parent had switched
+off into one that is on (Creatief off: Papegaai and Lachspiegel in Dit ben ik stay hidden); written by `migrateSections`,
+emptied per old section by Ook tonen on Onderdelen or for a section switched off and on again. `settings.sectionsBase`:
+the old sections that were off when the mapping last ran, so one switched off or on later while a layout's flag was off
+is mapped again (`migrateSections` `base`). Both on this device only, never in a transfer; after a failed read only a
+parent's Ook tonen is carried over.
 
 ## Going back to an older version (rollback)
 

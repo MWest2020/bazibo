@@ -153,9 +153,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   map forward once per device: Leren off: Rekenen, Taal and Wereld off; Creatief off: Tekenen, Muziek and Vrij spelen
   off; Dit ben ik off only when Leren, Creatief and Actie were all off; a stored order puts the new sections where
   their old one stood. Taal folds into Puzzels where fewer than three of its tiles show (French without its words,
-  Spanish, Czech, Swedish, Turkish), never into a section a parent switched off. Off: the sections of before, meta.js
+  Spanish, Czech, Swedish, Turkish), also into a section a parent switched off (Taal is then off with Puzzels; the review of #560). Games that moved out of a section that was off stay hidden (`hiddenGames`, Onderdelen names them with Ook tonen); with the flag off an old section counts as off when all its new sections are. Off: the sections of before, meta.js
   `group` as it is, a stored choice for a new section does nothing. Meant to go live together with `'ouders-volgorde'`.
-  Smoke parts `secties_v2_off`, `secties_v2` (part `secties-v2`).
+  Smoke parts `secties_v2_off`, `secties_v2`, `secties_v2_review` (part `secties-v2`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over
   je kind" (the games index, every game page, a line under the home tiles on the website only); a part of the website,

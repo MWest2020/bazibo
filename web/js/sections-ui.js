@@ -13,7 +13,7 @@
 // are quiet), and under the blocks Standaardvolgorde. A move takes effect at once, is kept on this device and is said
 // in the live region ("Tekenen staat nu op plek 3 van 7."); the focus stays on the button that was pressed.
 
-import { canHide, canMove, isDefaultOrder, moveSection, orderedSections, readHidden, setSection, shownSections } from './sections.js';
+import { canHide, canMove, isDefaultOrder, moveSection, orderedSections, placeSection, readHidden, setSection, shownSections } from './sections.js';
 import { markTest } from './release.js';
 import { BANDS, bandOn, readAges, setBand } from './ages.js';
 
@@ -27,10 +27,13 @@ import { BANDS, bandOn, readAges, setBand } from './ages.js';
  * ages (optional, only with the flag 'ouders-leeftijd'): { get(), set(list) }, Leeftijden (ages.js): a block under the
  * sections with one toggle per age band (3-5, 6-7, 8 and up), at least one on.
  * order (optional, only with the flag 'ouders-volgorde'): { get(), set(list), flag }, the order a parent chose (sections.js).
+ * kept (optional): { groups(), show(from) }, the games kept hidden because a parent had switched their old section off
+ * before they moved (section-map.js migrateSections hiddenGames; the review of #560): a note per old section with its
+ * games and Ook tonen. Switching the section they are in now off and on again shows them too (main.js sectionsStore).
  * Returns { hidden(): the list now, order(): the stored order (null without the flag), render }.
  */
 export function setupSections(deps) {
-  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null, order = null } = deps;
+  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null, order = null, kept = null } = deps;
   const known = deps.known || groups.map((g) => g.id);
   // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
   const current = () => readHidden(store.loadHiddenSections(), known);
@@ -72,6 +75,9 @@ export function setupSections(deps) {
   lead.className = 'sections-lead';
   const list = document.createElement('div');
   list.className = 'sections-list';
+  // a list (a screen reader says "1 of 11"); with Volgorde each block also shows its number (Mark's mail of 24 Dec 2026,
+  // 19:30: "voor de ouders een drag en drop, of in elk geval een nummering")
+  list.setAttribute('role', 'list');
   const note = document.createElement('p');
   note.className = 'sections-note';
   note.id = 'sections-note';
@@ -107,7 +113,13 @@ export function setupSections(deps) {
     markTest(orderText, order.flag);
     markTest(orderBox, order.flag);
   }
-  scroll.append(lead, ...(order ? [orderText] : []), list, ...(order ? [orderBox] : []), ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
+  // the games kept hidden since an "off" of before: one note per old section, above the blocks
+  const keptBox = kept ? document.createElement('div') : null;
+  if (keptBox) {
+    keptBox.className = 'sections-kept';
+    keptBox.id = 'sections-kept';
+  }
+  scroll.append(lead, ...(order ? [orderText] : []), ...(keptBox ? [keptBox] : []), list, ...(order ? [orderBox] : []), ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
@@ -118,6 +130,9 @@ export function setupSections(deps) {
     sayTimer = setTimeout(() => (say.textContent = text), 30);
   }
 
+  // six dots, the usual sign of a handle that drags
+  const GRIP = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false">' +
+    [7, 12, 17].map((y) => `<circle cx="9" cy="${y}" r="1.9" fill="currentColor"/><circle cx="15" cy="${y}" r="1.9" fill="currentColor"/>`).join('') + '</svg>';
   const ARROW = {
     up: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 15l7-7 7 7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
     down: '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 9l7 7 7-7" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -146,14 +161,29 @@ export function setupSections(deps) {
       if (isDefaultOrder(ids, stored)) reset.setAttribute('aria-disabled', 'true');
       else reset.removeAttribute('aria-disabled');
     }
-    for (const id of rows) {
+    rows.forEach((id, place) => {
       const group = groups.find((g) => g.id === id);
       const row = document.createElement('div');
       row.className = 'setting sections-row';
+      row.setAttribute('role', 'listitem');
       row.dataset.section = id;
       row.dataset.group = id;
       const top = document.createElement('div');
       top.className = 'sections-head';
+      if (order) {
+        // the grip to drag the block by (a pointer only; the keyboard and a screen reader use Omhoog / Omlaag)
+        const grip = document.createElement('span');
+        grip.className = 'sections-grip';
+        grip.dataset.grip = id;
+        grip.setAttribute('aria-hidden', 'true');
+        grip.innerHTML = GRIP;
+        const num = document.createElement('span');
+        num.className = 'sections-num';
+        num.setAttribute('aria-hidden', 'true');
+        num.textContent = String(place + 1);
+        markTest(grip, order.flag);
+        top.append(grip, num);
+      }
       const mark = document.createElement('span');
       mark.className = 'group-mark';
       mark.setAttribute('aria-hidden', 'true');
@@ -208,10 +238,44 @@ export function setupSections(deps) {
         row.append(note);
       }
       list.append(row);
-    }
+    });
     if (agesBox) renderAges();
     if (free) renderFree();
+    if (keptBox) renderKept();
   }
+
+  /** The games kept hidden: per old section a line with their names and Ook tonen (nothing when there are none). */
+  function renderKept() {
+    const rows = kept.groups();
+    keptBox.hidden = !rows.length;
+    keptBox.replaceChildren(...rows.map((r) => {
+      const row = document.createElement('div');
+      row.className = 'setting sections-kept-row';
+      row.dataset.kept = r.from;
+      const text = document.createElement('p');
+      text.className = 'setting-text';
+      text.id = `sections-kept-${r.from}`;
+      text.textContent = t('sections.kept.text', { name: r.title, games: r.games.join(', ') });
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'btn secondary';
+      b.dataset.keptShow = r.from;
+      b.textContent = t('sections.kept.show');
+      b.setAttribute('aria-describedby', text.id);
+      row.append(text, b);
+      return row;
+    }));
+  }
+  keptBox?.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-kept-show]');
+    if (!b || starting()) return;
+    tap();
+    kept.show(b.dataset.keptShow);
+    onChange(current());
+    render();
+    announce(t('sections.kept.shown'));
+    (keptBox.querySelector('[data-kept-show]') || list.querySelector('button'))?.focus({ preventScroll: true });
+  });
 
   /** Leeftijden: its name, what it does, a toggle per band; the last band on is quiet and says why. */
   function renderAges() {
@@ -345,6 +409,104 @@ export function setupSections(deps) {
     list.querySelector(`[data-section="${id}"] [data-section-on="${on}"]`)?.focus({ preventScroll: true });
     onChange(next);
   });
+
+  // drag and drop by the grip (pointer events: a finger, a mouse, a pen): the block follows the pointer through the
+  // list, the page scrolls near its top and bottom edge, and on letting go the order is stored and said (as Omhoog does)
+  let drag = null;
+  function scroller() {
+    for (let el = list.parentElement; el; el = el.parentElement) {
+      if (el.scrollHeight > el.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(el).overflowY)) return el;
+    }
+    return document.scrollingElement || document.documentElement;
+  }
+  function dragTo(y) {
+    const rows = [...list.children].filter((el) => el.dataset.section);
+    const others = rows.filter((el) => el !== drag.row);
+    // the first block whose middle is below the pointer: the dragged one goes before it
+    const next = others.find((el) => {
+      const r = el.getBoundingClientRect();
+      return y < r.top + r.height / 2;
+    });
+    if (next !== drag.row.nextElementSibling || (!next && list.lastElementChild !== drag.row)) {
+      if (next) list.insertBefore(drag.row, next);
+      else list.append(drag.row);
+      [...list.children].filter((el) => el.dataset.section).forEach((el, i) => {
+        const n = el.querySelector('.sections-num');
+        if (n) n.textContent = String(i + 1);
+      });
+    }
+  }
+  function autoScroll() {
+    if (!drag) return;
+    const box = drag.scroll;
+    const r = box === document.scrollingElement || box === document.documentElement ? { top: 0, bottom: window.innerHeight } : box.getBoundingClientRect();
+    const edge = 72;
+    let by = 0;
+    // faster the nearer the edge (at most 40 px a frame): eleven blocks are a few screens on a phone
+    if (drag.y < r.top + edge) by = -Math.min(40, Math.ceil((r.top + edge - drag.y) / 3));
+    else if (drag.y > r.bottom - edge) by = Math.min(40, Math.ceil((drag.y - (r.bottom - edge)) / 3));
+    if (by) {
+      box.scrollTop += by;
+      dragTo(drag.y);
+    }
+    drag.frame = requestAnimationFrame(autoScroll);
+  }
+  function endDrag(keep) {
+    if (!drag) return;
+    const { id, row, frame, before } = drag;
+    cancelAnimationFrame(frame);
+    row.classList.remove('sections-dragging');
+    list.classList.remove('sections-list-dragging');
+    drag = null;
+    const ids = present();
+    const now = [...list.children].map((el) => el.dataset.section).filter(Boolean);
+    const to = now.indexOf(id);
+    if (!keep || to === before) return render();
+    const next = placeSection(ids, order.get(), id, to);
+    order.set(next);
+    render();
+    const placed = orderedSections(ids, next);
+    const group = groups.find((g) => g.id === id);
+    list.querySelector(`[data-section="${id}"] [data-move="up"]`)?.focus({ preventScroll: true });
+    announce(t('sections.order.moved', { name: t(group.titleKey), n: placed.indexOf(id) + 1, total: placed.length }));
+    onChange(current());
+  }
+  list.addEventListener('pointerdown', (e) => {
+    const grip = e.target.closest('[data-grip]');
+    if (!grip || !order || drag || starting() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    e.preventDefault();
+    const row = grip.closest('[data-section]');
+    const rows = [...list.children].filter((el) => el.dataset.section);
+    drag = { id: row.dataset.section, row, y: e.clientY, before: rows.indexOf(row), scroll: scroller(), frame: 0, pointer: e.pointerId };
+    // on the window, not by pointer capture: moving the block in the list would end a capture
+    window.addEventListener('pointermove', onDragMove, { passive: false });
+    window.addEventListener('pointerup', onDragUp);
+    window.addEventListener('pointercancel', onDragCancel);
+    row.classList.add('sections-dragging');
+    list.classList.add('sections-list-dragging');
+    drag.frame = requestAnimationFrame(autoScroll);
+  });
+  function onDragMove(e) {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    e.preventDefault();
+    drag.y = e.clientY;
+    dragTo(e.clientY);
+  }
+  function stopListening() {
+    window.removeEventListener('pointermove', onDragMove);
+    window.removeEventListener('pointerup', onDragUp);
+    window.removeEventListener('pointercancel', onDragCancel);
+  }
+  function onDragUp(e) {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    stopListening();
+    endDrag(true);
+  }
+  function onDragCancel(e) {
+    if (!drag || e.pointerId !== drag.pointer) return;
+    stopListening();
+    endDrag(false);
+  }
 
   reset?.addEventListener('click', () => {
     if (starting()) return;
