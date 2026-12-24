@@ -68,7 +68,9 @@ each tagged for Leeftijden (`tagAges`; a remembered speed outside a parent's age
 - Free stays Rustig, to 3 and to 5; Wat sneller and Snel are in the full version (the fold; the locked card's line names
   both, `lockedLeadAge`).
 - The smaller puck: `substeps` cuts each step by that puck's own radius (never through a pusher at the top speeds); a
-  puck held against a rounded corner slips out along it towards the line, and a pusher at the edge of its half that
+  puck held against a rounded corner (slow, or touching the pusher there `HELD` steps in a row) slips out along it
+  towards the line, while a puck struck out of a corner keeps its speed (review of #559: it left at 160; now 1440-1530
+  at 6-7 and 1840-1930 at 8-10, tested), and a pusher at the edge of its half that
   cannot give way lets the puck step out where there is room (both only for a puck smaller than Rustig's, so Rustig is
   untouched). Tested at 60 and at 30 frames a second with fingers jumping and shots at top speed.
 - Measured with the test's children (60 matches each, to 5; `avg puck` while in play, a rally is the times the puck
@@ -85,7 +87,10 @@ each tagged for Leeftijden (`tagAges`; a remembered speed outside a parent's age
 
 - Drawing (only with the flag on): what stands still is drawn once into two layers (under and over the puck), the puck,
   its trail and the pushers into small pictures; each frame only the boxes where they were and are now are drawn again
-  (`drawLayered`; the smoke part checks the table is then the same as drawn afresh, `ghosts`). Headless Chromium at 4x
+  (`drawLayered`; the smoke part checks the table is then the same as drawn afresh, `ghosts`, also after a goal and a
+  pause). The two layer canvases are kept while the size stays the same (a goal redraws only the goal dots in the layer
+  over the puck), drawn again after a pause, a new loop or a context the system gave back (`contextrestored`), and let go
+  (width 0) on leaving; when no layer can be made (no canvas memory left), the frame is drawn the old way. Headless Chromium at 4x
   CPU slowdown, Tegen Bol with the puck flying (`shots/glijhockey-snel-fps.json`, 24 Dec 2026, the host busy):
 
   | Screen | Before (draw it all) | With the layers |
