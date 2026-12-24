@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b6b4dd7f10';
+const VERSION = 'bubbels-8d0da74500';
 const ASSETS = [
   './',
   'index.html',
@@ -600,7 +600,7 @@ const HASHES = {
   './': 'c488d2513584ac13',
   'index.html': 'c488d2513584ac13',
   'css/style.css': 'e4fdd5595b60c68b',
-  'css/groot.css': '699259e5886572be',
+  'css/groot.css': '1110cb27bc9e2376',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -636,7 +636,7 @@ const HASHES = {
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
-  'js/audio.js': '35ee611cb6cfa893',
+  'js/audio.js': '5229b81d68923feb',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': 'd1fc7fb305dc6e17',
@@ -915,12 +915,12 @@ const HASHES = {
   'games/glijhockey/meta.js': '085aa3ca5d074412',
   'games/glijhockey/rules.js': '99c7da9e7552c67c',
   'games/glijhockey/strings.js': '2b72435c3568a8ed',
-  'games/flipperkast/art.js': 'a0bd67005a793bed',
-  'games/flipperkast/draw.js': 'db6507d479028e03',
-  'games/flipperkast/flipperkast.css': '612a83a06bb13ec2',
-  'games/flipperkast/flipperkast.js': '52c7cbe1032ec305',
+  'games/flipperkast/art.js': '92a607af01855b31',
+  'games/flipperkast/draw.js': '43d778aee2cdf4d4',
+  'games/flipperkast/flipperkast.css': '7c2aca4bd0f71c2e',
+  'games/flipperkast/flipperkast.js': 'e302c7fc99bfd082',
   'games/flipperkast/meta.js': '600beb0794617136',
-  'games/flipperkast/rules.js': '05184683ea8679b0',
+  'games/flipperkast/rules.js': 'ad1e46d80965fd58',
   'games/flipperkast/strings.js': 'a2730a030712ee1a',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',

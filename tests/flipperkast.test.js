@@ -462,7 +462,7 @@ test('the ball saver: 3-5 never loses a ball; 6-7 and 8-10 get it back in the fi
 });
 
 test('the goal: every star (and every lane) lit, then the glowing hole; the stars count the balls that ran out, never time', () => {
-  assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 9].map(starsFor), [3, 3, 3, 2, 2, 2, 1, 1]);
+  assert.deepEqual([0, 2, 4, 5, 8, 9, 14].map(starsFor), [3, 3, 3, 2, 2, 1, 1]);
   for (const age of AGE_IDS) {
     for (let L = 0; L < 3; L++) {
       const st = newGame(age, L);

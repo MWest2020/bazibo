@@ -47,7 +47,7 @@ export const FLIP_E = 0.5; // how lively the ball leaves a flipper
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
-export const HELP_AFTER_8 = 40; // 8-10 waits longer before it helps (a skill shot should feel earned)
+export const HELP_AFTER_8 = 30; // 8-10 waits longer before it helps (a skill shot should feel earned)
 export const HELP_AFTER = 25; // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
@@ -153,7 +153,7 @@ export function swimAt(table, t) {
 }
 
 /** Stars for a finished table: the balls that ran out count as extra tries (3-5 never loses one). */
-export const starsFor = (lost) => (lost <= 2 ? 3 : lost <= 5 ? 2 : 1);
+export const starsFor = (lost) => (lost <= 4 ? 3 : lost <= 8 ? 2 : 1);
 
 /** The arch's points from the left wall over the top to the right wall (its segments are walls). */
 export function archPoints(n = 28) {
@@ -465,6 +465,14 @@ function loopCheck(st, ev) {
   const d = Math.hypot(b.x - ARCH.cx, b.y - ARCH.cy);
   const band = b.y < ARCH.cy && d > ARCH.r - WALL_T - cfg.R - ORBIT_BAND;
   if (st.riding && b.y > ARCH.cy + 40 && b.x < LANE_X) st.riding = false;
+  // the help, with a loop still dark: the ride from the spring over the top counts as the loop
+  if (st.riding && helpOn(st) && band && b.x < ARCH.cx - 120 && st.lit.loops.some((x) => !x) && !st.rideCounted) {
+    st.rideCounted = true;
+    const k = st.lit.loops.findIndex((x) => !x);
+    st.lit.loops[k] = true;
+    goalLit(st);
+    ev.push({ kind: 'loop', side: 'right', i: k, first: true });
+  }
   if (!band || st.phase !== 'play') {
     st.orbit = null;
     return;
@@ -640,6 +648,7 @@ export function step(st, input = {}, rand = Math.random) {
       st.phase = 'play';
       st.launchedAt = st.time;
       st.riding = true; // the ride from the spring over the top is no loop
+      st.rideCounted = false;
       ev.push({ kind: 'launch', p });
       return ev;
     }
@@ -742,6 +751,12 @@ export function step(st, input = {}, rand = Math.random) {
     st.finale = true;
     st.finaleAt = st.time;
     ev.push({ kind: 'finale' });
+  }
+  // a long last shot: the kickbacks light again (once)
+  if (st.finale && cfg.outlanes && st.time - st.finaleAt > 20 && !st.finaleKick) {
+    st.finaleKick = true;
+    st.kickback = { left: true, right: true };
+    ev.push({ kind: 'kickbackLit' });
   }
   // an open outlane's kickback, still lit: the ball goes back up the outlane once (then the light is off for this ball)
   if (cfg.outlanes && b2.y > KICKBACK_Y && b2.vy > 0) {

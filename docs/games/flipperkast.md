@@ -46,7 +46,7 @@ to everyone (concepts only).
 - **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,
   saved, "Hup, daar is de bal weer!") and after a short pause the next ball waits on the spring. Lit stars stay lit.
 - **The stars at the end** (the win card, the menu) count the balls that ran out without the saver, as extra tries,
-  never time: 0-2 three stars, 3-5 two, more one (`starsFor`). 3-5 always gets three, so its win card shows the
+  never time: 0-4 three stars, 5-8 two, more one (`starsFor`). 3-5 always gets three, so its win card shows the
   garden's picture instead of a rating. While the ball saver holds, a soft bridge of light shows between the flippers;
   in its last second and a half it breathes quicker. It counts from the moment the ball is out on the field, and on the
   sea and space every goal that lights holds it three seconds more (`SAVER_BONUS`). A ball that runs out rolls visibly back along the bottom to the

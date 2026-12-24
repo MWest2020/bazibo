@@ -383,7 +383,7 @@ export function flipTok() {
 
 export function bumperBoing(i = 0) {
   if (!on() || !boingGate(ac.currentTime, 0.05)) return;
-  const f = [392, 466.16, 523.25, 587.33][Math.abs(Math.round(Number(i) || 0)) % 4];
+  const f = [392, 440, 523.25, 587.33][Math.abs(Math.round(Number(i) || 0)) % 4];
   const t = ac.currentTime + 0.003;
   tone('sine', f * 0.7, f * 1.25, t, 0.13, 0.24, 0.003);
   tone('triangle', f * 2, f * 2.3, t, 0.06, 0.05, 0.002);

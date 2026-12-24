@@ -172,3 +172,20 @@ export function howSvg(age) {
   s += finger(105, 178, -1) + finger(150, 178, 1);
   return `<svg class="fk-how-svg" viewBox="34 0 192 250" aria-hidden="true">${s}</svg>`;
 }
+
+/** A keepsake (what a table keeps from each win): the garden's flower, the sea's fish, space's star, in a soft gold ring. */
+export function keepSvg(table = 'tuin') {
+  let s = `<circle cx="32" cy="32" r="28" fill="#fff0b0" stroke="#f6b92b" stroke-width="3"/>`;
+  if (table === 'zee') {
+    s += `<ellipse cx="34" cy="32" rx="15" ry="10" fill="#f08a8a" stroke="${INK}" stroke-width="2.5"/><path d="M20 32l-9-7v14z" fill="#f08a8a" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><circle cx="41" cy="29" r="2.5" fill="${INK}"/>`;
+  } else if (table === 'ruimte') {
+    s += `<path d="${starPath(32, 33, 17)}" fill="#f6b92b" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>`;
+  } else {
+    for (let k = 0; k < 5; k++) {
+      const a = (k * Math.PI * 2) / 5 - Math.PI / 2;
+      s += `<circle cx="${(32 + Math.cos(a) * 10).toFixed(1)}" cy="${(32 + Math.sin(a) * 10).toFixed(1)}" r="8" fill="#f2a2bd" stroke="${INK}" stroke-width="2"/>`;
+    }
+    s += `<circle cx="32" cy="32" r="6" fill="#f2b84b" stroke="${INK}" stroke-width="2"/>`;
+  }
+  return `<svg class="fk-keep-svg" viewBox="0 0 64 64" aria-hidden="true">${s}</svg>`;
+}

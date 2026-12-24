@@ -2843,13 +2843,17 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .fk-table { left: 0; top: 0; }
 :where(html.groot-scherm) .fk-pause { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); min-width: calc(48px * var(--bz-ui)); min-height: calc(48px * var(--bz-ui)); transform: translate(-50%, -50%); border-radius: 50%; }
 :where(html.groot-scherm) .fk-hint { transform: translate(-50%, -50%); margin: 0; max-width: min(80vw, calc(320px * var(--bz-ui))); padding: calc(10px * var(--bz-ui)) calc(18px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: var(--bz-surface); border: calc(3px * var(--bz-ui)) solid var(--bz-ink); font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); }
+:where(html.groot-scherm) .fk-ov-table { gap: calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .fk-ov-keep { margin-right: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .fk-keep-svg { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
 :where(html.groot-scherm) .fk-ov-table svg { width: calc(112px * var(--bz-ui)); height: calc(112px * var(--bz-ui)); }
 :where(html.groot-scherm) #screen-flipperkast[data-table='tuin'] .fk-stage { background: rgba(95, 194, 168, 0.1); }
 :where(html.groot-scherm) #screen-flipperkast[data-table='zee'] .fk-stage { background: rgba(106, 168, 232, 0.1); }
 :where(html.groot-scherm) #screen-flipperkast[data-table='ruimte'] .fk-stage { background: rgba(155, 140, 240, 0.12); }
 :where(html.groot-scherm) .fk-cue { inset: 0; }
-:where(html.groot-scherm) .fk-tap { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); transform: translate(-50%, -50%); }
-:where(html.groot-scherm) .fk-tap svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .fk-tap { width: 28%; max-width: calc(130px * var(--bz-ui)); height: calc(64px * var(--bz-ui)); transform: translate(-50%, -50%); border: calc(3px * var(--bz-ui)) dashed rgba(46, 42, 90, 0.35); border-radius: calc(32px * var(--bz-ui)); background: rgba(255, 255, 255, 0.35); }
+:where(html.groot-scherm) .fk-tap svg { width: calc(44px * var(--bz-ui)); height: calc(44px * var(--bz-ui)); }
+:where(html.groot-scherm) .fk-stage.fk-cueing .fk-hint { max-width: min(40vw, calc(320px * var(--bz-ui))); }
 /* games/mollen/mollen.css */
 :where(html.groot-scherm) .ml-tile-svg { width: 100%; height: 100%; max-width: calc(104px * var(--bz-ui)); }
 :where(html.groot-scherm) .ml-age .option-art > svg { border-radius: calc(8px * var(--bz-ui)); }

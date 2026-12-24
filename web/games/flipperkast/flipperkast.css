@@ -52,17 +52,35 @@
 .fk-hint[hidden] { display: none; }
 
 /* the win card of 3-5: the garden's picture instead of a rating (it always gets three) */
-.fk-ov-table { display: flex; justify-content: center; }
+.fk-ov-table { display: flex; justify-content: center; align-items: center; gap: 10px; }
+.fk-ov-keep { display: inline-flex; vertical-align: middle; margin-right: 8px; }
+.fk-keep-svg { width: 56px; height: 56px; display: block; }
 .fk-ov-table svg { width: 112px; height: 112px; }
 /* a wide screen: the room beside the table in the table's own colour, quietly */
 #screen-flipperkast[data-table='tuin'] .fk-stage { background: rgba(95, 194, 168, 0.1); }
 #screen-flipperkast[data-table='zee'] .fk-stage { background: rgba(106, 168, 232, 0.1); }
 #screen-flipperkast[data-table='ruimte'] .fk-stage { background: rgba(155, 140, 240, 0.12); }
 
-/* for children who do not read yet: a soft tap ring at the bottom of each half, pulsing gently (still with reduced motion) */
+/* for children who do not read yet: each half of the screen's bottom softly marked, a tap ring in it, pulsing gently
+   (still with reduced motion) */
 .fk-cue { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
 .fk-cue[hidden] { display: none; }
-.fk-tap { position: absolute; width: 52px; height: 52px; transform: translate(-50%, -50%); animation: fk-tap 1.2s ease-in-out infinite; }
-.fk-tap svg { width: 100%; height: 100%; display: block; }
-@keyframes fk-tap { 0%, 100% { transform: translate(-50%, -50%) scale(1); } 50% { transform: translate(-50%, -50%) scale(0.82); } }
+.fk-tap {
+  position: absolute;
+  width: 28%;
+  max-width: 130px;
+  height: 64px;
+  transform: translate(-50%, -50%);
+  border: 3px dashed rgba(46, 42, 90, 0.35);
+  border-radius: 32px;
+  background: rgba(255, 255, 255, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: fk-tap 1.2s ease-in-out infinite;
+}
+.fk-tap svg { width: 44px; height: 44px; display: block; }
+@keyframes fk-tap { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .fk-tap { animation: none; } }
+/* while the tap marks show at the bottom, the hint between them stays narrow */
+.fk-stage.fk-cueing .fk-hint { max-width: min(40vw, 320px); }

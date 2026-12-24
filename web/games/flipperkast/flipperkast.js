@@ -19,8 +19,8 @@ import {
   LANE_GUIDE, LANE_Y, BAND, BAND_TOP, FLIP_REST, KICKBACK_Y, cleanAge, goalCount, litCount, newGame, step, flipperLine,
   archPoints, lowerSide, swimAt, saverOn, helpOn, SPINNERS, SPINNER_Y, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
 } from './rules.js';
-import { INK, PALETTES, ageArt, howSvg } from './art.js';
-import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt } from './draw.js';
+import { INK, PALETTES, ageArt, howSvg, keepSvg } from './art.js';
+import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt, satelliteArt } from './draw.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -33,7 +33,9 @@ const PAUSE_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const SOUND_GAP = { bumper: 60, wall: 120, flip: 50, sling: 80 }; // ms: a ball rattling between bumpers never turns into a buzz
 const AGE_TAG = Object.freeze({ a3: '3-5', a6: '6-7', a8: '8-10' });
-const ROW_LEFT = 132; // the row of stars in the top band starts right of the pause button (table units)
+const ROW_LEFT = 132;
+// the twelve places of the keepsakes (table units): along both sides of the lower field, clear of the flippers' gap
+const KEEP_SLOTS = Object.freeze([[150, 700], [354, 700], [190, 748], [314, 748], [122, 652], [382, 652], [214, 692], [290, 692], [165, 790], [339, 790], [104, 708], [400, 708]]);
 const TAP_SVG = '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="none" stroke="#2e2a5a" stroke-width="2.5" stroke-dasharray="4 5"/><circle cx="24" cy="24" r="12" fill="#f5c542" stroke="#2e2a5a" stroke-width="3"/></svg>';
 const TAP_HOLD = 90; // ms a touch lifts its flipper at least (a quick tap between two frames is never lost)
 const FLY = 0.6; // seconds a star that just lit takes to fly up to its place in the row
@@ -363,12 +365,13 @@ export function createFlipperkast(shell) {
     };
     for (const e of events) {
       if (e.kind === 'flip') {
+        game.flips = (game.flips || 0) + 1;
         if (gate('flip')) sfx.flipTok();
       } else if (e.kind === 'launch') {
         game.launched = true;
         sfx.springGo(e.p);
         if (game.hint.startsWith('flipperkast.hintLaunch')) showHint('', 0);
-        if (game.st.balls === 1 && !game.flipHinted) {
+        if (game.st.balls === 1 && !game.flipHinted && (game.flips || 0) < 5) {
           game.flipHinted = true;
           showHint('flipperkast.hintFlip', 2.6);
         }
@@ -515,7 +518,7 @@ export function createFlipperkast(shell) {
       game.sling[side] = Math.max(0, game.sling[side] - dt);
     }
     // the garden's butterfly drifts slowly over the lower field; a ball that comes near sends it fluttering up a while
-    if (game.st.table === 'tuin' && !reduced()) {
+    if ((game.st.table === 'tuin' || game.st.table === 'ruimte') && !reduced()) {
       const f = game.fly2;
       f.t += dt;
       f.away = Math.max(0, f.away - dt);
@@ -526,7 +529,7 @@ export function createFlipperkast(shell) {
         burst(f.x, f.y, 10, 4);
       }
       const tx = XC + 130 * Math.sin(f.t * 0.35);
-      const ty = (f.away ? 560 : 690) + 25 * Math.sin(f.t * 0.9);
+      const ty = game.st.table === 'ruimte' ? (f.away ? 250 : 520) + 30 * Math.sin(f.t * 0.7) : (f.away ? 560 : 690) + 25 * Math.sin(f.t * 0.9);
       f.x += (tx - f.x) * Math.min(1, dt * (f.away ? 3 : 1.2));
       f.y += (ty - f.y) * Math.min(1, dt * (f.away ? 3 : 1.2));
     }
@@ -558,6 +561,7 @@ export function createFlipperkast(shell) {
     const box = $('#fk-cue');
     box.textContent = '';
     box.hidden = !want;
+    stage.classList.toggle('fk-cueing', !!want);
     if (!want) return;
     const r = stage.getBoundingClientRect();
     // under the table where there is room, else at the bottom of the screen, a quarter in from each side
@@ -569,7 +573,7 @@ export function createFlipperkast(shell) {
       h.innerHTML = TAP_SVG;
       // beside the table's lower corners where there is room, else a little in from each screen edge
       const sideRoom = (r.width - (W + 2 * BAND) * fit.s) / 2;
-      const fx = sideRoom >= 80 ? (side === 'left' ? fit.x - BAND * fit.s - 40 : fit.x + (W + BAND) * fit.s + 40) : side === 'left' ? r.width * 0.12 : r.width * 0.88;
+      const fx = sideRoom >= 80 ? (side === 'left' ? fit.x - BAND * fit.s - 70 : fit.x + (W + BAND) * fit.s + 70) : side === 'left' ? r.width * 0.15 : r.width * 0.85;
       const fy = sideRoom >= 80 ? fit.y + 900 * fit.s : y;
       h.style.left = `${Math.round(fx)}px`;
       h.style.top = `${Math.round(fy)}px`;
@@ -593,7 +597,7 @@ export function createFlipperkast(shell) {
     if (!game.hint) {
       // a ball lying on a flipper a while: the child may not know what to do
       const st = game.st;
-      if (st.phase === 'play' && st.onFlipper && Math.hypot(st.ball.vx, st.ball.vy) < 30 && !touches.size && !keys.size) {
+      if (st.phase === 'play' && (game.flips || 0) < 5 && st.onFlipper && Math.hypot(st.ball.vx, st.ball.vy) < 30 && !touches.size && !keys.size) {
         game.idle += dt;
         if (game.idle > 2.5) showHint('flipperkast.hintFlip', 2.4);
       } else game.idle = 0;
@@ -701,7 +705,7 @@ export function createFlipperkast(shell) {
     fit.x += margin;
     fit.y += margin;
     // on a tall screen the table sits near the top and the room under it holds the hint line, off the field
-    const spare = r.height - margin - (H + BAND + BAND_TOP) * fit.s;
+    const spare = r.height - 2 * margin - (H + BAND + BAND_TOP) * fit.s;
     if (spare > 0) fit.y = margin + BAND_TOP * fit.s + Math.min(spare, 10);
     under = spare - Math.min(Math.max(spare, 0), 10);
     // two canvases of the same size: the still table underneath (drawn once per size), what moves on top; at most 2
@@ -920,7 +924,7 @@ export function createFlipperkast(shell) {
       fly: game.fly.length,
       spinA: { ...game.spinA },
       sling: { ...game.sling },
-      bfly: st.table === 'tuin' ? around(game.fly2.x, game.fly2.y, 56) : null,
+      bfly: st.table === 'tuin' || st.table === 'ruimte' ? around(game.fly2.x, game.fly2.y, 56) : null,
       parts: game.parts.map((q) => around(q.x, q.y, 16)),
       fx: !!(game.rainbow || game.glide || game.back),
       saverPulse: st.phase === 'play' && saverOn(st) && st.age !== 'a3' && Math.max(AGES[st.age].saver - (st.time - st.launchedAt), st.saverBonus - st.time) < 1.5,
@@ -1028,11 +1032,14 @@ export function createFlipperkast(shell) {
         for (const [x, y] of pts) disc(ctx, x, y, 3.5, 'rgba(236,235,255,0.6)');
       }
     }
-    const r = rng(table.length * 31 + 7);
     for (let i = 0; i < Math.min(12, n); i++) {
-      const x = 70 + r() * (LANE_X - 140);
-      const y = 690 + r() * 120;
-      if (Math.abs(x - XC) < 40 && y > 760) continue; // never under the flippers' gap
+      // twelve places of their own along the lower field's sides, clear of the flippers' gap
+      const [x, y] = KEEP_SLOTS[i];
+      disc(ctx, x, y, 17, 'rgba(255,240,176,0.55)', '#f6b92b', 2.5);
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.scale(1.6, 1.6);
+      ctx.translate(-x, -y);
       if (table === 'tuin') {
         for (let k = 0; k < 5; k++) disc(ctx, x + Math.cos((k * Math.PI * 2) / 5) * 6, y + Math.sin((k * Math.PI * 2) / 5) * 6, 5, ['#f2a2bd', '#f7d98b', '#cbbcf3'][i % 3], INK, 1.5);
         disc(ctx, x, y, 3.5, '#f2b84b');
@@ -1059,6 +1066,7 @@ export function createFlipperkast(shell) {
         ctx.strokeStyle = INK;
         ctx.stroke();
       }
+      ctx.restore();
     }
   }
 
@@ -1092,10 +1100,15 @@ export function createFlipperkast(shell) {
     // a little room between the groups (stars | lanes | loop | hole), smaller icons when there are many (space)
     const groups = kinds.map(([k], i) => (i && kinds[i - 1][0] !== k ? 1 : 0)).reduce((acc, g, i) => (acc.push((acc[i - 1] || 0) + g), acc), []);
     const extra = 14;
-    const gap = Math.min(60, (W - ROW_LEFT - 30 - extra * groups[groups.length - 1]) / kinds.length);
+    // the room right of the pause button: the row is centred on the table where it fits, else it starts after the button
+    const left = ROW_LEFT + 26;
+    const right = W - 12;
+    const n = kinds.length;
+    const gaps = extra * groups[groups.length - 1];
+    const gap = Math.min(60, (right - left - gaps) / Math.max(1, n - 1));
     const size = Math.min(1, gap / 50);
-    const width = gap * (kinds.length - 1) + extra * groups[groups.length - 1];
-    const x0 = (W + ROW_LEFT) / 2 - width / 2;
+    const width = gap * (n - 1) + gaps;
+    const x0 = Math.min(right - width, Math.max(left, W / 2 - width / 2));
     return kinds.map(([kind, on], i) => ({ kind, on, size, x: x0 + i * gap + groups[i] * extra, y: -BAND_TOP / 2 + 2 }));
   }
 
@@ -1152,6 +1165,7 @@ export function createFlipperkast(shell) {
       }
     }
     // the garden's butterfly
+    if (st.table === 'ruimte' && need(around(game.fly2.x, game.fly2.y, 56))) satelliteArt(ctx, game.fly2.x, game.fly2.y, calm ? 0 : Math.sin(game.clock * 0.6) * 0.3 + (game.fly2.away ? game.clock * 4 : 0));
     if (st.table === 'tuin' && need(around(game.fly2.x, game.fly2.y, 56))) butterflyArt(ctx, game.fly2.x, game.fly2.y, calm ? 1 : 0.5 + 0.5 * Math.abs(Math.sin(game.clock * (game.fly2.away ? 14 : 5))));
     // the hole: quiet, then glowing for the last shot
     const [hx, hy, hr] = tb.hole;
@@ -1189,12 +1203,12 @@ export function createFlipperkast(shell) {
     // the kickbacks (space): lit while they still send a ball back up
     if (cfg.outlanes) {
       const gx = (XL + low.walls[0][0][0]) / 2;
-      kickbackLight(ctx, P, gx, KICKBACK_Y + 40, st.kickback.left);
-      kickbackLight(ctx, P, 2 * XC - gx, KICKBACK_Y + 40, st.kickback.right);
+      kickbackLight(ctx, P, gx, KICKBACK_Y, st.kickback.left);
+      kickbackLight(ctx, P, 2 * XC - gx, KICKBACK_Y, st.kickback.right);
       // a kickback firing, or both lit again by a loop: a ring that grows once (not with reduced motion)
       for (const [side, x] of [['left', gx], ['right', 2 * XC - gx]]) {
         const ring = game.ring[`k${side}`] || game.ring.k;
-        if (ring && !calm) disc(ctx, x, KICKBACK_Y + 40, 12 + (0.6 - ring) * 50, null, `rgba(245,197,66,${ring})`, 4);
+        if (ring && !calm) disc(ctx, x, KICKBACK_Y, 12 + (0.6 - ring) * 50, null, `rgba(245,197,66,${ring})`, 4);
       }
     }
     // the stars (the fish's star swims); a ring grows once round a star that just lit (not with reduced motion)
@@ -1349,7 +1363,8 @@ export function createFlipperkast(shell) {
     if (!game || game.st.phase !== 'done' || !onScreen('flipperkast') || overlayUp()) return;
     const { age, stars } = game;
     // 3-5 always gets three, so no rating: its table's picture instead
-    const art = age === 'a3' ? `<span class="fk-ov-table">${ageArt(age)}</span>` : [0, 1, 2].map((k) => `<svg class="star ${k < stars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('');
+    const keep = game.won <= 12 ? keepSvg(game.st.table) : '';
+    const art = age === 'a3' ? `<span class="fk-ov-table">${ageArt(age)}${keep}</span>` : keep ? `<span class="fk-ov-keep">${keep}</span>` + [0, 1, 2].map((k) => `<svg class="star ${k < stars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('') : [0, 1, 2].map((k) => `<svg class="star ${k < stars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('');
     shell.showOverlay({
       art,
       title: t(`flipperkast.win${stars}`),

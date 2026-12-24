@@ -445,28 +445,47 @@ export function ballArt(ctx, P, x, y, R) {
 
 /** A lane's arrow (space): pale in a warm outline while dark, gold in a soft halo once lit. */
 export function laneArrow(ctx, P, cx, y, on) {
-  if (on) disc(ctx, cx, y + 1, 24, P.glow);
-  ctx.beginPath();
-  ctx.moveTo(cx - 13, y - 6);
-  ctx.lineTo(cx, y + 8);
-  ctx.lineTo(cx + 13, y - 6);
-  ctx.lineCap = 'round';
-  ctx.lineJoin = 'round';
+  // a lane's round lamp (the same as in the row of goals): dark, or gold with a halo
+  if (on) disc(ctx, cx, y, 22, P.glow);
+  disc(ctx, cx, y, 12, on ? P.starLit : 'rgba(255,255,255,0.08)', on ? INK : P.laneOff, 3);
   if (!on) {
-    // dark: a quiet hollow arrow, so a lit (gold, ink-edged, haloed) one is told apart at a glance
-    ctx.setLineDash([3, 6]);
-    ctx.strokeStyle = P.laneOff;
-    ctx.lineWidth = 5;
-    ctx.stroke();
-    ctx.setLineDash([]);
-    return;
+    ctx.save();
+    ctx.setLineDash([3, 4]);
+    disc(ctx, cx, y, 16, null, P.laneOff, 2);
+    ctx.restore();
   }
-  ctx.strokeStyle = INK;
-  ctx.lineWidth = 13;
+  disc(ctx, cx - 4, cy0(y), 3, on ? '#ffffff' : P.laneOff);
+}
+const cy0 = (y) => y - 4;
+
+/** Space's satellite: a little body with two panels, drifting; no collision, a friend like the garden's butterfly. */
+export function satelliteArt(ctx, x, y, tilt) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(tilt);
+  for (const s2 of [-1, 1]) {
+    roundRect(ctx, s2 > 0 ? 12 : -34, -8, 22, 16, 3);
+    ctx.fillStyle = '#6aa8e8';
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(s2 > 0 ? 23 : -23, -8);
+    ctx.lineTo(s2 > 0 ? 23 : -23, 8);
+    ctx.stroke();
+  }
+  roundRect(ctx, -12, -11, 24, 22, 6);
+  ctx.fillStyle = '#ecebff';
+  ctx.fill();
   ctx.stroke();
-  ctx.strokeStyle = P.starLit;
-  ctx.lineWidth = 7;
+  disc(ctx, 0, 0, 5, '#f2b84b', INK, 2);
+  ctx.beginPath();
+  ctx.moveTo(0, -11);
+  ctx.lineTo(0, -19);
   ctx.stroke();
+  disc(ctx, 0, -20, 3, '#f6b9cd', INK, 1.5);
+  ctx.restore();
 }
 
 /** One goal in the row at the top: a star, a lane's arrow, or the hole (last); filled once it shines. `pop` swells it. */
@@ -478,33 +497,37 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
   ctx.lineCap = 'round';
   ctx.lineJoin = 'round';
   if (kind === 'lane') {
-    // a lane: a little lamp (a rounded square) with the lane's arrow pointing down through it, as on the table
-    roundRect(ctx, x - 15 * k, y - 15 * k, 30 * k, 30 * k, 8 * k);
-    ctx.fillStyle = fill;
-    ctx.fill();
-    ctx.strokeStyle = edge;
-    ctx.lineWidth = 3;
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.moveTo(x - 8 * k, y - 5 * k);
-    ctx.lineTo(x + 8 * k, y - 5 * k);
-    ctx.lineTo(x, y + 7 * k);
-    ctx.closePath();
-    ctx.fillStyle = edge;
-    ctx.fill();
+    // a lane: its round lamp, as on the table (rays once lit)
+    disc(ctx, x, y, 13 * k, fill, edge, 3.5);
+    disc(ctx, x - 4 * k, y - 4 * k, 3.5 * k, on ? '#ffffff' : P.rowOffEdge);
+    if (on) {
+      ctx.strokeStyle = INK;
+      ctx.lineWidth = 2.5;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 6; i++) {
+        const a2 = (i * Math.PI) / 3;
+        ctx.beginPath();
+        ctx.moveTo(x + Math.cos(a2) * 16 * k, y + Math.sin(a2) * 16 * k);
+        ctx.lineTo(x + Math.cos(a2) * 20 * k, y + Math.sin(a2) * 20 * k);
+        ctx.stroke();
+      }
+    }
     return;
   }
   if (kind === 'loop') {
-    // a loop: a little round top (an arch) with the ball running over it
+    // a loop: the round top as an arch on two little feet, the ball on top of it
     ctx.beginPath();
-    ctx.arc(x, y + 10 * k, 15 * k, Math.PI, 0);
+    ctx.moveTo(x - 15 * k, y + 14 * k);
+    ctx.lineTo(x - 15 * k, y + 4 * k);
+    ctx.arc(x, y + 4 * k, 15 * k, Math.PI, 0);
+    ctx.lineTo(x + 15 * k, y + 14 * k);
     ctx.strokeStyle = edge;
     ctx.lineWidth = 9 * k;
     ctx.stroke();
     ctx.strokeStyle = fill;
     ctx.lineWidth = 4 * k;
     ctx.stroke();
-    disc(ctx, x + 10.6 * k, y - 0.6 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    disc(ctx, x, y - 11 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
   if (kind === 'hole') {
