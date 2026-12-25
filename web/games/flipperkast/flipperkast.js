@@ -168,7 +168,7 @@ export function createFlipperkast(shell) {
           w.textContent = t('flipperkast.wins', { n: won });
           text.appendChild(w);
         }
-        text.insertAdjacentHTML('beforeend', starsHtml(n));
+        card.insertAdjacentHTML('beforeend', starsHtml(n)); // (straight in the card, as in every game: there the shared style makes them small)
         const sr = document.createElement('span');
         sr.className = 'sr-only';
         sr.textContent = t('flipperkast.starsAria', { n });
