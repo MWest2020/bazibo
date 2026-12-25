@@ -537,6 +537,24 @@
       "posted_at": null
     },
     {
+      "id": "dec-30-secties",
+      "title": "Het beginscherm in elf onderdelen",
+      "kind": "release",
+      "not_before": "2026-12-30",
+      "status": "draft",
+      "note": "Sinds 25 december live op bazibo.nl (productie 262fd2c, promote 51794344130, op je \"Top. Mag live\" van 25 december, 10:31): het beginscherm in elf onderdelen in jouw volgorde (Mijn spelletjes bovenaan, dan Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen, Actie), en ouders kiezen zelf de volgorde in Instellingen › Voor ouders › Onderdelen op het beginscherm (pijltjes of slepen, Standaardvolgorde terug). Geen app-versie heeft het nog, daarom 'In de apps komt het met de volgende update.' Eén beeld op donkerblauw (de post ervoor, dec-29-glijhockey-snel, is crème). Schermafbeelding van bazibo-prod.pages.dev (hetzelfde als bazibo.nl) als volledige versie (zoals de social-tool standaard doet; niets gekocht), het beginscherm van boven met Tekenen en Puzzels; zonder kinderen, zonder sterren. Collab met je eigen account (Westerweel Works), zoals elke Bazibo-post. Achter de Glijhockey-post en vóór de reels; vroegst woensdag 30 december om 19:00, één per dag.",
+      "caption": "Het beginscherm in elf onderdelen.\n\nAlle spellen staan nu in elf kleinere groepen: Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen en Actie. Zo vind je sneller wat je kind wil spelen. Mijn spelletjes blijft bovenaan.\n\nOuders kiezen zelf de volgorde: in Instellingen, bij Voor ouders, met de pijltjes of door te slepen. Een onderdeel uitzetten kan daar ook.\n\nNu op bazibo.nl. In de apps komt het met de volgende update.\n\nSpeel op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #kinderspelletjes #spelenderwijsleren #zonderreclame #ouders",
+      "x_caption": "Het beginscherm in elf onderdelen.\n\nNu op bazibo.nl. In de apps komt het met de volgende update.",
+      "images": [
+        {
+          "file": "dec-30-secties/1.jpg",
+          "alt": "Donkerblauwe afbeelding met bovenaan het Bazibo-logo en een paars label Verbeterd. De kop: Het beginscherm in elf onderdelen. De tekst: Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen en Actie. Ouders kiezen zelf de volgorde. Rechts een telefoon met het beginscherm van de Bazibo-app: bovenaan Mijn spelletjes kiezen, dan het onderdeel Tekenen met Tekenen, Leren tekenen, Kleurplaten, Verf mengen en Verbind de puntjes, en daaronder Puzzels met Legpuzzel, Paartjes en Verstoppertje. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",

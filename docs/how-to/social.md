@@ -233,6 +233,15 @@ https://bazibo-prod.pages.dev as the full version, nothing bought (the scripts a
 the apps get it "met de volgende update". A Collab like every Bazibo post (no `collab_skip`); an `x_caption`. Status `draft`:
 nothing approved, posted or mailed here.
 
+On 25 Dec the home screen in eleven sections and a parent's own order went live on bazibo.nl (Mark's mail of 25 Dec 2026,
+10:31 CET, on "secties live": "Top. Mag live"; `secties-v2` and `ouders-volgorde` true, #577, production 262fd2c, promote run
+51794344130). So `dec-30-secties` (one image on ink, `not_before` 30 Dec) goes right behind `dec-29-glijhockey-snel`, in front
+of the reels: the home screen from the top (Tekenen, then Puzzels), rendered with `tools/social/layout.mjs` `slides()` from a
+screenshot of https://bazibo-prod.pages.dev as the full version, nothing bought (the scripts are on the agent host,
+`~/.local/state/experiments/bz-social-1230/`). No store build has it yet, so the caption says the apps get it "met de
+volgende update". A Collab like every Bazibo post (no `collab_skip`); an `x_caption`. Status `draft`: nothing approved,
+posted or mailed here.
+
 On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
 lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
 Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
