@@ -36,7 +36,8 @@ to everyone (concepts only).
     saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
     state in, `PER_BALL`). Late in a game: one goal left dark and none lit for `friendGift` seconds (26; the quiet
     help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
-    jackpot) and lights it (`GIFT_TIME`), so a game never drags on over its last goal.
+    jackpot) and lights it (`GIFT_TIME`; it lands only while a ball plays: one that ran out meanwhile keeps it waiting
+    for the next), so a game never drags on over its last goal.
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
   along the outer side feeding the flipper at its pivot, and a tall narrow triangular slingshot inside it (`SLING`,
   `SLING_OPEN` for 8-10, whose inlane starts lower, inside the outlane's guide). Each inlane ends in a short gentler piece on 3-5 and 6-7 (the
@@ -74,7 +75,8 @@ to everyone (concepts only).
   sea it also takes any ball going up into the slide, and up a side to the top of the round top counts as the loop), and the stars still dark glow, the hole glows softly,
   draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
-  goal. In the last shot the hole's pull grows the longer it takes, and so does how far it reaches (up to half as far
+  goal. Its clock (and the satellite's, and the last shot's growing pull) counts only play: it stands still while a
+  ball waits on the spring or a new one comes (`idle`). In the last shot the hole's pull grows the longer it takes, and so does how far it reaches (up to half as far
   again after 15 s).
 - **What a table keeps**: every time a table is finished it keeps a little thing in its lower field (a flower in the
   garden, a fish in the sea, a star in space, in a soft gold ring; up to twelve, each in a place of its own), shown at
@@ -87,6 +89,9 @@ to everyone (concepts only).
 - **Layouts of stars**: three per table, five in space, each also mirrored left for right (the sea's slide with it).
   A new game (Nog een keer) takes another layout than the last (`pickSetup`, the last one kept per age as
   `lastLayout`: the layout, plus the number of layouts if mirrored).
+- **The screen's little extras stay inside the cabinet**: the bits and sparkles are clipped to its frame, a goal flying
+  up to the row never goes above the top band, the friend's gift flight stays under the round top, and a ball that ran
+  out rolls back small and soft, as if under the table.
 - **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,
   saved, "Hup, daar is de bal weer!") and after a short pause the next ball waits on the spring. Lit stars stay lit.
 - **The stars at the end** (the win card, the menu) count the balls that ran out without the saver, as extra tries,
@@ -151,7 +156,8 @@ to everyone (concepts only).
   by long games at 60 and at 30 frames a second in which the ball never leaves the table. The same tests fail when the
   substeps are taken out.
 - **Flippers** are tapered capsules turning about their pivots at one speed per age (`omega`); a contact gets the
-  flipper's own speed at that point, so a flip sends the ball up. Bumpers and slingshots kick the ball out at one speed
+  flipper's own speed at that point, so a flip sends the ball up. A still flipper (held up or at rest) is soft
+  (`FLIP_E_STILL`, a swinging one `FLIP_E`): a ball settles on it, so a child can catch it and aim. Bumpers and slingshots kick the ball out at one speed
   per age (`bumperKick`, `slingKick`), each kick turned a little either way (a ball never bounces for ever between a
   bumper and the round top, or between the slingshots); the ball never goes faster than its age's `vmax`.
 - **One pace per age**: gravity, the top speed and the kicks never change as a game goes on (the hard rule on moving

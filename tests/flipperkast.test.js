@@ -1432,8 +1432,31 @@ test('space: one goal left dark and none lit for a long while: the satellite fli
       }
       if (g.finale) worst = Math.max(worst, last - before);
     }
-    assert.ok(worst < wait + GIFT_TIME + 2, `space (won ${won}): the last goal took ${worst.toFixed(1)} s at most`);
+    // (the clock stands still while a ball waits on the spring or a new one comes: a few seconds of that on top)
+    assert.ok(worst < wait + GIFT_TIME + 6, `space (won ${won}): the last goal took ${worst.toFixed(1)} s at most`);
   }
+  // a ball that runs out while the satellite flies: it lands only once a ball plays again (never a rocket ball on the spring)
+  const out = left('lanes');
+  out.time = out.lastGoalAt + wait + 0.1;
+  out.ball = { x: 120, y: 700, vx: 0, vy: 0 };
+  step(out, {}, TR);
+  assert.ok(out.gift && out.gift.goal === 'lanes');
+  out.ball = { x: XC, y: DRAIN_Y + 5, vx: 0, vy: 300 };
+  const evo = [];
+  for (let k = 0; k < (GIFT_TIME + 2) / STEP; k++) evo.push(...step(out, {}, TR));
+  assert.equal(out.phase, 'ready');
+  assert.ok(out.gift && !out.lit.lanes.every(Boolean) && !evo.some((e) => e.kind === 'rocket') && out.extra.length === 0, 'it waits for the next ball');
+  step(out, { pull: true }, TR);
+  const evl = [];
+  for (let k = 0; k < 40 && out.gift; k++) evl.push(...step(out, {}, TR));
+  assert.ok(!out.gift && out.lit.lanes.every(Boolean) && evl.some((e) => e.kind === 'friendDone'), 'then it lands');
+  // the help's and the satellite's clock counts only play: a ball waiting on the spring a minute brings neither
+  const wait2 = newGame('a8', 4);
+  for (const k of Object.keys(wait2.lit)) wait2.lit[k] = wait2.lit[k].map(() => true);
+  wait2.lit.stars[0] = false;
+  for (let k = 0; k < 60 / STEP; k++) step(wait2, {}, TR);
+  assert.equal(wait2.phase, 'ready');
+  assert.ok(!helpOn(wait2) && wait2.time - wait2.lastGoalAt < 1, 'no help, no satellite after a minute on the spring');
 });
 
 test('review fixes: no star announced that never comes; 3-5 skill shot is a sparkle only; reduced motion holds the fish still; a lost main ball hands over to the rocket ball', () => {

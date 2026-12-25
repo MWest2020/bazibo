@@ -294,18 +294,17 @@ export function lowerDetail(ctx, table, P, skip = []) {
         ctx.stroke();
       }
     };
-    planet(198, 806, 14, 'rgba(232,120,159,0.6)', true);
-    planet(318, 752, 10, 'rgba(106,168,232,0.65)', false);
-    planet(282, 858, 7, 'rgba(242,184,75,0.65)', false);
-    planet(98, 966, 10, 'rgba(155,140,240,0.6)', true);
-    planet(mx(94), 984, 8, 'rgba(95,194,168,0.6)', false);
+    // (each with its ring, in colours no ball has: never mistaken for a ball near the flippers)
+    planet(198, 800, 13, 'rgba(232,120,159,0.6)', true);
+    planet(316, 744, 9, 'rgba(203,194,255,0.5)', true);
     // dust: a soft curve of little dots across the lower field
     const r = rng(77);
-    for (let k = 0; k < 34; k++) {
-      const q = k / 33;
-      const x = 160 + q * 190;
-      const y = 900 - Math.sin(q * Math.PI) * 120 + (r() - 0.5) * 22;
-      if (free(x, y)) disc(ctx, x, y, 1.6 + r() * 2, k % 4 ? 'rgba(214,206,255,0.42)' : 'rgba(255,232,160,0.65)');
+    // (fine dust only, and above the flippers' reach, where the ball is read fast)
+    for (let k = 0; k < 30; k++) {
+      const q = k / 29;
+      const x = 176 + q * 160;
+      const y = 850 - Math.sin(q * Math.PI) * 110 + (r() - 0.5) * 20;
+      if (free(x, y)) disc(ctx, x, y, 1.2 + r() * 1.4, k % 4 ? 'rgba(214,206,255,0.4)' : 'rgba(255,232,160,0.6)');
     }
   }
   ctx.restore();
@@ -1034,6 +1033,9 @@ export function skillArt(ctx, P, cx, cy, rr, a0, a1, glow = 0.5) {
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.arc(cx, cy, rr, a0, a1);
+  ctx.strokeStyle = INK; // an ink edge, as everything on the table has: it reads on the pale fields too
+  ctx.lineWidth = 21;
+  ctx.stroke();
   ctx.strokeStyle = P.skillBand; // (one opaque colour, the gold softened by the field: it draws the same in pieces or whole)
   ctx.lineWidth = 16;
   ctx.stroke();

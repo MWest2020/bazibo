@@ -40,8 +40,11 @@ const ROW_LEFT = 132;
 // (its box stays clear of the top flower's, so its wings never draw that flower again)
 const FRIEND_Y = 112;
 const FRIEND_REACH = 95;
-/** The box the butterfly or the satellite fits in (wings or panels and all): its redraws stay small. */
-const friendBox = (x, y) => [x - 40, y - 28, x + 40, y + 28];
+/**
+ * The box the butterfly or the satellite fits in (wings or panels and all, the satellite turned any way, as it spins
+ * when it flies off): its redraws stay small.
+ */
+const friendBox = (x, y, table) => (table === 'ruimte' ? [x - 42, y - 42, x + 42, y + 42] : [x - 40, y - 28, x + 40, y + 28]);
 // the twelve places of the keepsakes (table units): the lower field between the slingshots and over them, clear of the
 // slingshots, the inlanes and the flippers' gap
 const KEEP_SLOTS = Object.freeze([[205, 700], [299, 700], [228, 756], [276, 756], [190, 642], [314, 642], [252, 808], [178, 774], [326, 774], [222, 814], [282, 814], [252, 712]]);
@@ -467,7 +470,11 @@ export function createFlipperkast(shell) {
         say(t('flipperkast.satelliteGift'));
       } else if (e.kind === 'bloomReset' || e.kind === 'friendDone') {
         game.gift = null;
-        game.fly2.away = 1.2; // (off it flutters back up, the flowers start again)
+        // (off it flutters back up to the side away from the ball, the flowers start again; with reduced motion it is
+        // back at its place at once, never left on the goal it lit)
+        game.fly2.away = 1.2;
+        game.fly2.awayX = game.st.ball.x < XC ? XC + FRIEND_REACH : XC - FRIEND_REACH;
+        if (reduced()) Object.assign(game.fly2, { x: XC, y: FRIEND_Y, away: 0 });
       } else if (e.kind === 'skill') {
         // the skill shot: a little sparkle where the zone was, a happy sound, the nearest dark star lights
         const p = archAt(game.age, e.a);
@@ -695,7 +702,10 @@ export function createFlipperkast(shell) {
       const k = reduced() ? 1 : Math.min(1, g.t / GIFT_TIME);
       const e = k * k * (3 - 2 * k);
       game.fly2.x = g.x + (to[0] - g.x) * e;
-      game.fly2.y = g.y + (to[1] - g.y) * e - Math.sin(k * Math.PI) * 70;
+      // (the arc of its flight stays under the round top, wings and all: a gift to the loop flies along it, not over it)
+      const fx = game.fly2.x - ARCH.cx;
+      const inside = ARCH.cy - Math.sqrt(Math.max(0, (ARCH.r - 40) ** 2 - fx * fx));
+      game.fly2.y = Math.max(inside + 28, g.y + (to[1] - g.y) * e - Math.sin(k * Math.PI) * 70);
       game.fly2.t += dt;
     } else if ((game.st.table === 'tuin' || game.st.table === 'ruimte') && !reduced()) {
       // the butterfly and the satellite drift slowly to and fro high over the field, above the top bumper and under the
@@ -711,7 +721,7 @@ export function createFlipperkast(shell) {
         sfx.plink(5);
         burst(f.x, f.y, 10, 4);
       }
-      const tx = f.away ? f.awayX : XC + FRIEND_REACH * Math.sin(f.t * 0.35);
+      const tx = f.away && Number.isFinite(f.awayX) ? f.awayX : XC + FRIEND_REACH * Math.sin(f.t * 0.35);
       const ty = FRIEND_Y + 8 * Math.sin(f.t * (game.st.table === 'ruimte' ? 0.7 : 0.9));
       f.x += (tx - f.x) * Math.min(1, dt * (f.away ? 3 : 1.2));
       f.y += (ty - f.y) * Math.min(1, dt * (f.away ? 3 : 1.2));
@@ -819,7 +829,7 @@ export function createFlipperkast(shell) {
       el.style.maxWidth = `${Math.round(Math.min(side - 24, 260))}px`;
       el.style.background = P.frame;
       el.style.color = INK;
-      el.style.borderWidth = `${Math.max(2, Math.round(4 * fit.s))}px`;
+      el.style.borderWidth = `${Math.max(2, 3 * fit.s).toFixed(1)}px`; // (as thick as the frame's own ink line)
     } else p = toScreen(fit, W / 2 + 40, -BAND_TOP / 2);
     if (!tab) for (const k of ['maxWidth', 'background', 'color', 'borderWidth']) el.style[k] = '';
     el.style.left = `${Math.round(p.x)}px`;
@@ -901,6 +911,7 @@ export function createFlipperkast(shell) {
     if (r.width <= 0 || r.height <= 0) return;
     // a little margin round the table; and where the screen has no room beside it, a strip under it for the hint line
     const margin = 8;
+    if (narrow !== (r.width <= 400)) game.fly = []; // (the row's places change: a goal on its way lands at once)
     narrow = r.width <= 400;
     fit = fitTable(r.width - 2 * margin, r.height - 2 * margin);
     const sideRoom = (r.width - (W + 2 * BAND) * fit.s) / 2;
@@ -1000,7 +1011,6 @@ export function createFlipperkast(shell) {
     ctx.fill();
     ctx.clip();
     decorate(ctx, st.table, P);
-    keepsakes(ctx, st.table, P, game.won);
     // the shooter lane, a little deeper, from the gate down
     trace([GATE.b, GATE.a, [XR, H + 10], [LANE_X, H + 10]]);
     ctx.fillStyle = P.lane;
@@ -1035,6 +1045,7 @@ export function createFlipperkast(shell) {
     }
     // the lower part's own calm detail (grass and pebbles, sand and seaweed, far-away planets), around the keepsakes
     lowerDetail(ctx, st.table, P, KEEP_SLOTS.slice(0, Math.min(12, game.won)));
+    keepsakes(ctx, st.table, P, game.won); // (over the detail: a keepsake is never covered)
     // the walls' soft shadows on the field
     shadow(loop);
     shadow(laneWall);
@@ -1144,13 +1155,14 @@ export function createFlipperkast(shell) {
       spinA: { ...game.spinA },
       sling: { ...game.sling },
       pose: poseNow(st),
-      bfly: st.table === 'tuin' || st.table === 'ruimte' ? friendBox(game.fly2.x, game.fly2.y) : null,
+      bfly: st.table === 'tuin' || st.table === 'ruimte' ? friendBox(game.fly2.x, game.fly2.y, st.table) : null,
       parts: game.parts.map((q) => around(q.x, q.y, 16)),
       rainbow: game.rainbow ? Math.ceil((game.rainbow.t / 1.1) * 6) : 0, // (it fades in six steps: a big box, drawn six times)
       glide: !!game.glide,
       back: game.back ? around(game.back.x + (LANE_CX - game.back.x) * Math.min(1, game.back.t / (game.back.saved ? 0.5 : 0.9)), H - cfg.R * 0.6, cfg.R + 8) : null,
       saverPulse: st.phase === 'play' && saverOn(st) && st.age !== 'a3' && Math.max(AGES[st.age].saver - (st.time - st.launchedAt), st.saverBonus - st.time) < 1.5,
       help: helpOn(st),
+      gold: bloomFull(st),
       wave: breath(),
       hwave: breath(2),
     };
@@ -1168,7 +1180,8 @@ export function createFlipperkast(shell) {
   function flyPos(f, sl) {
     const k = Math.min(1, f.t / FLY);
     const e = 1 - (1 - k) * (1 - k);
-    return { x: f.x + (sl.x - f.x) * e, y: f.y + (sl.y - f.y) * e - Math.sin(k * Math.PI) * 60 };
+    // (its little arc up never takes it above the frame's top band: a loop's icon starts high on the round top)
+    return { x: f.x + (sl.x - f.x) * e, y: Math.max(-BAND_TOP + 30, f.y + (sl.y - f.y) * e - Math.sin(k * Math.PI) * 60) };
   }
 
   function flyAt(f, st) {
@@ -1294,6 +1307,8 @@ export function createFlipperkast(shell) {
     }
     // the glowing hole breathes in fewer, bigger steps (its box takes the bumpers round it along: a slow phone draws it
     // a few times a second, not every step of the stars' breath)
+    // the garden's flowers all turn gold (or back) together: every flower's petals drawn again
+    if (a.gold !== b.gold) for (const [x, y, r] of tb.bumpers) out.push(boxAround([[x, y]], r * 1.5 + 30));
     if (st.phase === 'hole' || a.moon !== b.moon || (!b.calm && (st.finale || b.help || b.moon) && a.hwave !== b.hwave)) out.push(boxAround([tb.hole], tb.hole[2] * 1.5 + 30));
     // a bumper, slingshot, star or lane glowing now or a moment ago
     const low = lowerSide(AGES[st.age].outlanes);
@@ -1533,17 +1548,16 @@ export function createFlipperkast(shell) {
         orbitChevron(ctx, P, ARCH.cx + Math.cos(a) * rr, ARCH.cy + Math.sin(a) * rr, a + Math.PI / 2, 0.6); // steady: the arrows at the entrances breathe
       }
     }
-    // the garden's butterfly and space's satellite drift under everything that counts (high over the field), and fly over
-    // the stars only with a gift (the butterfly lands on the star it lights); both where they were last drawn whole,
-    // like the fish
+    // the garden's butterfly and space's satellite drift high over the field (clear of the stars, the lanes and the
+    // hole), drawn over the bumpers and the hole as they pass but under the stars; over the stars only with a gift (the
+    // butterfly lands on the star it lights); both where they were last drawn whole, like the fish
     const friend = () => {
       const fx2 = friendAt ? (friendAt[0] + friendAt[2]) / 2 : game.fly2.x;
       const fy2 = friendAt ? (friendAt[1] + friendAt[3]) / 2 : game.fly2.y;
-      if (!need(friendBox(fx2, fy2))) return;
+      if (!need(friendBox(fx2, fy2, st.table))) return;
       if (st.table === 'ruimte') satelliteArt(ctx, fx2, fy2, friendAt ? friendPose : poseNow(st));
       if (st.table === 'tuin') butterflyArt(ctx, fx2, fy2, friendAt ? friendPose : poseNow(st));
     };
-    if (!game.gift) friend();
     // the hole: quiet, then glowing for the last shot
     const [hx, hy, hr] = tb.hole;
     if (need(around(hx, hy, hr * 1.5 + 40))) {
@@ -1570,6 +1584,8 @@ export function createFlipperkast(shell) {
       if (tb.bloom) petalArt(ctx, P, x, y, r, st.bloom[i], tb.bloom, calm ? 0 : (game.ring[`o${i}`] || 0) / 0.45, bloomFull(st));
       bumperArt(ctx, st.table, P, x, y, calm ? r : r * (1 + 0.1 * (g / GLOW)), calm ? (g ? 0.6 : 0) : g / GLOW);
     });
+    // (the friend over the bumpers, never cut off by a flower; still under the stars)
+    if (!game.gift) friend();
     // the slingshots: the rubber face lights softly and bulges out once as it kicks (straight with reduced motion)
     const low = lowerSide(cfg.outlanes);
     for (const side of ['left', 'right']) {
@@ -1600,7 +1616,7 @@ export function createFlipperkast(shell) {
       const pop = calm || !ring ? 0 : Math.max(0, ring - 0.6) / 0.3;
       if (i === now.fish) fishStar(ctx, P, x, y, r, on, fishAt ? fishDir : now.dir, wave, pop);
       else starTarget(ctx, P, x, y, r, on, wave, pop);
-      if (!on && helpOn(st)) disc(ctx, x, y, r + 9 + wave * 4, null, P.starLit, 3); // the help: the stars still dark glow
+      if (!on && helpOn(st)) disc(ctx, x, y, r + 9 + wave * 4, null, P.helpRing || P.starLit, 3.5); // the help: the stars still dark glow
       if (ring && !calm) disc(ctx, x, y, r + 4 + (0.9 - ring) * 34, null, `rgba(245,197,66,${ring * 0.8})`, 5);
     });
     if (game.gift) friend();
@@ -1610,7 +1626,7 @@ export function createFlipperkast(shell) {
     const zone = skillZone(st);
     if (zone && need(zone.box)) skillArt(ctx, P, ARCH.cx, ARCH.cy, zone.rr, zone.a0, zone.a1, calm ? 0.5 : wave);
     // the rocket ball's flourish at the spring: a gold ring that grows once (not with reduced motion)
-    if (game.ring.u && !calm) disc(ctx, LANE_CX, SPRING_TOP - 30, 14 + (0.6 - game.ring.u) * 70, null, `rgba(246,185,43,${game.ring.u * 1.4})`, 5);
+    if (game.ring.u && !calm) disc(ctx, LANE_CX, SPRING_TOP - 30, 14 + (0.6 - game.ring.u) * 40, null, `rgba(246,185,43,${game.ring.u * 1.4})`, 5); // (inside the frame)
     // the spring, and while the ball waits on it a soft arrow beside it showing which way it goes
     const top = PLUNGER_TOP + st.pull * PLUNGER_PULL;
     ctx.strokeStyle = st.table === 'ruimte' ? P.wall : INK; // the coils show on the dark lane too
@@ -1703,9 +1719,17 @@ export function createFlipperkast(shell) {
     if (st.phase === 'out' && game.back) {
       const k = Math.min(1, game.back.t / (game.back.saved ? 0.5 : 0.9));
       const x = game.back.x + (LANE_CX - game.back.x) * k;
-      ballArt(ctx, P, x, H - cfg.R * 0.6, cfg.R * 0.75);
+      // (small and soft: it rolls back under the table, never over its walls)
+      ctx.save();
+      ctx.globalAlpha = 0.45;
+      ballArt(ctx, P, x, H - cfg.R * 0.6, cfg.R * 0.6);
+      ctx.restore();
     }
-    // soft bits and the win's little stars
+    // soft bits and the win's little stars (inside the cabinet's frame: none spill over its edge)
+    ctx.save();
+    ctx.beginPath();
+    ctx.rect(-BAND + 6, -BAND_TOP + 6, W + 2 * BAND - 12, H + BAND + BAND_TOP - 12);
+    ctx.clip();
     for (const q of game.parts) {
       const a = Math.max(0, q.life / q.max);
       ctx.save();
@@ -1720,6 +1744,7 @@ export function createFlipperkast(shell) {
       } else disc(ctx, q.x, q.y, 6, P.bumperLit, INK, 2);
       ctx.restore();
     }
+    ctx.restore();
     // the row of goals in the top band, gold once each shines; a star that just lit flies up to its place
     const slots = rowSlots(st);
     if (need([0, -BAND_TOP, W, 0])) slots.forEach((sl, i) => {

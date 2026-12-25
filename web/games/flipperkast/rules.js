@@ -43,7 +43,8 @@ export const PULL_FULL = 0.8; // seconds of holding to pull the spring all the w
 export const TAP_POWER = 0.55; // a quick tap launches with this much (enough: every launch reaches the field)
 export const HOLD_TIME = 0.75; // seconds the hole keeps the ball before it pops it out again
 export const HOLE_COOL = 0.9; // seconds after a pop before the hole can take the ball again
-export const FLIP_E = 0.5; // how lively the ball leaves a flipper
+export const FLIP_E = 0.5; // how lively the ball leaves a swinging flipper
+export const FLIP_E_STILL = 0.3; // and a still one (held up or at rest): the ball settles, so a child can catch it and aim
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
@@ -491,6 +492,15 @@ function lightStar(st, ev, i, how) {
   return true;
 }
 
+/**
+ * A step with no ball in play (it waits on the spring, or a new one comes): the clocks of the quiet help, the
+ * satellite and the last shot's growing pull stand still, so they count only time spent playing.
+ */
+function idle(st) {
+  st.lastGoalAt += STEP;
+  if (st.finale) st.finaleAt += STEP;
+}
+
 /** The goals still dark: [kind, index] each (stars, lanes, loops, the slide, the jackpot). */
 export const darkGoals = (st) => Object.entries(st.lit).flatMap(([kind, list]) => list.flatMap((on, i) => (on ? [] : [[kind, i]])));
 
@@ -686,7 +696,7 @@ function collide(st, ev, rand) {
     const om = side === 'left' ? f.w : -f.w;
     const rx = c.x - L.p.x;
     const ry = c.y - L.p.y;
-    const hit = resolve(b, dx, dy, reach - d, FLIP_E, -om * ry, om * rx);
+    const hit = resolve(b, dx, dy, reach - d, om ? FLIP_E : FLIP_E_STILL, -om * ry, om * rx);
     if (om && hit > 150 && ready(`flip-${side}`, 0.15)) ev.push({ kind: 'flipHit', side });
   }
   const v = Math.hypot(b.vx, b.vy);
@@ -1276,7 +1286,8 @@ export function step(st, input = {}, rand = Math.random) {
   }
   // the garden's butterfly reaches the star it flew to: it lights (if the ball did not light it first), the flowers start
   // again; space's satellite reaches the last goal: it lights
-  if (st.gift && st.time >= st.gift.at) {
+  // (the satellite lands only while a ball plays: one that ran out meanwhile keeps it waiting for the next ball)
+  if (st.gift && st.time >= st.gift.at && (TABLES[st.table].bloom || st.phase === 'play' || st.phase === 'hole')) {
     const g = st.gift;
     st.gift = null;
     if (TABLES[st.table].bloom) {
@@ -1313,6 +1324,7 @@ export function step(st, input = {}, rand = Math.random) {
       Object.assign(st.ball, { x: p.x, y: p.y, vx: p.dx * v, vy: p.dy * v });
     }
   } else if (st.phase === 'out') {
+    idle(st);
     st.wait -= STEP;
     if (st.wait <= 0) {
       st.phase = 'ready';
@@ -1327,6 +1339,7 @@ export function step(st, input = {}, rand = Math.random) {
     }
     return ev;
   } else if (st.phase === 'ready') {
+    idle(st);
     if (input.pull) {
       st.pulling = true;
       st.pull = Math.min(1, st.pull + STEP / PULL_FULL);
