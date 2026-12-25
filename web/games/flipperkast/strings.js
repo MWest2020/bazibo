@@ -62,6 +62,7 @@ addStrings({
     'flipperkast.hintJackpot': 'Twee ballen! Schiet er een in de maan.',
     'flipperkast.oneBall': 'Speel door met de andere bal.',
     'flipperkast.jackpotLit': 'In de maan met twee ballen!',
+    'flipperkast.hintMoonRocket': 'Schiet in de maan: dan komt er weer een tweede bal.',
   },
   en: {
     'games.flipperkast': 'Pinball',
@@ -120,6 +121,7 @@ addStrings({
     'flipperkast.hintJackpot': 'Two balls! Shoot one into the moon.',
     'flipperkast.oneBall': 'Play on with the other ball.',
     'flipperkast.jackpotLit': 'Into the moon with two balls!',
+    'flipperkast.hintMoonRocket': 'Shoot into the moon for another second ball.',
   },
   de: {
     'games.flipperkast': 'Flipper',
@@ -178,6 +180,7 @@ addStrings({
     'flipperkast.hintJackpot': 'Zwei Kugeln! Schieß eine in den Mond.',
     'flipperkast.oneBall': 'Spiel mit der anderen Kugel weiter.',
     'flipperkast.jackpotLit': 'Mit zwei Kugeln in den Mond!',
+    'flipperkast.hintMoonRocket': 'Schieß in den Mond: Dann kommt wieder eine zweite Kugel.',
   },
   fr: {
     'games.flipperkast': 'Flipper',
@@ -236,6 +239,7 @@ addStrings({
     'flipperkast.hintJackpot': 'Deux billes\u00a0! Envoie-en une dans la lune.',
     'flipperkast.oneBall': 'Continue avec l’autre bille.',
     'flipperkast.jackpotLit': 'Dans la lune avec deux billes\u00a0!',
+    'flipperkast.hintMoonRocket': 'Envoie la bille dans la lune\u00a0: une deuxième bille revient.',
   },
   es: {
     'games.flipperkast': 'Pinball',
@@ -294,6 +298,7 @@ addStrings({
     'flipperkast.hintJackpot': '¡Dos bolas! Mete una en la luna.',
     'flipperkast.oneBall': 'Sigue con la otra bola.',
     'flipperkast.jackpotLit': '¡A la luna con dos bolas!',
+    'flipperkast.hintMoonRocket': 'Mete la bola en la luna y vuelve una segunda bola.',
   },
   cs: {
     'games.flipperkast': 'Pinball',
@@ -352,6 +357,7 @@ addStrings({
     'flipperkast.hintJackpot': 'Dva míčky! Pošli jeden do Měsíce.',
     'flipperkast.oneBall': 'Hraj dál s druhým míčkem.',
     'flipperkast.jackpotLit': 'Do Měsíce se dvěma míčky!',
+    'flipperkast.hintMoonRocket': 'Pošli míček do Měsíce a přiletí zase druhý míček.',
   },
   sv: {
     'games.flipperkast': 'Flipper',
@@ -410,6 +416,7 @@ addStrings({
     'flipperkast.hintJackpot': 'Två kulor! Skjut in en i månen.',
     'flipperkast.oneBall': 'Spela vidare med den andra kulan.',
     'flipperkast.jackpotLit': 'In i månen med två kulor!',
+    'flipperkast.hintMoonRocket': 'Skjut in i månen, så kommer en andra kula igen.',
   },
   tr: {
     'games.flipperkast': 'Pinball',
@@ -468,5 +475,6 @@ addStrings({
     'flipperkast.hintJackpot': 'İki top! Birini aya at.',
     'flipperkast.oneBall': 'Diğer topla oynamaya devam et.',
     'flipperkast.jackpotLit': 'İki topla ayın içine!',
+    'flipperkast.hintMoonRocket': 'Aya at, yine ikinci bir top gelsin.',
   },
 });

@@ -490,3 +490,19 @@ export function rocketGo() {
   hiss(t, 0.5, 0.08, 'bandpass', 400, 1600, 0.9);
   tone('triangle', 196, 392, t, 0.45, 0.08);
 }
+
+/** Flipperkast: a flipper meeting the ball (one crisp, light tap), and the quiet help sending the ball on its way (a soft swoosh up). */
+const hitGate = makeLimiter();
+export function flipHit() {
+  if (!on() || !hitGate(ac.currentTime, 0.06)) return;
+  const t = ac.currentTime + 0.002;
+  tone('triangle', 1250, 820, t, 0.025, 0.09, 0.001);
+  hiss(t, 0.02, 0.05, 'highpass', 2600, 2200, 0.8);
+}
+
+export function helpAim() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.005;
+  hiss(t, 0.35, 0.05, 'bandpass', 700, 2100, 1);
+  tone('sine', 440, 660, t + 0.04, 0.3, 0.05);
+}

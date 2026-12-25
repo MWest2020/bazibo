@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ff589fe0c2';
+const VERSION = 'bubbels-a5e72cfea2';
 const ASSETS = [
   './',
   'index.html',
@@ -640,7 +640,7 @@ const HASHES = {
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
-  'js/audio.js': 'a8f2547d22792620',
+  'js/audio.js': '4ef018dab2cf1242',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': '2d1a9ae66d831924',
@@ -919,13 +919,13 @@ const HASHES = {
   'games/glijhockey/meta.js': '085aa3ca5d074412',
   'games/glijhockey/rules.js': '7fbd761632b81bcc',
   'games/glijhockey/strings.js': '2b72435c3568a8ed',
-  'games/flipperkast/art.js': '47784bfd50a18083',
-  'games/flipperkast/draw.js': '233b8e9981f9057b',
+  'games/flipperkast/art.js': '0ca0b267d65c3c20',
+  'games/flipperkast/draw.js': '542322ef8f6f2409',
   'games/flipperkast/flipperkast.css': '40df4d2b1c95241b',
-  'games/flipperkast/flipperkast.js': '0158e7b498af8e39',
+  'games/flipperkast/flipperkast.js': 'e5fbbdc62ff567d2',
   'games/flipperkast/meta.js': '600beb0794617136',
   'games/flipperkast/rules.js': '5b4af3965e104064',
-  'games/flipperkast/strings.js': 'dab8a1d5a11ce3c9',
+  'games/flipperkast/strings.js': '8dc8e04083a46ed6',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',
   'games/groei/groei.js': '44cdca67fec31a85',

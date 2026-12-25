@@ -449,8 +449,8 @@ export function ballArt(ctx, P, x, y, R) {
 export function laneArrow(ctx, P, cx, y, on) {
   // a lane's lamp (the same as in the row of goals): dim rays while dark, gold with a halo once lit
   if (on) disc(ctx, cx, y, 22, P.glow);
-  ctx.strokeStyle = on ? INK : P.laneOff;
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = on ? P.laneRay || INK : P.laneOff; // (lit rays bright on space's dark field)
+  ctx.lineWidth = on ? 3 : 2.5;
   ctx.lineCap = 'round';
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4;
@@ -532,20 +532,18 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     return;
   }
   if (kind === 'ramp') {
-    // the sea's slide: a ladder up on the left, the slide curving down to the right, the ball sliding
+    // the sea's slide: one smooth curve down, the ball at its top
     ctx.beginPath();
-    ctx.moveTo(x - 14 * k, y + 16 * k);
-    ctx.lineTo(x - 14 * k, y - 14 * k);
-    ctx.moveTo(x - 14 * k, y - 14 * k);
-    ctx.quadraticCurveTo(x + 4 * k, y - 14 * k, x + 8 * k, y + 2 * k);
-    ctx.quadraticCurveTo(x + 11 * k, y + 14 * k, x + 19 * k, y + 15 * k);
+    ctx.moveTo(x - 17 * k, y - 11 * k);
+    ctx.quadraticCurveTo(x + 4 * k, y - 13 * k, x + 4 * k, y + 2 * k);
+    ctx.quadraticCurveTo(x + 5 * k, y + 14 * k, x + 18 * k, y + 14 * k);
     ctx.strokeStyle = edge;
-    ctx.lineWidth = 9 * k;
+    ctx.lineWidth = 11 * k;
     ctx.stroke();
     ctx.strokeStyle = on ? P.starLit : P.rowOff;
-    ctx.lineWidth = 4.5 * k;
+    ctx.lineWidth = 5.5 * k;
     ctx.stroke();
-    disc(ctx, x + 6 * k, y - 8 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    disc(ctx, x - 14 * k, y - 15 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
   if (kind === 'jackpot') {
@@ -738,10 +736,6 @@ export function slingArt(ctx, P, a, b, c) {
   ctx.strokeStyle = P.wall;
   ctx.lineWidth = WALL_T * 2;
   ctx.stroke();
-  // a little star of light in its middle (our own mark, nothing to hit)
-  starShape(ctx, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3 + 4, 9);
-  ctx.fillStyle = P.slingMark;
-  ctx.fill();
   slingFace(ctx, P, a, c, P.sling, 0, 0);
 }
 
@@ -769,13 +763,40 @@ function trace(ctx, pts) {
 }
 
 /**
- * The sea's water slide, drawn over the table (the ball rolls under it, and rides on it): a white tube with an ink edge,
- * clear water inside it (a ball under it still shows through), soft dashes of foam. Its rails turn gold once its rides
- * are done (`lit`).
+ * The sea's water slide, drawn over the table (the ball rolls under it, and rides on it): a white tube with an ink edge
+ * and clear water inside (a ball under it still shows through), open at both ends: a funnel at its mouth, a spout with a
+ * little splash at its end over the inlane. While a ride is still dark, soft dots run along it (as along the loop's
+ * way); once done its rails turn gold. (Within 40 of its path: flipperkast.js redraws that box.)
  */
 export function slideArt(ctx, P, pts, lit) {
-  ctx.lineCap = 'round';
+  const [mx, my] = pts[0];
+  const [ex, ey] = pts[pts.length - 1];
+  // the mouth's funnel, opening down towards the flippers
+  const funnel = () => {
+    ctx.beginPath();
+    ctx.moveTo(mx - 21, my - 2);
+    ctx.lineTo(mx - 33, my + 24);
+    ctx.lineTo(mx + 33, my + 24);
+    ctx.lineTo(mx + 21, my - 2);
+    ctx.closePath();
+  };
   ctx.lineJoin = 'round';
+  funnel();
+  ctx.fillStyle = lit ? P.starLit : P.wall;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(mx - 15, my + 2);
+  ctx.lineTo(mx - 24, my + 20);
+  ctx.lineTo(mx + 24, my + 20);
+  ctx.lineTo(mx + 15, my + 2);
+  ctx.closePath();
+  ctx.fillStyle = P.slideMouth;
+  ctx.fill();
+  // the tube (open ends)
+  ctx.lineCap = 'butt';
   trace(ctx, pts);
   ctx.strokeStyle = INK;
   ctx.lineWidth = 46;
@@ -783,47 +804,71 @@ export function slideArt(ctx, P, pts, lit) {
   ctx.strokeStyle = lit ? P.starLit : P.wall;
   ctx.lineWidth = 40;
   ctx.stroke();
+  ctx.strokeStyle = P.slideEdge;
+  ctx.lineWidth = 31;
+  ctx.stroke();
   ctx.save();
-  ctx.globalAlpha = 0.78;
+  ctx.globalAlpha = 0.85;
   ctx.strokeStyle = P.water;
-  ctx.lineWidth = 28;
+  ctx.lineWidth = 27;
   ctx.stroke();
   ctx.restore();
-  ctx.setLineDash([5, 16]);
-  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
-  ctx.lineWidth = 4;
-  ctx.stroke();
-  ctx.setLineDash([]);
-  // the mouth: a round open end, darker inside
-  const [mx, my] = pts[0];
-  disc(ctx, mx, my, 20, null, INK, 3);
+  if (lit) {
+    ctx.setLineDash([5, 16]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else for (let i = 3; i < pts.length - 2; i += 5) disc(ctx, pts[i][0], pts[i][1], 4.5, P.orbit);
+  // the spout at its end, and a little splash of water falling into the inlane
+  ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.arc(mx, my, 15, 0.15 * Math.PI, 0.85 * Math.PI);
-  ctx.strokeStyle = P.slideMouth;
-  ctx.lineWidth = 6;
+  ctx.moveTo(ex - 24, ey);
+  ctx.lineTo(ex + 24, ey);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 9;
   ctx.stroke();
+  ctx.strokeStyle = lit ? P.starLit : P.wall;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  for (const [dx, dy, r] of [[-10, 14, 4], [3, 22, 3.5], [12, 13, 3], [-2, 31, 2.5]]) disc(ctx, ex + dx, ey + dy, r, P.water, INK, 1.5);
 }
 
-/** The garden: the petals a flower bumper has grown (up to `full`), round it; all grown, they are gold. */
-export function petalArt(ctx, P, x, y, r, n, full) {
-  for (let k = 0; k < full; k++) {
-    const a = -Math.PI / 2 + (k * Math.PI * 2) / full;
-    const px = x + Math.cos(a) * (r + 10);
-    const py = y + Math.sin(a) * (r + 10);
-    ctx.beginPath();
-    ctx.ellipse(px, py, 11, 7, a, 0, TAU);
-    if (k < n) {
-      ctx.fillStyle = n >= full ? P.starLit : P.petal;
+/**
+ * The garden: a flower bumper in bloom grows a ring of big petals of its own behind it (solid, an ink edge), golden
+ * while every flower is in bloom; still a bud, three small green leaves peek out. `pop` 0..1 swells the ring once as it
+ * blooms. (Drawn before the bumper, within its redraw box: r * 1.5.)
+ */
+export function petalArt(ctx, P, x, y, r, n, full, pop = 0, gold = false) {
+  if (n < full) {
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI * 2) / 3 + Math.PI / 3;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3), 9, 5, a, 0, TAU);
+      ctx.fillStyle = P.leaf;
       ctx.fill();
-      ctx.lineWidth = 2.5;
+      ctx.lineWidth = 2;
       ctx.strokeStyle = INK;
       ctx.stroke();
-    } else {
-      ctx.lineWidth = 2;
-      ctx.strokeStyle = P.petalOff;
-      ctx.stroke();
     }
+    return;
   }
+  const k = 1 + 0.18 * pop;
+  ctx.beginPath();
+  for (let j = 0; j < 6; j++) {
+    const a = (j * Math.PI) / 3; // between the flower's own petals
+    const px = x + Math.cos(a) * r * 0.98 * k;
+    const py = y + Math.sin(a) * r * 0.98 * k;
+    ctx.moveTo(px + r * 0.45 * k, py);
+    ctx.arc(px, py, r * 0.45 * k, 0, TAU);
+  }
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.fillStyle = gold ? P.starLit : P.petal;
+  ctx.fill();
 }
 
 /**
@@ -833,11 +878,15 @@ export function petalArt(ctx, P, x, y, r, n, full) {
 export function skillArt(ctx, P, cx, cy, rr, a0, a1, glow = 0.5) {
   ctx.save();
   ctx.lineCap = 'round';
-  ctx.globalAlpha = 0.5;
+  ctx.globalAlpha = P.skillAlpha || 0.5;
   ctx.beginPath();
   ctx.arc(cx, cy, rr, a0, a1);
   ctx.strokeStyle = P.skill;
   ctx.lineWidth = 16;
+  ctx.stroke();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; // a light line along its middle, so it reads on every field
+  ctx.lineWidth = 3;
   ctx.stroke();
   ctx.restore();
   const a = (a0 + a1) / 2;
@@ -858,11 +907,11 @@ export function skillStar(ctx, P, x, y, glow = 0.5) {
   ctx.stroke();
 }
 
-/** Space's rocket ball: a little flame behind it as it goes (a few soft drops, never a flash). */
+/** Space's rocket ball: a warm flame behind it as it goes (a few soft drops, never a flash), within 3 R of the ball. */
 export function rocketTrail(ctx, x, y, vx, vy, R) {
   const v = Math.hypot(vx, vy);
-  if (v < 120) return;
-  const ux = vx / v;
-  const uy = vy / v;
-  [['rgba(246,185,43,0.55)', 1.0, 0.62], ['rgba(232,120,159,0.45)', 1.7, 0.45], ['rgba(232,120,159,0.25)', 2.3, 0.3]].forEach(([c, d, s]) => disc(ctx, x - ux * R * d, y - uy * R * d, R * s, c));
+  const ux = v > 1 ? vx / v : 0;
+  const uy = v > 1 ? vy / v : 1;
+  const k = Math.min(1, v / 500) * 0.6 + 0.4;
+  [['rgba(246,185,43,0.85)', 1.05, 0.72], ['rgba(242,138,94,0.7)', 1.75, 0.55], ['rgba(232,120,159,0.45)', 2.35, 0.4]].forEach(([c, d, s]) => disc(ctx, x - ux * R * d * k, y - uy * R * d * k, R * s, c));
 }
