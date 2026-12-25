@@ -116,11 +116,11 @@ of the plan comes, Creatief and Tekenen stand side by side in the same pink; the
 Tests: `tests/section-map.test.js`, `tests/brand.test.js`.
 
 The second layout, `'secties-v2'` (Mark's "Akkoord. Top!", mail of 24 Dec 2026, 17:03): the plan's eleven sections,
-`remove: ['learning', 'creative']`, Rekenen first, then Taal, Wereld, Dit ben ik (id `ik`), Boekenplank, Puzzels,
-Bordspellen, Tekenen, Muziek, Vrij spelen (id `vrij`), Actie. `games` names all games in their tile order and
+`remove: ['learning', 'creative']`, in Mark's default order (`order`; his mail of 25 Dec 2026, 00:05, Bordspellen, which
+he did not name, right before Actie): Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik (id `ik`), Wereld, Muziek,
+Vrij spelen (id `vrij`), Bordspellen, Actie; Mijn spelletjes stays on top. `games` names all games in their tile order and
 `ordered: true` makes the home screen and the website follow that order (`orderGames`); `supersedes:
-['sectie-tekenen']` puts the first layout out while this one is on (`activeLayouts`), so Tekenen stands behind
-Bordspellen with Muziek and Vrij spelen after it. `from`: Leren for Rekenen, Taal and Wereld; Creatief for Tekenen,
+['sectie-tekenen']` puts the first layout out while this one is on (`activeLayouts`), so Tekenen is this layout's. `from`: Leren for Rekenen, Taal and Wereld; Creatief for Tekenen,
 Muziek and Vrij spelen; Leren, Creatief and Actie for Dit ben ik (off only when all three were). `fold`: Taal → Puzzels,
 Dit ben ik → Vrij spelen. A Tekenen already met keeps the parent's word, and in a stored order Muziek and Vrij spelen go
 behind it when it stands right behind Creatief. Colours: Rekenen and Tekenen keep their family's (learning, creative);

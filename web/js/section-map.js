@@ -49,11 +49,9 @@ export const LAYOUTS = freeze([
     flag: 'secties-v2',
     supersedes: freeze(['sectie-tekenen']),
     remove: freeze(['learning', 'creative']),
-    // the default order (Mark's mail of 24 Dec 2026, 19:30: "en ik denk standaard onze nummering ook aanpassen"; a
-    // proposal, his to settle): what a child and a parent reach for most first (sums, letters, puzzles, drawing), the
-    // free books in the middle, the rest of school and the child's own section after, the free play of the youngest
-    // together, and the games that want a second player or quick hands last
-    order: freeze(['rekenen', 'taal', 'puzzles', 'tekenen', 'books', 'wereld', 'ik', 'muziek', 'vrij', 'board', 'action']),
+    // the default order, Mark's (mail of 25 Dec 2026, 00:05: "mijn spelletjes, tekenen, puzzels, rekenen, taal, boekenplank,
+    // dit ben ik, wereld, muziek, vrij spel en actie standaard"; Bordspellen, which he did not name, right before Actie)
+    order: freeze(['tekenen', 'puzzles', 'rekenen', 'taal', 'books', 'ik', 'wereld', 'muziek', 'vrij', 'board', 'action']),
     ordered: true,
     sections: freeze([
       freeze({ id: 'rekenen', titleKey: 'home.group.rekenen', first: true, from: freeze(['learning']) }),
@@ -214,9 +212,14 @@ export function oldSections(on = isOn, layouts = LAYOUTS, games = GAMES) {
 export function effectiveHidden(stored, on = isOn, layouts = LAYOUTS) {
   const out = (Array.isArray(stored) ? stored : []).filter((v) => typeof v === 'string');
   const live = new Set(activeLayouts(on, layouts));
+  const here = new Set(sectionsFor(on, layouts).map((g) => g.id));
   for (const l of layouts) {
     if (live.has(l)) continue;
-    for (const [x, ids] of exclusive(l)) if (!out.includes(x) && ids.every((id) => out.includes(id))) out.push(x);
+    for (const [x, all] of exclusive(l)) {
+      // only the new sections that are not on the home screen now: Tekenen of 'sectie-tekenen' is a parent's own switch
+      const ids = all.filter((id) => !here.has(id));
+      if (ids.length && !out.includes(x) && ids.every((id) => out.includes(id))) out.push(x);
+    }
   }
   return out;
 }
@@ -227,16 +230,23 @@ export function effectiveHidden(stored, on = isOn, layouts = LAYOUTS) {
  * came from it alone are off), so a rollback shows what the parent last chose; with it off, an old section switched on
  * again takes its new sections with it (else effectiveHidden would keep it off).
  */
-export function storeHidden(next, on = isOn, layouts = LAYOUTS) {
+export function storeHidden(next, on = isOn, layouts = LAYOUTS, before = null) {
   let out = (Array.isArray(next) ? next : []).filter((v) => typeof v === 'string');
   const live = new Set(activeLayouts(on, layouts));
+  const here = new Set(sectionsFor(on, layouts).map((g) => g.id));
+  // `before` (the stored list until now): an old section counts as switched on again only when it was off before
+  const wasOff = before ? effectiveHidden(before, on, layouts) : null;
   for (const l of layouts) {
     for (const [x, ids] of exclusive(l)) {
       if (live.has(l)) {
         const allOff = ids.every((id) => out.includes(id));
         if (allOff && !out.includes(x)) out.push(x);
         if (!allOff) out = out.filter((v) => v !== x);
-      } else if (!out.includes(x)) out = out.filter((v) => !ids.includes(v));
+      } else if (!out.includes(x) && (!wasOff || wasOff.includes(x))) {
+        // switched on again: its new sections with it, but never one that is a section of its own now (Tekenen of
+        // 'sectie-tekenen', the re-review of #567) and never a choice kept for a layout whose old section stayed on
+        out = out.filter((v) => !ids.includes(v) || here.has(v));
+      }
     }
   }
   return out;
