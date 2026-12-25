@@ -248,7 +248,7 @@ export function createFlipperkast(shell) {
     shell.showOverlay({
       art: howSvg(a),
       title: seen ? t('flipperkast.modeAsk') : t('flipperkast.howTitle'),
-      speak: !seen,
+      speak: true, // (Voorlezen: the speaker button on this card, with its how-to or its question)
       text: seen ? t('flipperkast.mode.text', { n: BALLS[a] }) : `${t(`flipperkast.how.${a}`)} ${t('flipperkast.modeAsk')}`,
       buttons: order.map((mode, i) => [label(mode), i ? 'big secondary' : 'big primary', pick(mode)]),
     });
