@@ -531,6 +531,30 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     disc(ctx, x, y - 11 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
+  if (kind === 'ramp') {
+    // the sea's slide: a ladder up on the left, the slide curving down to the right, the ball sliding
+    ctx.beginPath();
+    ctx.moveTo(x - 14 * k, y + 16 * k);
+    ctx.lineTo(x - 14 * k, y - 14 * k);
+    ctx.moveTo(x - 14 * k, y - 14 * k);
+    ctx.quadraticCurveTo(x + 4 * k, y - 14 * k, x + 8 * k, y + 2 * k);
+    ctx.quadraticCurveTo(x + 11 * k, y + 14 * k, x + 19 * k, y + 15 * k);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 9 * k;
+    ctx.stroke();
+    ctx.strokeStyle = on ? P.starLit : P.rowOff;
+    ctx.lineWidth = 4.5 * k;
+    ctx.stroke();
+    disc(ctx, x + 6 * k, y - 8 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    return;
+  }
+  if (kind === 'jackpot') {
+    // space's jackpot: two balls (the rocket ball beside the other) in a ring
+    disc(ctx, x, y, 19 * k, on ? P.starLit : P.rowOff, edge, 3);
+    disc(ctx, x - 6 * k, y + 2 * k, 7 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    disc(ctx, x + 7 * k, y - 3 * k, 7 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    return;
+  }
   if (kind === 'hole') {
     // the hole's own little picture: the garden's flower, the sea's shell, space's moon
     if (table === 'tuin') {
@@ -683,4 +707,162 @@ export function butterflyArt(ctx, x, y, flap) {
   ctx.fillStyle = INK;
   ctx.fill();
   ctx.restore();
+}
+
+/**
+ * A slingshot (still layer): a triangle on the field, corners a, b, c, its body in the table's own soft colour inside a
+ * white rubber ring (the walls' look), the face a - c a band of the table's slingshot colour (the side that kicks).
+ */
+export function slingArt(ctx, P, a, b, c) {
+  const tri = (dx = 0, dy = 0) => {
+    ctx.beginPath();
+    ctx.moveTo(a[0] + dx, a[1] + dy);
+    ctx.lineTo(b[0] + dx, b[1] + dy);
+    ctx.lineTo(c[0] + dx, c[1] + dy);
+    ctx.closePath();
+  };
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  tri(3, 6);
+  ctx.strokeStyle = 'rgba(46,42,90,0.12)';
+  ctx.lineWidth = WALL_T * 2 + 5;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(46,42,90,0.12)';
+  ctx.fill();
+  tri();
+  ctx.fillStyle = P.slingBody;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = WALL_T * 2 + 5;
+  ctx.stroke();
+  ctx.strokeStyle = P.wall;
+  ctx.lineWidth = WALL_T * 2;
+  ctx.stroke();
+  // a little star of light in its middle (our own mark, nothing to hit)
+  starShape(ctx, (a[0] + b[0] + c[0]) / 3, (a[1] + b[1] + c[1]) / 3 + 4, 9);
+  ctx.fillStyle = P.slingMark;
+  ctx.fill();
+  slingFace(ctx, P, a, c, P.sling, 0, 0);
+}
+
+/** The slingshot's face, a band over the line a - c (lit while it kicks; `bulge` pushes it out once, towards `side`). */
+export function slingFace(ctx, P, a, c, colour, bulge = 0, way = 1) {
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const nx = ((c[1] - a[1]) / len) * way;
+  const ny = (-(c[0] - a[0]) / len) * way;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.quadraticCurveTo((a[0] + c[0]) / 2 + nx * bulge, (a[1] + c[1]) / 2 + ny * bulge, c[0], c[1]);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = WALL_T * 2 + 9;
+  ctx.stroke();
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = WALL_T * 2 + 4;
+  ctx.stroke();
+}
+
+/** The polyline through `pts` (a path to stroke). */
+function trace(ctx, pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+}
+
+/**
+ * The sea's water slide, drawn over the table (the ball rolls under it, and rides on it): a white tube with an ink edge,
+ * clear water inside it (a ball under it still shows through), soft dashes of foam. Its rails turn gold once its rides
+ * are done (`lit`).
+ */
+export function slideArt(ctx, P, pts, lit) {
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  trace(ctx, pts);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 46;
+  ctx.stroke();
+  ctx.strokeStyle = lit ? P.starLit : P.wall;
+  ctx.lineWidth = 40;
+  ctx.stroke();
+  ctx.save();
+  ctx.globalAlpha = 0.78;
+  ctx.strokeStyle = P.water;
+  ctx.lineWidth = 28;
+  ctx.stroke();
+  ctx.restore();
+  ctx.setLineDash([5, 16]);
+  ctx.strokeStyle = 'rgba(255,255,255,0.8)';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.setLineDash([]);
+  // the mouth: a round open end, darker inside
+  const [mx, my] = pts[0];
+  disc(ctx, mx, my, 20, null, INK, 3);
+  ctx.beginPath();
+  ctx.arc(mx, my, 15, 0.15 * Math.PI, 0.85 * Math.PI);
+  ctx.strokeStyle = P.slideMouth;
+  ctx.lineWidth = 6;
+  ctx.stroke();
+}
+
+/** The garden: the petals a flower bumper has grown (up to `full`), round it; all grown, they are gold. */
+export function petalArt(ctx, P, x, y, r, n, full) {
+  for (let k = 0; k < full; k++) {
+    const a = -Math.PI / 2 + (k * Math.PI * 2) / full;
+    const px = x + Math.cos(a) * (r + 10);
+    const py = y + Math.sin(a) * (r + 10);
+    ctx.beginPath();
+    ctx.ellipse(px, py, 11, 7, a, 0, TAU);
+    if (k < n) {
+      ctx.fillStyle = n >= full ? P.starLit : P.petal;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    } else {
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = P.petalOff;
+      ctx.stroke();
+    }
+  }
+}
+
+/**
+ * The skill shot's zone on the round top: a soft gold band along it from angle a0 to a1 (radius rr round (cx, cy)),
+ * and a little star at its middle (`glow` 0..1 breathes it; 0.5 and still with reduced motion).
+ */
+export function skillArt(ctx, P, cx, cy, rr, a0, a1, glow = 0.5) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.globalAlpha = 0.5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, rr, a0, a1);
+  ctx.strokeStyle = P.skill;
+  ctx.lineWidth = 16;
+  ctx.stroke();
+  ctx.restore();
+  const a = (a0 + a1) / 2;
+  const x = cx + Math.cos(a) * rr;
+  const y = cy + Math.sin(a) * rr;
+  skillStar(ctx, P, x, y, glow);
+}
+
+/** The skill zone's little star (breathing on its own, so only its small box is drawn again). */
+export function skillStar(ctx, P, x, y, glow = 0.5) {
+  disc(ctx, x, y, 13 + glow * 4, P.glow);
+  starShape(ctx, x, y, 11);
+  ctx.fillStyle = P.starLit;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/** Space's rocket ball: a little flame behind it as it goes (a few soft drops, never a flash). */
+export function rocketTrail(ctx, x, y, vx, vy, R) {
+  const v = Math.hypot(vx, vy);
+  if (v < 120) return;
+  const ux = vx / v;
+  const uy = vy / v;
+  [['rgba(246,185,43,0.55)', 1.0, 0.62], ['rgba(232,120,159,0.45)', 1.7, 0.45], ['rgba(232,120,159,0.25)', 2.3, 0.3]].forEach(([c, d, s]) => disc(ctx, x - ux * R * d, y - uy * R * d, R * s, c));
 }

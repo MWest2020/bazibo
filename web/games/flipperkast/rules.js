@@ -93,10 +93,10 @@ export const TABLES = Object.freeze({
   zee: Object.freeze({
     bumpers: Object.freeze([[160, 330, 33], [344, 330, 33], [252, 240, 30]]),
     hole: Object.freeze([252, 430, 28]),
-    swim: Object.freeze({ y: 545, r: 24, reach: 70, period: 7 }),
+    swim: Object.freeze({ y: 545, r: 24, reach: 54, period: 6 }),
     // the water slide on the left (mirrored with the stars): its mouth across x0..x1 at y, the least upward speed that
     // rides it, how long the ride takes and how fast the ball comes out into the inlane
-    ramp: Object.freeze({ x0: 150, x1: 206, y: 540, v: 380, time: 1.25, out: 300 }),
+    ramp: Object.freeze({ x0: 146, x1: 206, y: 540, v: 380, time: 1.1, out: 300 }),
     layouts: Object.freeze([
       Object.freeze([[100, 240, 24], [408, 450, 24], [252, 650, 24]].map(Object.freeze)),
       Object.freeze([[140, 215, 24], [410, 470, 24], [252, 650, 24]].map(Object.freeze)),
@@ -235,7 +235,7 @@ export function lowerSide(outlanes) {
 
 /**
  * The sea's water slide as a path of points (table units, every few units), from its mouth up, round a bend at the top
- * and down along the side into the inlane; mirrored with the stars. The ride is drawn, not simulated: the ball follows
+ * and down along the side to the top of the inlane; mirrored with the stars. The ride is drawn, not simulated: the ball follows
  * this path and is let out at its end, moving down the inlane (`rampExit`).
  */
 const rampCache = new Map();
@@ -255,14 +255,8 @@ export function rampPath(mirrored = false) {
     const a = -(Math.PI * k) / 36;
     pts.push([mx - rr + rr * Math.cos(a), top + rr * Math.sin(a)]);
   }
-  line(56, top, 56, 596);
-  // a soft bend into the inlane (a curve from the wall to the inlane's middle)
-  for (let k = 1; k <= 16; k++) {
-    const q = k / 16;
-    const x = (1 - q) * (1 - q) * 56 + 2 * (1 - q) * q * 56 + q * q * 88;
-    const y = (1 - q) * (1 - q) * 596 + 2 * (1 - q) * q * 630 + q * q * 681;
-    pts.push([x, y]);
-  }
+  // down along the wall to the inlane's top (it ends there, above the slingshot: the ball drops into the inlane)
+  line(56, top, 56, 600);
   // the same way at even steps (RAMP_STEP apart), so the ride goes at one pace
   const even = [pts[0]];
   let left = RAMP_STEP;

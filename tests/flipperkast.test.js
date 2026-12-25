@@ -1141,6 +1141,7 @@ test('the sea: a ball shot up into the slide rides it round and comes out into t
   assert.equal(st.phase === 'ramp' || st.lit.ramps[0], false, 'a slow ball does not ride');
   const h = newGame('a6', 0);
   h.time = HELP_WAIT.a6 + 5;
+  h.geo.circles = h.geo.circles.filter((c) => !c.swim); // (the fish may swim across the shot)
   rampShot(h);
   h.ball.vy = -300;
   assert.ok(helpOn(h));

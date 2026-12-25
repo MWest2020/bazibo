@@ -457,3 +457,36 @@ export function loopSweep() {
   const t = ac.currentTime + 0.01;
   [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone('sine', f, f, t + i * 0.07, 0.3, 0.11));
 }
+
+/**
+ * Flipperkast: a garden flower growing a petal (a small bright "tip", higher with each petal), the skill shot (a
+ * little run of bells up), the sea's slide (a soft watery swoosh down), space's rocket ball shooting off (a rising
+ * hum). Soft and short, like the others.
+ */
+export function petalGrow(n = 1) {
+  if (!on()) return;
+  const k = Math.max(1, Math.min(3, Math.round(Number(n) || 1)));
+  const t = ac.currentTime + 0.004;
+  tone('sine', 660 + k * 110, 760 + k * 120, t, 0.09, 0.09, 0.003);
+}
+
+export function skillShine() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  [783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => tone('sine', f, f, t + i * 0.06, 0.28, 0.09));
+  tone('triangle', 3135.96, 3135.96, t + 0.24, 0.25, 0.02);
+}
+
+export function slideWhoosh() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.005;
+  hiss(t, 0.7, 0.07, 'bandpass', 1800, 600, 0.8);
+  tone('sine', 520, 260, t + 0.05, 0.6, 0.06);
+}
+
+export function rocketGo() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.005;
+  hiss(t, 0.5, 0.08, 'bandpass', 400, 1600, 0.9);
+  tone('triangle', 196, 392, t, 0.45, 0.08);
+}
