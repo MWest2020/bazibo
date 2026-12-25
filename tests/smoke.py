@@ -21511,6 +21511,22 @@ def flipperkast_flow(browser, base, problems):
         problems.append(f"{label}: saved more than the stars and the menu: {saved}")
     if page.locator("#flipperkast-menu .fk-age[data-age='a3'] .star.on").count() != 3:
         problems.append(f"{label}: the menu does not show 3-5's three stars")
+    # after a game the menu's card shows three SMALL stars, the size of every game's card stars (not three huge black
+    # shapes: Mark, 25 Dec 2026), on a phone and on a wide screen
+    ref = page.evaluate("""(() => {
+      const c = document.createElement('div'); c.className = 'option-card'; c.style.position = 'absolute'; c.style.visibility = 'hidden';
+      c.innerHTML = '<span class="stars"><svg class="star on" viewBox="0 0 24 24"></svg></span>';
+      document.body.appendChild(c); const r = c.querySelector('svg').getBoundingClientRect(); c.remove(); return [r.width, r.height];
+    })()""")
+    for (vw, vh) in ((390, 844), (1180, 820)):
+        page.set_viewport_size({"width": vw, "height": vh})
+        page.wait_for_timeout(250)
+        sizes = page.eval_on_selector_all("#flipperkast-menu .fk-age[data-age='a3'] .star", "els => els.map(e => { const r = e.getBoundingClientRect(); return [r.width, r.height]; })")
+        card = page.locator("#flipperkast-menu .fk-age[data-age='a3']").bounding_box()
+        if len(sizes) != 3 or any(abs(sw - ref[0]) > 0.5 or abs(sh - ref[1]) > 0.5 for sw, sh in sizes) or ref[0] > 24 or card["height"] > 160:
+            problems.append(f"{label}: at {vw}x{vh} the menu card's stars are {sizes} (every game's: {ref}), the card {card['height']:.0f} px high")
+        page.screenshot(path=str(SHOTS / f"flipperkast-menu-after-{vw}x{vh}.png"), full_page=True)
+    page.set_viewport_size({"width": 390, "height": 844})
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 
