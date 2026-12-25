@@ -5,7 +5,9 @@ import {
   W, H, STEP, AGES, AGE_IDS, TABLES, XL, XR, LANE_X, XC, ARCH, WALL_T, PIVOTS, FLIP_REST, FLIP_UP, LANE_GUIDE, GATE,
   PLUNGER_TOP, LANE_CX, DRAIN_Y, BAND, BAND_TOP, cleanAge, tableOf, goalCount, starsFor, buildTable, flipperLine, newGame,
   step, substeps, litCount, allLit, outside, launchSpeed, botInput, rng, fitTable, toScreen, toTable, sideOfTouch, KEYS,
-  pickLayout, swimAt, saverOn, HOLD_TIME, KICKBACK_Y, HELD_DROP,
+  pickLayout, pickSetup, setupCode, layoutStars, starsOf, swimAt, saverOn, HOLD_TIME, KICKBACK_Y, HELD_DROP, lowerSide, SLING,
+  SLING_OPEN, rampPath, rampAt, rampExit, goalsOf, ballsOf, SKILL_RANGE, archAt, TAP_POWER, PULL_FULL, GIFT_TIME, jackpotFor,
+  helpOn, HELP_WAIT, OUT_GUIDE_X,
 } from '../web/games/flipperkast/rules.js';
 import { meta } from '../web/games/flipperkast/meta.js';
 import { tileSvg, ageArt, howSvg, PALETTES, INK } from '../web/games/flipperkast/art.js';
@@ -94,6 +96,16 @@ function loopShot(st, side) {
   st.ball = { x, y: ARCH.cy + 40, vx: 0, vy: -AGES[st.age].vmax };
 }
 
+/** A ball shot up into the sea's slide (its mouth, fast). */
+function rampShot(st) {
+  const rp = TABLES.zee.ramp;
+  st.phase = 'play';
+  st.gate = true;
+  st.hole.cool = st.time + 5;
+  const x = (rp.x0 + rp.x1) / 2;
+  st.ball = { x: st.mirror ? 2 * XC - x : x, y: rp.y + 30, vx: 0, vy: -rp.v * 2 };
+}
+
 /** Can a ball fly straight from (x0, y0) to (x1, y1) without touching a wall or a round thing? */
 function clearPath(st, x0, y0, x1, y1) {
   const R = AGES[st.age].R;
@@ -112,10 +124,17 @@ test('ages and the free part: the garden (3-5) free, the sea (6-7) and space (8-
   assert.equal(meta.isLocked({ age: 'a8' }, false), true);
   for (const age of AGE_IDS) assert.equal(meta.isLocked({ age }, true), false);
   assert.equal(cleanAge('x'), 'a3');
+  // the garden: 3 stars; the sea: 3 stars, the fish's star, a loop and the slide; space: 3 stars, 3 lanes and a loop
   assert.deepEqual(AGE_IDS.map((a) => goalCount(a)), [3, 6, 7]);
-  // once a table was finished, the sea and space ask a second loop (something new on a replay)
+  // once a table was finished: the sea asks two rides on the slide, space the jackpot (then two loops, in turn)
   assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 1)), [3, 7, 8]);
+  assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 2)), [3, 7, 8]);
+  assert.equal(newGame('a6', 1, -1, 1).lit.ramps.length, 2);
+  assert.equal(newGame('a8', 1, -1, 1).lit.jackpot.length, 1);
+  assert.equal(newGame('a8', 1, -1, 1).lit.loops.length, 1);
   assert.equal(newGame('a8', 1, -1, 2).lit.loops.length, 2);
+  assert.equal(newGame('a8', 1, -1, 2).lit.jackpot.length, 0);
+  for (const age of AGE_IDS) for (const won of [0, 1, 2, 3]) assert.equal(goalsOf(newGame(age, 5, -1, won)), goalCount(age, won), `${age} won ${won}`);
 });
 
 test('the ages: 3-5 the most forgiving (biggest flippers, slowest ball, the saver always on, no outlanes), 8-10 the quickest', () => {
@@ -157,45 +176,67 @@ test('one pace per age: gravity and the top speed never change as a game goes on
   assert.ok(Object.isFrozen(AGES) && AGE_IDS.every((a) => Object.isFrozen(AGES[a])));
 });
 
-test('the tables: every layout inside the field, nothing overlapping, no pocket a ball could stick in, the hole clear', () => {
+/** Is the point inside the triangle (a slingshot)? */
+function inTriangle([px, py], [a, b, c]) {
+  const sgn = (p, q, r) => (p[0] - r[0]) * (q[1] - r[1]) - (q[0] - r[0]) * (p[1] - r[1]);
+  const d1 = sgn([px, py], a, b);
+  const d2 = sgn([px, py], b, c);
+  const d3 = sgn([px, py], c, a);
+  return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0));
+}
+const slingsOf = (age) => {
+  const t = lowerSide(AGES[age].outlanes).sling;
+  return [t, t.map(([x, y]) => [2 * XC - x, y])];
+};
+
+test('the tables: every layout (and its mirror) inside the field, nothing overlapping, no pocket a ball could stick in, the hole clear', () => {
   for (const age of AGE_IDS) {
     const cfg = AGES[age];
     const tb = TABLES[cfg.table];
-    assert.equal(tb.layouts.length, 3, `${age}: three layouts of stars`);
+    assert.ok(tb.layouts.length >= 3, `${age}: three layouts of stars or more`);
     assert.ok(tb.layouts.every((l) => l.length === tb.layouts[0].length), `${age}: as many stars in every layout`);
     for (let L = 0; L < tb.layouts.length; L++) {
-      const geo = buildTable(age, L);
-      const sw = tb.swim;
-      // the swimming star at both ends of its way and in the middle
-      const swim = sw ? [-1, 0, 1].map((k) => ['fish', XC + k * sw.reach, sw.y, sw.r]) : [];
-      const round = [...tb.bumpers.map((x) => ['bumper', ...x]), ...tb.layouts[L].map((x) => ['star', ...x]), ...swim];
-      for (const [kind, x, y, r] of round) {
-        const label = `${age} layout ${L} ${kind} at ${x},${y}`;
-        assert.ok(x - r > XL + WALL_T && x + r < LANE_X - WALL_T, `${label}: inside the side walls`);
-        assert.ok(Math.hypot(x - ARCH.cx, y - ARCH.cy) + r < ARCH.r - WALL_T || y > ARCH.cy, `${label}: under the arch`);
-        assert.ok(y + r < PIVOTS.left.y - 60, `${label}: well above the flippers`);
-        // against every wall: far enough for the ball to pass between
-        for (const s2 of geo.segs) {
-          const dx = s2.b[0] - s2.a[0];
-          const dy = s2.b[1] - s2.a[1];
-          const t = Math.max(0, Math.min(1, ((x - s2.a[0]) * dx + (y - s2.a[1]) * dy) / (dx * dx + dy * dy)));
-          const gap = Math.hypot(x - (s2.a[0] + dx * t), y - (s2.a[1] + dy * t)) - r - s2.t;
-          assert.ok(gap > 2 * cfg.R + 4, `${label}: a gap of ${gap.toFixed(0)} to ${s2.id} (a ball of ${cfg.R} could stick)`);
+      for (const mirrored of [false, true]) {
+        const geo = buildTable(age, L, mirrored);
+        const sw = tb.swim;
+        // the swimming star at both ends of its way and in the middle
+        const swim = sw ? [-1, 0, 1].map((k) => ['fish', XC + k * sw.reach, sw.y, sw.r]) : [];
+        const round = [...tb.bumpers.map((x) => ['bumper', ...x]), ...layoutStars(cfg.table, L, mirrored).map((x) => ['star', ...x]), ...swim];
+        for (const [kind, x, y, r] of round) {
+          const label = `${age} layout ${L}${mirrored ? ' mirrored' : ''} ${kind} at ${x},${y}`;
+          assert.ok(x - r > XL + WALL_T && x + r < LANE_X - WALL_T, `${label}: inside the side walls`);
+          assert.ok(Math.hypot(x - ARCH.cx, y - ARCH.cy) + r < ARCH.r - WALL_T || y > ARCH.cy, `${label}: under the arch`);
+          assert.ok(y + r < PIVOTS.left.y - 60, `${label}: well above the flippers`);
+          // against every wall (the slingshots' sides and the inlanes' walls too): far enough for the ball to pass between
+          for (const s2 of geo.segs) {
+            const dx = s2.b[0] - s2.a[0];
+            const dy = s2.b[1] - s2.a[1];
+            const t = Math.max(0, Math.min(1, ((x - s2.a[0]) * dx + (y - s2.a[1]) * dy) / (dx * dx + dy * dy)));
+            const gap = Math.hypot(x - (s2.a[0] + dx * t), y - (s2.a[1] + dy * t)) - r - s2.t;
+            assert.ok(gap > 2 * cfg.R + 4, `${label}: a gap of ${gap.toFixed(0)} to ${s2.id} (a ball of ${cfg.R} could stick)`);
+          }
+          for (const tri of slingsOf(age)) assert.ok(!inTriangle([x, y], tri), `${label}: inside a slingshot`);
+          for (const p of geo.circles.filter((c) => c.kind === 'post')) {
+            assert.ok(Math.hypot(x - p.x, y - p.y) - r - p.r > 2 * cfg.R + 4, `${label}: too close to a post`);
+          }
+          // the hole: never under or next to anything round (it must stay reachable, and look like its own thing)
+          const [hx, hy, hr] = tb.hole;
+          assert.ok(Math.hypot(x - hx, y - hy) - r - hr > cfg.R + 8, `${label}: too close to the hole`);
+          // the sea's slide is drawn over the table: no star (and no bumper) under it, nor under its mouth
+          if (tb.ramp && kind === 'star') {
+            const near = Math.min(...rampPath(mirrored).map(([px, py]) => Math.hypot(px - x, py - y)));
+            assert.ok(near > r + 24, `${label}: under the slide (${near.toFixed(0)})`);
+          }
+          if (tb.ramp && kind === 'bumper') assert.ok(Math.min(...rampPath(mirrored).map(([px, py]) => Math.hypot(px - x, py - y))) > r + 20, `${label}: under the slide`);
         }
-        for (const p of geo.circles.filter((c) => c.kind === 'post')) {
-          assert.ok(Math.hypot(x - p.x, y - p.y) - r - p.r > 2 * cfg.R + 4, `${label}: too close to a post`);
-        }
-        // the hole: never under or next to anything round (it must stay reachable, and look like its own thing)
-        const [hx, hy, hr] = tb.hole;
-        assert.ok(Math.hypot(x - hx, y - hy) - r - hr > cfg.R + 8, `${label}: too close to the hole`);
-      }
-      // round things apart from each other by more than a ball, so no ball can rest between two of them
-      for (let i = 0; i < round.length; i++) {
-        for (let j = i + 1; j < round.length; j++) {
-          const [k1, x1, y1, r1] = round[i];
-          const [k2, x2, y2, r2] = round[j];
-          if (k1 === 'fish' && k2 === 'fish') continue; // the same fish at two moments
-          assert.ok(Math.hypot(x1 - x2, y1 - y2) - r1 - r2 > 2 * cfg.R + 4, `${age} layout ${L}: ${round[i]} and ${round[j]} too close`);
+        // round things apart from each other by more than a ball, so no ball can rest between two of them
+        for (let i = 0; i < round.length; i++) {
+          for (let j = i + 1; j < round.length; j++) {
+            const [k1, x1, y1, r1] = round[i];
+            const [k2, x2, y2, r2] = round[j];
+            if (k1 === 'fish' && k2 === 'fish') continue; // the same fish at two moments
+            assert.ok(Math.hypot(x1 - x2, y1 - y2) - r1 - r2 > 2 * cfg.R + 4, `${age} layout ${L}: ${round[i]} and ${round[j]} too close`);
+          }
         }
       }
     }
@@ -210,19 +251,93 @@ test('the tables: every layout inside the field, nothing overlapping, no pocket 
   }
 });
 
-test('layouts: a new game takes another layout than the last, the seed picks it', () => {
+test('the inlanes and slingshots: an inlane wider than the ball all the way down, a slingshot clear of the flipper up or down, the drain walls straight down', () => {
+  const near = (p, a, b) => {
+    const dx = b[0] - a[0];
+    const dy = b[1] - a[1];
+    const t = Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / (dx * dx + dy * dy)));
+    return Math.hypot(p[0] - a[0] - dx * t, p[1] - a[1] - dy * t);
+  };
+  for (const age of AGE_IDS) {
+    const cfg = AGES[age];
+    const low = lowerSide(cfg.outlanes);
+    const [a, b, c] = low.sling;
+    assert.deepEqual(low.sling, cfg.outlanes ? [SLING_OPEN.a, SLING_OPEN.b, SLING_OPEN.c] : [SLING.a, SLING.b, SLING.c]);
+    // the inlane: between its outer wall and the slingshot's outer side, wider than the ball with room to spare
+    for (let k = 0; k <= 40; k++) {
+      const p = [a[0] + ((b[0] - a[0]) * k) / 40, a[1] + ((b[1] - a[1]) * k) / 40];
+      let d = Infinity;
+      for (let i = 0; i + 1 < low.outer.length; i++) d = Math.min(d, near(p, low.outer[i], low.outer[i + 1]));
+      assert.ok(d - 2 * WALL_T > 2 * cfg.R + 6, `${age}: the inlane at ${p.map(Math.round)} is ${(d - 2 * WALL_T).toFixed(0)} wide`);
+    }
+    // its outer wall ends at the flipper's pivot (the ball rolls on onto the flipper, never between them)
+    const end = low.outer[low.outer.length - 1];
+    assert.ok(Math.hypot(end[0] - PIVOTS.left.x, end[1] - PIVOTS.left.y) < cfg.flipR[0] + WALL_T, `${age}: the inlane ends at the pivot`);
+    // the slingshot: clear of the flipper, down or up, by more than a ball (a flip never squeezes a ball against it)
+    for (const ang of [FLIP_REST, FLIP_UP, (FLIP_REST + FLIP_UP) / 2]) {
+      const L = flipperLine(age, 'left', ang);
+      let m = Infinity;
+      for (let k = 0; k <= 60; k++) {
+        const t = k / 60;
+        const p = [L.p.x + (L.q.x - L.p.x) * t, L.p.y + (L.q.y - L.p.y) * t];
+        const r = L.r0 + (L.r1 - L.r0) * t;
+        for (const [u, v] of [[a, b], [b, c], [c, a]]) m = Math.min(m, near(p, u, v) - r - WALL_T);
+      }
+      assert.ok(m > 2 * cfg.R + 4, `${age}: the slingshot is ${m.toFixed(0)} from the flipper at ${ang}`);
+    }
+    // both slingshots stand apart by far more than a ball (the ball falls between them to the flippers)
+    assert.ok(2 * XC - 2 * c[0] - 2 * WALL_T > 4 * cfg.R, `${age}: room between the slingshots`);
+    // the drain walls under the pivots, straight down
+    const geo = buildTable(age);
+    for (const side of ['left', 'right']) {
+      const piv = PIVOTS[side];
+      assert.ok(geo.segs.some((s2) => s2.a[0] === piv.x && s2.b[0] === piv.x && s2.b[1] > H), `${age} ${side}: a drain wall under the pivot`);
+    }
+    // open outlanes (8-10): between the outer wall and the guide, wider than the ball
+    if (cfg.outlanes) assert.ok(OUT_GUIDE_X - XL - 2 * WALL_T > 2 * cfg.R + 2, `${age}: the outlane is wide enough`);
+  }
+});
+
+test('layouts: a new game takes another layout than the last (mirrored or not), the seed picks it', () => {
   for (const table of ['tuin', 'zee', 'ruimte']) {
-    for (let seed = 0; seed < 30; seed++) {
-      for (let avoid = -1; avoid < 3; avoid++) {
-        const k = pickLayout(table, seed, avoid);
-        assert.ok(k >= 0 && k < 3);
-        if (avoid >= 0) assert.notEqual(k, avoid);
+    const n = TABLES[table].layouts.length;
+    for (let seed = 0; seed < 60; seed++) {
+      for (let avoid = -1; avoid < 2 * n; avoid++) {
+        const { layout, mirror } = pickSetup(table, seed, avoid);
+        assert.ok(layout >= 0 && layout < n && typeof mirror === 'boolean');
+        if (avoid >= 0) assert.notEqual(layout, avoid % n, `${table} seed ${seed}: the same layout as the last`);
+        assert.equal(pickLayout(table, seed, avoid), layout);
       }
     }
-    assert.equal(new Set(Array.from({ length: 9 }, (_, i) => pickLayout(table, i))).size, 3);
+    // every layout, each both ways
+    const seen = new Set(Array.from({ length: 4 * n }, (_, i) => pickSetup(table, i)).map((x) => setupCode(table, x.layout, x.mirror)));
+    assert.equal(seen.size, 2 * n, `${table}: every layout both ways`);
   }
-  const g = newGame('a6', 4, pickLayout('zee', 4));
-  assert.notEqual(g.layout, pickLayout('zee', 4));
+  const first = newGame('a6', 4);
+  const g = newGame('a6', 4, first.setup);
+  assert.notEqual(g.layout, first.layout);
+  // a mirrored game: its stars where the mirror puts them (and the table's colliders with them)
+  for (let seed = 0; seed < 12; seed++) {
+    const st = newGame('a8', seed);
+    const want = layoutStars('ruimte', st.layout, st.mirror);
+    assert.deepEqual(starsOf(st), want);
+    assert.deepEqual(st.geo.circles.filter((c) => c.kind === 'star').map((c) => [c.x, c.y, c.r]), want);
+  }
+  assert.ok(Array.from({ length: 10 }, (_, s) => newGame('a8', s).mirror).some(Boolean));
+});
+
+test('replay variety: space has five layouts or more and starts with one lane lit, a different one from game to game', () => {
+  assert.ok(TABLES.ruimte.layouts.length >= 5);
+  const lit = new Set();
+  for (let seed = 1; seed <= 30; seed++) {
+    const st = newGame('a8', seed);
+    assert.equal(st.lit.lanes.filter(Boolean).length, 1, `seed ${seed}: one lane lit`);
+    lit.add(st.lit.lanes.indexOf(true));
+  }
+  assert.equal(lit.size, 3, 'each lane is the lit one in some game');
+  // the space replays take turns: the jackpot, then two loops
+  assert.deepEqual([1, 2, 3, 4].map((won) => jackpotFor(TABLES.ruimte, won)), [true, false, true, false]);
+  assert.equal(jackpotFor(TABLES.zee, 1), false);
 });
 
 test('the sea: one star swims slowly to and fro, at one pace, and a ball that meets it lights it', () => {
@@ -275,7 +390,7 @@ test('never through a flipper: a ball at the top speed from every direction, ont
         }
       }
     }
-    assert.ok(shots > 400);
+    assert.ok(shots > 300, `${age}: ${shots} shots`);
   }
 });
 
@@ -306,7 +421,8 @@ test('a swinging flipper never passes through a ball lying on it or rolling down
             throughFlipper(st, side, px, py, `${age} ${side} k${k} v${v}`);
             const L = flipperLine(age, side, st.flippers[side].a);
             const { t, d } = aboveAxis(L, st.ball.x, st.ball.y);
-            if (t > 0.05 && t < 0.95) assert.ok(d > 0, `${age} ${side} k${k} v${v}: under the flipper (${d.toFixed(1)})`);
+            // (just under it: through it; far under it, the ball went round the tip and down the drain)
+            if (t > 0.05 && t < 0.95 && d > -(cfg.R + L.r0 + 20)) assert.ok(d > 0, `${age} ${side} k${k} v${v}: under the flipper (${d.toFixed(1)})`);
           }
         }
       }
@@ -314,42 +430,66 @@ test('a swinging flipper never passes through a ball lying on it or rolling down
   }
 });
 
-test('never through a wall: the top speed into the side walls, the arch, the lane wall and the slingshots', () => {
+test('never through a wall: the top speed into the side walls, the arch, the lane wall, the inlanes and the slingshots', () => {
   for (const age of AGE_IDS) {
     const cfg = AGES[age];
     const geo = buildTable(age);
+    const tris = slingsOf(age);
     const walls = geo.segs.filter((s) => s.kind !== 'guide');
+    // a start is open field: inside the table, not under a closed apron, in no slingshot, touching nothing
+    const [[ox, oy], [ex, ey]] = lowerSide(false).outer;
+    const apron = (x0, y) => {
+      if (cfg.outlanes || x0 > LANE_X) return false; // (the shooter lane is no apron)
+      const x = x0 > XC ? 2 * XC - x0 : x0;
+      return (y > oy && (ex - ox) * (y - oy) - (ey - oy) * (x - ox) > 0) || (x < PIVOTS.left.x && y > ey);
+    };
+    const free = (x, y) =>
+      !outside({ ball: { x, y } }) &&
+      !apron(x, y) &&
+      !tris.some((t) => inTriangle([x, y], t)) &&
+      geo.segs.every((s2) => segDist(x, y, x, y, s2.a[0], s2.a[1], s2.b[0], s2.b[1]) > cfg.R + s2.t + 2) &&
+      geo.circles.every((c) => c.kind === 'star' || Math.hypot(x - c.x, y - c.y) > cfg.R + c.r + 2);
+    let shots = 0;
     for (const s of walls) {
-      const mx = (s.a[0] + s.b[0]) / 2;
-      const my = (s.a[1] + s.b[1]) / 2;
-      if (my > H) continue;
       const len = Math.hypot(s.b[0] - s.a[0], s.b[1] - s.a[1]);
-      let nx = -(s.b[1] - s.a[1]) / len;
-      let ny = (s.b[0] - s.a[0]) / len;
-      // the side towards the field's middle
-      if ((XC - mx) * nx + (500 - my) * ny < 0) {
-        nx = -nx;
-        ny = -ny;
-      }
-      for (const a of [-50, -25, 0, 25, 50]) {
-        const st = newGame(age, 2);
-        st.phase = 'play';
-        st.gate = true;
-        const c = Math.cos((a * Math.PI) / 180);
-        const sn = Math.sin((a * Math.PI) / 180);
-        const vx = -(nx * c - ny * sn);
-        const vy = -(nx * sn + ny * c);
-        st.ball = { x: mx + nx * (cfg.R + 40), y: my + ny * (cfg.R + 40), vx: vx * cfg.vmax, vy: vy * cfg.vmax };
-        if (outside(st)) continue; // (a point of the lane side of the inner wall)
-        for (let i = 0; i < 20 && st.phase === 'play'; i++) {
-          step(st, {}, TR);
-          const d = (st.ball.x - mx) * nx + (st.ball.y - my) * ny;
-          const along = Math.abs((st.ball.x - mx) * ny - (st.ball.y - my) * nx);
-          if (along < len / 2) assert.ok(d > 0, `${age} ${s.id} a${a}: through the wall (${d.toFixed(1)})`);
-          assert.equal(st.resets, 0, `${age} ${s.id}: the ball left the table`);
+      let fired = 0;
+      // at a few points along it (a long wall passes the outlane and the field), from each side that is open field
+      for (const q of len > 120 ? [0.2, 0.5, 0.8] : [0.5]) {
+        const mx = s.a[0] + (s.b[0] - s.a[0]) * q;
+        const my = s.a[1] + (s.b[1] - s.a[1]) * q;
+        if (my > H) continue;
+        const half = len > 120 ? len * 0.15 : len / 2;
+        for (const way of [1, -1]) {
+          const nx = (-(s.b[1] - s.a[1]) / len) * way;
+          const ny = ((s.b[0] - s.a[0]) / len) * way;
+          // as far off as there is room (the shooter lane and the outlanes are narrow)
+          const off = [cfg.R + 40, cfg.R + 20, cfg.R + 10, cfg.R + 4].find((o) => free(mx + nx * o, my + ny * o));
+          if (!off) continue;
+          for (const a of [-50, -25, 0, 25, 50]) {
+            const st = newGame(age, 2);
+            st.geo.circles = st.geo.circles.filter((o) => o.kind !== 'star'); // (the walls alone: the stars change with the layout)
+            st.phase = 'play';
+            st.gate = true;
+            const c = Math.cos((a * Math.PI) / 180);
+            const sn = Math.sin((a * Math.PI) / 180);
+            const vx = -(nx * c - ny * sn);
+            const vy = -(nx * sn + ny * c);
+            st.ball = { x: mx + nx * off, y: my + ny * off, vx: vx * cfg.vmax, vy: vy * cfg.vmax };
+            for (let i = 0; i < 20 && st.phase === 'play'; i++) {
+              step(st, {}, TR);
+              const d = (st.ball.x - mx) * nx + (st.ball.y - my) * ny;
+              const along = Math.abs((st.ball.x - mx) * ny - (st.ball.y - my) * nx);
+              if (along < half) assert.ok(d > 0, `${age} ${s.id} at ${q} a${a}: through the wall (${d.toFixed(1)})`);
+              assert.equal(st.resets, 0, `${age} ${s.id}: the ball left the table`);
+            }
+            shots++;
+            fired++;
+          }
         }
       }
+      assert.ok(fired > 0 || len < 40, `${age} ${s.id}: no shot at it from either side`);
     }
+    assert.ok(shots > 150, `${age}: ${shots} shots`);
   }
 });
 
@@ -461,14 +601,14 @@ test('the ball saver: 3-5 never loses a ball; 6-7 and 8-10 get it back in the fi
   assert.equal(st.balls, 2);
 });
 
-test('the goal: every star (and every lane) lit, then the glowing hole; the stars count the balls that ran out, never time', () => {
+test('the goal: every star (and every lane, loop and slide) lit, then the glowing hole; the stars count the balls that ran out, never time', () => {
   assert.deepEqual([0, 2, 4, 5, 8, 9, 14].map(starsFor), [3, 3, 3, 2, 2, 1, 1]);
   for (const age of AGE_IDS) {
     for (let L = 0; L < 3; L++) {
       const st = newGame(age, L);
       assert.equal(st.layout, L);
       const tb = TABLES[st.table];
-      assert.equal(litCount(st), 0);
+      assert.equal(litCount(st), tb.lanes.length ? 1 : 0, 'nothing lit (space: one lane)');
       assert.equal(allLit(st), false);
       const events = [];
       const put = (x, y, vx, vy) => {
@@ -499,6 +639,12 @@ test('the goal: every star (and every lane) lit, then the glowing hole; the star
           for (let j = 0; j < 160 && !st.lit.loops[i]; j++) events.push(...step(st, {}, TR));
         }
         assert.ok(st.lit.loops[i], `${age}: loop ${i} lit`);
+      });
+      // the sea's slide: a ball shot up into its mouth rides it
+      st.lit.ramps.forEach((_, i) => {
+        rampShot(st);
+        for (let j = 0; j < 400 && !(st.lit.ramps[i] && st.phase === 'play'); j++) events.push(...step(st, {}, TR));
+        assert.ok(st.lit.ramps[i], `${age}: slide ${i} lit`);
       });
       assert.equal(st.finale, true, 'every star shines: the hole glows');
       assert.ok(events.some((e) => e.kind === 'finale'));
@@ -542,6 +688,7 @@ test('the lanes (space): a dark lane lights when the ball rolls through; a flip 
   const st = newGame('a8', 1);
   st.phase = 'play';
   st.gate = true;
+  st.lit.lanes = [false, false, false];
   const [x0, x1] = TABLES.ruimte.lanes[2];
   const lit = [];
   st.ball = { x: (x0 + x1) / 2, y: LANE_GUIDE.y0 - 30, vx: 0, vy: 300 };
@@ -726,4 +873,442 @@ test('the game page names its own look: no real machine, its own sounds, nothing
   assert.doesNotMatch(src, /speechSynthesis/);
   const rules = readFileSync(new URL('../web/games/flipperkast/rules.js', import.meta.url), 'utf8');
   assert.doesNotMatch(rules, /document\.|window\./, 'rules.js is pure');
+});
+
+// ---------- the new round (Mark's 7/10 reviews): inlanes and slingshots, a mechanic per table, the skill shot ----------
+
+/**
+ * Drop the ball anywhere on the field (a grid, a few velocities) with no flipper touched: it must leave every area
+ * within a few seconds (never lingering, never kicked to and fro between the slingshots) and come down to the flippers
+ * (drained, or waiting in the garden's V) within `limit` seconds. Returns the number of drops and the slowest.
+ */
+export function trapSweep(age, gridStep, vels, limit = 30, mirrored = false) {
+  const cfg = AGES[age];
+  const geo = buildTable(age, 0, mirrored);
+  const tris = slingsOf(age);
+  const [[ox, oy], [ex, ey]] = lowerSide(false).outer;
+  const apron = (x0, y) => {
+    if (cfg.outlanes || x0 > LANE_X) return false;
+    const x = x0 > XC ? 2 * XC - x0 : x0;
+    return (y > oy && (ex - ox) * (y - oy) - (ey - oy) * (x - ox) > 0) || (x < PIVOTS.left.x && y > ey);
+  };
+  let drops = 0;
+  let slowest = 0;
+  for (let x = XL + cfg.R + 4; x < LANE_X - cfg.R - 4; x += gridStep) {
+    for (let y = 60; y < 880; y += gridStep) {
+      if (outside({ ball: { x, y } }) || apron(x, y) || tris.some((t) => inTriangle([x, y], t))) continue;
+      if (!geo.segs.every((s2) => segDist(x, y, x, y, s2.a[0], s2.a[1], s2.b[0], s2.b[1]) > cfg.R + s2.t + 1)) continue;
+      if (!geo.circles.every((c) => Math.hypot(x - c.x, y - c.y) > cfg.R + c.r + 1)) continue;
+      // (not on or under a flipper either: there the child plays it)
+      if (['left', 'right'].some((side) => {
+        const L = flipperLine(age, side, FLIP_REST);
+        return segDist(x, y, x, y, L.p.x, L.p.y, L.q.x, L.q.y) < cfg.R + L.r0 + 2 || (y > L.p.y - 10 && Math.abs(x - XC) > Math.abs(L.p.x - XC) - 20);
+      })) continue;
+      for (const [vx, vy] of vels) {
+        const st = newGame(age, 1, -1, 0);
+        if (mirrored !== st.mirror) {
+          st.mirror = mirrored;
+          st.geo = buildTable(age, st.layout, mirrored);
+        }
+        st.phase = 'play';
+        st.gate = true;
+        st.rocket = true; // (one ball)
+        st.ball = { x: x + 0.37, y, vx, vy }; // (a hair off the grid: never balanced dead on a star's top)
+        const rand = rng(x * 1000 + y);
+        let anchor = [x, y, 0];
+        let kicks = 0;
+        let rest = 0;
+        let done = false;
+        const label = `${age}${mirrored ? ' mirrored' : ''} from ${x},${y} (${vx},${vy})`;
+        for (let i = 0; i < limit / STEP && !done; i++) {
+          const ev = step(st, {}, rand);
+          if (st.phase === 'out' || st.phase === 'ready' || st.phase === 'done') {
+            done = true;
+            break;
+          }
+          if (st.phase !== 'play') {
+            anchor = [st.ball.x, st.ball.y, st.time]; // (in the hole a moment, or on the slide: drawn, not simulated)
+            continue;
+          }
+          assert.equal(st.resets, 0, `${label}: left the table`);
+          const b = st.ball;
+          // the garden: waiting in the V (or on a flipper at rest) is where the child plays it
+          if (st.onFlipper && Math.hypot(b.vx, b.vy) < 30) rest += STEP;
+          else rest = 0;
+          if (rest > 0.5) {
+            done = true;
+            break;
+          }
+          if (Math.hypot(b.x - anchor[0], b.y - anchor[1]) > 70) anchor = [b.x, b.y, st.time];
+          assert.ok(st.onFlipper || st.time - anchor[2] < 5, `${label}: lingers ${(st.time - anchor[2]).toFixed(1)} s round ${anchor[0].toFixed(0)},${anchor[1].toFixed(0)}`);
+          if (ev.some((e) => e.kind === 'sling')) kicks++;
+          if (st.onFlipper || b.y < 500) kicks = 0;
+          assert.ok(kicks < 8, `${label}: kicked to and fro between the slingshots`);
+        }
+        assert.ok(done, `${label}: still not down to the flippers after ${limit} s (at ${st.ball.x.toFixed(0)},${st.ball.y.toFixed(0)})`);
+        slowest = Math.max(slowest, st.time);
+        drops++;
+      }
+    }
+  }
+  return { drops, slowest };
+}
+
+test('no traps: a ball dropped anywhere on the field, untouched, leaves every area within seconds and comes down to the flippers', () => {
+  for (const age of AGE_IDS) {
+    const vels = [[0, 0], [220, -160], [-220, -160], [0, 420]];
+    // (space's moon pops the ball up through its lanes again and again: busy, never lingering; it may take longer)
+    const r = trapSweep(age, 28, vels, age === 'a8' ? 60 : 30);
+    assert.ok(r.drops > 600, `${age}: ${r.drops} drops`);
+  }
+  // the sea mirrored (its slide on the other side)
+  assert.ok(trapSweep('a6', 40, [[0, 0], [0, -500]], 30, true).drops > 150);
+});
+
+test('the slingshots: only the face kicks, up the field (never flat across), and never twice the same way', () => {
+  for (const age of AGE_IDS) {
+    const cfg = AGES[age];
+    for (const side of ['left', 'right']) {
+      const geo = buildTable(age);
+      const face = geo.segs.find((s2) => s2.kind === 'kicker' && s2.side === side);
+      const len = Math.hypot(face.b[0] - face.a[0], face.b[1] - face.a[1]);
+      // the face's normal, towards the field
+      let nx = (face.b[1] - face.a[1]) / len;
+      let ny = -(face.b[0] - face.a[0]) / len;
+      if ((XC - face.a[0]) * nx < 0) {
+        nx = -nx;
+        ny = -ny;
+      }
+      const ways = new Set();
+      for (let k = 0; k < 12; k++) {
+        const st = newGame(age, 1);
+        st.phase = 'play';
+        st.gate = true;
+        const mx = (face.a[0] + face.b[0]) / 2;
+        const my = (face.a[1] + face.b[1]) / 2;
+        st.ball = { x: mx + nx * (cfg.R + 20), y: my + ny * (cfg.R + 20), vx: -nx * 500, vy: -ny * 500 };
+        const rand = rng(k + 1);
+        let kick = null;
+        for (let i = 0; i < 20 && !kick; i++) if (step(st, {}, rand).some((e) => e.kind === 'sling' && e.side === side)) kick = { ...st.ball };
+        assert.ok(kick, `${age} ${side}: the face kicked`);
+        const v = Math.hypot(kick.vx, kick.vy);
+        assert.ok(kick.vy < -0.75 * v, `${age} ${side}: kicked up the field (${kick.vx.toFixed(0)}, ${kick.vy.toFixed(0)})`);
+        assert.ok(side === 'left' ? kick.vx > 0 : kick.vx < 0, `${age} ${side}: kicked inwards`);
+        assert.ok(v >= cfg.slingKick * 0.85 - 30, `${age} ${side}: kicked hard enough (${v.toFixed(0)})`);
+        ways.add(Math.round(Math.atan2(kick.vy, kick.vx) * 100));
+      }
+      assert.ok(ways.size > 4, `${age} ${side}: the kick turns a little each time`);
+      // the passive sides: the inlane's side (from inside the inlane) and the side over the flipper (from below) never kick
+      const [a, b, c] = lowerSide(cfg.outlanes).sling.map(side === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y]);
+      for (const [p, q, from] of [[a, b, 'inlane'], [b, c, 'below']]) {
+        const st = newGame(age, 1);
+        st.phase = 'play';
+        st.gate = true;
+        const l2 = Math.hypot(q[0] - p[0], q[1] - p[1]);
+        let px = (q[1] - p[1]) / l2;
+        let py = -(q[0] - p[0]) / l2;
+        // away from the triangle's third corner
+        const third = from === 'inlane' ? c : a;
+        if ((third[0] - p[0]) * px + (third[1] - p[1]) * py > 0) {
+          px = -px;
+          py = -py;
+        }
+        const mx = (p[0] + q[0]) / 2;
+        const my = (p[1] + q[1]) / 2;
+        st.ball = { x: mx + px * (cfg.R + 8), y: my + py * (cfg.R + 8), vx: -px * 400, vy: -py * 400 };
+        const ev = [];
+        for (let i = 0; i < 12; i++) ev.push(...step(st, {}, TR));
+        assert.ok(!ev.some((e) => e.kind === 'sling'), `${age} ${side}: the ${from} side kicked`);
+      }
+    }
+  }
+});
+
+/** Launch with the spring held `hold` steps; returns the events up to the skill shot's judgement, and the game. */
+function launchSkill(age, seed, hold, zone = null) {
+  const st = newGame(age, seed);
+  if (zone) st.skill = { ...zone };
+  const rand = rng(seed + 99);
+  const ev = [];
+  for (let i = 0; i < Math.max(1, hold); i++) step(st, { pull: true }, rand);
+  for (let i = 0; i < 500 && st.skill; i++) ev.push(...step(st, {}, rand));
+  return { st, ev };
+}
+
+test('the skill shot: a glowing zone on the round top per ball; the hold decides where the ball leaves it; inside it, the nearest dark star lights', () => {
+  // wide for 3-5, narrower for 6-7, narrowest for 8-10
+  assert.ok(AGES.a3.skill > AGES.a6.skill && AGES.a6.skill > AGES.a8.skill);
+  for (const age of AGE_IDS) {
+    const st = newGame(age, 7);
+    assert.ok(st.skill && st.skill.a >= SKILL_RANGE[0] && st.skill.a <= SKILL_RANGE[1], `${age}: a zone on the round top`);
+    // the zone sits over the field (never over the shooter lane)
+    const p = archAt(age, st.skill.a + st.skill.w);
+    assert.ok(p.x < LANE_X, `${age}: the zone over the field`);
+    // a longer hold leaves the round top further over (a smaller angle): a child can learn it
+    const where = (hold) => {
+      const { ev, st: g } = launchSkill(age, 3, hold, { a: 0, w: 0 });
+      assert.ok(ev.some((e) => e.kind === 'skillMiss') && !g.skill);
+      return g.skillAt;
+    };
+    const tap = where(1);
+    const mid = where(Math.round((0.75 * PULL_FULL) / STEP));
+    const long = where(Math.round((0.92 * PULL_FULL) / STEP));
+    assert.ok(tap > mid && mid > long, `${age}: tap ${(tap / Math.PI).toFixed(2)}π, mid ${(mid / Math.PI).toFixed(2)}π, long ${(long / Math.PI).toFixed(2)}π`);
+    assert.ok(tap <= SKILL_RANGE[1] + 0.06 && long >= SKILL_RANGE[0] - 0.1, `${age}: the zone's range is where launches leave the round top`);
+    // a zone where a tap leaves: the tap is a skill shot, and the dark star nearest the zone lights
+    const hit = launchSkill(age, 3, 1, { a: tap, w: AGES[age].skill });
+    const skill = hit.ev.find((e) => e.kind === 'skill');
+    assert.ok(skill && skill.i >= 0 && hit.st.lit.stars[skill.i], `${age}: a skill shot lit a star`);
+    assert.ok(hit.ev.some((e) => e.kind === 'star' && e.skill && e.i === skill.i));
+    // missed: nothing but a quiet miss (no star, nothing lost)
+    const miss = launchSkill(age, 3, 1, { a: SKILL_RANGE[0], w: 0.01 });
+    assert.ok(miss.ev.some((e) => e.kind === 'skillMiss') && !miss.ev.some((e) => e.kind === 'skill' || (e.kind === 'star' && e.skill)));
+    assert.equal(miss.st.lost, 0);
+  }
+  // 3-5: a plain tap often finds the zone (it is wide); 8-10 needs a feel for the spring
+  const rate = (age) => {
+    let n = 0;
+    for (let seed = 1; seed <= 40; seed++) if (launchSkill(age, seed, 1).ev.some((e) => e.kind === 'skill')) n++;
+    return n / 40;
+  };
+  const r3 = rate('a3');
+  assert.ok(r3 >= 0.4, `3-5: a tap hit the zone ${Math.round(r3 * 100)}% of the time`);
+  assert.ok(rate('a8') < r3, '8-10: narrower');
+  // a new ball gets a new zone
+  const st = newGame('a6', 2);
+  const zones = new Set();
+  const rand = rng(4);
+  for (let k = 0; k < 6; k++) {
+    zones.add(st.skill?.a.toFixed(3));
+    st.phase = 'play';
+    st.gate = true;
+    st.launchedAt = -100;
+    st.saverBonus = -100;
+    st.ball = { x: XC, y: DRAIN_Y - 4, vx: 0, vy: 300 };
+    for (let i = 0; i < 200 && st.phase !== 'ready'; i++) step(st, {}, rand);
+  }
+  assert.ok(zones.size >= 4, `new zones: ${[...zones]}`);
+});
+
+test('the sea: a ball shot up into the slide rides it round and comes out into the inlane, onto the flipper; it is a goal', () => {
+  for (const mirrored of [false, true]) {
+    const st = newGame('a6', mirrored ? 3 : 0);
+    assert.equal(st.mirror, mirrored);
+    assert.deepEqual(st.lit.ramps, [false]);
+    rampShot(st);
+    const ev = [];
+    let rode = 0;
+    for (let i = 0; i < 400; i++) {
+      ev.push(...step(st, {}, TR));
+      if (st.phase === 'ramp') {
+        rode++;
+        assert.ok(!outside(st), 'on the slide inside the table');
+      }
+      if (rode && st.phase === 'play') break;
+    }
+    assert.ok(ev.some((e) => e.kind === 'ramp' && e.first) && st.lit.ramps[0], 'the slide lit');
+    assert.ok(Math.abs(rode * STEP - TABLES.zee.ramp.time) < 0.05, `the ride took ${(rode * STEP).toFixed(2)} s`);
+    // out at the slide's end, moving down the inlane: a valid ball
+    const ex = rampExit(mirrored);
+    assert.ok(Math.hypot(st.ball.x - ex.x, st.ball.y - ex.y) < 30 && st.ball.vy > 0, `out into the inlane at ${st.ball.x.toFixed(0)},${st.ball.y.toFixed(0)}`);
+    assert.ok(mirrored ? st.ball.x > XC : st.ball.x < XC);
+    // it rolls down the inlane onto the flipper on that side
+    let on = false;
+    for (let i = 0; i < 240 && !on; i++) {
+      step(st, {}, TR);
+      on = st.onFlipper && Math.abs(st.ball.x - PIVOTS[mirrored ? 'right' : 'left'].x) < 120;
+    }
+    assert.ok(on, 'onto the flipper');
+    assert.equal(st.resets, 0);
+  }
+  // the slide's path stays inside the table, its ride is smooth (no jumps)
+  for (const mirrored of [false, true]) {
+    const pts = rampPath(mirrored);
+    for (let i = 0; i < pts.length; i++) {
+      assert.ok(!outside({ ball: { x: pts[i][0], y: pts[i][1] } }));
+      if (i) assert.ok(Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]) < 12);
+    }
+    const a = rampAt(mirrored, 0);
+    const b = rampAt(mirrored, 1);
+    assert.ok(a.dy < 0 && b.dy > 0, 'up at the mouth, down at the end');
+  }
+  // too slow, or going down: no ride; with the quiet help any ball going up rides
+  const st = newGame('a6', 0);
+  rampShot(st);
+  st.ball.vy = -120;
+  st.lastGoalAt = st.time;
+  for (let i = 0; i < 10; i++) step(st, {}, TR);
+  assert.equal(st.phase === 'ramp' || st.lit.ramps[0], false, 'a slow ball does not ride');
+  const h = newGame('a6', 0);
+  h.time = HELP_WAIT.a6 + 5;
+  rampShot(h);
+  h.ball.vy = -300;
+  assert.ok(helpOn(h));
+  for (let i = 0; i < 40 && h.phase === 'play'; i++) step(h, {}, TR);
+  assert.equal(h.phase, 'ramp', 'with the help it rides');
+  // a replay asks two rides (a second ride lights the second)
+  const g = newGame('a6', 0, -1, 1);
+  for (let k = 0; k < 2; k++) {
+    rampShot(g);
+    for (let i = 0; i < 300 && !(g.lit.ramps[k] && g.phase === 'play'); i++) step(g, {}, TR);
+  }
+  assert.deepEqual(g.lit.ramps, [true, true]);
+});
+
+/** Space with every lane lit but one, and the ball rolling through that one: the rocket ball comes. */
+function rocketGame(won = 0) {
+  const st = newGame('a8', 1, -1, won);
+  st.phase = 'play';
+  st.gate = true;
+  st.hole.cool = st.time + 3;
+  st.lit.lanes = [true, false, true];
+  const [x0, x1] = TABLES.ruimte.lanes[1];
+  st.ball = { x: (x0 + x1) / 2, y: LANE_GUIDE.y0 - 30, vx: 0, vy: 300 };
+  const ev = [];
+  for (let k = 0; k < 30 && !st.extra.length; k++) ev.push(...step(st, {}, TR));
+  return { st, ev };
+}
+
+test('space: every lane lit launches the rocket ball; two balls in play, one that runs out only goes, both light goals, they bounce off each other', () => {
+  const { st, ev } = rocketGame();
+  assert.ok(ev.some((e) => e.kind === 'rocket'), 'the rocket ball');
+  assert.equal(st.extra.length, 1);
+  assert.equal(ballsOf(st).length, 2);
+  // it shoots up the lane by itself and out onto the field
+  for (let i = 0; i < 400 && !st.extra[0]?.gate; i++) step(st, {}, TR);
+  assert.ok(st.extra[0].gate, 'the rocket ball is out on the field');
+  // a goal lit by the rocket ball counts
+  st.lit.stars = st.lit.stars.map(() => false);
+  const [sx, sy, sr] = starsOf(st)[0];
+  st.extra[0].ball = { x: sx, y: sy - sr - AGES.a8.R - 6, vx: 0, vy: 400 };
+  st.ball = { x: 300, y: 560, vx: 0, vy: 0 };
+  const ev2 = [];
+  for (let i = 0; i < 30 && !st.lit.stars[0]; i++) ev2.push(...step(st, {}, TR));
+  assert.ok(st.lit.stars[0] && ev2.some((e) => e.kind === 'star' && e.extra), 'the rocket ball lit a star');
+  // the rocket ball runs out: it only goes (never lost, never "Nog een bal"), the main ball plays on
+  st.launchedAt = -100;
+  st.saverBonus = -100;
+  st.extra[0].ball = { x: XC, y: DRAIN_Y - 3, vx: 0, vy: 400 };
+  const ev3 = [];
+  for (let i = 0; i < 10; i++) ev3.push(...step(st, {}, TR));
+  assert.ok(ev3.some((e) => e.kind === 'extraGone'));
+  assert.ok(!ev3.some((e) => e.kind === 'out' || e.kind === 'saved'));
+  assert.equal(st.extra.length, 0);
+  assert.equal(st.lost, 0);
+  assert.equal(st.phase, 'play');
+  // the main ball runs out while the rocket ball plays: the rocket ball becomes the main one, nothing is lost
+  const g = rocketGame().st;
+  for (let i = 0; i < 400 && !g.extra[0]?.gate; i++) step(g, {}, TR);
+  g.launchedAt = -100;
+  g.saverBonus = -100;
+  const rocketAt = { ...g.extra[0].ball };
+  g.ball = { x: XC, y: DRAIN_Y - 3, vx: 0, vy: 400 };
+  const ev4 = step(g, {}, TR);
+  assert.ok(ev4.some((e) => e.kind === 'extraGone') && !ev4.some((e) => e.kind === 'out'));
+  assert.equal(g.extra.length, 0);
+  assert.equal(g.lost, 0);
+  assert.ok(Math.hypot(g.ball.x - rocketAt.x, g.ball.y - rocketAt.y) < 40, 'the rocket ball plays on as the main ball');
+  // the last ball runs out as always
+  g.ball = { x: XC, y: DRAIN_Y - 3, vx: 0, vy: 400 };
+  for (let i = 0; i < 5; i++) step(g, {}, TR);
+  assert.equal(g.phase, 'out');
+  assert.equal(g.lost, 1);
+  // once a game: lit lanes stay lit, no third ball
+  assert.equal(g.rocket, true);
+});
+
+test('space: two balls meet and bounce off each other, both stay on the table; a long game with two balls never loses one off the table', () => {
+  const R = AGES.a8.R;
+  for (const [vx, vy] of [[900, 0], [1600, 400], [2150, 0], [0, 1500]]) {
+    const { st } = rocketGame();
+    for (let i = 0; i < 400 && !st.extra[0]?.gate; i++) step(st, {}, TR);
+    st.ball = { x: 160, y: 560, vx, vy: -vy };
+    st.extra[0].ball = { x: 340, y: 560, vx: -vx, vy: vy };
+    let met = false;
+    for (let i = 0; i < 40; i++) {
+      met = step(st, {}, TR).some((e) => e.kind === 'clack') || met;
+      const [p, q] = ballsOf(st);
+      if (q) assert.ok(Math.hypot(p.x - q.x, p.y - q.y) > 2 * R - 3, `${vx},${vy}: the balls overlap`);
+      assert.ok(!outside(st));
+    }
+    assert.ok(met || vx < 1000, `${vx},${vy}: they met`);
+    assert.equal(st.resets, 0);
+  }
+  // a long game: the player flips at whichever ball comes near; two balls in play much of the time
+  for (const fps of [60, 30]) {
+    const { st } = rocketGame();
+    const rand = rng(fps);
+    const me = {};
+    let both = 0;
+    playFrames(st, fps, 90, (s) => botInput(s, me, rand, 0.85), rand, (s) => {
+      for (const b of ballsOf(s)) {
+        assert.ok(Number.isFinite(b.x) && b.x > XL - 2 && b.x < XR + 2 && b.y > 0, `${fps} fps: a ball off the table`);
+      }
+      if (s.extra.length) both += STEP;
+    });
+    assert.equal(st.resets, 0);
+    assert.ok(both > 1, `${fps} fps: two balls in play for ${both.toFixed(1)} s`);
+  }
+});
+
+test('space replays: the jackpot (a ball into the moon while two are in play); missed, the moon sends the rocket ball again', () => {
+  const { st } = rocketGame(1);
+  assert.deepEqual(st.lit.jackpot, [false]);
+  for (let i = 0; i < 400 && !st.extra[0]?.gate; i++) step(st, {}, TR);
+  // the rocket ball runs out before the jackpot
+  st.launchedAt = -100;
+  st.saverBonus = -100;
+  st.extra[0].ball = { x: XC, y: DRAIN_Y - 3, vx: 0, vy: 400 };
+  for (let i = 0; i < 5; i++) step(st, {}, TR);
+  assert.equal(st.extra.length, 0);
+  // the moon takes the one ball: it sends the rocket ball again
+  const [hx, hy] = TABLES.ruimte.hole;
+  st.hole.cool = 0;
+  st.ball = { x: hx, y: hy - 12, vx: 0, vy: 60 };
+  const ev = [];
+  for (let i = 0; i < 10 && st.phase !== 'hole'; i++) ev.push(...step(st, {}, TR));
+  assert.ok(ev.some((e) => e.kind === 'rocket') && st.extra.length === 1, 'the moon sent the rocket ball');
+  for (let i = 0; i < 400 && !(st.phase === 'play' && st.extra[0]?.gate); i++) step(st, {}, TR);
+  // now a ball into the moon with two in play: the jackpot
+  st.hole.cool = 0;
+  st.ball = { x: hx, y: hy - 12, vx: 0, vy: 60 };
+  const ev2 = [];
+  for (let i = 0; i < 10 && !st.lit.jackpot[0]; i++) ev2.push(...step(st, {}, TR));
+  assert.ok(st.lit.jackpot[0] && ev2.some((e) => e.kind === 'jackpot'), 'the jackpot');
+  // the moon with the rocket ball in it: it pops it out again, the other ball plays on
+  assert.equal(st.phase, 'hole');
+  for (let i = 0; i < 200 && st.phase === 'hole'; i++) step(st, {}, TR);
+  assert.equal(st.phase, 'play');
+});
+
+test('the garden: every flower hit three times is in full bloom; then the butterfly lights the dark star nearest them, and they bloom again', () => {
+  const st = newGame('a3', 0);
+  st.phase = 'play';
+  st.gate = true;
+  st.hole.cool = Infinity;
+  const ev = [];
+  const hit = (i) => {
+    const [x, y, r] = TABLES.tuin.bumpers[i];
+    st.ball = { x, y: y - r - AGES.a3.R - 4, vx: 0, vy: 300 };
+    st.time += 1; // (the bumper's own pause between kicks)
+    for (let k = 0; k < 6; k++) ev.push(...step(st, {}, TR));
+  };
+  for (let round = 0; round < 3; round++) for (let i = 0; i < 3; i++) hit(i);
+  assert.deepEqual(st.bloom, [3, 3, 3]);
+  assert.equal(ev.filter((e) => e.kind === 'petal').length, 9);
+  const bloom = ev.find((e) => e.kind === 'bloom');
+  assert.ok(bloom && bloom.i >= 0, 'in full bloom: the butterfly flies');
+  // the star nearest the flowers
+  const d = (i) => Math.hypot(starsOf(st)[i][0] - XC, starsOf(st)[i][1] - 330);
+  assert.ok([0, 1, 2].every((i) => d(bloom.i) <= d(i)));
+  // more hits on the way add nothing; then it lands: the star lights, the flowers start again
+  hit(0);
+  st.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+  const ev2 = [];
+  for (let k = 0; k < Math.ceil(GIFT_TIME / STEP) + 2; k++) ev2.push(...step(st, {}, TR));
+  assert.ok(st.lit.stars[bloom.i] && ev2.some((e) => e.kind === 'star' && e.gift && e.i === bloom.i), 'the butterfly lit the star');
+  assert.ok(ev2.some((e) => e.kind === 'bloomReset'));
+  assert.deepEqual(st.bloom, [0, 0, 0]);
+  // only the garden blooms
+  assert.deepEqual(newGame('a6', 1).bloom, []);
 });

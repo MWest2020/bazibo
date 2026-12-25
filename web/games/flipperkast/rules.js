@@ -50,7 +50,7 @@ export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball he
 export const HELD_DROP = 2; // 3-5: seconds a ball may lie on a held-up flipper before that flipper drops softly
 export const HELP_AFTER_8 = 20; // 8-10
 export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
-export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 15, a8: HELP_AFTER_8 }); // seconds without a new goal before the help // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
+export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 12, a8: HELP_AFTER_8 }); // seconds without a new goal before the help // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
 const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a flipper) gets a soft nudge
@@ -58,29 +58,34 @@ const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a fl
 export const AGE_IDS = Object.freeze(['a3', 'a6', 'a8']);
 
 // Per age: the table, gravity, the ball's radius and top speed, the flippers' length, thickness (pivot, tip) and swing
-// speed (radians a second), how hard bumpers and slingshots kick, whether the outlanes are open, and the ball saver
-// (seconds after a launch in which a ball that runs out comes back as if nothing happened; Infinity: always).
+// speed (radians a second), how hard bumpers and slingshots kick, whether the outlanes are open, the ball saver
+// (seconds after a launch in which a ball that runs out comes back as if nothing happened; Infinity: always) and how wide
+// the skill shot's glowing zone on the round top is (radians: wide for 3-5, so a plain tap often finds it).
 export const AGES = Object.freeze({
-  a3: Object.freeze({ table: 'tuin', g: 640, R: 20, vmax: 1350, flipLen: 112, flipR: Object.freeze([16, 9]), omega: 16, bumperKick: 430, slingKick: 400, outlanes: false, saver: Infinity }),
-  a6: Object.freeze({ table: 'zee', g: 900, R: 17, vmax: 1750, flipLen: 100, flipR: Object.freeze([14, 8]), omega: 20, bumperKick: 560, slingKick: 520, outlanes: false, saver: 8 }),
-  a8: Object.freeze({ table: 'ruimte', g: 1150, R: 16, vmax: 2150, flipLen: 94, flipR: Object.freeze([13, 8]), omega: 24, bumperKick: 680, slingKick: 640, outlanes: true, saver: 5 }),
+  a3: Object.freeze({ table: 'tuin', g: 640, R: 20, vmax: 1350, flipLen: 112, flipR: Object.freeze([16, 9]), omega: 16, bumperKick: 430, slingKick: 560, outlanes: false, saver: Infinity, skill: 0.45 }),
+  a6: Object.freeze({ table: 'zee', g: 900, R: 17, vmax: 1750, flipLen: 100, flipR: Object.freeze([14, 8]), omega: 20, bumperKick: 560, slingKick: 950, outlanes: false, saver: 8, skill: 0.22 }),
+  a8: Object.freeze({ table: 'ruimte', g: 1150, R: 16, vmax: 2150, flipLen: 94, flipR: Object.freeze([13, 8]), omega: 24, bumperKick: 680, slingKick: 1100, outlanes: true, saver: 5, skill: 0.14 }),
 });
 
 // The tables: bumpers (round, they kick), a hole (it keeps the ball a moment and pops it out; once every star shines it
-// glows, and the ball in it is the last shot), three layouts of stars (round targets that light up and stay lit: the
-// goal; a new game takes another layout than the last) and, on the space table, three lanes at the top between short
-// guides (roll through a dark one and it lights; a flip moves the lit ones round, so a child can line a dark one up).
-// A loop: the ball shot up one side so hard that it runs along the round top and down the other side; on the sea one is
-// a goal (sea and space), in the garden it is a toy (`loops`).
-// On the sea table one star swims: a fish carrying it drifts slowly to and fro (`swim`: [reach, seconds a round]).
+// glows, and the ball in it is the last shot), layouts of stars (round targets that light up and stay lit: the goal; a
+// new game takes another layout than the last, sometimes mirrored) and, on the space table, three lanes at the top
+// between short guides (roll through a dark one and it lights; a flip moves the lit ones round, so a child can line a
+// dark one up). A loop: the ball shot up one side so hard that it runs along the round top and down the other side; on
+// the sea and in space one is a goal, in the garden it is a toy (`loops`).
+// On the sea table one star swims: a fish carrying it drifts slowly to and fro (`swim`: [reach, seconds a round]), and a
+// water slide (`ramp`) is a goal of its own: a ball going up across its mouth fast enough rides it round and is let out
+// into the inlane onto the flipper. The garden's flowers bloom (`bloom`: petals per bumper; all in bloom, the butterfly
+// lights a dark star). Space's three lanes all lit launch a second ball, the rocket ball (multiball).
 export const TABLES = Object.freeze({
   tuin: Object.freeze({
-    bumpers: Object.freeze([[150, 330, 36], [354, 330, 36], [252, 230, 32]]),
+    bumpers: Object.freeze([[170, 345, 36], [334, 345, 36], [252, 230, 32]]),
     hole: Object.freeze([252, 430, 30]),
+    bloom: 3,
     layouts: Object.freeze([
-      Object.freeze([[252, 560, 30], [108, 480, 30], [396, 480, 30]]),
-      Object.freeze([[252, 600, 30], [116, 520, 28], [388, 520, 28]]),
-      Object.freeze([[172, 470, 30], [332, 470, 30], [252, 600, 28]]),
+      Object.freeze([[252, 560], [108, 480], [396, 480]].map(([x, y]) => Object.freeze([x, y, 30]))),
+      Object.freeze([[252, 600, 30], [116, 520, 28], [388, 520, 28]].map(Object.freeze)),
+      Object.freeze([[160, 480, 30], [340, 470, 30], [290, 610, 28]].map(Object.freeze)),
     ]),
     lanes: Object.freeze([]),
     loops: Object.freeze([]), // the garden: a loop over the top is a toy (a rainbow), not a goal
@@ -89,26 +94,34 @@ export const TABLES = Object.freeze({
     bumpers: Object.freeze([[160, 330, 33], [344, 330, 33], [252, 240, 30]]),
     hole: Object.freeze([252, 430, 28]),
     swim: Object.freeze({ y: 545, r: 24, reach: 70, period: 7 }),
+    // the water slide on the left (mirrored with the stars): its mouth across x0..x1 at y, the least upward speed that
+    // rides it, how long the ride takes and how fast the ball comes out into the inlane
+    ramp: Object.freeze({ x0: 150, x1: 206, y: 540, v: 380, time: 1.25, out: 300 }),
     layouts: Object.freeze([
-      Object.freeze([[100, 240, 24], [96, 450, 24], [408, 450, 24], [252, 645, 24]]),
-      Object.freeze([[140, 215, 24], [364, 215, 24], [96, 520, 24], [408, 520, 24]]),
-      Object.freeze([[364, 200, 24], [100, 410, 24], [404, 410, 24], [252, 655, 24]]),
+      Object.freeze([[100, 240, 24], [408, 450, 24], [252, 650, 24]].map(Object.freeze)),
+      Object.freeze([[140, 215, 24], [410, 470, 24], [252, 650, 24]].map(Object.freeze)),
+      Object.freeze([[364, 200, 24], [404, 410, 24], [252, 655, 24]].map(Object.freeze)),
     ]),
     lanes: Object.freeze([]),
     loops: Object.freeze(['any']), // one loop over the top, either way
-    loopsAgain: Object.freeze(['any', 'any']), // once the sea was finished: two loops
+    loopZone: 100, // a ball going up by either side this far from the wall gets the push over the top (see subMove)
+    ramps: 1,
+    rampsAgain: 2, // once the sea was finished: two rides on the slide
   }),
   ruimte: Object.freeze({
     bumpers: Object.freeze([[160, 370, 30], [344, 370, 30], [252, 460, 28]]),
     hole: Object.freeze([252, 318, 26]), // under the middle lane: it pops the ball up through it
     layouts: Object.freeze([
-      Object.freeze([[100, 520, 24], [404, 520, 24], [252, 650, 24]]),
-      Object.freeze([[100, 440, 24], [404, 440, 24], [252, 600, 24]]),
-      Object.freeze([[252, 560, 24], [140, 580, 24], [364, 580, 24]]),
+      Object.freeze([[100, 520, 24], [404, 520, 24], [252, 650, 24]].map(Object.freeze)),
+      Object.freeze([[100, 440, 24], [404, 440, 24], [252, 600, 24]].map(Object.freeze)),
+      Object.freeze([[252, 560, 24], [140, 580, 24], [364, 580, 24]].map(Object.freeze)),
+      Object.freeze([[96, 470, 24], [252, 600, 24], [396, 540, 24]].map(Object.freeze)),
+      Object.freeze([[150, 560, 24], [404, 470, 24], [252, 650, 24]].map(Object.freeze)),
     ]),
     lanes: Object.freeze([[160, 228], [228, 296], [296, 364]]), // between guides at these x; the sensor at LANE_Y
     loops: Object.freeze(['any']), // one loop over the top, either way
-    loopsAgain: Object.freeze(['any', 'any']), // once space was finished: two loops
+    loopsAgain: Object.freeze(['any', 'any']), // once space was finished: two loops (every other replay: the jackpot)
+    multiball: true,
   }),
 });
 export const LANE_GUIDE = Object.freeze({ y0: 206, y1: 262, t: 5 });
@@ -129,22 +142,44 @@ export function rng(seed) {
 export const cleanAge = (age) => (AGE_IDS.includes(age) ? age : 'a3');
 export const tableOf = (age) => AGES[cleanAge(age)].table;
 
-/** How many goals a table has (its stars and lanes). */
+/** How many goals a table has (its stars, lanes, loops, the slide and, on some replays in space, the jackpot). */
 export const goalCount = (age, won = 0) => {
   const tb = TABLES[tableOf(age)];
-  return tb.layouts[0].length + (tb.swim ? 1 : 0) + tb.lanes.length + loopsFor(tb, won).length;
+  return tb.layouts[0].length + (tb.swim ? 1 : 0) + tb.lanes.length + loopsFor(tb, won).length + rampsFor(tb, won) + (jackpotFor(tb, won) ? 1 : 0);
 };
+/** The rides on the sea's slide a game asks: one, after a first win two. */
+export const rampsFor = (tb, won = 0) => (won > 0 && tb.rampsAgain ? tb.rampsAgain : tb.ramps || 0);
 
-/** The loops a game asks for: after a first win the sea and space ask two (something new to do). */
-export const loopsFor = (tb, won = 0) => (won > 0 && tb.loopsAgain ? tb.loopsAgain : tb.loops);
+/**
+ * The loops a game asks for: after a first win the sea and space ask two (something new to do); in space every other
+ * replay asks one loop and the jackpot instead (a ball into the moon while two balls are in play).
+ */
+export const loopsFor = (tb, won = 0) => (won > 0 && tb.loopsAgain ? (jackpotFor(tb, won) ? tb.loops : tb.loopsAgain) : tb.loops);
+export const jackpotFor = (tb, won = 0) => !!tb.multiball && won % 2 === 1;
 
-/** The layout of stars a new game takes: from the seed, never `avoid` (the last one) when there is another. */
-export function pickLayout(table, seed, avoid = -1) {
+/**
+ * The layout of stars a new game takes, and whether it is mirrored (left for right): from the seed, never the layout
+ * `avoid` names (the last one, as `setupCode` wrote it) when there is another. Returns { layout, mirror }.
+ */
+export function pickSetup(table, seed, avoid = -1) {
   const n = TABLES[table].layouts.length;
-  let k = (seed >>> 0) % n;
-  if (k === avoid && n > 1) k = (k + 1) % n;
-  return k;
+  const s = seed >>> 0;
+  let layout = s % n;
+  const mirror = Math.floor(s / n) % 2 === 1;
+  if (avoid >= 0 && layout === avoid % n && n > 1) layout = (layout + 1 + (Math.floor(s / (2 * n)) % (n - 1))) % n;
+  return { layout, mirror };
 }
+/** The number a setup is kept under (the last one per age, so the next game takes another): layout, + n if mirrored. */
+export const setupCode = (table, layout, mirror) => layout + (mirror ? TABLES[table].layouts.length : 0);
+/** The layout a new game takes (see pickSetup). */
+export const pickLayout = (table, seed, avoid = -1) => pickSetup(table, seed, avoid).layout;
+
+/** The stars of a layout where they stand (mirrored or not): [x, y, r] each (the sea's swimming star not included). */
+export function layoutStars(table, layout, mirror = false) {
+  const list = (TABLES[table].layouts[layout] || TABLES[table].layouts[0]).map(([x, y, r]) => [x, y, r]);
+  return mirror ? list.map(([x, y, r]) => [2 * XC - x, y, r]) : list;
+}
+export const starsOf = (st) => layoutStars(st.table, st.layout, st.mirror);
 
 /** The swimming star's place at time `t` (the sea): x and its speed. */
 export function swimAt(table, t) {
@@ -170,64 +205,145 @@ export function archPoints(n = 28) {
 const mirror = ([x, y]) => [2 * XC - x, y];
 
 /**
- * The lower part of the table, one side (left; the right is its mirror): the slope down to the flipper's pivot, its
- * middle part a slingshot (`kicker`): a ball that comes at it kicks back out over the field, a ball that rolls down it
- * rolls on onto the flipper. Closed outlanes (3-5, 6-7): the slope starts at the outer wall, so nothing runs down the
- * outside. Open (8-10): a guide stands inside the outer wall on a post and the outlane between them runs out at the
- * bottom.
+ * The slingshot over each flipper (left; the right one is its mirror): a tall, narrow triangle standing inside the
+ * inlane. `a` its top and `b` its lower corner (a - b is the inlane's inner wall), `c` its inner corner, above the
+ * flipper (b - c faces the flipper, far enough above it for a ball). Only the face a - c, turned to the field, kicks,
+ * and it kicks the ball up the field (steeper than the face itself), so the two never play a ball sideways between
+ * them. Narrow, so a flipper's shot across the field passes it (it never meets a passive side and dies).
+ */
+export const SLING = Object.freeze({ a: Object.freeze([100, 630]), b: Object.freeze([150, 740]), c: Object.freeze([172, 720]) });
+// 8-10: the inlane starts lower, inside the outlane's guide (room for the ball between the guide and the slingshot)
+export const SLING_OPEN = Object.freeze({ a: Object.freeze([126, 662]), b: Object.freeze([156, 760]), c: Object.freeze([176, 736]) });
+export const SLING_UP = 0.5; // radians: the kick, turned this much up from the face's own normal (about 60-65 degrees up)
+export const OUT_GUIDE_X = 72; // 8-10: the guide between the outlane and the inlane stands here on a post
+
+/**
+ * The lower part of the table, one side (left; the right is its mirror): the inlane, a channel between the outer slope
+ * and the slingshot that feeds the ball onto the flipper near its pivot, and the slingshot itself. Closed outlanes
+ * (3-5, 6-7): the inlane's outer wall is the slope from the outer wall down to the pivot, so nothing runs down the
+ * outside. Open (8-10): the inlane's outer wall is a guide on a post inside the outer wall, and the outlane between them
+ * runs out at the bottom (its kickback). `walls`: passive walls; `kicker`: the slingshot's face; `sling`: its corners.
  */
 export function lowerSide(outlanes) {
-  if (!outlanes) {
-    return {
-      walls: [
-        [[XL, 612], [52, 684]],
-        [[104, 820], [124, 852]],
-      ],
-      kicker: [[52, 684], [104, 820]],
-      posts: [],
-    };
-  }
-  return {
-    walls: [
-      [[72, 630], [72, 700]],
-      [[106, 812], [124, 852]],
-    ],
-    kicker: [[72, 700], [106, 812]],
-    posts: [[72, 630, 9]],
+  const S = outlanes ? SLING_OPEN : SLING;
+  const sling = [S.a, S.b, S.c];
+  const tri = [[S.a, S.b], [S.b, S.c]];
+  if (!outlanes) return { walls: [[[XL, 610], [122, 848]], ...tri], outer: [[XL, 610], [122, 848]], kicker: [S.a, S.c], sling, posts: [], top: 610 };
+  const outer = [[OUT_GUIDE_X, 630], [OUT_GUIDE_X, 690], [122, 848]];
+  return { walls: [[outer[0], outer[1]], [outer[1], outer[2]], ...tri], outer, kicker: [S.a, S.c], sling, posts: [[OUT_GUIDE_X, 630, 9]], top: H + 40 };
+}
+
+/**
+ * The sea's water slide as a path of points (table units, every few units), from its mouth up, round a bend at the top
+ * and down along the side into the inlane; mirrored with the stars. The ride is drawn, not simulated: the ball follows
+ * this path and is let out at its end, moving down the inlane (`rampExit`).
+ */
+const rampCache = new Map();
+export function rampPath(mirrored = false) {
+  if (rampCache.has(mirrored)) return rampCache.get(mirrored);
+  const rp = TABLES.zee.ramp;
+  const mx = (rp.x0 + rp.x1) / 2;
+  const pts = [];
+  const line = (x0, y0, x1, y1) => {
+    const n = Math.max(1, Math.round(Math.hypot(x1 - x0, y1 - y0) / 6));
+    for (let k = pts.length ? 1 : 0; k <= n; k++) pts.push([x0 + ((x1 - x0) * k) / n, y0 + ((y1 - y0) * k) / n]);
   };
+  const top = 476;
+  const rr = (mx - 56) / 2; // the bend at the top, from the up-going side over to the down-going one along the wall
+  line(mx, rp.y, mx, top);
+  for (let k = 1; k <= 36; k++) {
+    const a = -(Math.PI * k) / 36;
+    pts.push([mx - rr + rr * Math.cos(a), top + rr * Math.sin(a)]);
+  }
+  line(56, top, 56, 596);
+  // a soft bend into the inlane (a curve from the wall to the inlane's middle)
+  for (let k = 1; k <= 16; k++) {
+    const q = k / 16;
+    const x = (1 - q) * (1 - q) * 56 + 2 * (1 - q) * q * 56 + q * q * 88;
+    const y = (1 - q) * (1 - q) * 596 + 2 * (1 - q) * q * 630 + q * q * 681;
+    pts.push([x, y]);
+  }
+  // the same way at even steps (RAMP_STEP apart), so the ride goes at one pace
+  const even = [pts[0]];
+  let left = RAMP_STEP;
+  for (let i = 1; i < pts.length; i++) {
+    let [x0, y0] = pts[i - 1];
+    const [x1, y1] = pts[i];
+    let d = Math.hypot(x1 - x0, y1 - y0);
+    while (d >= left) {
+      x0 += ((x1 - x0) * left) / d;
+      y0 += ((y1 - y0) * left) / d;
+      even.push([x0, y0]);
+      d = Math.hypot(x1 - x0, y1 - y0);
+      left = RAMP_STEP;
+    }
+    left -= d;
+  }
+  even.push(pts[pts.length - 1]);
+  const out = Object.freeze((mirrored ? even.map(mirror) : even).map((p) => Object.freeze(p)));
+  rampCache.set(mirrored, out);
+  return out;
+}
+const RAMP_STEP = 6;
+/** How long the slide is (table units). */
+export const rampLength = (mirrored = false) => (rampPath(mirrored).length - 1) * RAMP_STEP;
+/** Where the ride on the slide is at share `q` (0..1) of the way: { x, y, dx, dy } (dx, dy: the way it goes). */
+export function rampAt(mirrored, q) {
+  const pts = rampPath(mirrored);
+  const f = Math.max(0, Math.min(1, q)) * (pts.length - 1);
+  const i = Math.min(pts.length - 2, Math.floor(f));
+  const k = f - i;
+  const [x0, y0] = pts[i];
+  const [x1, y1] = pts[i + 1];
+  const len = Math.hypot(x1 - x0, y1 - y0) || 1;
+  return { x: x0 + (x1 - x0) * k, y: y0 + (y1 - y0) * k, dx: (x1 - x0) / len, dy: (y1 - y0) / len };
+}
+/** The ball let out at the slide's end: moving down the inlane (its direction, from the slope). */
+export function rampExit(mirrored) {
+  const end = rampPath(mirrored)[rampPath(mirrored).length - 1];
+  const [[x0, y0], [x1, y1]] = lowerSide(false).outer;
+  const len = Math.hypot(x1 - x0, y1 - y0);
+  const ux = ((x1 - x0) / len) * (mirrored ? -1 : 1);
+  const uy = (y1 - y0) / len;
+  return { x: end[0], y: end[1], vx: ux * TABLES.zee.ramp.out, vy: uy * TABLES.zee.ramp.out };
 }
 
 /**
  * Everything the ball can touch on a table, built once per game: segments { a, b, t, e, kind, id } and circles
  * { x, y, r, e, kind, id }. Kinds: wall, arch, kicker (a slingshot's face), guide; bumper, star, post.
  */
-export function buildTable(age, layout = 0) {
+export function buildTable(age, layout = 0, mirrored = false) {
   const cfg = AGES[cleanAge(age)];
   const tb = TABLES[cfg.table];
-  const stars = tb.layouts[layout] || tb.layouts[0];
+  const stars = layoutStars(cfg.table, layout, mirrored);
   const segs = [];
   const circles = [];
   const seg = (a, b, kind = 'wall', extra = {}) => segs.push({ a, b, t: WALL_T, e: 0.45, kind, id: `${kind}${segs.length}`, ...extra });
   // the outer walls and the arch over the top
   const low = lowerSide(cfg.outlanes);
-  const leftBottom = cfg.outlanes ? H + 40 : low.walls[0][0][1];
-  seg([XL, leftBottom], [XL, ARCH.cy]);
+  seg([XL, low.top], [XL, ARCH.cy]);
   const arch = archPoints();
   for (let i = 0; i + 1 < arch.length; i++) seg(arch[i], arch[i + 1], 'arch', { e: 0.25 });
   seg([XR, ARCH.cy], [XR, H + 40]);
   // the shooter lane's inner wall, which is also the field's right side
   seg([LANE_X, H + 40], [LANE_X, GATE.b[1]]);
-  // the lower parts, left and right
+  // the lower parts, left and right: the inlane's walls, the slingshot's two passive sides and its face
   for (const side of ['left', 'right']) {
     const m = side === 'left' ? (p) => p : mirror;
     for (const [a, b] of low.walls) seg(m(a), m(b), 'wall');
-    seg(m(low.kicker[0]), m(low.kicker[1]), 'kicker', { side, e: 0.5 });
+    // the face: its normal (the way it kicks) turned to the field, up and in
+    const [fa, fc] = low.kicker.map(m);
+    const len = Math.hypot(fc[0] - fa[0], fc[1] - fa[1]);
+    const dir = side === 'left' ? 1 : -1;
+    const n = [Math.abs(fc[1] - fa[1]) / len, -Math.abs(fc[0] - fa[0]) / len]; // the face's normal (left side)
+    const up = Math.atan2(-n[1], n[0]) + SLING_UP;
+    const kick = [dir * Math.cos(up), -Math.sin(up)];
+    seg(fa, fc, 'kicker', { side, e: 0.5, kick });
     for (const [x, y, r] of low.posts) circles.push({ x: m([x, y])[0], y, r, e: 0.55, kind: 'post', id: `post-${side}` });
     // under the flipper's pivot, straight down: a ball below the flippers stays in the drain, never under the apron
     const piv = PIVOTS[side];
     seg([piv.x, piv.y + cfg.flipR[0]], [piv.x, H + 40], 'wall');
   }
-  // an open outlane on the right runs between the guide and the lane wall: the lane wall reaches the bottom already
   tb.bumpers.forEach(([x, y, r], i) => circles.push({ x, y, r, e: 0.6, kind: 'bumper', i, id: `bumper${i}` }));
   stars.forEach(([x, y, r], i) => circles.push({ x, y, r, e: 0.55, kind: 'star', i, id: `star${i}` }));
   // the swimming star (the sea): its place follows the clock (collide moves it)
@@ -246,27 +362,36 @@ export function flipperLine(age, side, a) {
   return { p, q: { x: p.x + dir * Math.cos(a) * cfg.flipLen, y: p.y + Math.sin(a) * cfg.flipLen }, r0: cfg.flipR[0], r1: cfg.flipR[1] };
 }
 
-/** A new game on the table of `age`: the first ball on the spring, nothing lit; a layout of stars other than `avoid`. */
+/** A new game on the table of `age`: the first ball on the spring, nothing lit (space: one lane); a setup other than `avoid`. */
 export function newGame(age, seed = 1, avoid = -1, won = 0) {
   const a = cleanAge(age);
   const cfg = AGES[a];
   const tb = TABLES[cfg.table];
-  const layout = pickLayout(cfg.table, seed, avoid);
+  const { layout, mirror: mirrored } = pickSetup(cfg.table, seed, avoid);
   const stars = tb.layouts[layout].length + (tb.swim ? 1 : 0);
+  const loops = loopsFor(tb, won);
   const st = {
     age: a,
     table: cfg.table,
     layout,
+    mirror: mirrored, // the stars (and the sea's slide) left for right
+    setup: setupCode(cfg.table, layout, mirrored),
     seed: seed >>> 0,
-    geo: buildTable(a, layout),
+    geo: buildTable(a, layout, mirrored),
     ball: { x: LANE_CX, y: PLUNGER_TOP - cfg.R, vx: 0, vy: 0 },
     flippers: { left: { a: FLIP_REST, w: 0, up: false }, right: { a: FLIP_REST, w: 0, up: false } },
-    phase: 'ready', // 'ready' (on the spring), 'play', 'out' (ran out, the next one comes), 'done'
+    phase: 'ready', // 'ready' (on the spring), 'play', 'hole' (in the hole a moment), 'ramp' (riding the slide), 'out' (ran out, the next one comes), 'done'
     pull: 0, // the spring: 0..1
     pulling: false,
     gate: false, // the lane's gate, closed once the ball is out on the field
-    loops: loopsFor(tb, won),
-    lit: { stars: Array.from({ length: stars }, () => false), lanes: tb.lanes.map(() => false), loops: loopsFor(tb, won).map(() => false) },
+    loops,
+    lit: {
+      stars: Array.from({ length: stars }, () => false),
+      lanes: tb.lanes.map(() => false),
+      loops: loops.map(() => false),
+      ramps: Array.from({ length: rampsFor(tb, won) }, () => false),
+      jackpot: jackpotFor(tb, won) ? [false] : [],
+    },
     orbit: null, // a loop under way: { side, t }
     riding: false,
     saverBonus: -Infinity,
@@ -287,16 +412,76 @@ export function newGame(age, seed = 1, avoid = -1, won = 0) {
     hits: 0,
     resets: 0, // a ball put back because it was somewhere it can never be (the tests want 0)
     maxSub: 0,
+    bloom: tb.bloom ? tb.bumpers.map(() => 0) : [], // the garden: petals on each flower bumper
+    gift: null, // the garden's butterfly on its way to light a star: { i (or -1), at }
+    ride: 0, // the sea: seconds into a ride on the slide (phase 'ramp')
+    extra: [], // space: a second ball in play besides st.ball (the rocket ball), each with its own per-ball state
+    rocket: false, // the rocket ball was launched this game
+    skill: null, // the skill shot's glowing zone on the round top for this ball: { a (angle), w (half its width) }
+    skillAt: null, // where the ball last ran along the round top on its launch (an angle)
   };
+  // space: one lane lit to begin with, a different one each game
+  if (tb.lanes.length) st.lit.lanes[Math.floor(rng((seed ^ 0x5bd1e995) >>> 0)() * tb.lanes.length)] = true;
+  newSkill(st, rng((seed ^ 0x9e3779b9) >>> 0));
   return st;
 }
 
-export const litCount = (st) => st.lit.stars.filter(Boolean).length + st.lit.lanes.filter(Boolean).length + st.lit.loops.filter(Boolean).length;
-export const allLit = (st) => st.lit.stars.every(Boolean) && st.lit.lanes.every(Boolean) && st.lit.loops.every(Boolean);
+const SIDES = ['left', 'right'];
+export const litCount = (st) => Object.values(st.lit).reduce((n, list) => n + list.filter(Boolean).length, 0);
+export const allLit = (st) => Object.values(st.lit).every((list) => list.every(Boolean));
+/** How many goals this game asks (the row at the top: stars, lanes, loops, the slide, the jackpot). */
+export const goalsOf = (st) => Object.values(st.lit).reduce((n, list) => n + list.length, 0);
+
+// The skill shot: for each new ball a soft glowing zone sits somewhere along the round top. A launch whose ball first
+// leaves the round top (falling inward onto the field) inside it lights the nearest dark star. How long the spring is
+// held decides where the ball leaves the round top, so a child can learn it. Angles: π at the arch's left end, 1.5π at
+// its top, 2π at its right end. Missing it shows nothing.
+export const SKILL_RANGE = Object.freeze([Math.PI * 1.5, Math.PI * 1.76]);
+function newSkill(st, rand) {
+  const w = AGES[st.age].skill;
+  const [a0, a1] = SKILL_RANGE;
+  st.skill = { a: a0 + w * 0.6 + rand() * Math.max(0, a1 - a0 - w * 1.2), w };
+  st.skillAt = null;
+}
+/** The point on the round top (where the ball runs along it) at angle `a`. */
+export const archAt = (age, a, inset = 0) => {
+  const r = ARCH.r - WALL_T - AGES[cleanAge(age)].R - inset;
+  return { x: ARCH.cx + Math.cos(a) * r, y: ARCH.cy + Math.sin(a) * r };
+};
+
+/** The dark star nearest to (x, y) (where it is now), or -1. */
+function nearestDark(st, x, y) {
+  const list = starsOf(st);
+  if (TABLES[st.table].swim) {
+    const f = swimAt(st.table, st.time);
+    list.push([f.x, f.y, f.r]);
+  }
+  let best = -1;
+  let bd = Infinity;
+  list.forEach(([sx, sy], i) => {
+    const d = Math.hypot(sx - x, sy - y);
+    if (!st.lit.stars[i] && d < bd) {
+      bd = d;
+      best = i;
+    }
+  });
+  return best;
+}
+
+/** A star lit by something other than the ball (the butterfly's gift, a skill shot). */
+function lightStar(st, ev, i, how) {
+  if (i < 0 || st.lit.stars[i]) return false;
+  st.lit.stars[i] = true;
+  goalLit(st);
+  ev.push({ kind: 'star', i, first: true, [how]: true });
+  return true;
+}
 
 /** Is the ball saver on now (a ball that runs out comes back as if nothing happened)? */
 export const saverOn = (st) => st.time - st.launchedAt <= AGES[st.age].saver || st.time <= st.saverBonus;
 export const SAVER_BONUS = 3; // 6-10: each goal that lights holds the ball saver this many seconds more
+export const GIFT_TIME = 1.4; // the garden: seconds the butterfly takes to fly to the star it lights
+export const ROCKET_POWER = 0.72; // space: how hard the rocket ball is launched from the spring
 
 /** How many substeps a step needs now so nothing passes through anything (the ball and a moving flipper's tip). */
 export function substeps(st) {
@@ -336,7 +521,7 @@ function resolve(b, nx, ny, pen, e, vcx = 0, vcy = 0) {
   return -vn;
 }
 
-/** Give the ball at least `kick` away from the thing along n (a bumper, a slingshot). */
+/** Give the ball at least `kick` away from the thing along n (a bumper). */
 function kickOut(b, nx, ny, kick) {
   const vn = b.vx * nx + b.vy * ny;
   if (vn < kick) {
@@ -374,13 +559,15 @@ function collide(st, ev, rand) {
     }
     const vin = resolve(b, dx, dy, reach - d, s.e);
     if (s.kind === 'kicker') {
-      if (vin > 60 && ready(s.id, 0.15)) {
-        // a slingshot kicks the ball back out over the field (away from its face), never twice the same way: a little
-        // turn either way, so two slingshots never play the ball back and forth between them for ever
-        const turn = (rand() * 2 - 1) * 0.3;
-        const kx = dx * Math.cos(turn) - dy * Math.sin(turn);
-        const ky = dx * Math.sin(turn) + dy * Math.cos(turn);
-        kickOut(b, kx, ky, cfg.slingKick * (0.85 + rand() * 0.25));
+      // a slingshot kicks only from its face (a ball touching it from the field side), up the field along the face's
+      // normal, turned a little either way each time (never twice the same way)
+      if (vin > 60 && dx * s.kick[0] + dy * s.kick[1] > 0.5 && ready(s.id, 0.15)) {
+        const turn = (rand() * 2 - 1) * 0.16;
+        const kx = s.kick[0] * Math.cos(turn) - s.kick[1] * Math.sin(turn);
+        const ky = s.kick[0] * Math.sin(turn) + s.kick[1] * Math.cos(turn);
+        const v = cfg.slingKick * (0.9 + rand() * 0.2);
+        b.vx = kx * v;
+        b.vy = ky * v;
         ev.push({ kind: 'sling', side: s.side });
         st.hits++;
       }
@@ -407,9 +594,13 @@ function collide(st, ev, rand) {
     const vin = resolve(b, dx, dy, reach - d, o.e, o.swim ? o.vx : 0, 0);
     if (o.kind === 'bumper') {
       if (ready(o.id, 0.12)) {
-        kickOut(b, dx, dy, cfg.bumperKick);
+        // out from its middle, turned a little either way each time (a ball never bounces for ever between a bumper and
+        // the round top above it)
+        const turn = (rand() * 2 - 1) * 0.3;
+        kickOut(b, dx * Math.cos(turn) - dy * Math.sin(turn), dx * Math.sin(turn) + dy * Math.cos(turn), cfg.bumperKick);
         ev.push({ kind: 'bumper', i: o.i });
         st.hits++;
+        bloomHit(st, ev, o.i);
       }
     } else if (o.kind === 'star') {
       if (vin > 25 && ready(o.id, 0.2)) {
@@ -423,7 +614,7 @@ function collide(st, ev, rand) {
   }
   // the flippers: tapered capsules turning about their pivots; a contact gets the flipper's own speed at that point
   st.onFlipper = false;
-  for (const side of ['left', 'right']) {
+  for (const side of SIDES) {
     const f = st.flippers[side];
     const L = flipperLine(st.age, side, f.a);
     const c = closestOnSeg(b.x, b.y, L.p.x, L.p.y, L.q.x, L.q.y);
@@ -457,6 +648,21 @@ function collide(st, ev, rand) {
 }
 
 /**
+ * The garden's flowers bloom: each bumper hit adds a petal (up to `bloom` per flower). All in full bloom: the
+ * butterfly flies to the dark star nearest the flowers and lights it (GIFT_TIME later), then the flowers start again.
+ */
+function bloomHit(st, ev, i) {
+  const full = TABLES[st.table].bloom;
+  if (!full || st.gift || st.bloom[i] >= full) return;
+  st.bloom[i]++;
+  ev.push({ kind: 'petal', i, n: st.bloom[i] });
+  if (st.bloom.every((n) => n >= full)) {
+    st.gift = { i: nearestDark(st, XC, 330), at: st.time + GIFT_TIME };
+    ev.push({ kind: 'bloom', i: st.gift.i });
+  }
+}
+
+/**
  * A loop over the top: the ball comes up one side into the band along the round top (going up, out on the field), and
  * runs along it over the middle to the other side. A launch from the spring never counts (it starts in the lane).
  */
@@ -475,12 +681,11 @@ function loopCheck(st, ev) {
     goalLit(st);
     ev.push({ kind: 'loop', side: 'right', i: k, first: true });
   }
-  if (!band || st.phase !== 'play') {
+  if (!band) {
     st.orbit = null;
     return;
   }
   if (!st.orbit) {
-    if (st.riding && b.y > ARCH.cy + 40 && b.x < LANE_X) st.riding = false; // the launch's ride over the top is over
     if (!st.riding && st.gate && b.vy < 0 && b.y > ARCH.cy - 170) st.orbit = { side: b.x < ARCH.cx ? 'left' : 'right', t: st.time };
     return;
   }
@@ -502,29 +707,68 @@ function loopCheck(st, ev) {
   }
 }
 
+/** The skill shot (the ball just launched, riding along the round top): where it first leaves it, inside the zone or not. */
+function skillCheck(st, ev) {
+  if (!st.skill || !st.riding) return;
+  const b = st.ball;
+  const cfg = AGES[st.age];
+  const d = Math.hypot(b.x - ARCH.cx, b.y - ARCH.cy);
+  const touch = ARCH.r - WALL_T - cfg.R - 3;
+  if (b.y < ARCH.cy && d >= touch) {
+    st.skillAt = Math.atan2(b.y - ARCH.cy, b.x - ARCH.cx) + 2 * Math.PI;
+    return;
+  }
+  if (st.skillAt === null || (d >= touch - 14 && b.y < ARCH.cy)) return;
+  if (b.x > LANE_X) {
+    // fell back over the lane (a launch too soft, back on the spring): the zone waits for the next try
+    st.skillAt = null;
+    return;
+  }
+  const { a, w } = st.skill;
+  const hit = Math.abs(st.skillAt - a) <= w;
+  st.skill = null;
+  if (!hit) {
+    ev.push({ kind: 'skillMiss' });
+    return;
+  }
+  const p = archAt(st.age, a);
+  const i = nearestDark(st, p.x, p.y);
+  ev.push({ kind: 'skill', i, a });
+  lightStar(st, ev, i, 'skill');
+}
+
 /** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
 export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > HELP_WAIT[st.age];
 
 /** A star still dark for the help to aim at (where it is now): [x, y, r, i], or null. */
 export function helpTarget(st) {
   const tb = TABLES[st.table];
-  const list = tb.layouts[st.layout].map((x) => [...x]);
+  const list = starsOf(st);
   if (tb.swim) {
     const f = swimAt(st.table, st.time + 0.55);
     list.push([f.x, f.y, f.r]);
   }
-  // a dark star with a clear way from the hole (no bumper in between)
-  const [hx, hy] = tb.hole;
-  const R = AGES[st.age].R;
-  const clear = ([x, y]) =>
-    tb.bumpers.every(([bx, by, br]) => {
-      const dx = x - hx;
-      const dy = y - hy;
-      const t = Math.max(0, Math.min(1, ((bx - hx) * dx + (by - hy) * dy) / (dx * dx + dy * dy)));
-      return Math.hypot(bx - hx - dx * t, by - hy - dy * t) > br + R + 6;
-    });
+  // a dark star with a clear way from the hole: the throw's arc (it rises over a bumper) never near a bumper
+  const cfg = AGES[st.age];
+  const [hx, hy, hr] = tb.hole;
+  const clear = ([x, y, r]) => {
+    const v = throwAt(cfg, hx, hy - hr * 0.2, x, y, r);
+    for (let k = 1; k <= 12; k++) {
+      const t = (THROW_T * k) / 13;
+      const px = hx + v.vx * t;
+      const py = hy - hr * 0.2 + v.vy * t + (cfg.g * t * t) / 2;
+      if (tb.bumpers.some(([bx, by, br]) => Math.hypot(px - bx, py - by) < br + cfg.R + 6)) return false;
+    }
+    return true;
+  };
   const i = list.findIndex((p, k) => !st.lit.stars[k] && clear(p));
   return i < 0 ? null : [...list[i], i];
+}
+
+/** The help's throw from the hole: the velocity that brings the ball down on a star at (x, y) THROW_T later. */
+const THROW_T = 0.55;
+function throwAt(cfg, x0, y0, x, y, r) {
+  return { vx: (x - x0) / THROW_T, vy: (y - r * 0.5 - y0) / THROW_T - (cfg.g * THROW_T) / 2 };
 }
 
 /** A goal lit (6-10): the ball saver holds a few seconds more, a reward that keeps the ball in play. */
@@ -551,18 +795,359 @@ function onSpring(st) {
   st.ball.vy = 0;
 }
 
-/** The launch speed for a spring pulled `p` (0..1): even the softest reaches the field. */
+/**
+ * The launch speed for a spring pulled `p` (0..1; a launch is never softer than TAP_POWER): as high as the ball would
+ * rise (table units). A tap leaves the round top on its right, past the lane (it always reaches the field); the longer
+ * the hold, the further over the top it leaves; a full pull runs all the way round and down the left side. So the
+ * hold decides where the ball first falls onto the field (the skill shot).
+ */
+export const LAUNCH_RISE = Object.freeze([930, 1105]); // at TAP_POWER, and at a full pull
 export function launchSpeed(age, p) {
   const cfg = AGES[cleanAge(age)];
-  const lo = Math.sqrt(2 * cfg.g * 860);
-  const hi = Math.sqrt(2 * cfg.g * 1250);
   const q = Math.max(0, Math.min(1, p));
-  return lo + (hi - lo) * q;
+  const [lo, hi] = LAUNCH_RISE;
+  return Math.sqrt(2 * cfg.g * (lo + ((hi - lo) * (q - TAP_POWER)) / (1 - TAP_POWER)));
+}
+
+// ---------- more than one ball (space's multiball) ----------
+// The main ball is st.ball with its own state on st (PER_BALL); a second ball lives in st.extra with the same fields,
+// and the same physics runs for it by swapping its state in and out. While two are in play, one that runs out only
+// goes (never "lost", never the saver): the other plays on as the main ball.
+const PER_BALL = ['ball', 'gate', 'onFlipper', 'still', 'orbit', 'riding', 'rideCounted'];
+function swap(st, e) {
+  for (const k of PER_BALL) {
+    const t = st[k];
+    st[k] = e[k];
+    e[k] = t;
+  }
+}
+/** The balls in play: the main one, then the rocket ball (where each is, for the screen and the player). */
+export const ballsOf = (st) => [st.ball, ...st.extra.map((e) => e.ball)];
+
+/** Space: the rocket ball shoots up the lane from the spring by itself (two balls in play). */
+function launchRocket(st, ev) {
+  const cfg = AGES[st.age];
+  st.rocket = true;
+  st.extra.push({ ball: { x: LANE_CX, y: PLUNGER_TOP - cfg.R, vx: 0, vy: -launchSpeed(st.age, ROCKET_POWER) }, gate: false, onFlipper: false, still: 0, orbit: null, riding: true, rideCounted: true, hold: 0 });
+  ev.push({ kind: 'rocket' });
+}
+
+/** The jackpot (space, every other replay): a ball into the moon while two balls are in play. */
+const jackpotDark = (st) => st.lit.jackpot.length > 0 && !st.lit.jackpot[0];
+
+/** The hole took the ball (before the last shot): the jackpot with two in play; with it still dark, the moon sends another rocket ball. */
+function holeTook(st, ev) {
+  if (!jackpotDark(st)) return;
+  if (st.extra.length) {
+    st.lit.jackpot[0] = true;
+    goalLit(st);
+    ev.push({ kind: 'jackpot' });
+  } else if (st.rocket && st.lit.lanes.every(Boolean)) launchRocket(st, ev);
+}
+
+/** Pop the ball (st.ball) out of the hole: up and away (space: up through the middle lane), or at a dark star with the help. */
+function popOut(st, ev, rand) {
+  const cfg = AGES[st.age];
+  const [hx, hy, hr] = TABLES[st.table].hole;
+  st.hole.cool = st.time + HOLE_COOL;
+  st.ball.x = hx;
+  st.ball.y = hy - hr * 0.2;
+  if (TABLES[st.table].lanes.length) {
+    // space: up through the middle lane, which the hole first turns dark if a dark one is left (it lines one up)
+    const lanes = st.lit.lanes;
+    for (let k = 0; k < lanes.length && st.lit.lanes[1] && !lanes.every(Boolean); k++) st.lit.lanes = [...st.lit.lanes.slice(1), st.lit.lanes[0]];
+    if (st.lit.lanes !== lanes) ev.push({ kind: 'laneShift', side: 'left' });
+    st.ball.vx = (rand() < 0.5 ? -1 : 1) * (20 + rand() * 40);
+    st.ball.vy = -Math.sqrt(2 * cfg.g * 240);
+  } else {
+    // up and to one side, past the bumper above the hole
+    st.ball.vx = (rand() < 0.5 ? -1 : 1) * (240 + rand() * 120);
+    st.ball.vy = -Math.sqrt(2 * cfg.g * 200);
+  }
+  // the help: popped out towards a star still dark (thrown so it comes down on it)
+  const aim = helpOn(st) ? helpTarget(st) : null;
+  if (aim) {
+    Object.assign(st.ball, throwAt(cfg, st.ball.x, st.ball.y, aim[0], aim[1], aim[2]));
+    ev.push({ kind: 'aim', i: aim[3] });
+  }
+  st.still = 0;
+  ev.push({ kind: 'pop' });
+}
+
+/** Two balls touching: pushed apart and bounced off each other (equal round balls, a little less than elastic). */
+function knock(st, p, q, ev) {
+  const R = AGES[st.age].R;
+  const dx = q.x - p.x;
+  const dy = q.y - p.y;
+  const d = Math.hypot(dx, dy);
+  if (d >= 2 * R) return;
+  const nx = d > 1e-6 ? dx / d : 1;
+  const ny = d > 1e-6 ? dy / d : 0;
+  const pen = (2 * R - d) / 2;
+  p.x -= nx * pen;
+  p.y -= ny * pen;
+  q.x += nx * pen;
+  q.y += ny * pen;
+  const vn = (q.vx - p.vx) * nx + (q.vy - p.vy) * ny;
+  if (vn >= 0) return;
+  const j = (-(1 + 0.9) * vn) / 2;
+  p.vx -= j * nx;
+  p.vy -= j * ny;
+  q.vx += j * nx;
+  q.vy += j * ny;
+  if (-vn > 200 && (st.cool.clack || 0) <= st.time) {
+    st.cool.clack = st.time + 0.12;
+    ev.push({ kind: 'clack' });
+  }
+}
+
+/**
+ * One substep for the ball now in st.ball (`c`: null for the main ball, else its extra). Returns 'done' (the last
+ * shot), 'hole' (it dropped into the hole), 'ramp' (onto the slide) or null.
+ */
+function subMove(st, ev, rand, dt, c) {
+  const cfg = AGES[st.age];
+  const tb = TABLES[st.table];
+  const b = st.ball;
+  const px = b.x;
+  const py = b.y;
+  b.vy += cfg.g * dt;
+  b.vx *= 1 - 0.04 * dt;
+  b.vy *= 1 - 0.04 * dt;
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+  collide(st, ev, rand);
+  // the hole: the ball rolling over its middle drops in (a moment's rest; once every star shines, the last shot)
+  const [hx, hy, hr] = tb.hole;
+  const toHole = Math.hypot(b.x - hx, b.y - hy);
+  const helping = helpOn(st);
+  // the hole only draws the ball in when it has something to throw it at (a dark star in sight, a dark lane above),
+  // and while the jackpot waits for a ball with two in play
+  const worth = (helping && (helpTarget(st) !== null || st.lit.lanes.some((x) => !x))) || (jackpotDark(st) && st.extra.length > 0);
+  const busy = st.phase === 'hole' || st.extra.some((e) => e.hold > 0);
+  if (!busy && (st.finale || (worth && st.time >= st.hole.cool + 0.6)) && toHole < HOLE_PULL && toHole > 1) {
+    // the last shot draws harder the longer it takes; the help draws more gently
+    const grow = st.finale ? 1 + Math.min(2, (st.time - st.finaleAt) / 12) : 0.6;
+    const pull = 2400 * grow * (1 - toHole / HOLE_PULL) * dt;
+    b.vx += ((hx - b.x) / toHole) * pull;
+    b.vy += ((hy - b.y) / toHole) * pull;
+  }
+  if (!busy && st.time >= st.hole.cool && toHole < hr * 0.8 + (st.finale || worth ? cfg.R * 0.6 : 0)) {
+    b.x = hx;
+    b.y = hy;
+    b.vx = 0;
+    b.vy = 0;
+    if (st.finale) {
+      st.phase = 'done';
+      ev.push({ kind: 'all', lost: st.lost, stars: starsFor(st.lost) });
+      return 'done';
+    }
+    holeTook(st, ev);
+    if (c) c.hold = HOLD_TIME;
+    else {
+      st.phase = 'hole';
+      st.hole.wait = HOLD_TIME;
+    }
+    ev.push({ kind: 'hole' });
+    return 'hole';
+  }
+  // the spinners at the foot of the round top, left and right: the ball rolling up or down through one spins it (a toy)
+  if ((py - SPINNER_Y) * (b.y - SPINNER_Y) <= 0 && py !== b.y) {
+    for (const side of SIDES) {
+      const [x0, x1] = SPINNERS[side];
+      // a ball going up fast by the side (through the spinner, or beside it, outside the bumpers) while a loop is
+      // still dark gets a push over the top (always a little, more with the help)
+      // (the sea: the whole side outside the bumpers; elsewhere the spinner itself, so space's lanes stay reachable)
+      const zone = tb.loopZone ? (side === 'left' ? [XL, XL + tb.loopZone] : [2 * XC - XL - tb.loopZone, XR]) : [x0, x1];
+      const [z0, z1] = zone;
+      if (st.gate && !st.riding && b.x > z0 && b.x < z1 && b.vy < (helping ? 0 : -200) && st.lit.loops.some((x) => !x)) {
+        b.vy = -Math.max(-b.vy, Math.min(cfg.vmax, Math.sqrt(2 * cfg.g * 560)));
+        ev.push({ kind: 'boost', side });
+      }
+      if (b.x <= x0 || b.x >= x1) continue;
+      ev.push({ kind: 'spin', side, v: Math.abs(b.vy) });
+    }
+  }
+  // the lanes at the top light as the ball rolls through them (either way); all lit: the rocket ball (space)
+  if (st.lit.lanes.length && (py - LANE_Y) * (b.y - LANE_Y) <= 0 && py !== b.y) {
+    tb.lanes.forEach(([x0, x1], i) => {
+      if (b.x <= x0 + LANE_GUIDE.t || b.x >= x1 - LANE_GUIDE.t || (st.cool[`lane${i}`] || 0) > st.time) return;
+      st.cool[`lane${i}`] = st.time + 0.4;
+      // a dark lane lights; through one that already shines nothing changes (a flip lines up a dark one)
+      if (st.lit.lanes[i]) return;
+      st.lit.lanes[i] = true;
+      goalLit(st);
+      ev.push({ kind: 'lane', i, first: true });
+      if (tb.multiball && !st.rocket && st.lit.lanes.every(Boolean)) launchRocket(st, ev);
+    });
+  }
+  // the sea's slide: a ball going up across its mouth fast enough rides it (with the help any ball going up)
+  const rp = tb.ramp;
+  if (rp && !c && b.vy < 0 && py > rp.y && b.y <= rp.y) {
+    const [x0, x1] = st.mirror ? [2 * XC - rp.x1, 2 * XC - rp.x0] : [rp.x0, rp.x1];
+    const help = helping && st.lit.ramps.some((x) => !x); // the help: a wider mouth, and any ball going up rides
+    if (b.x > x0 - (help ? 24 : 0) && b.x < x1 + (help ? 24 : 0) && -b.vy >= (help ? rp.v * 0.3 : rp.v)) {
+      st.phase = 'ramp';
+      st.ride = 0;
+      st.orbit = null;
+      const k = st.lit.ramps.findIndex((x) => !x);
+      if (k >= 0) {
+        st.lit.ramps[k] = true;
+        goalLit(st);
+      }
+      ev.push({ kind: 'ramp', i: k, first: k >= 0 });
+      return 'ramp';
+    }
+  }
+  return null;
+}
+
+/** After the substeps, for the ball now in st.ball (`c` as in subMove). Returns true when that extra ball is gone. */
+function afterMove(st, ev, rand, c) {
+  const cfg = AGES[st.age];
+  const b = st.ball;
+  loopCheck(st, ev);
+  if (!c) skillCheck(st, ev);
+  // the lane's gate closes once the ball is out on the field; a soft launch that falls back waits on the spring again
+  if (!st.gate && b.x < LANE_X - cfg.R - WALL_T) {
+    st.gate = true;
+    if (!c) st.launchedAt = st.time; // the ball saver counts from the moment the ball is out on the field
+  }
+  if (!st.gate && b.x > LANE_X && b.y >= PLUNGER_TOP - cfg.R - 1 && b.vy >= 0) {
+    if (c) b.vy = -launchSpeed(st.age, ROCKET_POWER); // (the rocket ball never waits: off again)
+    else {
+      st.phase = 'ready';
+      onSpring(st);
+    }
+    return false;
+  }
+  if (outside(st)) {
+    st.resets++;
+    if (c) return true;
+    st.phase = 'ready';
+    st.gate = false;
+    onSpring(st);
+    ev.push({ kind: 'reset' });
+    return false;
+  }
+  // an open outlane's kickback, still lit: the ball goes back up the outlane once (then the light is off for this ball)
+  if (cfg.outlanes && b.y > KICKBACK_Y && b.vy > 0) {
+    const side = b.x < OUT_GUIDE_X ? 'left' : b.x > 2 * XC - OUT_GUIDE_X ? 'right' : null;
+    if (side && st.kickback[side]) {
+      st.kickback[side] = false;
+      b.vy = -Math.sqrt(2 * cfg.g * 640);
+      b.vx = side === 'left' ? 30 : -30;
+      ev.push({ kind: 'kickback', side });
+    }
+  }
+  // ran out between the flippers (or down an outlane)
+  if (b.y > DRAIN_Y && b.x < LANE_X) {
+    // two in play: this one only goes; the other plays on as the main ball (never lost, never the saver)
+    if (c) {
+      ev.push({ kind: 'extraGone' });
+      return true;
+    }
+    if (st.extra.length) {
+      const e = st.extra.shift();
+      swap(st, e);
+      if (e.hold > 0) {
+        st.phase = 'hole';
+        st.hole.wait = e.hold;
+      }
+      ev.push({ kind: 'extraGone' });
+      return false;
+    }
+    const saved = saverOn(st);
+    if (saved) st.saved++;
+    else st.lost++;
+    st.phase = 'out';
+    st.wait = saved ? SAVED_WAIT : SERVE_WAIT; // a saved ball is back quicker
+    st.gate = false;
+    ev.push({ kind: saved ? 'saved' : 'out', lost: st.lost });
+    return false;
+  }
+  // lying still somewhere (never on a flipper: there the child plays it): a soft nudge
+  if (Math.hypot(b.vx, b.vy) < STILL_SPEED && !st.onFlipper && b.x < LANE_X) {
+    st.still += STEP;
+    if (st.still > STILL_TIME) {
+      st.still = 0;
+      b.vx = (rand() < 0.5 ? -1 : 1) * (90 + rand() * 80);
+      b.vy = -320;
+      ev.push({ kind: 'nudge' });
+    }
+  } else st.still = 0;
+  return false;
+}
+
+/** The balls in play this step, in substeps (all together, so two balls meet): `withMain` false while the main one rests. */
+function moveBalls(st, ev, rand, from, withMain) {
+  const tag = (n0) => {
+    for (let j = n0; j < ev.length; j++) ev[j].extra = true;
+  };
+  // a rocket ball in the hole: kept a moment, then popped out again
+  for (const e of st.extra) {
+    if (e.hold > 0 && (e.hold -= STEP) <= 0) {
+      e.hold = 0;
+      swap(st, e);
+      const n0 = ev.length;
+      popOut(st, ev, rand);
+      tag(n0);
+      swap(st, e);
+    }
+  }
+  const list = st.extra.filter((e) => !e.hold);
+  if (withMain) list.push(null);
+  if (!list.length) return;
+  let n = 2;
+  for (const c of list) {
+    if (c) swap(st, c);
+    n = Math.max(n, substeps(st));
+    if (c) swap(st, c);
+  }
+  if (n > st.maxSub) st.maxSub = n;
+  const dt = STEP / n;
+  const fa = { left: st.flippers.left.a, right: st.flippers.right.a };
+  const live = new Set(list);
+  for (let k = 1; k <= n; k++) {
+    for (const side of SIDES) st.flippers[side].a = from[side] + (fa[side] - from[side]) * (k / n);
+    for (const c of list) {
+      if (!live.has(c)) continue;
+      if (c) swap(st, c);
+      const n0 = ev.length;
+      const r = subMove(st, ev, rand, dt, c);
+      if (c) {
+        tag(n0);
+        swap(st, c);
+      }
+      if (r === 'done') {
+        for (const side of SIDES) st.flippers[side].a = fa[side];
+        return;
+      }
+      if (r) live.delete(c);
+    }
+    if (live.size > 1) {
+      const bs = [...live].map((c) => (c ? c.ball : st.ball));
+      for (let i = 0; i < bs.length; i++) for (let j = i + 1; j < bs.length; j++) knock(st, bs[i], bs[j], ev);
+    }
+  }
+  // the extra balls first (one may go), then the main one (which, running out, hands over to the other)
+  for (const c of list) {
+    if (!c || !live.has(c)) continue;
+    swap(st, c);
+    const n0 = ev.length;
+    const gone = afterMove(st, ev, rand, c);
+    tag(n0);
+    swap(st, c);
+    if (gone) c.gone = true;
+  }
+  st.extra = st.extra.filter((e) => !e.gone);
+  if (withMain && live.has(null) && st.phase === 'play') afterMove(st, ev, rand, null);
 }
 
 /**
  * One fixed step. `input`: { left, right, pull } (held or not). Returns what happened, for sounds, the screen and
- * screen readers: flip, launch, bumper, sling, star, lane, wall, saved, out, ball, nudge, all, reset.
+ * screen readers: flip, launch, bumper, sling, star, lane, loop, ramp, petal, bloom, skill, rocket, jackpot, wall,
+ * saved, out, extraGone, ball, nudge, all, reset (an extra ball's events carry `extra: true`).
  */
 export function step(st, input = {}, rand = Math.random) {
   const ev = [];
@@ -571,7 +1156,7 @@ export function step(st, input = {}, rand = Math.random) {
   st.time += STEP;
   // the flippers turn towards up or rest at their own speed
   const from = { left: st.flippers.left.a, right: st.flippers.right.a };
-  for (const side of ['left', 'right']) {
+  for (const side of SIDES) {
     const f = st.flippers[side];
     // 3-5: a ball lying on a flipper held up for a while (palms resting on the screen) is let go: that flipper drops
     // softly until the finger lifts and taps again, so the ball rolls into the V and play goes on
@@ -594,41 +1179,37 @@ export function step(st, input = {}, rand = Math.random) {
     f.a = target < f.a ? Math.max(target, f.a - da) : Math.min(target, f.a + da);
     f.w = (f.a - from[side]) / STEP;
   }
+  // the garden's butterfly reaches the star it flew to: it lights (if the ball did not light it first), the flowers start again
+  if (st.gift && st.time >= st.gift.at) {
+    const i = st.gift.i >= 0 && !st.lit.stars[st.gift.i] ? st.gift.i : nearestDark(st, XC, 330);
+    st.gift = null;
+    st.bloom = st.bloom.map(() => 0);
+    lightStar(st, ev, i, 'gift');
+    ev.push({ kind: 'bloomReset' });
+  }
   if (st.phase === 'hole') {
     // in the hole: kept a moment, then popped out upwards (the last shot: done)
     st.hole.wait -= STEP;
     if (st.hole.wait <= 0) {
-      const [hx, hy, hr] = TABLES[st.table].hole;
       st.phase = 'play';
-      st.hole.cool = st.time + HOLE_COOL;
-      st.ball.x = hx;
-      st.ball.y = hy - hr * 0.2;
-      if (TABLES[st.table].lanes.length) {
-        // space: up through the middle lane, which the hole first turns dark if a dark one is left (it lines one up)
-        const lanes = st.lit.lanes;
-        for (let k = 0; k < lanes.length && st.lit.lanes[1] && !lanes.every(Boolean); k++) st.lit.lanes = [...st.lit.lanes.slice(1), st.lit.lanes[0]];
-        if (st.lit.lanes !== lanes) ev.push({ kind: 'laneShift', side: 'left' });
-        st.ball.vx = (rand() < 0.5 ? -1 : 1) * (20 + rand() * 40);
-        st.ball.vy = -Math.sqrt(2 * cfg.g * 240);
-      } else {
-        // up and to one side, past the bumper above the hole
-        st.ball.vx = (rand() < 0.5 ? -1 : 1) * (240 + rand() * 120);
-        st.ball.vy = -Math.sqrt(2 * cfg.g * 200);
-      }
-      // the help: popped out towards a star still dark (thrown so it comes down on it)
-      const aim = helpOn(st) ? helpTarget(st) : null;
-      if (aim) {
-        const T = 0.55;
-        st.ball.vx = (aim[0] - st.ball.x) / T;
-        st.ball.vy = (aim[1] - aim[2] * 0.5 - st.ball.y) / T - (cfg.g * T) / 2;
-        ev.push({ kind: 'aim', i: aim[3] });
-      }
-      st.still = 0;
-      ev.push({ kind: 'pop' });
+      popOut(st, ev, rand);
     }
-    return ev;
-  }
-  if (st.phase === 'out') {
+  } else if (st.phase === 'ramp') {
+    // on the slide: the ball rides it round (drawn, not simulated) and comes out into the inlane, onto the flipper
+    const rp = TABLES[st.table].ramp;
+    st.ride += STEP;
+    if (st.ride >= rp.time) {
+      Object.assign(st.ball, rampExit(st.mirror));
+      st.phase = 'play';
+      st.still = 0;
+      st.riding = false;
+      ev.push({ kind: 'rampOut' });
+    } else {
+      const p = rampAt(st.mirror, st.ride / rp.time);
+      const v = rampLength(st.mirror) / rp.time;
+      Object.assign(st.ball, { x: p.x, y: p.y, vx: p.dx * v, vy: p.dy * v });
+    }
+  } else if (st.phase === 'out') {
     st.wait -= STEP;
     if (st.wait <= 0) {
       st.phase = 'ready';
@@ -638,11 +1219,11 @@ export function step(st, input = {}, rand = Math.random) {
       st.balls++;
       st.kickback = { left: true, right: true };
       onSpring(st);
+      newSkill(st, rand);
       ev.push({ kind: 'ball' });
     }
     return ev;
-  }
-  if (st.phase === 'ready') {
+  } else if (st.phase === 'ready') {
     if (input.pull) {
       st.pulling = true;
       st.pull = Math.min(1, st.pull + STEP / PULL_FULL);
@@ -656,105 +1237,16 @@ export function step(st, input = {}, rand = Math.random) {
       st.launchedAt = st.time;
       st.riding = true; // the ride from the spring over the top is no loop
       st.rideCounted = false;
+      st.skillAt = null;
       ev.push({ kind: 'launch', p });
       return ev;
     }
     onSpring(st);
     return ev;
   }
-  // play: in substeps
-  const n = substeps(st);
-  if (n > st.maxSub) st.maxSub = n;
-  const dt = STEP / n;
-  const b = st.ball;
-  const fa = { left: st.flippers.left.a, right: st.flippers.right.a };
-  for (let k = 1; k <= n; k++) {
-    for (const side of ['left', 'right']) st.flippers[side].a = from[side] + (fa[side] - from[side]) * (k / n);
-    const px = b.x;
-    const py = b.y;
-    b.vy += cfg.g * dt;
-    b.vx *= 1 - 0.04 * dt;
-    b.vy *= 1 - 0.04 * dt;
-    b.x += b.vx * dt;
-    b.y += b.vy * dt;
-    collide(st, ev, rand);
-    // the hole: the ball rolling over its middle drops in (a moment's rest; once every star shines, the last shot)
-    const [hx, hy, hr] = TABLES[st.table].hole;
-    const toHole = Math.hypot(b.x - hx, b.y - hy);
-    // once every star shines the glowing hole draws a ball that comes near gently in (the last shot finds its way)
-    const helping = helpOn(st);
-    // the hole only draws the ball in when it has something to throw it at (a dark star in sight, a dark lane above)
-    const worth = helping && (helpTarget(st) !== null || st.lit.lanes.some((x) => !x));
-    if ((st.finale || (worth && st.time >= st.hole.cool + 0.6)) && toHole < HOLE_PULL && toHole > 1) {
-      // the last shot draws harder the longer it takes; the help draws more gently
-      const grow = st.finale ? 1 + Math.min(2, (st.time - st.finaleAt) / 12) : 0.6;
-      const pull = 2400 * grow * (1 - toHole / HOLE_PULL) * dt;
-      b.vx += ((hx - b.x) / toHole) * pull;
-      b.vy += ((hy - b.y) / toHole) * pull;
-    }
-    if (st.time >= st.hole.cool && toHole < hr * 0.8 + (st.finale || worth ? cfg.R * 0.6 : 0)) {
-      b.x = hx;
-      b.y = hy;
-      b.vx = 0;
-      b.vy = 0;
-      if (st.finale) {
-        st.phase = 'done';
-        ev.push({ kind: 'all', lost: st.lost, stars: starsFor(st.lost) });
-        return ev;
-      }
-      st.phase = 'hole';
-      st.hole.wait = HOLD_TIME;
-      ev.push({ kind: 'hole' });
-      return ev;
-    }
-    // the spinners at the foot of the round top, left and right: the ball rolling up or down through one spins it (a toy)
-    if ((py - SPINNER_Y) * (b.y - SPINNER_Y) <= 0 && py !== b.y) {
-      for (const side of ['left', 'right']) {
-        const [x0, x1] = SPINNERS[side];
-        if (b.x <= x0 || b.x >= x1) continue;
-        ev.push({ kind: 'spin', side, v: Math.abs(b.vy) });
-        // the help, with a loop still dark: a ball going up through a spinner gets a push to make it over the top
-        // a ball going up fast through a spinner while a loop is still dark gets a push over the top (always a little,
-        // more with the help)
-        if (b.vy < (helping ? 0 : -380) && st.lit.loops.some((x) => !x)) {
-          b.vy = -Math.max(-b.vy, Math.min(cfg.vmax, Math.sqrt(2 * cfg.g * 560)));
-          ev.push({ kind: 'boost', side });
-        }
-      }
-    }
-    // the lanes at the top light as the ball rolls through them (either way)
-    if (st.lit.lanes.length && (py - LANE_Y) * (b.y - LANE_Y) <= 0 && py !== b.y) {
-      TABLES[st.table].lanes.forEach(([x0, x1], i) => {
-        if (b.x <= x0 + LANE_GUIDE.t || b.x >= x1 - LANE_GUIDE.t || (st.cool[`lane${i}`] || 0) > st.time) return;
-        st.cool[`lane${i}`] = st.time + 0.4;
-        // a dark lane lights; through one that already shines nothing changes (a flip lines up a dark one)
-        if (st.lit.lanes[i]) return;
-        st.lit.lanes[i] = true;
-        goalLit(st);
-        ev.push({ kind: 'lane', i, first: true });
-      });
-    }
-  }
-  const b2 = st.ball;
-  loopCheck(st, ev);
-  // the lane's gate closes once the ball is out on the field; a soft launch that falls back waits on the spring again
-  if (!st.gate && b2.x < LANE_X - cfg.R - WALL_T) {
-    st.gate = true;
-    st.launchedAt = st.time; // the ball saver counts from the moment the ball is out on the field
-  }
-  if (!st.gate && b2.x > LANE_X && b2.y >= PLUNGER_TOP - cfg.R - 1 && b2.vy >= 0) {
-    st.phase = 'ready';
-    onSpring(st);
-    return ev;
-  }
-  if (outside(st)) {
-    st.resets++;
-    st.phase = 'ready';
-    st.gate = false;
-    onSpring(st);
-    ev.push({ kind: 'reset' });
-    return ev;
-  }
+  // play (the main ball, and the rocket ball beside it); in the hole or on the slide only the rocket ball moves
+  moveBalls(st, ev, rand, from, st.phase === 'play' && !ev.some((e) => e.kind === 'pop' && !e.extra));
+  if (st.phase === 'done') return ev;
   // every star shines: the hole glows for the last shot
   if (!st.finale && allLit(st)) {
     st.finale = true;
@@ -767,46 +1259,14 @@ export function step(st, input = {}, rand = Math.random) {
     st.kickback = { left: true, right: true };
     ev.push({ kind: 'kickbackLit' });
   }
-  // an open outlane's kickback, still lit: the ball goes back up the outlane once (then the light is off for this ball)
-  if (cfg.outlanes && b2.y > KICKBACK_Y && b2.vy > 0) {
-    const g = lowerSide(true).walls[0][0][0];
-    const side = b2.x < g ? 'left' : b2.x > 2 * XC - g ? 'right' : null;
-    if (side && st.kickback[side]) {
-      st.kickback[side] = false;
-      b2.vy = -Math.sqrt(2 * cfg.g * 640);
-      b2.vx = side === 'left' ? 30 : -30;
-      ev.push({ kind: 'kickback', side });
-    }
-  }
-  // ran out between the flippers (or down an outlane)
-  if (b2.y > DRAIN_Y && b2.x < LANE_X) {
-    const saved = saverOn(st);
-    if (saved) st.saved++;
-    else st.lost++;
-    st.phase = 'out';
-    st.wait = saved ? SAVED_WAIT : SERVE_WAIT; // a saved ball is back quicker
-    st.gate = false;
-    ev.push({ kind: saved ? 'saved' : 'out', lost: st.lost });
-    return ev;
-  }
-  // lying still somewhere (never on a flipper: there the child plays it): a soft nudge
-  if (Math.hypot(b2.vx, b2.vy) < STILL_SPEED && !st.onFlipper && b2.x < LANE_X) {
-    st.still += STEP;
-    if (st.still > STILL_TIME) {
-      st.still = 0;
-      b2.vx = (rand() < 0.5 ? -1 : 1) * (90 + rand() * 80);
-      b2.vy = -320;
-      ev.push({ kind: 'nudge' });
-    }
-  } else st.still = 0;
   return ev;
 }
 
 // ---------- a player for the tests (and the acceptance site's demo hook): flips when the ball comes near ----------
 
 /**
- * A simple player: a flipper goes up when the ball is over it and coming down (or lying on it), held a moment; the
- * spring is pulled for a random while and let go. `skill` 0..1: how often it reacts in time. Pure: its state is `me`.
+ * A simple player: a flipper goes up when the ball is over it, out from the pivot, and coming down (or lying on it),
+ * held a moment; the spring is pulled for a random while and let go. `skill` 0..1: how often it reacts in time. Pure: its state is `me`.
  */
 export function botInput(st, me, rand, skill = 0.85) {
   const cfg = AGES[st.age];
@@ -819,7 +1279,8 @@ export function botInput(st, me, rand, skill = 0.85) {
     return out;
   }
   me.pullFor = undefined;
-  const b = st.ball;
+  // every ball in play (two in space's multiball), each with whether it lies on a flipper
+  const balls = [[st.ball, st.onFlipper], ...st.extra.filter((e) => !e.hold).map((e) => [e.ball, e.onFlipper])];
   for (const side of ['left', 'right']) {
     if (me.hold[side] > 0) {
       me.hold[side] -= STEP;
@@ -827,9 +1288,12 @@ export function botInput(st, me, rand, skill = 0.85) {
       continue;
     }
     const p = PIVOTS[side];
-    const dx = (b.x - p.x) * (side === 'left' ? 1 : -1);
-    const near = dx > -cfg.R && dx < cfg.flipLen + cfg.R && b.y > p.y - 70 && b.y < p.y + 60;
-    if (near && (b.vy > -40 || st.onFlipper) && rand() < skill * 0.5) {
+    const near = balls.some(([b, on]) => {
+      const dx = (b.x - p.x) * (side === 'left' ? 1 : -1);
+      // over the flipper, out from its pivot (a ball resting at the pivot, fed by the inlane, is let roll down it first)
+      return dx > cfg.flipLen * 0.22 && dx < cfg.flipLen + cfg.R && b.y > p.y - 70 && b.y < p.y + 60 && (b.vy > -40 || on);
+    });
+    if (near && rand() < skill * 0.5) {
       me.hold[side] = 0.12 + rand() * 0.25;
       out[side] = true;
     }

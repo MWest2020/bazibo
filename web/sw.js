@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a81ac46cea';
+const VERSION = 'bubbels-8ea6a1c291';
 const ASSETS = [
   './',
   'index.html',
@@ -924,7 +924,7 @@ const HASHES = {
   'games/flipperkast/flipperkast.css': '40df4d2b1c95241b',
   'games/flipperkast/flipperkast.js': '33162a710cfe5f4d',
   'games/flipperkast/meta.js': '600beb0794617136',
-  'games/flipperkast/rules.js': 'd84779d45417ec46',
+  'games/flipperkast/rules.js': 'c64e5f1ec4ca34ad',
   'games/flipperkast/strings.js': 'd5fdbd6e7edafb7a',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',
