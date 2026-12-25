@@ -21152,6 +21152,16 @@ def rusttafel_full(browser, base, problems):
     st = rt_state(page)
     if abs(st["sand"]["sand"] - st0["sand"]["sand"]) > 0.05 or not st["trayActive"]:
         problems.append(f"{label}: a furrow: sand {st0['sand']} -> {st['sand']}, active {st['trayActive']}")
+    # the rake (Mark, 24 Dec 2026: "Zandharkje werkte niet goed"): one fast real drag across leaves four grooves
+    page.locator("#rt-tools [data-tool='harken']").tap()
+    page.wait_for_timeout(150)
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.1, 0.62)), tuple(rt_at(page, 0.9, 0.62))], steps=5)
+    page.wait_for_timeout(400)
+    grooves = page.evaluate("window.__bubbels.rusttafel.grooves(0.5, 0.54, 0.72)")
+    if grooves != 4:
+        problems.append(f"{label}: one fast rake stroke left {grooves} grooves, not 4")
+    page.screenshot(path=str(SHOTS / "rusttafel-rake-390x844.png"))
+    st = rt_state(page)
     page.locator("#rt-tools [data-tool='kasteel']").tap()
     page.wait_for_timeout(150)
     x, y = rt_at(page, 0.5, 0.75)

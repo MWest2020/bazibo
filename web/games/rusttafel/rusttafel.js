@@ -18,8 +18,9 @@ import { meta, ACTIVITIES } from './meta.js';
 import * as S from './sand.js';
 import * as T from './tray.js';
 import * as SC from './scenes.js';
-import { drawSandRows, sandTable, sandLook, drawTray } from './sand-draw.js';
-import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, LEAVES, PETALS, FLAGS, PADLOCK } from './art.js';
+import { smoothLook, drawSand, drawTray } from './sand-draw.js';
+import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, PADLOCK } from './art.js';
+import { castleSprite, drawCastle, FLAGS } from './castle.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -30,13 +31,15 @@ const $ = (sel) => document.querySelector(sel);
 export const HOLD_MS = 900;
 /** Canvas pixels per CSS pixel for the Vijver and Lichtjes: one, and fewer on a big screen (at most SCENE_PIXELS). */
 const SCENE_PIXELS = 440000;
-const WIND_PIXELS = 280000; // Kleurenwind's soft ribbons: fewer still
+const WIND_PIXELS = 220000; // Kleurenwind: fewer still (each ribbon is two strokes)
 /** The sharp top canvas (castles, fish and pads, leaves): device pixels up to 2, at most TOP_PIXELS. */
 const TOP_PIXELS = 1600000;
 const topScale = (w, h, dpr) => Math.max(1, Math.min(Math.min(2, dpr), Math.sqrt(TOP_PIXELS / Math.max(1, w * h))));
-const CASTLE_CSS = 40; // a castle's radius at least, CSS px (a little more on a big screen)
+const CASTLE_CSS = 30; // a castle mound's radius at least, CSS px (a little more on a big screen); the castle picture covers it
 const sceneScale = (w, h) => Math.min(1, Math.sqrt(SCENE_PIXELS / Math.max(1, w * h)));
 const SHH_GAP = 420; // ms between two "shhh"s of one finger
+const PLANK = 14; // CSS px: the wooden plank the sand stands on (rusttafel.css)
+const TRAY_CELLS = 24000; // the Zandbak's grid: finer than v2's 16,000, so contours follow a groove, not the cells
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
 
 export function createRusttafel(shell) {
@@ -62,22 +65,23 @@ export function createRusttafel(shell) {
   let sand = null;
   let sandImg = null;
   let sandPix = null;
-  let sandTab = null;
-  let look = null; // sand-draw.js sandLook: what stays the same between frames
-  const sandDone = { n: 0 };
+  let look = null; // sand-draw.js smoothLook: what stays the same between frames
+  let sandLookArgs = null; // its pixels per cell, pattern period and outline threshold for this size
   let tray = null;
   let trayImg = null;
   let trayPix = null;
   let pond = null;
   let lights = null;
   let wind = null;
-  let windPatterns = [];
   let glow = null;
   let traySc = 1; // tray pixels per cell, each way
+  // the tray's contour lines: about 2 CSS px wide, in tray pixels
+  const trayLine = () => (tray ? Math.max(2, Math.round((2 * traySc * tray.cols) / Math.max(1, size.w))) : 2);
   let tileImg = null; // one tile's pixels on their way to the canvas
   let tilePix = null;
   let topRes = 1; // top canvas pixels per CSS px
   const castleSprites = new Map();
+  let friend = null; // Blokje's sprite in the sand box: { key, c }
   const shownCastles = new Map(); // id -> { c, born, gone }
   const bitCache = new Map();
   let lastMix = 0;
@@ -250,8 +254,10 @@ export function createRusttafel(shell) {
   function renderTexts() {
     if (!act) return;
     $('#rt-area').setAttribute('aria-label', t(`rusttafel.area.${act}`));
+    $('#rt-title').textContent = t(`rusttafel.act.${act}`);
     $('#rt-back').setAttribute('aria-label', t('rusttafel.back'));
     $('#rt-calm').setAttribute('aria-label', t('rusttafel.calm'));
+    $('#rt-calm .rt-calm-word').textContent = t('rusttafel.calm');
     $('#rt-tools').setAttribute('aria-label', t('rusttafel.tools'));
     $('#rt-hold-hint').textContent = t('rusttafel.holdHint');
     renderTools();
@@ -266,7 +272,7 @@ export function createRusttafel(shell) {
     const button = (cls, svg, label, pressed, isLocked, onClick) => {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = `rt-tool ${cls}${isLocked ? ' rt-locked' : ''}`;
+      b.className = `btn icon rt-tool ${cls}${isLocked ? ' rt-locked' : ''}`;
       b.innerHTML = svg + (isLocked ? `<span class="rt-tool-lock" aria-hidden="true">${PADLOCK}</span>` : '');
       b.setAttribute('aria-label', isLocked ? t('rusttafel.lockedAria', { name: label }) : label);
       if (pressed !== undefined) b.setAttribute('aria-pressed', String(!!pressed));
@@ -287,14 +293,25 @@ export function createRusttafel(shell) {
           tools.colour = k;
           tools.tool = 'pour';
           renderTools();
-          box.querySelector(`[data-colour='${k}']`)?.focus();
+          refocus(`[data-colour='${k}']`);
         });
         b.dataset.colour = String(k);
+        if (k === 3) {
+          const half = document.createElement('span');
+          half.className = 'rt-break-phone';
+          half.setAttribute('aria-hidden', 'true');
+          box.appendChild(half);
+        }
       });
+      // the tools on a row of their own, under the colours (a colour is a disc, a tool a white button)
+      const brk = document.createElement('span');
+      brk.className = 'rt-break';
+      brk.setAttribute('aria-hidden', 'true');
+      box.appendChild(brk);
       const lepel = button('rt-lepel', toolSvg('lepel'), t('rusttafel.tool.lepel'), locked({ tool: 'lepel' }) ? undefined : tools.tool === 'lepel', locked({ tool: 'lepel' }), () => {
         tools.tool = tools.tool === 'lepel' ? 'pour' : 'lepel';
         renderTools();
-        box.querySelector('.rt-lepel')?.focus();
+        refocus('.rt-lepel');
       });
       lepel.dataset.tool = 'lepel';
       const shake = button('rt-schud', toolSvg('schud'), t('rusttafel.tool.schud'), undefined, false, () => {
@@ -310,15 +327,17 @@ export function createRusttafel(shell) {
         schedule();
       });
       shake.dataset.tool = 'schud';
-      const fles = button('rt-fles', bottleSvg(tools.bottle), t(`rusttafel.bottle.${tools.bottle || 'none'}`), undefined, locked({ tool: 'fles' }), () => {
+      // pressed while a bottle stands in the tray (its name says which one)
+      const fles = button('rt-fles', bottleSvg(tools.bottle), t(`rusttafel.bottle.${tools.bottle || 'none'}`), locked({ tool: 'fles' }) ? undefined : !!tools.bottle, locked({ tool: 'fles' }), () => {
         const next = BOTTLE_CYCLE[(BOTTLE_CYCLE.indexOf(tools.bottle) + 1) % BOTTLE_CYCLE.length];
         tools.bottle = next;
         if (sand) {
           S.setBottle(sand, next);
-          look = sandLook(sand); // the glass changed
+          look = smoothLook(sand, ...sandLookArgs); // the glass changed
+          drawSandAll();
         }
         renderTools();
-        box.querySelector('.rt-fles')?.focus();
+        refocus('.rt-fles');
         schedule();
       });
       fles.dataset.tool = 'fles';
@@ -329,7 +348,7 @@ export function createRusttafel(shell) {
           tools.wmode = id;
           if (wind) wind.mode = id;
           renderTools();
-          box.querySelector(`.rt-mode-${id}`)?.focus();
+          refocus(`.rt-mode-${id}`);
         });
         b.dataset.mode = id;
       }
@@ -343,7 +362,7 @@ export function createRusttafel(shell) {
           tools.wcolour = k;
           if (wind) wind.colour = k;
           renderTools();
-          box.querySelector(`[data-wcolour='${k}']`)?.focus();
+          refocus(`[data-wcolour='${k}']`);
         });
         b.dataset.wcolour = String(k);
       }
@@ -352,7 +371,7 @@ export function createRusttafel(shell) {
         const b = button(`rt-dig rt-dig-${id}`, toolSvg(id), t(`rusttafel.tool.${id}`), tools.dig === id, false, () => {
           tools.dig = id;
           renderTools();
-          box.querySelector(`.rt-dig-${id}`)?.focus();
+          refocus(`.rt-dig-${id}`);
         });
         b.dataset.tool = id;
       }
@@ -371,14 +390,22 @@ export function createRusttafel(shell) {
       downs.delete(e.pointerId);
       if (!at || Math.hypot(e.clientX - at[0], e.clientY - at[1]) > 24) return;
       e.preventDefault();
+      byKeys = false;
       fn();
     });
     for (const k of ['pointercancel', 'pointerleave']) b.addEventListener(k, (e) => downs.delete(e.pointerId));
     // a click with no pointer press just before it: the keyboard, a screen reader (whatever its detail says)
     b.addEventListener('click', () => {
-      if (performance.now() - lastPress > 1000) fn();
+      if (performance.now() - lastPress > 1000) {
+        byKeys = true;
+        fn();
+      }
     });
   }
+  // the focus follows the button that is drawn again; after a finger's press without its ring (focusVisible: false;
+  // an engine without that option may show it)
+  let byKeys = false;
+  const refocus = (sel) => $('#rt-tools').querySelector(sel)?.focus(byKeys ? undefined : { focusVisible: false });
   // when a pointer last went down anywhere (a click right after it belongs to that press, already handled on its
   // pointerup, even when the button it pressed was drawn again under it)
   let lastPress = -1e9;
@@ -386,7 +413,7 @@ export function createRusttafel(shell) {
 
   // ---------- Weer rustig and the held back button ----------
 
-  $('#rt-calm').innerHTML = toolSvg('rustig');
+  $('#rt-calm').innerHTML = `${toolSvg('rustig')}<span class="rt-calm-word" aria-hidden="true"></span>`;
   onPress($('#rt-calm'), () => {
     tap();
     calm();
@@ -411,7 +438,8 @@ export function createRusttafel(shell) {
   }
 
   const back = $('#rt-back');
-  back.insertAdjacentHTML('afterbegin', `${toolSvg('back')}<svg class="rt-hold-ring" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="23" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" pathLength="100"/></svg>`);
+  // the shared back chevron, and the hold ring in the group's colour (a quiet track, the ring filling over HOLD_MS)
+  back.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="rt-hold-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="rt-hold-track" cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100"/></svg>`);
   let holdTimer = 0;
   let pressedAt = -1e9;
   let holdId = null; // the one finger that holds it
@@ -498,6 +526,16 @@ export function createRusttafel(shell) {
   const base = $('#rt-base');
   const top = $('#rt-top');
 
+  /** The still picture's canvas, drawn once per size: device pixels (up to TOP_PIXELS), so its ink lines are crisp. */
+  function sizeBase(r, dpr, k = 1) {
+    const kb = Math.max(k, topScale(r.width, r.height, dpr));
+    base.width = Math.round(r.width * kb);
+    base.height = Math.round(r.height * kb);
+    const bctx = base.getContext('2d');
+    bctx.setTransform(kb, 0, 0, kb, 0, 0);
+    return bctx;
+  }
+
   function layout() {
     if (!act) return;
     const r = area.getBoundingClientRect();
@@ -509,13 +547,15 @@ export function createRusttafel(shell) {
     for (const c of [fx, base, top]) {
       c.style.width = `${r.width}px`;
       c.style.height = `${r.height}px`;
+      c.style.top = '0px';
     }
-    base.hidden = !(act === 'vijver' || act === 'lichtjes');
-    top.hidden = !(act === 'graven' || act === 'vijver' || act === 'kleurenwind');
+    base.hidden = !(act === 'vijver' || act === 'lichtjes' || act === 'strooien');
+    top.hidden = !(act === 'graven' || act === 'vijver' || act === 'kleurenwind' || act === 'strooien');
     if (!top.hidden) {
       // castles are drawn only when they change: device pixels; the pond and the leaves move every frame: one canvas
       // pixel per CSS pixel at most, fewer on a big screen (sceneScale), as the scenes were measured
-      topRes = act === 'graven' ? topScale(r.width, r.height, dpr) : sceneScale(r.width, r.height);
+      // the leaves and petals a little sharper than one pixel per CSS px (their ink outlines), within the budget
+      topRes = act === 'graven' || act === 'strooien' ? topScale(r.width, r.height, dpr) : act === 'kleurenwind' ? Math.min(Math.min(dpr, 1.5), Math.sqrt((SCENE_PIXELS * 1.3) / Math.max(1, r.width * r.height))) : sceneScale(r.width, r.height);
       const tw = Math.round(r.width * topRes);
       const th = Math.round(r.height * topRes);
       if (top.width !== tw || top.height !== th) {
@@ -527,41 +567,52 @@ export function createRusttafel(shell) {
       tctx.res = topRes;
       tctx.clearRect(0, 0, r.width, r.height);
     }
-    fx.classList.toggle('rt-pixelated', act === 'strooien');
     if (act === 'strooien') {
       if (!same || !sand) {
-        const g = S.gridFor(r.width, r.height);
+        // the sand stands on the wooden plank along the card's foot (CSS): the grid is the card above it
+        const h = Math.max(40, r.height - PLANK);
+        const g = S.gridFor(r.width, h);
         sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
         if (tools.bottle) S.setBottle(sand, tools.bottle);
-        fx.width = g.cols;
-        fx.height = g.rows;
-        const ctx = fx.getContext('2d', { alpha: false });
-        sandImg = ctx.createImageData(g.cols, g.rows);
+        const cell = r.width / g.cols; // CSS px
+        // three pixels per cell (more cost more frames than they show), the patterns' period about 12 CSS px, and
+        // the outline's threshold for a line of about 2.5 CSS px (sand-draw.js)
+        const sc = 3;
+        sandLookArgs = [sc, Math.round((12 / cell) * sc), Math.max(0.5, Math.min(0.95, 1.5 - 2.5 / cell))];
+        fx.width = g.cols * sc;
+        fx.height = g.rows * sc;
+        const ctx = fx.getContext('2d');
+        sandImg = ctx.createImageData(fx.width, fx.height);
         sandPix = new Uint32Array(sandImg.data.buffer);
-        sandDone.n = 0;
-        sandTab = sandTable(sand, undefined, sandDone);
-        look = sandLook(sand);
-        drawSandRows(sand, sandPix, sandTab, 0, g.rows - 1, look);
-        ctx.putImageData(sandImg, 0, 0);
+        look = smoothLook(sand, ...sandLookArgs);
+        drawSandAll();
         S.takeDirty(sand);
       }
+      size.sandH = (sand.rows * r.width) / sand.cols;
+      size.sandTop = r.height - PLANK - size.sandH; // its foot on the plank
+      fx.style.height = `${size.sandH}px`;
+      fx.style.top = `${size.sandTop}px`;
+      drawGlass();
+      // the back wall of the sand box (a window, Bol looking in) behind the clear air of the sand
+      SC.drawSandBackdrop(sizeBase(r, dpr), r.width, r.height);
     } else if (act === 'graven') {
       if (!same || !tray) {
-        const g = T.gridFor(r.width, r.height);
+        const g = T.gridFor(r.width, r.height, TRAY_CELLS);
         tray = T.createTray(g.cols, g.rows);
-        // a few pixels per cell, so the bands' edges are smooth lines of about 2 CSS px (sand-draw.js drawTray)
-        traySc = Math.max(2, Math.min(3, Math.ceil(r.width / g.cols / 2.2)));
+        // a few pixels per cell (each about 1.6 device pixels), so the bands' edges and contours are smooth lines (drawTray)
+        traySc = Math.max(3, Math.min(4, Math.round(((r.width / g.cols) * dpr) / 1.6)));
         fx.width = g.cols * traySc;
         fx.height = g.rows * traySc;
         const ctx = fx.getContext('2d', { alpha: false });
         trayImg = ctx.createImageData(fx.width, fx.height);
         trayPix = new Uint32Array(trayImg.data.buffer);
-        drawTray(tray, trayPix, undefined, traySc);
+        drawTray(tray, trayPix, undefined, traySc, null, trayLine());
         T.takeTiles(tray);
         shownCastles.clear();
         castleSprites.clear();
         ctx.putImageData(trayImg, 0, 0);
       }
+      tray.castlesChanged = true; // layout cleared the top canvas: the castles and Blokje are drawn again
     } else if (act === 'vijver' || act === 'lichtjes') {
       // at most one canvas pixel per CSS pixel (sceneScale): soft round shapes need no more, and a cheap tablet keeps its
       // frames (measured: device pixels halved the frame rate of the pond and the lights at 4x CPU slowing)
@@ -569,16 +620,17 @@ export function createRusttafel(shell) {
       size.k = k;
       fx.width = Math.round(r.width * k);
       fx.height = Math.round(r.height * k);
-      base.width = fx.width;
-      base.height = fx.height;
-      const bctx = base.getContext('2d');
-      bctx.setTransform(k, 0, 0, k, 0, 0);
+      const bctx = sizeBase(r, dpr, k);
       if (act === 'vijver') {
         fx.width = 1; // everything that moves is on the top canvas
         fx.height = 1;
         if (!same || !pond) pond = SC.createPond(r.width, r.height);
         SC.drawPondBase(bctx, r.width, r.height);
       } else {
+        // the lights a little sharper than one pixel per CSS px (their rims read crisp on a phone), within the budget
+        size.k = Math.min(k * Math.min(dpr, 1.5), Math.sqrt((SCENE_PIXELS * 1.3) / Math.max(1, r.width * r.height)));
+        fx.width = Math.round(r.width * size.k);
+        fx.height = Math.round(r.height * size.k);
         if (!same || !lights) lights = SC.createLights(r.width, r.height);
         if (!glow) glow = SC.lightSprites(document);
         SC.drawLightsBase(bctx, r.width, r.height);
@@ -591,8 +643,7 @@ export function createRusttafel(shell) {
       if (!same || !wind) wind = SC.createWind(r.width, r.height);
       wind.mode = tools.wmode;
       wind.colour = tools.wcolour;
-      const ctx = fx.getContext('2d');
-      windPatterns = WIND_COLOURS.map((c) => ctx.createPattern(SC.windTile(document, c), 'repeat'));
+      wind.hadRibbons = undefined; // the canvas was just cleared: draw the backdrop once
     }
     draw();
   }
@@ -604,6 +655,8 @@ export function createRusttafel(shell) {
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   const toCell = (p, cols, rows) => ({ x: (p.x / size.w) * cols, y: (p.y / size.h) * rows });
+  // the side view is the card above the plank
+  const toSandCell = (p) => ({ x: (p.x / size.w) * sand.cols, y: ((p.y - size.sandTop) / size.sandH) * sand.rows });
 
   function letGo() {
     for (const id of fingers.keys()) {
@@ -680,7 +733,7 @@ export function createRusttafel(shell) {
     } else if (act === 'graven' && tray) {
       const c = toCell(f, tray.cols, tray.rows);
       if (tools.dig === 'kasteel') {
-        T.castle(tray, c.x, c.y, Math.max(4, Math.max(CASTLE_CSS, Math.min(size.w, size.h) * 0.07) / (size.w / tray.cols)));
+        T.castle(tray, c.x, c.y, Math.max(4, Math.max(CASTLE_CSS, Math.min(size.w, size.h) * 0.055) / (size.w / tray.cols)));
         play(() => sfx.calmNote(2, 0.8));
       } else if (tools.dig === 'water') {
         T.pourWater(tray, c.x, c.y);
@@ -712,13 +765,15 @@ export function createRusttafel(shell) {
       const b = toCell(f, tray.cols, tray.rows);
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
       if (dist < 1e-3) return;
-      const n = Math.max(1, Math.ceil(dist / 0.9));
-      for (let k = 1; k <= n; k++) {
-        const x = a.x + ((b.x - a.x) * k) / n;
-        const y = a.y + ((b.y - a.y) * k) / n;
-        if (tools.dig === 'graven') T.dig(tray, x, y, T.DIG_R, 0.12, 2, b.x - a.x, b.y - a.y);
-        else if (tools.dig === 'harken') T.rake(tray, x, y, b.x - a.x, b.y - a.y);
-        else if (tools.dig === 'water') T.pourWater(tray, x, y, 0.04);
+      if (tools.dig === 'harken') rakeTo(f, a, b);
+      else {
+        const n = Math.max(1, Math.ceil(dist / 0.9));
+        for (let k = 1; k <= n; k++) {
+          const x = a.x + ((b.x - a.x) * k) / n;
+          const y = a.y + ((b.y - a.y) * k) / n;
+          if (tools.dig === 'graven') T.dig(tray, x, y, T.DIG_R, 0.12, 2, b.x - a.x, b.y - a.y);
+          else if (tools.dig === 'water') T.pourWater(tray, x, y, 0.04);
+        }
       }
       if ((tools.dig === 'graven' || tools.dig === 'harken') && now - f.shh > SHH_GAP) {
         f.shh = now;
@@ -739,6 +794,45 @@ export function createRusttafel(shell) {
         f.note = now;
         play(() => sfx.calmNote([0, 2, 4, 5, 7, 9][r.c] + 5, 0.4, 1.2));
       }
+    }
+  }
+
+  /**
+   * The rake along a finger's move from a to b (cells). Its tines lie across the finger's direction, smoothed over the
+   * last moves (a finger's small wobble does not turn the rake), and the direction turns gradually inside a move, so a
+   * curve leaves curved grooves without gaps on its outside. The first moves wait until the direction is known (about
+   * one cell), then rake from where the finger went down. The tines are about 18 CSS px apart (more on a big screen),
+   * never closer than 4.6 cells, so the grooves never run into each other (tray.js rake).
+   */
+  function rakeTo(f, a, b) {
+    const sx = b.x - a.x;
+    const sy = b.y - a.y;
+    if (!f.dir) {
+      f.rx = f.rx ?? a.x;
+      f.ry = f.ry ?? a.y;
+      const ox = b.x - f.rx;
+      const oy = b.y - f.ry;
+      if (Math.hypot(ox, oy) < 1) return;
+      f.dir = [ox, oy];
+      a = { x: f.rx, y: f.ry };
+    }
+    const cell = size.w / tray.cols;
+    const gap = Math.max(4.6, Math.min(30, Math.max(18, Math.min(size.w, size.h) * 0.036)) / cell);
+    const [px, py] = f.dir;
+    const pl = Math.hypot(px, py) || 1;
+    // the new direction: the old one, with this move added by its length (a long move turns it more)
+    const nx = (px / pl) * 1.6 + sx;
+    const ny = (py / pl) * 1.6 + sy;
+    f.dir = [nx, ny];
+    const nl = Math.hypot(nx, ny) || 1;
+    const dist = Math.hypot(b.x - a.x, b.y - a.y);
+    const n = Math.max(1, Math.ceil(dist / 0.5));
+    for (let k = 1; k <= n; k++) {
+      const u = k / n;
+      // turn the rake gradually from the old direction to the new one inside this move
+      const dx = (px / pl) * (1 - u) + (nx / nl) * u;
+      const dy = (py / pl) * (1 - u) + (ny / nl) * u;
+      T.rake(tray, a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, dx, dy, gap);
     }
   }
 
@@ -774,7 +868,9 @@ export function createRusttafel(shell) {
     while (costs.length && now - costs[0][0] > 2000) costs.shift();
     frames.push(now);
     while (frames.length && now - frames[0] > 2000) frames.shift();
-    if (more || fingers.size) raf = requestAnimationFrame(frame);
+    // the side view draws a few frames more after the last move, so the loose grains settle into the heap (LOOSE)
+    const settling = act === 'strooien' && look && look.ranges.length > 0;
+    if (more || settling || fingers.size) raf = requestAnimationFrame(frame);
   }
 
   /** One step of the scene on screen. Returns whether it still moves (else the loop sleeps until a touch). */
@@ -782,7 +878,7 @@ export function createRusttafel(shell) {
     const list = [...fingers.values()];
     if (act === 'strooien' && sand) {
       for (const f of list) {
-        const c = toCell(f, sand.cols, sand.rows);
+        const c = toSandCell(f);
         if (tools.tool === 'lepel') {
           if (sand.frame % 2 === 0) {
             const res = S.stir(sand, c.x, c.y);
@@ -825,33 +921,98 @@ export function createRusttafel(shell) {
     return false;
   }
 
+  /** The whole side view at once (a new tray or bottle). */
+  function drawSandAll() {
+    if (!sand || !sandImg) return;
+    drawSand(sand, look, sandPix, null, true);
+    fx.getContext('2d').putImageData(sandImg, 0, 0);
+    drawGlass();
+  }
+
+  /** A bottle's glass: one smooth ink line round its inside, on the top canvas over the sand (none without a bottle). */
+  function drawGlass() {
+    const ctx = top.getContext('2d');
+    ctx.setTransform(topRes, 0, 0, topRes, 0, 0);
+    ctx.clearRect(0, 0, size.w, size.h);
+    top.hidden = !sand?.bottle; // an empty layer still costs every frame
+    if (!sand?.bottle) return;
+    const { cols, rows } = sand;
+    const cell = size.w / cols;
+    const cx = ((cols - 1) / 2 + 0.5) * cell;
+    const y0 = size.sandTop;
+    const left = [];
+    const right = [];
+    for (let y = sand.bottle.top; y < rows; y++) {
+      const half = S.bottleHalf(sand.bottle.id, cols, rows, y);
+      if (half < 0) break;
+      const w = (half + 0.5) * cell;
+      left.push([cx - w, y0 + y * cell]);
+      right.push([cx + w, y0 + y * cell]);
+    }
+    if (!left.length) return;
+    const yEnd = y0 + (sand.bottle.top + left.length) * cell;
+    ctx.beginPath();
+    ctx.moveTo(left[0][0], left[0][1]);
+    for (const [x, y] of left) ctx.lineTo(x, y);
+    ctx.lineTo(left[left.length - 1][0], yEnd);
+    ctx.lineTo(right[right.length - 1][0], yEnd);
+    for (let k = right.length - 1; k >= 0; k--) ctx.lineTo(right[k][0], right[k][1]);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#28245c';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // the mouth: a rounded glass collar a little wider than the neck
+    const lip = Math.max(5, cell * 2);
+    const cw = right[0][0] - left[0][0] + lip * 2;
+    const chh = Math.max(7, cell * 2.6);
+    ctx.beginPath();
+    ctx.roundRect(left[0][0] - lip, left[0][1] - chh, cw, chh, chh / 2);
+    ctx.fillStyle = '#e4f3f8';
+    ctx.fill();
+    ctx.stroke();
+    // one shine down the upper left of the inside
+    ctx.strokeStyle = 'rgba(255,255,255,0.6)';
+    ctx.lineWidth = 3;
+    const k0 = Math.floor(left.length * 0.35);
+    const k1 = Math.floor(left.length * 0.8);
+    ctx.beginPath();
+    for (let k = k0; k <= k1; k++) ctx[k === k0 ? 'moveTo' : 'lineTo'](left[k][0] + 7, left[k][1]);
+    ctx.stroke();
+  }
+
   function draw() {
     if (!act) return;
     if (act === 'strooien' && sand && sandImg) {
-      if (sandDone.n < sand.palette.length) sandTab = sandTable(sand, sandTab, sandDone);
-      const dirty = S.takeDirty(sand);
-      if (dirty) {
-        drawSandRows(sand, sandPix, sandTab, dirty[0], dirty[1], look);
-        const lo = Math.max(0, dirty[0]);
-        const hi = Math.min(sand.rows - 1, dirty[1] + 1);
-        fx.getContext('2d', { alpha: false }).putImageData(sandImg, 0, 0, 0, lo, sand.cols, hi - lo + 1);
-      }
+      const box = drawSand(sand, look, sandPix, S.takeDirty(sand));
+      if (box) fx.getContext('2d').putImageData(sandImg, 0, 0, box[0], box[1], box[2] - box[0] + 1, box[3] - box[1] + 1);
     } else if (act === 'graven' && tray && trayImg) {
       if (tray.dirty) {
         const k = traySc;
         const ctx = fx.getContext('2d', { alpha: false });
-        // each tile through a small image of its own: putImageData of the whole tray's image with a dirty rectangle
-        // still converts the whole image in some engines, once per call
+        // the changed tiles column by column, each column through one image of its own (one putImageData a column of
+        // tiles, not one a tile: Weer rustig's wave changes a whole column at once); putImageData of the whole tray's
+        // image with a dirty rectangle still converts the whole image in some engines, once per call
         const side = T.TILE * k;
-        if (!tileImg || tileImg.width !== side) {
-          tileImg = ctx.createImageData(side, side);
+        const tall = tray.rows * k;
+        if (!tileImg || tileImg.width !== side || tileImg.height !== tall) {
+          tileImg = ctx.createImageData(side, tall);
           tilePix = new Uint32Array(tileImg.data.buffer);
         }
-        const out = { x: 0, y: 0, stride: side };
+        const columns = new Map();
         for (const b of T.takeTiles(tray)) {
+          const c = columns.get(b[0]);
+          if (!c) columns.set(b[0], b.slice());
+          else {
+            c[1] = Math.min(c[1], b[1]);
+            c[3] = Math.max(c[3], b[3]);
+          }
+        }
+        const out = { x: 0, y: 0, stride: side };
+        for (const b of columns.values()) {
           out.x = b[0] * k;
           out.y = b[1] * k;
-          drawTray(tray, tilePix, b, k, out);
+          drawTray(tray, tilePix, b, k, out, trayLine());
           ctx.putImageData(tileImg, out.x, out.y, 0, 0, (b[2] - b[0] + 1) * k, (b[3] - b[1] + 1) * k);
         }
       }
@@ -869,7 +1030,7 @@ export function createRusttafel(shell) {
       const ctx = fx.getContext('2d');
       // the ribbons' paper only while there are ribbons, and once more after the last one went
       const ribbons = wind.ribbons.some((r) => !r.bits);
-      if (ribbons || wind.hadRibbons !== false) SC.drawWind(ctx, wind, windPatterns, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
+      if (ribbons || wind.hadRibbons !== false) SC.drawWind(ctx, wind, Math.max(48, Math.min(size.w, size.h) * 0.16), fx.width / Math.max(1, size.w));
       wind.hadRibbons = ribbons;
       if (wind.bits.length || wind.hadBits) {
         SC.drawBits(top.getContext('2d'), wind, bitLook);
@@ -882,12 +1043,12 @@ export function createRusttafel(shell) {
   function bitLook(b) {
     const set = b.shape === 'blad' ? AUTUMN : BLOSSOM;
     const colour = wind.colour >= 0 ? WIND_COLOURS[b.c].solid : set[(b.c + b.kind * 2) % set.length];
-    return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3, { leaves: LEAVES, petals: PETALS });
+    return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3);
   }
 
   // ---------- the castles: crisp pictures over the tray ----------
 
-  const CASTLE_IN = 350; // ms: it grows in
+  const CASTLE_IN = 400; // ms: it grows in
   const CASTLE_OUT = 800; // ms: knocked down, it fades
 
   /** Whether a castle is still growing in or fading out (the loop keeps going). */
@@ -916,18 +1077,24 @@ export function createRusttafel(shell) {
     const cw = size.w / tray.cols;
     const ch = size.h / tray.rows;
     const still = reduced();
-    for (const s of shownCastles.values()) {
+    // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
+    const bw = Math.round(Math.max(72, Math.min(112, size.h * 0.14)));
+    const fkey = `${bw}|${topRes}`;
+    if (!friend || friend.key !== fkey) friend = { key: fkey, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
+    ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
+    // upright stickers standing on their mounds, the lower one in front (Fable's direction v3: never turned)
+    const list = [...shownCastles.values()].sort((p, q) => p.c.y - q.c.y);
+    const d = Math.round(Math.max(84, Math.min(104, Math.min(size.w, size.h) * 0.2)));
+    for (const s of list) {
       const { c } = s;
-      const d = Math.max(56, c.r * cw * 2 * (40 / 35) * 1.15); // a little wider than its mound: it covers the mound's edge
-      const flag = FLAGS[c.id % FLAGS.length];
-      const unit = d / 40;
-      const key = `${flag}|${Math.round(d)}`;
-      if (!castleSprites.has(key)) castleSprites.set(key, SC.castleSprite(document, flag, unit * topRes, unit));
+      const flag = FLAGS[(c.id - 1) % FLAGS.length];
+      const key = `${flag}|${d}`;
+      if (!castleSprites.has(key)) castleSprites.set(key, castleSprite(document, flag, d * topRes));
       const inT = Math.min(1, (now - s.born) / CASTLE_IN);
       const ease = 1 - (1 - inT) ** 3;
       const out = s.gone ? Math.max(0, 1 - (now - s.gone) / CASTLE_OUT) : 1;
-      const rot = ((((c.id * 37) % 25) - 12) * Math.PI) / 180;
-      SC.drawCastle(ctx, castleSprites.get(key), (c.x + 0.5) * cw, (c.y + 0.5) * ch, d, rot, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
+      // its foot a little below the mound's middle, so it stands on the mound
+      drawCastle(ctx, castleSprites.get(key), (c.x + 0.5) * cw, (c.y + 0.5 + c.r * 0.6) * ch, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
     }
   }
 
@@ -1038,6 +1205,17 @@ export function createRusttafel(shell) {
           S.fill(sand, part, top);
           schedule();
           return true;
+        },
+        /** How many grooves (furrows below the band) a line down the tray crosses at `fx0`, between `fy0` and `fy1`. */
+        grooves: (fx0, fy0 = 0, fy1 = 1) => {
+          if (!tray) return 0;
+          const x = Math.min(tray.cols - 1, Math.max(0, Math.round(fx0 * (tray.cols - 1))));
+          let n = 0;
+          for (let y = Math.max(1, Math.round(fy0 * tray.rows)); y < Math.min(tray.rows, Math.round(fy1 * tray.rows)); y++) {
+            const low = (v) => v < T.BASE - T.BAND_STEP;
+            if (low(tray.h[y * tray.cols + x]) && !low(tray.h[(y - 1) * tray.cols + x])) n++;
+          }
+          return n;
         },
         /** Keep the loop running (the speed measurement of a still scene). */
         kick: () => schedule(),
