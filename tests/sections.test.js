@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { readHidden, shownSections, canHide, setSection, readOrder, orderedSections, moveSection, canMove, isDefaultOrder } from '../web/js/sections.js';
+import { readHidden, shownSections, canHide, setSection, readOrder, orderedSections, moveSection, canMove, isDefaultOrder, noteSwitches, applySwitches } from '../web/js/sections.js';
 import { GROUPS } from '../web/js/games.js';
 import { RELEASE } from '../web/js/release.js';
 import { GROUPS as TILE_GROUPS } from '../web/js/settings-tiles.js';
@@ -214,4 +214,31 @@ test('drag and drop (placeSection): a section to any place in one go, the same a
   let step = [];
   for (let i = 0; i < 4; i++) step = moveSection(present, step, 'action', -1);
   assert.deepEqual(orderedSections(present, placeSection(present, [], 'action', 1)), orderedSections(present, step));
+});
+
+// the review before 'secties-v2' went live (25 Dec 2026, MED 1): a parent's switch in a session that could not read the
+// save started from an empty list; carried over whole, it switched the stored "off"s back on (Creatief, Tekenen, Muziek,
+// Vrij spelen) and the migration then showed Papegaai and Lachspiegel again. Only what the parent changed is applied now.
+test("review before live: a switch made while the save could not be read changes only that section of the stored list", async () => {
+  const { migrateSections } = await import('../web/js/section-map.js');
+  const v2 = (f) => f === 'secties-v2';
+  const switches = noteSwitches(new Map(), [], ['action']);
+  assert.deepEqual([...switches], [['action', true]]);
+  noteSwitches(switches, ['action'], ['action', 'board']);
+  noteSwitches(switches, ['action', 'board'], ['action']);
+  assert.deepEqual([...switches], [['action', true], ['board', false]], 'the last change of an id wins');
+  const stored = ['creative', 'tekenen', 'muziek', 'vrij'];
+  const merged = applySwitches(stored, switches);
+  assert.deepEqual(merged, ['creative', 'tekenen', 'muziek', 'vrij', 'action']);
+  assert.deepEqual(applySwitches(['muziek', 'board'], new Map([['muziek', false]])), ['board'], 'a switch on: only that one');
+  assert.deepEqual(applySwitches(undefined, new Map()), []);
+  // what the adopt hook then runs: the kept games stay kept (no Creatief "on again")
+  const met = migrateSections({ hidden: merged, met: ['rekenen', 'taal', 'wereld', 'ik', 'tekenen', 'muziek', 'vrij'], order: [], hiddenGames: ['papegaai', 'lachspiegel'], base: ['creative'] }, v2);
+  assert.ok(met.hiddenGames.includes('papegaai') && met.hiddenGames.includes('lachspiegel'), `kept: ${met.hiddenGames}`);
+  assert.ok(['creative', 'tekenen', 'muziek', 'vrij', 'action'].every((id) => met.hidden.includes(id)), `hidden: ${met.hidden}`);
+  // main.js: while the read failed only the switches are noted (not a parent's whole list), applied after the migration
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /if \(store\.readFailed\(\)\) \{\n[^}]*noteSwitches\(pendingSwitches, before, list\);[^}]*store\.saveHiddenSections\(storeHidden\(list, isOn, undefined, store\.loadHiddenSections\(\)\), known\);\n\s*return;/);
+  assert.match(main, /meetNewSections\(\);\n\s*applyPendingSwitches\(\);/);
+  assert.match(main, /applySwitches\(effectiveHidden\(store\.loadHiddenSections\(\), isOn\), pendingSwitches\)/);
 });

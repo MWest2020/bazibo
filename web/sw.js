@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-d6d4c1576a';
+const VERSION = 'bubbels-06f2fb1dd5';
 const ASSETS = [
   './',
   'index.html',
@@ -608,7 +608,7 @@ const HASHES = {
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '23503a4f5a81ce0a',
+  'js/main.js': '972acf0916ceef6a',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': 'e5f819cbc3b75503',
@@ -623,9 +623,9 @@ const HASHES = {
   'js/kerst.js': 'c0adf260b407abbc',
   'js/kerst-layer.js': '65546d6f9b2e7f67',
   'js/home-grid.js': '09d1597b992ef8e7',
-  'js/sections.js': '1cdb9fa928ca11e4',
+  'js/sections.js': '23a81846841740d9',
   'js/sections-ui.js': '6ee3d65c8528dbad',
-  'js/section-map.js': '527b10dced490fc4',
+  'js/section-map.js': 'aa0c4d0e3b0578a3',
   'js/section-marks.js': 'e9ace916113ba217',
   'js/ages.js': 'ba8ceba64a125f51',
   'js/speeltijd.js': '7d332c235edd86a9',

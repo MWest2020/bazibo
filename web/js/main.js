@@ -12,8 +12,8 @@ import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
-import { shownSections, orderedSections } from './sections.js';
-import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, effectiveHidden, storeHidden, oldSections, ALL_SECTION_IDS } from './section-map.js';
+import { shownSections, orderedSections, noteSwitches, applySwitches } from './sections.js';
+import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, effectiveHidden, storeHidden, oldSections, offInLayoutOff, ALL_SECTION_IDS } from './section-map.js';
 import { V2_MARKS, V2_MARKS_DARK } from './section-marks.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
@@ -909,6 +909,7 @@ function meetNewSections() {
   if (store.readFailed()) {
     store.whenSaveRead(() => {
       meetNewSections();
+      applyPendingSwitches();
       showTilesForLang();
       sectionsUi?.render();
     });
@@ -931,6 +932,14 @@ const sectionsStore = {
   loadHiddenSections: () => effectiveHidden(store.loadHiddenSections(), isOn),
   saveHiddenSections(list, known) {
     const before = effectiveHidden(store.loadHiddenSections(), isOn);
+    if (store.readFailed()) {
+      // the save could not be read yet: this session's list started empty, so only what the parent changed is noted, and
+      // applied to the real save once it is read (applyPendingSwitches); the session's list is for this screen only
+      noteSwitches(pendingSwitches, before, list);
+      pendingKnown = known;
+      store.saveHiddenSections(storeHidden(list, isOn, undefined, store.loadHiddenSections()), known);
+      return;
+    }
     const next = storeHidden(list, isOn, undefined, store.loadHiddenSections());
     store.saveHiddenSections(next, known, { parent: true });
     const onAgain = before.filter((id) => !list.includes(id));
@@ -942,6 +951,19 @@ const sectionsStore = {
     if (olds.length) store.saveSectionsBase(olds.filter((x) => next.includes(x)));
   },
 };
+// a parent's switches on Onderdelen while the save could not be read yet (the review before 'secties-v2' went live, 25 Dec
+// 2026: carrying over the session's whole list switched the stored "off"s back on, and the microphone and camera games
+// with them): id -> true (off) / false (on), and the `known` of Onderdelen
+const pendingSwitches = new Map();
+let pendingKnown = null;
+/** Once the save is read (after its migration, meetNewSections): the parent's switches of meanwhile, on the save as read,
+ *  as if the parent had made them now (sectionsStore: kept in step, games of a section switched on again shown). */
+function applyPendingSwitches() {
+  if (!pendingSwitches.size || store.readFailed()) return;
+  const next = applySwitches(effectiveHidden(store.loadHiddenSections(), isOn), pendingSwitches);
+  pendingSwitches.clear();
+  sectionsStore.saveHiddenSections(next, pendingKnown || ALL_SECTION_IDS);
+}
 /** The games kept hidden (migrateSections hiddenGames), by the section they came from, for Onderdelen's note:
  *  [{ from, title, games: their names }] (only games this page shows). */
 function keptGroups() {
@@ -958,9 +980,11 @@ function keptGroups() {
 }
 /** A game's section with no layout of section-map.js on (meta.js `group`): the old section named in Onderdelen's note. */
 const firstSectionOf = (game) => groupOf(game, () => false);
-/** Whether game `id` is kept hidden: it moved out of a section a parent had switched off (migrateSections hiddenGames). */
+/** Whether game `id` is kept hidden: it moved out of a section a parent had switched off (migrateSections hiddenGames),
+ *  or a layout that is off now (a rollback) had it in a section a parent switched off (section-map.js offInLayoutOff). */
 function keptOff(id) {
-  return !!sectionsUi && store.loadHiddenGames().includes(id);
+  if (!sectionsUi) return false;
+  return store.loadHiddenGames().includes(id) || offInLayoutOff(GAMES.find((g) => g.id === id), store.loadHiddenSections(), isOn);
 }
 // Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
 let favorites = null;
