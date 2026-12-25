@@ -83,7 +83,7 @@ MADE FOR CHILDREN
 • Read aloud, as an option: off by default; a parent turns it on in Settings › For parents. A speaker button reads the explanations in the games aloud, in the app's own voice. Nothing is sent.
 
 NO ADS, NO TRACKING
-• No adverts, no account and no trackers: the app collects no data. PEGI 3.
+• No adverts, accounts or trackers: we collect nothing about your child. PEGI 3.
 • Every game has a free part. Paying once unlocks everything, in every game, including later ones, plus endless new puzzles, mandalas and rounds. No subscription. Buying is only possible after a question for parents.
 
 Privacy and roadmap: https://bazibo.nl
