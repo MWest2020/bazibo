@@ -6,8 +6,8 @@
 // pixels) and for the pictures in art.js (`shapeSvg`: the tools, the menu card, the tile). Our own art.
 export const INK = '#28245c';
 const SAND = '#d79c52'; // wet sand, darker and warmer than the dry tray, so it reads as sand pressed up and not a picture on it
-const SAND_LINE = '#c08848'; // the mould's soft rings in the wet sand
-const SAND_RIB = '#cc914b'; // every other rib of the sand pie
+const SAND_LINE = '#b47a3a'; // the mould's soft rings in the wet sand
+const SAND_RIB = '#c4873f'; // every other rib of the sand pie
 const SAND_LIGHT = '#efc888'; // the lit top of wet sand
 const SAND_SHADE = '#c3853f'; // its side away from the light
 const SHELL = '#f9c3d2';

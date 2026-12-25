@@ -20,7 +20,7 @@ import * as T from './tray.js';
 import * as SC from './scenes.js';
 import { smoothLook, drawSand, drawTray } from './sand-draw.js';
 import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, PADLOCK } from './art.js';
-import { shapeSprite, drawShape, scaleOf, FLAGS, BOX } from './shapes.js';
+import { shapeSprite, drawShape, scaleOf, footOf, FLAGS, BOX } from './shapes.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -995,7 +995,6 @@ export function createRusttafel(shell) {
 
   // ---------- the sand shapes: crisp pictures over the tray ----------
 
-  const PEBBLES = [[0.12, 0.07, 1], [0.84, 0.12, 0.7], [0.47, 0.3, 0.8], [0.07, 0.5, 0.6], [0.92, 0.42, 1], [0.34, 0.66, 0.7], [0.58, 0.84, 0.9], [0.17, 0.92, 0.6], [0.7, 0.57, 0.6]];
   const SHAPE_IN = 400; // ms: it grows in
   const SHAPE_OUT = 800; // ms: knocked down, it fades
 
@@ -1025,19 +1024,6 @@ export function createRusttafel(shell) {
     const cw = size.w / tray.cols;
     const ch = size.h / tray.rows;
     const still = reduced();
-    const uiK = Math.max(1, Math.min(size.w, size.h) / 360);
-    // a few small pebbles lying in the sand, always the same (quiet detail, as the pale patches in Mijn tuintje's grass)
-    for (const [px, py, k] of PEBBLES) {
-      const pr = 3.2 * k * uiK;
-      ctx.fillStyle = '#d9ad6c';
-      ctx.beginPath();
-      ctx.ellipse(px * size.w, py * size.h, pr * 1.5, pr, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = '#f4d9a6';
-      ctx.beginPath();
-      ctx.ellipse(px * size.w - pr * 0.4, py * size.h - pr * 0.35, pr * 0.55, pr * 0.32, 0, 0, Math.PI * 2);
-      ctx.fill();
-    }
     // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
     const bw = Math.round(Math.max(72, Math.min(160, Math.max(size.h * 0.14, Math.min(size.w, size.h) * 0.28))));
     const fkey = `${bw}|${topRes}`;
@@ -1057,7 +1043,9 @@ export function createRusttafel(shell) {
       const ease = 1 - (1 - inT) ** 3;
       const out = s.gone ? Math.max(0, 1 - (now - s.gone) / SHAPE_OUT) : 1;
       // its foot at the heap's front edge (tray.js: a heap at most 0.5 r round), so the shape stands on it and covers it
-      drawShape(ctx, shapeSprites.get(key), c.kind, (c.x + 0.5) * cw, (c.y + 0.5 + c.r * 0.6) * ch, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
+      // never cut off at the card's top edge (a tower's pennant near the top): its picture stays 6 px inside
+      const footY = Math.max((c.y + 0.5 + c.r * 0.6) * ch, 6 + (d * footOf(c.kind)) / BOX);
+      drawShape(ctx, shapeSprites.get(key), c.kind, (c.x + 0.5) * cw, footY, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
     }
   }
 
