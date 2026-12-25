@@ -1736,7 +1736,9 @@ export function createFlipperkast(shell) {
     });
     if (game.gift) friend();
     // the hole's gift on its way (none drawn with reduced motion: it lands at once)
-    if (game.cgift && !calm && need(around(game.cgift.x, game.cgift.y, 44))) chargeGiftArt(ctx, P, st.table, game.cgift.x, game.cgift.y, game.cgift.vx, game.cgift.vy);
+    // (while no ball is out on the field the gift waits unseen: it flies on and lands once one is)
+    const ballOut = (st.phase === 'play' && st.gate) || st.phase === 'hole';
+    if (game.cgift && ballOut && !calm && need(around(game.cgift.x, game.cgift.y, 44))) chargeGiftArt(ctx, P, st.table, game.cgift.x, game.cgift.y, game.cgift.vx, game.cgift.vy);
     for (const q of game.sparks) {
       if (!need(around(q.x, q.y, 16))) continue;
       starShape(ctx, q.x, q.y, 7);

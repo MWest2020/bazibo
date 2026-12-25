@@ -108,10 +108,11 @@ test('every table sounds like itself: its bumpers, flippers, slingshots and wall
       tok: sig(record(() => sfx.flipTok())),
       hit: sig(record(() => sfx.flipHit())),
       sling: sig(record(() => sfx.slingBoing())),
+      tick: sig(record(() => sfx.fkTick())),
     };
     for (const [k, v] of Object.entries(by[table])) assert.ok(v.length, `${table}: ${k} makes a sound`);
   }
-  for (const k of ['bumper', 'tok', 'sling']) {
+  for (const k of ['bumper', 'tok', 'sling', 'tick']) {
     assert.notEqual(by.tuin[k], by.zee[k], `${k}: the garden and the sea differ`);
     assert.notEqual(by.zee[k], by.ruimte[k], `${k}: the sea and space differ`);
     assert.notEqual(by.tuin[k], by.ruimte[k], `${k}: the garden and space differ`);
@@ -137,7 +138,8 @@ test("a flipper's click is never louder than the ball meeting the flipper, on ev
     assert.ok(tok <= hit * 0.75, `${table}: the click ${tok.toFixed(3)} against the hit ${hit.toFixed(3)}`);
     // and the click stays soft beside a bumper
     // the spring's ratchet, a spinner's turn, the lanes moving: a tick quieter still
-    assert.ok(loud(record(() => sfx.fkTick())) <= hit * 0.5, `${table}: the tick under the ball's hit`);
+    const tick = loud(record(() => sfx.fkTick()));
+    assert.ok(tick > 0 && tick <= hit * 0.5, `${table}: the tick (${tick.toFixed(3)}) sounds, under the ball's hit`);
     const bump = loud(record(() => sfx.bumperBoing(2)));
     assert.ok(tok < bump, `${table}: the click under a bumper's note`);
   }

@@ -1493,6 +1493,12 @@ test('the sea and space: bumper hits and fast passes through a spinner fill the 
   sp.chargeGift = { goal: 'lanes', i: 2, at: sp.time + STEP / 2 };
   for (let k = 0; k < 30; k++) step(sp, {}, TR);
   assert.ok(sp.chargeGift && !sp.rocket && sp.extra.length === 0, 'it waits while the ball is on the spring');
+  // (and in the step after a launch, the ball still in the shooter lane)
+  sp.phase = 'play';
+  sp.gate = false;
+  sp.ball = { x: LANE_CX, y: 700, vx: 0, vy: -900 };
+  step(sp, {}, TR);
+  assert.ok(sp.chargeGift && !sp.rocket, 'it waits while the ball is still in the lane');
   sp.phase = 'play';
   sp.gate = true;
   sp.ball = { x: XC, y: 600, vx: 0, vy: 0 };

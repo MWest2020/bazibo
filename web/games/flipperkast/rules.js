@@ -578,6 +578,8 @@ function chargeUp(st, ev, n, x = 0, y = 0) {
   const ch = TABLES[st.table].charge;
   // (nothing of its kinds left dark: the ring has nothing to bring, so it neither fills nor sounds)
   if (!ch || st.chargeGift || st.phase === 'done' || !chargeOpen(st)) return;
+  // (space's jackpot with two balls in play: the moon's gold ring shows instead of the ring, which neither fills nor sounds)
+  if (st.extra.length && st.lit.jackpot.length && !st.lit.jackpot[0]) return;
   st.charge = Math.min(ch.need, st.charge + n);
   ev.push({ kind: 'charge', n: st.charge, x, y }); // (x, y: where it came from, for the little spark to the ring)
   if (st.charge < ch.need) return;
@@ -1444,7 +1446,8 @@ export function step(st, input = {}, rand = Math.random) {
   }
   friendCheck(st, ev);
   // (it lands only while a ball plays: never a rocket ball launched beside one waiting on the spring)
-  if (st.chargeGift && st.time >= st.chargeGift.at && (st.phase === 'play' || st.phase === 'hole')) chargeLands(st, ev);
+  // (and out on the field: never in the step after a launch, with the ball still in the shooter lane)
+  if (st.chargeGift && st.time >= st.chargeGift.at && ((st.phase === 'play' && st.gate) || st.phase === 'hole')) chargeLands(st, ev);
   if (st.phase === 'hole') {
     // in the hole: kept a moment, then popped out upwards (the last shot: done)
     st.hole.wait -= STEP;
