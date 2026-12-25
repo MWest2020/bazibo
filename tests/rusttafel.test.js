@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs';
 import * as S from '../web/games/rusttafel/sand.js';
 import * as T from '../web/games/rusttafel/tray.js';
 import * as SC from '../web/games/rusttafel/scenes.js';
-import { drawSandRows, sandTable, drawTray, grainOf } from '../web/games/rusttafel/sand-draw.js';
+import { smoothLook, drawSand, drawTray, markAt, LOOSE } from '../web/games/rusttafel/sand-draw.js';
 import { tileSvg, activitySvg, swatchSvg, toolSvg, bottleSvg, WIND_COLOURS } from '../web/games/rusttafel/art.js';
 import { meta, ACTIVITIES, FREE_ACTIVITIES } from '../web/games/rusttafel/meta.js';
 import { mix, nameOf } from '../web/games/verf/mix.js';
@@ -115,27 +115,46 @@ test('the toverlepel mixes the grains under it as Verf mengen mixes paint (yello
   assert.deepEqual(S.mixDrops([[{ geel: 1 }, 10], [{ blauw: 1 }, 10]]), { geel: 6, blauw: 6 });
 });
 
-test('every sand colour has its own pattern (colour is never the only cue), drawn fixed to the cell', () => {
+test('every sand colour has its own pattern (colour is never the only cue); the heap is smooth, flat and outlined, no pixel grains', () => {
   assert.equal(new Set(S.PATTERNS).size, S.SAND_COLOURS.length);
   assert.equal(S.SAND_COLOURS.length, 8);
-  for (const p of S.PATTERNS.filter((x) => x !== 'plain')) {
+  const P = 16;
+  for (const p of [...S.PATTERNS.filter((x) => x !== 'plain'), S.MIX_PATTERN]) {
     let marks = 0;
-    for (let y = 0; y < 12; y++) for (let x = 0; x < 12; x++) marks += S.patternAt(p, x, y);
-    assert.ok(marks > 4 && marks < 100, `${p}: ${marks}`);
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) marks += markAt(p, x, y, P);
+    assert.ok(marks > 40 && marks < 1300, `${p}: ${marks}`);
   }
-  // the patterns differ from each other on a 12 x 12 patch
-  const sig = (p) => Array.from({ length: 144 }, (_, i) => S.patternAt(p, i % 12, Math.floor(i / 12))).join('');
+  // the patterns differ from each other on a 48 x 48 patch
+  const sig = (p) => Array.from({ length: 48 * 48 }, (_, i) => markAt(p, i % 48, Math.floor(i / 48), P)).join('');
   assert.equal(new Set(S.PATTERNS.map(sig)).size, S.PATTERNS.length);
-  // the drawing: a grain's colour depends on its place only (no flicker as grains fall)
-  const s = S.createSand(30, 30, 1);
-  S.fill(s, 0.5);
-  const pix = new Uint32Array(900);
-  const tab = sandTable(s);
-  drawSandRows(s, pix, tab, 0, 29);
-  const again = new Uint32Array(900);
-  drawSandRows(s, again, tab, 0, 29);
+  // the drawing: a flat heap of yellow (plain) settles; inside it one flat colour, an ink line on top, paper above
+  const s = S.createSand(40, 40, 1);
+  for (let y = 30; y < 40; y++) for (let x = 0; x < 40; x++) s.grid[y * 40 + x] = 1;
+  const sc = 3;
+  const look = smoothLook(s, sc, P, 0.5);
+  const pix = new Uint32Array(40 * sc * 40 * sc);
+  for (let k = 0; k <= LOOSE + 1; k++) drawSand(s, look, pix, k ? null : [0, 39], k === 0);
+  const W = 40 * sc;
+  const col = (x, y) => pix[y * W + x];
+  const inside = new Set();
+  for (let y = 34 * sc; y < 39 * sc; y++) for (let x = 3 * sc; x < 37 * sc; x++) inside.add(col(x, y));
+  assert.equal(inside.size, 1, 'plain yellow: one flat colour inside, no grain noise');
+  const ink = 0xff000000 | (0x5c << 16) | (0x24 << 8) | 0x28;
+  const column = Array.from({ length: 40 * sc }, (_, y) => col(60, y));
+  assert.ok(column.slice(25 * sc, 31 * sc).includes(ink >>> 0), 'an ink line on the heap');
+  assert.notEqual(column[10 * sc], column[35 * sc], 'paper above, sand below');
+  // drawn twice it is the same (the patterns are fixed to the canvas, nothing flickers)
+  const again = new Uint32Array(pix.length);
+  const look2 = smoothLook(s, sc, P, 0.5);
+  for (let k = 0; k <= LOOSE + 1; k++) drawSand(s, look2, again, k ? null : [0, 39], k === 0);
   assert.deepEqual(again, pix);
-  assert.ok(new Set([0, 1, 2, 3].map(() => grainOf(3, 4))).size === 1);
+  // a loose grain (it just moved) is a small grain of its colour, not part of the outlined heap
+  s.grid[5 * 40 + 20] = 2;
+  S.markAll(s);
+  drawSand(s, look, pix, S.takeDirty(s));
+  const mid = col(20 * sc + 1, 5 * sc + 1);
+  assert.notEqual(mid, ink >>> 0);
+  assert.notEqual(mid, col(5, 5));
 });
 
 test('the tray from above: digging moves sand, never makes or loses any; the castle stands; Weer rustig smooths it flat', () => {
@@ -204,7 +223,38 @@ test('water runs downhill into a dug moat and stays there, then soaks in slowly;
   assert.equal(T.totals(t).water, 0, 'it soaks in at last');
 });
 
-test('the tray is drawn lit from the top left: a furrow has a dark and a light edge', () => {
+test('the rake leaves four even grooves at any speed, and Weer rustig smooths them away', () => {
+  // Mark, 24 Dec 2026: "Zandharkje werkte niet goed" (v2 dug a little per call: a normal stroke left nothing to see)
+  const grooves = (stepLen) => {
+    const t = T.createTray(120, 60);
+    for (let x = 10; x <= 110; x += stepLen) T.rake(t, x, 30, 1, 0, 5);
+    for (let k = 0; k < 300; k++) T.step(t);
+    return t;
+  };
+  const slow = grooves(0.1);
+  const fast = grooves(0.9);
+  const col = (t, x) => Array.from({ length: 60 }, (_, y) => t.h[y * 120 + x]);
+  for (const t of [slow, fast]) {
+    const c = col(t, 60);
+    // four grooves below the furrow band, with ridges between them above flat sand
+    let down = 0;
+    for (let y = 1; y < 60; y++) if (c[y] < T.BASE - T.BAND_STEP && c[y - 1] >= T.BASE - T.BAND_STEP) down++;
+    assert.equal(down, 4, `four grooves: ${c.map((v) => v.toFixed(2)).join(' ')}`);
+    assert.ok(Math.max(...c) > T.BASE + 0.05, 'ridges between them');
+  }
+  // the same grooves whether the finger was slow (many points) or fast (few)
+  const a = col(slow, 60);
+  const b = col(fast, 60);
+  for (let y = 0; y < 60; y++) assert.ok(Math.abs(a[y] - b[y]) < 0.08, `row ${y}: ${a[y]} ${b[y]}`);
+  // raking never makes or loses sand; Weer rustig leaves the tray flat
+  const before = T.totals(T.createTray(120, 60)).sand;
+  assert.ok(Math.abs(T.totals(slow).sand - before) < 1e-2);
+  T.calm(slow);
+  for (let k = 0; k < 200; k++) T.step(slow);
+  assert.ok(slow.h.every((v) => Math.abs(v - T.BASE) < 1e-6), 'flat again');
+});
+
+test('the tray is drawn in flat bands: a furrow has a dark contour, its banks are light', () => {
   const t = T.createTray(40, 40);
   for (let y = 5; y < 35; y++) T.dig(t, 20, y);
   const pix = new Uint32Array(1600);

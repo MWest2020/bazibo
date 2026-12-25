@@ -8,7 +8,7 @@ time in each frame), always with fingers or sand moving (a still scene sleeps an
 
   strooien  pour (two fingers pouring and moving), lepel (the toverlepel stirring two colours with two fingers),
             shake (half full, then Schudden), avalanche (the upper 60% falling at once), fles (a bottle filling)
-  graven    dig (two fingers digging furrows), water (two fingers pouring water into them), rustig (Weer rustig's wave)
+  graven    dig (two fingers digging furrows), rake (two fingers raking grooves), water (two fingers pouring water into them), rustig (Weer rustig's wave)
   vijver    rings (three fingers tapping and moving: rings, fish called and scattered, lily pads)
   lichtjes  gather (two fingers held and moving, the lights round them), apart (just let go)
   kleurenwind ribbons (three fingers swiping at once), leaves (the same with Blaadjes: leaves dropped all along),
@@ -148,6 +148,8 @@ def run(rate, seconds, target=0):
             # Graven en bouwen
             start(page, "graven")
             out.append(("graven", "dig", moving(page, cdp, [(0.2, 0.3), (0.6, 0.6)], seconds, lambda k, i: (min(w, h) * 0.3 * math.sin(k / 10 + i), min(w, h) * 0.15 * math.sin(k / 7)))))
+            tap_tool(page, "[data-tool='harken']")
+            out.append(("graven", "rake", moving(page, cdp, [(0.2, 0.25), (0.55, 0.65)], seconds, lambda k, i: (min(w, h) * 0.35 * math.sin(k / 14 + i), min(w, h) * 0.2 * math.sin(k / 9)))))
             tap_tool(page, "[data-tool='kasteel']")
             x, y = at(page, 0.5, 0.5)
             page.touchscreen.tap(x, y)

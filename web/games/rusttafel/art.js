@@ -4,8 +4,11 @@
 // pattern, drawn here as marks inside the swatch so colour is never the only cue.
 import { mix } from '../verf/mix.js';
 import { SAND_COLOURS, PATTERNS, BOTTLES } from './sand.js';
+import { castleSvg } from './castle.js';
 
-export const INK = '#2e2a5a';
+export const INK = '#28245c'; // the brand's ink (v2 had its own, a shade off)
+/** One white shine per object, as every Bazibo picture has. */
+const shine = (d, w = 2.5) => `<path d="${d}" fill="none" stroke="#fff" stroke-width="${w}" stroke-linecap="round" opacity="0.55"/>`;
 const f1 = (n) => +n.toFixed(1);
 
 /** The hex of a sand colour (a pot of Verf mengen). */
@@ -49,32 +52,35 @@ export function patternMarks(pattern, cx, cy, r, ink, w = 1.6) {
   return s;
 }
 
-/** A round swatch of a sand colour with its pattern (the colour buttons). */
+/** A round swatch of a sand colour with its pattern and one shine (the colour buttons: Kralen's bead, Tekenen's swatch). */
 export function swatchSvg(pot) {
   const i = SAND_COLOURS.indexOf(pot);
   const hex = sandHex(pot);
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" fill="${hex}" stroke="${INK}" stroke-width="2.5"/>${patternMarks(PATTERNS[i], 20, 20, 15, markInk(pot))}</svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17.5" fill="${hex}" stroke="${INK}" stroke-width="2.5"/>${patternMarks(PATTERNS[i], 20, 20, 14, markInk(pot))}${shine('M8 15.5a13 13 0 0 1 7.5-7.5')}</svg>`;
 }
 
 // ---------- tools ----------
 
+// an outlined stroke: the path once in ink, wider, and once in its colour (as Mijn tuintje's bird legs)
+const outlined = (d, colour, w) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${w + 5}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${colour}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+
 const TOOL_SVG = {
-  // the toverlepel: a wooden spoon with three little stars
-  lepel: `<path d="M12 31l12-12" stroke="#a86b3c" stroke-width="4.5" stroke-linecap="round"/><ellipse cx="27.5" cy="15.5" rx="6.5" ry="8.5" transform="rotate(45 27.5 15.5)" fill="#e2b07a" stroke="${INK}" stroke-width="2.2"/><path d="M8 8l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="#f5c542" stroke="${INK}" stroke-width="1.1" stroke-linejoin="round"/><circle cx="33" cy="31" r="2" fill="#f5c542" stroke="${INK}" stroke-width="1"/><circle cx="18" cy="6" r="1.6" fill="#f5c542" stroke="${INK}" stroke-width="1"/>`,
-  // Schudden: a tray between two wiggle marks
-  schud: `<rect x="9" y="13" width="22" height="16" rx="3" fill="#f2cf8f" stroke="${INK}" stroke-width="2.4"/><path d="M11 24q4-4 9-1t9-2" fill="none" stroke="#c98f52" stroke-width="2.2" stroke-linecap="round"/><path d="M4 15q-2 6 0 12M36 15q2 6 0 12" fill="none" stroke="${INK}" stroke-width="2.4" stroke-linecap="round"/>`,
+  // the toverlepel: a wooden spoon with a little heap of a mixed colour in its bowl, and two stars
+  lepel: `${outlined('M10 32L22 20', '#d9b48a', 4)}<ellipse cx="27" cy="14" rx="7" ry="9" transform="rotate(45 27 14)" fill="#e7c398" stroke="${INK}" stroke-width="2.5"/><path d="M22.5 15.5c1.5-4 6-5.5 9-3-1 3.5-5 5.5-9 3z" fill="#7b9a52"/>${shine('M23 10.5q2-2.5 5-2.6', 2)}<path d="M8 7l1.2 2.6 2.8.4-2 2 .5 2.8-2.5-1.3-2.5 1.3.5-2.8-2-2 2.8-.4z" fill="#ffc531" stroke="${INK}" stroke-width="1.4" stroke-linejoin="round"/><circle cx="33" cy="31" r="2.2" fill="#ffc531" stroke="${INK}" stroke-width="1.4"/>`,
+  // Schudden: the sand box (a plank and a heap) with two little arcs on each side
+  schud: `<path d="M10 28q5-12 10-12t10 12z" fill="#e9b43f" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="7" y="27" width="26" height="6" rx="2" fill="#d9b48a" stroke="${INK}" stroke-width="2.5"/>${shine('M15 22q2-3 4-4', 2)}<path d="M4 14q-2 5 0 10M36 14q2 5 0 10M8.5 11q-1.5 3 0 6M31.5 11q1.5 3 0 6" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/>`,
   // a bottle (the flesje button)
-  fles: `<path d="M17 5h6v9c5 2 7 6 7 10v9a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3v-9c0-4 2-8 7-10z" fill="#e3f1f5" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M11 28h18v5a2 2 0 0 1-2 2H13a2 2 0 0 1-2-2z" fill="#e69aa3"/><path d="M11 23h18v5H11z" fill="#86b2dc"/><path d="M15 5h10" stroke="${INK}" stroke-width="2.6" stroke-linecap="round"/>`,
-  // graven: a finger-wide furrow with its light and dark edge
-  graven: `<rect x="4" y="6" width="32" height="28" rx="5" fill="#f2cf8f" stroke="${INK}" stroke-width="2.3"/><path d="M8 25c6-10 12 4 24-10" fill="none" stroke="#f9e3b4" stroke-width="9" stroke-linecap="round"/><path d="M8 25c6-10 12 4 24-10" fill="none" stroke="#dcae6c" stroke-width="5" stroke-linecap="round"/><path d="M9 27c6-10 12 4 24-10" fill="none" stroke="#b98a52" stroke-width="1.6" stroke-linecap="round"/>`,
-  // harken: a rake
-  harken: `<path d="M20 4v16" stroke="#a86b3c" stroke-width="3.5" stroke-linecap="round"/><path d="M7 21h26" stroke="${INK}" stroke-width="4" stroke-linecap="round"/><path d="M9 22v11M15.7 22v11M24.3 22v11M31 22v11" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`,
-  // kasteel: a sand castle tower
-  kasteel: `<path d="M9 34V15h4v4h4v-4h6v4h4v-4h4v19z" fill="#f9e3b4" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="M17 34v-7a3 3 0 0 1 6 0v7" fill="#dcae6c" stroke="${INK}" stroke-width="2"/><path d="M20 4v8M20 4l7 3-7 3" fill="#ef84b6" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/>`,
-  // water: a little bucket pouring
-  water: `<g transform="rotate(-28 18 18)"><path d="M8 10h20l-3 20H11z" fill="#f9e3b4" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M6 10h24" stroke="${INK}" stroke-width="3" stroke-linecap="round"/></g><path d="M29 22q3 5 1 10" fill="none" stroke="#4cc0b4" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="35" r="2.4" fill="#4cc0b4" stroke="${INK}" stroke-width="1.2"/>`,
-  // Weer rustig: three slow waves
-  rustig: `<g fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"><path d="M5 13q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 21q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 29q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/></g>`,
+  fles: `<path d="M17 5h6v9c5 2 7 6 7 10v9a3 3 0 0 1-3 3H13a3 3 0 0 1-3-3v-9c0-4 2-8 7-10z" fill="#e4f3f8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M11.3 28h17.4v5a1.7 1.7 0 0 1-1.7 1.7H13a1.7 1.7 0 0 1-1.7-1.7z" fill="#ef84b6"/><path d="M11.3 23h17.4v5H11.3z" fill="#74b4ea"/>${shine('M13.5 19v5', 2)}<path d="M15 5h10" stroke="${INK}" stroke-width="2.8" stroke-linecap="round"/>`,
+  // graven: a toy spade
+  graven: `${outlined('M23 17L33 7', '#d9b48a', 3.5)}${outlined('M29.5 4.5l6 6', '#d9b48a', 3.5)}<path d="M12 14l14 14-4 4c-4 4-10 5-16 4-1-6 0-12 4-16z" fill="#e85d56" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${shine('M10.5 21c-1.5 3-2 6-2 9', 2)}`,
+  // harken: a toy rake
+  harken: `${outlined('M20 24V5', '#56b6e8', 3.5)}${outlined('M9 25v9M16.3 25v9M23.7 25v9M31 25v9', '#ffc531', 3)}${outlined('M8 25h24', '#ffc531', 4)}`,
+  // kasteel: the castle sticker itself
+  kasteel: `<g transform="translate(1 0) scale(0.8)">${castleSvg()}</g>`,
+  // water: a little bucket and a drop
+  water: `<path d="M11 12C11 2 29 2 29 12" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/><path d="M10 15h20l-2.4 17a2.5 2.5 0 0 1-2.5 2.2H14.9a2.5 2.5 0 0 1-2.5-2.2z" fill="#56b6e8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="7.5" y="11" width="25" height="5.5" rx="2.5" fill="#9ed8f5" stroke="${INK}" stroke-width="2.5"/>${shine('M14.5 20l1 9', 2)}<path d="M35 22c1.8 2.6 2.8 4.2 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.4 1-3 2.8-5.6z" fill="#9ed8f5" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
+  // Weer rustig: three slow waves (in the button's own colour)
+  rustig: `<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 21q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 29q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/></g>`,
   back: `<path d="M24 9 13 20l11 11" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 /** A tool's picture (40 x 40). */
@@ -88,64 +94,62 @@ export function bottleSvg(id) {
     rond: 'M17 4h6v11a11 11 0 1 1-6 0z',
     pot: 'M11 9h18v3c3 1 4 3 4 6v14a4 4 0 0 1-4 4H11a4 4 0 0 1-4-4V18c0-3 1-5 4-6z',
   }[id];
-  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${shape}" fill="#e3f1f5" stroke="${INK}" stroke-width="2.3" stroke-linejoin="round"/><path d="M12 30h16" stroke="#e69aa3" stroke-width="4"/><path d="M12 25h16" stroke="#86b2dc" stroke-width="4"/></svg>`;
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="${shape}" fill="#e4f3f8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><path d="M12.5 30h15" stroke="#ef84b6" stroke-width="4"/><path d="M12.5 25.5h15" stroke="#74b4ea" stroke-width="4"/>${shine('M14 19v4', 2)}</svg>`;
 }
 
-// ---------- the activities' pictures (menu cards, 160 x 100) ----------
+// ---------- the activities' pictures (menu cards, 152 x 120, shown 76 x 60) ----------
+// Loose cut-paper objects on the white card, as Verf mengen's paint blobs (Fable's direction v3), no framed mini scenes;
+// outlines 5 units = 2.5 CSS px as shown.
+const G = `stroke="${INK}" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"`;
+
+function heaps(withBlue = true) {
+  let s = `<g ${G}>`;
+  if (withBlue) s += `<path d="M74 106Q98 44 108 44T142 106z" fill="${sandHex('blauw')}"/>`;
+  s += `<path d="M36 106Q64 26 76 26T116 106z" fill="${sandHex('rood')}"/><path d="M8 106Q32 60 42 60T76 106z" fill="${sandHex('geel')}"/><path d="M6 106h140" fill="none"/></g>`;
+  return s;
+}
 
 function sandCard() {
-  let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#f6eedd" stroke="${INK}" stroke-width="3"/>`;
-  // a heap of three colours poured on top of each other, each with its marks, and a stream of grains from above
-  const heap = (pot, d, pattern, cx, cy, r) => `<path d="${d}" fill="${sandHex(pot)}"/>${patternMarks(pattern, cx, cy, r, markInk(pot), 1.3)}`;
-  s += heap('blauw', 'M10 96L52 60h12l46 36z', 'hstripes', 58, 84, 9);
-  s += heap('geel', 'M58 96L96 58h10l46 38z', 'plain', 0, 0, 0);
-  s += heap('rood', 'M40 96L74 72h8l34 24z', 'dots', 78, 88, 7);
-  for (let k = 0; k < 8; k++) s += `<circle cx="${f1(101 + Math.sin(k * 1.7) * 2.5)}" cy="${f1(10 + k * 6)}" r="2.1" fill="${sandHex('geel')}" stroke="${INK}" stroke-width="0.7"/>`;
-  s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
+  let s = heaps();
+  s += `<g fill="#fff"><circle cx="68" cy="62" r="3"/><circle cx="84" cy="62" r="3"/><circle cx="76" cy="78" r="3"/><circle cx="94" cy="80" r="3"/></g>`;
+  s += `<path d="M112 70h14M108 84h24M118 96h20" stroke="#9cc0f0" stroke-width="4" stroke-linecap="round" fill="none"/>`;
+  s += `<g fill="${sandHex('rood')}"><circle cx="76" cy="6" r="4"/><circle cx="73" cy="17" r="3.4"/></g>`;
   return s;
 }
 
 function trayCard() {
-  let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#f2cf8f" stroke="${INK}" stroke-width="3"/>`;
-  // a furrow with its ridge and its cut-paper edge, a pool, and a castle from above
-  s += `<path d="M14 34c20-14 40 10 66-6" fill="none" stroke="#f9e3b4" stroke-width="13" stroke-linecap="round"/><path d="M14 34c20-14 40 10 66-6" fill="none" stroke="#dcae6c" stroke-width="7" stroke-linecap="round"/><path d="M15 36c20-14 40 10 66-6" fill="none" stroke="#b98a52" stroke-width="2" stroke-linecap="round"/>`;
-  s += `<path d="M18 70c6-10 26-10 34-2s-2 18-16 18-24-6-18-16z" fill="#9fdcd4"/><path d="M23 72c6-7 20-7 25-1s-2 12-12 12-17-4-13-11z" fill="#4cc0b4"/>`;
-  s += `<g transform="translate(84 20) scale(1.6)">${castleSvg('#ef84b6', true, true)}</g>`;
-  s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
-  return s;
+  return `<path d="M10 108Q76 78 142 108z" fill="#f2cf8f" ${G}/><g transform="translate(28 4) scale(2.1)">${castleSvg(FLAG_CARD)}</g><g transform="translate(96 60) scale(1.3)">${TOOL_SVG.graven}</g>`;
 }
+const FLAG_CARD = '#ef84b6';
 
-/** A round fish seen from above, nose to +x (the pond and its card). */
-export function fishSvg(x, y, rot, c, c2, sc = 1) {
-  const DK = INK;
-  const fin = (sd) => `<ellipse cx="2" cy="${sd * 24}" rx="11" ry="6.5" transform="rotate(${sd * 34} 2 ${sd * 24})" fill="${c2}" stroke="${DK}" stroke-width="3"/>`;
-  return `<g transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(rot)}) scale(${sc})"><path d="M-26 0C-44 -6 -58 -22 -62 -14S-52 0 -62 14S-44 6 -26 0z" fill="${c2}" stroke="${DK}" stroke-width="3" stroke-linejoin="round"/>${fin(-1)}${fin(1)}<ellipse cx="0" cy="0" rx="34" ry="23" fill="${c}" stroke="${DK}" stroke-width="3"/><ellipse cx="-8" cy="-3" rx="12" ry="8" fill="${c2}"/><circle cx="20" cy="-11" r="4.2" fill="${INK}"/><circle cx="20" cy="11" r="4.2" fill="${INK}"/></g>`;
+/** A fish seen from above, nose to +x, in a 48 x 32 box (the pond's card; scenes.js draws the pond's own). */
+export function fishSvg(c = '#ff8a5b', c2 = '#fff6e0') {
+  return `<g stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M13 16L2 6q4 10 0 20z" fill="${c2}"/><path d="M27 7q-5-6-10-3 4 2 4.5 5zM27 25q-5 6-10 3 4-2 4.5-5z" fill="${c2}"/><path d="M10 16C10 8 21 4.5 31 6c9 1.4 15 5.5 15 10s-6 8.6-15 10C21 27.5 10 24 10 16z" fill="${c}"/></g><path d="M17 13c3-3 9-2.5 10 2.5-1 5.5-7 6-10 3.5z" fill="${c2}"/>${shine('M20 8.8q6-2.3 12-.6', 1.8)}<circle cx="38.5" cy="10.8" r="2.9" fill="${INK}"/><circle cx="38.5" cy="21.2" r="2.9" fill="${INK}"/><circle cx="39.4" cy="9.9" r="1" fill="#fff"/><circle cx="39.4" cy="20.3" r="1" fill="#fff"/><circle cx="33.8" cy="9.6" r="2" fill="#ff8fb1" opacity="0.75"/><circle cx="33.8" cy="22.4" r="2" fill="#ff8fb1" opacity="0.75"/>`;
 }
 
 function pondCard() {
-  const DK = INK;
-  let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#1b8a90" stroke="${INK}" stroke-width="3"/>`;
-  for (const [r, o] of [[10, 0.9], [20, 0.7], [30, 0.5], [40, 0.3]]) s += `<circle cx="66" cy="48" r="${r}" fill="none" stroke="#d6f6f2" stroke-width="2.5" opacity="${o}"/>`;
-  s += `<circle cx="66" cy="48" r="5" fill="#ffffff" opacity="0.85"/>`;
-  s += `<g transform="translate(128 26) rotate(20)"><path d="M0 0L18 -4A18 18 0 1 0 18 4Z" fill="#62b96b" stroke="${DK}" stroke-width="2"/></g>`;
-  s += `<g transform="translate(26 80) rotate(200)"><path d="M0 0L13 -3A13 13 0 1 0 13 3Z" fill="#62b96b" stroke="${DK}" stroke-width="2"/></g>`;
-  s += fishSvg(118, 72, -150, '#f59a62', '#ffd9b8', 0.36) + fishSvg(28, 26, 30, '#ffd23f', '#fff1b8', 0.32);
-  s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
+  return `<circle cx="52" cy="62" r="34" fill="none" stroke="#9ed8f5" stroke-width="6"/><circle cx="52" cy="62" r="18" fill="none" stroke="#9ed8f5" stroke-width="5" opacity="0.7"/><g transform="translate(42 6)"><path d="M96 66a34 34 0 1 1-10-24L62 66z" fill="#7cc47a" ${G}/><path d="M62 66l-22-10M62 66l-12 22M62 66l8-28" stroke="#4f9a55" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(14 44) scale(1.7)">${fishSvg()}</g>`;
+}
+
+/** A firefly light: a pale halo, a core with a rim. */
+const light = (x, y, k = 1) => `<circle cx="${x}" cy="${y}" r="${f1(12 * k)}" fill="#f4ff9a" opacity="0.45"/><circle cx="${x}" cy="${y}" r="${f1(6.5 * k)}" fill="#fbffd0" stroke="${INK}" stroke-width="2.5"/>`;
+
+function lightsCard() {
+  // a loose cut-paper evening on the white card: a night-blue hill blob, the crescent moon and three lights, outlined
+  let s = `<path d="M10 104Q12 70 40 64T92 58 142 74V104z" fill="#26315f" ${G}/>`;
+  s += `<path d="M98 10a24 24 0 1 0 18 41 20 20 0 1 1-18-41z" fill="#fff1b8" ${G}/>`;
+  for (const [x, y] of [[28, 22], [62, 14], [50, 40]]) s += `<path d="M${x} ${y - 6}l1.8 4.2 4.2 1.8-4.2 1.8-1.8 4.2-1.8-4.2-4.2-1.8 4.2-1.8z" fill="#ffd166" stroke="${INK}" stroke-width="2.2" stroke-linejoin="round"/>`;
+  s += light(44, 84, 0.9) + light(76, 78) + light(110, 90, 0.8);
   return s;
 }
 
-function lightsCard() {
-  let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#1e2258" stroke="${INK}" stroke-width="3"/>`;
-  s += `<path d="M4 80q40-14 80-4t72-6V94a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z" fill="#2d3378"/>`;
-  s += `<circle cx="62" cy="44" r="26" fill="#ffc861" opacity="0.22"/><circle cx="62" cy="44" r="14" fill="#ffd98a" opacity="0.3"/>`;
-  for (let i = 0; i < 16; i++) {
-    const a = i * 2.39996;
-    const d = 6 + Math.sqrt(i) * 5.5;
-    s += `<circle cx="${f1(62 + Math.cos(a) * d)}" cy="${f1(44 + Math.sin(a) * d * 0.9)}" r="2.2" fill="#fff2c2"/>`;
-  }
-  for (const [x, y] of [[120, 24], [134, 52], [108, 66], [22, 22], [30, 60], [146, 18]]) s += `<circle cx="${x}" cy="${y}" r="4.5" fill="#ffc861" opacity="0.3"/><circle cx="${x}" cy="${y}" r="2" fill="#fff2c2"/>`;
-  s += `<circle cx="62" cy="44" r="5" fill="#fff8e0"/>`;
-  s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
+function windCard() {
+  let s = '';
+  // two paper streamers, each outlined in ink (the card's picture; in the scene the ribbons' edge is their own colour)
+  const rib = (d, edge, fill) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="27" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${edge}" stroke-width="22" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="15" stroke-linecap="round"/>`;
+  s += rib('M18 44Q52 10 78 44T136 40', '#74b4ea', '#a3d2f2');
+  s += rib('M16 86Q50 108 80 76T136 84', '#ef84b6', '#f5a9cb');
+  s += `<g transform="translate(100 50) rotate(-20 24 16) scale(2)"><path d="M2 8C6 1 15 0 22 8 15 16 6 15 2 8z" fill="#f08a5e" stroke="${INK}" stroke-width="1.8" stroke-linejoin="round"/><path d="M5 8h13M10 8l3-3M12 8l3 3" fill="none" stroke="#c8653a" stroke-width="1.3" stroke-linecap="round"/></g>`;
   return s;
 }
 
@@ -201,43 +205,18 @@ const MODE_SVG = {
 };
 export const modeSvg = (id) => `<svg viewBox="0 0 48 48" aria-hidden="true">${MODE_SVG[id] || ''}</svg>`;
 
-/**
- * A sand castle seen from above (40 x 40, its middle at 20 20): a square wall with its battlements (the notches drawn as
- * ticks across the wall's top), a round tower on every corner, the yard, the keep with its pennant. `small`: for a
- * little picture (the menu card), without the ticks and the keep. scenes.js castleSprite draws the same.
- */
-export function castleSvg(flag = '#ef84b6', shadow = true, small = false) {
-  const T = [[9.7, 9.7], [30.3, 9.7], [30.3, 30.3], [9.7, 30.3]];
-  const sh = shadow ? `<g fill="#b98a52"><rect x="11.7" y="12.2" width="20.6" height="20.6" rx="1"/>${T.map(([x, y]) => `<circle cx="${f1(x + 2)}" cy="${f1(y + 2.5)}" r="4.4"/>`).join('')}</g>` : '';
-  const wall = `<rect x="9.7" y="9.7" width="20.6" height="20.6" rx="1" fill="#f9e3b4" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="14.7" y="14.7" width="10.6" height="10.6" rx="1" fill="#dcae6c" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`;
-  const ticks = `<path d="M17 9.7v5M20 9.7v5M23 9.7v5M17 25.3v5M20 25.3v5M23 25.3v5M9.7 17h5M9.7 20h5M9.7 23h5M25.3 17h5M25.3 20h5M25.3 23h5" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`;
-  const towers = T.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="4.4" fill="#f9e3b4" stroke="${INK}" stroke-width="2.5"/><circle cx="${x}" cy="${y}" r="1.7" fill="#dcae6c"/>`).join('');
-  const keep = `<circle cx="20" cy="20" r="3.7" fill="#f9e3b4" stroke="${INK}" stroke-width="2"/>`;
-  return `${sh}${wall}${small ? '' : ticks}${towers}${small ? '' : keep}<path d="M20 20V9.5" stroke="${INK}" stroke-width="2" stroke-linecap="round"/><path d="M20 9l9.5 3.6-9.5 3.6z" fill="${flag}" stroke="${INK}" stroke-width="1.5" stroke-linejoin="round"/><circle cx="20" cy="20" r="1.5" fill="${INK}"/>`;
-}
-export const FLAGS = Object.freeze(['#ef84b6', '#e9b43f', '#74b4ea', '#f08a5e', '#a79bf2', '#4cc0b4']);
-
-function windCard() {
-  let s = `<rect x="2" y="2" width="156" height="96" rx="12" fill="#fcf8f1" stroke="${INK}" stroke-width="3"/>`;
-  const rib = [
-    ['M16 36C40 20 64 52 92 40S128 20 144 30', 0, 'dots'],
-    ['M30 84C44 62 64 58 82 44S110 22 132 16', 1, 'hstripes'],
-    ['M144 76C120 88 104 66 80 72S44 88 20 70', 2, 'diag'],
-  ];
-  for (const [d, i] of rib) s += `<path d="${d}" fill="none" stroke="${WIND_COLOURS[i].hex}" stroke-width="16" stroke-linecap="round" opacity="0.88"/>`;
-  s += leafAt(LEAVES[0], '#f08a5e', 'translate(118 58) rotate(-25) scale(1.3) translate(-12 -12)') + leafAt(LEAVES[2], '#e9b43f', 'translate(140 46) rotate(35) scale(0.9) translate(-12 -12)') + leafAt(PETALS[0], '#ef84b6', 'translate(58 22) rotate(15) scale(0.9) translate(-12 -12)');
-  s += `<rect x="2" y="2" width="156" height="96" rx="12" fill="none" stroke="${INK}" stroke-width="3"/>`;
-  return s;
-}
 
 const CARDS = { strooien: sandCard, graven: trayCard, vijver: pondCard, lichtjes: lightsCard, kleurenwind: windCard };
 /** The picture of an activity (the menu's cards). */
-export const activitySvg = (id) => `<svg class="rt-card-svg" viewBox="0 0 160 100" aria-hidden="true">${CARDS[id]()}</svg>`;
+export const activitySvg = (id) => `<svg class="rt-card-svg" viewBox="0 0 152 120" aria-hidden="true">${CARDS[id]()}</svg>`;
 
-/** The home tile: the four calm tables in a square. */
+/** The home tile: one picture, no frame: two heaps of coloured sand, the castle standing on them, the moon, two grains. */
 export function tileSvg() {
-  const at = (x, y, inner) => `<g transform="translate(${x} ${y}) scale(0.62)">${inner}</g>`;
-  return `<svg class="rt-tile-svg" viewBox="0 0 208 130" aria-hidden="true">${at(2, 2, sandCard())}${at(106, 2, pondCard())}${at(2, 67, lightsCard())}${at(106, 67, windCard())}</svg>`;
+  let s = heaps(false);
+  s += `<g transform="translate(46 -8) scale(1.6)">${castleSvg(FLAG_CARD)}</g>`;
+  s += `<path d="M126 10a10 10 0 1 0 7 17 8.3 8.3 0 1 1-7-17z" fill="#fff1b8" stroke="#e6cf7a" stroke-width="3" stroke-linejoin="round"/>`;
+  s += `<circle cx="24" cy="34" r="4" fill="${sandHex('geel')}" stroke="${INK}" stroke-width="2"/><circle cx="20" cy="48" r="3.4" fill="${sandHex('geel')}" stroke="${INK}" stroke-width="2"/>`;
+  return `<svg class="rt-tile-svg" viewBox="0 0 152 120" aria-hidden="true">${s}</svg>`;
 }
 
 /** The padlock of "Voor begeleiders". */
