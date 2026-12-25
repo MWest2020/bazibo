@@ -17,7 +17,7 @@ to everyone (concepts only).
     (`giftAt`) call the butterfly: their petals turn gold and she flies down over the top flower; her first visit is a goal
     of its own (`friendGoal`, a butterfly in the row), and after that each visit brings the dark star nearest the flowers
     (`GIFT_TIME`); the flowers start again (with nothing dark left, they just stay in bloom). One goal left dark and none
-    lit for `friendGift` seconds (18; the quiet help came first): she brings it, so a game never turns into a hunt. The
+    lit for `friendGift` seconds (18, before the quiet help's 25, which aims only at stars): she brings it, so a game never turns into a hunt. The
     last shot starts with a shorter reach (`finaleReach`, growing to `HOLE_PULL` over `FINALE_GROW` seconds). With the
     simple player (skill 0.5, 40 seeds) a garden game takes about 26 s (the slowest 55 s), with a child tapping at random
     about 31 s (the slowest 45 s); it was 8 s and 14 s. The flowers call the butterfly in nearly every game. At rest the flippers' tips are too close for the ball to fall between them, so a
@@ -46,8 +46,9 @@ to everyone (concepts only).
   hole and every fast pass through a spinner (`CHARGE_SPIN_V`) two (`CHARGE_SPIN`); full (`charge.need`: 6 on the sea,
   `CHARGE_NEED` 8 in space) the hole sends its gift (`CHARGE_FLY`): on the sea a bubble to the dark star nearest the
   hole, in space a shooting star to a dark lane first (so bumper hits can light the last lane, and with it the rocket
-  ball), else to a star. Then the ring starts again; with nothing of those kinds dark it waits full; never in the last
-  shot. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  ball), else to a star. Then the ring starts again. With nothing of those kinds left dark the ring goes out (it neither
+  fills nor sounds: it never promises what it cannot bring); never in the last shot, and a gift lands only while a ball
+  plays (never a rocket ball beside one waiting on the spring). So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
   two sea games and one or two in a space game. The line "Raak de bumpers en de draaiers: zo vul je de lichtjes" once a
   table while the app is open, at the first light.
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
@@ -59,7 +60,8 @@ to everyone (concepts only).
   dies against a passive side). Closed outlanes on 3-5 and 6-7 (the inlane's outer wall is the slope from the outer wall
   to the pivot); on 8-10 the open outlane runs outside the inlane's guide, with its post and kickback. The drain walls
   run straight down under each pivot.
-- **The skill shot** (6-10, a gauge since round 13): while the ball waits on the spring a tall gauge stands in the
+- **The skill shot** (6-10, a gauge since round 13; the launch line says "Tik om te schieten, of houd vast tot de ster"
+  and the 6-7 and 8-10 how-to cards tell to let go at the star on the meter): while the ball waits on the spring a tall gauge stands in the
   shooter lane above it (`GAUGE`) with a gold band and a star beside it (`st.skill.band`, a share of a full pull; 0.24
   wide for 6-7, 0.17 for 8-10, somewhere in `SKILL_BAND`, a new place each ball; a quick tap never reaches it). Holding
   fills the gauge (`PULL_FULL` 1.1 s for a full pull; the ratchet ticks); inside the band the fill turns gold and the
@@ -69,9 +71,9 @@ to everyone (concepts only).
   ball leave the round top hardly changes over most of the spring's range, so a light on the round top alone could not be
   learnt.) The light on the round top still shows, small, where a pull in the middle of the band sends the ball
   (`leaveAngle`: that launch played once with the game's own physics). After the launch the gauge stays a second,
-  faded, showing where it stopped against the band; a miss gets a calm line, "Bijna! Houd iets langer vast." or "Bijna!
+  faded, showing where it stopped against the band; a miss after a real hold (at most three times a game) gets a calm line, "Bijna! Houd iets langer vast." or "Bijna!
   Laat iets eerder los.", never anything sad. For 3-5 every launch is a skill shot (`SKILL_ALWAYS`, no timing, no
-  band), only a sparkle and a sound. The line "Houd vast tot de meter bij de ster is, en laat los!" (6-10 only) once a
+  band, no light on the round top), only a sparkle and a sound. The line "Houd vast tot de meter bij de ster is, en laat los!" (6-10 only) once a
   table while the app is open: on the first ball of a second game, or after a ball ran out.
 - **The goal**: make every star shine (and the sea's slide, space's lanes), then shoot the ball into the hole. On the sea and space a loop is one of the
   goals: the ball shot up one side so hard that it runs along the round top and down the other side (a launch from the

@@ -19,7 +19,7 @@ import {
   LANE_GUIDE, LANE_Y, BAND, BAND_TOP, FLIP_REST, KICKBACK_Y, cleanAge, litCount, newGame, step, flipperLine,
   archPoints, lowerSide, swimAt, saverOn, helpOn, SPINNERS, SPINNER_Y, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
   OUT_GUIDE_X, goalsOf, starsOf as layoutNow, rampPath, GIFT_TIME, archAt, RAMP_ARROW, SKILL_SHOWN, PLUNGER_TOP as SPRING_TOP, bloomFull,
-  skillBand, CHARGE_FLY,
+  skillBand, CHARGE_FLY, chargeOpen,
 } from './rules.js';
 import { INK, PALETTES, ageArt, howSvg, keepSvg } from './art.js';
 import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt, satelliteArt, slingArt, slingFace, slideArt, petalArt, skillArt, skillStar, rocketTrail, lowerDetail, chargeRing, chargeGiftArt, skillGauge, GAUGE, chargeRadius } from './draw.js';
@@ -61,7 +61,9 @@ const CELEBRATE = 2.2; // seconds of shining before the win card, the ball resti
 const GLOW = 0.32; // seconds a bumper or slingshot glows softly after a hit (a fade, never a blink)
 const SKILL_ARC = 0.13; // 6-10: half the skill shot's light on the round top (radians): where the gauge's band sends the ball
 const GHOST = 1.1; // seconds the gauge stays, faded, after the spring was let go (where it stopped against the band)
-const GAUGE_BOX = Object.freeze([GAUGE.x - GAUGE.w / 2 - 34, GAUGE.y0 - 60, GAUGE.x + GAUGE.w / 2 + 34, GAUGE.y1 + 8]);
+// (as wide as the band's glow for the widest band, 6-7's)
+const GAUGE_PAD = (AGES.a6.skill * (GAUGE.y1 - GAUGE.y0)) / 2 + 20;
+const GAUGE_BOX = Object.freeze([GAUGE.x - GAUGE_PAD, GAUGE.y0 - 60, GAUGE.x + GAUGE_PAD, GAUGE.y1 + 24]);
 
 export function createFlipperkast(shell) {
   const { t, tap } = shell;
@@ -606,6 +608,7 @@ export function createFlipperkast(shell) {
         sfx.springGo(0.7);
         game.ring[`k${e.side}`] = 0.5;
       } else if (e.kind === 'finale') {
+        game.cgift = null; // (a gift on its way has nothing left to light)
         // the last star lands in the row first, then the hole glows with its line
         game.finaleSoon = true;
         renderTexts();
@@ -626,6 +629,7 @@ export function createFlipperkast(shell) {
           showHint('flipperkast.hintSkill', 0);
         } else showHint(game.age === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
       } else if (e.kind === 'all') {
+        game.cgift = null;
         game.finaleSoon = false;
         showHint('', 0);
         letGo();
@@ -1643,7 +1647,7 @@ export function createFlipperkast(shell) {
       if (helpOn(st) && !st.finale) disc(ctx, hx, hy, hr + 12 + hwave * 6, null, P.starLit, 3);
       const cue = moonCue(st);
       // the sea and space: the ring of lights the bumpers and spinners fill (not in the last shot)
-      if (tb.charge && !st.finale && cue !== 2) chargeRing(ctx, P, hx, hy, hr, st.charge, tb.charge.need, !!st.chargeGift, calm ? 0.5 : hwave, st.table === 'zee');
+      if (chargeOpen(st) && cue !== 2) chargeRing(ctx, P, hx, hy, hr, st.charge, tb.charge.need, !!st.chargeGift, calm ? 0.5 : hwave, st.table === 'zee');
       // the jackpot (space's replays): a gold ring breathing round the moon while two balls are in play; a dashed one
       // while the moon would send the rocket ball again
       if (cue === 2) {
@@ -1960,6 +1964,8 @@ export function createFlipperkast(shell) {
             chargeGift: game.st.chargeGift ? game.st.chargeGift.goal : null,
             friend: [...game.st.lit.friend],
             band: skillBand(game.st),
+            skillHit: !!game.st.skillHit,
+            ringOpen: chargeOpen(game.st),
           },
         start: (age, seed = 1) => {
           if (locked(age)) return false;

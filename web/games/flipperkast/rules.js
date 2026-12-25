@@ -99,7 +99,7 @@ export const TABLES = Object.freeze({
     giftAt: 3,
     finaleReach: 110,
     friendGoal: true,
-    friendGift: 18, // one goal left dark and none lit for this long: the butterfly brings it (as space's satellite)
+    friendGift: 18, // one goal left dark and none lit for this long: the butterfly brings it (as space's satellite; before the quiet help's 25 s, which aims at stars only)
     layouts: Object.freeze([
       Object.freeze([[252, 560, 30], [108, 480, 30], [396, 480, 30], [112, 244, 28]].map(Object.freeze)),
       Object.freeze([[252, 600, 30], [116, 520, 28], [388, 520, 28], [392, 244, 28]].map(Object.freeze)),
@@ -566,9 +566,16 @@ function friendLights(st, ev, goal) {
 }
 
 /** The ring round the hole fills by `n` (the sea and space); full, the hole sends its gift to a dark goal. */
+/** Is there still something the ring round the hole could bring (a dark goal of its kinds)? Else it shows no more. */
+export function chargeOpen(st) {
+  const ch = TABLES[st.table].charge;
+  return !!ch && !st.finale && ch.goals.some((g) => (st.lit[g] || []).some((x) => !x));
+}
+
 function chargeUp(st, ev, n) {
   const ch = TABLES[st.table].charge;
-  if (!ch || st.finale || st.chargeGift || st.phase === 'done') return;
+  // (nothing of its kinds left dark: the ring has nothing to bring, so it neither fills nor sounds)
+  if (!ch || st.chargeGift || st.phase === 'done' || !chargeOpen(st)) return;
   st.charge = Math.min(ch.need, st.charge + n);
   ev.push({ kind: 'charge', n: st.charge });
   if (st.charge < ch.need) return;
@@ -581,7 +588,6 @@ function chargeUp(st, ev, n) {
     ev.push({ kind: 'chargeGo', goal, i });
     return;
   }
-  // (nothing of those kinds dark: the ring stays full until there is)
 }
 
 /** The hole's gift arrives: its goal lights (or another dark one of that kind, if the ball lit it first); the ring starts again. */
@@ -982,12 +988,16 @@ export function launchSpeed(age, p) {
 const leaveCache = new Map();
 export function leaveAngle(age, q) {
   const a = cleanAge(age);
-  const qq = Math.round(Math.max(0, Math.min(1, q)) * 100) / 100;
+  const qq = Math.round(Math.max(0, Math.min(1, q)) * 50) / 50; // (to a fiftieth: fewer launches to play)
   const key = `${a}:${qq}`;
   if (leaveCache.has(key)) return leaveCache.get(key);
+  let st;
   sampling = true;
-  const st = newGame(a, 1);
-  sampling = false;
+  try {
+    st = newGame(a, 1);
+  } finally {
+    sampling = false;
+  }
   st.skill = { a: -1, w: 0, band: [2, 2] }; // (a band nowhere: only where the ball leaves matters)
   st.pulling = true;
   st.pull = qq;
@@ -1430,7 +1440,8 @@ export function step(st, input = {}, rand = Math.random) {
     }
   }
   friendCheck(st, ev);
-  if (st.chargeGift && st.time >= st.chargeGift.at) chargeLands(st, ev);
+  // (it lands only while a ball plays: never a rocket ball launched beside one waiting on the spring)
+  if (st.chargeGift && st.time >= st.chargeGift.at && (st.phase === 'play' || st.phase === 'hole')) chargeLands(st, ev);
   if (st.phase === 'hole') {
     // in the hole: kept a moment, then popped out upwards (the last shot: done)
     st.hole.wait -= STEP;
@@ -1500,6 +1511,8 @@ export function step(st, input = {}, rand = Math.random) {
   // every star shines: the hole glows for the last shot
   if (!st.finale && allLit(st)) {
     st.finale = true;
+    st.chargeGift = null; // (a gift on its way has nothing left to light)
+    st.charge = 0;
     st.finaleAt = st.time;
     ev.push({ kind: 'finale' });
   }

@@ -21894,15 +21894,26 @@ def flipperkast_rounds(browser, base, problems):
             problems.append(f"{label} {age}: the gauge's band is {band}")
             continue
         page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gauge.png"))
-        # a real finger on the right half, held about to the band's middle, then let go
+        # a real finger on the right half, held about to the band's middle, then let go: a skill shot (one more try on a
+        # fresh table if the host's timing let it slip out of the band)
         x, y = page.evaluate(f"{H}.at(400, 900)")
-        fk_touch(cdp, "touchStart", [(1, x, y)])
-        page.wait_for_timeout(int((band[0] + band[1]) / 2 * 1100))
-        if fk_state(page)["pull"] <= 0:
-            problems.append(f"{label} {age}: holding pulled nothing")
-        page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gauge-held.png"))
-        fk_touch(cdp, "touchEnd", [])
-        page.wait_for_timeout(150)
+        for attempt in range(2):
+            band = fk_state(page)["band"]
+            fk_touch(cdp, "touchStart", [(1, x, y)])
+            page.wait_for_timeout(int((band[0] + band[1]) / 2 * 1100))
+            if fk_state(page)["pull"] <= 0:
+                problems.append(f"{label} {age}: holding pulled nothing")
+            if not attempt:
+                page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gauge-held.png"))
+            fk_touch(cdp, "touchEnd", [])
+            page.wait_for_timeout(60)
+            if fk_state(page)["skillHit"]:
+                break
+            if attempt:
+                problems.append(f"{label} {age}: let go in the band's middle twice, no skill shot")
+            else:
+                start(age, seed + 1)
+        page.wait_for_timeout(90)
         clean(f"{age} the gauge fading")
         # (decided once the ball leaves the round top: about a second and a half, longer for a pull that rides further round)
         for _ in range(40):
@@ -21911,8 +21922,8 @@ def flipperkast_rounds(browser, base, problems):
             page.wait_for_timeout(100)
         page.wait_for_timeout(100)
         st = fk_state(page)
-        if st["lit"] < 1 + (1 if age == "a8" else 0) and not (st["hint"] or "").startswith("flipperkast.skill."):
-            problems.append(f"{label} {age}: after the launch neither a skill shot nor its line ({st['lit']} lit, hint {st['hint']!r})")
+        if st["lit"] < 1 + (1 if age == "a8" else 0):
+            problems.append(f"{label} {age}: the skill shot lit nothing ({st['lit']} lit)")
     for age, seed, bumpers in (("a6", 7, [(160, 330, 33), (344, 330, 33), (252, 240, 30)]), ("a8", 4, [(160, 370, 30), (344, 370, 30), (252, 460, 28)])):
         start(age, seed)
         page.keyboard.down("Space")
@@ -21935,7 +21946,7 @@ def flipperkast_rounds(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gift.png"))
         page.wait_for_timeout(900)
         st = fk_state(page)
-        if st["lit"] <= before or st["charge"] != 0:
+        if st["lit"] <= before or st["chargeGift"]:  # (the ring may already fill again as the ball plays on)
             problems.append(f"{label} {age}: the gift lit nothing ({before} -> {st['lit']}, ring {st['charge']})")
         clean(f"{age} after the gift")
     start("a3", 5)

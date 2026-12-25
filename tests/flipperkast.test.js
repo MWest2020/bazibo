@@ -1378,9 +1378,9 @@ test('the garden: three flowers in bloom call the butterfly (a hit on one in blo
   assert.ok(visits >= 24, `the flowers called the butterfly in ${visits}/30 garden games`);
 });
 
-test('the garden: one goal left dark a long while (the quiet help came first): the butterfly brings it, so a 3-5 game never drags', () => {
+test('the garden: one goal left dark a long while: the butterfly brings it (before the quiet help, which aims at stars only), so a 3-5 game never drags', () => {
   const wait = TABLES.tuin.friendGift;
-  assert.ok(wait > HELP_WAIT.a3 - 10 && wait < 25);
+  assert.ok(wait >= 15 && wait < HELP_WAIT.a3, `the butterfly after ${wait} s, before the quiet help at ${HELP_WAIT.a3} s`);
   for (const last of ['stars', 'friend']) {
     const st = newGame('a3', 3);
     st.lit.stars = st.lit.stars.map((_, i) => last === 'friend' || i > 0);
@@ -1445,9 +1445,12 @@ test('the sea and space: bumper hits and fast passes through a spinner fill the 
     for (let k = 0; k < 6; k++) ev.push(...step(st, {}, TR));
     assert.ok(ev.filter((e) => e.kind === 'bumper').length > tb.charge.need - CHARGE_SPIN);
     assert.equal(st.charge, tb.charge.need);
-    st.ball = { x: XC, y: 600, vx: 0, vy: 0 };
     const ev2 = [];
-    for (let k = 0; k < Math.ceil(CHARGE_FLY / STEP) + 2; k++) ev2.push(...step(st, {}, TR));
+    for (let k = 0; k < Math.ceil(CHARGE_FLY / STEP) + 2; k++) {
+      // (it lands while a ball plays: the ball held up on the field the whole flight)
+      Object.assign(st, { phase: 'play', gate: true, ball: { x: 120, y: 420, vx: 0, vy: 0 } });
+      ev2.push(...step(st, {}, TR));
+    }
     assert.equal(st.lit[go.goal].filter(Boolean).length, before + 1, `${age}: the gift lit a ${go.goal}`);
     assert.ok(ev2.some((e) => e.kind === 'chargeDone') && ev2.some((e) => e.charge && e.first));
     assert.equal(st.charge, 0, 'the ring starts again');
@@ -1467,7 +1470,31 @@ test('the sea and space: bumper hits and fast passes through a spinner fill the 
     fin.ball = { x: bx, y: by - br - AGES[age].R - 4, vx: 0, vy: 300 };
     for (let k = 0; k < 6; k++) step(fin, {}, TR);
     assert.equal(fin.charge, 0, `${age}: no ring in the last shot`);
+    // every goal of the ring's kinds lit (others still dark): the ring has nothing to bring, so it neither fills nor sounds
+    const done = newGame(age, 2);
+    for (const g of tb.charge.goals) done.lit[g] = done.lit[g].map(() => true);
+    assert.ok(darkGoals(done).length > 0 && !done.finale);
+    done.phase = 'play';
+    done.gate = true;
+    done.hole.cool = Infinity;
+    done.ball = { x: bx, y: by - br - AGES[age].R - 4, vx: 0, vy: 300 };
+    const evd = [];
+    for (let k = 0; k < 6; k++) evd.push(...step(done, {}, TR));
+    assert.ok(evd.some((e) => e.kind === 'bumper') && !evd.some((e) => e.kind === 'charge') && done.charge === 0, `${age}: a closed ring stays still`);
   }
+  // the gift lands only while a ball plays: never a rocket ball launched beside one waiting on the spring
+  const sp = newGame('a8', 2);
+  sp.lit.lanes = [true, true, false];
+  sp.rocket = false;
+  sp.phase = 'ready';
+  sp.chargeGift = { goal: 'lanes', i: 2, at: sp.time + STEP / 2 };
+  for (let k = 0; k < 30; k++) step(sp, {}, TR);
+  assert.ok(sp.chargeGift && !sp.rocket && sp.extra.length === 0, 'it waits while the ball is on the spring');
+  sp.phase = 'play';
+  sp.gate = true;
+  sp.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+  const evs = step(sp, {}, TR);
+  assert.ok(!sp.chargeGift && sp.lit.lanes.every(Boolean) && evs.some((e) => e.kind === 'rocket'), 'then it lands, and the rocket ball goes');
 });
 
 test('space: one goal left dark and none lit for a long while: the satellite flies to it and lights it (a star, a lane, the loop or the jackpot); never with two left or in the last shot', () => {
