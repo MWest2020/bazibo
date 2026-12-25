@@ -709,38 +709,8 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     return;
   }
   if (kind === 'friend') {
-    // the garden's butterfly (her visit): wings drawn as wings (a big upper, a small lower each side), a body and two
-    // antennae; gold and rose once she came, the row's white while she has not
-    ctx.lineWidth = 2.5;
-    ctx.strokeStyle = edge;
-    for (const sx of [-1, 1]) {
-      ctx.beginPath();
-      ctx.moveTo(x + sx * 2 * k, y - 2 * k);
-      ctx.bezierCurveTo(x + sx * 8 * k, y - 20 * k, x + sx * 22 * k, y - 16 * k, x + sx * 18 * k, y - 3 * k);
-      ctx.quadraticCurveTo(x + sx * 12 * k, y + 2 * k, x + sx * 2 * k, y + 1 * k);
-      ctx.closePath();
-      ctx.fillStyle = on ? '#f2b84b' : P.rowOff;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + sx * 2 * k, y + 2 * k);
-      ctx.quadraticCurveTo(x + sx * 15 * k, y + 4 * k, x + sx * 11 * k, y + 14 * k);
-      ctx.quadraticCurveTo(x + sx * 5 * k, y + 15 * k, x + sx * 1.5 * k, y + 6 * k);
-      ctx.closePath();
-      ctx.fillStyle = on ? '#e8789f' : P.rowOff;
-      ctx.fill();
-      ctx.stroke();
-      ctx.beginPath();
-      ctx.moveTo(x + sx * 1 * k, y - 8 * k);
-      ctx.quadraticCurveTo(x + sx * 3 * k, y - 16 * k, x + sx * 7 * k, y - 18 * k);
-      ctx.lineWidth = 2;
-      ctx.stroke();
-      ctx.lineWidth = 2.5;
-    }
-    ctx.beginPath();
-    ctx.ellipse(x, y + 2 * k, 2.6 * k, 9 * k, 0, 0, Math.PI * 2);
-    ctx.fillStyle = edge;
-    ctx.fill();
+    // the garden's butterfly (her visit): gold and rose once she came, the row's white while she has not
+    butterflyShape(ctx, x, y, k, k, on ? '#f2b84b' : P.rowOff, on ? '#e8789f' : P.rowOff, edge);
     return;
   }
   if (kind === 'jackpot') {
@@ -877,31 +847,49 @@ export function orbitChevron(ctx, P, x, y, ang, alpha) {
 }
 
 /** The garden's butterfly: two round pairs of wings (open by `flap` 0..1), a little body. No collision: a friend. */
-export function butterflyArt(ctx, x, y, flap) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.scale(1.8, 1.8);
-  ctx.translate(-x, -y);
-  const w = 0.45 + 0.55 * flap;
-  for (const s of [-1, 1]) {
-    ctx.beginPath();
-    ctx.ellipse(x + s * 9 * w, y - 4, 9 * w, 8, s * 0.4, 0, Math.PI * 2);
-    ctx.fillStyle = '#f2b84b';
-    ctx.fill();
+/**
+ * A butterfly round (x, y): a big upper and a small lower wing each side, a body and two antennae. `k` its size, `kx` how
+ * far the wings open (the flap). Within x ± 22 kx, y - 20 k .. y + 15 k.
+ */
+export function butterflyShape(ctx, x, y, k, kx, upper, lower, edge = INK) {
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = edge;
+  for (const sx of [-1, 1]) {
     ctx.lineWidth = 2.5;
-    ctx.strokeStyle = INK;
-    ctx.stroke();
     ctx.beginPath();
-    ctx.ellipse(x + s * 7 * w, y + 6, 6 * w, 5.5, -s * 0.3, 0, Math.PI * 2);
-    ctx.fillStyle = '#e8789f';
+    ctx.moveTo(x + sx * 2 * kx, y - 2 * k);
+    ctx.bezierCurveTo(x + sx * 8 * kx, y - 20 * k, x + sx * 22 * kx, y - 16 * k, x + sx * 18 * kx, y - 3 * k);
+    ctx.quadraticCurveTo(x + sx * 12 * kx, y + 2 * k, x + sx * 2 * kx, y + 1 * k);
+    ctx.closePath();
+    ctx.fillStyle = upper;
     ctx.fill();
     ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(x + sx * 2 * kx, y + 2 * k);
+    ctx.quadraticCurveTo(x + sx * 15 * kx, y + 4 * k, x + sx * 11 * kx, y + 14 * k);
+    ctx.quadraticCurveTo(x + sx * 5 * kx, y + 15 * k, x + sx * 1.5 * kx, y + 6 * k);
+    ctx.closePath();
+    ctx.fillStyle = lower;
+    ctx.fill();
+    ctx.stroke();
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.moveTo(x + sx * 1 * k, y - 8 * k);
+    ctx.quadraticCurveTo(x + sx * 3 * k, y - 16 * k, x + sx * 7 * k, y - 18 * k);
+    ctx.stroke();
+    disc(ctx, x + sx * 7 * k, y - 18 * k, 1.8 * k, edge);
   }
   ctx.beginPath();
-  ctx.ellipse(x, y, 2.8, 9, 0, 0, Math.PI * 2);
-  ctx.fillStyle = INK;
+  ctx.ellipse(x, y + 2 * k, 2.6 * k, 9 * k, 0, 0, Math.PI * 2);
+  ctx.fillStyle = edge;
   ctx.fill();
-  ctx.restore();
+}
+
+/** The garden's butterfly on the table (`flap` 0.5..1: how far her wings are open). Within x ± 40, y ± 28. */
+export function butterflyArt(ctx, x, y, flap) {
+  const k = 1.35;
+  butterflyShape(ctx, x, y + 3, k, k * (0.45 + 0.55 * flap), '#f2b84b', '#e8789f');
 }
 
 /**
@@ -1139,9 +1127,9 @@ export function chargeRing(ctx, P, hx, hy, hr, n, need, full, glow = 0.5, over =
 /** The hole's gift on its way to its goal: the sea a bubble, space a little shooting star with its tail. */
 export function chargeGiftArt(ctx, P, table, x, y, vx, vy) {
   if (table === 'zee') {
-    disc(ctx, x, y, 13, 'rgba(255,255,255,0.55)', INK, 2.5);
-    disc(ctx, x - 4, y - 4, 3.5, '#ffffff');
-    starShape(ctx, x, y + 1, 6);
+    disc(ctx, x, y, 18, 'rgba(255,255,255,0.6)', INK, 2.5);
+    disc(ctx, x - 6, y - 6, 4.5, '#ffffff');
+    starShape(ctx, x, y + 1, 9);
     ctx.fillStyle = P.starLit;
     ctx.fill();
     return;
@@ -1210,7 +1198,7 @@ export function skillGauge(ctx, P, pull, band, glow = 0.5, alpha = 1) {
   if (pull > 0) {
     const top = at(pull);
     roundRect(ctx, x - w / 2 + 7, top, w - 14, y1 - 4 - top, 5);
-    ctx.fillStyle = inBand ? P.starLit : P.flipper;
+    ctx.fillStyle = inBand ? P.starLit : '#a9a4c9'; // (a quiet ink tint outside the band, gold inside it: never the table's blue)
     ctx.fill();
     // the fill's edge: a line across the track
     ctx.beginPath();

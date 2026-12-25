@@ -51,7 +51,7 @@ export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball he
 export const HELD_DROP = 2; // 3-5: seconds a ball may lie on a held-up flipper before that flipper drops softly
 export const HELP_AFTER_8 = 20; // 8-10
 export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
-export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 12, a8: HELP_AFTER_8 }); // seconds of play without a new goal: the help begins (the hole draws the ball in and aims it)
+export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 18, a8: HELP_AFTER_8 }); // (6-7: 18 s since round 14, was 12: a fair go at the slide and the loop first) // seconds of play without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 export const FINALE_GROW = 15; // the garden: seconds its last shot's shorter reach takes to grow to HOLE_PULL
 const STILL_SPEED = 26;
@@ -68,7 +68,7 @@ export const SKILL_SHOWN = 0.45; // the most of its zone drawn on the round top 
 export const AGES = Object.freeze({
   a3: Object.freeze({ table: 'tuin', g: 640, R: 20, vmax: 1350, flipLen: 112, flipR: Object.freeze([16, 9]), omega: 16, bumperKick: 430, slingKick: 560, outlanes: false, saver: Infinity, skill: SKILL_ALWAYS }),
   a6: Object.freeze({ table: 'zee', g: 900, R: 17, vmax: 1750, flipLen: 100, flipR: Object.freeze([14, 8]), omega: 20, bumperKick: 560, slingKick: 950, outlanes: false, saver: 8, skill: 0.24 }),
-  a8: Object.freeze({ table: 'ruimte', g: 1150, R: 16, vmax: 2150, flipLen: 94, flipR: Object.freeze([13, 8]), omega: 24, bumperKick: 680, slingKick: 1100, outlanes: true, saver: 5, skill: 0.17 }),
+  a8: Object.freeze({ table: 'ruimte', g: 1150, R: 16, vmax: 2150, flipLen: 94, flipR: Object.freeze([13, 8]), omega: 24, bumperKick: 680, slingKick: 1100, outlanes: true, saver: 5, skill: 0.2 }),
 });
 
 // The tables: bumpers (round, they kick), a hole (it keeps the ball a moment and pops it out; once every star shines it
@@ -144,7 +144,7 @@ export const TABLES = Object.freeze({
     charge: Object.freeze({ need: CHARGE_NEED, goals: Object.freeze(['lanes', 'stars']) }), // the planets and spinners fill the ring: a lane lights (else a star)
     // one goal left dark and none lit for this many seconds (the quiet help came first): the satellite flies to it and
     // lights it, so a game never drags on over its last goal
-    friendGift: 26,
+    friendGift: 32, // (32 s since round 14, was 26: an older child's own shot first)
   }),
 });
 export const LANE_GUIDE = Object.freeze({ y0: 206, y1: 262, t: 5 });
@@ -484,7 +484,9 @@ function newSkill(st, rand) {
     return;
   }
   const [lo, hi] = SKILL_BAND;
-  const c = lo + w / 2 + rand() * (hi - lo - w);
+  // (the band keeps its place for the whole game: a timing to learn, not to chase; a new game, another place)
+  if (st.skillC == null) st.skillC = lo + w / 2 + rand() * (hi - lo - w);
+  const c = st.skillC;
   st.skill = { band: [c - w / 2, c + w / 2], w, a: sampling ? -1 : leaveAngle(st.age, c) };
 }
 /** The point on the round top (where the ball runs along it) at angle `a`. */
@@ -572,12 +574,12 @@ export function chargeOpen(st) {
   return !!ch && !st.finale && ch.goals.some((g) => (st.lit[g] || []).some((x) => !x));
 }
 
-function chargeUp(st, ev, n) {
+function chargeUp(st, ev, n, x = 0, y = 0) {
   const ch = TABLES[st.table].charge;
   // (nothing of its kinds left dark: the ring has nothing to bring, so it neither fills nor sounds)
   if (!ch || st.chargeGift || st.phase === 'done' || !chargeOpen(st)) return;
   st.charge = Math.min(ch.need, st.charge + n);
-  ev.push({ kind: 'charge', n: st.charge });
+  ev.push({ kind: 'charge', n: st.charge, x, y }); // (x, y: where it came from, for the little spark to the ring)
   if (st.charge < ch.need) return;
   for (const goal of ch.goals) {
     const list = st.lit[goal] || [];
@@ -734,7 +736,7 @@ function collide(st, ev, rand) {
         ev.push({ kind: 'bumper', i: o.i });
         st.hits++;
         bloomHit(st, ev, o.i);
-        chargeUp(st, ev, 1);
+        chargeUp(st, ev, 1, o.x, o.y);
       }
     } else if (o.kind === 'star') {
       if (vin > 25 && ready(o.id, 0.2)) {
@@ -1033,6 +1035,7 @@ export const ballsOf = (st) => [st.ball, ...st.extra.map((e) => e.ball)];
 function handOver(st, ev) {
   const e = st.extra.shift();
   swap(st, e);
+  st.mainRocket = true; // (the ball playing on is the rocket ball: drawn as it was)
   if (e.hold > 0) {
     st.phase = 'hole';
     st.hole.wait = e.hold;
@@ -1193,7 +1196,7 @@ function subMove(st, ev, rand, dt, c) {
       // (a fast pass fills the ring round the hole by two)
       if (Math.abs(b.vy) > CHARGE_SPIN_V && (st.cool[`charge-${side}`] || 0) <= st.time) {
         st.cool[`charge-${side}`] = st.time + 0.35;
-        chargeUp(st, ev, CHARGE_SPIN);
+        chargeUp(st, ev, CHARGE_SPIN, (x0 + x1) / 2, SPINNER_Y);
       }
     }
   }
@@ -1473,6 +1476,7 @@ export function step(st, input = {}, rand = Math.random) {
       st.pulling = false;
       st.gate = false;
       st.balls++;
+      st.mainRocket = false;
       st.kickback = { left: true, right: true };
       onSpring(st);
       newSkill(st, rand);

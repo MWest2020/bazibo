@@ -450,7 +450,7 @@ export function chargePip(n = 1) {
   if (!on()) return;
   const k = Math.max(0, Math.min(CALM_SCALE.length - 1, Math.round(Number(n) || 0)));
   const f = CALM_SCALE[k] * 2;
-  const t = ac.currentTime + 0.004;
+  const t = ac.currentTime + 0.07; // (just after the bumper's own note: a call and its answer)
   if (fkLook === 'zee') tone('sine', f * 0.7, f * 1.1, t, 0.06, 0.05, 0.003);
   else tone('triangle', f, f, t, 0.08, 0.04, 0.004);
 }

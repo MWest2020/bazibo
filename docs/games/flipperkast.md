@@ -16,7 +16,7 @@ to everyone (concepts only).
     hits bring every flower into bloom. A launch blooms nothing (the flowers are the ball's to hit). All three in bloom
     (`giftAt`) call the butterfly: their petals turn gold and she flies down over the top flower; her first visit is a goal
     of its own (`friendGoal`, a butterfly in the row), and after that each visit brings the dark star nearest the flowers
-    (`GIFT_TIME`); the flowers start again (with nothing dark left, they just stay in bloom). One goal left dark and none
+    (`GIFT_TIME`; she perches there a moment, wings going, before she flutters off); the flowers start again (with nothing dark left, they just stay in bloom). One goal left dark and none
     lit for `friendGift` seconds (18, before the quiet help's 25, which aims only at stars): she brings it, so a game never turns into a hunt. The
     last shot starts with a shorter reach (`finaleReach`, growing to `HOLE_PULL` over `FINALE_GROW` seconds). With the
     simple player (skill 0.5, 40 seeds) a garden game takes about 26 s (the slowest 55 s), with a child tapping at random
@@ -38,7 +38,7 @@ to everyone (concepts only).
     with a little flame, stars bursting from the spring as it goes): two balls in play, they
     bounce off each other, both light goals; one that runs out while two are in play only goes (never lost, never the
     saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
-    state in, `PER_BALL`). Late in a game: one goal left dark and none lit for `friendGift` seconds (26; the quiet
+    state in, `PER_BALL`; the rocket ball playing on alone keeps its own look, `st.mainRocket`). Late in a game: one goal left dark and none lit for `friendGift` seconds (32 since round 14, was 26; the quiet
     help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
     jackpot) and lights it (`GIFT_TIME`; a ball that runs out while it flies turns it back, and it comes again once a
     ball plays), so a game never drags on over its last goal.
@@ -48,8 +48,8 @@ to everyone (concepts only).
   hole, in space a shooting star to a dark lane first (so bumper hits can light the last lane, and with it the rocket
   ball), else to a star. Then the ring starts again. With nothing of those kinds left dark the ring goes out (it neither
   fills nor sounds: it never promises what it cannot bring); never in the last shot, and a gift lands only while a ball
-  plays (never a rocket ball beside one waiting on the spring). So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
-  two sea games and one or two in a space game. The line "Raak de bumpers en de draaiers: zo vul je de lichtjes" once a
+  plays (never a rocket ball beside one waiting on the spring). Each light comes with a little spark flying from the bumper or spinner to it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  two sea games and one or two in a space game. The line "Elke botsing vult een lichtje bij het gat" once a
   table while the app is open, at the first light.
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
   along the outer side feeding the flipper at its pivot, and a tall narrow triangular slingshot inside it (`SLING`,
@@ -63,7 +63,8 @@ to everyone (concepts only).
 - **The skill shot** (6-10, a gauge since round 13; the launch line says "Tik om te schieten, of houd vast tot de ster"
   and the 6-7 and 8-10 how-to cards tell to let go at the star on the meter): while the ball waits on the spring a tall gauge stands in the
   shooter lane above it (`GAUGE`) with a gold band and a star beside it (`st.skill.band`, a share of a full pull; 0.24
-  wide for 6-7, 0.17 for 8-10, somewhere in `SKILL_BAND`, a new place each ball; a quick tap never reaches it). Holding
+  wide for 6-7, 0.2 for 8-10, somewhere in `SKILL_BAND`, the same place for a whole game (a timing to learn; a new game,
+  another place); a quick tap never reaches it; a soft note as the fill enters it; outside it the fill is a quiet ink tint). Holding
   fills the gauge (`PULL_FULL` 1.1 s for a full pull; the ratchet ticks); inside the band the fill turns gold and the
   band glows. Let go there and the launch is a skill shot: where the ball first leaves the round top a sparkle, a happy
   sound, and the dark star nearest that point lights (with every star already lit: only the sparkle and the sound). The
@@ -90,7 +91,7 @@ to everyone (concepts only).
   on the slide, two balls in a ring for the jackpot, and last the hole's own little picture (flower, shell, moon), gold
   once it glows. On a phone 400 CSS px wide or less the row is compact: the lanes, the loops and the slides each take
   one icon with a little dot per goal under it (gold once lit), with a little more room after the pause button.
-- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 12 s on the sea, 20 s in space; on the
+- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 18 s on the sea (12 before round 14), 20 s in space; on the
   sea it also takes any ball going up into the slide, and up a side to the top of the round top counts as the loop), and the stars still dark glow, the hole glows softly,
   draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next

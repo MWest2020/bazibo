@@ -1098,7 +1098,10 @@ test('the skill shot (6-10): a gold band on the gauge per ball; let go inside it
   for (let seed = 1; seed <= 40; seed++) if (launchSkill('a3', seed, 1).ev.some((e) => e.kind === 'skill')) n++;
   assert.ok(n >= 38, `3-5: a tap sparkled ${n}/40 times`);
   assert.equal(skillBand(newGame('a3', 1)), null, '3-5: no band on the gauge');
-  // a new ball gets a new band
+  // the band keeps its place for the whole game (a timing to learn), a new game puts it elsewhere
+  const games = new Set();
+  for (let seed = 1; seed <= 12; seed++) games.add(skillBand(newGame('a6', seed))[0].toFixed(3));
+  assert.ok(games.size >= 6, `new games, new places: ${[...games]}`);
   const st = newGame('a6', 2);
   const bands = new Set();
   const rand = rng(4);
@@ -1111,7 +1114,7 @@ test('the skill shot (6-10): a gold band on the gauge per ball; let go inside it
     st.ball = { x: XC, y: DRAIN_Y - 4, vx: 0, vy: 300 };
     for (let i = 0; i < 200 && st.phase !== 'ready'; i++) step(st, {}, rand);
   }
-  assert.ok(bands.size >= 4, `new bands: ${[...bands]}`);
+  assert.equal(bands.size, 1, `one band for the whole game: ${[...bands]}`);
 });
 
 test('the sea: a ball shot up into the slide rides it round and comes out into the inlane, onto the flipper; it is a goal', () => {
