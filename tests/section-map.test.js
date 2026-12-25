@@ -88,7 +88,7 @@ test('every layout: a known flag in RELEASE, one line each (killable), sections 
   assert.equal(flagOfSection('tekenen', off), 'sectie-tekenen', 'not on: the first layout that has it');
   assert.deepEqual(ALL_SECTION_IDS, [...GROUPS.map((g) => g.id), 'tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'muziek', 'vrij']);
   assert.equal(RELEASE['sectie-tekenen'], 'test', "'test' until Mark says live");
-  assert.equal(RELEASE['secties-v2'], 'test', "'test' until Mark says live");
+  assert.equal(RELEASE['secties-v2'], true, 'live since Mark\'s mail of 25 Dec 2026, 10:31 CET: "Top. Mag live"');
 });
 
 test('the first start with Tekenen: a parent who had switched Creatief off finds Tekenen off too, once', () => {

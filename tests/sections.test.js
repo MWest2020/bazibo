@@ -181,8 +181,8 @@ test('the order persists on this device in settings.sectionOrder, never in a tra
   assert.deepEqual(store.mergeSaves(stored, { games: {}, settings: {} }, false).settings.sectionOrder, ['board']);
 });
 
-test("the flag 'ouders-volgorde': 'test' until Mark's live, set up only with it on, real buttons with names, nothing outside the save", () => {
-  assert.equal(RELEASE['ouders-volgorde'], 'test');
+test("the flag 'ouders-volgorde': live since Mark's mail of 25 Dec 2026 (\"Top. Mag live\"), set up only with it on, real buttons with names, nothing outside the save", () => {
+  assert.equal(RELEASE['ouders-volgorde'], true);
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /order: isOn\('ouders-volgorde'\) \? \{ get: \(\) => store\.loadSectionOrder\(\), set: \(list\) => store\.saveSectionOrder\(list, \{ parent: true \}\)/);
   assert.match(main, /function orderHome\(\) \{\n  if \(!sectionsUi\?\.order\) return false;/, 'without the flag the home screen keeps the default order');
