@@ -699,6 +699,28 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     disc(ctx, x - 14 * k, y - 15 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
+  if (kind === 'friend') {
+    // the garden's butterfly (her visit): two pairs of wings and a body, gold and rose once she came
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.ellipse(x + sx * 9 * k, y - 4 * k, 9 * k, 8 * k, sx * 0.4, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#f2b84b' : P.rowOff;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = edge;
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(x + sx * 7 * k, y + 7 * k, 6 * k, 5.5 * k, -sx * 0.3, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#e8789f' : P.rowOff;
+      ctx.fill();
+      ctx.stroke();
+    }
+    ctx.beginPath();
+    ctx.ellipse(x, y + 1 * k, 2.6 * k, 9 * k, 0, 0, Math.PI * 2);
+    ctx.fillStyle = edge;
+    ctx.fill();
+    return;
+  }
   if (kind === 'jackpot') {
     // space's jackpot: two balls (the rocket ball beside the other) in a ring
     disc(ctx, x, y, 19 * k, on ? P.starLit : P.rowOff, edge, 3);
@@ -1068,4 +1090,101 @@ export function rocketTrail(ctx, x, y, vx, vy, R) {
   const uy = v > 1 ? vy / v : 1;
   const k = Math.min(1, v / 500) * 0.6 + 0.4;
   [['rgba(246,185,43,0.85)', 1.05, 0.72], ['rgba(242,138,94,0.7)', 1.75, 0.55], ['rgba(232,120,159,0.45)', 2.35, 0.4]].forEach(([c, d, s]) => disc(ctx, x - ux * R * d * k, y - uy * R * d * k, R * s, c));
+}
+
+/** The angles of the charge ring's lights round the hole: an arc under it (clear of the lanes above space's moon). */
+export function chargeAngles(n) {
+  return Array.from({ length: n }, (_, k) => Math.PI * (0.92 - (0.84 * k) / Math.max(1, n - 1)));
+}
+export const chargeRadius = (hr) => hr * 1.5 + 13;
+
+/**
+ * The sea's and space's ring round the hole: a light per bumper hit (a fast spinner, two), filling from the left; full,
+ * the lights glow while the hole's gift is on its way.
+ */
+export function chargeRing(ctx, P, hx, hy, hr, n, need, full, glow = 0.5) {
+  const rr = chargeRadius(hr);
+  chargeAngles(need).forEach((a, k) => {
+    const x = hx + Math.cos(a) * rr;
+    const y = hy + Math.sin(a) * rr;
+    const on = k < n;
+    if (on && full) disc(ctx, x, y, 8 + glow * 3, P.glow);
+    disc(ctx, x, y, on ? 6 : 5, on ? P.starLit : P.starOff, on ? INK : P.starOffEdge, 2);
+  });
+}
+
+/** The hole's gift on its way to its goal: the sea a bubble, space a little shooting star with its tail. */
+export function chargeGiftArt(ctx, P, table, x, y, vx, vy) {
+  if (table === 'zee') {
+    disc(ctx, x, y, 13, 'rgba(255,255,255,0.55)', INK, 2.5);
+    disc(ctx, x - 4, y - 4, 3.5, '#ffffff');
+    starShape(ctx, x, y + 1, 6);
+    ctx.fillStyle = P.starLit;
+    ctx.fill();
+    return;
+  }
+  const v = Math.hypot(vx, vy) || 1;
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(x, y);
+  ctx.lineTo(x - (vx / v) * 30, y - (vy / v) * 30);
+  ctx.strokeStyle = 'rgba(255,224,138,0.55)';
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.restore();
+  starShape(ctx, x, y, 11);
+  ctx.fillStyle = P.starLit;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/**
+ * The skill shot's gauge (6-10) in the shooter lane above the waiting ball: a tall track, the gold band to let go in
+ * (with its star beside it), the fill rising as the spring is pulled; inside the band the fill is gold and the band
+ * glows. `ghost` (just let go): where the fill stopped, faded. Box: x - w/2 - 4 .. x + w/2 + 4, y0 - 4 .. y1 + 4.
+ */
+export const GAUGE = Object.freeze({ x: 510, y0: 600, y1: 892, w: 26 });
+export function skillGauge(ctx, P, pull, band, glow = 0.5, alpha = 1) {
+  const { x, y0, y1, w } = GAUGE;
+  const at = (q) => y1 - (y1 - y0) * q;
+  const inBand = band && pull >= band[0] && pull <= band[1];
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  roundRect(ctx, x - w / 2, y0, w, y1 - y0, w / 2);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  if (band) {
+    const top = at(band[1]);
+    const bot = at(band[0]);
+    if (inBand) disc(ctx, x, (top + bot) / 2, (bot - top) / 2 + 10 + glow * 6, P.glow);
+    roundRect(ctx, x - w / 2 + 3, top, w - 6, bot - top, 6);
+    ctx.fillStyle = P.skillBand;
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+  if (pull > 0) {
+    const top = at(pull);
+    roundRect(ctx, x - w / 2 + 7, top, w - 14, y1 - 4 - top, 5);
+    ctx.fillStyle = inBand ? P.starLit : P.flipper;
+    ctx.fill();
+    // the fill's edge: a line across the track
+    ctx.beginPath();
+    ctx.moveTo(x - w / 2 - 3, top);
+    ctx.lineTo(x + w / 2 + 3, top);
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+  }
+  if (band) skillStar(ctx, P, x, (at(band[0]) + at(band[1])) / 2, inBand ? 1 : glow);
+  ctx.restore();
 }

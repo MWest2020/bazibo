@@ -21861,6 +21861,97 @@ def flipperkast_layouts(browser, base, problems):
         ctx.close()
 
 
+def flipperkast_rounds(browser, base, problems):
+    """Flipperkast's round-13 pieces in the full version at 390x844, by real touches where a child would touch: the
+    skill shot's gauge (6-10) with its gold band while the ball waits, a real hold and let go (a skill shot or a calm
+    line saying which way), the gauge fading after the launch; the ring round the hole on the sea and space filled by
+    bumper hits until the hole sends its gift, which lights a goal; the garden's three flowers calling the butterfly,
+    whose visit lights its own place in the row. Throughout, the screen equals the table drawn afresh (no redraw ghosts:
+    the gift in flight, the fading gauge, the ring); `shots/flipperkast-r13-*`."""
+    label = "flipperkast rounds"
+    H = "window.__bubbels.flipperkast"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=FK_ON)
+    page.locator("#tile-flipperkast").scroll_into_view_if_needed()
+    page.locator("#tile-flipperkast").tap()
+    page.wait_for_timeout(200)
+
+    def start(age, seed):
+        page.evaluate(f"{H}.start('{age}', {seed})")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.locator("#ov-buttons button").first.tap()
+        page.wait_for_timeout(250)
+
+    def clean(what):
+        g = page.evaluate(f"{H}.ghosts()")
+        if g > 200:
+            problems.append(f"{label}: {what}: {g} colour values differ from the table drawn afresh")
+
+    for age, seed in (("a6", 7), ("a8", 4)):
+        start(age, seed)
+        band = fk_state(page)["band"]
+        if not band or not (0.25 <= band[0] < band[1] <= 0.95):
+            problems.append(f"{label} {age}: the gauge's band is {band}")
+            continue
+        page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gauge.png"))
+        # a real finger on the right half, held about to the band's middle, then let go
+        x, y = page.evaluate(f"{H}.at(400, 900)")
+        fk_touch(cdp, "touchStart", [(1, x, y)])
+        page.wait_for_timeout(int((band[0] + band[1]) / 2 * 1100))
+        if fk_state(page)["pull"] <= 0:
+            problems.append(f"{label} {age}: holding pulled nothing")
+        page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gauge-held.png"))
+        fk_touch(cdp, "touchEnd", [])
+        page.wait_for_timeout(150)
+        clean(f"{age} the gauge fading")
+        page.wait_for_timeout(1800)
+        st = fk_state(page)
+        if st["lit"] < 1 + (1 if age == "a8" else 0) and not (st["hint"] or "").startswith("flipperkast.skill."):
+            problems.append(f"{label} {age}: after the launch neither a skill shot nor its line ({st['lit']} lit, hint {st['hint']!r})")
+    for age, seed, bumpers in (("a6", 7, [(160, 330, 33), (344, 330, 33), (252, 240, 30)]), ("a8", 4, [(160, 370, 30), (344, 370, 30), (252, 460, 28)])):
+        start(age, seed)
+        page.keyboard.down("Space")
+        page.wait_for_timeout(80)
+        page.keyboard.up("Space")
+        page.wait_for_timeout(1500)
+        R = fk_state(page)["R"]
+        before = fk_state(page)["lit"]
+        k = 0
+        while not fk_state(page)["chargeGift"] and k < 30:
+            bx, by, br = bumpers[k % 3]
+            page.evaluate(f"{H}.setBall({bx}, {by - br - R - 4}, 0, 300)")
+            page.wait_for_timeout(140)
+            k += 1
+        if not fk_state(page)["chargeGift"]:
+            problems.append(f"{label} {age}: {k} bumper hits sent no gift (ring {fk_state(page)['charge']})")
+            continue
+        page.wait_for_timeout(350)
+        clean(f"{age} the gift in flight")
+        page.screenshot(path=str(SHOTS / f"flipperkast-r13-{age}-gift.png"))
+        page.wait_for_timeout(900)
+        st = fk_state(page)
+        if st["lit"] <= before or st["charge"] != 0:
+            problems.append(f"{label} {age}: the gift lit nothing ({before} -> {st['lit']}, ring {st['charge']})")
+        clean(f"{age} after the gift")
+    start("a3", 5)
+    page.keyboard.down("Space")
+    page.wait_for_timeout(80)
+    page.keyboard.up("Space")
+    page.wait_for_timeout(1400)
+    for bx, by, br in ((170, 345, 36), (334, 345, 36), (252, 230, 32)):
+        page.evaluate(f"{H}.setBall({bx}, {by - br - 24}, 0, 300)")
+        page.wait_for_timeout(200)
+    page.evaluate(f"{H}.setBall(120, 900, 0, 0)")
+    page.wait_for_timeout(700)
+    clean("a3 the butterfly on her way")
+    page.wait_for_timeout(1000)
+    if fk_state(page)["friend"] != [True]:
+        problems.append(f"{label} a3: three flowers in bloom, but the butterfly's visit is {fk_state(page)['friend']}")
+    page.screenshot(path=str(SHOTS / "flipperkast-r13-a3-visit.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 # ---------- Mollentuin (Mole Garden) ----------
 
 def ml_state(page):
@@ -37189,9 +37280,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "rusttafel-full": (rusttafel_full,),
          "rusttafel-layouts": (rusttafel_layouts,),
          "sps": (sps_flow, sps_layouts),
-         "flipperkast": (flipperkast_hidden, flipperkast_flow, flipperkast_layouts),
+         "flipperkast": (flipperkast_hidden, flipperkast_flow, flipperkast_layouts, flipperkast_rounds),
          "flipperkast-flow": (flipperkast_flow,),
-         "flipperkast-layouts": (flipperkast_layouts,),
+         "flipperkast-layouts": (flipperkast_layouts,), "flipperkast-rounds": (flipperkast_rounds,),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
          "willekeurig": (willekeurig,),
@@ -37404,6 +37495,7 @@ FULL_RUN = [
     ("flipperkast_hidden", flipperkast_hidden),
     ("flipperkast_flow", flipperkast_flow),
     ("flipperkast_layouts", flipperkast_layouts),
+    ("flipperkast_rounds", flipperkast_rounds),
     ("sps_flow", sps_flow),
     ("sps_layouts", sps_layouts),
     ("kralen_flow", kralen_flow),

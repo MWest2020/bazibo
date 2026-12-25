@@ -9,14 +9,18 @@ real machine's theme, name, art, layout or sounds; no score numbers, no arcade l
 to everyone (concepts only).
 
 - **The tables, one per age** (the menu asks "Hoe oud ben je?"):
-  - **3-5, de tuin** (the garden): big flippers, a slow ball, three stars. The ball saver is always on and the outlanes
+  - **3-5, de tuin** (the garden): big flippers, a slow ball, four stars (one high up in a corner) and the butterfly's
+    visit (round 13, 25 Dec 2026: the garden took about 9 s and felt automatic). The ball saver is always on and the outlanes
     are closed: nothing is ever lost. The flowers bloom: a bumper hit makes its flower burst into bloom (a ring of big petals
     behind it, a pop and a bright little sound; a hit on a flower already in bloom goes to one still in bud), so three
-    hits bring every flower into bloom. Every launch's sparkle on the round top makes the flower nearest it bloom too.
-    Two flowers in bloom (`giftAt`) call the butterfly: their petals turn gold, it flies down to the dark star nearest
-    them, lands on it and lights it (`GIFT_TIME`), and they start again (with no dark star left, the flowers just stay
-    in bloom). With the simple player it comes in about two thirds of the (short) garden games, with a child tapping at
-    random in nineteen of twenty (it was a third, and six in ten, when it took all three flowers and no sparkle). At rest the flippers' tips are too close for the ball to fall between them, so a
+    hits bring every flower into bloom. A launch blooms nothing (the flowers are the ball's to hit). All three in bloom
+    (`giftAt`) call the butterfly: their petals turn gold and she flies down over the top flower; her first visit is a goal
+    of its own (`friendGoal`, a butterfly in the row), and after that each visit brings the dark star nearest the flowers
+    (`GIFT_TIME`); the flowers start again (with nothing dark left, they just stay in bloom). One goal left dark and none
+    lit for `friendGift` seconds (18; the quiet help came first): she brings it, so a game never turns into a hunt. The
+    last shot starts with a shorter reach (`finaleReach`, growing to `HOLE_PULL` over `FINALE_GROW` seconds). With the
+    simple player (skill 0.5, 40 seeds) a garden game takes about 26 s (the slowest 55 s), with a child tapping at random
+    about 31 s (the slowest 45 s); it was 8 s and 14 s. The flowers call the butterfly in nearly every game. At rest the flippers' tips are too close for the ball to fall between them, so a
     ball that comes down waits in the V until the child taps. A ball lying on a flipper that is held up (palms resting on
   the screen) for `HELD_DROP` seconds is let go: that flipper drops softly until the finger lifts and taps again, and the
   tap marks come back.
@@ -38,6 +42,14 @@ to everyone (concepts only).
     help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
     jackpot) and lights it (`GIFT_TIME`; a ball that runs out while it flies turns it back, and it comes again once a
     ball plays), so a game never drags on over its last goal.
+- **The ring round the hole** (the sea and space, round 13): every bumper hit lights one of the small lights under the
+  hole and every fast pass through a spinner (`CHARGE_SPIN_V`) two (`CHARGE_SPIN`); full (`charge.need`: 6 on the sea,
+  `CHARGE_NEED` 8 in space) the hole sends its gift (`CHARGE_FLY`): on the sea a bubble to the dark star nearest the
+  hole, in space a shooting star to a dark lane first (so bumper hits can light the last lane, and with it the rocket
+  ball), else to a star. Then the ring starts again; with nothing of those kinds dark it waits full; never in the last
+  shot. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  two sea games and one or two in a space game. The line "Raak de bumpers en de draaiers: zo vul je de lichtjes" once a
+  table while the app is open, at the first light.
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
   along the outer side feeding the flipper at its pivot, and a tall narrow triangular slingshot inside it (`SLING`,
   `SLING_OPEN` for 8-10, whose inlane starts lower, inside the outlane's guide). Each inlane ends in a short gentler piece on 3-5 and 6-7 (the
@@ -47,15 +59,20 @@ to everyone (concepts only).
   dies against a passive side). Closed outlanes on 3-5 and 6-7 (the inlane's outer wall is the slope from the outer wall
   to the pivot); on 8-10 the open outlane runs outside the inlane's guide, with its post and kickback. The drain walls
   run straight down under each pivot.
-- **The skill shot**: for each new ball a soft gold zone sits somewhere on the round top (`st.skill`; narrower for
-  8-10 than for 6-7). How long the spring is held decides where the ball first leaves the round top (`LAUNCH_RISE`: a
-  quick tap on its right, a longer hold further over, a full pull all the way round; no dead zone: the gauge, the
-  ratchet and the launch agree), so a child can learn it; inside the zone: a sparkle, a happy sound and the dark star
-  nearest the zone lights (with every star already lit: only the sparkle and the sound). A miss shows nothing. For 3-5
-  every launch is a skill shot (`SKILL_ALWAYS`, no timing asked), a sparkle, a sound and the flower nearest it in
-  bloom: the garden's three stars stay for the ball (and the flowers' gift).
-  The line "Kort of lang drukken: raak het lichtje boven!" (6-10 only) once a table while the app is open: on the first
-  ball of a second game, or after a ball ran out.
+- **The skill shot** (6-10, a gauge since round 13): while the ball waits on the spring a tall gauge stands in the
+  shooter lane above it (`GAUGE`) with a gold band and a star beside it (`st.skill.band`, a share of a full pull; 0.24
+  wide for 6-7, 0.17 for 8-10, somewhere in `SKILL_BAND`, a new place each ball; a quick tap never reaches it). Holding
+  fills the gauge (`PULL_FULL` 1.1 s for a full pull; the ratchet ticks); inside the band the fill turns gold and the
+  band glows. Let go there and the launch is a skill shot: where the ball first leaves the round top a sparkle, a happy
+  sound, and the dark star nearest that point lights (with every star already lit: only the sparkle and the sound). The
+  band is in the gauge's own terms, so the same hold always does the same: a child can learn it. (Where a pull makes the
+  ball leave the round top hardly changes over most of the spring's range, so a light on the round top alone could not be
+  learnt.) The light on the round top still shows, small, where a pull in the middle of the band sends the ball
+  (`leaveAngle`: that launch played once with the game's own physics). After the launch the gauge stays a second,
+  faded, showing where it stopped against the band; a miss gets a calm line, "Bijna! Houd iets langer vast." or "Bijna!
+  Laat iets eerder los.", never anything sad. For 3-5 every launch is a skill shot (`SKILL_ALWAYS`, no timing, no
+  band), only a sparkle and a sound. The line "Houd vast tot de meter bij de ster is, en laat los!" (6-10 only) once a
+  table while the app is open: on the first ball of a second game, or after a ball ran out.
 - **The goal**: make every star shine (and the sea's slide, space's lanes), then shoot the ball into the hole. On the sea and space a loop is one of the
   goals: the ball shot up one side so hard that it runs along the round top and down the other side (a launch from the
   spring never counts); in the garden a loop is a toy, a rainbow along the top. A star is a round target; hit by the ball it
@@ -103,7 +120,7 @@ to everyone (concepts only).
 - **Touch**: the whole screen is the touch zone, not just the table. A finger on the left half holds the left flipper
   up, on the right half the right one, for as long as it stays down; two fingers, both. While the ball waits on the
   spring any touch pulls the spring instead (no flipper, no sound of one): let go and the ball shoots; a little bar
-  beside the spring fills as it is pulled. A quick tap is
+  beside the spring fills as it is pulled (6-10: the skill shot's gauge). A quick tap is
   enough (every launch reaches the field); holding longer pulls harder; a soft arrow by the spring shows the way. A touch
   the system breaks off only lets go. A tap so quick that it starts and ends between two frames still lifts its flipper
   (`TAP_HOLD`), and while the ball waits it still shoots the ball (a tap from before the ball arrived does not). Flippers go up quickly and come down a little softer. Where the device can, a very short buzz on a
@@ -136,7 +153,13 @@ to everyone (concepts only).
   colour). No flashing: a bumper glows softly and fades in a third of a second.
 - **Sounds**: our own, synthesised in `web/js/audio.js` (`flipTok`, `bumperBoing`, `slingBoing`, `starShine`,
   `springGo`, `ballHome`, `holeGulp`, `holePop`, `wallTap`, `petalGrow`, `skillShine`, `slideWhoosh`, `rocketGo`,
-  `flipHit` (a flipper meeting the ball: one crisp tap), `helpAim` (the help sending the ball on: a soft swoosh)), soft and rate-limited, following the app's sound setting; the shell's win tune at the end. No
+  `flipHit` (a flipper meeting the ball: one crisp tap), `helpAim` (the help sending the ball on: a soft swoosh),
+  `chargePip` and `chargeGo` (the ring round the hole)), soft and rate-limited, following the app's sound setting; the
+  shell's win tune at the end. Each table sounds like itself (`fkTable`, set at the start of a game; round 13): the garden
+  soft wood with a little chime ringing on after a bumper, the sea water and bubbles (a bumper's "blop" sweeping up, a
+  splash at the slingshot, a drip on a wall), space a soft synth (a pluck of two notes a hair apart). A flipper's own
+  click is softer than the ball meeting it (at most three quarters as loud, and under a bumper's note;
+  `tests/flipperkast-sound.test.js`). No
   voice. Voorlezen reads the how-to cards (the table has no header, so Flipperkast is in `NO_PLAY_LINE`).
 - **Free**: the garden (3-5), as often as wanted. The full version adds the sea (6-7) and space (8-10), in the menu's
   fold; a locked card offers the full version.
@@ -181,11 +204,10 @@ to everyone (concepts only).
 - **Every table can be finished** (`tests/flipperkast.solvable.test.js`): a simple player that flips when the ball comes
   near (`botInput`; it lets a ball fed by the inlane roll down the flipper before it flips) finishes every table (every
   layout, the last shot included) on 24 seeds, the replays on 12, the median game within two minutes, and a child
-  tapping at random finishes the garden without losing a ball. Measured with that player at skill 0.5 (60 seeds, 25 Dec
-  2026, after the satellite and the longer reach of the last shot): the garden about 9 s (the slowest 19 s), the sea
-  about 32 s (the slowest about 100 s; a replay about 36 s), space about 44 s (the slowest 95 s, before 162 s; its
-  jackpot replay about 45 s, the two-loop one about 65 s, before 73 s); the wait for space's last goal never over
-  about 28 s; no game put back on the spring.
+  tapping at random finishes the garden without losing a ball. Measured with that player at skill 0.5 (30 seeds, 25 Dec
+  2026, round 13): the garden about 26 s (the slowest 55 s; a child tapping at random about 31 s), the sea about 36 s
+  (the slowest about 95 s; a replay about 41 s), space about 42 s (the slowest about 80 s; its jackpot replay about 51 s,
+  the two-loop one about 68 s); no game put back on the spring.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
 
@@ -193,8 +215,9 @@ to everyone (concepts only).
 
 - `tests/flipperkast.test.js`: the ages and the free part; one pace per age; the tables (every layout and its mirror
   inside the field, nothing overlapping, no pocket a ball could stick in, no star under the slide); the inlanes and
-  slingshots; no traps (the sweep above); the slingshots' kick; the skill shot; the slide; the rocket ball, two balls
-  meeting, the jackpot; the garden's bloom; replay variety; never through a flipper (down, up, swinging) or a wall
+  slingshots; no traps (the sweep above); the slingshots' kick; the skill shot's band and gauge; the slide; the rocket
+  ball, two balls meeting, the jackpot; the garden's bloom, the butterfly's visit and her help (the median garden game
+  20-40 s, the slowest under 75 s); the ring round the hole; replay variety; never through a flipper (down, up, swinging) or a wall
   (the inlanes and slingshots too, from whichever side is open field) at the top speeds; the substeps; long games at 60 and 30 fps never leaving the table or lying still; the spring; the ball saver;
   the goal and the stars; the lanes; the nudge and the ball waiting in the V; the screen and the keys; the pictures; the
   strings in eight languages; nothing sent.
@@ -203,7 +226,11 @@ to everyone (concepts only).
   off); `flipperkast_flow` at 390x844 by real touches (the menu and its fold, the how-to card, the spring by a press on
   the right half, two fingers, a tap sending the ball up, the keys, the pause, the background and the back button, the
   last star and the win card, the save; axe); `flipperkast_layouts` at 390x844, 768x1024 and 1180x820 (every table on
-  screen, the pause button, the screen's far edges working the flippers, no sideways scroll; screenshots).
+  screen, the pause button, the screen's far edges working the flippers, no sideways scroll; screenshots);
+  `flipperkast_rounds` (also alone as `flipperkast-rounds`) at 390x844 in the full version: the skill shot's gauge and
+  its band, a real hold and let go (a skill shot or its calm line), the ring round the hole filled by bumper hits until
+  its gift lights a goal on the sea and in space, the garden's three flowers calling the butterfly; no redraw ghosts
+  while the gift flies or the gauge fades (`shots/flipperkast-r13-*`).
 - Speed: `uv run --with playwright python tools/flipperkast-fps.py` (each table with the demo player, a phone and a
   tablet, the CPU slowed 4 times).
 

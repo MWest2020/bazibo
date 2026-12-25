@@ -19,9 +19,10 @@ import {
   LANE_GUIDE, LANE_Y, BAND, BAND_TOP, FLIP_REST, KICKBACK_Y, cleanAge, litCount, newGame, step, flipperLine,
   archPoints, lowerSide, swimAt, saverOn, helpOn, SPINNERS, SPINNER_Y, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
   OUT_GUIDE_X, goalsOf, starsOf as layoutNow, rampPath, GIFT_TIME, archAt, RAMP_ARROW, SKILL_SHOWN, PLUNGER_TOP as SPRING_TOP, bloomFull,
+  skillBand, CHARGE_FLY,
 } from './rules.js';
 import { INK, PALETTES, ageArt, howSvg, keepSvg } from './art.js';
-import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt, satelliteArt, slingArt, slingFace, slideArt, petalArt, skillArt, skillStar, rocketTrail, lowerDetail } from './draw.js';
+import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt, satelliteArt, slingArt, slingFace, slideArt, petalArt, skillArt, skillStar, rocketTrail, lowerDetail, chargeRing, chargeGiftArt, skillGauge, GAUGE, chargeRadius } from './draw.js';
 import * as store from '../../js/storage.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
@@ -40,6 +41,7 @@ const ROW_LEFT = 132;
 // (its box stays clear of the top flower's, so its wings never draw that flower again)
 const FRIEND_Y = 112;
 const FRIEND_REACH = 95;
+const FRIEND_LAND = 168; // the garden: where the butterfly comes to on her visit (over the top flower and its petals)
 /**
  * The box the butterfly or the satellite fits in (wings or panels and all, the satellite turned any way, as it spins
  * when it flies off): its redraws stay small.
@@ -57,6 +59,9 @@ const FLY = 0.6; // seconds a star that just lit takes to fly up to its place in
 const HITSTOP = 0.045; // seconds the table holds its breath when a star lights (not with reduced motion)
 const CELEBRATE = 2.2; // seconds of shining before the win card, the ball resting in the hole
 const GLOW = 0.32; // seconds a bumper or slingshot glows softly after a hit (a fade, never a blink)
+const SKILL_ARC = 0.13; // 6-10: half the skill shot's light on the round top (radians): where the gauge's band sends the ball
+const GHOST = 1.1; // seconds the gauge stays, faded, after the spring was let go (where it stopped against the band)
+const GAUGE_BOX = Object.freeze([GAUGE.x - GAUGE.w / 2 - 34, GAUGE.y0 - 60, GAUGE.x + GAUGE.w / 2 + 34, GAUGE.y1 + 8]);
 
 export function createFlipperkast(shell) {
   const { t, tap } = shell;
@@ -109,6 +114,7 @@ export function createFlipperkast(shell) {
   const heard = { bumper: 0, wall: 0, flip: 0, sling: 0 };
   const skillTold = new Set(); // the ages whose skill-shot line was shown (once while the app stays open)
   const launchedBefore = new Set(); // the ages a ball was launched on while the app stays open
+  const chargeTold = new Set(); // the tables whose ring line was shown (once while the app stays open)
   const frames = [];
   const costs = [];
 
@@ -225,7 +231,8 @@ export function createFlipperkast(shell) {
     // the last setup (layout, mirrored or not) per age: the next game takes another layout
     const avoid = game && game.age === a ? game.st.setup : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
     const won = store.loadRandomSolved(meta.id)[a] || 0;
-    game = { won, st: newGame(a, seed, avoid, won, reduced()), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: FRIEND_Y, t: 0, away: 0 }, sling: { left: 0, right: 0 }, gift: null, trail2: [], skillFx: 0 };
+    game = { won, st: newGame(a, seed, avoid, won, reduced()), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: FRIEND_Y, t: 0, away: 0 }, sling: { left: 0, right: 0 }, gift: null, trail2: [], skillFx: 0, cgift: null, ghost: null };
+    sfx.fkTable(game.st.table); // (each table its own sounds)
     store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.setup });
     shell.hideOverlay();
     shell.show('flipperkast');
@@ -444,6 +451,9 @@ export function createFlipperkast(shell) {
         game.taps = { left: 0, right: 0 }; // (the tap that launched it lifts no flipper)
         launchedBefore.add(game.age);
         sfx.springGo(e.p);
+        // (6-10: the gauge stays a moment, faded, showing where it stopped against the band)
+        const band = skillBand(game.st);
+        game.ghost = band ? { q: game.st.skillQ, band: [...band], t: 0 } : null;
         if (game.hint.startsWith('flipperkast.hintLaunch') || game.hint === 'flipperkast.hintSkill') showHint('', 0);
         if (game.st.balls === 1 && !game.flipHinted && (game.flips || 0) < 5) {
           game.flipHinted = true;
@@ -460,14 +470,38 @@ export function createFlipperkast(shell) {
         game.ring[`o${e.i}`] = 0.45;
       } else if (e.kind === 'bloom') {
         // enough flowers in bloom: the butterfly flies to a dark star with its gift
-        game.gift = { x: game.fly2.x, y: game.fly2.y, goal: 'stars', i: e.i, t: 0 };
+        game.gift = { x: game.fly2.x, y: game.fly2.y, goal: e.goal || 'stars', i: e.i, t: 0 };
         sfx.chime();
-        say(t('flipperkast.bloomGift'));
+        say(t(e.goal === 'friend' ? 'flipperkast.bloomFriend' : 'flipperkast.bloomGift'));
       } else if (e.kind === 'friendGift') {
         // space: one goal left a long while: the satellite flies to it and lights it
         game.gift = { x: game.fly2.x, y: game.fly2.y, goal: e.goal, i: e.i, t: 0 };
         sfx.chime();
-        say(t('flipperkast.satelliteGift'));
+        say(t(game.st.table === 'tuin' ? 'flipperkast.butterflyHelp' : 'flipperkast.satelliteGift'));
+      } else if (e.kind === 'friend') {
+        // the garden: the butterfly's visit lights its own place in the row
+        sfx.starShine(litCount(game.st));
+        say(t('flipperkast.friendLit'));
+        lit([XC, FRIEND_LAND], slotOf(game.st, 'friend', 0), 'friend');
+        buzz(14);
+      } else if (e.kind === 'charge') {
+        // the sea and space: a light more in the ring round the hole (the first time: what fills it, once)
+        sfx.chargePip(e.n);
+        if (!chargeTold.has(game.st.table) && !game.hint) {
+          chargeTold.add(game.st.table);
+          showHint('flipperkast.hintCharge', 3);
+        }
+      } else if (e.kind === 'chargeGo') {
+        // full: the hole sends its gift (a bubble, a shooting star) to a dark goal
+        const [hx, hy] = TABLES[game.st.table].hole;
+        game.cgift = { x0: hx, y0: hy, x: hx, y: hy, vx: 0, vy: -1, goal: e.goal, i: e.i, t: 0 };
+        sfx.chargeGo();
+        say(t(`flipperkast.charge.${game.st.table}`));
+      } else if (e.kind === 'chargeDone') {
+        game.cgift = null;
+      } else if (e.kind === 'skillMiss') {
+        // 6-10: which way the band was (a line for readers; nothing sad)
+        if (e.way && game.age !== 'a3') showHint(`flipperkast.skill.${e.way}`, 2);
       } else if (e.kind === 'bloomReset' || e.kind === 'friendDone') {
         game.gift = null;
         // (off it flutters back up to the side away from the ball, the flowers start again; with reduced motion it is
@@ -609,6 +643,7 @@ export function createFlipperkast(shell) {
 
   /** Where the friend's gift flight ends: just over the goal it lights (a lane: whichever is dark now). */
   function giftTo(st, g) {
+    if (g.goal === 'friend') return [XC, FRIEND_LAND]; // (the garden: over the top flower)
     if (g.goal === 'stars') {
       const s = starsNow(st).list[g.i >= 0 ? g.i : st.lit.stars.findIndex((x) => !x)];
       return s ? [s[0], s[1] - 34] : [XC, 300];
@@ -623,6 +658,18 @@ export function createFlipperkast(shell) {
     return [ARCH.cx, ARCH.cy - ARCH.r + 70]; // a loop: the top of the round top
   }
 
+  /** Where the hole's gift flies to: the goal itself (a star where it is now, a lane that is still dark). */
+  function chargeTo(st, g) {
+    if (g.goal === 'lanes') {
+      const k = st.lit.lanes[g.i] === false ? g.i : Math.max(0, st.lit.lanes.findIndex((x) => !x));
+      const [x0, x1] = TABLES[st.table].lanes[k];
+      return [(x0 + x1) / 2, LANE_Y];
+    }
+    const list = starsNow(st).list;
+    const s2 = list[g.i >= 0 && !st.lit.stars[g.i] ? g.i : Math.max(0, st.lit.stars.findIndex((x) => !x))];
+    return s2 ? [s2[0], s2[1]] : TABLES[st.table].hole;
+  }
+
   /** Where a goal sits in the row: stars, lanes (filled from the left), loops, slides, the jackpot, then the hole. */
   function slotOf(st, kind, i) {
     const l = st.lit;
@@ -631,6 +678,7 @@ export function createFlipperkast(shell) {
     else if (kind === 'lane') n = l.stars.length + l.lanes.filter(Boolean).length - 1;
     else if (kind === 'loop') n = l.stars.length + l.lanes.length + i;
     else if (kind === 'ramp') n = l.stars.length + l.lanes.length + l.loops.length + i;
+    else if (kind === 'friend') n = l.stars.length + l.lanes.length + l.loops.length + l.ramps.length + l.jackpot.length;
     else n = l.stars.length + l.lanes.length + l.loops.length + l.ramps.length; // the jackpot
     return rowKinds(st).findIndex((sl) => sl.from <= n && n < sl.from + sl.count);
   }
@@ -726,6 +774,21 @@ export function createFlipperkast(shell) {
       f.x += (tx - f.x) * Math.min(1, dt * (f.away ? 3 : 1.2));
       f.y += (ty - f.y) * Math.min(1, dt * (f.away ? 3 : 1.2));
     }
+    // the hole's gift on its way (the sea's bubble, space's shooting star): out of the hole and over to its goal
+    if (game.cgift) {
+      const g = game.cgift;
+      g.t += dt;
+      const k = Math.min(1, g.t / CHARGE_FLY);
+      const e = k * k * (3 - 2 * k);
+      const [tx, ty] = chargeTo(game.st, g);
+      const x = g.x0 + (tx - g.x0) * e;
+      const y = g.y0 + (ty - g.y0) * e - Math.sin(k * Math.PI) * 50;
+      g.vx = x - g.x;
+      g.vy = y - g.y;
+      g.x = x;
+      g.y = y;
+    }
+    if (game.ghost && (game.ghost.t += dt) > GHOST) game.ghost = null;
     if (game.glide && (game.glide.t += dt) > 0.15) game.glide = null;
     if (game.back && ((game.back.t += dt) > (game.back.saved ? 0.5 : 0.9) || game.st.phase !== 'out')) game.back = null;
     // the last shot: its line once the last star has landed in the row
@@ -1162,6 +1225,9 @@ export function createFlipperkast(shell) {
       back: game.back ? around(game.back.x + (LANE_CX - game.back.x) * Math.min(1, game.back.t / (game.back.saved ? 0.5 : 0.9)), H - cfg.R * 0.6, cfg.R + 8) : null,
       saverPulse: st.phase === 'play' && saverOn(st) && st.age !== 'a3' && Math.max(AGES[st.age].saver - (st.time - st.launchedAt), st.saverBonus - st.time) < 1.5,
       help: helpOn(st),
+      charge: `${st.charge}:${!!st.chargeGift}`,
+      cgift: game.cgift && !reduced() ? around(game.cgift.x, game.cgift.y, 44) : null,
+      ghost: game.ghost ? Math.ceil((game.ghost.t / GHOST) * 5) : 0,
       gold: bloomFull(st),
       wave: breath(),
       hwave: breath(2),
@@ -1218,7 +1284,8 @@ export function createFlipperkast(shell) {
   function skillZone(st) {
     if (!st.skill || !(st.phase === 'ready' || (st.phase === 'play' && st.riding))) return null;
     const { a } = st.skill;
-    const w = Math.min(st.skill.w, SKILL_SHOWN); // (3-5's zone takes every launch: only its middle is drawn)
+    // (3-5's zone takes every launch: only its middle is drawn; 6-10: a light where the gauge's band sends the ball)
+    const w = st.skill.band ? SKILL_ARC : Math.min(st.skill.w, SKILL_SHOWN);
     const rr = ARCH.r - WALL_T - AGES[st.age].R;
     const pts = Array.from({ length: 9 }, (_, k) => {
       const q = a - w + (2 * w * k) / 8;
@@ -1295,6 +1362,12 @@ export function createFlipperkast(shell) {
       if (a.flips[side].a !== b.flips[side].a || a.flips[side].up !== b.flips[side].up) out.push(a.flips[side].box, b.flips[side].box);
     }
     if (a.pull !== b.pull || a.wave !== b.wave) out.push([LANE_X, 780, XR + 10, H + 10]); // (a small box: also in play)
+    // 6-10: the skill shot's gauge (while the ball waits) and its faded stop after the launch; the arrow over it
+    if ((st.phase === 'ready' && skillBand(st) && (a.pull !== b.pull || a.wave !== b.wave)) || a.ghost !== b.ghost) out.push(GAUGE_BOX);
+    // the ring round the hole (a light more, full and glowing while its gift is on its way), and the gift itself
+    if (a.charge !== b.charge || (st.chargeGift && !b.calm && a.hwave !== b.hwave)) out.push(boxAround([tb.hole], tb.hole[2] * 1.5 + 30));
+    if (a.cgift) out.push(a.cgift);
+    if (b.cgift) out.push(b.cgift);
     // what breathes: the dark stars, the glowing hole (not with reduced motion)
     if (!b.calm && a.wave !== b.wave) {
       const now = starsNow(st);
@@ -1421,7 +1494,7 @@ export function createFlipperkast(shell) {
   function rowKinds(st) {
     // the lanes fill from the left by how many shine (a flip moves the lights on the table, never the count up here)
     const lanes = st.lit.lanes.filter(Boolean).length;
-    const kinds = [...st.lit.stars.map((on) => ['star', on]), ...st.lit.lanes.map((_, i) => ['lane', i < lanes]), ...st.lit.loops.map((on) => ['loop', on]), ...st.lit.ramps.map((on) => ['ramp', on]), ...st.lit.jackpot.map((on) => ['jackpot', on]), ['hole', st.finale]];
+    const kinds = [...st.lit.stars.map((on) => ['star', on]), ...st.lit.lanes.map((_, i) => ['lane', i < lanes]), ...st.lit.loops.map((on) => ['loop', on]), ...st.lit.ramps.map((on) => ['ramp', on]), ...st.lit.jackpot.map((on) => ['jackpot', on]), ...st.lit.friend.map((on) => ['friend', on]), ['hole', st.finale]];
     const out = [];
     kinds.forEach(([kind, on], n) => {
       const last = out[out.length - 1];
@@ -1564,6 +1637,8 @@ export function createFlipperkast(shell) {
       holeCopy(ctx, st.table, P, hx, hy, hr, st.finale, hwave, st.phase === 'hole');
       // the quiet help: the hole glows softly (it draws the ball in and throws it at a star still dark)
       if (helpOn(st) && !st.finale) disc(ctx, hx, hy, hr + 12 + hwave * 6, null, P.starLit, 3);
+      // the sea and space: the ring of lights the bumpers and spinners fill (not in the last shot)
+      if (tb.charge && !st.finale) chargeRing(ctx, P, hx, hy, hr, st.charge, tb.charge.need, !!st.chargeGift, calm ? 0.5 : hwave);
       // the jackpot (space's replays): a gold ring breathing round the moon while two balls are in play; a dashed one
       // while the moon would send the rocket ball again
       const cue = moonCue(st);
@@ -1620,6 +1695,8 @@ export function createFlipperkast(shell) {
       if (ring && !calm) disc(ctx, x, y, r + 4 + (0.9 - ring) * 34, null, `rgba(245,197,66,${ring * 0.8})`, 5);
     });
     if (game.gift) friend();
+    // the hole's gift on its way (none drawn with reduced motion: it lands at once)
+    if (game.cgift && !calm && need(around(game.cgift.x, game.cgift.y, 44))) chargeGiftArt(ctx, P, st.table, game.cgift.x, game.cgift.y, game.cgift.vx, game.cgift.vy);
     // the gate over the lane, once the ball is out (open while the rocket ball is still in the lane)
     if (gateShut(st)) wallLine(ctx, [GATE.a, GATE.b], P.wall, WALL_T * 0.7);
     // the skill shot's zone on the round top, while the ball waits and rides it (its star breathes; still when calm)
@@ -1643,8 +1720,13 @@ export function createFlipperkast(shell) {
     ctx.fill();
     ctx.lineWidth = 3.5;
     ctx.stroke();
-    if (st.pull > 0) {
-      // how hard: a little bar beside the spring fills as it is pulled
+    // 6-10: the skill shot's gauge above the waiting ball (the gold band to let go in), and after the launch a moment
+    // faded where it stopped
+    const band = skillBand(st);
+    if (st.phase === 'ready' && band && need(GAUGE_BOX)) skillGauge(ctx, P, st.pull, band, calm ? 0.5 : wave);
+    else if (game.ghost && need(GAUGE_BOX)) skillGauge(ctx, P, game.ghost.q, game.ghost.band, 0.5, 0.75 * (1 - Math.ceil((game.ghost.t / GHOST) * 5) / 5) + 0.15);
+    if (st.pull > 0 && !band) {
+      // 3-5: how hard: a little bar beside the spring fills as it is pulled
       roundRect(ctx, LANE_X + 4, PLUNGER_TOP - 70, 7, 60, 3.5);
       ctx.fillStyle = 'rgba(46,42,90,0.15)';
       ctx.fill();
@@ -1654,10 +1736,11 @@ export function createFlipperkast(shell) {
     }
     if (st.phase === 'ready' && !st.pulling) {
       const lift = calm ? 0 : wave * 10;
+      const ay = band ? GAUGE.y0 - 14 : 820; // (6-10: over the gauge)
       ctx.beginPath();
-      ctx.moveTo(LANE_CX - 12, 820 - lift);
-      ctx.lineTo(LANE_CX, 800 - lift);
-      ctx.lineTo(LANE_CX + 12, 820 - lift);
+      ctx.moveTo(LANE_CX - 12, ay - lift);
+      ctx.lineTo(LANE_CX, ay - 20 - lift);
+      ctx.lineTo(LANE_CX + 12, ay - lift);
       ctx.strokeStyle = P.starLit;
       ctx.lineWidth = 6;
       ctx.lineCap = 'round';
@@ -1862,6 +1945,10 @@ export function createFlipperkast(shell) {
             scale: fit.s,
             time: game.st.time,
             gift: game.gift ? game.gift.goal : null,
+            charge: game.st.charge,
+            chargeGift: game.st.chargeGift ? game.st.chargeGift.goal : null,
+            friend: [...game.st.lit.friend],
+            band: skillBand(game.st),
           },
         start: (age, seed = 1) => {
           if (locked(age)) return false;
@@ -1883,7 +1970,7 @@ export function createFlipperkast(shell) {
           const st = game.st;
           // (the stars last, or the kind `last`, so the ones left dark are of that kind)
           let k = goalsOf(st) - left;
-          for (const kind of [...['lanes', 'loops', 'ramps', 'jackpot', 'stars'].filter((x) => x !== last), last]) st.lit[kind] = st.lit[kind].map(() => k-- > 0);
+          for (const kind of [...['lanes', 'loops', 'ramps', 'jackpot', 'friend', 'stars'].filter((x) => x !== last), last]) st.lit[kind] = st.lit[kind].map(() => k-- > 0);
           renderTexts();
           draw();
           return true;
