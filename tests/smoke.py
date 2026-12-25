@@ -35984,7 +35984,9 @@ def groot_scherm_4k(browser, base, problems):
 # ---------- Tekenen as a section of its own (js/section-map.js, flag 'sectie-tekenen') and Volgorde (flag 'ouders-volgorde') ----------
 # Mark's chat of 24 Dec 2026: "ik denk dat alles met tekennen in bazibo een aparte sectie moet worden? niet enkel creatieve?
 # en kan een ouder de sectie al ordenen?"; both 'test' until his "live".
-TEKEN_SECTIE_ON = {"sectie-tekenen": True}
+# the parts of before force 'secties-v2' off ('secties-v2' and 'ouders-volgorde' live since Mark's mail of 25 Dec 2026,
+# 10:31 CET: "Top. Mag live"): they test Tekenen of 'sectie-tekenen' and Volgorde on the sections a kill of 'secties-v2' leaves
+TEKEN_SECTIE_ON = {"sectie-tekenen": True, "secties-v2": False}
 VOLGORDE_ON = {"ouders-volgorde": True}
 DRAWING_GAMES = ["kleuren", "tekenen", "tekenles", "verf", "puntjes"]
 SECTION_OF_JS = """(ids) => Object.fromEntries(ids.map((id) => [id, document.querySelector(`#tile-groups .tile-group:not(.fav-group) .tile[data-game="${id}"]`)?.closest('.tile-group')?.dataset.group || null]))"""
@@ -36013,8 +36015,8 @@ def tekenen_sectie_off(browser, base, problems):
     Tekenen's screen in Creatief's colour; a stored choice for Tekenen (hidden, an order) changes nothing. Without ?test
     the flag cannot be turned on."""
     label = "tekenen sectie off"
-    if not flag_off("sectie-tekenen"):
-        return
+    if not flag_off("sectie-tekenen") or not flag_off("secties-v2"):
+        return  # players have the eleven sections of 'secties-v2' (secties_v2 tests those); this runs again after its kill
     for url in ("/index.html?test", "/index.html"):
         ctx = browser.new_context(locale="nl-NL", **PHONE)
         ctx.add_init_script(sectie_seed({"hiddenSections": ["tekenen"], "sectionOrder": ["tekenen", "action"]}))
@@ -36326,7 +36328,7 @@ def volgorde_flow(browser, base, problems):
 # ---------- the eleven sections of the sections plan (js/section-map.js, flag 'secties-v2') ----------
 # Mark's mail of 24 Dec 2026, 17:03, on the second round of docs/plans/home-sections-2026-12.md: "Akkoord. Top!".
 # 'test' until his "secties live"; it supersedes 'sectie-tekenen' (both on here, as on the acceptance site).
-SECTIES_V2_ON = {"secties-v2": True, **TEKEN_SECTIE_ON, **VOLGORDE_ON}
+SECTIES_V2_ON = {**TEKEN_SECTIE_ON, **VOLGORDE_ON, "secties-v2": True}
 V2_PLAN = json.loads((ROOT / "docs/design/mockups-2026-12-sections/taxonomy.json").read_text())["aanbevolen"]
 V2_DESIGN = {s["id"]: s for s in json.loads((ROOT / "docs/design/mockups-2026-12-sections/design.json").read_text())["sections"]}
 # the default order of the eleven (section-map.js `order`, Mark's mail of 25 Dec 2026, 00:05)
