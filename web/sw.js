@@ -1173,8 +1173,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '36a86824430b6e13',
-  'en/roadmap/index.html': '3deff008d49b32a7',
+  'nl/plannen/index.html': 'c50e423773706751',
+  'en/roadmap/index.html': '153dd8aea32d193e',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };
