@@ -29,6 +29,13 @@ speed (version 2 dug a little per call, so a normal stroke left nothing to see).
 wind scenes, by the Fable model; reviewed side by side with six other games by agy and a Claude reviewer. The two sand
 activities are now called **Strooien** and **Zandbak**.
 
+**Version 4 (25 Dec 2026)**, from Mark's mail of 25 Dec 2026, 10:30, on version 3: "Rusttafel mag gewoon de terug toets
+hebben en niet indrukken. Verder is enkel het zandkasteeltje in het zand niet ok. Lijkt alsof het kasteeltje gilt of
+zo. Die iets meer anders of beter enkel een torentje of andere figuurtjes en een schepje en dan is alles helemaal
+geweldig!" The back button is now every game's back button (one tap), and the castle with a face is gone: the Zandbak
+has four calm sand shapes to press (a tower, a sand pie, a shell, a starfish), things without a face, beside the spade,
+the rake and the bucket.
+
 For children from 3, and for adults and children who play best with cause and effect (the day care that asked for
 Voorlezen). No text is needed to play; the names are for the grown-up and for screen readers.
 
@@ -46,9 +53,11 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   "shhh" is quiet filtered noise. Sounds follow the app's sound setting and the carer's switch.
 - **Weer rustig** (top right, three slow waves): slowly brings the scene back to its start: the sand runs out from the
   bottom, the tray smooths flat with a slow wave, the rings fade, the lights let go, the ribbons fade.
-- **The back button is held** (`HOLD_MS`, 0.9 s, a ring fills round it), so a whole-hand player does not leave by
-  accident; a short press shows "Even vasthouden". From the keyboard or a screen reader (a click without a pointer) it
-  leaves at once; so does the device's back button (a grown-up's).
+- **The back button** is the shared one (`common.back`): one tap leaves to the Rusttafel's menu, as in every game
+  (version 3 had to be held; Mark, 25 Dec 2026: "mag gewoon de terug toets hebben en niet indrukken"). It answers on its
+  finger's pointerup like the tools, so a tap while another finger is still in the sand leaves too, and the click that
+  follows is eaten so it never presses the menu's back under the finger; Enter, Space or a screen reader's double tap
+  leave the same way, and so does the device's back button.
 - **Voor begeleiders** (the menu, a padlock, behind `askParent`): "Geluid: aan / uit" and "Zachter licht: aan / uit"
   (a dim layer over the play screen for someone sensitive to light), each saying aan or uit. Those two are all that is
   saved (`games.rusttafel.sound`, `.soft`; they travel with Voortgang overzetten).
@@ -75,13 +84,16 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven**: a finger digs a furrow, the sand
   heaped on its banks (sideways, not ahead of the finger). **Harken**: four even, parallel grooves with ridges between
   them, the same at any speed, slow or fast, straight, diagonal or curved, on every screen (tested by real touch at
-  320x568, 390x844, 768x1024 and 1180x820); Weer rustig smooths them away. **Kasteel**: a tap presses a castle: a mound
-  of wet sand in the field (water runs round it) with an upright castle standing on it (a sticker with a face, drawn at
-  the device's pixels, a pennant in one of six colours; it grows in, and fades when a finger digs into its middle or
-  Weer rustig's wave passes it); pressed on another castle it takes its place, at most 12. **Water**: a finger pours
+  320x568, 390x844, 768x1024 and 1180x820); Weer rustig smooths them away. **The sand shapes** (a row of their own
+  under the tools): **Torentje** (one tower of wet sand, three merlons and a pennant in one of six colours), **Zandtaartje**
+  (a sand pie out of the bucket), **Schelp** (a pink scallop shell) and **Zeester** (an orange starfish). A tap presses the
+  chosen shape: a heap of wet sand in the field (water runs round it; the shell and the starfish lie low) with the shape
+  standing upright on it (a sticker drawn at the device's pixels; it grows in, and fades when the spade or a tine of the
+  rake goes through its middle or Weer rustig's wave passes it); pressed on another shape it takes its place, at most 12.
+  Things have no face (no eyes, cheeks or mouth; faces are for the friends). **Water**: a finger pours
   from a little bucket; the water runs downhill over the sand and fills the low places, so a dug moat fills and a
   furrow becomes a stream; it soaks slowly into the sand, which darkens. Water is three flat pond blues. Wet sand holds
-  a steeper slope (the castle's mound stands), dry sand slides flatter.
+  a steeper slope (a tower's heap stands), dry sand slides flatter.
 - **Vijver** (free): a pond from above with lily pads, stones and seven round fish, flat with ink outlines. A touch
   makes rings that spread and cross (at most 10 at once), each a soft note by where on the pond; a ring rocks the
   flowers on the lily pads and the frog it passes. **The fish answer at once** (Mark: "Vijver reageren de vissen niet, wat ik wel verwacht"): a gentle
@@ -118,10 +130,10 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   ring round the brush, weighted to the sides of the stroke), `rake` (`RAKE_TINES` grooves `gap` cells apart across the
   stroke, each pressed to `RAKE_DEPTH` under flat sand and never deeper, so a point raked once or ten times, slowly or
   fast, looks the same; the sand goes on the ridges beside it; raked sand holds a steeper step, `RAKE_HOLD`; rusttafel.js
-  smooths the finger's direction and turns the rake gradually, so a curve has no gaps), `castle`, `pourWater`, `step` (slopes steeper than
+  smooths the finger's direction and turns the rake gradually, so a curve has no gaps), `shape` (one of `SHAPES`), `pourWater`, `step` (slopes steeper than
   `DRY_SLOPE`, or `WET_SLOPE` where wet, slide a quarter of the excess; water moves a quarter of the surface difference
   per neighbour pair; soaking and slow drying), `calm` (Weer rustig: a wave `WAVE` columns wide runs from left to right in 90 steps and leaves the tray flat, the
-  water and the castles it passes gone; only its band changes in a step), `castles` (the pictures' places, `knock`). Digging, sliding and smoothing never
+  water and the shapes it passes gone; only its band changes in a step), `shapes` (the pictures' places and kinds, `knock`). Digging, sliding and smoothing never
   make or lose sand (tested); water is never made.
 - `sand-draw.js` (pure): the side view (`smoothLook`, `drawSand`) at 3 pixels per cell: a pixel is sand where the
   settled sand of its four cells (bilinear) is half or more, so a heap's steps become smooth slopes, its colour the one
@@ -134,8 +146,8 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   pond blues), with a contour line about 2 CSS px wide where a furrow meets flat sand (and a lighter one round a ridge),
   so grooves and channels read as drawn shapes. Only the `TILE` x `TILE` cell tiles whose look changed are drawn again,
   one span of tiles per column of them (one `putImageData` a column).
-- `castle.js`: the castle, an upright sticker with a face standing on its mound (the door is its mouth), one drawing for
-  the canvas (`castleSprite`) and the pictures (`castleSvg`).
+- `shapes.js`: the four sand shapes, upright stickers without a face standing on their heaps, one drawing each for the
+  canvas (`shapeSprite`) and the pictures (`shapeSvg`: the tools, the menu card, the tile).
 - `scenes.js` and `scene-art.js` (its path data and colours): the models of the Vijver, Lichtjes and Kleurenwind
   (`pondTouch`, `pondStep`, `lightsStep`, `windStart`/`windMove`/`windStep`, pure) and their drawing (Canvas 2D and
   Path2D; the still parts, with the friends, on a canvas of their own at device pixels, drawn once per size; what moves
@@ -160,18 +172,18 @@ script's time in each frame). The goal: 55 frames a second or more in every acti
 ## Tests
 
 - `tests/rusttafel.test.js`: falling, Schudden and Weer rustig keep or empty the sand; the bottles (inside only,
-  layers); the toverlepel's mix is Verf's; the patterns; the tray (sand kept, banks, the castle stands, a dry heap
-  slides, water fills a moat and soaks in, the furrow's dark and light edge); the castle pictures (one per place,
-  knocked down by digging, washed away by Weer rustig, at most `MAX_CASTLES`); the pond, the lights and the ribbons
+  layers); the toverlepel's mix is Verf's; the patterns; the tray (sand kept, banks, a tower stands, a dry heap
+  slides, water fills a moat and soaks in, the furrow's dark and light edge); the shape pictures (one per place,
+  knocked down by digging and by the rake, washed away by Weer rustig, at most `MAX_SHAPES`; no face on a shape); the pond, the lights and the ribbons
   (caps, fades, reduced motion, a quick back-and-forth swipe turns on a corner, not a cusp); the fish answering within a second (a gentle tap calls them, a fast one scatters
   them, a ring makes them flick; reduced motion: they only turn); Kleurenwind's chosen colour, the leaves and petals
   (drift, cap, fade, still with reduced motion); the calm scale's voice cap; the free part; the pictures; the strings
   in eight languages; only the two switches saved, no network.
 - Smoke (`tests/smoke.py rusttafel`, the flag forced on): `rusttafel_hidden`, `rusttafel_flow` (390x844, the free
   version, real touches: the menu and its fold, Voor begeleiders behind the gate, two fingers pouring at once, a locked
-  colour, Schudden, Weer rustig, the held back button, the Vijver's rings, a tap that calls the fish within
+  colour, Schudden, Weer rustig, one tap on back (also with a finger in the sand), the Vijver's rings, a tap that calls the fish within
   a second and two quick taps that scatter them, a held finger, axe), `rusttafel_full` (the toverlepel, the bottles,
-  Graven en bouwen by real drags with the castle picture, Lichtjes with two fingers, Kleurenwind's ribbons, a chosen
+  Graven en bouwen by real drags with the four sand shapes and the rake knocking two down, Lichtjes with two fingers, Kleurenwind's ribbons, a chosen
   colour, leaves and petals that fade, Enter on the back button, reduced motion) and `rusttafel_layouts` (every activity at 390x844, 320x568, 768x1024 and 1180x820).
 
 ## Art
@@ -180,6 +192,6 @@ Our own, drawn in code. Version 3 follows the Fable model's direction of 24 Dec 
 touch, flat pastel backdrops without outlines, one white shine per object, one flat shadow, Bazibo's friends Blokje,
 Bol and Punt with their own darker edge, ink eyes with a glint and pink cheeks, as in Disco; Mijn tuintje's pond and
 night colours). `art.js`: the tile, the menu's pictures (loose cut-paper objects, no frames), the tools (spade, rake,
-bucket, the castle sticker, spoon, sand box, bottle) and the swatches; `castle.js` the castle; `scene-art.js` and
+bucket, the sand shapes, spoon, sand box, bottle) and the swatches; `shapes.js` the sand shapes; `scene-art.js` and
 `scenes.js` the pond, lights, wind, the back wall and the friends; `sand-draw.js` the sand. The sand colours are Verf
 mengen's pots; Tuintje's frog is redrawn from our own garden art.

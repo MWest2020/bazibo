@@ -1,6 +1,6 @@
 // Rusttafel (Calm Table): the falling sand (pours, falls, keeps every grain, the bottle fills through its neck, Weer
 // rustig empties it), the toverlepel (mixes as Verf mengen mixes paint), the tray from above (digging moves sand and
-// never makes or loses any, the castle stands, water runs downhill into a moat and soaks in, Weer rustig smooths it
+// never makes or loses any, a sand tower stands, water runs downhill into a moat and soaks in, Weer rustig smooths it
 // flat), the scenes (rings, fish, lights, ribbons: capped, calm, still with reduced motion), the free part, the
 // pictures, the soft sounds' cap, and the strings in eight languages.
 import test from 'node:test';
@@ -11,6 +11,7 @@ import * as T from '../web/games/rusttafel/tray.js';
 import * as SC from '../web/games/rusttafel/scenes.js';
 import { smoothLook, drawSand, drawTray, markAt, LOOSE } from '../web/games/rusttafel/sand-draw.js';
 import { tileSvg, activitySvg, swatchSvg, toolSvg, bottleSvg, WIND_COLOURS } from '../web/games/rusttafel/art.js';
+import { shapeSvg, KINDS } from '../web/games/rusttafel/shapes.js';
 import { meta, ACTIVITIES, FREE_ACTIVITIES } from '../web/games/rusttafel/meta.js';
 import { mix, nameOf } from '../web/games/verf/mix.js';
 import { calmRoom, CALM_VOICES, CALM_SCALE } from '../web/js/audio.js';
@@ -157,7 +158,7 @@ test('every sand colour has its own pattern (colour is never the only cue); the 
   assert.notEqual(mid, col(5, 5));
 });
 
-test('the tray from above: digging moves sand, never makes or loses any; the castle stands; Weer rustig smooths it flat', () => {
+test('the tray from above: digging moves sand, never makes or loses any; a sand tower stands; Weer rustig smooths it flat', () => {
   const t = T.createTray(80, 50);
   const before = T.totals(t).sand;
   for (let x = 10; x < 70; x += 0.8) T.dig(t, x, 25, T.DIG_R, 0.12, 2, 1, 0);
@@ -166,10 +167,10 @@ test('the tray from above: digging moves sand, never makes or loses any; the cas
   assert.ok(Math.abs(T.totals(t).sand - before) < 1e-2, 'digging and sliding keep the sand');
   assert.ok(t.h[25 * 80 + 40] < T.BASE - 0.1, 'a furrow');
   assert.ok(Math.max(t.h[22 * 80 + 40], t.h[28 * 80 + 40], t.h[21 * 80 + 40], t.h[29 * 80 + 40]) > T.BASE, 'its edges heaped');
-  // the castle: wet sand, it stands
-  T.castle(t, 40, 40);
+  // the tower: wet sand, it stands
+  T.shape(t, 40, 40, 'toren');
   for (let k = 0; k < 300; k++) T.step(t);
-  assert.ok(t.h[40 * 80 + 40] > T.BASE + 1.2, 'the castle stands');
+  assert.ok(t.h[40 * 80 + 40] > T.BASE + 1.2, 'the tower stands');
   // dry sand the same height slides flatter
   const d = T.createTray(40, 40);
   for (let y = 15; y < 25; y++) for (let x = 15; x < 25; x++) d.h[y * 40 + x] = T.BASE + 1.5;
@@ -181,7 +182,7 @@ test('the tray from above: digging moves sand, never makes or loses any; the cas
     return m;
   };
   assert.ok(steepest(d, 5, 34, 5, 34) < T.DRY_SLOPE + 0.02, 'a dry heap slides to a gentle slope');
-  assert.ok(steepest(t, 28, 52, 28, 49) > T.DRY_SLOPE + 0.3, 'the wet castle keeps its steep walls');
+  assert.ok(steepest(t, 28, 52, 28, 49) > T.DRY_SLOPE + 0.3, 'the wet tower keeps its steep walls');
   T.calm(t);
   for (let k = 0; k < 200 && t.active; k++) T.step(t);
   assert.ok(t.h.every((v) => Math.abs(v - T.BASE) < 1e-6), 'flat again');
@@ -190,9 +191,9 @@ test('the tray from above: digging moves sand, never makes or loses any; the cas
 
 test('water runs downhill into a dug moat and stays there, then soaks in slowly; nothing is made', () => {
   const t = T.createTray(60, 60);
-  // a ring-shaped moat round a castle
+  // a ring-shaped moat round a tower
   for (let a = 0; a < Math.PI * 2; a += 0.05) T.dig(t, 30 + Math.cos(a) * 14, 30 + Math.sin(a) * 14, 2.6, 0.3, 2, -Math.sin(a), Math.cos(a));
-  T.castle(t, 30, 30, 6);
+  T.shape(t, 30, 30, 'toren', 6);
   for (let k = 0; k < 400; k++) {
     T.pourWater(t, 44, 30, 0.08);
     T.step(t);
@@ -370,22 +371,44 @@ test('the colour wind: a chosen colour for every swipe; leaves and petals ride t
   assert.deepEqual(SC.WIND_MODES, ['linten', 'blaadjes', 'bloemen']);
 });
 
-test('the castle is a picture over its wet sand: pressed again it takes the place, digging its middle knocks it down', () => {
+test('a sand shape is a picture over its wet sand: pressed again it takes the place, digging or raking its middle knocks it down', () => {
+  assert.deepEqual(T.SHAPES, ['toren', 'taart', 'schelp', 'zeester']);
+  assert.deepEqual(T.TOOLS, ['graven', 'harken', 'water'], 'the spade, the rake and the bucket; no castle');
   const t = T.createTray(80, 60);
-  T.castle(t, 20, 20);
-  T.castle(t, 21, 21);
-  assert.equal(t.castles.length, 1, 'one castle in one place');
-  T.castle(t, 55, 35);
-  assert.equal(t.castles.length, 2);
+  T.shape(t, 20, 20, 'toren');
+  T.shape(t, 21, 21, 'schelp');
+  assert.deepEqual(t.shapes.map((c) => c.kind), ['schelp'], 'one shape in one place: the new one');
+  T.shape(t, 55, 35, 'taart');
+  assert.equal(t.shapes.length, 2);
+  T.shape(t, 40, 50, 'kasteel');
+  assert.equal(t.shapes.at(-1).kind, 'toren', 'an unknown kind is a tower');
   for (let k = 0; k < 200; k++) T.step(t);
-  assert.ok(t.h[35 * 80 + 55] > T.BASE + 1.2, 'its wet sand stands');
+  assert.ok(t.h[35 * 80 + 55] > T.BASE + 1.0, 'its wet sand stands');
   T.dig(t, 55, 35);
-  assert.equal(t.castles.length, 1, 'knocked down');
-  for (let k = 0; k < 20; k++) T.castle(t, 5 + (k % 7) * 11, 8 + Math.floor(k / 7) * 22, 4);
-  assert.ok(t.castles.length <= T.MAX_CASTLES);
+  assert.equal(t.shapes.length, 2, 'dug through: knocked down');
+  // the rake knocks a shape down too (one tine through its middle)
+  T.shape(t, 60, 20, 'zeester');
+  T.rake(t, 60, 20 - 1.5 * T.RAKE_GAP, 1, 0);
+  assert.ok(!t.shapes.some((c) => c.kind === 'zeester'), 'raked: knocked down');
+  for (let k = 0; k < 20; k++) T.shape(t, 5 + (k % 7) * 11, 8 + Math.floor(k / 7) * 22, T.SHAPES[k % 4], 4);
+  assert.ok(t.shapes.length <= T.MAX_SHAPES);
   T.calm(t);
   for (let k = 0; k < 200 && t.active; k++) T.step(t);
-  assert.equal(t.castles.length, 0, 'Weer rustig takes them away');
+  assert.equal(t.shapes.length, 0, 'Weer rustig takes them away');
+});
+
+test('the sand shapes are things: no face (no eyes, cheeks or mouth), each its own drawing', () => {
+  const svgs = KINDS.map((k) => shapeSvg(k));
+  assert.deepEqual(KINDS, T.SHAPES);
+  assert.equal(new Set(svgs).size, KINDS.length);
+  for (const svg of svgs) {
+    assert.doesNotMatch(svg, /#ff8fb1/i, 'no cheeks');
+    assert.doesNotMatch(svg, /\sid=|url\(#|<use|style=|<text|NaN|undefined/);
+  }
+  // the old castle with a face is gone, and nothing imports it
+  const dir = new URL('../web/games/rusttafel/', import.meta.url);
+  assert.throws(() => readFileSync(new URL('castle.js', dir)));
+  for (const f of ['rusttafel.js', 'art.js', 'shapes.js']) assert.doesNotMatch(readFileSync(new URL(f, dir), 'utf8'), /castle\.js|EYES|CHEEK/, f);
 });
 
 test('the lights gather round a held finger, each to its nearest; let go they drift apart; with reduced motion they only glow', () => {
@@ -483,7 +506,7 @@ test('the free part: Strooien with the first four colours and the Vijver; the re
 });
 
 test('the pictures: our own, no ids, url(#), use, style or text', () => {
-  const all = [tileSvg(), ...ACTIVITIES.map(activitySvg), ...S.SAND_COLOURS.map(swatchSvg), ...['lepel', 'schud', 'fles', 'graven', 'harken', 'kasteel', 'water', 'rustig', 'back'].map(toolSvg), ...[null, ...S.BOTTLES].map(bottleSvg)];
+  const all = [tileSvg(), ...ACTIVITIES.map(activitySvg), ...S.SAND_COLOURS.map(swatchSvg), ...['lepel', 'schud', 'fles', 'graven', 'harken', 'water', ...T.SHAPES, 'rustig'].map(toolSvg), ...[null, ...S.BOTTLES].map(bottleSvg)];
   for (const svg of all) {
     assert.match(svg, /^<svg[^>]*aria-hidden="true"/);
     assert.doesNotMatch(svg, /\sid=|url\(#|<use|style=|<text|NaN|undefined/);
@@ -511,7 +534,7 @@ test('nothing is saved but the carer\'s two switches; they travel; no network, n
   assert.doesNotMatch(src, /recordStars|saveProgress|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|sendBeacon/);
   const saves = [...src.matchAll(/saveGameOption\(meta\.id, '([a-z]+)'/g)].map((m) => m[1]);
   assert.deepEqual([...new Set(saves)].sort(), ['soft', 'sound']);
-  for (const f of ['sand.js', 'tray.js', 'scenes.js', 'sand-draw.js', 'art.js', 'meta.js']) {
+  for (const f of ['sand.js', 'tray.js', 'scenes.js', 'sand-draw.js', 'art.js', 'shapes.js', 'meta.js']) {
     const s = readFileSync(new URL(`../web/games/rusttafel/${f}`, import.meta.url), 'utf8');
     assert.doesNotMatch(s, /storage\.js|localStorage|fetch\(|XMLHttpRequest|Math\.random/, f);
   }

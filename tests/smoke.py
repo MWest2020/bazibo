@@ -20879,13 +20879,9 @@ def rt_open(page, act):
     page.wait_for_timeout(350)
 
 
-def rt_hold_back(cdp, page, ms):
+def rt_back_box(page):
     b = page.locator("#rt-back").bounding_box()
-    x, y = b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
-    rt_touch(cdp, "touchStart", [(9, x, y)])
-    page.wait_for_timeout(ms)
-    rt_touch(cdp, "touchEnd", [])
-    page.wait_for_timeout(250)
+    return b["x"] + b["width"] / 2, b["y"] + b["height"] / 2
 
 
 def rusttafel_hidden(browser, base, problems):
@@ -21024,13 +21020,29 @@ def rusttafel_flow(browser, base, problems):
         problems.append(f"{label}: Weer rustig left {rt_state(page)['grains']} grains")
     if "rustig" not in page.inner_text("#rt-say"):
         problems.append(f"{label}: the live line says {page.inner_text('#rt-say')!r}")
-    # the back button: a short press stays and shows its hint; held, it leaves
-    rt_hold_back(cdp, page, 200)
-    if where(page) != ["rusttafel", False] or page.locator("#rt-hold-hint").is_hidden():
-        problems.append(f"{label}: a short press on back gave {where(page)}, hint hidden {page.locator('#rt-hold-hint').is_hidden()}")
-    rt_hold_back(cdp, page, page.evaluate("window.__bubbels.rusttafel.holdMs") + 300)
+    # the back button: one real tap leaves, as in every game (Mark, 25 Dec 2026: "Rusttafel mag gewoon de terug toets
+    # hebben en niet indrukken"), and the tap's click does not press the menu's back under the finger (to the home)
+    x, y = rt_back_box(page)
+    rt_touch(cdp, "touchStart", [(9, x, y)])
+    page.wait_for_timeout(60)
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(600)
     if where(page) != ["rusttafel-menu", False]:
-        problems.append(f"{label}: a held back gave {where(page)}")
+        problems.append(f"{label}: one tap on back gave {where(page)}")
+    # a tap on back while another finger is still in the sand leaves too
+    rt_open(page, "strooien")
+    sx, sy = rt_at(page, 0.5, 0.5)
+    x, y = rt_back_box(page)
+    rt_touch(cdp, "touchStart", [(1, sx, sy)])
+    page.wait_for_timeout(150)
+    rt_touch(cdp, "touchStart", [(1, sx, sy), (9, x, y)])
+    page.wait_for_timeout(60)
+    rt_touch(cdp, "touchEnd", [(1, sx, sy)])
+    page.wait_for_timeout(100)
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(600)
+    if where(page) != ["rusttafel-menu", False]:
+        problems.append(f"{label}: a tap on back with a finger in the sand gave {where(page)}")
     # the Vijver
     rt_open(page, "vijver")
     for (fx, fy) in ((0.3, 0.3), (0.7, 0.5), (0.4, 0.8)):
@@ -21163,16 +21175,27 @@ def rusttafel_full(browser, base, problems):
     if grooves != 4:
         problems.append(f"{label}: one fast rake stroke left {grooves} grooves, not 4")
     page.screenshot(path=str(SHOTS / "rusttafel-rake-390x844.png"))
+    # the sand shapes (Mark, 25 Dec 2026: no castle with a face, "enkel een torentje of andere figuurtjes"): each tool a
+    # tap presses its shape, wet sand and its picture; the rake through one knocks it down
     st = rt_state(page)
-    page.locator("#rt-tools [data-tool='kasteel']").tap()
-    page.wait_for_timeout(150)
-    x, y = rt_at(page, 0.5, 0.75)
-    page.touchscreen.tap(x, y)
-    page.wait_for_timeout(200)
+    for kind, (fx, fy) in (("toren", (0.25, 0.75)), ("taart", (0.5, 0.78)), ("schelp", (0.75, 0.75)), ("zeester", (0.5, 0.9))):
+        page.locator(f"#rt-tools [data-tool='{kind}']").tap()
+        page.wait_for_timeout(120)
+        x, y = rt_at(page, fx, fy)
+        page.touchscreen.tap(x, y)
+        page.wait_for_timeout(150)
     if rt_state(page)["sand"]["sand"] <= st["sand"]["sand"] + 10:
-        problems.append(f"{label}: the castle mould pressed no castle")
-    if rt_state(page)["castles"] != 1:
-        problems.append(f"{label}: the castle picture: {rt_state(page)['castles']}")
+        problems.append(f"{label}: the shapes pressed no wet sand")
+    if sorted(rt_state(page)["shapes"]) != sorted(["toren", "taart", "schelp", "zeester"]):
+        problems.append(f"{label}: the shape pictures: {rt_state(page)['shapes']}")
+    page.screenshot(path=str(SHOTS / "rusttafel-shapes-390x844.png"))
+    page.locator("#rt-tools [data-tool='harken']").tap()
+    page.wait_for_timeout(150)
+    rt_swipe(cdp, page, [tuple(rt_at(page, 0.05, 0.75)), tuple(rt_at(page, 0.95, 0.75))], steps=10)
+    page.wait_for_timeout(1000)
+    left = rt_state(page)["shapes"]
+    if "toren" in left or "schelp" in left or "zeester" not in left:
+        problems.append(f"{label}: a rake stroke through two shapes left {left}")
     page.locator("#rt-tools [data-tool='water']").tap()
     page.wait_for_timeout(150)
     x, y = rt_at(page, 0.3, 0.33)

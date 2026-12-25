@@ -4,7 +4,7 @@
 // pattern, drawn here as marks inside the swatch so colour is never the only cue.
 import { mix } from '../verf/mix.js';
 import { SAND_COLOURS, PATTERNS, BOTTLES } from './sand.js';
-import { castleSvg } from './castle.js';
+import { shapeSvg, KINDS } from './shapes.js';
 
 export const INK = '#28245c'; // the brand's ink (v2 had its own, a shade off)
 /** One white shine per object, as every Bazibo picture has. */
@@ -75,13 +75,12 @@ const TOOL_SVG = {
   graven: `${outlined('M23 17L33 7', '#d9b48a', 3.5)}${outlined('M29.5 4.5l6 6', '#d9b48a', 3.5)}<path d="M12 14l14 14-4 4c-4 4-10 5-16 4-1-6 0-12 4-16z" fill="#e85d56" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/>${shine('M10.5 21c-1.5 3-2 6-2 9', 2)}`,
   // harken: a toy rake
   harken: `${outlined('M20 24V5', '#56b6e8', 3.5)}${outlined('M9 25v9M16.3 25v9M23.7 25v9M31 25v9', '#ffc531', 3)}${outlined('M8 25h24', '#ffc531', 4)}`,
-  // kasteel: the castle sticker itself
-  kasteel: `<g transform="translate(1 0) scale(0.8)">${castleSvg()}</g>`,
+  // the sand shapes (shapes.js): each tool is the shape itself
+  ...Object.fromEntries(KINDS.map((k) => [k, `<g transform="translate(0.8 -0.6) scale(0.8)">${shapeSvg(k)}</g>`])),
   // water: a little bucket and a drop
   water: `<path d="M11 12C11 2 29 2 29 12" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/><path d="M10 15h20l-2.4 17a2.5 2.5 0 0 1-2.5 2.2H14.9a2.5 2.5 0 0 1-2.5-2.2z" fill="#56b6e8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="7.5" y="11" width="25" height="5.5" rx="2.5" fill="#9ed8f5" stroke="${INK}" stroke-width="2.5"/>${shine('M14.5 20l1 9', 2)}<path d="M35 22c1.8 2.6 2.8 4.2 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.4 1-3 2.8-5.6z" fill="#9ed8f5" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
   // Weer rustig: three slow waves (in the button's own colour)
   rustig: `<g fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="M5 13q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 21q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/><path d="M5 29q4-5 7.5 0t7.5 0 7.5 0 7.5 0"/></g>`,
-  back: `<path d="M24 9 13 20l11 11" fill="none" stroke="currentColor" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>`,
 };
 /** A tool's picture (40 x 40). */
 export const toolSvg = (id) => `<svg viewBox="0 0 40 40" aria-hidden="true">${TOOL_SVG[id] || ''}</svg>`;
@@ -118,7 +117,7 @@ function sandCard() {
 }
 
 function trayCard() {
-  return `<path d="M10 108Q76 78 142 108z" fill="#f2cf8f" ${G}/><g transform="translate(28 4) scale(2.1)">${castleSvg(FLAG_CARD)}</g><g transform="translate(96 60) scale(1.3)">${TOOL_SVG.graven}</g>`;
+  return `<path d="M10 108Q76 78 142 108z" fill="#f2cf8f" ${G}/><g transform="translate(14 2) scale(2.05)">${shapeSvg('toren', FLAG_CARD)}</g><g transform="translate(64 52) scale(1.12)">${shapeSvg('zeester')}</g><g transform="translate(102 58) scale(1.2)">${TOOL_SVG.graven}</g>`;
 }
 const FLAG_CARD = '#ef84b6';
 
@@ -210,10 +209,10 @@ const CARDS = { strooien: sandCard, graven: trayCard, vijver: pondCard, lichtjes
 /** The picture of an activity (the menu's cards). */
 export const activitySvg = (id) => `<svg class="rt-card-svg" viewBox="0 0 152 120" aria-hidden="true">${CARDS[id]()}</svg>`;
 
-/** The home tile: one picture, no frame: two heaps of coloured sand, the castle standing on them, the moon, two grains. */
+/** The home tile: one picture, no frame: two heaps of coloured sand, a sand tower standing on them, the moon, two grains. */
 export function tileSvg() {
   let s = heaps(false);
-  s += `<g transform="translate(46 -8) scale(1.6)">${castleSvg(FLAG_CARD)}</g>`;
+  s += `<g transform="translate(40 -8) scale(1.6)">${shapeSvg('toren', FLAG_CARD)}</g>`;
   s += `<path d="M126 10a10 10 0 1 0 7 17 8.3 8.3 0 1 1-7-17z" fill="#fff1b8" stroke="#e6cf7a" stroke-width="3" stroke-linejoin="round"/>`;
   s += `<circle cx="24" cy="34" r="4" fill="${sandHex('geel')}" stroke="${INK}" stroke-width="2"/><circle cx="20" cy="48" r="3.4" fill="${sandHex('geel')}" stroke="${INK}" stroke-width="2"/>`;
   return `<svg class="rt-tile-svg" viewBox="0 0 152 120" aria-hidden="true">${s}</svg>`;
