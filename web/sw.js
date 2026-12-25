@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b58e4b1241';
+const VERSION = 'bubbels-49f05252cc';
 const ASSETS = [
   './',
   'index.html',
@@ -600,10 +600,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'b9cd761513c3426b',
-  'index.html': 'b9cd761513c3426b',
+  './': 'fd4be3a26c28ac8a',
+  'index.html': 'fd4be3a26c28ac8a',
   'css/style.css': '71974f317f24f5d5',
-  'css/groot.css': '76a3a3104528b2b2',
+  'css/groot.css': '4160484f237cacef',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -662,7 +662,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '1f5e3eecfd8ab398',
+  'js/tile-art.js': 'a0eecdb28039ddb6',
   'js/game-loaders.js': '89be7f6888f25fc9',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
