@@ -41,6 +41,19 @@ function emptyTitle(title) {
   return true;
 }
 
+/**
+ * One group in the fold whose headings still show in the menu, right above the fold (nothing but
+ * buttons between them): the copies would only say the same line twice ("Hoe oud ben je?" over the
+ * free 3-5 and again inside the fold, as in Flipperkast, Mollen and Treintje). The copies go; with
+ * more groups in the fold, or a heading the free part no longer shows, they stay to name the group.
+ */
+function dropRepeatedHeads(box, copies) {
+  if (!copies.length) return;
+  const shown = [...box.querySelectorAll(HEADING)].filter((h) => !h.closest('.full-fold, .fold-emptied, button, a'));
+  const tail = shown.slice(-copies.length);
+  if (copies.every(([h], i) => tail[i] === h)) for (const [, c] of copies) c.remove();
+}
+
 function cloneQuiet(el) {
   const c = el.cloneNode(true);
   c.removeAttribute('id');
@@ -82,6 +95,7 @@ export function foldLocked(box, { selector = '.locked', into = box } = {}) {
     groups.get(el.parentElement).push(el);
   }
   const cloned = new Set();
+  const copies = []; // [heading in the menu, its copy in the fold]
   for (const [parent, els] of groups) {
     const tagged = parent.closest('[data-fold-head]');
     const heads = tagged && box.contains(tagged) ? [] : headingsOf(parent, box);
@@ -98,7 +112,9 @@ export function foldLocked(box, { selector = '.locked', into = box } = {}) {
     for (const h of heads) {
       if (cloned.has(h)) continue;
       cloned.add(h);
-      body.appendChild(cloneQuiet(h));
+      const c = cloneQuiet(h);
+      copies.push([h, c]);
+      body.appendChild(c);
     }
     const group = document.createElement(parent.tagName === 'UL' || parent.tagName === 'OL' ? parent.tagName : 'div');
     group.className = parent.className;
@@ -114,6 +130,7 @@ export function foldLocked(box, { selector = '.locked', into = box } = {}) {
       for (const h of lines) if (!h.matches(TITLE) || emptyTitle(h)) h.classList.add('fold-emptied');
     }
   }
+  if (into === box && groups.size === 1) dropRepeatedHeads(box, copies);
   into.appendChild(fold);
   return fold;
 }

@@ -650,7 +650,7 @@ const HASHES = {
   'js/parental-gate.js': '9ce849f88fbb42e6',
   'js/back.js': '8311df2a79cc224a',
   'js/random.js': 'cb52348e96b39832',
-  'js/fold.js': 'e296d62afe54f1e2',
+  'js/fold.js': 'eec8cf3916a5fa31',
   'js/menu.js': '28fac5459d1643ed',
   'js/transfer.js': '294c5cab660f6a33',
   'js/transfer-ui.js': '0252619e9fd21cb7',

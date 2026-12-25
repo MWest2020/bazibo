@@ -41,7 +41,9 @@ the accent), and
 `--bz-group-acc/-tint/-ink`. Touch targets in a menu are 48 px or more. Locked choices never sit between the free ones: every game menu ends its
 render with `foldLocked(box)` (`web/js/fold.js`), which moves each button with the class `locked`
 into one closed "Volledige versie" fold at the end of the menu, under a copy of its section's
-heading (or the `data-fold-head` name of a group inside a card, like the computer's levels). The
+heading (or the `data-fold-head` name of a group inside a card, like the computer's levels), except
+when the fold holds one group whose heading still shows right above it ("Hoe oud ben je?" over a free
+3-5): then the copy would only repeat it and is left out (smoke part `fold-heads`). The
 buttons are moved, not copied, so their own click still offers the full version (OK on the web,
 `offerUnlock` in the app); with the full version nothing is locked and there is no fold. A new menu
 choice that is locked gets the class `locked` and nothing else. Exceptions: the play screens of
