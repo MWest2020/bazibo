@@ -89,7 +89,7 @@ FÜR KINDER GEMACHT
 • Vorlesen, als Option: anfangs aus; Eltern schalten es in den Einstellungen › Für Eltern ein. Ein Lautsprecher-Knopf liest die Erklärungen in den Spielen vor, mit einer eigenen Stimme. Es wird nichts gesendet.
 
 KEINE WERBUNG, KEIN TRACKING
-• Keine Werbung, kein Konto, keine Tracker: Die App sammelt keine Daten. PEGI 3.
+• Keine Werbung, kein Konto, keine Tracker: Die App sammelt nichts über dein Kind. PEGI 3.
 • Jedes Spiel hat einen kostenlosen Teil. Einmal bezahlen schaltet alles in jedem Spiel frei, auch spätere Spiele, dazu endlos neue Rätsel, Mandalas und Runden. Kein Abo. Kaufen geht nur nach einer Frage für Eltern.
 
 Datenschutz und Pläne: https://bazibo.nl
