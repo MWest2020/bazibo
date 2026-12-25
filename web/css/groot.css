@@ -280,9 +280,10 @@ html:lang(fr):where(.groot-scherm) .bar > h2, html:lang(es):where(.groot-scherm)
 @media (min-width: 1100px) and (min-height: 521px) { :where(html.groot-scherm) .tile-groups { --tile-min: calc(140px * var(--bz-ui)); } }
 @media (min-width: 1100px) and (min-height: 521px) { :where(html.groot-scherm) .tile { min-height: calc(166px * var(--bz-ui)); } }
 @media (min-width: 1100px) and (min-height: 521px) { :where(html.groot-scherm) .tile-name { font-size: 1.15rem; } }
+html.groot-scherm:where(.groot-scherm) .tile-sub { font-size: min(0.72rem, 10.5cqi); }
 html.groot-breed:where(.groot-scherm) .tile-groups { --tile-max: calc(210px * var(--bz-ui)); }
 html.groot-breed:where(.groot-scherm) .tile-name { font-size: min(calc(1.15rem * var(--art-k, 1)), 14.6cqi); }
-html.groot-breed:where(.groot-scherm) .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5cqi); }
+html.groot-breed:where(.groot-scherm) .tile-sub { font-size: min(calc(0.72rem * var(--art-k, 1)), 10.5cqi); }
 @media (orientation: landscape) { html.groot-breed:where(.groot-scherm) :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid, .ak-friends) { max-width: calc(820px * var(--bz-ui)); } }
 @media (orientation: landscape) { html.groot-breed:where(.groot-scherm) .level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
 :where(html.groot-scherm) .levels-scroll { flex: 1; -webkit-overflow-scrolling: touch; padding: var(--bz-space-2) var(--bz-space-4) var(--bz-space-6); }
