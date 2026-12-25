@@ -519,6 +519,24 @@
       "posted_at": null
     },
     {
+      "id": "dec-29-glijhockey-snel",
+      "title": "Glijhockey: nu ook Snel",
+      "kind": "release",
+      "not_before": "2026-12-29",
+      "status": "draft",
+      "note": "Sinds 25 december live op bazibo.nl (productie cd7bdd9, promote 51722644264, op je \"hockey live\" van 24 december, 23:54): Glijhockey heeft nu drie snelheden, elk met een leeftijd: Rustig 3-5 (zoals het was), Wat sneller 6-7 (iets sneller, iets kleinere schijf) en nieuw Snel 8-10 (kleine, snelle schijf, vlottere Bol). Geen app-versie heeft het nog (Android 1.21.0, iOS 1.21.1), daarom 'In de apps komt het met de volgende update.' Eén beeld op crème (de post ervoor, dec-28-voorlezen-verschillen, is donkerblauw). Schermafbeelding van bazibo-prod.pages.dev (hetzelfde als bazibo.nl) als volledige versie (zoals de social-tool standaard doet; niets gekocht), het menu met Snel gekozen; zonder kinderen. Collab met je eigen account (Westerweel Works), zoals elke Bazibo-post. Achter de Voorlezen-post en vóór de reels; vroegst dinsdag 29 december om 19:00, één per dag.",
+      "caption": "Glijhockey: nu ook Snel.\n\nGlijhockey heeft nu drie snelheden, elk voor een leeftijd: Rustig voor 3-5 jaar, Wat sneller voor 6-7 en nieuw: Snel voor 8-10, met een kleine, snelle schijf en een Bol die vlotter meespeelt. Samen op één scherm, ieder met een vinger op een eigen helft, of tegen Bol. Tot 3, 5 of 7.\n\nRustig is gratis; Wat sneller en Snel zitten in de volledige versie.\n\nNu op bazibo.nl. In de apps komt het met de volgende update.\n\nSpeel op bazibo.nl. Zonder reclame, zonder tracking.\n\n#bazibo #leerspelletjes #samenspelen #airhockey #bewegen #kinderspelletjes #spelenderwijsleren #zonderreclame",
+      "x_caption": "Glijhockey: nu ook Snel.\n\nNu op bazibo.nl. In de apps komt het met de volgende update.",
+      "images": [
+        {
+          "file": "dec-29-glijhockey-snel/1.jpg",
+          "alt": "Crèmekleurige afbeelding met bovenaan het Bazibo-logo en een blauw label Verbeterd. De kop: Glijhockey: nu ook Snel. De tekst: Drie snelheden, elk voor een leeftijd: Rustig voor 3-5 jaar, Wat sneller voor 6-7 en nieuw: Snel voor 8-10, met een kleine, snelle schijf. Rechts een telefoon met het menu van Glijhockey in de Bazibo-app: Hoe spelen we?, Samen (gekozen) of Tegen Bol, Hoe snel?, Rustig 3-5 jaar, Wat sneller 6-7 jaar en Snel 8-10 jaar (gekozen), en Tot hoeveel?. Onderaan: bazibo.nl, vanaf 3 jaar, zonder reclame."
+        }
+      ],
+      "ig_media_id": null,
+      "posted_at": null
+    },
+    {
       "id": "reel-kaart-nl",
       "title": "De provincies op hun plek",
       "kind": "reel",
