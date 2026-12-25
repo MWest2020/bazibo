@@ -38,6 +38,8 @@ const SITES = {
   'code-andere-apps': ['web/js/code-devices-ui.js', /markTest\(which, 'code-andere-apps'\)/],
   'woorden-fr': ['web/js/main.js', /markShownBy\(tile, \(on\) => on\(tile\.dataset\.game\) && !hiddenForLang\(tile\.dataset\.game, lang, on\)\)/],
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
+  // the English privacy page's US section (Mark's mail of 24 Dec 2026): a parents' page block, marked by showReleased
+  'site-privacy-us': ['web/en/privacy/index.html', /<div data-release="site-privacy-us" hidden>/],
   // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)
   'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'secties-v2': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
