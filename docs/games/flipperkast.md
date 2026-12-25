@@ -60,7 +60,7 @@ to everyone (concepts only).
   beside the spring fills as it is pulled. A quick tap is
   enough (every launch reaches the field); holding longer pulls harder; a soft arrow by the spring shows the way. A touch
   the system breaks off only lets go. A tap so quick that it starts and ends between two frames still lifts its flipper
-  (`TAP_HOLD`). Flippers go up quickly and come down a little softer. Where the device can, a very short buzz on a
+  (`TAP_HOLD`), and while the ball waits it still shoots the ball (a tap from before the ball arrived does not). Flippers go up quickly and come down a little softer. Where the device can, a very short buzz on a
   flipper hitting the ball and a star lighting, only while the sound is on.
 - **For children who do not read yet**: soft tap rings at the bottom of each half of the screen (under the table, off
   the field) before the first launch and when the hint says to tap left or right. \"Tik links of rechts\" comes only until the child has flipped five times in a game.
