@@ -43,14 +43,15 @@ export const PULL_FULL = 0.8; // seconds of holding to pull the spring all the w
 export const TAP_POWER = 0.55; // a quick tap launches with this much (enough: every launch reaches the field)
 export const HOLD_TIME = 0.75; // seconds the hole keeps the ball before it pops it out again
 export const HOLE_COOL = 0.9; // seconds after a pop before the hole can take the ball again
-export const FLIP_E = 0.5; // how lively the ball leaves a flipper
+export const FLIP_E = 0.5; // how lively the ball leaves a swinging flipper
+export const FLIP_E_STILL = 0.3; // and a still one (held up or at rest): the ball settles, so a child can catch it and aim
 export const SPINNER_Y = 300; // a spinner hangs across each side at the foot of the round top, where a loop starts
 export const SPINNERS = Object.freeze({ left: Object.freeze([XL + WALL_T, XL + WALL_T + 76]), right: Object.freeze([LANE_X - WALL_T - 76, LANE_X - WALL_T]) });
 export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball here
 export const HELD_DROP = 2; // 3-5: seconds a ball may lie on a held-up flipper before that flipper drops softly
 export const HELP_AFTER_8 = 20; // 8-10
 export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
-export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 12, a8: HELP_AFTER_8 }); // seconds without a new goal before the help // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
+export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 12, a8: HELP_AFTER_8 }); // seconds of play without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
 const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a flipper) gets a soft nudge
@@ -83,7 +84,10 @@ export const TABLES = Object.freeze({
   tuin: Object.freeze({
     bumpers: Object.freeze([[170, 345, 36], [334, 345, 36], [252, 230, 32]]),
     hole: Object.freeze([252, 430, 30]),
-    bloom: 1, // a flower in bloom per bumper hit (three hits in all: a short 3-5 game often sees the butterfly's gift)
+    bloom: 1, // a flower in bloom per bumper hit
+    // two flowers in bloom call the butterfly (and every launch's sparkle makes the flower nearest it bloom), so most
+    // short 3-5 games see its gift (three in bloom: about a third did)
+    giftAt: 2,
     layouts: Object.freeze([
       Object.freeze([[252, 560], [108, 480], [396, 480]].map(([x, y]) => Object.freeze([x, y, 30]))),
       Object.freeze([[252, 600, 30], [116, 520, 28], [388, 520, 28]].map(Object.freeze)),
@@ -124,6 +128,9 @@ export const TABLES = Object.freeze({
     loops: Object.freeze(['any']), // one loop over the top, either way
     loopsAgain: Object.freeze(['any', 'any']), // once space was finished: two loops (every other replay: the jackpot)
     multiball: true,
+    // one goal left dark and none lit for this many seconds (the quiet help came first): the satellite flies to it and
+    // lights it, so a game never drags on over its last goal
+    friendGift: 26,
   }),
 });
 export const LANE_GUIDE = Object.freeze({ y0: 206, y1: 262, t: 5 });
@@ -419,7 +426,7 @@ export function newGame(age, seed = 1, avoid = -1, won = 0, calm = false) {
     resets: 0, // a ball put back because it was somewhere it can never be (the tests want 0)
     maxSub: 0,
     bloom: tb.bloom ? tb.bumpers.map(() => 0) : [], // the garden: petals on each flower bumper
-    gift: null, // the garden's butterfly on its way to light a star: { i (or -1), at }
+    gift: null, // the garden's butterfly (a star) or space's satellite (the last goal) on its way to light it: { goal, i, at }
     ride: 0, // the sea: seconds into a ride on the slide (phase 'ramp')
     extra: [], // space: a second ball in play besides st.ball (the rocket ball), each with its own per-ball state
     rocket: false, // the rocket ball was launched this game
@@ -483,6 +490,50 @@ function lightStar(st, ev, i, how) {
   goalLit(st);
   ev.push({ kind: 'star', i, first: true, [how]: true });
   return true;
+}
+
+/**
+ * A step with no ball in play (it waits on the spring, or a new one comes): the clocks of the quiet help, the
+ * satellite and the last shot's growing pull stand still, so they count only time spent playing.
+ */
+function idle(st) {
+  st.lastGoalAt += STEP;
+  if (st.finale) st.finaleAt += STEP;
+}
+
+/** The goals still dark: [kind, index] each (stars, lanes, loops, the slide, the jackpot). */
+export const darkGoals = (st) => Object.entries(st.lit).flatMap(([kind, list]) => list.flatMap((on, i) => (on ? [] : [[kind, i]])));
+
+/**
+ * Space's satellite: one goal left dark and none lit for `friendGift` seconds while the ball plays: it flies to that
+ * goal (GIFT_TIME) and lights it. Never in the last shot (the moon's pull grows there).
+ */
+function friendCheck(st, ev) {
+  const wait = TABLES[st.table].friendGift;
+  if (!wait || st.gift || st.finale || st.phase !== 'play' || !st.gate || st.time - st.lastGoalAt < wait) return; // (the ball out on the field)
+  const dark = darkGoals(st);
+  if (dark.length !== 1) return;
+  const [goal, i] = dark[0];
+  st.gift = { goal, i, at: st.time + GIFT_TIME };
+  ev.push({ kind: 'friendGift', goal, i });
+}
+
+/** The satellite lights the goal it flew to (whichever of that kind is still dark: a flip may have moved the lanes). */
+function friendLights(st, ev, goal) {
+  const k = (st.lit[goal] || []).findIndex((x) => !x);
+  if (k < 0) return;
+  if (goal === 'stars') {
+    lightStar(st, ev, k, 'gift');
+    return;
+  }
+  st.lit[goal][k] = true;
+  goalLit(st);
+  if (goal === 'lanes') {
+    ev.push({ kind: 'lane', i: k, first: true, gift: true });
+    if (TABLES[st.table].multiball && !st.rocket && st.lit.lanes.every(Boolean)) launchRocket(st, ev);
+  } else if (goal === 'loops') ev.push({ kind: 'loop', side: 'left', i: k, first: true, gift: true });
+  else if (goal === 'jackpot') ev.push({ kind: 'jackpot', gift: true });
+  else ev.push({ kind: 'ramp', i: k, first: true, gift: true });
 }
 
 /** Is the ball saver on now (a ball that runs out comes back as if nothing happened)? */
@@ -645,7 +696,7 @@ function collide(st, ev, rand) {
     const om = side === 'left' ? f.w : -f.w;
     const rx = c.x - L.p.x;
     const ry = c.y - L.p.y;
-    const hit = resolve(b, dx, dy, reach - d, FLIP_E, -om * ry, om * rx);
+    const hit = resolve(b, dx, dy, reach - d, om ? FLIP_E : FLIP_E_STILL, -om * ry, om * rx);
     if (om && hit > 150 && ready(`flip-${side}`, 0.15)) ev.push({ kind: 'flipHit', side });
   }
   const v = Math.hypot(b.vx, b.vy);
@@ -655,10 +706,16 @@ function collide(st, ev, rand) {
   }
 }
 
+/** The garden: are enough flowers in bloom to call the butterfly (`giftAt`; drawn gold)? */
+export function bloomFull(st) {
+  const tb = TABLES[st.table];
+  return !!tb.bloom && st.bloom.filter((n) => n >= tb.bloom).length >= (tb.giftAt || st.bloom.length);
+}
+
 /**
  * The garden's flowers bloom: each bumper hit makes a flower bloom (up to `bloom` each; a hit on a flower in full bloom
- * goes to the one with the fewest). All in full bloom: the butterfly flies to the dark star nearest the flowers and
- * lights it (GIFT_TIME later), then the flowers start again.
+ * goes to the one with the fewest). `giftAt` of them in bloom: the butterfly flies to the dark star nearest the flowers
+ * and lights it (GIFT_TIME later), then the flowers start again.
  */
 function bloomHit(st, ev, hit) {
   const full = TABLES[st.table].bloom;
@@ -669,8 +726,8 @@ function bloomHit(st, ev, hit) {
   ev.push({ kind: 'petal', i, n: st.bloom[i] });
   // every flower in bloom: the butterfly's gift, only while a star is still dark (else the flowers just stay in bloom)
   const i2 = nearestDark(st, XC, 330);
-  if (i2 >= 0 && st.bloom.every((n) => n >= full)) {
-    st.gift = { i: i2, at: st.time + GIFT_TIME };
+  if (i2 >= 0 && bloomFull(st)) {
+    st.gift = { goal: 'stars', i: i2, at: st.time + GIFT_TIME };
     ev.push({ kind: 'bloom', i: i2 });
   }
 }
@@ -752,6 +809,18 @@ function skillCheck(st, ev) {
   const i = w >= SKILL_ALWAYS ? -1 : nearestDark(st, p.x, p.y);
   ev.push({ kind: 'skill', i, a });
   lightStar(st, ev, i, 'skill');
+  // the garden: the sparkle makes the flower nearest it bloom (the butterfly is then a flower away)
+  if (TABLES[st.table].bloom) bloomHit(st, ev, nearestBumper(st.table, p.x, p.y));
+}
+
+/** The bumper nearest to (x, y). */
+function nearestBumper(table, x, y) {
+  const bs = TABLES[table].bumpers;
+  let best = 0;
+  bs.forEach(([bx, by], i) => {
+    if (Math.hypot(bx - x, by - y) < Math.hypot(bs[best][0] - x, bs[best][1] - y)) best = i;
+  });
+  return best;
 }
 
 /** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
@@ -953,10 +1022,13 @@ function subMove(st, ev, rand, dt, c) {
   // and while the jackpot waits for a ball with two in play
   const worth = (helping && (helpTarget(st) !== null || st.lit.lanes.some((x) => !x))) || (jackpotDark(st) && st.extra.length > 0);
   const busy = st.phase === 'hole' || st.extra.some((e) => e.hold > 0);
-  if (!busy && (st.finale || (worth && st.time >= st.hole.cool + 0.6)) && toHole < HOLE_PULL && toHole > 1) {
+  // (a long last shot: the glowing hole reaches further too, up to half as far again)
+  const reach = HOLE_PULL * (st.finale ? 1 + Math.min(0.5, (st.time - st.finaleAt) / 30) : 1);
+  // (only on the field: never through the shooter lane's wall)
+  if (!busy && b.x < LANE_X && (st.finale || (worth && st.time >= st.hole.cool + 0.6)) && toHole < reach && toHole > 1) {
     // the last shot draws harder the longer it takes; the help draws more gently
     const grow = st.finale ? 1 + Math.min(2, (st.time - st.finaleAt) / 12) : 0.6;
-    const pull = 2400 * grow * (1 - toHole / HOLE_PULL) * dt;
+    const pull = 2400 * grow * (1 - toHole / reach) * dt;
     b.vx += ((hx - b.x) / toHole) * pull;
     b.vy += ((hy - b.y) / toHole) * pull;
   }
@@ -1090,6 +1162,11 @@ function afterMove(st, ev, rand, c) {
       handOver(st, ev);
       return false;
     }
+    // space's satellite on its way: it turns back (it comes again once a ball plays, the goal still dark)
+    if (st.gift && !TABLES[st.table].bloom) {
+      st.gift = null;
+      ev.push({ kind: 'friendDone' });
+    }
     const saved = saverOn(st);
     if (saved) st.saved++;
     else st.lost++;
@@ -1212,14 +1289,23 @@ export function step(st, input = {}, rand = Math.random) {
     f.a = target < f.a ? Math.max(target, f.a - da) : Math.min(target, f.a + da);
     f.w = (f.a - from[side]) / STEP;
   }
-  // the garden's butterfly reaches the star it flew to: it lights (if the ball did not light it first), the flowers start again
-  if (st.gift && st.time >= st.gift.at) {
-    const i = st.gift.i >= 0 && !st.lit.stars[st.gift.i] ? st.gift.i : nearestDark(st, XC, 330);
+  // the garden's butterfly reaches the star it flew to: it lights (if the ball did not light it first), the flowers start
+  // again; space's satellite reaches the last goal: it lights
+  // (the satellite lands only while a ball plays: a ball that runs out turns it back, see afterMove)
+  if (st.gift && st.time >= st.gift.at && (TABLES[st.table].bloom || st.phase === 'play' || st.phase === 'hole')) {
+    const g = st.gift;
     st.gift = null;
-    st.bloom = st.bloom.map(() => 0);
-    lightStar(st, ev, i, 'gift');
-    ev.push({ kind: 'bloomReset' });
+    if (TABLES[st.table].bloom) {
+      const i = g.i >= 0 && !st.lit.stars[g.i] ? g.i : nearestDark(st, XC, 330);
+      st.bloom = st.bloom.map(() => 0);
+      lightStar(st, ev, i, 'gift');
+      ev.push({ kind: 'bloomReset' });
+    } else {
+      friendLights(st, ev, g.goal);
+      ev.push({ kind: 'friendDone' });
+    }
   }
+  friendCheck(st, ev);
   if (st.phase === 'hole') {
     // in the hole: kept a moment, then popped out upwards (the last shot: done)
     st.hole.wait -= STEP;
@@ -1243,6 +1329,7 @@ export function step(st, input = {}, rand = Math.random) {
       Object.assign(st.ball, { x: p.x, y: p.y, vx: p.dx * v, vy: p.dy * v });
     }
   } else if (st.phase === 'out') {
+    idle(st);
     st.wait -= STEP;
     if (st.wait <= 0) {
       st.phase = 'ready';
@@ -1257,6 +1344,7 @@ export function step(st, input = {}, rand = Math.random) {
     }
     return ev;
   } else if (st.phase === 'ready') {
+    idle(st);
     if (input.pull) {
       st.pulling = true;
       st.pull = Math.min(1, st.pull + STEP / PULL_FULL);

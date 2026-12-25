@@ -157,6 +157,159 @@ export function decorate(ctx, table, P) {
   }
 }
 
+/**
+ * The lower part of the table, painted once into the still layer (after the aprons, before the walls): calm detail that
+ * belongs to the table, never anything that looks like a goal and never anything the ball meets (no collider). The
+ * garden: tufts of grass, pebbles, a ladybird and a snail on the closed corners; the sea: sand with seaweed and bubbles;
+ * space: far-away little planets and a sweep of dust. `skip`: places taken by keepsakes (nothing is drawn within 30).
+ */
+export function lowerDetail(ctx, table, P, skip = []) {
+  const free = (x, y) => !skip.some(([kx, ky]) => Math.hypot(kx - x, ky - y) < 30);
+  const mx = (x) => 2 * 252 - x; // (the field's middle, XC: the right side mirrors the left)
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  const pebble = (x, y, rx, ry, fill, edge) => {
+    ctx.beginPath();
+    ctx.ellipse(x, y, rx, ry, 0.2, 0, TAU);
+    ctx.fillStyle = fill;
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = edge;
+    ctx.stroke();
+  };
+  if (table === 'tuin') {
+    // tall tufts of grass, a shade darker than the field
+    const tuft = (x, y, h, colour) => {
+      if (!free(x, y)) return;
+      ctx.strokeStyle = colour;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      for (const [dx, k, lean] of [[-9, 0.7, -6], [-3, 1, -2], [3, 0.9, 3], [9, 0.65, 7]]) {
+        ctx.moveTo(x + dx, y);
+        ctx.quadraticCurveTo(x + dx + lean * 0.3, y - h * k * 0.6, x + dx + lean, y - h * k);
+      }
+      ctx.stroke();
+    };
+    for (const [x, y, h] of [[194, 800, 24], [318, 792, 22], [252, 856, 18], [212, 742, 16], [298, 746, 16]]) tuft(x, y, h, '#a9d896');
+    // the corners (closed below the slopes): taller grass, pebbles, a daisy, a ladybird on a leaf, a snail
+    for (const [x, y, h] of [[44, 892, 30], [104, 990, 26], [mx(44), 900, 28], [mx(110), 992, 24], [40, 760, 20], [mx(40), 770, 20]]) tuft(x, y, h, '#9fd28b');
+    for (const [x, y, rx, ry] of [[66, 968, 9, 6], [84, 978, 6, 4.5], [52, 984, 5, 4], [mx(62), 958, 8, 5.5], [mx(46), 972, 5.5, 4]]) pebble(x, y, rx, ry, '#ece6da', 'rgba(46,42,90,0.45)');
+    // a daisy on each side
+    for (const [x, y] of [[92, 918], [mx(98), 930]]) {
+      for (let k = 0; k < 7; k++) disc(ctx, x + Math.cos((k * TAU) / 7) * 6, y + Math.sin((k * TAU) / 7) * 6, 4.2, '#ffffff', 'rgba(46,42,90,0.35)', 1.5);
+      disc(ctx, x, y, 3.6, '#f6c94b');
+    }
+    // the ladybird on a leaf (left corner)
+    ctx.beginPath();
+    ctx.ellipse(62, 930, 16, 8, -0.5, 0, TAU);
+    ctx.fillStyle = '#8fcf7a';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = 'rgba(46,42,90,0.5)';
+    ctx.stroke();
+    disc(ctx, 66, 926, 7, '#ef7d7d', INK, 2);
+    ctx.beginPath();
+    ctx.moveTo(66, 919);
+    ctx.lineTo(66, 933);
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    disc(ctx, 63, 924, 1.6, INK);
+    disc(ctx, 69, 929, 1.6, INK);
+    disc(ctx, 61, 920, 2.6, INK);
+    // the snail (right corner): a round shell with a curl, a soft body
+    const sx = mx(78);
+    const sy = 966;
+    roundRect(ctx, sx - 16, sy + 2, 30, 8, 4);
+    ctx.fillStyle = '#f3d9a6';
+    ctx.fill();
+    ctx.lineWidth = 2;
+    ctx.strokeStyle = INK;
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(sx - 14, sy + 3);
+    ctx.lineTo(sx - 19, sy - 7);
+    ctx.stroke();
+    disc(ctx, sx - 19, sy - 8, 1.8, INK);
+    disc(ctx, sx + 2, sy - 3, 10, '#e9a8c4', INK, 2);
+    ctx.beginPath();
+    ctx.arc(sx + 2, sy - 3, 5.5, 0.4, TAU - 0.6);
+    ctx.lineWidth = 1.8;
+    ctx.stroke();
+  } else if (table === 'zee') {
+    // sand on the closed corners, a soft wave along its top, seaweed growing from it and bubbles going up
+    for (const way of [1, -1]) {
+      const x = (v) => (way > 0 ? v : mx(v));
+      ctx.beginPath();
+      ctx.moveTo(x(XL), 936);
+      ctx.quadraticCurveTo(x(56), 918, x(84), 930);
+      ctx.quadraticCurveTo(x(108), 940, x(132), 926);
+      ctx.lineTo(x(132), 1010);
+      ctx.lineTo(x(XL), 1010);
+      ctx.closePath();
+      ctx.fillStyle = '#efe4c6';
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = 'rgba(46,42,90,0.3)';
+      ctx.stroke();
+      for (const [dx, h, w2] of [[38, 74, 7], [52, 52, 6], [100, 60, 6]]) {
+        ctx.strokeStyle = P.weed;
+        ctx.lineWidth = w2;
+        ctx.beginPath();
+        ctx.moveTo(x(dx), 934);
+        ctx.bezierCurveTo(x(dx + 14), 934 - h * 0.35, x(dx - 10), 934 - h * 0.65, x(dx + 6), 934 - h);
+        ctx.stroke();
+      }
+      pebble(x(70), 962, 8, 5, '#d8cdb0', 'rgba(46,42,90,0.35)');
+      pebble(x(88), 976, 5, 3.5, '#e8b8a6', 'rgba(46,42,90,0.35)');
+      for (const [bx, by, r] of [[64, 860, 5], [70, 838, 3.5], [60, 818, 2.6]]) disc(ctx, x(bx), by, r, null, P.deco2, 2.5);
+    }
+    // little bubbles rising in the lower field, and a few sand ripples by the gutter
+    for (const [x, y] of [[198, 806], [312, 770], [246, 742]]) {
+      if (!free(x, y)) continue;
+      disc(ctx, x, y, 6, null, P.deco2, 2.5);
+      disc(ctx, x + 8, y - 15, 4, null, P.deco2, 2.2);
+      disc(ctx, x + 2, y - 28, 2.8, null, P.deco2, 2);
+    }
+    ctx.strokeStyle = P.weed;
+    ctx.lineWidth = 6;
+    for (const [x, y, h, way] of [[184, 860, 34, 1], [322, 862, 30, -1]]) {
+      if (!free(x, y)) continue;
+      ctx.beginPath();
+      ctx.moveTo(x, y);
+      ctx.quadraticCurveTo(x + way * 12, y - h * 0.5, x - way * 2, y - h);
+      ctx.stroke();
+    }
+  } else {
+    // far-away little planets (small, soft, without an ink edge: never a bumper), a sweep of dust between them
+    const planet = (x, y, r, fill, ring) => {
+      if (!free(x, y)) return;
+      disc(ctx, x, y, r, fill);
+      disc(ctx, x - r * 0.3, y - r * 0.3, r * 0.3, 'rgba(255,255,255,0.35)');
+      if (ring) {
+        ctx.beginPath();
+        ctx.ellipse(x, y, r * 1.7, r * 0.45, -0.3, 0, TAU);
+        ctx.lineWidth = 2;
+        ctx.strokeStyle = 'rgba(236,192,97,0.55)';
+        ctx.stroke();
+      }
+    };
+    // (each with its ring, in colours no ball has: never mistaken for a ball near the flippers)
+    planet(198, 800, 13, 'rgba(232,120,159,0.6)', true);
+    planet(298, 812, 9, 'rgba(203,194,255,0.5)', true);
+    // dust: a soft curve of little dots across the lower field
+    const r = rng(77);
+    // (fine dust only, and above the flippers' reach, where the ball is read fast)
+    for (let k = 0; k < 30; k++) {
+      const q = k / 29;
+      const x = 176 + q * 160;
+      const y = 850 - Math.sin(q * Math.PI) * 110 + (r() - 0.5) * 20;
+      if (free(x, y)) disc(ctx, x, y, 1.2 + r() * 1.4, k % 4 ? 'rgba(214,206,255,0.4)' : 'rgba(255,232,160,0.6)');
+    }
+  }
+  ctx.restore();
+}
+
 /** Round shapes in a ring as one soft shape with one ink edge (a flower's petals): n of radius pr, d from the middle. */
 function petals(ctx, x, y, n, d, pr, fill, lw, a0 = 0.3) {
   ctx.beginPath();
@@ -880,6 +1033,9 @@ export function skillArt(ctx, P, cx, cy, rr, a0, a1, glow = 0.5) {
   ctx.lineCap = 'round';
   ctx.beginPath();
   ctx.arc(cx, cy, rr, a0, a1);
+  ctx.strokeStyle = INK; // an ink edge, as everything on the table has: it reads on the pale fields too
+  ctx.lineWidth = 21;
+  ctx.stroke();
   ctx.strokeStyle = P.skillBand; // (one opaque colour, the gold softened by the field: it draws the same in pieces or whole)
   ctx.lineWidth = 16;
   ctx.stroke();
