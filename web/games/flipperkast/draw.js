@@ -449,8 +449,8 @@ export function ballArt(ctx, P, x, y, R) {
 export function laneArrow(ctx, P, cx, y, on) {
   // a lane's lamp (the same as in the row of goals): dim rays while dark, gold with a halo once lit
   if (on) disc(ctx, cx, y, 22, P.glow);
-  ctx.strokeStyle = on ? INK : P.laneOff;
-  ctx.lineWidth = 2.5;
+  ctx.strokeStyle = on ? P.laneRay || INK : P.laneOff; // (lit rays bright on space's dark field)
+  ctx.lineWidth = on ? 3 : 2.5;
   ctx.lineCap = 'round';
   for (let i = 0; i < 8; i++) {
     const a = (i * Math.PI) / 4;
@@ -529,6 +529,28 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     ctx.lineWidth = 4 * k;
     ctx.stroke();
     disc(ctx, x, y - 11 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    return;
+  }
+  if (kind === 'ramp') {
+    // the sea's slide: one smooth curve down, the ball at its top
+    ctx.beginPath();
+    ctx.moveTo(x - 17 * k, y - 11 * k);
+    ctx.quadraticCurveTo(x + 4 * k, y - 13 * k, x + 4 * k, y + 2 * k);
+    ctx.quadraticCurveTo(x + 5 * k, y + 14 * k, x + 18 * k, y + 14 * k);
+    ctx.strokeStyle = edge;
+    ctx.lineWidth = 11 * k;
+    ctx.stroke();
+    ctx.strokeStyle = on ? P.starLit : P.rowOff;
+    ctx.lineWidth = 5.5 * k;
+    ctx.stroke();
+    disc(ctx, x - 14 * k, y - 15 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    return;
+  }
+  if (kind === 'jackpot') {
+    // space's jackpot: two balls (the rocket ball beside the other) in a ring
+    disc(ctx, x, y, 19 * k, on ? P.starLit : P.rowOff, edge, 3);
+    disc(ctx, x - 6 * k, y + 2 * k, 7 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    disc(ctx, x + 7 * k, y - 3 * k, 7 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
   if (kind === 'hole') {
@@ -683,4 +705,211 @@ export function butterflyArt(ctx, x, y, flap) {
   ctx.fillStyle = INK;
   ctx.fill();
   ctx.restore();
+}
+
+/**
+ * A slingshot (still layer): a triangle on the field, corners a, b, c, its body in the table's own soft colour inside a
+ * white rubber ring (the walls' look), the face a - c a band of the table's slingshot colour (the side that kicks).
+ */
+export function slingArt(ctx, P, a, b, c) {
+  const tri = (dx = 0, dy = 0) => {
+    ctx.beginPath();
+    ctx.moveTo(a[0] + dx, a[1] + dy);
+    ctx.lineTo(b[0] + dx, b[1] + dy);
+    ctx.lineTo(c[0] + dx, c[1] + dy);
+    ctx.closePath();
+  };
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  tri(3, 6);
+  ctx.strokeStyle = 'rgba(46,42,90,0.12)';
+  ctx.lineWidth = WALL_T * 2 + 5;
+  ctx.stroke();
+  ctx.fillStyle = 'rgba(46,42,90,0.12)';
+  ctx.fill();
+  tri();
+  ctx.fillStyle = P.slingBody;
+  ctx.fill();
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = WALL_T * 2 + 5;
+  ctx.stroke();
+  ctx.strokeStyle = P.wall;
+  ctx.lineWidth = WALL_T * 2;
+  ctx.stroke();
+  slingFace(ctx, P, a, c, P.sling, 0, 0);
+}
+
+/** The slingshot's face, a band over the line a - c (lit while it kicks; `bulge` pushes it out once, towards `side`). */
+export function slingFace(ctx, P, a, c, colour, bulge = 0, way = 1) {
+  const len = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  const nx = ((c[1] - a[1]) / len) * way;
+  const ny = (-(c[0] - a[0]) / len) * way;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(a[0], a[1]);
+  ctx.quadraticCurveTo((a[0] + c[0]) / 2 + nx * bulge, (a[1] + c[1]) / 2 + ny * bulge, c[0], c[1]);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = WALL_T * 2 + 9;
+  ctx.stroke();
+  ctx.strokeStyle = colour;
+  ctx.lineWidth = WALL_T * 2 + 4;
+  ctx.stroke();
+}
+
+/** The polyline through `pts` (a path to stroke). */
+function trace(ctx, pts) {
+  ctx.beginPath();
+  pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+}
+
+/**
+ * The sea's water slide, drawn over the table (the ball rolls under it, and rides on it): a white tube with an ink edge
+ * and clear water inside (a ball under it still shows through), open at both ends: a funnel at its mouth, a spout with a
+ * little splash at its end over the inlane. While a ride is still dark, soft dots run along it (as along the loop's
+ * way); once done its rails turn gold. (Within 40 of its path: flipperkast.js redraws that box.)
+ */
+export function slideArt(ctx, P, pts, lit) {
+  const [mx, my] = pts[0];
+  const [ex, ey] = pts[pts.length - 1];
+  // the mouth's funnel, opening down towards the flippers
+  const funnel = () => {
+    ctx.beginPath();
+    ctx.moveTo(mx - 21, my - 2);
+    ctx.lineTo(mx - 33, my + 24);
+    ctx.lineTo(mx + 33, my + 24);
+    ctx.lineTo(mx + 21, my - 2);
+    ctx.closePath();
+  };
+  ctx.lineJoin = 'round';
+  funnel();
+  ctx.fillStyle = lit ? P.starLit : P.wall;
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(mx - 15, my + 2);
+  ctx.lineTo(mx - 24, my + 20);
+  ctx.lineTo(mx + 24, my + 20);
+  ctx.lineTo(mx + 15, my + 2);
+  ctx.closePath();
+  ctx.fillStyle = P.slideMouth;
+  ctx.fill();
+  // the tube (open ends)
+  ctx.lineCap = 'butt';
+  trace(ctx, pts);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 46;
+  ctx.stroke();
+  ctx.strokeStyle = lit ? P.starLit : P.wall;
+  ctx.lineWidth = 40;
+  ctx.stroke();
+  ctx.strokeStyle = P.slideEdge;
+  ctx.lineWidth = 31;
+  ctx.stroke();
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.strokeStyle = P.water;
+  ctx.lineWidth = 27;
+  ctx.stroke();
+  ctx.restore();
+  if (lit) {
+    ctx.setLineDash([5, 16]);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 4;
+    ctx.lineCap = 'round';
+    ctx.stroke();
+    ctx.setLineDash([]);
+  } else for (let i = 3; i < pts.length - 2; i += 5) disc(ctx, pts[i][0], pts[i][1], 4.5, P.orbit);
+  // the spout at its end, and a little splash of water falling into the inlane
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(ex - 24, ey);
+  ctx.lineTo(ex + 24, ey);
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 9;
+  ctx.stroke();
+  ctx.strokeStyle = lit ? P.starLit : P.wall;
+  ctx.lineWidth = 5;
+  ctx.stroke();
+  for (const [dx, dy, r] of [[-10, 14, 4], [3, 22, 3.5], [12, 13, 3], [-2, 31, 2.5]]) disc(ctx, ex + dx, ey + dy, r, P.water, INK, 1.5);
+}
+
+/**
+ * The garden: a flower bumper in bloom grows a ring of big petals of its own behind it (solid, an ink edge), golden
+ * while every flower is in bloom; still a bud, three small green leaves peek out. `pop` 0..1 swells the ring once as it
+ * blooms. (Drawn before the bumper, within its redraw box: r * 1.5.)
+ */
+export function petalArt(ctx, P, x, y, r, n, full, pop = 0, gold = false) {
+  if (n < full) {
+    for (let k = 0; k < 3; k++) {
+      const a = -Math.PI / 2 + (k * Math.PI * 2) / 3 + Math.PI / 3;
+      ctx.beginPath();
+      ctx.ellipse(x + Math.cos(a) * (r + 3), y + Math.sin(a) * (r + 3), 9, 5, a, 0, TAU);
+      ctx.fillStyle = P.leaf;
+      ctx.fill();
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+    }
+    return;
+  }
+  const k = 1 + 0.18 * pop;
+  ctx.beginPath();
+  for (let j = 0; j < 6; j++) {
+    const a = (j * Math.PI) / 3; // between the flower's own petals
+    const px = x + Math.cos(a) * r * 0.98 * k;
+    const py = y + Math.sin(a) * r * 0.98 * k;
+    ctx.moveTo(px + r * 0.45 * k, py);
+    ctx.arc(px, py, r * 0.45 * k, 0, TAU);
+  }
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.lineWidth = 7;
+  ctx.stroke();
+  ctx.fillStyle = gold ? P.starLit : P.petal;
+  ctx.fill();
+}
+
+/**
+ * The skill shot's zone on the round top: a soft gold band along it from angle a0 to a1 (radius rr round (cx, cy)),
+ * and a little star at its middle (`glow` 0..1 breathes it; 0.5 and still with reduced motion).
+ */
+export function skillArt(ctx, P, cx, cy, rr, a0, a1, glow = 0.5) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.arc(cx, cy, rr, a0, a1);
+  ctx.strokeStyle = P.skillBand; // (one opaque colour, the gold softened by the field: it draws the same in pieces or whole)
+  ctx.lineWidth = 16;
+  ctx.stroke();
+  ctx.strokeStyle = 'rgba(255,255,255,0.55)'; // a light line along its middle, so it reads on every field
+  ctx.lineWidth = 3;
+  ctx.stroke();
+  ctx.restore();
+  const a = (a0 + a1) / 2;
+  const x = cx + Math.cos(a) * rr;
+  const y = cy + Math.sin(a) * rr;
+  skillStar(ctx, P, x, y, glow);
+}
+
+/** The skill zone's little star (breathing on its own, so only its small box is drawn again). */
+export function skillStar(ctx, P, x, y, glow = 0.5) {
+  disc(ctx, x, y, 13 + glow * 4, P.glow);
+  starShape(ctx, x, y, 11);
+  ctx.fillStyle = P.starLit;
+  ctx.fill();
+  ctx.lineWidth = 2.5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = INK;
+  ctx.stroke();
+}
+
+/** Space's rocket ball: a warm flame behind it as it goes (a few soft drops, never a flash), within 3 R of the ball. */
+export function rocketTrail(ctx, x, y, vx, vy, R) {
+  const v = Math.hypot(vx, vy);
+  const ux = v > 1 ? vx / v : 0;
+  const uy = v > 1 ? vy / v : 1;
+  const k = Math.min(1, v / 500) * 0.6 + 0.4;
+  [['rgba(246,185,43,0.85)', 1.05, 0.72], ['rgba(242,138,94,0.7)', 1.75, 0.55], ['rgba(232,120,159,0.45)', 2.35, 0.4]].forEach(([c, d, s]) => disc(ctx, x - ux * R * d * k, y - uy * R * d * k, R * s, c));
 }

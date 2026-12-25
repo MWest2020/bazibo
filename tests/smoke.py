@@ -21699,6 +21699,11 @@ def flipperkast_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "flipperkast-finale-390x844.png"))
     hx, hy, hr = fk_state(page)["hole"]
     page.evaluate(f"window.__bubbels.flipperkast.setBall({hx + hr + 40}, {hy - 10}, -150, 0)")  # (does nothing once done)
+    # the background during the celebration: back in the app, the win card still comes (the table never freezes)
+    if bz_wait(page, "window.__bubbels.flipperkast.state().phase === 'done' && window.__bubbels.flipperkast.state().celebrate > 0.4", 3000):
+        page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+        page.wait_for_timeout(300)
+        page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
     if not bz_wait(page, "document.querySelector('#overlay') && !document.querySelector('#overlay').hidden", 5000):
         problems.append(f"{label}: no win card: {fk_state(page)}")
     page.wait_for_timeout(200)
@@ -21711,6 +21716,17 @@ def flipperkast_flow(browser, base, problems):
     st = fk_state(page)
     if st["lit"] != 0 or st["phase"] != "ready" or where(page) != ["flipperkast", False]:
         problems.append(f"{label}: Nog een keer gave {st and st['lit']} lit, {where(page)}")
+    # the spring held as the game pauses: going on never launches the ball by itself
+    page.keyboard.down("Space")
+    page.wait_for_timeout(250)
+    page.keyboard.press("Escape")
+    page.keyboard.up("Space")
+    page.wait_for_timeout(150)
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(400)
+    st = fk_state(page)
+    if st["phase"] != "ready" or st["pull"] != 0:
+        problems.append(f"{label}: going on after a pause with the spring held: phase {st['phase']}, pull {st['pull']}")
     # a tap so quick that it begins and ends between two frames still shoots the ball (as a quick tap does)
     page.evaluate("""(() => {
       const s = document.querySelector('#fk-stage'), r = s.getBoundingClientRect();
@@ -21720,6 +21736,21 @@ def flipperkast_flow(browser, base, problems):
     })()""")
     if not bz_wait(page, "window.__bubbels.flipperkast.state().phase === 'play'", 3000):
         problems.append(f"{label}: a quick tap between two frames did not shoot the ball: {fk_state(page)}")
+    # ... and lifts no flipper as it goes
+    for _ in range(3):
+        if fk_state(page)["flippers"]["right"]:
+            problems.append(f"{label}: the launch tap also lifted the right flipper")
+            break
+        page.wait_for_timeout(40)
+    # a flipper key let go by its key, whatever character it gave (Shift let go first: '/' comes back as '7')
+    page.evaluate("document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', code: 'Slash', bubbles: true }))")
+    fk_frames(page)
+    up = fk_state(page)["flippers"]["right"]
+    page.evaluate("document.dispatchEvent(new KeyboardEvent('keyup', { key: '7', code: 'Slash', bubbles: true }))")
+    page.wait_for_timeout(120)
+    fk_frames(page)
+    if not up or fk_state(page)["flippers"]["right"]:
+        problems.append(f"{label}: the '/' key: up {up}, still up after its keyup {fk_state(page)['flippers']['right']}")
     page.locator("#fk-pause").tap()
     page.wait_for_timeout(150)
     page.locator("#ov-buttons button").last.tap()
@@ -21788,6 +21819,24 @@ def flipperkast_layouts(browser, base, problems):
                 problems.append(f"{label} {age}: the ball is too small at scale {st['scale']:.2f}")
             if page.evaluate("document.documentElement.scrollWidth") > w:
                 problems.append(f"{label} {age}: the page scrolls sideways")
+            if w == 390:
+                # played a while by the demo player: only boxes are drawn each frame, so the screen must equal the table
+                # drawn afresh (nothing left behind by the ball, a glow, the fish, a flying goal, the rocket ball)
+                page.evaluate("window.__bubbels.flipperkast.demo(true)")
+                for _ in range(4):
+                    page.wait_for_timeout(900)
+                    ghosts = page.evaluate("window.__bubbels.flipperkast.ghosts()")
+                    # (a few antialiased edge pixels may differ where boxes meet: at most 200 colour values, about 50 pixels;
+                    # a real trail left behind is hundreds to thousands)
+                    if ghosts > 200:
+                        problems.append(f"{label} {age}: {ghosts} colour values differ from the table drawn afresh")
+                        break
+                page.evaluate("window.__bubbels.flipperkast.demo(false)")
+                page.evaluate(f"window.__bubbels.flipperkast.start('{age}', 3)")  # (the checks below start from a fresh table)
+                page.wait_for_timeout(250)
+                if where(page)[1]:
+                    page.locator("#ov-buttons button").first.tap()
+                    page.wait_for_timeout(200)
             # the far edges of the screen (outside the table on a wide screen) still work the flippers
             fk_touch(cdp, "touchStart", [(1, 4, h - 40), (2, w - 4, h - 40)])
             fk_frames(page)
