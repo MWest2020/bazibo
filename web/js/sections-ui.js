@@ -26,7 +26,8 @@ import { BANDS, bandOn, readAges, setBand } from './ages.js';
  * block under the sections with Aan / Uit, hidden while hidden() (the full version owned).
  * ages (optional, only with the flag 'ouders-leeftijd'): { get(), set(list) }, Leeftijden (ages.js): a block under the
  * sections with one toggle per age band (3-5, 6-7, 8 and up), at least one on.
- * order (optional, only with the flag 'ouders-volgorde'): { get(), set(list), flag }, the order a parent chose (sections.js).
+ * order (optional, only with the flag 'ouders-volgorde'): { get(), set(list), flag, mine }, the order a parent chose (sections.js);
+ *   `mine`: Mijn spelletjes is on the home screen (its line "stays on top" is said only then).
  * kept (optional): { groups(), show(from) }, the games kept hidden because a parent had switched their old section off
  * before they moved (section-map.js migrateSections hiddenGames; the review of #560): a note per old section with its
  * games and Ook tonen. Switching the section they are in now off and on again shows them too (main.js sectionsStore).
@@ -155,7 +156,8 @@ export function setupSections(deps) {
     list.replaceChildren();
     note.remove();
     if (order) {
-      orderText.textContent = t('sections.order.text');
+      // the line about Mijn spelletjes only while it is there (flag 'home-mijn-spelletjes'; a kill takes the section away)
+      orderText.textContent = order.mine ? `${t('sections.order.text')} ${t('sections.order.mine')}` : t('sections.order.text');
       reset.textContent = t('sections.order.reset');
       // the default order already: nothing to do (quiet, still focusable)
       if (isDefaultOrder(ids, stored)) reset.setAttribute('aria-disabled', 'true');
