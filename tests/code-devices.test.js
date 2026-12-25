@@ -336,6 +336,7 @@ function setup(opts = {}) {
       verify: async () => ({ ok: true, code: CODE }),
       fetchFn,
       inApp: opts.inApp ?? false,
+      linkInApp: opts.linkInApp ?? false,
     });
     const block = els['#setting-parents'].next;
     const [, text, mine, devices, which] = block.children;
@@ -631,12 +632,15 @@ test('Over Bazibo: a block of its own under Mark\'s words; the website always wi
   assert.match(main, /if \(name === 'about'\) codeDevices\?\.render\(\);/);
 });
 
-test('in the app builds no link and no address to the code page: only the website opens it', () => {
+test('in the app builds no link and no address to the code page unless app-code-link is on: only the website opens it', () => {
   const ui = read('js/code-devices-ui.js');
-  // the one way out is openPage(), reached only where inApp is false
-  assert.match(ui, /askParent\(\(\) => \(inApp \? otherCard\(\) : \(hideOverlay\(\), openPage\(\)\)\)\)/);
-  assert.match(ui, /const aboutWhich = inApp \? null : document\.createElement\('button'\);/);
-  assert.match(ui, /otherOn && !inApp\s*\?/);
+  // the one way out is openPage(), reached only where pageOut is true: the website, or the apps with 'app-code-link' (#540)
+  assert.match(ui, /const pageOut = !inApp \|\| linkInApp;/);
+  assert.match(ui, /inApp = false, linkInApp = false \} = deps;/, 'off unless main.js passes it');
+  assert.match(ui, /askParent\(\(\) => \(pageOut \? \(hideOverlay\(\), openPage\(\)\) : otherCard\(\)\)\)/);
+  assert.match(ui, /const aboutWhich = pageOut \? document\.createElement\('button'\) : null;/);
+  assert.match(ui, /otherOn && pageOut\s*\?/);
+  assert.match(read('js/main.js'), /linkInApp: isOn\('app-code-link'\),/);
   const code = ui.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''); // the code, not its comments
   assert.doesNotMatch(code, /westerweel\.work|href|<a\b|innerHTML/, 'no address or anchor in the UI module');
   const tables = allStrings();
@@ -727,4 +731,39 @@ test('Mijn code strings: all eight languages; the store card names no website, n
   assert.equal(t('myCode.tile'), 'Mijn code');
   assert.match(t('myCode.store'), /^Je hebt de volledige versie via de winkel gekocht\./);
   assert.doesNotMatch(read('js/code-devices-ui.js').replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, ''), /mailto|hallo@/, 'the address only in the strings, plain text');
+});
+
+// ---------- #540: the link in the apps (Mark's mail of 25 Dec 2026, 11:26: "Link. Zeker. Zit toch achter ouderslot.") ----------
+
+test("app-code-link: the apps open westerweel.work's page too, only behind the gate and only where a code is", async () => {
+  // Settings' block: "Zie welke apps", the gate, then the page
+  const app = await setup({ otherOn: true, inApp: true, linkInApp: true });
+  assert.equal(app.which.hidden, false);
+  assert.equal(app.which.textContent, 'code.otherAppsMore');
+  app.which.click();
+  assert.equal(app.gates.length, 1, 'behind the parental gate');
+  assert.equal(app.opened.length, 1);
+  // the cards' button: behind the gate again
+  const [label, , press] = app.ui.otherButton();
+  assert.equal(label, 'code.otherAppsMore');
+  press();
+  assert.equal(app.gates.length, 2);
+  assert.equal(app.opened.length, 2);
+  // Mijn code's card carries it
+  const mine = await setup({ otherOn: true, inApp: true, linkInApp: true, owned: true });
+  mine.mine.click();
+  assert.deepEqual(mine.cards.at(-1).buttons.map(([l]) => l), ['myCode.copy', 'code.otherAppsMore', 'common.ok']);
+  assert.equal(mine.opened.length, 0, 'nothing opened before a parent asks for it');
+  // Over Bazibo: the button, only once the full version is open (rule 6)
+  assert.equal(mine.aboutWhich?.textContent, 'code.otherAppsMore');
+  mine.aboutWhich.click();
+  assert.equal(mine.opened.length, 1);
+  const closed = await setup({ otherOn: true, forgetOn: true, inApp: true, linkInApp: true, entry: null, owned: false });
+  assert.equal(closed.about.hidden, true, 'nothing about other apps before a code or a purchase');
+  assert.equal(closed.which.hidden, true);
+  assert.equal(closed.ui.entryLine(), 'code.devicesNeutral', 'the empty entry card: only the neutral half, no other app');
+  // without code-andere-apps nothing at all
+  const off = await setup({ otherOn: false, inApp: true, linkInApp: true, owned: true });
+  assert.equal(off.ui.otherButton(), null);
+  assert.equal(off.about.hidden, true);
 });

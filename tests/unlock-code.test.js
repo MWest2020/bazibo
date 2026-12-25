@@ -905,7 +905,15 @@ test('app code: a revoked kept code closes at the next start, unless the store s
 test('app code: main.js shows it only through codeEntry, behind the gate, with no price or payment link', () => {
   const main = readFileSync(join(WEB, 'js/main.js'), 'utf8');
   assert.match(main, /if \(unlock\.codeEntry\) appCodeButton\(\)\.hidden = unlock\.owned;/);
-  assert.match(main, /const codeLink = playCode\(\) \? \[t\('appCode\.link'\), \(\) => askParent\(\(\) => askAppCode\(\)\)\] : null;/);
+  assert.match(main, /const codeLink = playCode\(\) \? \[t\('appCode\.link'\), gated\(\(\) => askAppCode\(\)\)\] : null;/);
+  // gated: the gate, unless a parent passed it just before ('app-vraag-ouder': "Vraag een ouder", then the offer)
+  assert.match(main, /const gated = \(fn\) => \(passed \? fn : \(\) => askParent\(fn\)\);/);
+  // 'app-vraag-ouder': the child's card comes before anything with a price, a buy button or the code (Kids category 1.3)
+  const offer = main.slice(main.indexOf('function offerUnlock('), main.indexOf('// ---------- the Android app: a code a parent already has'));
+  const ask = offer.indexOf('if (askFirst() && !passed) {');
+  assert.ok(ask > 0, 'the child card branch is in offerUnlock');
+  for (const later of ['const codeLink', 'if (playCode() && storeDown)', 'unlock.price()', "t('offer.buy')"]) assert.ok(offer.indexOf(later) > ask, `${later} after the child card`);
+  assert.doesNotMatch(offer.slice(ask, offer.indexOf('const gated')), /price|offer\.buy|offer\.restore|appCode/, 'the child card: no price, no buy, no code');
   // the iOS app (#163): the way in only in Settings; nothing around Apple's offer, buy or restore
   assert.match(main, /const playCode = \(\) => unlock\.codeEntry && !isIosApp\(\);/);
   assert.equal((main.match(/showStoreDown\(/g) || []).length, 4, 'showStoreDown: defined once, reached three times');

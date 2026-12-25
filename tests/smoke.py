@@ -3687,12 +3687,31 @@ def run_returning(browser, base, problems):
     ctx.close()
 
 
+GATE_NUMBER_JS = """async ([text, lang]) => {
+  const { numberWords } = await import('./js/parental-gate.js');
+  const plain = text.replace(/\\u00a0/g, ' ');
+  for (let n = 1000; n < 10000; n++) {
+    const w = numberWords(n, lang);
+    if (plain.includes(`: ${w}?`) || plain.includes(`: ${w} ?`)) return n;
+  }
+  return null;
+}"""
+
+
 def solve_gate(page, lang):
-    """Answer the parental gate that is on screen (the sum is written in words)."""
+    """Answer the parental gate that is on screen: the sum written in words, or (Tafels, the store apps with
+    'app-vraag-ouder') the written-out number."""
     page.wait_for_selector(".gate-input")
-    m = re.search(TEXT[lang]["ask"], page.inner_text("#ov-text"))
-    words = WORDS[lang]
-    page.fill(".gate-input", str(words.index(m.group(1).lower()) * words.index(m.group(2))))
+    text = page.inner_text("#ov-text")
+    m = re.search(TEXT[lang]["ask"], text)
+    if m:
+        words = WORDS[lang]
+        page.fill(".gate-input", str(words.index(m.group(1).lower()) * words.index(m.group(2))))
+    else:
+        n = page.evaluate(GATE_NUMBER_JS, [text, lang])
+        if n is None:
+            raise AssertionError(f"solve_gate: neither the sum nor a written-out number in {text!r}")
+        page.fill(".gate-input", str(n))
     page.keyboard.press("Enter")
 
 
@@ -6508,6 +6527,133 @@ def offers_bubbels(browser, base, problems):
         problems.append(f"offers: bubbels app: page errors {errors[:2]}")
     ctx.close()
     print(f"[offers] bubbels: {time.time() - t0:.1f}s")
+
+
+def app_vraag_ouder(browser, base, problems):
+    """'app-vraag-ouder' (Apple's Kids category 1.3, ages 6-8; Mark's mail of 25 Dec 2026): in a stand-in Android store app a
+    child at the end of Bubbels' free part, after Meer levels, sees only "Vraag een ouder": no price, no buy or restore
+    button, OK (back on the level list) and the small button Voor ouders. That button asks the gate, which in the app asks a
+    written-out number (no sum, no digit, four digits to type; a wrong one brings a new question); then the offer with the
+    store's price, and buying asks no second time. Settings' Volledige versie asks the gate first. The website's offer is
+    the same as before (OK, its small button with the price, the times sum). Screenshots `shots/vraag-ouder-*`."""
+    t0 = time.time()
+    label = "vraag-ouder"
+    flags = {"app-vraag-ouder": True}
+
+    def context(app=True):
+        ctx = browser.new_context(bypass_csp=True, locale="nl-NL", viewport={"width": 390, "height": 844},
+                                  device_scale_factor=2, is_mobile=True, has_touch=True)
+        if app:
+            ctx.add_init_script(STORE_APP)
+        ctx.add_init_script(seeded(BUBBELS_NINE))
+        ctx.add_init_script(release_on(flags))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+        start_page(page, base + "/index.html?test", label)
+        return ctx, page, errors
+
+    def overlay_text(page):
+        return page.inner_text("#overlay")
+
+    def child_card(page, where):
+        if not bubbels_level10_won(page, where, problems):
+            return False
+        page.click("#ov-buttons button >> nth=0")  # Meer levels
+        page.wait_for_timeout(150)
+        labels = card_buttons(page)
+        parents = page.locator("#ov-parents button")
+        text = overlay_text(page)
+        if labels != ["Oké"] or not parents.is_visible() or parents.inner_text().strip() != "Voor ouders":
+            problems.append(f"{label} {where}: the child's card shows {labels}, parents button {parents.count() and parents.inner_text()!r}")
+            return False
+        if "Vraag een ouder om mee te kijken." not in text or re.search(r"€|\d,\d\d|kopen|herstellen|betalen", text, re.I):
+            problems.append(f"{label} {where}: the child's card reads {text!r}")
+        return True
+
+    # 1. the app: OK lands on the level list, nothing else happened
+    ctx, page, errors = context()
+    page.click("#tile-bubbels")
+    if child_card(page, "ok"):
+        page.screenshot(path=str(SHOTS / "vraag-ouder-1-child.png"))
+        page.click("#ov-buttons button >> nth=0")
+        if landed(page, f"{label} ok", "levels", problems):
+            bubbels_list(page, f"{label} ok", problems)
+    # 2. Voor ouders: the gate with a written-out number, then the offer with the price, then buying without a second gate
+    if child_card(page, "parents"):
+        page.locator("#ov-parents button").click()
+        page.wait_for_selector(".gate-input")
+        text = page.inner_text("#ov-text")
+        if "Welk getal is dit:" not in text or re.search(r"\d|keer", text) or page.get_attribute(".gate-input", "maxlength") != "4":
+            problems.append(f"{label}: the app's gate asks {text!r} (maxlength {page.get_attribute('.gate-input', 'maxlength')})")
+        page.screenshot(path=str(SHOTS / "vraag-ouder-2-gate.png"))
+        n = page.evaluate(GATE_NUMBER_JS, [text, "nl"])
+        if not n:
+            problems.append(f"{label}: no number found in {text!r}")
+        else:
+            page.fill(".gate-input", str(n + 1 if n < 9999 else n - 1))
+            page.click("#ov-buttons button >> nth=0")
+            page.wait_for_timeout(150)
+            again = page.inner_text("#ov-text")
+            if "Dat klopt niet" not in again or "Welk getal is dit:" not in again:
+                problems.append(f"{label}: a wrong number gave {again!r}")
+            page.fill(".gate-input", str(page.evaluate(GATE_NUMBER_JS, [again, "nl"])))
+            page.click("#ov-buttons button >> nth=0")
+            page.wait_for_timeout(200)
+            labels = card_buttons(page)
+            text = page.inner_text("#ov-text")
+            if labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or "€ 1,00" not in text:
+                problems.append(f"{label}: after the gate the offer is {labels}, {text!r}")
+            page.screenshot(path=str(SHOTS / "vraag-ouder-3-offer.png"))
+            page.evaluate("window.__storeNext = 'buy'")
+            page.click("#ov-buttons button >> nth=0")
+            page.wait_for_timeout(300)
+            if page.locator(".gate-input").count() and page.is_visible(".gate-input"):
+                problems.append(f"{label}: buying asked the gate a second time")
+            if not page.evaluate("!!window.__bubbels.full()"):
+                problems.append(f"{label}: buying after the gate did not open everything")
+    if errors:
+        problems.append(f"{label} app: page errors {errors[:2]}")
+    ctx.close()
+
+    # 3. Settings' Volledige versie in the app: the gate first, then the offer; Over Bazibo says no price
+    ctx, page, errors = context()
+    if page.evaluate("[...document.querySelectorAll('[data-i18n=\"about.money\"]')].some((e) => !e.hidden)"):
+        problems.append(f"{label}: Over Bazibo still says the price in the app")
+    page.click("#btn-settings")
+    page.wait_for_timeout(250)
+    page.click("#btn-full")
+    page.wait_for_timeout(150)
+    if not page.is_visible(".gate-input") or re.search(r"€", overlay_text(page)):
+        problems.append(f"{label} settings: Volledige versie shows {overlay_text(page)!r} before the gate")
+    else:
+        solve_gate(page, "nl")
+        page.wait_for_timeout(200)
+        if card_buttons(page) != ["Voor ouders: kopen", "Aankoop herstellen", "Later"]:
+            problems.append(f"{label} settings: after the gate {card_buttons(page)}")
+    if errors:
+        problems.append(f"{label} settings: page errors {errors[:2]}")
+    ctx.close()
+
+    # 4. the website with the flag on: its offer exactly as before
+    ctx, page, errors = context(app=False)
+    page.click("#tile-bubbels")
+    if bubbels_level10_won(page, f"{label} web", problems):
+        page.click("#ov-buttons button >> nth=0")
+        page.wait_for_timeout(150)
+        parents = page.locator("#ov-parents button")
+        if card_buttons(page) != ["Oké"] or "volledige versie (€" not in (parents.inner_text() if parents.count() else ""):
+            problems.append(f"{label} web: the offer is {card_buttons(page)}, {parents.count() and parents.inner_text()!r}")
+        else:
+            parents.click()
+            page.wait_for_selector(".gate-input")
+            if not re.search(TEXT["nl"]["ask"], page.inner_text("#ov-text")):
+                problems.append(f"{label} web: the website's gate asks {page.inner_text('#ov-text')!r}, not the sum")
+    if errors:
+        problems.append(f"{label} web: page errors {errors[:2]}")
+    ctx.close()
+    print(f"[{label}] {time.time() - t0:.1f}s")
 
 
 def offers_others(browser, base, problems):
@@ -17590,6 +17736,38 @@ def mijn_code(browser, base, problems):
     if tile(page).is_visible():
         problems.append("mijn code off: the tile shows with code-andere-apps off")
     finish("off", page, errors, foreign, ctx)
+
+    # 5. 'app-code-link' (#540; Mark, 25 Dec 2026: "Link. Zeker. Zit toch achter ouderslot."): the app's card has "Zie welke
+    # apps" too, behind the gate again, and it opens westerweel.work/code/ (in the app a top-level navigation, which
+    # Capacitor hands to the system browser)
+    ctx, page, errors, foreign, calls, opened = context(UNOWNED_APP, {**on, "app-code-link": True})
+    settings(page)
+    page.locator("#btn-app-code").evaluate("(e) => e.click()")
+    app_code_flow(page, codes["b"], problems, "mijn code link")
+    settings(page)
+    if not tile(page).is_visible():
+        problems.append("mijn code link: no tile Mijn code after a code")
+    else:
+        tile(page).click()
+        solve_gate(page, "nl")
+        page.wait_for_timeout(300)
+        c = card(page)
+        page.screenshot(path=str(SHOTS / "mijn-code-app-link-card.png"))
+        if c["buttons"] != ["Kopieer de code", "Zie welke apps", "Oké"] or c["anchors"]:
+            problems.append(f"mijn code link: the card {c}")
+        else:
+            page.click("#ov-buttons button >> nth=1")  # Zie welke apps
+            page.wait_for_selector(".gate-input")
+            if opened:
+                problems.append(f"mijn code link: {opened} opened before the gate")
+            solve_gate(page, "nl")
+            page.wait_for_timeout(800)
+            if opened != ["https://westerweel.work/code/"]:
+                problems.append(f"mijn code link: Zie welke apps opened {opened}")
+    csp = [c for c in page.evaluate("window.__csp || []") if "westerweel" not in c] if page.url.startswith(base) else []
+    if errors or foreign or csp:
+        problems.append(f"mijn code link: page errors {errors[:3]}, requests outside {foreign[:3]}, CSP {csp[:3]}")
+    ctx.close()
 
 
 # the iOS app selling the full version through Apple (IOS_STORE_PURCHASE): the same stand-in store
@@ -34850,7 +35028,7 @@ def lsp_more(browser, base, problems):
 # The home screen in eleven sections (flag 'secties-v2', live since Mark's mail of 25 Dec 2026, 10:31 CET: "Top. Mag
 # live") likewise: the parts from before see the six sections of before (a tile in Leren, Creatief's list); secties_v2,
 # secties_v2_review, home_grid and groot_scherm turn it on as release.js has it, and a page without ?test is as shipped.
-DEFAULTS_OFF = {"secties-v2": False, "code-andere-apps": False, "boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+DEFAULTS_OFF = {"app-vraag-ouder": False, "app-code-link": False, "secties-v2": False, "code-andere-apps": False, "boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
@@ -36958,7 +37136,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "ganzen": (ganzen_flow, ganzen_layouts),
          "ludo": (ludo_flow, ludo_back_mid_walk, ludo_layouts),
          "pachisi": (pachisi_flow, pachisi_back_mid_walk, pachisi_layouts),
-         "offers": (offers_bubbels, offers_others), "bubbels": (offers_bubbels,),
+         "offers": (offers_bubbels, offers_others, app_vraag_ouder), "bubbels": (offers_bubbels,),
+         "vraag_ouder": (app_vraag_ouder,),
          "memory": (memory_flow, memory_layouts),
          "kwartet": (kwartet_flow, kwartet_layouts, kwartet_tien),
          "kwartet-tien": (kwartet_tien,),
@@ -37158,6 +37337,7 @@ FULL_RUN = [
     ("pachisi_layouts", pachisi_layouts),
     ("offers_bubbels", offers_bubbels),
     ("offers_others", offers_others),
+    ("app_vraag_ouder", app_vraag_ouder),
     ("memory_flow", memory_flow),
     ("memory_layouts", memory_layouts),
     ("kwartet_flow", kwartet_flow),

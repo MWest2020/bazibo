@@ -130,7 +130,9 @@ test("only in Tafels and only with its flag (live since 15 Dec 2026); elsewhere 
   assert.ok(RELEASE['tafels-vraag'] === true || RELEASE['tafels-vraag'] === false, "true since Mark's \"alles mag live\" (15 Dec 2026), or false after a kill");
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /const inTafels = !!document\.querySelector\('\.screen\.active\[id\^="screen-tafels"\]'\);/);
-  assert.match(main, /kind: inTafels && isOn\('tafels-vraag'\) \? 'number' : 'sum'/);
+  assert.match(main, /kind: \(inTafels && isOn\('tafels-vraag'\)\) \|\| askFirst\(\) \? 'number' : 'sum'/);
+  // the store apps with 'app-vraag-ouder' (Kids category, ages 6-8): always the number; the website keeps the sum
+  assert.match(main, /const askFirst = \(\) => isOn\('app-vraag-ouder'\) && isNativeApp\(\);/);
   assert.equal(createGate({ rand: seq(0.15, 0.6) }).question, 'Hoeveel is zeven keer zeven?', 'the default is the sum');
 });
 

@@ -36,12 +36,17 @@ import { markTest } from './release.js';
  *   inApp                      inside the Android or iOS app: the other apps and the website are named only once a code is
  *                              there (the code card, the limit message, the claimed code), never on the empty entry card
  *                              (store-compliance.md)
+ *   linkInApp                  the apps too open westerweel.work's page about the code, behind the parental gate (#540, flag
+ *                              'app-code-link'; Mark's mail of 25 Dec 2026: "Link. Zeker. Zit toch achter ouderslot."); still
+ *                              only where a code is there (rule 6), never on the paywall or the empty entry card
  *   fetchFn                    for the tests only
  * Returns { render, setCount(count, code), limitCard(code, retry, { gate }), line(code), entryLine(), otherLine(), otherButton(),
  *   forget(scope, code, then), fetchMine(), myCode(), canForget() }.
  */
 export function setupCodeDevices(deps) {
-  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, otherOn = false, openPage = () => {}, owned = () => false, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false } = deps;
+  const { $, t, askParent, showOverlay, hideOverlay, tap, starting, claimOn, forgetOn, otherOn = false, openPage = () => {}, owned = () => false, native, code, kept, canForget, device, verify, afterChange = () => {}, fetchFn, inApp = false, linkInApp = false } = deps;
+  // where the button to westerweel.work's page is shown: the website, and the apps with 'app-code-link' (#540)
+  const pageOut = !inApp || linkInApp;
   // what the server last said about one code this session (never stored): { code, devices?, limit?, home? }; the home is
   // the code's home app ('bazibo', 'zirabo', ...; unknown: Bazibo's wording). Only used for that same code.
   let known = null;
@@ -83,8 +88,8 @@ export function setupCodeDevices(deps) {
   const aboutText = document.createElement('p');
   aboutText.id = 'about-code-text';
   aboutBlock.append(aboutText);
-  // the website only: which apps, on westerweel.work, behind the gate (as the westerweel.work footer)
-  const aboutWhich = inApp ? null : document.createElement('button');
+  // which apps, on westerweel.work, behind the gate (as the westerweel.work footer): the website, the apps with 'app-code-link'
+  const aboutWhich = pageOut ? document.createElement('button') : null;
   if (aboutWhich) {
     aboutWhich.type = 'button';
     aboutWhich.id = 'btn-about-code';
@@ -118,8 +123,8 @@ export function setupCodeDevices(deps) {
     text.textContent = c ? join(line(c), showOther() ? otherLine() : '') : '';
     mine.textContent = t(claims() ? 'myCode.get' : 'myCode.tile');
     devices.textContent = t('devices.open');
-    // the website: "Zie welke apps" opens westerweel.work's page; the apps: a card with the line (nothing leaves the app)
-    which.textContent = t(inApp ? 'code.otherAppsTile' : 'code.otherAppsMore');
+    // "Zie welke apps" opens westerweel.work's page (the website, the apps with 'app-code-link'); else a card with the line
+    which.textContent = t(pageOut ? 'code.otherAppsMore' : 'code.otherAppsTile');
     mine.hidden = !showMine();
     devices.hidden = !showDevices();
     which.hidden = !showOther();
@@ -127,12 +132,12 @@ export function setupCodeDevices(deps) {
     // acceptance only (release.js): the red marks, while these flags are 'test'
     markTest(mine, claims() ? 'app-code-ophalen' : 'code-andere-apps');
     markTest(devices, 'apparaten-vergeten');
-    markTest(which, 'code-andere-apps');
+    markTest(which, inApp && linkInApp ? 'app-code-link' : 'code-andere-apps');
     markTest(text, text.textContent && (showOther() ? 'code-andere-apps' : 'apparaten-vergeten'));
     aboutText.textContent = t('about.oneCode');
     if (aboutWhich) aboutWhich.textContent = t('code.otherAppsMore');
     aboutBlock.hidden = !showAbout();
-    markTest(aboutBlock, showAbout() && 'code-andere-apps');
+    markTest(aboutBlock, showAbout() && (inApp && linkInApp ? 'app-code-link' : 'code-andere-apps'));
   }
 
   mine.addEventListener('click', () => {
@@ -148,10 +153,10 @@ export function setupCodeDevices(deps) {
   which.addEventListener('click', () => {
     if (starting()) return;
     tap();
-    askParent(() => (inApp ? otherCard() : (hideOverlay(), openPage())));
+    askParent(() => (pageOut ? (hideOverlay(), openPage()) : otherCard()));
   });
 
-  /** The apps: the line on a card, no way out of the app and no address (the website opens westerweel.work's page). */
+  /** The apps without 'app-code-link': the line on a card, no way out of the app and no address. */
   function otherCard() {
     showOverlay({ title: t('code.otherAppsTile'), text: otherLine(), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
   }
@@ -160,9 +165,10 @@ export function setupCodeDevices(deps) {
    *  where a code is there (an entered, kept or claimed code), never on the paywall or the empty entry card
    *  (store-compliance.md rule 6). */
   const otherLine = () => (otherOn ? t('code.otherApps') : '');
-  /** The card button to westerweel.work's page about the code: the website only, behind the gate; null in the apps. */
+  /** The card button to westerweel.work's page about the code, behind the gate: the website, the apps with 'app-code-link'
+   *  (#540); else null. */
   const otherButton = () =>
-    otherOn && !inApp
+    otherOn && pageOut
       ? [
           t('code.otherAppsMore'),
           'big secondary',

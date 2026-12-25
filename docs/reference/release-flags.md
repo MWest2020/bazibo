@@ -488,6 +488,25 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   are, what leaves the device and what for, how we keep it from contacting or profiling anyone, the 24-month retention of
   device rows and what a parent can do. Before `true`: Mark fills in the postal address and phone number (placeholders
   now), and the retention of internetnl-cli #36 is deployed. Off: no such section.
+  `'test'` since 25 Dec 2026 (Mark's mail of 25 Dec 2026, 11:30, on the Kids category: "Ja, mag toestemming."; the gate
+  first was the default for Apple's Kids category, guideline 1.3): `'app-vraag-ouder'`, the store apps only: a child who
+  taps a lock (the end of a free part, a locked level or part) sees no price and no buy or restore button, only "Vraag een
+  ouder om mee te kijken." with OK and under it the small button Voor ouders (the website's way); that button asks the
+  parental gate, and only then comes the offer with the store's price, whose buttons do not ask a second time. Settings'
+  Volledige versie asks the gate first. In the apps the gate always asks the written-out number of four digits
+  (`makeNumberQuestion`, Tafels' question since `'tafels-vraag'`), never the times sum an eight-year-old can work out. The
+  website is unchanged (its card, the sum). Smoke part `app_vraag_ouder`; every other part has it off (`DEFAULTS_OFF`).
+  Off: the offer with its price and buttons at once, the gate before buying, the sum.
+  `'test'` since 25 Dec 2026 (#540; Mark's mail of 25 Dec 2026, 11:26: "Link. Zeker. Zit toch achter ouderslot."):
+  `'app-code-link'`, the store apps open westerweel.work/code/ (`/en/code/` in every other language) where a code is, as
+  the website does: "Zie welke apps" in Settings' code block, under Over Bazibo once the full version is open, and on the
+  code's cards (Mijn code, Gelukt! after a code), each behind the parental gate, then the system browser. Still never on
+  the paywall or the empty code card (store-compliance.md rule 6). Smoke part `mijn_code` (step 5). Off: in the apps the
+  line only, no link and no address.
+  Both act only in the store apps, which carry `web/` inside the package: promote's `kill=` changes the website, where
+  they do nothing, never a shipped app. Switching one off for players means the flag `false` on `main` and a new store
+  build. With `'app-vraag-ouder'` the apps' Over Bazibo also leaves out "De volledige versie kost eenmalig €1."
+  (`about.money`, not behind the gate).
   `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, ~22:10, on "Zoek de verschillen staat nu op accept": "live"; built
   on his mail of 23 Dec 2026: "zoek de verschillen bouwen", with the defaults of #529): the game `verschillen` (Zoek de verschillen / Spot the Difference, in Puzzels
   right after Schuifpuzzel): two of Verhalen's pictures with 3, 5 or 7 differences by age, free with the free stories'
@@ -703,6 +722,8 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
 | `en-us` | on an en-US device only: Settings › English (the language button) |
 | `site-privacy-us` | the English privacy page: the section For parents in the United States (COPPA) |
+| `app-vraag-ouder` | the store apps only, which show no red marks: the child's card at a lock (marks.text) |
+| `app-code-link` | the store apps only, which show no red marks: Settings' "Zie welke apps" and the block under Over Bazibo |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
 | (`woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026; `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` until 23 Dec 2026) | each game's per-age Willekeurig cards |
 | (`codeer-hulp` until it went live on 22 Dec 2026) | Code's status line (the play screen) |

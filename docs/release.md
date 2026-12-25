@@ -246,7 +246,10 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
   calls `finish()`, which on Google Play acknowledges the purchase (required within 3 days).
 - `web/js/parental-gate.js` sits in front of buying and restoring. It asks a multiplication
   written in words (Dutch or English, following the app's language) with a typed answer, gives a
-  new question after each wrong answer, and closes after 3 wrong answers.
+  new question after each wrong answer, and closes after 3 wrong answers. With `'app-vraag-ouder'` the store apps ask
+  a written-out number of four digits instead ("achtduizend vierhonderdzevenenvijftig", typed as 8457), and a child at a
+  lock sees only "Vraag een ouder" until a grown-up has passed the gate: no price, no buy button
+  ([release flags](reference/release-flags.md)).
 - On iOS the plugin uses StoreKit 1 by default. Apple still supports it for non-consumables. The
   plugin's StoreKit 2 extension can be added later without changing the game code.
 - Not verified on this host: there is no emulator (no KVM) and no Mac. The first real run of
