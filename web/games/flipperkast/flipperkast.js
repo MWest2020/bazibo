@@ -60,7 +60,7 @@ const HITSTOP = 0.045; // seconds the table holds its breath when a star lights 
 const CELEBRATE = 2.2; // seconds of shining before the win card, the ball resting in the hole
 const GLOW = 0.32; // seconds a bumper or slingshot glows softly after a hit (a fade, never a blink)
 const SKILL_ARC = 0.13; // 6-10: half the skill shot's light on the round top (radians): where the gauge's band sends the ball
-const TROUGH_Y = 392; // a game of balls: where the first ball still to come waits in the shooter lane (the next ones under it)
+const TROUGH_X = LANE_CX; // a game of balls: where the first ball still to come waits on the frame's bottom band (the next ones left of it)
 const SPARK = 0.3; // seconds a little spark takes from a bumper or spinner to the ring round the hole
 const GHOST = 1.1; // seconds the gauge stays, faded, after the spring was let go (where it stopped against the band)
 // (as wide as the band's glow for the widest band, 6-7's)
@@ -236,7 +236,9 @@ export function createFlipperkast(shell) {
     const seen = !!seenHow()[a];
     const was = modeOf(a);
     const pick = (mode) => () => {
-      store.saveGameOption(meta.id, 'mode', { ...(store.loadGameOption(meta.id, 'mode', {}) || {}), [a]: mode });
+      const kept = store.loadGameOption(meta.id, 'mode', {});
+      // (only a plain object of ages is kept: anything else that came in, a transfer's string say, starts again)
+      store.saveGameOption(meta.id, 'mode', { ...(kept && typeof kept === 'object' && !Array.isArray(kept) ? kept : {}), [a]: mode });
       if (!seen) store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [a]: true });
       shell.hideOverlay();
       begin(a, newSeed(), mode);
@@ -1803,10 +1805,11 @@ export function createFlipperkast(shell) {
     if (zone && need(zone.box)) skillArt(ctx, P, ARCH.cx, ARCH.cy, zone.rr, zone.a0, zone.a1, calm ? 0.5 : wave);
     // the rocket ball's flourish at the spring: a gold ring that grows once (not with reduced motion)
     if (game.ring.u && !calm) disc(ctx, LANE_CX, SPRING_TOP - 30, 14 + (0.6 - game.ring.u) * 40, null, `rgba(246,185,43,${game.ring.u * 1.4})`, 5); // (inside the frame)
-    // a game of balls: the balls still to come wait in the shooter lane, high up (none in an endless game)
+    // a game of balls: the balls still to come, small, on the frame's bottom band under the spring (out of every ball's
+    // way; none in an endless game)
     if (Number.isFinite(st.ballsMax) && st.phase !== 'done') {
       const waiting = Math.max(0, st.ballsMax - st.lost - 1);
-      for (let k = 0; k < waiting; k++) if (need(around(LANE_CX, TROUGH_Y + k * 30, 16))) ballArt(ctx, P, LANE_CX, TROUGH_Y + k * 30, 11);
+      for (let k = 0; k < waiting; k++) if (need(around(TROUGH_X - k * 22, H + BAND / 2, 12))) ballArt(ctx, P, TROUGH_X - k * 22, H + BAND / 2, 7);
     }
     // the spring, and while the ball waits on it a soft arrow beside it showing which way it goes
     const top = PLUNGER_TOP + st.pull * PLUNGER_PULL;
@@ -1993,7 +1996,8 @@ export function createFlipperkast(shell) {
     shell.showOverlay({
       art,
       title: t(`flipperkast.win${stars}`),
-      text: game.won <= 12 ? `${t('flipperkast.winText')} ${t(`flipperkast.keep.${game.st.table}`)}` : t('flipperkast.winText'),
+      // (a game of balls won: it says so)
+      text: `${game.mode === 'balls' ? `${t('flipperkast.winBalls', { n: game.st.ballsMax })} ` : ''}${game.won <= 12 ? `${t('flipperkast.winText')} ${t(`flipperkast.keep.${game.st.table}`)}` : t('flipperkast.winText')}`,
       buttons: [
         [t('flipperkast.again'), 'big primary', () => (shell.hideOverlay(), begin(age, newSeed(), game.mode))],
         [t('flipperkast.toMenu'), 'big secondary', leave],

@@ -39,7 +39,7 @@ to everyone (concepts only).
     bounce off each other, both light goals; one that runs out while two are in play only goes (never lost, never the
     saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
     state in, `PER_BALL`; the rocket ball playing on alone keeps its own look, `st.mainRocket`). Late in a game: one goal left dark and none lit for `friendGift` seconds (40 since Mark's playtest of 25 Dec 2026, 32 since round 15, 26 before; the quiet
-    help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
+    help came first, at 26) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
     jackpot) and lights it (`GIFT_TIME`; a ball that runs out while it flies turns it back, and it comes again once a
     ball plays), so a game never drags on over its last goal.
 - **The ring round the hole** (the sea and space, round 13): every bumper hit lights one of the small lights under the
@@ -49,16 +49,20 @@ to everyone (concepts only).
   ball), else to a star. Then the ring starts again. With nothing of those kinds left dark the ring goes out (it neither
   fills nor sounds: it never promises what it cannot bring); never in the last shot, and a gift lands only while a ball
   plays (never a rocket ball beside one waiting on the spring). Space's moon pops the ball up through the middle lane at a
-  slant (`POP_SLANT`) and takes it again only once it has come down below the moon (`HOLE_REARM`, Mark's playtest: it
-  used to go straight up and fall back in, 57% of pops within 3 s; now about 8%). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  slant (`POP_SLANT`), and every table's hole takes a popped ball again only once it has come down below it
+  (`HOLE_REARM`; Mark's playtest: space's ball used to go straight up and fall back in, 57% of pops within 3 s; now about
+  8%; the garden and the sea measured the same as before). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
   two sea games and one or two in a space game. The line "Elke botsing vult een lichtje bij het gat" once a
   table while the app is open, at the first light.
 - **Ball modes** (Mark's playtest of 25 Dec 2026: "een oneindig ballen mode en een 3 ballen modus (of 5)"): 6-7 and 8-10
   start from a card with two ways to play, `Oneindig` (every ball comes back, as before) and `3 ballen` (`BALLS`; the way
   last chosen comes first, kept per table in the save's game option `mode`; the first time the card also holds the how-to).
-  In a game of balls the balls still to come wait high up in the shooter lane; one that runs out unsaved says "Nog 2
+  In a game of balls there is no quiet help and no satellite (the child's own shots count; the last shot's pull and the
+  ring round the hole stay), the balls still to come wait small on the frame's bottom band under the spring, and a won
+  game says "Gehaald met 3 ballen!"; one that runs out unsaved says "Nog 2
   ballen!" / "Nog 1 bal!"; the ball saver holds as always. After the last one the game ends calmly (`st.ballsMax`, event
-  `over`): a short pause, then the card "Alle ballen gespeeld!" with how many goals shine ("Nog een keer? Dan gaan de
+  `over`; a ball that runs out in the last shot, every goal shining, comes back: a game of balls never ends one shot from
+  its win): a short pause, then the card "Alle ballen gespeeld!" with how many goals shine ("Nog een keer? Dan gaan de
   sterren stralen!" when none), Nog een keer in the same way, or the menu; nothing is taken away, no stars are saved for
   it. Measured with the simple player: space is finished in about three of four games of 3 balls, the sea nearly always.
   The garden (3-5) has no ball mode: the youngest tier is never losable (AGENTS.md).

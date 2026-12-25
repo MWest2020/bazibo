@@ -61,7 +61,7 @@ const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a fl
 
 export const AGE_IDS = Object.freeze(['a3', 'a6', 'a8']);
 // Ball modes (Mark's playtest of 25 Dec 2026: "een oneindig ballen mode en een 3 ballen modus (of 5)"): 'endless' (every
-// ball comes back, as always) or 'balls' (a classic game of a few balls: 5 on the sea, 3 in space). The garden (3-5) is
+// ball comes back, as always) or 'balls' (a classic game of 3 balls on the sea and in space). The garden (3-5) is
 // endless only: the youngest tier is never losable (AGENTS.md). A game of balls that runs out of balls ends calmly: what
 // shines stays shining on the card, "Nog een keer?"; never "lost" in words. The ball saver still holds as always.
 export const MODES = Object.freeze(['endless', 'balls']);
@@ -552,7 +552,8 @@ export const darkGoals = (st) => Object.entries(st.lit).flatMap(([kind, list]) =
  */
 function friendCheck(st, ev) {
   const wait = TABLES[st.table].friendGift;
-  if (!wait || st.gift || st.finale || st.phase !== 'play' || !st.gate || st.time - st.lastGoalAt < wait) return; // (the ball out on the field)
+  // (the ball out on the field; never in a game of balls: there the child's own shots count)
+  if (!wait || st.mode === 'balls' || st.gift || st.finale || st.phase !== 'play' || !st.gate || st.time - st.lastGoalAt < wait) return;
   const dark = darkGoals(st);
   if (dark.length !== 1) return;
   const [goal, i] = dark[0];
@@ -911,7 +912,8 @@ function skillCheck(st, ev) {
 }
 
 /** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
-export const helpOn = (st) => !st.finale && st.time - st.lastGoalAt > HELP_WAIT[st.age];
+// (a game of balls has no quiet help: there the child's own shots count; the last shot's pull still comes)
+export const helpOn = (st) => !st.finale && st.mode !== 'balls' && st.time - st.lastGoalAt > HELP_WAIT[st.age];
 
 /** A star still dark for the help to aim at (where it is now): [x, y, r, i], or null. */
 export function helpTarget(st) {
@@ -1305,14 +1307,17 @@ function afterMove(st, ev, rand, c) {
       st.gift = null;
       ev.push({ kind: 'friendDone' });
     }
-    const saved = saverOn(st);
+    // (a game of balls in its last shot, every goal shining: a ball that runs out never ends it, it comes back)
+    const saved = saverOn(st) || (st.mode === 'balls' && st.finale);
     if (saved) st.saved++;
     else st.lost++;
     // a game of balls with none left: it ends calmly (what shines stays shining; the screen asks "Nog een keer?")
     if (!saved && st.lost >= st.ballsMax) {
       st.phase = 'done';
       st.gate = false;
-      ev.push({ kind: 'over', lit: litCount(st), goals: goalsOf(st) });
+      // (space's lane lit for free at the start is not the child's: never "1 of 7" for a child who lit nothing)
+      const free = TABLES[st.table].lanes.length ? 1 : 0;
+      ev.push({ kind: 'over', lit: Math.max(0, litCount(st) - free), goals: goalsOf(st) - free });
       return false;
     }
     st.phase = 'out';

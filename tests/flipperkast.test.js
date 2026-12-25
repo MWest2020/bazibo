@@ -1779,9 +1779,35 @@ test("Mark's playtest (25 Dec 2026): ball modes, endless or a game of 3 balls (6
     const last = drain(st);
     const over = last.find((e) => e.kind === 'over');
     assert.ok(over && st.phase === 'done', `${age}: the last ball out: the game ends`);
-    assert.ok(over.lit === litCount(st) && st.lit.stars[0], 'what shone still shines');
+    assert.ok(over.lit === litCount(st) - (TABLES[st.table].lanes.length ? 1 : 0) && st.lit.stars[0], 'what shone still shines (space: not its free lane)');
     assert.ok(!last.some((e) => e.kind === 'all'), 'no win');
     assert.deepEqual(step(st, { left: true, pull: true }, TR), [], 'done: nothing moves');
+    // the last shot (every goal shining) with the last ball: a ball that runs out comes back, never the end one shot from the win
+    const fin = newGame(age, 4, -1, 0, false, 'balls');
+    for (const k of Object.keys(fin.lit)) fin.lit[k] = fin.lit[k].map(() => true);
+    fin.finale = true;
+    fin.lost = BALLS[age] - 1;
+    const evf = drain(fin);
+    assert.ok(evf.some((e) => e.kind === 'saved') && !evf.some((e) => e.kind === 'over') && fin.phase === 'ready', `${age}: the last shot never ends the game`);
+    // space's lane lit for free at the start is not counted on the card
+    if (TABLES[st.table].lanes.length) {
+      const none = newGame(age, 5, -1, 0, false, 'balls');
+      let ov = null;
+      for (let k = 0; k < BALLS[age] && !ov; k++) ov = drain(none).find((e) => e.kind === 'over');
+      assert.ok(ov && ov.lit === 0 && ov.goals === goalsOf(none) - 1, `${age}: nothing lit by the child reads as nothing (${ov && ov.lit})`);
+    }
+    // a game of balls has no quiet help and no satellite (the child's own shots count)
+    const quiet = newGame(age, 3, -1, 0, false, 'balls');
+    quiet.phase = 'play';
+    quiet.gate = true;
+    quiet.lastGoalAt = quiet.time - 200;
+    assert.equal(helpOn(quiet), false, `${age}: no quiet help in a game of balls`);
+    assert.equal(helpOn(Object.assign(newGame(age, 3), { lastGoalAt: -200, time: 0 })), true, `${age}: the quiet help in an endless game`);
+    if (TABLES[quiet.table].friendGift) {
+      for (const k of Object.keys(quiet.lit)) quiet.lit[k] = quiet.lit[k].map((_, i) => i > 0 || k !== 'stars');
+      quiet.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+      assert.ok(!step(quiet, {}, TR).some((e) => e.kind === 'friendGift'), `${age}: no satellite in a game of balls`);
+    }
     // endless: a ball out is only the next ball, however many
     const end = newGame(age, 2, -1, 0, false, 'endless');
     for (let k = 0; k < 6; k++) drain(end);
