@@ -7,7 +7,7 @@ import {
   step, substeps, litCount, allLit, outside, launchSpeed, botInput, rng, fitTable, toScreen, toTable, sideOfTouch, KEYS,
   pickLayout, pickSetup, setupCode, layoutStars, starsOf, swimAt, saverOn, HOLD_TIME, KICKBACK_Y, HELD_DROP, lowerSide, SLING,
   SLING_OPEN, rampPath, rampAt, rampExit, goalsOf, ballsOf, SKILL_RANGE, archAt, TAP_POWER, PULL_FULL, GIFT_TIME, jackpotFor,
-  helpOn, HELP_WAIT, OUT_GUIDE_X, RAMP_ARROW, SKILL_SHOWN, SKILL_ALWAYS, SKILL_BAND, skillBand, leaveAngle, CHARGE_NEED,
+  helpOn, HELP_WAIT, OUT_GUIDE_X, RAMP_ARROW, SKILL_SHOWN, MODES, BALLS, cleanMode, HOLE_REARM, SKILL_ALWAYS, SKILL_BAND, skillBand, leaveAngle, CHARGE_NEED,
   CHARGE_SPIN, CHARGE_FLY, darkGoals, SPINNERS, SPINNER_Y,
 } from '../web/games/flipperkast/rules.js';
 import { meta } from '../web/games/flipperkast/meta.js';
@@ -1299,6 +1299,7 @@ test('space replays: the jackpot (a ball into the moon while two are in play); m
   for (let i = 0; i < 400 && !(st.phase === 'play' && st.extra[0]?.gate); i++) step(st, {}, TR);
   // now a ball into the moon with two in play: the jackpot
   st.hole.cool = 0;
+  st.holeArmed = true; // (as if it came back up from the lower field: never straight back in)
   st.ball = { x: hx, y: hy - 12, vx: 0, vy: 60 };
   const ev2 = [];
   for (let i = 0; i < 10 && !st.lit.jackpot[0]; i++) ev2.push(...step(st, {}, TR));
@@ -1417,7 +1418,7 @@ test('the garden: one goal left dark a long while: the butterfly brings it (befo
 
 test('the sea and space: bumper hits and fast passes through a spinner fill the ring round the hole; full, the hole sends a gift (the sea: a star; space: a lane first); never in the last shot', () => {
   assert.equal(TABLES.tuin.charge, undefined, 'the garden has its flowers');
-  assert.ok(TABLES.zee.charge.need < TABLES.ruimte.charge.need && TABLES.ruimte.charge.need === CHARGE_NEED);
+  assert.ok(TABLES.zee.charge.need === CHARGE_NEED && TABLES.ruimte.charge.need === CHARGE_NEED);
   for (const age of ['a6', 'a8']) {
     const st = newGame(age, 2);
     const tb = TABLES[st.table];
@@ -1667,4 +1668,149 @@ test('review fixes: no star announced that never comes; 3-5 skill shot is a spar
   assert.equal(g2.extra.length, 0);
   assert.ok(g2.ball.y < H, 'the rocket ball is the main ball now');
   assert.ok(outside({ ball: { x: XC, y: H + 50 } }), 'below the table is outside');
+});
+
+test("Mark's playtest (25 Dec 2026): space's moon never sends the ball straight up and back into itself", () => {
+  // the moon pops the ball up at a slant, and takes it again only once it has come down below it (into the lower field)
+  const run = (input) => {
+    let pops = 0;
+    let back = 0;
+    for (let seed = 1; seed <= 120; seed++) {
+      const st = newGame('a8', seed);
+      const rand = rng(seed * 31 + 7);
+      const me = {};
+      st.phase = 'hole';
+      st.gate = true;
+      st.hole.wait = STEP;
+      st.ball = { x: 252, y: 318, vx: 0, vy: 0 };
+      let t0 = -1;
+      let again = false;
+      for (let i = 0; i < 4 / STEP && st.phase !== 'done'; i++) {
+        for (const e of step(st, input(st, me, rand), rand)) {
+          if (e.kind === 'pop' && !e.extra && t0 < 0) t0 = st.time;
+          else if (e.kind === 'hole' && !e.extra && t0 >= 0 && st.time - t0 < 3) again = true;
+        }
+      }
+      if (t0 >= 0) pops++;
+      if (again) back++;
+    }
+    return back / pops;
+  };
+  const untouched = run(() => ({}));
+  const played = run((st, me, rand) => botInput(st, me, rand, 0.5));
+  // (was 57% before the fix: the ball went up the middle lane and fell back in)
+  assert.ok(untouched < 0.15, `untouched: ${Math.round(untouched * 100)}% back in within 3 s`);
+  assert.ok(played < 0.15, `played: ${Math.round(played * 100)}% back in within 3 s`);
+  // a popped ball is not taken again from above, however near it passes
+  const st = newGame('a8', 4);
+  st.phase = 'hole';
+  st.gate = true;
+  st.hole.wait = STEP;
+  st.ball = { x: 252, y: 318, vx: 0, vy: 0 };
+  step(st, {}, TR);
+  assert.equal(st.holeArmed, false);
+  const [hx, hy] = TABLES.ruimte.hole;
+  st.hole.cool = 0;
+  st.ball = { x: hx, y: hy - 12, vx: 0, vy: 60 };
+  const ev = [];
+  for (let i = 0; i < 10; i++) ev.push(...step(st, {}, TR));
+  assert.ok(!ev.some((e) => e.kind === 'hole'), 'not straight back in');
+  st.ball = { x: hx, y: hy + HOLE_REARM + 20, vx: 0, vy: 0 };
+  step(st, {}, TR);
+  assert.equal(st.holeArmed, true, 'armed again once it came down below the moon');
+});
+
+test("Mark's playtest (25 Dec 2026): a little more to do for 6-7 and 8-10 (the garden as gentle as before)", () => {
+  assert.equal(AGES.a3.saver, Infinity);
+  assert.equal(HELP_WAIT.a3, 25);
+  assert.ok(AGES.a6.saver <= 6 && AGES.a8.saver <= 4, 'a shorter ball saver');
+  assert.ok(AGES.a6.vmax >= 1850 && AGES.a8.vmax >= 2250 && AGES.a6.g >= 960 && AGES.a8.g >= 1220, 'a quicker ball');
+  assert.ok(HELP_WAIT.a6 >= 24 && HELP_WAIT.a8 >= 26 && TABLES.ruimte.friendGift >= 40, 'the helpers wait longer');
+  assert.ok(AGES.a6.skill <= 0.2 && AGES.a8.skill <= 0.17, 'narrower skill bands');
+  // measured: the sea takes longer than it did (about 26 s), never a long hunt
+  const times = [];
+  for (let seed = 1; seed <= 24; seed++) {
+    const st = newGame('a6', seed);
+    const rand = rng(seed * 7919 + 5);
+    const me = {};
+    for (let i = 0; i < 600 / STEP && st.phase !== 'done'; i++) step(st, botInput(st, me, rand, 0.5), rand);
+    times.push(st.time);
+  }
+  times.sort((a, b) => a - b);
+  assert.ok(times[12] >= 30 && times[12] <= 90, `the sea's median game ${times[12].toFixed(0)} s`);
+});
+
+test("Mark's playtest (25 Dec 2026): ball modes, endless or a game of 3 balls (6-10); it ends calmly; the garden stays endless", () => {
+  assert.deepEqual(MODES, ['endless', 'balls']);
+  assert.equal(BALLS.a3, 0, 'the youngest tier is never losable');
+  assert.equal(cleanMode('a3', 'balls'), 'endless');
+  assert.equal(cleanMode('a6', 'balls'), 'balls');
+  assert.equal(cleanMode('a8', 'nonsense'), 'endless');
+  assert.equal(newGame('a3', 1, -1, 0, false, 'balls').ballsMax, Infinity);
+  const drain = (st) => {
+    st.phase = 'play';
+    st.gate = true;
+    st.launchedAt = -100;
+    st.saverBonus = -100;
+    st.ball = { x: XC, y: DRAIN_Y - 4, vx: 0, vy: 300 };
+    const ev = [];
+    for (let i = 0; i < 200 && st.phase === 'play'; i++) ev.push(...step(st, {}, TR));
+    for (let i = 0; i < 200 && st.phase === 'out'; i++) ev.push(...step(st, {}, TR));
+    return ev;
+  };
+  for (const age of ['a6', 'a8']) {
+    const st = newGame(age, 2, -1, 0, false, 'balls');
+    assert.equal(st.mode, 'balls');
+    assert.equal(st.ballsMax, BALLS[age]);
+    st.lit.stars[0] = true; // (something shining: it stays shining on the card)
+    // a ball the saver catches costs nothing
+    st.phase = 'play';
+    st.gate = true;
+    st.launchedAt = st.time;
+    st.ball = { x: XC, y: DRAIN_Y - 4, vx: 0, vy: 300 };
+    const evs = [];
+    for (let i = 0; i < 100 && st.phase === 'play'; i++) evs.push(...step(st, {}, TR));
+    assert.ok(evs.some((e) => e.kind === 'saved') && st.lost === 0);
+    for (let i = 0; i < 200 && st.phase === 'out'; i++) step(st, {}, TR);
+    for (let k = 1; k < BALLS[age]; k++) {
+      const ev = drain(st);
+      assert.ok(ev.some((e) => e.kind === 'out') && st.phase === 'ready', `${age}: ball ${k} out, the next one comes`);
+    }
+    const last = drain(st);
+    const over = last.find((e) => e.kind === 'over');
+    assert.ok(over && st.phase === 'done', `${age}: the last ball out: the game ends`);
+    assert.ok(over.lit === litCount(st) - (TABLES[st.table].lanes.length ? 1 : 0) && st.lit.stars[0], 'what shone still shines (space: not its free lane)');
+    assert.ok(!last.some((e) => e.kind === 'all'), 'no win');
+    assert.deepEqual(step(st, { left: true, pull: true }, TR), [], 'done: nothing moves');
+    // the last shot (every goal shining) with the last ball: a ball that runs out comes back, never the end one shot from the win
+    const fin = newGame(age, 4, -1, 0, false, 'balls');
+    for (const k of Object.keys(fin.lit)) fin.lit[k] = fin.lit[k].map(() => true);
+    fin.finale = true;
+    fin.lost = BALLS[age] - 1;
+    const evf = drain(fin);
+    assert.ok(evf.some((e) => e.kind === 'saved') && !evf.some((e) => e.kind === 'over') && fin.phase === 'ready', `${age}: the last shot never ends the game`);
+    // space's lane lit for free at the start is not counted on the card
+    if (TABLES[st.table].lanes.length) {
+      const none = newGame(age, 5, -1, 0, false, 'balls');
+      let ov = null;
+      for (let k = 0; k < BALLS[age] && !ov; k++) ov = drain(none).find((e) => e.kind === 'over');
+      assert.ok(ov && ov.lit === 0 && ov.goals === goalsOf(none) - 1, `${age}: nothing lit by the child reads as nothing (${ov && ov.lit})`);
+    }
+    // a game of balls has no quiet help and no satellite (the child's own shots count)
+    const quiet = newGame(age, 3, -1, 0, false, 'balls');
+    quiet.phase = 'play';
+    quiet.gate = true;
+    quiet.lastGoalAt = quiet.time - 200;
+    assert.equal(helpOn(quiet), false, `${age}: no quiet help in a game of balls`);
+    assert.equal(helpOn(Object.assign(newGame(age, 3), { lastGoalAt: -200, time: 0 })), true, `${age}: the quiet help in an endless game`);
+    if (TABLES[quiet.table].friendGift) {
+      for (const k of Object.keys(quiet.lit)) quiet.lit[k] = quiet.lit[k].map((_, i) => i > 0 || k !== 'stars');
+      quiet.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+      assert.ok(!step(quiet, {}, TR).some((e) => e.kind === 'friendGift'), `${age}: no satellite in a game of balls`);
+    }
+    // endless: a ball out is only the next ball, however many
+    const end = newGame(age, 2, -1, 0, false, 'endless');
+    for (let k = 0; k < 6; k++) drain(end);
+    assert.ok(end.lost >= 6 && end.phase === 'ready', `${age}: endless never ends`);
+  }
 });
