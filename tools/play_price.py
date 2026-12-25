@@ -142,12 +142,14 @@ def main(argv):
     if not commit:
         print(f"dry run: {len(changes)} region(s) would change, nothing sent (add --commit)")
         return 0
-    params = {
+    # oneTimeProducts:batchUpdate with one request: Play answers the single PATCH with a 404 (25 Dec 2026)
+    body = {"requests": [{
+        "oneTimeProduct": after,
         "updateMask": "purchaseOptions",
-        "regionsVersion.version": before["regionsVersion"]["version"],
+        "regionsVersion": before["regionsVersion"],
         "latencyTolerance": "PRODUCT_UPDATE_LATENCY_TOLERANCE_LATENCY_SENSITIVE",
-    }
-    r = s.patch(API, params=params, json=after, timeout=120)
+    }]}
+    r = s.post(f"{API.rsplit('/', 1)[0]}:batchUpdate", json=body, timeout=120)
     if not r.ok:
         sys.exit(f"Play refused: {r.status_code} {r.text[:400]}")
     check = s.get(API, timeout=120).json()

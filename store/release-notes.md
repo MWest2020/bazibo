@@ -6,6 +6,56 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.22.0 (version code 27, 25 Dec 2026; iOS 1.22.0)
+
+Mark's mails of 25 Dec 2026, 11:26-11:30 CET: "android ja. Ook appstore apple", "Ok. Mag allemaal live dan." (the US
+explained per item), "Ja, mag toestemming." (Kids category) and "Ja, voor vs mag dat. Eu 1 euro." Built from `production`
+652bffa3 (`prod/2026-12-25T163034Z`, promote run 51814745497, bz-golive43: en-us, app-vraag-ouder and app-code-link live),
+which carries the home screen in eleven sections and a parent's own order (bz-golive42), Glijhockey's speeds by age,
+Czech, Swedish and Turkish, the one-code line, and on Android also Zoek de verschillen and Voorlezen (both new there since
+1.21.0). In the apps a child at a padlock now sees only "Vraag een ouder" (no price before the gate, which asks a number
+written out in words), and where a code is, "Zie welke apps" opens westerweel.work/code/ behind the gate (#540).
+
+- Google Play: version code 27 to internal and production (full rollout) in one edit (14898961994462857692), committed
+  with `ERROR_IF_IN_REVIEW` once Play had finished reviewing the listing changes of the same evening; before it the six
+  listings (nl-NL, en-GB new with the British text, en-US now `store/listing-en-us.md`, de-DE, fr-FR, es-ES) got the new
+  screenshots (from production 262fd2c, the eleven sections) and their texts, one edit each. The notes below, nl-NL,
+  en-GB, en-US, de-DE, fr-FR, es-ES, the Android line at the end; proofread by agy (Gemini, a second model) on 25 Dec 2026
+  (all changed a little). Play prices: US $0.99 (was $1.09), € 1,00 in every euro region (already).
+- App Store: iOS build 16.1 (ios run 51815772211, VALID), version 1.22.0 (c1314be1-b09f-454e-87c2-a3b28bd1b4f2) with an
+  en-GB localization next to en-US (US text), the six "What's New" texts (the same without the Android line), the new
+  iPhone and iPad screenshots, review notes on the gate path, the number question and the link behind the gate, a fresh
+  review code (`app-review-1.22.0`), and `kidsAgeBand` SIX_TO_EIGHT ("Made for Kids", ages 6-8; once approved it cannot be
+  undone); submitted for App Review (review submission 597c2854-6165-452f-9f27-7ad95d100e7a, WAITING_FOR_REVIEW); nothing
+  else was in review. App Store prices: $0.99 in the US (now the base territory), € 1,00 in the 25 euro territories
+  (was € 0,99), every other territory as before.
+- The partner APK follows (`store/1.22.0`, partner-apk.yml); the watcher `bz-1220-watch` publishes it once Play says
+  PUBLISHED.
+
+nl-NL:
+
+> Nieuw: het beginscherm in elf onderdelen, zoals Rekenen, Taal, Wereld en Dit ben ik. Bij Instellingen › Voor ouders kies je welke onderdelen zichtbaar zijn en in welke volgorde. Glijhockey heeft een snelheid per leeftijd. Bazibo spreekt nu ook Tsjechisch, Zweeds, Turks en Amerikaans Engels. Tikt je kind op een slotje, dan staat er alleen 'Vraag een ouder': de prijs komt pas na de vraag voor ouders. Ook nieuw op Android: Zoek de verschillen en Voorlezen (als optie).
+
+en-GB:
+
+> New: the home screen in eleven sections, such as Numbers, Words, Our world and All about me. In Settings › For parents, you choose which sections appear and in what order. Glide Hockey has a speed for each age. Bazibo now also speaks Czech, Swedish, Turkish and American English. When your child taps a padlock, it only says 'Ask a parent': the price isn't shown until after the question for parents. New on Android too: Spot the Difference and Read aloud (optional).
+
+en-US:
+
+> New: the home screen in eleven sections, such as Numbers, Words, Our world, and All about me. In Settings › For parents, you choose which sections appear and in what order. Glide Hockey has a speed for each age. Bazibo now also speaks Czech, Swedish, Turkish, and American English. When your child taps a padlock, it only says “Ask a parent”: the price isn’t shown until after the question for parents. New on Android too: Spot the Difference and Read aloud (optional).
+
+de-DE:
+
+> Neu: der Startbildschirm in elf Bereichen, etwa Rechnen, Wörter, Unsere Welt und Das bin ich. Unter Einstellungen › Für Eltern wählst du die sichtbaren Bereiche und ihre Reihenfolge. Gleithockey hat eine Geschwindigkeit pro Alter. Bazibo spricht nun auch Tschechisch, Schwedisch, Türkisch und amerikanisches Englisch. Tippt dein Kind auf ein Schloss, heißt es nur, Erwachsene zu fragen: Der Preis folgt erst nach der Elternfrage. Auch neu auf Android: Finde die Unterschiede und Vorlesen (optional).
+
+fr-FR:
+
+> Nouveau : l’écran d’accueil en onze rubriques, comme Nombres, Mots, Notre monde et Tout sur moi. Dans Réglages › Pour les parents, choisissez les rubriques affichées et leur ordre. Hockey glisse a une vitesse par âge. Bazibo parle désormais aussi tchèque, suédois, turc et anglais américain. Toucher un cadenas affiche seulement « Demande à un parent » : le prix n’apparaît qu’après la question pour les parents. Nouveau aussi sur Android : Jeu des différences et Lecture à voix haute (en option).
+
+es-ES:
+
+> Novedades: la pantalla de inicio en once secciones, como Números, Palabras, Nuestro mundo y Todo sobre mí. En Ajustes › Para madres y padres, eliges qué secciones se ven y en qué orden. Hockey deslizante tiene una velocidad por edad. Bazibo ya habla también checo, sueco, turco e inglés americano. Al tocar un candado, solo aparece «Pide a una persona adulta»: el precio se muestra solo tras la pregunta para adultos. También nuevo en Android: Busca las diferencias y Leer en voz alta (opcional).
+
 ## 1.21.1 (iOS, 23 Dec 2026)
 
 Mark's mail of 23 Dec 2026, ~22:10, his answer to the digest ("Wil je ook een nieuwe iOS-versie? Antwoord dan 'ios ja'"):

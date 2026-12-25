@@ -202,18 +202,24 @@ devices per code. Then, before that version is submitted:
   Apple keeps the Kids rules on it for good. So the first version goes without it, and Mark decides
   ([#166](https://github.com/MWest2020/bazibo/issues/166)). Mark decided on 25 Dec 2026 (mail, 00:03): "kids ja", for the
   next iOS version (1.21.2 or later); the change in App Store Connect is the age rating declaration's `kidsAgeBand`
-  (App Information › Age Rating › Made for Kids), not a primary category. The facts:
+  (App Information › Age Rating › Made for Kids), not a primary category. Mark's permission for an agent to set it through
+  the API on the new version: mail of 25 Dec 2026, 11:30, "Ja, mag toestemming." (iOS 1.22.0; see
+  `store/release-notes.md` for what happened). The facts:
 - Made for Kids: **Yes**, age band **6-8** (every game with an age range covers 6-8, one does not reach 5 and under; the
   learning content maps to US grades 1-2, Common Core 1.MD.B.3, 1.OA.C.6, 2.MD.C.8).
 - The guidelines for Kids apps are met:
   - no third-party analytics or ads;
-  - purchases and any link out of the app sit behind a parental gate (`web/js/parental-gate.js`);
+  - purchases and any link out of the app sit behind a parental gate (`web/js/parental-gate.js`); from 1.22.0
+    (`'app-vraag-ouder'`) a child at a padlock sees only "Vraag een ouder" (no price, no buy button) and the gate asks a
+    number written out in words to type in digits, which a child of 6-8 cannot read yet;
   - nothing is collected about the child, and nothing goes to third parties; the one thing sent is to our own server,
     when a parent enters a code (behind the gate): the code and a random install id, declared above as Device ID and
     Purchase History.
 - The microphone (Papegaai) is asked for only after the parental gate, the first time on a device.
-- The app has no links that leave it. The privacy page inside the app is a local page, and its
-  email address is plain text, not a link.
+- The links that leave the app are buttons behind the parental gate, then Safari: the maker's line (westerweel.work),
+  Instagram (Settings › Voor ouders) and, from 1.22.0 (`'app-code-link'`, #540), "Zie welke apps" to
+  westerweel.work/code/ where a code is already entered. The privacy page inside the app is a local page, and its email
+  address is plain text, not a link.
 
 ### Export compliance
 
@@ -225,7 +231,11 @@ devices per code. Then, before that version is submitted:
 - Type: **Non-Consumable**. Product ID: `unlock_all`. App Store Connect id `6842342153`
   (made 3 Dec 2026). Reference name "Volledige versie". Family Sharing: on.
 - Price: € 0,99, Apple's price point nearest to € 1 (base country the Netherlands, price point
-  `10010`; Apple equalises the other countries). Google Play sells it at € 1,00.
+  `10010`; Apple equalises the other countries). Google Play sells it at € 1,00. Since 25 Dec 2026 (Mark: "Ja, voor vs
+  mag dat. Eu 1 euro."): $0.99 in the US (base territory USA, manual) and € 1,00 (manual) in the 25 territories the App
+  Store charges in euros; every other territory equalised from the US price, exactly as before. Google Play: $0.99 in the
+  US (was $1.09), € 1,00 in its euro regions (already so). Tools: `tools/play_price.py`, and for the App Store the
+  agent's `asc_price.py` (dry run, `--commit`, `--rollback` to base NLD € 0,99).
 - Available in the same 174 countries as the app (all but China), and in new countries.
 - Display name and description (Apple's limits: 30 and 55 characters):
   - nl-NL: "Volledige versie", "Alle spellen en levels, één keer betalen"
