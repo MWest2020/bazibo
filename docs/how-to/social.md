@@ -224,6 +224,15 @@ https://bazibo-prod.pages.dev as the free web version with Voorlezen turned on b
 caption sentences. The apps got both "met de volgende update" at first; iOS 1.21.1 was submitted the same night and released
 in the App Store on 24 Dec 2026, 06:37 UTC (see below). Status `draft`.
 
+On 25 Dec Glijhockey's speeds by age went live on bazibo.nl (Mark's mail of 24 Dec 2026, 23:54 CET: "hockey live";
+`glijhockey-snel` true, #569, production cd7bdd9, promote run 51722644264). So `dec-29-glijhockey-snel` (one image on cream,
+`not_before` 29 Dec) goes right behind `dec-28-voorlezen-verschillen`, in front of the reels: the menu with Rustig 3-5, Wat
+sneller 6-7 and Snel 8-10 (Snel chosen), rendered with `tools/social/layout.mjs` `slides()` from a screenshot of
+https://bazibo-prod.pages.dev as the full version, nothing bought (the scripts are on the agent host,
+`~/.local/state/experiments/bz-social-1229/`). No store build has it yet (Android 1.21.0, iOS 1.21.1), so the caption says
+the apps get it "met de volgende update". A Collab like every Bazibo post (no `collab_skip`); an `x_caption`. Status `draft`:
+nothing approved, posted or mailed here.
+
 On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
 lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
 Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
