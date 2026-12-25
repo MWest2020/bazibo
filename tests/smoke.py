@@ -36713,6 +36713,40 @@ def secties_v2_review(browser, base, problems):
     if errs:
         problems.append(f"{name}: page errors {errs[:2]}")
     ctx.close()
+    # (1b) the review before live (25 Dec 2026, MED 1): a parent switches Actie off while the save cannot be read; once it
+    # is read only Actie changes: Creatief, Tekenen, Muziek and Vrij spelen stay off, Papegaai and Lachspiegel stay hidden
+    name = f"{label} read failed switch"
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on(SECTIES_V2_ON))
+    doc = json.dumps({"version": 1, "games": {}, "settings": {"muted": True, "lang": None, "hiddenSections": ["creative", "tekenen", "muziek", "vrij"],
+                      "sectionsMet": V2_ALL_MET, "sectionsBase": ["creative"], "hiddenGames": ["papegaai", "lachspiegel"]}, "purchase": {"owned": False}})
+    ctx.add_init_script(f"if (!localStorage.getItem('prefs.bubbels.save')) localStorage.setItem('prefs.bubbels.save', {json.dumps(doc)});")
+    ctx.add_init_script(FAIL_READ_APP)
+    page = ctx.new_page()
+    errs = []
+    page.on("pageerror", lambda e: errs.append(str(e)))
+    start_page(page, base + "/index.html?test", name)
+    page.wait_for_timeout(300)
+    volgorde_open(page)
+    b = page.locator("#screen-sections [data-section='action'] [data-section-on='false']")
+    b.scroll_into_view_if_needed()
+    b.tap()
+    page.wait_for_timeout(150)
+    volgorde_home(page)
+    page.evaluate("window.__failRead = false; document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(600)
+    saved = page.evaluate("JSON.parse(localStorage.getItem('prefs.bubbels.save')).settings")
+    if not {"creative", "tekenen", "muziek", "vrij", "action"} <= set(saved.get("hiddenSections") or []):
+        problems.append(f"{name}: the hidden sections after the read: {saved.get('hiddenSections')}")
+    if not {"papegaai", "lachspiegel"} <= set(saved.get("hiddenGames") or []):
+        problems.append(f"{name}: the kept games after the read: {saved.get('hiddenGames')}")
+    shown = [x for x in page.evaluate(SECTIES_JS) if x != "mine"]
+    vis = page.evaluate(VISIBLE_TILES_JS)
+    if any(x in shown for x in ("tekenen", "muziek", "vrij", "action")) or "papegaai" in vis or "lachspiegel" in vis:
+        problems.append(f"{name}: the home screen shows {shown}, tiles {vis}")
+    if errs:
+        problems.append(f"{name}: page errors {errs[:2]}")
+    ctx.close()
     # (2) the games kept hidden
     for hidden, gone, case in ((["creative"], ["papegaai", "lachspiegel"], "creative off"), (["learning"], ["gevoelens", "elastiek", "kermis"], "learning off"),
                                (["action"], ["beweeg"], "action off"), (["puzzles"], ["woordzoeker", "zweeds"], "puzzles off")):
@@ -36793,17 +36827,39 @@ def secties_v2_review(browser, base, problems):
     if "tekenen" in page.evaluate(SECTIES_JS) or "tekenen" not in (page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings.hiddenSections") or []):
         problems.append(f"{name}: Tekenen is not off: {page.evaluate(SECTIES_JS)}")
     ctx.close()
-    # the flag off (a rollback): Rekenen, Taal and Wereld off means Leren off
-    if flag_off("secties-v2"):
-        name = f"{label} rollback"
+    # the flag off (a rollback, forced off here, as a kill would): Rekenen, Taal and Wereld off means Leren off; Dit ben ik
+    # off keeps Papegaai and Lachspiegel hidden in Creatief (the review before live, MED 2), Creatief off and on shows them
+    for hidden, case in ((["rekenen", "taal", "wereld"], "rollback"), (["ik"], "rollback ik")):
+        name = f"{label} {case}"
         ctx = browser.new_context(locale="nl-NL", **PHONE)
-        ctx.add_init_script(sectie_seed({"hiddenSections": ["rekenen", "taal", "wereld"], "sectionsMet": V2_ALL_MET}))
+        ctx.add_init_script(release_on({"secties-v2": False, "sectie-tekenen": False}))
+        ctx.add_init_script(sectie_seed({"hiddenSections": hidden, "sectionsMet": V2_ALL_MET}))
         page = ctx.new_page()
+        errs = []
+        page.on("pageerror", lambda e: errs.append(str(e)))
         start_page(page, base + "/index.html?test", name)
         page.wait_for_timeout(200)
         shown = page.evaluate(SECTIES_JS)
-        if "learning" in shown:
+        if [x for x in page.evaluate(ALL_SECTIONS_JS) if x != "mine"] != ["learning", "books", "puzzles", "board", "creative", "action"]:
+            problems.append(f"{name}: not the sections of before: {page.evaluate(ALL_SECTIONS_JS)}")
+        if case == "rollback" and "learning" in shown:
             problems.append(f"{name}: with the flag off Leren shows ({shown})")
+        if case == "rollback ik":
+            vis = page.evaluate(VISIBLE_TILES_JS)
+            if "creative" not in shown or "papegaai" in vis or "lachspiegel" in vis or "gevoelens" in vis or "beweeg" in vis or "piano" not in vis:
+                problems.append(f"{name}: sections {shown}, tiles {vis}")
+            volgorde_open(page)
+            for v in ("false", "true"):
+                b = page.locator(f"#screen-sections [data-section='creative'] [data-section-on='{v}']")
+                b.scroll_into_view_if_needed()
+                b.tap()
+                page.wait_for_timeout(150)
+            volgorde_home(page)
+            vis = page.evaluate(VISIBLE_TILES_JS)
+            if "papegaai" not in vis or "lachspiegel" not in vis:
+                problems.append(f"{name}: Creatief off and on did not show Papegaai and Lachspiegel: {vis}")
+        if errs:
+            problems.append(f"{name}: page errors {errs[:2]}")
         ctx.close()
 
 

@@ -53,6 +53,27 @@ export function setSection(present, hidden, id, on) {
   return [...now, id];
 }
 
+// ---------- a parent's switches in a session that could not read the save ----------
+// (the review before 'secties-v2' went live, 25 Dec 2026: such a session starts from an empty list, so its whole list
+// carried over would switch the stored "off"s back on, and with them the games kept hidden; only what the parent changed
+// is applied to the real save once it is read, main.js applyPendingSwitches)
+
+/** What a parent changed from `before` to `after` (lists of sections that are off), noted in `switches` (a Map: id ->
+ *  true for off, false for on; the last change of an id wins). Returns `switches`. */
+export function noteSwitches(switches, before, after) {
+  const was = new Set(Array.isArray(before) ? before : []);
+  const now = new Set(Array.isArray(after) ? after : []);
+  for (const id of new Set([...was, ...now])) if (was.has(id) !== now.has(id)) switches.set(id, now.has(id));
+  return switches;
+}
+
+/** A list of sections that are off with only `switches` applied: every id they do not name stays as it was. */
+export function applySwitches(hidden, switches) {
+  const out = (Array.isArray(hidden) ? hidden : []).filter((v) => typeof v === 'string' && switches.get(v) !== false);
+  for (const [id, off] of switches) if (off && !out.includes(id)) out.push(id);
+  return out;
+}
+
 // ---------- the order (flag 'ouders-volgorde') ----------
 
 const ID = /^[a-z][a-z0-9-]{0,31}$/;

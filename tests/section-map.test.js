@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { LAYOUTS, sectionsFor, groupOf, orderGames, activeLayouts, migrateSections, foldTargets, FOLD_MIN, ALL_SECTION_IDS, flagOfSection, effectiveHidden, storeHidden, oldSections } from '../web/js/section-map.js';
+import { LAYOUTS, sectionsFor, groupOf, orderGames, activeLayouts, migrateSections, foldTargets, FOLD_MIN, ALL_SECTION_IDS, flagOfSection, effectiveHidden, storeHidden, oldSections, offInLayoutOff } from '../web/js/section-map.js';
 import { GAMES, GROUPS, hiddenForLang, shownHere } from '../web/js/games.js';
 import { RELEASE, resolveFlags, released } from '../web/js/release.js';
 import { gameShown } from '../web/js/ages.js';
@@ -390,4 +390,32 @@ test("re-review of #567: Tekenen of 'sectie-tekenen' is a parent's own switch; a
   // but Creatief switched on again (it was off by its new sections) takes them with it
   assert.deepEqual(storeHidden([], off, LAYOUTS, ['tekenen', 'muziek', 'vrij']), []);
   assert.deepEqual(storeHidden(['action'], off, LAYOUTS, ['rekenen', 'taal', 'wereld']), ['action'], 'Leren on again');
+});
+
+// the review before 'secties-v2' went live (25 Dec 2026, MED 2): a rollback must not show games a parent hid with a
+// section of the layout that is off now (Dit ben ik or Muziek off: no Papegaai's microphone, Lachspiegel's camera or
+// Piano back in Creatief), computed at each look, never stored; switching the old section off and on shows them again
+test("review before live: with 'secties-v2' off, games of a section a parent switched off stay hidden; the old section off and on shows them", () => {
+  const game = (id) => GAMES.find((g) => g.id === id);
+  const v2on = only('secties-v2');
+  const hiddenNow = (stored, on) => GAMES.filter((g) => offInLayoutOff(g, stored, on)).map((g) => g.id).sort();
+  assert.deepEqual(hiddenNow(['ik'], off), ['beweeg', 'gevoelens', 'lachspiegel', 'papegaai']);
+  assert.deepEqual(hiddenNow(['muziek'], off), ['disco', 'dj', 'drums', 'piano']);
+  assert.deepEqual(hiddenNow(['ik', 'muziek'], v2on), [], 'the layout on: its sections hide by themselves');
+  assert.deepEqual(hiddenNow([], off), []);
+  assert.deepEqual(hiddenNow(['creative', 'action'], off), [], 'old sections hide by themselves');
+  // Tekenen is a section of its own with only 'sectie-tekenen' on: hidden as a section, not game by game
+  assert.deepEqual(hiddenNow(['tekenen'], only('sectie-tekenen')), []);
+  // every flag off: Tekenen of either layout off keeps the drawing games hidden in Creatief
+  assert.deepEqual(hiddenNow(['tekenen'], off), [...DRAWING].sort());
+  assert.equal(offInLayoutOff(undefined, ['ik'], off), false);
+  // the way back: Creatief off and on again takes Dit ben ik (in part from Creatief) and Muziek along
+  assert.deepEqual(storeHidden(['ik', 'muziek', 'creative'], off, LAYOUTS, ['ik', 'muziek']), ['ik', 'muziek', 'creative']);
+  const back = storeHidden(['ik', 'muziek'], off, LAYOUTS, ['ik', 'muziek', 'creative']);
+  assert.deepEqual(back, []);
+  assert.equal(offInLayoutOff(game('papegaai'), back, off), false);
+  // an unrelated change keeps the choice (Actie was never off, Creatief never switched on again)
+  assert.deepEqual(storeHidden(['ik', 'board'], off, LAYOUTS, ['ik']), ['ik', 'board']);
+  // the flag on again: the stored choice is as it was (Dit ben ik off)
+  assert.deepEqual(effectiveHidden(['ik'], v2on), ['ik']);
 });
