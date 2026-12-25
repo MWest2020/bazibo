@@ -504,8 +504,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` since 23 Dec 2026, waiting for Mark's look and live (the designs of 22 Dec 2026, part 3, with the defaults of
   #513: one tile inside Creatief, built in the plan's order, the lit and grainy sand): the game `rusttafel` (Rusttafel /
   Calm Table, in Creatief right after Speelplek): calm play where every touch answers, the Zandtafel (Strooien: falling
-  sand with eight colours, the toverlepel, the bottles; Graven en bouwen: a tray from above with furrows, a castle and
-  water), the Vijver, Lichtjes and Kleurenwind; free: Strooien with four colours and the Vijver ([Rusttafel](../games/rusttafel.md);
+  sand with eight colours, the toverlepel, the bottles; Graven en bouwen: a tray from above with furrows, sand shapes
+  (a tower, a sand pie, a shell, a starfish; a castle until v4) and water), the Vijver, Lichtjes and Kleurenwind; free: Strooien with four colours and the Vijver ([Rusttafel](../games/rusttafel.md);
   smoke part `rusttafel`: `rusttafel_hidden` checks there is no tile and no way in while it is off, the other parts
   force it on). Off: no tile, Creatief as before, its line on Plannen / Roadmap hidden (`data-release`), no website page.
   `true` since 22 Dec 2026 (Mark's mail of 22 Dec 2026, 19:53, on "Zo zit dat": "Ja, mooi! en de boekenplank mag gratis."; on

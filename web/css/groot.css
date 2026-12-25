@@ -4057,18 +4057,12 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (min-aspect-ratio: 1/1) and (max-height: 460px) { :where(html.groot-scherm) .btn.icon.rt-tool { width: calc(50px * var(--bz-ui)); height: calc(50px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); } }
 @media (min-aspect-ratio: 1/1) and (max-height: 460px) { :where(html.groot-scherm) .btn.icon.rt-tool.rt-wind-swatch { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); } }
 @media (min-aspect-ratio: 1/1) and (max-height: 460px) { :where(html.groot-scherm) .rt-tools { gap: calc(6px * var(--bz-ui)); } }
-:where(html.groot-scherm) .rt-back > svg:first-child { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); }
 :where(html.groot-scherm) .btn.secondary.rt-calm { flex: none; width: var(--bz-target-icon); height: var(--bz-target-icon); padding: 0; border-radius: var(--bz-radius-l); box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s); }
 :where(html.groot-scherm) .btn.secondary.rt-calm:active { box-shadow: 0 calc(1px * var(--bz-ui)) 0 var(--bz-brand-edge); }
 :where(html.groot-scherm) .rt-calm > svg { width: calc(32px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); }
 @media (min-width: 600px) { :where(html.groot-scherm) .btn.secondary.rt-calm { width: auto; min-height: calc(56px * var(--bz-ui)); height: auto; padding: 0 calc(20px * var(--bz-ui)) 0 calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-pill); gap: calc(8px * var(--bz-ui)); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); } }
 @media (min-width: 600px) { :where(html.groot-scherm) .rt-calm > svg { width: calc(28px * var(--bz-ui)); height: calc(28px * var(--bz-ui)); } }
-:where(html.groot-scherm) .rt-hold-ring { inset: calc(3px * var(--bz-ui)); width: calc(100% - calc(6px * var(--bz-ui))); height: calc(100% - calc(6px * var(--bz-ui))); transform: rotate(-90deg); }
-:where(html.groot-scherm) .rt-hold-ring circle { stroke-dasharray: 100 100; stroke-dashoffset: 100; }
-:where(html.groot-scherm) .rt-hold-ring circle.rt-hold-track { stroke-dashoffset: 0; }
-:where(html.groot-scherm) .rt-holding .rt-hold-ring circle:not(.rt-hold-track) { stroke-dashoffset: 0; }
-:where(html.groot-scherm) .rt-hold-hint, :where(html.groot-scherm) .rt-bubble { margin: 0; padding: calc(8px * var(--bz-ui)) calc(16px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); }
-:where(html.groot-scherm) .rt-hold-hint { left: calc(calc(16px * var(--bz-ui)) + env(safe-area-inset-left, 0px)); top: calc(calc(80px * var(--bz-ui)) + env(safe-area-inset-top, 0px)); }
+:where(html.groot-scherm) .rt-bubble { margin: 0; padding: calc(8px * var(--bz-ui)) calc(16px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); }
 :where(html.groot-scherm) .rt-bubble { transform: translate(-50%, -100%); border: calc(2.5px * var(--bz-ui)) solid var(--bz-ink); }
 /* games/piano/piano.css */
 :where(html.groot-scherm) #tile-piano .piano-tile-svg { width: calc(92px * var(--bz-ui)); height: calc(92px * var(--bz-ui)); }

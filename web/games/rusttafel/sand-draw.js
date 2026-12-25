@@ -362,7 +362,7 @@ const BANDS = [
   ['#cf9d5a', '#b9874a'], // deep: the second, darker sand
   ['#e3b874', '#cda262'], // furrow
   ['#f2cf8f', '#dfb876'], // flat
-  ['#f8e0ae', '#ebcd98'], // ridge: a bank, a heap, the castle's mound
+  ['#f8e0ae', '#ebcd98'], // ridge: a bank, a heap, a sand tower's heap
 ].map((p) => p.map((h) => abgr(...hexRgb(h))));
 const LINE_LOW = ['#a87840', '#94683a'].map((h) => abgr(...hexRgb(h))); // furrow against flat sand
 const LINE_HIGH = ['#e0b46e', '#cfa262'].map((h) => abgr(...hexRgb(h))); // flat sand against a ridge
