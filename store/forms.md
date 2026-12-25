@@ -200,12 +200,17 @@ devices per code. Then, before that version is submitted:
 
 - **Not for 1.16.0**, the first App Store version (2 Dec 2026). Once an app has been Made for Kids,
   Apple keeps the Kids rules on it for good. So the first version goes without it, and Mark decides
-  ([#166](https://github.com/MWest2020/bazibo/issues/166)). The facts for when it is turned on:
-- Made for Kids: **Yes**, age band **5 and Under** or **6-8**.
+  ([#166](https://github.com/MWest2020/bazibo/issues/166)). Mark decided on 25 Dec 2026 (mail, 00:03): "kids ja", for the
+  next iOS version (1.21.2 or later); the change in App Store Connect is the age rating declaration's `kidsAgeBand`
+  (App Information › Age Rating › Made for Kids), not a primary category. The facts:
+- Made for Kids: **Yes**, age band **6-8** (every game with an age range covers 6-8, one does not reach 5 and under; the
+  learning content maps to US grades 1-2, Common Core 1.MD.B.3, 1.OA.C.6, 2.MD.C.8).
 - The guidelines for Kids apps are met:
   - no third-party analytics or ads;
   - purchases and any link out of the app sit behind a parental gate (`web/js/parental-gate.js`);
-  - no data is collected.
+  - nothing is collected about the child, and nothing goes to third parties; the one thing sent is to our own server,
+    when a parent enters a code (behind the gate): the code and a random install id, declared above as Device ID and
+    Purchase History.
 - The microphone (Papegaai) is asked for only after the parental gate, the first time on a device.
 - The app has no links that leave it. The privacy page inside the app is a local page, and its
   email address is plain text, not a link.

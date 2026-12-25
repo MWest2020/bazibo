@@ -39,6 +39,7 @@ const APP = Object.freeze({
   'code-andere-apps': 'where a code is and under Over Bazibo, the line that it works in several of our apps (no single app named), and on the website a button to westerweel.work/code/ (js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'sectie-tekenen': 'the home screen: Tekenen as a section of its own after Creatief, the sections as data (js/section-map.js LAYOUTS; Mark, 24 Dec 2026)',
   'secties-v2': 'the home screen: the eleven sections of the sections plan (js/section-map.js LAYOUTS; Mark\'s mail of 24 Dec 2026, 17:03: "Akkoord. Top!")',
+  'en-us': 'American English on an en-US device: US spelling and words, a.m. and p.m. in Klok kijken, dollars first in Winkeltje (js/en-us.js, docs/reference/en-us.md)',
   voorlezen: 'Voorlezen: a speaker button on how-to cards, play screens and menus, set behind the gate in Settings (js/voorlezen.js, js/voorlezen-ui.js)',
 });
 
@@ -84,16 +85,29 @@ test('showReleased: a data-release-off block is what a page says while its flag 
   assert.deepEqual([on.hidden, off.hidden], [false, true]);
   showReleased(doc, { 'app-code-tellen': false }); // a kill
   assert.deepEqual([on.hidden, off.hidden], [true, false]);
-  // the privacy pages: each says both, the "on" text ships hidden, the "off" text ships visible
+  // the privacy pages: each says both; the text of the flag's state ships visible, the other hidden (live since the store
+  // version 1.19.2: the "on" text, so a page read without its script never says the app sends nothing)
   for (const page of ['nl/privacy/index.html', 'en/privacy/index.html']) {
     const html = readFileSync(new URL(page, WEB), 'utf8');
     const ons = html.match(/<li[^>]*data-release="app-code-tellen"[^>]*>/g) || [];
     const offs = html.match(/<li[^>]*data-release-off="app-code-tellen"[^>]*>/g) || [];
     assert.equal(ons.length, 2, page);
     assert.equal(offs.length, 1, page);
-    for (const l of ons) assert.match(l, /\shidden[\s>]/, `${page}: ${l}`);
-    for (const l of offs) assert.doesNotMatch(l, /\shidden[\s>]/, `${page}: ${l}`);
+    const live = RELEASE['app-code-tellen'] === true;
+    if (RELEASE['app-code-tellen'] !== false) { // false: a kill, left to store-links.js (see below)
+      for (const l of live ? offs : ons) assert.match(l, /\shidden[\s>]/, `${page}: ${l}`);
+      for (const l of live ? ons : offs) assert.doesNotMatch(l, /\shidden[\s>]/, `${page}: ${l}`);
+    }
     for (const m of html.matchAll(/data-release(?:-off)?="([^"]+)"/g)) assert.ok(m[1] in RELEASE, `${page}: ${m[1]} is no release flag`);
+    // every block: the text of its flag's state ships visible, the other hidden (read without the script, the page says
+    // what players get)
+    // A flag set to false (a kill: promote changes only release.js, and its unit tests must pass) is left to
+    // store-links.js, which hides the text at run time.
+    for (const m of html.matchAll(/<[a-z]+\b[^>]*\sdata-release(-off)?="([^"]+)"[^>]*>/g)) {
+      if (RELEASE[m[2]] === false) continue;
+      const shown = (RELEASE[m[2]] === true) !== !!m[1];
+      assert.equal(!/\shidden[\s>]/.test(m[0]), shown, `${page}: ${m[0]}`);
+    }
   }
 });
 

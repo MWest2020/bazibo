@@ -83,7 +83,7 @@ FAIT POUR LES ENFANTS
 • Lecture à voix haute, en option : désactivée au départ ; un parent l’active dans Réglages › Pour les parents. Un bouton haut-parleur lit les explications des jeux. Rien n’est envoyé.
 
 SANS PUB, SANS PISTAGE
-• Pas de pub, pas de compte, pas de traceurs : l’appli ne collecte aucune donnée. PEGI 3.
+• Pas de pub, pas de compte, pas de traceurs : l’appli ne collecte rien sur ton enfant. PEGI 3.
 • Chaque jeu a une partie gratuite. Payer une seule fois débloque tout, dans tous les jeux, même ceux qui viendront, avec toujours de nouveaux casse-têtes, mandalas et parties. Pas d’abonnement. Acheter n’est possible qu’après une question pour les parents.
 
 Bazibo en français : https://bazibo.nl/fr/

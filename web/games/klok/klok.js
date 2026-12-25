@@ -42,6 +42,7 @@ import {
   digIs24,
   digStep,
   digital12,
+  isPm,
   phrase24,
   partWord,
   partAlone,
@@ -56,7 +57,7 @@ import {
   alarmPhrase,
 } from './time.js';
 import { clockSvg, setHands, modeSvg, activitySvg, digitalSvg, dayStripSvg, alarmClockSvg } from './art.js';
-import { getLang } from '../../js/i18n.js';
+import { getLang, usEnglish } from '../../js/i18n.js';
 import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import { newSeed, randomCard } from '../../js/random.js';
@@ -94,6 +95,13 @@ export function createKlok(shell) {
   const digSetting = () => isDig() && DIG_SET_KINDS.includes(q()?.kind);
   const isAlarm = () => game?.mode === 'alarm';
   const alarm24 = () => ALARM_TIERS[game.tier].h24;
+  // American English (flag 'en-us', web/js/en-us.js): a.m. and p.m. wherever the 24-hour clock is (Common Core
+  // 2.MD.C.7: "to the nearest five minutes, using a.m. and p.m."); the times, rounds and answers stay the same
+  const ampm = () => (usEnglish() ? [t('klok.am'), t('klok.pm')] : null);
+  /** A 24-hour time in writing: "14:25", or "2:25 p.m." on en-US. */
+  const d24 = (x) => digital(x, { h24: true, ampm: ampm() });
+  /** A 24-hour time on a digital face: "14:25", or "02:25" with a.m. or p.m. under it on en-US. */
+  const face24 = (x) => (ampm() ? { text: digital12(x), ampm: ampm()[isPm(x) ? 1 : 0] } : { text: digital(x, { h24: true }), ampm: '' });
   /** A question answered by setting a clock with its buttons: the digital set kinds and the alarm. */
   const stepping = () => digSetting() || isAlarm();
 
@@ -337,7 +345,7 @@ export function createKlok(shell) {
       const dig = document.createElement('span');
       dig.className = 'klok-digital';
       if (tierInfo().digital24) {
-        big.textContent = digital(it.target, { h24: true });
+        big.textContent = d24(it.target);
         big.classList.add('digits');
         dig.textContent = '';
         dig.hidden = true;
@@ -421,7 +429,7 @@ export function createKlok(shell) {
       grid.setAttribute('role', 'group');
       grid.setAttribute('aria-label', t('klok.options'));
       it.options.forEach((o, k) => {
-        const text = label(o.t, game.tier, lang);
+        const text = label(o.t, game.tier, lang, ampm());
         const b = button(tierInfo().digital24 ? text : capital(text), `klok-option${tierInfo().digital24 ? ' digits' : ''}`, () => answer(k));
         b.dataset.option = String(k);
         grid.appendChild(b);
@@ -609,7 +617,7 @@ export function createKlok(shell) {
     const it = q();
     const lang = getLang();
     const dig = isDig() || isAlarm() ? digWhy(it, lang) : null;
-    const time = game.mode === 'day' ? phraseWithPart(it.target, lang) : tierInfo().digital24 ? digital(it.target, { h24: true }) : phrase(it.target, lang);
+    const time = game.mode === 'day' ? phraseWithPart(it.target, lang) : tierInfo().digital24 ? d24(it.target) : phrase(it.target, lang);
     const text = dig ? dig.text : game.mode === 'day' ? t('klok.whyDay', { what: t(`klok.act.${it.activity}`), time }) : `${t('klok.itIs', { time })} ${explain(it.target)}`;
     const token = plays;
     // a moment to see the right answer on the clock or the buttons, then the explanation
@@ -643,7 +651,7 @@ export function createKlok(shell) {
       const day = (((target % 1440) + 1440) % 1440);
       const am = day % 720;
       const pm = am + 720;
-      why = `${why} ${t('klok.why24', { a: digital(am, { h24: true }), aPart: partAlone(am, getLang()), b: digital(pm, { h24: true }), bPart: partAlone(pm, getLang()) })}`;
+      why = `${why} ${t('klok.why24', { a: d24(am), aPart: partAlone(am, getLang()), b: d24(pm), bPart: partAlone(pm, getLang()) })}`;
     }
     return why;
   }
@@ -724,12 +732,12 @@ export function createKlok(shell) {
     const k = it.kind;
     face.classList.remove('interactive', 'activity');
     if (k === 'd2a' || k === 'say' || k === 'say24') {
-      const text = k === 'say24' ? digital(it.target, { h24: true }) : digital12(it.target);
-      face.innerHTML = digitalSvg(text, { blink: true });
-      face.setAttribute('aria-label', `${t('klok.dig.clockAria')}: ${text}`);
+      const shown = k === 'say24' ? face24(it.target) : { text: digital12(it.target), ampm: '' };
+      face.innerHTML = digitalSvg(shown.text, { blink: true, ampm: shown.ampm });
+      face.setAttribute('aria-label', `${t('klok.dig.clockAria')}: ${k === 'say24' ? d24(it.target) : shown.text}`);
       face.dataset.face = 'digital';
     } else if (k === 'write24' || k === 'later') {
-      face.innerHTML = dayStripSvg({ part: k === 'write24' ? dayPart(it.target) : null });
+      face.innerHTML = dayStripSvg({ part: k === 'write24' ? dayPart(it.target) : null, ampm: ampm() });
       face.setAttribute('aria-label', t('klok.dig.stripAria'));
       face.dataset.face = 'strip';
     } else {
@@ -784,16 +792,17 @@ export function createKlok(shell) {
     } else if (k === 'say' || k === 'say24') {
       grid.className = `klok-options words n${it.options.length}`;
       it.options.forEach((o, n) => {
-        const b = button(capital(digLabel(k, o.t, lang)), 'klok-option', () => answer(n));
+        const b = button(capital(digLabel(k, o.t, lang, ampm())), 'klok-option', () => answer(n));
         b.dataset.option = String(n);
         grid.appendChild(b);
       });
     } else {
       grid.className = `klok-options digis n${it.options.length}`;
       it.options.forEach((o, n) => {
-        const text = digLabel(k, o.t, lang);
+        const text = digLabel(k, o.t, lang, ampm());
         const b = button('', 'klok-option digi', () => answer(n), text);
-        b.innerHTML = digitalSvg(text);
+        const shown = digIs24(k) ? face24(o.t) : { text, ampm: '' };
+        b.innerHTML = digitalSvg(shown.text, { ampm: shown.ampm });
         b.dataset.option = String(n);
         b.dataset.time = text;
         grid.appendChild(b);
@@ -806,8 +815,9 @@ export function createKlok(shell) {
   function showSetter(x) {
     const disp = $('#klok-setter-display');
     if (disp && isAlarm()) {
-      const text = alarmDisplay(x, alarm24());
-      disp.innerHTML = alarmClockSvg(text, { labels: digLabels() });
+      const text = alarmDisplay(x, alarm24(), ampm());
+      const shown = alarm24() ? face24(x) : { text, ampm: '' };
+      disp.innerHTML = alarmClockSvg(shown.text, { labels: digLabels(), ampm: shown.ampm });
       disp.setAttribute('aria-label', `${t('klok.alarm.clockAria')}: ${text}`);
       disp.dataset.time = text;
     } else if (disp) {
@@ -832,20 +842,20 @@ export function createKlok(shell) {
   /** The explanation card of a digital question: the time both ways and why. */
   function digWhy(it, lang) {
     const k = it.kind;
-    const d24 = (x) => digital(x, { h24: true });
     if (k === 'later') {
       const early = it.options.find((o) => !o.correct).t;
       return {
         text: t('klok.dig.whyLater', { late: d24(it.target), early: d24(early), lateSay: phrase24(it.target, lang), earlySay: phrase24(early, lang) }),
-        art: `<span class="klok-ov strip">${dayStripSvg({ marks: [{ t: early, text: d24(early) }, { t: it.target, text: d24(it.target), good: true }] })}</span>`,
+        art: `<span class="klok-ov strip">${dayStripSvg({ marks: [{ t: early, text: d24(early) }, { t: it.target, text: d24(it.target), good: true }], ampm: ampm() })}</span>`,
       };
     }
-    const pair = (text) => `<span class="klok-ov pair">${clockSvg(it.target, { small: true })}${k === 'alarm' ? alarmClockSvg(text) : digitalSvg(text)}</span>`;
+    const pair = (text, mark = '') => `<span class="klok-ov pair">${clockSvg(it.target, { small: true })}${k === 'alarm' ? alarmClockSvg(text, { ampm: mark }) : digitalSvg(text, { ampm: mark })}</span>`;
     if (k === 'alarm' ? alarm24() : digIs24(k)) {
       const am = it.target % 720;
       const pm = am + 720;
       const why = t('klok.why24', { a: d24(am), aPart: partAlone(am, lang), b: d24(pm), bPart: partAlone(pm, lang) });
-      return { text: `${t('klok.dig.is', { dig: d24(it.target), say: phrase24(it.target, lang) })} ${why}`, art: pair(d24(it.target)) };
+      const shown = face24(it.target);
+      return { text: `${t('klok.dig.is', { dig: d24(it.target), say: phrase24(it.target, lang) })} ${why}`, art: pair(shown.text, shown.ampm) };
     }
     return { text: `${t('klok.dig.is', { dig: digital12(it.target), say: phrase(it.target, lang) })} ${explain(it.target)}`, art: pair(digital12(it.target)) };
   }
@@ -882,7 +892,7 @@ export function createKlok(shell) {
       face.setAttribute('aria-label', `${t('klok.readAria')}: ${phrase(it.target, getLang())}`);
       face.dataset.face = 'analog';
     } else if (info.h24) {
-      face.innerHTML = dayStripSvg({ part: dayPart(it.target) });
+      face.innerHTML = dayStripSvg({ part: dayPart(it.target), ampm: ampm() });
       face.setAttribute('aria-label', `${t('klok.dig.stripAria')}: ${partWord(it.target, getLang())}`);
       face.dataset.face = 'strip';
     } else {
