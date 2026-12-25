@@ -2853,6 +2853,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .fk-table { left: 0; top: 0; }
 :where(html.groot-scherm) .fk-pause { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); min-width: calc(48px * var(--bz-ui)); min-height: calc(48px * var(--bz-ui)); transform: translate(-50%, -50%); border-radius: 50%; }
 :where(html.groot-scherm) .fk-hint { transform: translate(-50%, -50%); margin: 0; max-width: min(80vw, calc(320px * var(--bz-ui))); padding: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: transparent; font-weight: var(--bz-weight-head); font-size: var(--bz-text-m); }
+:where(html.groot-scherm) .fk-hint.fk-hint-tab { transform: translate(0, -50%); padding: calc(8px * var(--bz-ui)) calc(18px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(16px * var(--bz-ui)); border: calc(3px * var(--bz-ui)) solid currentColor; border-left: 0; border-radius: 0 var(--bz-radius-pill) var(--bz-radius-pill) 0; }
 :where(html.groot-scherm) .fk-ov-table { gap: calc(10px * var(--bz-ui)); }
 :where(html.groot-scherm) .fk-ov-keep { margin-right: calc(8px * var(--bz-ui)); }
 :where(html.groot-scherm) .fk-keep-svg { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }

@@ -49,6 +49,16 @@
   z-index: 3;
 }
 .fk-hint[hidden] { display: none; }
+/* a wide screen: the hint as a tab of the table's frame, sticking out of its right side (its paper and ink are the
+   frame's own, set from the table's palette) */
+.fk-hint.fk-hint-tab {
+  transform: translate(0, -50%);
+  text-align: left;
+  padding: 8px 18px 8px 16px;
+  border: 3px solid currentColor;
+  border-left: 0;
+  border-radius: 0 var(--bz-radius-pill) var(--bz-radius-pill) 0;
+}
 
 /* the win card of 3-5: the garden's picture instead of a rating (it always gets three) */
 .fk-ov-table { display: flex; justify-content: center; align-items: center; gap: 10px; }
