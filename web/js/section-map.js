@@ -248,8 +248,33 @@ export function storeHidden(next, on = isOn, layouts = LAYOUTS, before = null) {
         out = out.filter((v) => !ids.includes(v) || here.has(v));
       }
     }
+    // with the layout off, an old section switched on again also takes along the layout's sections that are not on the
+    // home screen now and came in part from it (Dit ben ik from Leren, Creatief and Actie): else offInLayoutOff would keep
+    // their games hidden with no switch to show them (the review before 'secties-v2' went live)
+    if (!live.has(l) && wasOff) {
+      const onAgain = (x) => wasOff.includes(x) && !out.includes(x) && here.has(x);
+      for (const s of l.sections || []) if (!here.has(s.id) && s.from?.some(onAgain)) out = out.filter((v) => v !== s.id);
+    }
   }
   return out;
+}
+
+/**
+ * Whether `game` stays hidden because of a layout that is off now (a kill, a rollback): in that layout it sits in a
+ * section that is not on the home screen now and that a parent switched off (`stored`: settings.hiddenSections). Dit
+ * ben ik or Muziek off, then 'secties-v2' off: no Papegaai, Lachspiegel or Piano in Creatief (the review before
+ * 'secties-v2' went live, 25 Dec 2026). Read at each look, never stored, so the layout back on finds the choice as it was.
+ */
+export function offInLayoutOff(game, stored, on = isOn, layouts = LAYOUTS) {
+  if (!game || !Array.isArray(stored) || !stored.length) return false;
+  const live = new Set(activeLayouts(on, layouts));
+  const here = new Set(sectionsFor(on, layouts).map((g) => g.id));
+  for (const l of layouts) {
+    if (live.has(l)) continue;
+    const id = groupOf(game, (f) => f === l.flag || on(f) === true, layouts);
+    if (!here.has(id) && stored.includes(id)) return true;
+  }
+  return false;
 }
 
 /**
