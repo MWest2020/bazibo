@@ -1411,7 +1411,7 @@ test('space: one goal left dark and none lit for a long while: the satellite fli
   sea.gate = true;
   sea.time = 200;
   assert.ok(!step(sea, {}, TR).some((e) => e.kind === 'friendGift'));
-  // measured with the simple player: the wait for space's last goal stays under half a minute
+  // measured with the simple player: the wait for space's last goal stays about half a minute at most
   for (const won of [0, 1, 2]) {
     let worst = 0;
     for (let seed = 1; seed <= 12; seed++) {
@@ -1435,7 +1435,7 @@ test('space: one goal left dark and none lit for a long while: the satellite fli
     // (the clock stands still while a ball waits on the spring or a new one comes: a few seconds of that on top)
     assert.ok(worst < wait + GIFT_TIME + 6, `space (won ${won}): the last goal took ${worst.toFixed(1)} s at most`);
   }
-  // a ball that runs out while the satellite flies: it lands only once a ball plays again (never a rocket ball on the spring)
+  // a ball that runs out while the satellite flies: it turns back, and comes again once a ball plays (never a rocket ball on the spring)
   const out = left('lanes');
   out.time = out.lastGoalAt + wait + 0.1;
   out.ball = { x: 120, y: 700, vx: 0, vy: 0 };
@@ -1445,11 +1445,13 @@ test('space: one goal left dark and none lit for a long while: the satellite fli
   const evo = [];
   for (let k = 0; k < (GIFT_TIME + 2) / STEP; k++) evo.push(...step(out, {}, TR));
   assert.equal(out.phase, 'ready');
-  assert.ok(out.gift && !out.lit.lanes.every(Boolean) && !evo.some((e) => e.kind === 'rocket') && out.extra.length === 0, 'it waits for the next ball');
+  assert.ok(!out.gift && evo.some((e) => e.kind === 'friendDone'), 'it turns back');
+  assert.ok(!out.lit.lanes.every(Boolean) && !evo.some((e) => e.kind === 'rocket') && out.extra.length === 0, 'nothing lit, no rocket ball on the spring');
+  // the next ball in play: it comes again and lights the lane
   step(out, { pull: true }, TR);
   const evl = [];
-  for (let k = 0; k < 40 && out.gift; k++) evl.push(...step(out, {}, TR));
-  assert.ok(!out.gift && out.lit.lanes.every(Boolean) && evl.some((e) => e.kind === 'friendDone'), 'then it lands');
+  for (let k = 0; k < (GIFT_TIME + 1) / STEP && !out.lit.lanes.every(Boolean); k++) evl.push(...step(out, {}, TR));
+  assert.ok(evl.some((e) => e.kind === 'friendGift') && out.lit.lanes.every(Boolean), 'then it comes again and lights it');
   // the help's and the satellite's clock counts only play: a ball waiting on the spring a minute brings neither
   const wait2 = newGame('a8', 4);
   for (const k of Object.keys(wait2.lit)) wait2.lit[k] = wait2.lit[k].map(() => true);

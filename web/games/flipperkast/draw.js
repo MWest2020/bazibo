@@ -296,7 +296,7 @@ export function lowerDetail(ctx, table, P, skip = []) {
     };
     // (each with its ring, in colours no ball has: never mistaken for a ball near the flippers)
     planet(198, 800, 13, 'rgba(232,120,159,0.6)', true);
-    planet(316, 744, 9, 'rgba(203,194,255,0.5)', true);
+    planet(298, 812, 9, 'rgba(203,194,255,0.5)', true);
     // dust: a soft curve of little dots across the lower field
     const r = rng(77);
     // (fine dust only, and above the flippers' reach, where the ball is read fast)

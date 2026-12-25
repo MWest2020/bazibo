@@ -36,8 +36,8 @@ to everyone (concepts only).
     saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
     state in, `PER_BALL`). Late in a game: one goal left dark and none lit for `friendGift` seconds (26; the quiet
     help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
-    jackpot) and lights it (`GIFT_TIME`; it lands only while a ball plays: one that ran out meanwhile keeps it waiting
-    for the next), so a game never drags on over its last goal.
+    jackpot) and lights it (`GIFT_TIME`; a ball that runs out while it flies turns it back, and it comes again once a
+    ball plays), so a game never drags on over its last goal.
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
   along the outer side feeding the flipper at its pivot, and a tall narrow triangular slingshot inside it (`SLING`,
   `SLING_OPEN` for 8-10, whose inlane starts lower, inside the outlane's guide). Each inlane ends in a short gentler piece on 3-5 and 6-7 (the

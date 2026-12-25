@@ -705,7 +705,7 @@ export function createFlipperkast(shell) {
       // (the arc of its flight stays under the round top, wings and all: a gift to the loop flies along it, not over it)
       const fx = game.fly2.x - ARCH.cx;
       const inside = ARCH.cy - Math.sqrt(Math.max(0, (ARCH.r - 40) ** 2 - fx * fx));
-      game.fly2.y = Math.max(inside + 28, g.y + (to[1] - g.y) * e - Math.sin(k * Math.PI) * 70);
+      game.fly2.y = Math.max(Math.min(inside + 28, g.y), g.y + (to[1] - g.y) * e - Math.sin(k * Math.PI) * 70); // (never a jump down from where it was)
       game.fly2.t += dt;
     } else if ((game.st.table === 'tuin' || game.st.table === 'ruimte') && !reduced()) {
       // the butterfly and the satellite drift slowly to and fro high over the field, above the top bumper and under the
@@ -1719,16 +1719,15 @@ export function createFlipperkast(shell) {
     if (st.phase === 'out' && game.back) {
       const k = Math.min(1, game.back.t / (game.back.saved ? 0.5 : 0.9));
       const x = game.back.x + (LANE_CX - game.back.x) * k;
-      // (small and soft: it rolls back under the table, never over its walls)
+      // (small and soft, as if it rolled back under the table)
       ctx.save();
       ctx.globalAlpha = 0.45;
       ballArt(ctx, P, x, H - cfg.R * 0.6, cfg.R * 0.6);
       ctx.restore();
     }
-    // soft bits and the win's little stars (inside the cabinet's frame: none spill over its edge)
+    // soft bits and the win's little stars (inside the table's walls: none spill onto the frame)
     ctx.save();
-    ctx.beginPath();
-    ctx.rect(-BAND + 6, -BAND_TOP + 6, W + 2 * BAND - 12, H + BAND + BAND_TOP - 12);
+    roundRect(ctx, XL, -BAND_TOP + 6, XR - XL, H + BAND_TOP - 6, 40);
     ctx.clip();
     for (const q of game.parts) {
       const a = Math.max(0, q.life / q.max);
@@ -1755,7 +1754,7 @@ export function createFlipperkast(shell) {
       // (the ones still flying up light as they land)
       if (sl.pips) {
         const shown = sl.pips.filter(Boolean).length - game.fly.filter((f) => f.slot === i).length;
-        sl.pips.forEach((_, j) => disc(ctx, sl.x + (j - (sl.pips.length - 1) / 2) * 12, sl.y + 28, 4.5, j < shown ? P.starLit : P.rowOff, j < shown ? INK : P.rowOffEdge, 2));
+        sl.pips.forEach((_, j) => disc(ctx, sl.x + (j - (sl.pips.length - 1) / 2) * 14, sl.y + 28, 5.5, j < shown ? P.starLit : P.rowOff, j < shown ? INK : P.rowOffEdge, 2));
       }
     });
     for (const f of game.fly) {

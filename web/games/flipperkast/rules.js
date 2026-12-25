@@ -51,7 +51,7 @@ export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball he
 export const HELD_DROP = 2; // 3-5: seconds a ball may lie on a held-up flipper before that flipper drops softly
 export const HELP_AFTER_8 = 20; // 8-10
 export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
-export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 12, a8: HELP_AFTER_8 }); // seconds without a new goal before the help // seconds without a new goal: the help begins (the hole draws the ball in and aims it)
+export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 12, a8: HELP_AFTER_8 }); // seconds of play without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 const STILL_SPEED = 26;
 const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a flipper) gets a soft nudge
@@ -510,7 +510,7 @@ export const darkGoals = (st) => Object.entries(st.lit).flatMap(([kind, list]) =
  */
 function friendCheck(st, ev) {
   const wait = TABLES[st.table].friendGift;
-  if (!wait || st.gift || st.finale || st.phase !== 'play' || st.time - st.lastGoalAt < wait) return;
+  if (!wait || st.gift || st.finale || st.phase !== 'play' || !st.gate || st.time - st.lastGoalAt < wait) return; // (the ball out on the field)
   const dark = darkGoals(st);
   if (dark.length !== 1) return;
   const [goal, i] = dark[0];
@@ -1162,6 +1162,11 @@ function afterMove(st, ev, rand, c) {
       handOver(st, ev);
       return false;
     }
+    // space's satellite on its way: it turns back (it comes again once a ball plays, the goal still dark)
+    if (st.gift && !TABLES[st.table].bloom) {
+      st.gift = null;
+      ev.push({ kind: 'friendDone' });
+    }
     const saved = saverOn(st);
     if (saved) st.saved++;
     else st.lost++;
@@ -1286,7 +1291,7 @@ export function step(st, input = {}, rand = Math.random) {
   }
   // the garden's butterfly reaches the star it flew to: it lights (if the ball did not light it first), the flowers start
   // again; space's satellite reaches the last goal: it lights
-  // (the satellite lands only while a ball plays: one that ran out meanwhile keeps it waiting for the next ball)
+  // (the satellite lands only while a ball plays: a ball that runs out turns it back, see afterMove)
   if (st.gift && st.time >= st.gift.at && (TABLES[st.table].bloom || st.phase === 'play' || st.phase === 'hole')) {
     const g = st.gift;
     st.gift = null;
