@@ -22,11 +22,12 @@ export const RAKE_HOLD = 0.18; // raked sand is pressed: it holds a steeper step
 export const TOOLS = Object.freeze(['graven', 'harken', 'water']);
 /**
  * The sand shapes a tap presses (Mark, 25 Dec 2026: "enkel een torentje of andere figuurtjes en een schepje"): a tower,
- * a sand pie out of the bucket, a shell and a starfish. Each is a heap of wet sand with its picture standing on it
- * (shapes.js); `HEAP` is how high its sand stands above flat sand (the shell and the starfish lie low).
+ * a sand pie out of the bucket, a shell and a starfish, each a picture standing on the sand (shapes.js). The tower and
+ * the sand pie stand on a heap of wet sand under their foot (`HEAP`: its height and its radius, a share of r); the
+ * shell and the starfish just lie on the sand.
  */
 export const SHAPES = Object.freeze(['toren', 'taart', 'schelp', 'zeester']);
-const HEAP = Object.freeze({ toren: 1.6, taart: 1.4, schelp: 0.7, zeester: 0.7 });
+const HEAP = Object.freeze({ toren: [1.6, 0.5], taart: [1.4, 0.55], schelp: [0, 0], zeester: [0, 0] }); // [height, share of r]
 export const SHAPE_R = 9;
 export const MAX_SHAPES = 12;
 
@@ -161,20 +162,22 @@ function heap(t, x, y, v) {
 }
 
 /**
- * A sand shape (`kind`, one of SHAPES) pressed at (x, y): a round heap of wet sand in the field (water runs round it,
- * wet sand holds its steep wall); the shape itself is a picture drawn over it (`t.shapes`). A shape pressed on another
+ * A sand shape (`kind`, one of SHAPES) pressed at (x, y), `r` its reach (a tap or a tine nearer than 0.6 r to (x, y)
+ * knocks it down): its heap of wet sand, if it has one (water runs round it, wet sand holds its steep wall); the shape
+ * itself is a picture drawn over it (`t.shapes`). A shape pressed on another
  * one takes its place; past MAX_SHAPES the oldest goes (its sand stays, a heap).
  */
 export function shape(t, x, y, kind = 'toren', r = SHAPE_R) {
   if (!SHAPES.includes(kind)) kind = 'toren';
   const { cols, rows, h, wet } = t;
-  for (let gy = Math.max(0, Math.floor(y - r - 1)); gy <= Math.min(rows - 1, Math.ceil(y + r + 1)); gy++) {
-    for (let gx = Math.max(0, Math.floor(x - r - 1)); gx <= Math.min(cols - 1, Math.ceil(x + r + 1)); gx++) {
+  const [up, share] = HEAP[kind];
+  const hr = r * share;
+  for (let gy = Math.max(0, Math.floor(y - hr - 1)); up > 0 && gy <= Math.min(rows - 1, Math.ceil(y + hr + 1)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - hr - 1)); gx <= Math.min(cols - 1, Math.ceil(x + hr + 1)); gx++) {
       const d = Math.hypot(gx - x, gy - y);
-      if (d > r + 0.5) continue;
+      if (d > hr + 0.5) continue;
       const i = idx(t, gx, gy);
-      const top = BASE + HEAP[kind];
-      if (h[i] < top) h[i] = top;
+      if (h[i] < BASE + up) h[i] = BASE + up;
       wet[i] = 1;
     }
   }

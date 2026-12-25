@@ -21037,9 +21037,9 @@ def rusttafel_flow(browser, base, problems):
     page.wait_for_timeout(150)
     rt_touch(cdp, "touchStart", [(1, sx, sy), (9, x, y)])
     page.wait_for_timeout(60)
-    rt_touch(cdp, "touchEnd", [(1, sx, sy)])
+    rt_touch(cdp, "touchEnd", [(9, x, y)])  # the listed point lifts: the back finger, the sand finger stays down
     page.wait_for_timeout(100)
-    rt_touch(cdp, "touchEnd", [])
+    rt_touch(cdp, "touchEnd", [(1, sx, sy)])
     page.wait_for_timeout(600)
     if where(page) != ["rusttafel-menu", False]:
         problems.append(f"{label}: a tap on back with a finger in the sand gave {where(page)}")

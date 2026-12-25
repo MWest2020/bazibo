@@ -403,6 +403,9 @@ test('the sand shapes are things: no face (no eyes, cheeks or mouth), each its o
   assert.equal(new Set(svgs).size, KINDS.length);
   for (const svg of svgs) {
     assert.doesNotMatch(svg, /#ff8fb1/i, 'no cheeks');
+    assert.doesNotMatch(svg, /<circle[^>]*fill="#28245c"/i, 'no ink dots (eyes)');
+    const dots = [...svg.matchAll(/<circle[^>]*fill="(#[0-9a-f]{6})"/gi)].map((m) => m[1].toLowerCase());
+    assert.ok(dots.every((c) => c === '#ffe2bd'), `only the starfish's light dots: ${dots}`);
     assert.doesNotMatch(svg, /\sid=|url\(#|<use|style=|<text|NaN|undefined/);
   }
   // the old castle with a face is gone, and nothing imports it

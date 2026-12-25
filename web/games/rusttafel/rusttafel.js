@@ -20,7 +20,7 @@ import * as T from './tray.js';
 import * as SC from './scenes.js';
 import { smoothLook, drawSand, drawTray } from './sand-draw.js';
 import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, PADLOCK } from './art.js';
-import { shapeSprite, drawShape, FLAGS } from './shapes.js';
+import { shapeSprite, drawShape, scaleOf, FLAGS, BOX } from './shapes.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -440,14 +440,16 @@ export function createRusttafel(shell) {
   // the back button: one tap leaves, as in every game. A finger's tap leaves on its pointerup (onPress), so the click
   // that follows lands on the menu now under that finger: it is eaten there (it would press the menu's back), unless
   // a new touch comes first
+  let backUp = null; // where the finger lifted from the back button
+  $('#rt-back').addEventListener('pointerup', (e) => (backUp = [e.clientX, e.clientY]));
   onPress($('#rt-back'), () => {
     tap();
-    if (!byKeys) eatNextClick();
+    if (!byKeys && backUp) eatNextClick(backUp[0], backUp[1]);
     leave();
   });
-  function eatNextClick() {
+  function eatNextClick(x, y) {
     const block = (e) => {
-      if (!e.isTrusted || !e.detail) return;
+      if (!e.isTrusted || !e.detail || Math.hypot(e.clientX - x, e.clientY - y) > 30) return;
       e.stopPropagation();
       e.preventDefault();
       stop();
@@ -458,7 +460,7 @@ export function createRusttafel(shell) {
       clearTimeout(timer);
     };
     const later = () => setTimeout(stop, 0); // a new touch: its own click is its own
-    const timer = setTimeout(stop, 1500);
+    const timer = setTimeout(stop, 1000);
     document.addEventListener('click', block, true);
     document.addEventListener('pointerdown', later, true);
   }
@@ -1029,16 +1031,18 @@ export function createRusttafel(shell) {
     ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
     // upright stickers standing on their heaps, the lower one in front (Fable's direction v3: never turned)
     const list = [...shownShapes.values()].sort((p, q) => p.c.y - q.c.y);
-    const d = Math.round(Math.max(84, Math.min(104, Math.min(size.w, size.h) * 0.2)));
+    const base = Math.max(84, Math.min(132, Math.min(size.w, size.h) * 0.2)); // larger on a tablet
     for (const s of list) {
       const { c } = s;
+      const d = Math.round(base * scaleOf(c.kind));
       const flag = FLAGS[(c.id - 1) % FLAGS.length]; // only the tower has a pennant
       const key = `${c.kind}|${c.kind === 'toren' ? flag : ''}|${d}`;
-      if (!shapeSprites.has(key)) shapeSprites.set(key, shapeSprite(document, c.kind, flag, d * topRes));
+      // its ink line about 2.6 CSS px, as the things in Speelplek and Mijn tuintje
+      if (!shapeSprites.has(key)) shapeSprites.set(key, shapeSprite(document, c.kind, flag, d * topRes, (2.6 * BOX) / d));
       const inT = Math.min(1, (now - s.born) / SHAPE_IN);
       const ease = 1 - (1 - inT) ** 3;
       const out = s.gone ? Math.max(0, 1 - (now - s.gone) / SHAPE_OUT) : 1;
-      // its foot a little below the heap's middle, so it stands on the heap
+      // its foot at the heap's front edge (tray.js: a heap at most 0.55 r round), so the shape stands on it and covers it
       drawShape(ctx, shapeSprites.get(key), c.kind, (c.x + 0.5) * cw, (c.y + 0.5 + c.r * 0.6) * ch, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
     }
   }

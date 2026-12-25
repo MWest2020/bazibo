@@ -87,8 +87,8 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   320x568, 390x844, 768x1024 and 1180x820); Weer rustig smooths them away. **The sand shapes** (a row of their own
   under the tools): **Torentje** (one tower of wet sand, three merlons and a pennant in one of six colours), **Zandtaartje**
   (a sand pie out of the bucket), **Schelp** (a pink scallop shell) and **Zeester** (an orange starfish). A tap presses the
-  chosen shape: a heap of wet sand in the field (water runs round it; the shell and the starfish lie low) with the shape
-  standing upright on it (a sticker drawn at the device's pixels; it grows in, and fades when the spade or a tine of the
+  chosen shape: the tower and the sand pie on a small heap of wet sand under their foot (water runs round it), the shell
+  and the starfish lying on the sand, each standing upright (a sticker drawn at the device's pixels; it grows in, and fades when the spade or a tine of the
   rake goes through its middle or Weer rustig's wave passes it); pressed on another shape it takes its place, at most 12.
   Things have no face (no eyes, cheeks or mouth; faces are for the friends). **Water**: a finger pours
   from a little bucket; the water runs downhill over the sand and fills the low places, so a dug moat fills and a
