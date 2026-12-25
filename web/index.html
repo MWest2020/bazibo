@@ -2387,7 +2387,14 @@
 
     <!-- Rusttafel: one calm scene; every touch answers; the back button is held, Weer rustig brings the start back -->
     <section id="screen-rusttafel" class="screen" data-i18n-aria="games.rusttafel" aria-label="Rusttafel">
-      <h2 class="sr-only" data-i18n="rusttafel.menu">Rusttafel</h2>
+      <header class="bar dogu-hud rt-hud">
+        <button id="rt-back" class="btn icon rt-back" type="button" aria-label="Terug (even vasthouden)"></button>
+        <div class="hud-mid">
+          <h2 id="rt-title" class="dogu-title rt-title">Rusttafel</h2>
+        </div>
+        <button id="rt-calm" class="btn secondary rt-calm" type="button" aria-label="Weer rustig"></button>
+      </header>
+      <p id="rt-hold-hint" class="rt-hold-hint" aria-hidden="true" hidden></p>
       <div id="rt-stage" class="rt-stage">
         <div id="rt-area" class="rt-area" role="img" aria-label="De zandbak">
           <canvas id="rt-base" class="rt-base" aria-hidden="true" hidden></canvas>
@@ -2397,9 +2404,6 @@
           <p id="rt-bubble" class="rt-bubble" aria-hidden="true" hidden></p>
         </div>
         <div id="rt-tools" class="rt-tools" role="group" aria-label="Gereedschap" hidden></div>
-        <button id="rt-back" class="btn icon rt-back" type="button" aria-label="Terug (even vasthouden)"></button>
-        <button id="rt-calm" class="btn icon rt-calm" type="button" aria-label="Weer rustig"></button>
-        <p id="rt-hold-hint" class="rt-hold-hint" aria-hidden="true" hidden></p>
       </div>
       <p id="rt-say" class="sr-only" aria-live="polite"></p>
     </section>

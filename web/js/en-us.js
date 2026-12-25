@@ -226,6 +226,12 @@ export const US_LINES = Object.freeze({
   ],
   'klok.dig.hintLater': ['Look at the hour: the bigger it is, the later in the day.', 'Look at a.m. or p.m. first: p.m. is later in the day. Then look at the hour: 12 comes first, then 1, 2, 3.'],
   'klok.alarmTier.t3': ['the 24‑hour alarm clock', 'the alarm clock with a.m. and p.m.'],
+  // Rusttafel / Calm Table: a sandpit is a sandbox in the US
+  'rusttafel.act.graven': ['Sandpit', 'Sandbox'],
+  'rusttafel.lockedLead': [
+    'Sprinkling with four colours and the Pond are free. All the colours, the magic spoon, the bottles, Sandpit, Little lights and Colour wind are in the full version.',
+    'Sprinkling with four colors and the Pond are free. All the colors, the magic spoon, the bottles, Sandbox, Little lights and Color wind are in the full version.',
+  ],
   // Speelplek / Playroom
   'speelplek.n.kast': ['Wardrobe', 'Closet'],
   'speelplek.on.kast': ['The wardrobe is open.', 'The closet is open.'],
