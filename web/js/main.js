@@ -1429,7 +1429,15 @@ function applyFreeChoice() {
   if ($('#screen-sections')?.classList.contains('active')) sectionsUi?.render(); // owned now: the block goes
 }
 
-function offerUnlock(lead = '', { fromSettings = false } = {}) {
+// Vraag een ouder (flag 'app-vraag-ouder'; Apple's Kids category, guideline 1.3, and Google's Families policy): in the
+// store apps a child who taps a lock sees no price and no buy button, only "Vraag een ouder", OK and under it the small
+// button Voor ouders (as the website's offer); a grown-up passes the parental gate and only then sees the offer with its price. From Settings (a parent's place) the
+// gate comes first, then the offer. Once the gate is passed (`passed`), the offer's buttons do not ask again.
+const askFirst = () => isOn('app-vraag-ouder') && isNativeApp();
+// Over Bazibo is not behind the gate: in those apps it leaves out "De volledige versie kost eenmalig €1." (about.money)
+if (askFirst()) for (const el of document.querySelectorAll('[data-i18n="about.money"]')) el.hidden = true;
+
+function offerUnlock(lead = '', { fromSettings = false, passed = false } = {}) {
   if (speeltijd?.sleeping()) return; // under Rustig stoppen's closing card nothing offers anything
   const art = `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>`;
   const join = (...parts) => parts.filter(Boolean).join(' ');
@@ -1466,9 +1474,26 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
     showOverlay({ art, title: t('offer.title'), text: join(lead, t('offer.web'), books), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
     return;
   }
+  if (askFirst() && !passed) {
+    const again = () => offerUnlock(lead, { fromSettings, passed: true });
+    if (fromSettings) {
+      askParent(again);
+      return;
+    }
+    showOverlay({
+      art,
+      title: t('offer.title'),
+      text: join(lead, t('offer.askParent')),
+      marks: { text: 'app-vraag-ouder' }, // acceptance only (the apps have no red marks; release.js)
+      buttons: [[t('common.ok'), 'big primary', hideOverlay]],
+      parents: [t('settings.parents'), () => askParent(again)], // the website's way: a small button for parents under OK
+    });
+    return;
+  }
+  const gated = (fn) => (passed ? fn : () => askParent(fn)); // the gate once: a parent who passed it is not asked again
   // the Android app: a small way in for a parent who already has a code (never a price or a link);
   // the iOS app has its way in only in Settings, never next to Apple's purchase (#163)
-  const codeLink = playCode() ? [t('appCode.link'), () => askParent(() => askAppCode())] : null;
+  const codeLink = playCode() ? [t('appCode.link'), gated(() => askAppCode())] : null;
   if (playCode() && storeDown) {
     // Google Play did not answer at startup (a restricted profile without Play, or offline): no buy
     // button that can only fail; the code instead, and the store is asked again for next time
@@ -1478,7 +1503,7 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
       title: t('offer.title'),
       text: join(lead, t('appCode.noStore')),
       buttons: [
-        [t('appCode.enter'), 'big primary', () => askParent(() => askAppCode())],
+        [t('appCode.enter'), 'big primary', gated(() => askAppCode())],
         [t('common.later'), 'big secondary', hideOverlay],
       ],
     });
@@ -1490,8 +1515,8 @@ function offerUnlock(lead = '', { fromSettings = false } = {}) {
     title: t('offer.title'),
     text: join(lead, t('offer.app', { price: price ? ` (${price})` : '' }), books),
     buttons: [
-      [t('offer.buy'), 'big primary', () => askParent(buyFullVersion)],
-      [t('offer.restore'), 'big secondary', () => askParent(restoreFullVersion)],
+      [t('offer.buy'), 'big primary', gated(buyFullVersion)],
+      [t('offer.restore'), 'big secondary', gated(restoreFullVersion)],
       [t('common.later'), 'big secondary', hideOverlay],
     ],
     parents: codeLink,
@@ -1723,7 +1748,9 @@ function askParent(onPass) {
   // in Tafels a child practises the very sums the gate asks: there it asks a written-out number instead
   // (release flag 'tafels-vraag', live since Mark's "alles mag live" of 15 Dec 2026; parental-gate.js makeNumberQuestion)
   const inTafels = !!document.querySelector('.screen.active[id^="screen-tafels"]');
-  const gate = createGate({ lang: getLang(), kind: inTafels && isOn('tafels-vraag') ? 'number' : 'sum' });
+  // in the store apps with 'app-vraag-ouder' (Apple's Kids category, ages 6-8) always the written-out number: an
+  // eight-year-old who knows the tables could work out "zeven keer acht"
+  const gate = createGate({ lang: getLang(), kind: (inTafels && isOn('tafels-vraag')) || askFirst() ? 'number' : 'sum' });
   let input = null;
   const submit = () => {
     const result = gate.check(input.value);
@@ -2012,6 +2039,7 @@ async function boot() {
       verify: (code) => verifyCode(code, { publicKey: unlockKey(), revoked: unlockRevoked() }),
       afterChange: () => renderSettings(),
       inApp: inApp(window),
+      linkInApp: isOn('app-code-link'), // #540: the apps open westerweel.work/code/ too, behind the gate
     });
     if (earlyCount) codeDevices.setCount(...earlyCount);
     earlyCount = null;
