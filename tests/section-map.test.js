@@ -150,7 +150,8 @@ test('the fold rule: a section with a fold and fewer than FOLD_MIN tiles showing
 
 const PLAN = JSON.parse(read('docs/design/mockups-2026-12-sections/taxonomy.json')).aanbevolen;
 const V2 = LAYOUTS.find((l) => l.flag === 'secties-v2');
-const DEFAULT_V2 = ['rekenen', 'taal', 'puzzles', 'tekenen', 'books', 'wereld', 'ik', 'muziek', 'vrij', 'board', 'action'];
+// Mark's default order (mail of 25 Dec 2026, 00:05; Bordspellen, not named, right before Actie)
+const DEFAULT_V2 = ['tekenen', 'puzzles', 'rekenen', 'taal', 'books', 'ik', 'wereld', 'muziek', 'vrij', 'board', 'action'];
 const v2 = only('secties-v2');
 const PLAYERS = resolveFlags(RELEASE, false);
 const ACCEPT = resolveFlags(RELEASE, true);
@@ -159,7 +160,7 @@ const flagsOn = (base) => (f) => released(f, { ...base, 'secties-v2': true });
 
 test("'secties-v2' on: the eleven sections in the proposed default order, every game where taxonomy.json puts it, in its tile order", () => {
   assert.ok(V2, 'the layout is there');
-  // the default order: the proposal of Mark's mail of 24 Dec 2026, 19:30 ("standaard onze nummering ook aanpassen")
+  // the default order: Mark's of 25 Dec 2026, 00:05
   assert.deepEqual(sectionsFor(v2).map((g) => g.id), DEFAULT_V2);
   assert.deepEqual([...V2.order].sort(), PLAN.map(([id]) => id).sort(), 'the plan\'s eleven, each once');
   for (const g of sectionsFor(v2)) assert.equal(g.titleKey, `home.group.${g.id}`);
@@ -374,4 +375,19 @@ test("review #560: a rollback ('secties-v2' off) counts an old section off when 
   assert.deepEqual(storeHidden([], off).length, 0);
   assert.deepEqual(storeHidden(['rekenen', 'taal', 'wereld', 'action'].filter((x) => x !== 'learning'), off), ['action']);
   assert.deepEqual(storeHidden(['learning', 'rekenen', 'taal', 'wereld'], off), ['learning', 'rekenen', 'taal', 'wereld']);
+});
+
+test("re-review of #567: Tekenen of 'sectie-tekenen' is a parent's own switch; a kept choice survives an unrelated change", () => {
+  const tekenOnly = only('sectie-tekenen');
+  // only 'sectie-tekenen' on: switching Tekenen off keeps it off (it is a section there, not one of secties-v2's)
+  assert.deepEqual(storeHidden(['tekenen'], tekenOnly), ['tekenen']);
+  assert.deepEqual(storeHidden(['tekenen'], tekenOnly, LAYOUTS, []), ['tekenen']);
+  // and it never makes Creatief count as off by itself
+  assert.deepEqual(effectiveHidden(['tekenen'], tekenOnly), ['tekenen']);
+  assert.deepEqual(effectiveHidden(['tekenen', 'muziek', 'vrij'], tekenOnly), ['tekenen', 'muziek', 'vrij', 'creative'], 'the ones not there now');
+  // every flag off: a stale Tekenen choice stays when the parent changes something else (Creatief never was off)
+  assert.deepEqual(storeHidden(['tekenen', 'action'], off, LAYOUTS, ['tekenen']), ['tekenen', 'action']);
+  // but Creatief switched on again (it was off by its new sections) takes them with it
+  assert.deepEqual(storeHidden([], off, LAYOUTS, ['tekenen', 'muziek', 'vrij']), []);
+  assert.deepEqual(storeHidden(['action'], off, LAYOUTS, ['rekenen', 'taal', 'wereld']), ['action'], 'Leren on again');
 });

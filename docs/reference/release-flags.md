@@ -145,8 +145,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
   does nothing. Smoke part `volgorde_flow` (part `volgorde`).
   `'test'` since 24 Dec 2026 (Mark's mail of 24 Dec 2026, 17:03, on the second round of the sections plan: "Akkoord.
-  Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, Rekenen, Taal, Wereld, Dit ben ik, Boekenplank,
-  Puzzels, Bordspellen, Tekenen, Muziek, Vrij spelen, Actie ([home sections plan](../plans/home-sections-2026-12.md), the
+  Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, in Mark's default order (mail of 25 Dec 2026,
+  00:05): Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen, Actie ([home sections plan](../plans/home-sections-2026-12.md), the
   recommended option; one more entry of `LAYOUTS` in `web/js/section-map.js`, every game named in its tile order), each
   with its colour (`--bz-<id>-*` in style.css) and its cut-paper mark (`web/js/section-marks.js`, design.json's); the
   logo's ring is unchanged. It supersedes `'sectie-tekenen'` (with both on, Tekenen is this layout's). A parent's switches
