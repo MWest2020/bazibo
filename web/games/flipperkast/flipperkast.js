@@ -19,7 +19,7 @@ import {
   LANE_GUIDE, LANE_Y, BAND, BAND_TOP, FLIP_REST, KICKBACK_Y, cleanAge, litCount, newGame, step, flipperLine,
   archPoints, lowerSide, swimAt, saverOn, helpOn, SPINNERS, SPINNER_Y, fitTable, toScreen, sideOfTouch, KEYS, rng, botInput,
   OUT_GUIDE_X, goalsOf, starsOf as layoutNow, rampPath, GIFT_TIME, archAt, RAMP_ARROW, SKILL_SHOWN, PLUNGER_TOP as SPRING_TOP, bloomFull,
-  skillBand, CHARGE_FLY, chargeOpen,
+  skillBand, CHARGE_FLY, chargeOpen, BALLS, cleanMode,
 } from './rules.js';
 import { INK, PALETTES, ageArt, howSvg, keepSvg } from './art.js';
 import { roundRect, disc, starShape, wallLine, decorate, bumperArt, flipperArt, starTarget, fishStar, holeArt, ballArt, laneArrow, rowIcon, kickbackLight, saverBridge, spinnerArt, orbitChevron, butterflyArt, satelliteArt, slingArt, slingFace, slideArt, petalArt, skillArt, skillStar, rocketTrail, lowerDetail, chargeRing, chargeGiftArt, skillGauge, GAUGE, chargeRadius, chargeAngles } from './draw.js';
@@ -60,6 +60,7 @@ const HITSTOP = 0.045; // seconds the table holds its breath when a star lights 
 const CELEBRATE = 2.2; // seconds of shining before the win card, the ball resting in the hole
 const GLOW = 0.32; // seconds a bumper or slingshot glows softly after a hit (a fade, never a blink)
 const SKILL_ARC = 0.13; // 6-10: half the skill shot's light on the round top (radians): where the gauge's band sends the ball
+const TROUGH_Y = 392; // a game of balls: where the first ball still to come waits in the shooter lane (the next ones under it)
 const SPARK = 0.3; // seconds a little spark takes from a bumper or spinner to the ring round the hole
 const GHOST = 1.1; // seconds the gauge stays, faded, after the spring was let go (where it stopped against the band)
 // (as wide as the band's glow for the widest band, 6-7's)
@@ -206,6 +207,7 @@ export function createFlipperkast(shell) {
         tap();
         sfx.unlock();
         if (locked(age)) shell.offerUnlock(t('flipperkast.lockedLead'));
+        else if (BALLS[age]) startCard(age); // (6-10: how to play, a game of balls or endless)
         else begin(age, newSeed());
       });
       row.appendChild(card);
@@ -221,7 +223,36 @@ export function createFlipperkast(shell) {
 
   // ---------- a game ----------
 
-  function begin(age, seed) {
+  /** The ball mode last chosen for this age ('endless' unless a game of balls was chosen; kept per table). */
+  const modeOf = (age) => cleanMode(age, (store.loadGameOption(meta.id, 'mode', {}) || {})[age]);
+
+  /**
+   * 6-10's start card (Mark's playtest of 25 Dec 2026): the table's how-to the first time, then "Hoe wil je spelen?",
+   * and the two ways: endless (every ball comes back) or a game of balls. The way last chosen comes first; the choice is
+   * kept per table.
+   */
+  function startCard(age) {
+    const a = cleanAge(age);
+    const seen = !!seenHow()[a];
+    const was = modeOf(a);
+    const pick = (mode) => () => {
+      store.saveGameOption(meta.id, 'mode', { ...(store.loadGameOption(meta.id, 'mode', {}) || {}), [a]: mode });
+      if (!seen) store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [a]: true });
+      shell.hideOverlay();
+      begin(a, newSeed(), mode);
+    };
+    const label = (mode) => (mode === 'balls' ? t('flipperkast.mode.balls', { n: BALLS[a] }) : t('flipperkast.mode.endless'));
+    const order = was === 'balls' ? ['balls', 'endless'] : ['endless', 'balls'];
+    shell.showOverlay({
+      art: howSvg(a),
+      title: seen ? t('flipperkast.modeAsk') : t('flipperkast.howTitle'),
+      speak: !seen,
+      text: seen ? t('flipperkast.mode.text', { n: BALLS[a] }) : `${t(`flipperkast.how.${a}`)} ${t('flipperkast.modeAsk')}`,
+      buttons: order.map((mode, i) => [label(mode), i ? 'big secondary' : 'big primary', pick(mode)]),
+    });
+  }
+
+  function begin(age, seed, mode) {
     const a = cleanAge(age);
     if (locked(a)) {
       shell.offerUnlock(t('flipperkast.lockedLead'));
@@ -234,7 +265,8 @@ export function createFlipperkast(shell) {
     // the last setup (layout, mirrored or not) per age: the next game takes another layout
     const avoid = game && game.age === a ? game.st.setup : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
     const won = store.loadRandomSolved(meta.id)[a] || 0;
-    game = { won, st: newGame(a, seed, avoid, won, reduced()), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: FRIEND_Y, t: 0, away: 0 }, sling: { left: 0, right: 0 }, gift: null, trail2: [], skillFx: 0, cgift: null, ghost: null, sparks: [], inBand: false };
+    const m = cleanMode(a, mode ?? modeOf(a));
+    game = { won, st: newGame(a, seed, avoid, won, reduced(), m), mode: m, age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: FRIEND_Y, t: 0, away: 0 }, sling: { left: 0, right: 0 }, gift: null, trail2: [], skillFx: 0, cgift: null, ghost: null, sparks: [], inBand: false };
     sfx.fkTable(game.st.table); // (each table its own sounds)
     store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.setup });
     shell.hideOverlay();
@@ -295,7 +327,7 @@ export function createFlipperkast(shell) {
       text: t('flipperkast.pauseText'),
       buttons: [
         [t('flipperkast.resume'), 'big primary', resume],
-        [t('flipperkast.restart'), 'big secondary', () => (shell.hideOverlay(), begin(game.age, newSeed()))],
+        [t('flipperkast.restart'), 'big secondary', () => (shell.hideOverlay(), begin(game.age, newSeed(), game.mode))],
         [t('flipperkast.toMenu'), 'big secondary', leave],
       ],
     });
@@ -407,11 +439,12 @@ export function createFlipperkast(shell) {
       game.celebrate -= dt;
       // the bumpers shine one after the other while the stars dance
       const k = Math.floor(game.clock * 6) % TABLES[game.st.table].bumpers.length;
-      if (!reduced()) game.glow[`b${k}`] = GLOW;
+      if (!reduced() && !game.over) game.glow[`b${k}`] = GLOW;
       if (game.celebrate <= 0) {
         game.celebrate = 0;
         draw();
-        showWin();
+        if (game.over) showOver();
+        else showWin();
         return;
       }
     }
@@ -633,9 +666,11 @@ export function createFlipperkast(shell) {
         if (e.kind === 'saved') sfx.savedBounce();
         else sfx.ballHome();
         game.back = { x: game.lastBall.x, t: 0, saved: e.kind === 'saved' };
-        const key = e.kind === 'saved' ? 'flipperkast.saved' : 'flipperkast.out';
-        say(t(key));
-        showHint(key, 1.6);
+        // (a game of balls: how many are left, "Nog 2 ballen!")
+        const left = game.st.ballsMax - game.st.lost;
+        const key = e.kind === 'saved' ? 'flipperkast.saved' : Number.isFinite(left) ? (left === 1 ? 'flipperkast.ballsLeft1' : 'flipperkast.ballsLeftN') : 'flipperkast.out';
+        say(t(key, { n: left }));
+        showHint(key, 1.6, { n: left });
       } else if (e.kind === 'ball') {
         game.readySince = performance.now(); // a tap from before the ball arrived does not shoot it
         // the skill shot's line, once (per table, while the app stays open): the child has launched before
@@ -643,6 +678,16 @@ export function createFlipperkast(shell) {
           skillTold.add(game.age);
           showHint('flipperkast.hintSkill', 0);
         } else showHint(game.age === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
+      } else if (e.kind === 'over') {
+        // a game of balls with none left: a calm moment, then the card (what shines stays shining)
+        game.cgift = null;
+        game.over = { lit: e.lit, goals: e.goals };
+        game.finaleSoon = false;
+        showHint('', 0);
+        letGo();
+        sfx.ballHome();
+        say(e.lit ? t('flipperkast.overText', { n: e.lit, all: e.goals }) : t('flipperkast.overNone'));
+        game.celebrate = 0.7;
       } else if (e.kind === 'all') {
         game.cgift = null;
         game.finaleSoon = false;
@@ -876,12 +921,13 @@ export function createFlipperkast(shell) {
 
   // ---------- hints: one short line off the table's field ----------
 
-  function showHint(key, seconds) {
+  function showHint(key, seconds, params) {
     if (!game) return;
     game.hint = key;
+    game.hintParams = params; // (a number in the line: "Nog 2 ballen!")
     game.hintFor = seconds; // 0: until something makes it go
     const el = $('#fk-hint');
-    el.textContent = key ? t(key) : '';
+    el.textContent = key ? t(key, params) : '';
     el.hidden = !key;
     placeHint();
   }
@@ -1063,7 +1109,7 @@ export function createFlipperkast(shell) {
     $('#fk-table').setAttribute('aria-label', t('flipperkast.board', { n: litCount(game.st), all: goalsOf(game.st) }));
     $('#fk-pause').setAttribute('aria-label', t('flipperkast.pauseBtn'));
     $('#screen-flipperkast').dataset.table = game.st.table;
-    if (game.hint) $('#fk-hint').textContent = t(game.hint);
+    if (game.hint) $('#fk-hint').textContent = t(game.hint, game.hintParams);
   }
 
   /** What a screen reader hears (a star that lights, a ball that comes back). */
@@ -1757,6 +1803,11 @@ export function createFlipperkast(shell) {
     if (zone && need(zone.box)) skillArt(ctx, P, ARCH.cx, ARCH.cy, zone.rr, zone.a0, zone.a1, calm ? 0.5 : wave);
     // the rocket ball's flourish at the spring: a gold ring that grows once (not with reduced motion)
     if (game.ring.u && !calm) disc(ctx, LANE_CX, SPRING_TOP - 30, 14 + (0.6 - game.ring.u) * 40, null, `rgba(246,185,43,${game.ring.u * 1.4})`, 5); // (inside the frame)
+    // a game of balls: the balls still to come wait in the shooter lane, high up (none in an endless game)
+    if (Number.isFinite(st.ballsMax) && st.phase !== 'done') {
+      const waiting = Math.max(0, st.ballsMax - st.lost - 1);
+      for (let k = 0; k < waiting; k++) if (need(around(LANE_CX, TROUGH_Y + k * 30, 16))) ballArt(ctx, P, LANE_CX, TROUGH_Y + k * 30, 11);
+    }
     // the spring, and while the ball waits on it a soft arrow beside it showing which way it goes
     const top = PLUNGER_TOP + st.pull * PLUNGER_PULL;
     ctx.strokeStyle = st.table === 'ruimte' ? P.wall : INK; // the coils show on the dark lane too
@@ -1893,7 +1944,7 @@ export function createFlipperkast(shell) {
     if (need([0, -BAND_TOP, W, 0])) slots.forEach((sl, i) => {
       const flying = game.fly.some((f) => f.slot === i);
       const pop = game.ring[`r${i}`] && !calm ? game.ring[`r${i}`] / 0.5 : 0;
-      rowIcon(ctx, P, sl.kind, sl.x, sl.y, sl.on && !flying, game.celebrate > 0 && !calm ? 0.5 + 0.5 * Math.sin(game.clock * 9 + i) : pop * 0.6, st.table, sl.size);
+      rowIcon(ctx, P, sl.kind, sl.x, sl.y, sl.on && !flying, game.celebrate > 0 && !calm && !game.over ? 0.5 + 0.5 * Math.sin(game.clock * 9 + i) : pop * 0.6, st.table, sl.size);
       // (a narrow phone: one icon for the lanes, the loops or the slides, a little dot per goal under it)
       // (the ones still flying up light as they land)
       if (sl.pips) {
@@ -1944,7 +1995,22 @@ export function createFlipperkast(shell) {
       title: t(`flipperkast.win${stars}`),
       text: game.won <= 12 ? `${t('flipperkast.winText')} ${t(`flipperkast.keep.${game.st.table}`)}` : t('flipperkast.winText'),
       buttons: [
-        [t('flipperkast.again'), 'big primary', () => (shell.hideOverlay(), begin(age, newSeed()))],
+        [t('flipperkast.again'), 'big primary', () => (shell.hideOverlay(), begin(age, newSeed(), game.mode))],
+        [t('flipperkast.toMenu'), 'big secondary', leave],
+      ],
+    });
+  }
+
+  /** A game of balls with none left: the table's picture, how many goals shine, Nog een keer (the same way) or the menu. */
+  function showOver() {
+    if (!game || !game.over || !onScreen('flipperkast') || overlayUp()) return;
+    const { age } = game;
+    shell.showOverlay({
+      art: `<span class="fk-ov-table">${ageArt(age)}</span>`,
+      title: t('flipperkast.overTitle'),
+      text: game.over.lit ? t('flipperkast.overText', { n: game.over.lit, all: game.over.goals }) : t('flipperkast.overNone'), // (nothing lit: no '0 of 6')
+      buttons: [
+        [t('flipperkast.again'), 'big primary', () => (shell.hideOverlay(), begin(age, newSeed(), game.mode))],
         [t('flipperkast.toMenu'), 'big secondary', leave],
       ],
     });
@@ -2010,12 +2076,15 @@ export function createFlipperkast(shell) {
             chargeGift: game.st.chargeGift ? game.st.chargeGift.goal : null,
             friend: [...game.st.lit.friend],
             band: skillBand(game.st),
+            mode: game.st.mode,
+            ballsMax: game.st.ballsMax,
+            over: !!game.over,
             skillHit: !!game.st.skillHit,
             ringOpen: chargeOpen(game.st),
           },
-        start: (age, seed = 1) => {
+        start: (age, seed = 1, mode) => {
           if (locked(age)) return false;
-          begin(age, seed >>> 0);
+          begin(age, seed >>> 0, mode);
           return true;
         },
         at,
@@ -2036,6 +2105,14 @@ export function createFlipperkast(shell) {
           for (const kind of [...['lanes', 'loops', 'ramps', 'jackpot', 'friend', 'stars'].filter((x) => x !== last), last]) st.lit[kind] = st.lit[kind].map(() => k-- > 0);
           renderTexts();
           draw();
+          return true;
+        },
+        /** The ball out between the flippers with the saver gone (the smoke test of a game of balls). */
+        drainNow: () => {
+          if (!game || game.st.phase === 'done') return false;
+          Object.assign(game.st, { phase: 'play', gate: true, launchedAt: -100, saverBonus: -100 });
+          Object.assign(game.st.ball, { x: XC, y: 984, vx: 0, vy: 300 });
+          schedule();
           return true;
         },
         /** As if no goal had lit for `s` seconds (screenshots of the quiet help and of space's satellite). */

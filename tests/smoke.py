@@ -21968,6 +21968,99 @@ def flipperkast_rounds(browser, base, problems):
     ctx.close()
 
 
+def flipperkast_modes(browser, base, problems):
+    """Flipperkast's ball modes (Mark's playtest of 25 Dec 2026) in the full version at 390x844 by real taps: 6-7's start
+    card with Oneindig first and "3 ballen", a game of 3 balls with the balls still to come in the shooter lane, "Nog 2
+    ballen!" after one runs out, the calm end card after the third ("Alle ballen gespeeld!", what shone still shining,
+    Nog een keer in the same way), the choice kept per table (3 ballen first next time), 8-10 still Oneindig first, the
+    garden with no ball mode at all; axe on the cards; `shots/flipperkast-modes-*`."""
+    label = "flipperkast modes"
+    H = "window.__bubbels.flipperkast"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, owned=True, release=FK_ON)
+    page.locator("#tile-flipperkast").scroll_into_view_if_needed()
+    page.locator("#tile-flipperkast").tap()
+    page.wait_for_timeout(200)
+
+    def card(age):
+        page.locator(f"#flipperkast-menu .fk-age[data-age='{age}']").tap()
+        page.wait_for_timeout(250)
+        return card_buttons(page) if where(page)[1] else []
+
+    first = card("a6")
+    if first != ["Oneindig", "3 ballen"]:
+        problems.append(f"{label}: 6-7's start card offers {first}")
+    page.screenshot(path=str(SHOTS / "flipperkast-modes-card-390x844.png"))
+    vm_axe(page, "flipperkast-mode-card", problems)
+    page.locator("#ov-buttons button", has_text="3 ballen").tap()
+    page.wait_for_timeout(300)
+    st = fk_state(page)
+    if st["mode"] != "balls" or st["ballsMax"] != 3:
+        problems.append(f"{label}: the game is {st['mode']} with {st['ballsMax']} balls")
+    page.screenshot(path=str(SHOTS / "flipperkast-modes-balls-390x844.png"))
+    page.evaluate(f"{H}.drainNow()")
+    page.wait_for_timeout(500)
+    hint = page.inner_text("#fk-hint").strip()
+    if hint != "Nog 2 ballen!":
+        problems.append(f"{label}: after the first ball out the line is {hint!r}")
+    for _ in range(2):
+        for _ in range(30):
+            if fk_state(page)["phase"] == "ready":
+                break
+            page.wait_for_timeout(100)
+        page.evaluate(f"{H}.drainNow()")
+        page.wait_for_timeout(300)
+    for _ in range(40):
+        if where(page)[1]:
+            break
+        page.wait_for_timeout(100)
+    title = page.inner_text("#ov-title").strip() if where(page)[1] else ""
+    if title != "Alle ballen gespeeld!" or not fk_state(page)["over"]:
+        problems.append(f"{label}: after the third ball the card says {title!r}")
+    text = page.inner_text("#ov-text") if where(page)[1] else ""
+    if "Nog een keer" not in text or " 0 van" in text or text.startswith("0 "):
+        problems.append(f"{label}: the end card's line is {text!r}")
+    page.screenshot(path=str(SHOTS / "flipperkast-modes-over-390x844.png"))
+    vm_axe(page, "flipperkast-over-card", problems)
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(300)
+    if fk_state(page)["mode"] != "balls" or fk_state(page)["over"]:
+        problems.append(f"{label}: Nog een keer gave {fk_state(page)['mode']}")
+    page.locator("#fk-pause").tap()
+    page.wait_for_timeout(200)
+    page.locator("#ov-buttons button").last.tap()
+    page.wait_for_timeout(300)
+    again = card("a6")
+    if again[:1] != ["3 ballen"]:
+        problems.append(f"{label}: 6-7's choice not kept: {again}")
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(250)
+    page.locator("#fk-pause").tap()
+    page.wait_for_timeout(200)
+    page.locator("#ov-buttons button").last.tap()
+    page.wait_for_timeout(300)
+    space = card("a8")
+    if space[:1] != ["Oneindig"]:
+        problems.append(f"{label}: 8-10's card offers {space} (its own choice, Oneindig first)")
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(250)
+    if fk_state(page)["mode"] != "endless":
+        problems.append(f"{label}: 8-10 Oneindig gave {fk_state(page)['mode']}")
+    page.locator("#fk-pause").tap()
+    page.wait_for_timeout(200)
+    page.locator("#ov-buttons button").last.tap()
+    page.wait_for_timeout(300)
+    garden = card("a3")
+    if any("ballen" in b for b in garden):
+        problems.append(f"{label}: the garden offers a game of balls: {garden}")
+    if where(page)[1]:
+        page.locator("#ov-buttons button").first.tap()
+        page.wait_for_timeout(250)
+    if fk_state(page)["mode"] != "endless" or fk_state(page)["ballsMax"] not in (None, float("inf")):
+        problems.append(f"{label}: the garden is {fk_state(page)['mode']}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 # ---------- Mollentuin (Mole Garden) ----------
 
 def ml_state(page):
@@ -37339,9 +37432,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "rusttafel-full": (rusttafel_full,),
          "rusttafel-layouts": (rusttafel_layouts,),
          "sps": (sps_flow, sps_layouts),
-         "flipperkast": (flipperkast_hidden, flipperkast_flow, flipperkast_layouts, flipperkast_rounds),
+         "flipperkast": (flipperkast_hidden, flipperkast_flow, flipperkast_layouts, flipperkast_rounds, flipperkast_modes),
          "flipperkast-flow": (flipperkast_flow,),
-         "flipperkast-layouts": (flipperkast_layouts,), "flipperkast-rounds": (flipperkast_rounds,),
+         "flipperkast-layouts": (flipperkast_layouts,), "flipperkast-rounds": (flipperkast_rounds,), "flipperkast-modes": (flipperkast_modes,),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
          "willekeurig": (willekeurig,),
@@ -37555,6 +37648,7 @@ FULL_RUN = [
     ("flipperkast_flow", flipperkast_flow),
     ("flipperkast_layouts", flipperkast_layouts),
     ("flipperkast_rounds", flipperkast_rounds),
+    ("flipperkast_modes", flipperkast_modes),
     ("sps_flow", sps_flow),
     ("sps_layouts", sps_layouts),
     ("kralen_flow", kralen_flow),

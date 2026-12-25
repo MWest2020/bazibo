@@ -30,27 +30,38 @@ to everyone (concepts only).
     (`TABLES.zee.ramp`; with the help any ball going up, the mouth a little wider) rides it: drawn over the table, not
     simulated, round its bend and down the side, out of its spout at the inlane's top so it rolls onto the flipper. Once
     its rides are done it takes only a fast ball (the other goals get their shots too). The ball
-    saver holds for the first 8 seconds after a launch; the outlanes stay closed.
+    saver holds for the first 6 seconds after a launch (8 before Mark's playtest of 25 Dec 2026); the outlanes stay closed.
   - **8-10, de ruimte** (space): planets for bumpers, three stars, three lanes (one lit at the start, a different one from
     game to game) and a loop over the top, the quickest ball, open outlanes with a kickback in each (it sends one ball
-    back up, its little arrow lit while it still can; a new ball or a loop lights both again) and a ball saver of 5
+    back up, its little arrow lit while it still can; a new ball or a loop lights both again) and a ball saver of 4 (5 before Mark's playtest)
     seconds. All three lanes lit launch the rocket ball from the spring by itself (once a game; a warm marble of its own
     with a little flame, stars bursting from the spring as it goes): two balls in play, they
     bounce off each other, both light goals; one that runs out while two are in play only goes (never lost, never the
     saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
-    state in, `PER_BALL`; the rocket ball playing on alone keeps its own look, `st.mainRocket`). Late in a game: one goal left dark and none lit for `friendGift` seconds (32 since round 15, was 26; the quiet
+    state in, `PER_BALL`; the rocket ball playing on alone keeps its own look, `st.mainRocket`). Late in a game: one goal left dark and none lit for `friendGift` seconds (40 since Mark's playtest of 25 Dec 2026, 32 since round 15, 26 before; the quiet
     help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
     jackpot) and lights it (`GIFT_TIME`; a ball that runs out while it flies turns it back, and it comes again once a
     ball plays), so a game never drags on over its last goal.
 - **The ring round the hole** (the sea and space, round 13): every bumper hit lights one of the small lights under the
-  hole and every fast pass through a spinner (`CHARGE_SPIN_V`) two (`CHARGE_SPIN`); full (`charge.need`: 6 on the sea,
-  `CHARGE_NEED` 8 in space) the hole sends its gift (`CHARGE_FLY`): on the sea a bubble to the dark star nearest the
+  hole and every fast pass through a spinner (`CHARGE_SPIN_V`) two (`CHARGE_SPIN`); full (`charge.need`: `CHARGE_NEED`, 8 on both; the sea had 6
+  before Mark's playtest) the hole sends its gift (`CHARGE_FLY`): on the sea a bubble to the dark star nearest the
   hole, in space a shooting star to a dark lane first (so bumper hits can light the last lane, and with it the rocket
   ball), else to a star. Then the ring starts again. With nothing of those kinds left dark the ring goes out (it neither
   fills nor sounds: it never promises what it cannot bring); never in the last shot, and a gift lands only while a ball
-  plays (never a rocket ball beside one waiting on the spring). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  plays (never a rocket ball beside one waiting on the spring). Space's moon pops the ball up through the middle lane at a
+  slant (`POP_SLANT`) and takes it again only once it has come down below the moon (`HOLE_REARM`, Mark's playtest: it
+  used to go straight up and fall back in, 57% of pops within 3 s; now about 8%). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
   two sea games and one or two in a space game. The line "Elke botsing vult een lichtje bij het gat" once a
   table while the app is open, at the first light.
+- **Ball modes** (Mark's playtest of 25 Dec 2026: "een oneindig ballen mode en een 3 ballen modus (of 5)"): 6-7 and 8-10
+  start from a card with two ways to play, `Oneindig` (every ball comes back, as before) and `3 ballen` (`BALLS`; the way
+  last chosen comes first, kept per table in the save's game option `mode`; the first time the card also holds the how-to).
+  In a game of balls the balls still to come wait high up in the shooter lane; one that runs out unsaved says "Nog 2
+  ballen!" / "Nog 1 bal!"; the ball saver holds as always. After the last one the game ends calmly (`st.ballsMax`, event
+  `over`): a short pause, then the card "Alle ballen gespeeld!" with how many goals shine ("Nog een keer? Dan gaan de
+  sterren stralen!" when none), Nog een keer in the same way, or the menu; nothing is taken away, no stars are saved for
+  it. Measured with the simple player: space is finished in about three of four games of 3 balls, the sea nearly always.
+  The garden (3-5) has no ball mode: the youngest tier is never losable (AGENTS.md).
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
   along the outer side feeding the flipper at its pivot, and a tall narrow triangular slingshot inside it (`SLING`,
   `SLING_OPEN` for 8-10, whose inlane starts lower, inside the outlane's guide). Each inlane ends in a short gentler piece on 3-5 and 6-7 (the
@@ -62,8 +73,8 @@ to everyone (concepts only).
   run straight down under each pivot.
 - **The skill shot** (6-10, a gauge since round 13; the launch line says "Tik om te schieten, of houd vast tot de ster"
   and the 6-7 and 8-10 how-to cards tell to let go at the star on the meter): while the ball waits on the spring a tall gauge stands in the
-  shooter lane above it (`GAUGE`) with a gold band and a star beside it (`st.skill.band`, a share of a full pull; 0.24
-  wide for 6-7, 0.2 for 8-10, somewhere in `SKILL_BAND`, the same place for a whole game (a timing to learn; a new game,
+  shooter lane above it (`GAUGE`) with a gold band and a star beside it (`st.skill.band`, a share of a full pull; 0.2
+  wide for 6-7, 0.17 for 8-10 since Mark's playtest (were 0.24 and 0.2), somewhere in `SKILL_BAND`, the same place for a whole game (a timing to learn; a new game,
   another place); a quick tap never reaches it; a soft note as the fill enters it; outside it the fill is a quiet ink tint). Holding
   fills the gauge (`PULL_FULL` 1.1 s for a full pull; the ratchet ticks); inside the band the fill turns gold and the
   band glows. Let go there and the launch is a skill shot: where the ball first leaves the round top a sparkle, a happy
@@ -91,7 +102,8 @@ to everyone (concepts only).
   on the slide, two balls in a ring for the jackpot, and last the hole's own little picture (flower, shell, moon), gold
   once it glows. On a phone 400 CSS px wide or less the row is compact: the lanes, the loops and the slides each take
   one icon with a little dot per goal under it (gold once lit), with a little more room after the pause button.
-- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 18 s on the sea (12 before round 15), 20 s in space; on the
+- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 24 s on the sea, 26 s in space since Mark's
+  playtest of 25 Dec 2026, "iets aan de makkelijke kant" (18 and 20 before; the sea 12 before round 15); on the
   sea it also takes any ball going up into the slide, and up a side to the top of the round top counts as the loop), and the stars still dark glow, the hole glows softly,
   draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
@@ -208,9 +220,10 @@ to everyone (concepts only).
   near (`botInput`; it lets a ball fed by the inlane roll down the flipper before it flips) finishes every table (every
   layout, the last shot included) on 24 seeds, the replays on 12, the median game within two minutes, and a child
   tapping at random finishes the garden without losing a ball. Measured with that player at skill 0.5 (30 seeds, 25 Dec
-  2026, round 15): the garden about 23 s (the slowest 59 s; a child tapping at random about 29 s), the sea about 26 s
-  (the slowest about 100 s; a replay about 26 s), space about 37 s (the slowest about 85 s; its jackpot replay about
-  50 s, the two-loop one about 73 s); no game put back on the spring.
+  2026, after Mark's playtest: a quicker ball, a shorter saver and later helpers for 6-10): the garden about 23 s (the
+  slowest 59 s; a child tapping at random about 29 s), the sea about 39 s (the slowest about 96 s; a replay about 40 s; it
+  was 26 s), space about 41 s (the slowest about 113 s; its jackpot replay about 58 s, the two-loop one about 65 s); no
+  game put back on the spring.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
 
@@ -233,7 +246,9 @@ to everyone (concepts only).
   `flipperkast_rounds` (also alone as `flipperkast-rounds`) at 390x844 in the full version: the skill shot's gauge and
   its band, a real hold and let go (a skill shot or its calm line), the ring round the hole filled by bumper hits until
   its gift lights a goal on the sea and in space, the garden's three flowers calling the butterfly; no redraw ghosts
-  while the gift flies or the gauge fades (`shots/flipperkast-r13-*`).
+  while the gift flies or the gauge fades (`shots/flipperkast-r13-*`); `flipperkast_modes` (also alone as
+  `flipperkast-modes`): the ball modes by real taps (the start card, a game of 3 balls to its end card, the choice kept per
+  table, the garden endless only; axe; `shots/flipperkast-modes-*`).
 - Speed: `uv run --with playwright python tools/flipperkast-fps.py` (each table with the demo player, a phone and a
   tablet, the CPU slowed 4 times).
 
