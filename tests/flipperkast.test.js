@@ -7,7 +7,8 @@ import {
   step, substeps, litCount, allLit, outside, launchSpeed, botInput, rng, fitTable, toScreen, toTable, sideOfTouch, KEYS,
   pickLayout, pickSetup, setupCode, layoutStars, starsOf, swimAt, saverOn, HOLD_TIME, KICKBACK_Y, HELD_DROP, lowerSide, SLING,
   SLING_OPEN, rampPath, rampAt, rampExit, goalsOf, ballsOf, SKILL_RANGE, archAt, TAP_POWER, PULL_FULL, GIFT_TIME, jackpotFor,
-  helpOn, HELP_WAIT, OUT_GUIDE_X, RAMP_ARROW, SKILL_SHOWN,
+  helpOn, HELP_WAIT, OUT_GUIDE_X, RAMP_ARROW, SKILL_SHOWN, SKILL_ALWAYS, SKILL_BAND, skillBand, leaveAngle, CHARGE_NEED,
+  CHARGE_SPIN, CHARGE_FLY, darkGoals, SPINNERS, SPINNER_Y,
 } from '../web/games/flipperkast/rules.js';
 import { meta } from '../web/games/flipperkast/meta.js';
 import { tileSvg, ageArt, howSvg, PALETTES, INK } from '../web/games/flipperkast/art.js';
@@ -124,11 +125,12 @@ test('ages and the free part: the garden (3-5) free, the sea (6-7) and space (8-
   assert.equal(meta.isLocked({ age: 'a8' }, false), true);
   for (const age of AGE_IDS) assert.equal(meta.isLocked({ age }, true), false);
   assert.equal(cleanAge('x'), 'a3');
-  // the garden: 3 stars; the sea: 3 stars, the fish's star, a loop and the slide; space: 3 stars, 3 lanes and a loop
-  assert.deepEqual(AGE_IDS.map((a) => goalCount(a)), [3, 6, 7]);
+  // the garden: 4 stars and the butterfly's visit; the sea: 3 stars, the fish's star, a loop and the slide; space: 3
+  // stars, 3 lanes and a loop
+  assert.deepEqual(AGE_IDS.map((a) => goalCount(a)), [5, 6, 7]);
   // once a table was finished: the sea asks two rides on the slide, space the jackpot (then two loops, in turn)
-  assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 1)), [3, 7, 8]);
-  assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 2)), [3, 7, 8]);
+  assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 1)), [5, 7, 8]);
+  assert.deepEqual(AGE_IDS.map((a) => goalCount(a, 2)), [5, 7, 8]);
   assert.equal(newGame('a6', 1, -1, 1).lit.ramps.length, 2);
   assert.equal(newGame('a8', 1, -1, 1).lit.jackpot.length, 1);
   assert.equal(newGame('a8', 1, -1, 1).lit.loops.length, 1);
@@ -654,6 +656,19 @@ test('the goal: every star (and every lane, loop and slide) lit, then the glowin
         for (let j = 0; j < 400 && !(st.lit.ramps[i] && st.phase === 'play'); j++) events.push(...step(st, {}, TR));
         assert.ok(st.lit.ramps[i], `${age}: slide ${i} lit`);
       });
+      // the garden: the three flowers in bloom call the butterfly, and her first visit is a goal
+      st.lit.friend.forEach(() => {
+        tb.bumpers.forEach(([x, y, r]) => {
+          put(x, y - r - AGES[age].R - 4, 0, 300);
+          st.time += 1; // (the bumper's own pause between kicks)
+          for (let k = 0; k < 6; k++) events.push(...step(st, {}, TR));
+        });
+        put(XC, 600, 0, 0);
+        for (let k = 0; k < Math.ceil(GIFT_TIME / STEP) + 4 && !st.lit.friend[0]; k++) events.push(...step(st, {}, TR));
+        assert.ok(st.lit.friend[0] && events.some((e) => e.kind === 'friend'), `${age}: the butterfly's visit`);
+        put(XC, 600, 0, 0);
+        events.push(...step(st, {}, TR));
+      });
       assert.equal(st.finale, true, 'every star shines: the hole glows');
       assert.ok(events.some((e) => e.kind === 'finale'));
       assert.notEqual(st.phase, 'done', 'not done before the last shot');
@@ -1043,57 +1058,55 @@ function launchSkill(age, seed, hold, zone = null) {
   return { st, ev };
 }
 
-test('the skill shot: a glowing zone on the round top per ball; the hold decides where the ball leaves it; inside it, the nearest dark star lights', () => {
-  // wide for 3-5, narrower for 6-7, narrowest for 8-10
-  assert.ok(AGES.a3.skill > AGES.a6.skill && AGES.a6.skill > AGES.a8.skill);
-  for (const age of AGE_IDS) {
-    const st = newGame(age, 7);
-    assert.ok(st.skill && st.skill.a >= SKILL_RANGE[0] && st.skill.a <= SKILL_RANGE[1], `${age}: a zone on the round top`);
-    // the zone sits over the field (never over the shooter lane)
-    const p = archAt(age, st.skill.a + Math.min(st.skill.w, SKILL_SHOWN));
-    assert.ok(p.x < LANE_X, `${age}: the zone over the field`);
-    // a longer hold leaves the round top further over (a smaller angle): a child can learn it
-    const where = (hold) => {
-      const { ev, st: g } = launchSkill(age, 3, hold, { a: 0, w: 0 });
-      assert.ok(ev.some((e) => e.kind === 'skillMiss') && !g.skill);
-      return g.skillAt;
-    };
-    // a tap leaves on the right; longer holds leave further over (with a little scatter), a full pull runs all the way round
-    const tap = where(1);
-    const holds = [0.15, 0.3, 0.45, 0.6, 0.75].map((q) => where(Math.round((q * PULL_FULL) / STEP)));
-    const full = where(Math.round(PULL_FULL / STEP) + 2);
-    assert.ok(holds.every((a) => a <= tap + 0.03), `${age}: the tap leaves furthest right (${(tap / Math.PI).toFixed(2)}π vs ${holds.map((a) => (a / Math.PI).toFixed(2))})`);
-    assert.ok(holds[4] < tap - 0.15, `${age}: a long hold leaves well over (${(holds[4] / Math.PI).toFixed(2)}π)`);
-    assert.ok(full < Math.PI * 1.1, `${age}: a full pull runs all the way round`);
-    assert.ok(tap <= SKILL_RANGE[1] + 0.06 && Math.min(...holds) <= SKILL_RANGE[0] + 0.4, `${age}: the zone's range is where launches leave the round top`);
-    // a zone where a tap leaves: the tap is a skill shot, and the dark star nearest the zone lights
-    const hit = launchSkill(age, 3, 1, { a: tap, w: AGES[age].skill });
-    const skill = hit.ev.find((e) => e.kind === 'skill');
-    if (age === 'a3') assert.ok(skill && skill.i === -1, '3-5: a sparkle and a sound only');
-    else {
-      assert.ok(skill && skill.i >= 0 && hit.st.lit.stars[skill.i], `${age}: a skill shot lit a star`);
-      assert.ok(hit.ev.some((e) => e.kind === 'star' && e.skill && e.i === skill.i));
+test('the skill shot (6-10): a gold band on the gauge, in one place for a game; let go inside it and the ball sparkles where it leaves the round top, the nearest dark star lights; the same hold every time; 3-5: every launch sparkles', () => {
+  assert.equal(AGES.a3.skill, SKILL_ALWAYS);
+  assert.ok(AGES.a6.skill > AGES.a8.skill, '8-10: a narrower band');
+  const steps = (q) => Math.max(1, Math.round((q * PULL_FULL) / STEP));
+  for (const age of ['a6', 'a8']) {
+    for (let seed = 1; seed <= 12; seed++) {
+      const st = newGame(age, seed);
+      const band = skillBand(st);
+      assert.ok(band && band[0] >= SKILL_BAND[0] - 1e-9 && band[1] <= SKILL_BAND[1] + 1e-9, `${age} seed ${seed}: a band on the gauge ${band}`);
+      assert.ok(Math.abs(band[1] - band[0] - AGES[age].skill) < 1e-9);
+      // its light on the round top: where a pull in the middle of the band sends the ball, over the field
+      assert.equal(st.skill.a, leaveAngle(age, (band[0] + band[1]) / 2));
+      assert.ok(st.skill.a > Math.PI && archAt(age, st.skill.a).x < LANE_X, `${age}: the light over the field`);
     }
-    // missed: nothing but a quiet miss (no star, nothing lost)
-    const miss = launchSkill(age, 3, 1, { a: SKILL_RANGE[0], w: 0.01 });
-    assert.ok(miss.ev.some((e) => e.kind === 'skillMiss') && !miss.ev.some((e) => e.kind === 'skill' || (e.kind === 'star' && e.skill)));
-    assert.equal(miss.st.lost, 0);
+    const band = skillBand(newGame(age, 5));
+    const mid = (band[0] + band[1]) / 2;
+    // let go inside the band: a skill shot, the same every time (the band is in the gauge's terms: learnable)
+    for (let k = 0; k < 2; k++) {
+      const hit = launchSkill(age, 5, steps(mid));
+      const sk = hit.ev.find((e) => e.kind === 'skill');
+      assert.ok(sk && sk.i >= 0 && hit.st.lit.stars[sk.i], `${age}: a skill shot lit a star`);
+      assert.ok(hit.ev.some((e) => e.kind === 'star' && e.skill && e.i === sk.i));
+      assert.equal(sk.a, hit.st.skillAt, 'it sparkles where the ball left the round top');
+    }
+    // too short or too long: a quiet miss that says which way (no star, nothing lost)
+    for (const [q, way] of [[band[0] - 0.08, 'longer'], [Math.min(1, band[1] + 0.08), 'shorter']]) {
+      const miss = launchSkill(age, 5, steps(q));
+      const m = miss.ev.find((e) => e.kind === 'skillMiss');
+      assert.ok(m && m.way === way, `${age}: ${q.toFixed(2)} is a miss, ${way}`);
+      assert.ok(!miss.ev.some((e) => e.kind === 'skill' || (e.kind === 'star' && e.skill)));
+      assert.equal(miss.st.lost, 0);
+    }
+    // a quick tap never reaches the band
+    assert.ok(launchSkill(age, 5, 1).ev.some((e) => e.kind === 'skillMiss'), `${age}: a tap is no skill shot`);
   }
-  // 3-5: every launch is a skill shot (no timing asked); 8-10 needs a feel for the spring
-  const rate = (age) => {
-    let n = 0;
-    for (let seed = 1; seed <= 40; seed++) if (launchSkill(age, seed, 1).ev.some((e) => e.kind === 'skill')) n++;
-    return n / 40;
-  };
-  const r3 = rate('a3');
-  assert.ok(r3 >= 0.95, `3-5: a tap hit the zone ${Math.round(r3 * 100)}% of the time`);
-  assert.ok(rate('a8') < r3, '8-10: narrower');
-  // a new ball gets a new zone
+  // 3-5: every launch is a skill shot (no timing asked)
+  let n = 0;
+  for (let seed = 1; seed <= 40; seed++) if (launchSkill('a3', seed, 1).ev.some((e) => e.kind === 'skill')) n++;
+  assert.ok(n >= 38, `3-5: a tap sparkled ${n}/40 times`);
+  assert.equal(skillBand(newGame('a3', 1)), null, '3-5: no band on the gauge');
+  // the band keeps its place for the whole game (a timing to learn), a new game puts it elsewhere
+  const games = new Set();
+  for (let seed = 1; seed <= 12; seed++) games.add(skillBand(newGame('a6', seed))[0].toFixed(3));
+  assert.ok(games.size >= 6, `new games, new places: ${[...games]}`);
   const st = newGame('a6', 2);
-  const zones = new Set();
+  const bands = new Set();
   const rand = rng(4);
   for (let k = 0; k < 6; k++) {
-    zones.add(st.skill?.a.toFixed(3));
+    bands.add(skillBand(st)?.[0].toFixed(3));
     st.phase = 'play';
     st.gate = true;
     st.launchedAt = -100;
@@ -1101,7 +1114,7 @@ test('the skill shot: a glowing zone on the round top per ball; the hold decides
     st.ball = { x: XC, y: DRAIN_Y - 4, vx: 0, vy: 300 };
     for (let i = 0; i < 200 && st.phase !== 'ready'; i++) step(st, {}, rand);
   }
-  assert.ok(zones.size >= 4, `new zones: ${[...zones]}`);
+  assert.equal(bands.size, 1, `one band for the whole game: ${[...bands]}`);
 });
 
 test('the sea: a ball shot up into the slide rides it round and comes out into the inlane, onto the flipper; it is a goal', () => {
@@ -1296,8 +1309,8 @@ test('space replays: the jackpot (a ball into the moon while two are in play); m
   assert.equal(st.phase, 'play');
 });
 
-test('the garden: two flowers in bloom call the butterfly (a hit on one in bloom goes to another); it lights the dark star nearest them, and they bloom again; every launch sparkle makes the flower nearest it bloom', () => {
-  assert.equal(TABLES.tuin.giftAt, 2);
+test('the garden: three flowers in bloom call the butterfly (a hit on one in bloom goes to another); her first visit is a goal of its own, after that she brings the dark star nearest the flowers; a launch blooms nothing', () => {
+  assert.equal(TABLES.tuin.giftAt, 3);
   const st = newGame('a3', 0);
   st.phase = 'play';
   st.gate = true;
@@ -1309,59 +1322,194 @@ test('the garden: two flowers in bloom call the butterfly (a hit on one in bloom
     st.time += 1; // (the bumper's own pause between kicks)
     for (let k = 0; k < 6; k++) ev.push(...step(st, {}, TR));
   };
+  const land = () => {
+    st.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+    const out = [];
+    for (let k = 0; k < Math.ceil(GIFT_TIME / STEP) + 2; k++) out.push(...step(st, {}, TR));
+    return out;
+  };
   hit(0);
-  assert.deepEqual(st.bloom, [1, 0, 0]);
-  assert.ok(!ev.some((e) => e.kind === 'bloom') && st.gift === null, 'one flower: no butterfly yet');
   hit(0); // (that flower is in bloom: the next one blooms)
   assert.deepEqual(st.bloom, [1, 1, 0]);
-  assert.equal(ev.filter((e) => e.kind === 'petal').length, 2);
-  const bloom = ev.find((e) => e.kind === 'bloom');
-  assert.ok(bloom && bloom.i >= 0 && st.gift && st.gift.goal === 'stars', 'two in bloom: the butterfly flies');
-  // the star nearest the flowers
-  const d = (i) => Math.hypot(starsOf(st)[i][0] - XC, starsOf(st)[i][1] - 330);
-  assert.ok([0, 1, 2].every((i) => d(bloom.i) <= d(i)));
-  // more hits on the way add nothing; then it lands: the star lights, the flowers start again
+  assert.ok(!ev.some((e) => e.kind === 'bloom') && st.gift === null, 'two flowers: no butterfly yet');
   hit(2);
-  assert.deepEqual(st.bloom, [1, 1, 0]);
-  st.ball = { x: XC, y: 600, vx: 0, vy: 0 };
-  const ev2 = [];
-  for (let k = 0; k < Math.ceil(GIFT_TIME / STEP) + 2; k++) ev2.push(...step(st, {}, TR));
-  assert.ok(st.lit.stars[bloom.i] && ev2.some((e) => e.kind === 'star' && e.gift && e.i === bloom.i), 'the butterfly lit the star');
+  assert.deepEqual(st.bloom, [1, 1, 1]);
+  assert.equal(ev.filter((e) => e.kind === 'petal').length, 3);
+  const visit = ev.find((e) => e.kind === 'bloom');
+  assert.ok(visit && visit.goal === 'friend' && st.gift && st.gift.goal === 'friend', 'all three in bloom: the butterfly comes');
+  hit(1); // (more hits on the way add nothing)
+  assert.deepEqual(st.bloom, [1, 1, 1]);
+  const ev2 = land();
+  assert.ok(st.lit.friend[0] && ev2.some((e) => e.kind === 'friend' && e.first), 'her visit is a goal');
+  assert.ok(!ev2.some((e) => e.kind === 'star'), 'no star from the visit');
   assert.ok(ev2.some((e) => e.kind === 'bloomReset'));
   assert.deepEqual(st.bloom, [0, 0, 0]);
+  // the next time she brings the dark star nearest the flowers
+  ev.length = 0;
+  hit(0);
+  hit(1);
+  hit(2);
+  const gift = ev.find((e) => e.kind === 'bloom');
+  assert.ok(gift && gift.goal === 'stars' && gift.i >= 0);
+  const d = (i) => Math.hypot(starsOf(st)[i][0] - XC, starsOf(st)[i][1] - 330);
+  assert.ok(starsOf(st).every((_, i) => d(gift.i) <= d(i)));
+  const ev3 = land();
+  assert.ok(st.lit.stars[gift.i] && ev3.some((e) => e.kind === 'star' && e.gift && e.i === gift.i), 'the butterfly lit the star');
   // only the garden blooms
   assert.deepEqual(newGame('a6', 1).bloom, []);
-  // every launch in the garden: the sparkle on the round top makes the flower nearest it bloom (no star from it)
+  assert.deepEqual(newGame('a6', 1).lit.friend, []);
+  // a launch's sparkle in the garden blooms nothing and lights nothing (the flowers are the ball's to hit)
   for (let seed = 1; seed <= 8; seed++) {
     const g = newGame('a3', seed);
     const rr = rng(seed);
     step(g, { pull: true }, rr);
     const e3 = [];
     for (let i = 0; i < 500 && g.skill; i++) e3.push(...step(g, {}, rr));
-    const sk = e3.find((e) => e.kind === 'skill');
-    const p = archAt('a3', sk.a);
-    const near = TABLES.tuin.bumpers.map(([x, y]) => Math.hypot(x - p.x, y - p.y));
-    const want = near.indexOf(Math.min(...near));
-    assert.ok(e3.some((e) => e.kind === 'petal' && e.i === want), `seed ${seed}: the flower nearest the sparkle blooms`);
-    assert.ok(!e3.some((e) => e.kind === 'star'), `seed ${seed}: no star from the launch`);
+    assert.ok(e3.some((e) => e.kind === 'skill'), `seed ${seed}: the sparkle`);
+    assert.ok(!e3.some((e) => e.kind === 'petal' || e.kind === 'star'), `seed ${seed}: nothing from the launch`);
   }
-  // measured with the simple player: the butterfly's gift in most garden games
-  let gifts = 0;
+  // measured with the simple player: the flowers call the butterfly in most garden games (not only her help at the end)
+  let visits = 0;
   for (let seed = 1; seed <= 30; seed++) {
     const g = newGame('a3', seed);
     const rand = rng(seed * 7919 + 5);
     const me = {};
     let got = false;
-    for (let i = 0; i < 60 / STEP && g.phase !== 'done'; i++) for (const e of step(g, botInput(g, me, rand, 0.5), rand)) if (e.kind === 'star' && e.gift) got = true;
-    if (got) gifts++;
+    for (let i = 0; i < 90 / STEP && g.phase !== 'done'; i++) for (const e of step(g, botInput(g, me, rand, 0.5), rand)) if (e.kind === 'bloom') got = true;
+    if (got) visits++;
   }
-  assert.ok(gifts >= 18, `the butterfly's gift in ${gifts}/30 garden games`);
+  assert.ok(visits >= 24, `the flowers called the butterfly in ${visits}/30 garden games`);
+});
+
+test('the garden: one goal left dark a long while: the butterfly brings it (before the quiet help, which aims at stars only), so a 3-5 game never drags', () => {
+  const wait = TABLES.tuin.friendGift;
+  assert.ok(wait >= 15 && wait < HELP_WAIT.a3, `the butterfly after ${wait} s, before the quiet help at ${HELP_WAIT.a3} s`);
+  for (const last of ['stars', 'friend']) {
+    const st = newGame('a3', 3);
+    st.lit.stars = st.lit.stars.map((_, i) => last === 'friend' || i > 0);
+    st.lit.friend = [last === 'stars'];
+    st.phase = 'play';
+    st.gate = true;
+    st.hole.cool = Infinity;
+    st.lastGoalAt = st.time - wait - 0.1;
+    st.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+    const ev = [];
+    for (let k = 0; k < Math.ceil(GIFT_TIME / STEP) + 4; k++) ev.push(...step(st, {}, TR));
+    assert.ok(ev.some((e) => e.kind === 'friendGift' && e.goal === last), `${last}: the butterfly flies`);
+    assert.ok(darkGoals(st).length === 0, `${last}: and lights it`);
+  }
+  // measured: the slowest of 40 garden games with the simple player
+  let worst = 0;
+  const times = [];
+  for (let seed = 1; seed <= 40; seed++) {
+    const g = newGame('a3', seed);
+    const rand = rng(seed * 7919 + 5);
+    const me = {};
+    for (let i = 0; i < 300 / STEP && g.phase !== 'done'; i++) step(g, botInput(g, me, rand, 0.5), rand);
+    worst = Math.max(worst, g.time);
+    times.push(g.time);
+  }
+  times.sort((a, b) => a - b);
+  // longer than before (the butterfly's visit and a fourth star: about half a minute), never a long hunt
+  assert.ok(times[20] >= 20 && times[20] <= 40, `the median garden game takes ${times[20].toFixed(0)} s`);
+  assert.ok(worst < 75, `the slowest took ${worst.toFixed(0)} s`);
+});
+
+test('the sea and space: bumper hits and fast passes through a spinner fill the ring round the hole; full, the hole sends a gift (the sea: a star; space: a lane first); never in the last shot', () => {
+  assert.equal(TABLES.tuin.charge, undefined, 'the garden has its flowers');
+  assert.ok(TABLES.zee.charge.need < TABLES.ruimte.charge.need && TABLES.ruimte.charge.need === CHARGE_NEED);
+  for (const age of ['a6', 'a8']) {
+    const st = newGame(age, 2);
+    const tb = TABLES[st.table];
+    st.phase = 'play';
+    st.gate = true;
+    st.hole.cool = Infinity;
+    const ev = [];
+    const hit = () => {
+      const [x, y, r] = tb.bumpers[0];
+      st.ball = { x, y: y - r - AGES[age].R - 4, vx: 0, vy: 300 };
+      st.time += 1;
+      for (let k = 0; k < 6; k++) ev.push(...step(st, {}, TR));
+    };
+    for (let k = 0; k < tb.charge.need - CHARGE_SPIN; k++) hit();
+    assert.equal(st.charge, tb.charge.need - CHARGE_SPIN, `${age}: a light per bumper hit`);
+    assert.equal(st.chargeGift, null);
+    // a fast pass up through a spinner: two lights, the ring is full and the hole sends its gift
+    const [x0, x1] = SPINNERS.left;
+    st.ball = { x: (x0 + x1) / 2, y: SPINNER_Y + 6, vx: 0, vy: -900 };
+    for (let k = 0; k < 2; k++) ev.push(...step(st, {}, TR));
+    const go = ev.find((e) => e.kind === 'chargeGo');
+    assert.ok(go && st.chargeGift, `${age}: full, the gift goes`);
+    assert.equal(go.goal, age === 'a8' ? 'lanes' : 'stars');
+    const before = st.lit[go.goal].filter(Boolean).length;
+    // (more hits on the way add nothing; another bumper, the clock not moved on)
+    const [ox, oy, or] = tb.bumpers[1];
+    st.ball = { x: ox, y: oy - or - AGES[age].R - 4, vx: 0, vy: 300 };
+    for (let k = 0; k < 6; k++) ev.push(...step(st, {}, TR));
+    assert.ok(ev.filter((e) => e.kind === 'bumper').length > tb.charge.need - CHARGE_SPIN);
+    assert.equal(st.charge, tb.charge.need);
+    const ev2 = [];
+    for (let k = 0; k < Math.ceil(CHARGE_FLY / STEP) + 2; k++) {
+      // (it lands while a ball plays: the ball held up on the field the whole flight)
+      Object.assign(st, { phase: 'play', gate: true, ball: { x: 120, y: 420, vx: 0, vy: 0 } });
+      ev2.push(...step(st, {}, TR));
+    }
+    assert.equal(st.lit[go.goal].filter(Boolean).length, before + 1, `${age}: the gift lit a ${go.goal}`);
+    assert.ok(ev2.some((e) => e.kind === 'chargeDone') && ev2.some((e) => e.charge && e.first));
+    assert.equal(st.charge, 0, 'the ring starts again');
+    // a slow pass through a spinner fills nothing
+    st.ball = { x: (x0 + x1) / 2, y: SPINNER_Y + 1, vx: 0, vy: -100 };
+    st.time += 1;
+    step(st, {}, TR);
+    assert.equal(st.charge, 0);
+    // never in the last shot
+    const fin = newGame(age, 2);
+    for (const k of Object.keys(fin.lit)) fin.lit[k] = fin.lit[k].map(() => true);
+    fin.finale = true;
+    fin.phase = 'play';
+    fin.gate = true;
+    fin.hole.cool = Infinity;
+    const [bx, by, br] = tb.bumpers[1];
+    fin.ball = { x: bx, y: by - br - AGES[age].R - 4, vx: 0, vy: 300 };
+    for (let k = 0; k < 6; k++) step(fin, {}, TR);
+    assert.equal(fin.charge, 0, `${age}: no ring in the last shot`);
+    // every goal of the ring's kinds lit (others still dark): the ring has nothing to bring, so it neither fills nor sounds
+    const done = newGame(age, 2);
+    for (const g of tb.charge.goals) done.lit[g] = done.lit[g].map(() => true);
+    assert.ok(darkGoals(done).length > 0 && !done.finale);
+    done.phase = 'play';
+    done.gate = true;
+    done.hole.cool = Infinity;
+    done.ball = { x: bx, y: by - br - AGES[age].R - 4, vx: 0, vy: 300 };
+    const evd = [];
+    for (let k = 0; k < 6; k++) evd.push(...step(done, {}, TR));
+    assert.ok(evd.some((e) => e.kind === 'bumper') && !evd.some((e) => e.kind === 'charge') && done.charge === 0, `${age}: a closed ring stays still`);
+  }
+  // the gift lands only while a ball plays: never a rocket ball launched beside one waiting on the spring
+  const sp = newGame('a8', 2);
+  sp.lit.lanes = [true, true, false];
+  sp.rocket = false;
+  sp.phase = 'ready';
+  sp.chargeGift = { goal: 'lanes', i: 2, at: sp.time + STEP / 2 };
+  for (let k = 0; k < 30; k++) step(sp, {}, TR);
+  assert.ok(sp.chargeGift && !sp.rocket && sp.extra.length === 0, 'it waits while the ball is on the spring');
+  // (and in the step after a launch, the ball still in the shooter lane)
+  sp.phase = 'play';
+  sp.gate = false;
+  sp.ball = { x: LANE_CX, y: 700, vx: 0, vy: -900 };
+  step(sp, {}, TR);
+  assert.ok(sp.chargeGift && !sp.rocket, 'it waits while the ball is still in the lane');
+  sp.phase = 'play';
+  sp.gate = true;
+  sp.ball = { x: XC, y: 600, vx: 0, vy: 0 };
+  const evs = step(sp, {}, TR);
+  assert.ok(!sp.chargeGift && sp.lit.lanes.every(Boolean) && evs.some((e) => e.kind === 'rocket'), 'then it lands, and the rocket ball goes');
 });
 
 test('space: one goal left dark and none lit for a long while: the satellite flies to it and lights it (a star, a lane, the loop or the jackpot); never with two left or in the last shot', () => {
   const wait = TABLES.ruimte.friendGift;
   assert.ok(wait > HELP_WAIT.a8, 'the quiet help comes first');
-  assert.ok(!TABLES.tuin.friendGift && !TABLES.zee.friendGift);
+  assert.ok(!TABLES.zee.friendGift);
   const left = (goal, won = 0) => {
     const st = newGame('a8', 3, -1, won);
     for (const k of Object.keys(st.lit)) st.lit[k] = st.lit[k].map(() => true);
@@ -1463,17 +1611,9 @@ test('space: one goal left dark and none lit for a long while: the satellite fli
 
 test('review fixes: no star announced that never comes; 3-5 skill shot is a sparkle only; reduced motion holds the fish still; a lost main ball hands over to the rocket ball', () => {
   // the skill shot with every star already lit (other goals still dark): a sparkle only, no star
-  const st = newGame('a6', 3);
-  st.lit.stars = st.lit.stars.map(() => true);
-  st.skill = { a: 0, w: 0 };
-  const rand = rng(103);
-  step(st, { pull: true }, rand);
-  const ev = [];
-  for (let i = 0; i < 500 && st.skill; i++) ev.push(...step(st, {}, rand));
-  const at = st.skillAt;
   const again = newGame('a6', 3);
   again.lit.stars = again.lit.stars.map(() => true);
-  again.skill = { a: at, w: 0.3 };
+  again.skill = { a: again.skill.a, w: 0.3, band: [0, 1] };
   const r2 = rng(103);
   step(again, { pull: true }, r2);
   const ev2 = [];
@@ -1493,6 +1633,7 @@ test('review fixes: no star announced that never comes; 3-5 skill shot is a spar
   // the garden with every star lit: the flowers bloom, but no butterfly flies off with a gift that never comes
   const gd = newGame('a3', 0);
   gd.lit.stars = gd.lit.stars.map(() => true);
+  gd.lit.friend = [true];
   gd.phase = 'play';
   gd.gate = true;
   gd.hole.cool = Infinity;

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-9232ccc874';
+const VERSION = 'bubbels-2e9762eaca';
 const ASSETS = [
   './',
   'index.html',
@@ -640,7 +640,7 @@ const HASHES = {
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
-  'js/audio.js': '4ef018dab2cf1242',
+  'js/audio.js': 'bacddd9023c381e4',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': '2d1a9ae66d831924',
@@ -662,7 +662,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': 'f5891243bb599f91',
+  'js/tile-art.js': 'e0e5ab3b356b9378',
   'js/game-loaders.js': '89be7f6888f25fc9',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -919,13 +919,13 @@ const HASHES = {
   'games/glijhockey/meta.js': '085aa3ca5d074412',
   'games/glijhockey/rules.js': '7fbd761632b81bcc',
   'games/glijhockey/strings.js': '2b72435c3568a8ed',
-  'games/flipperkast/art.js': '35a02b31b423dd25',
-  'games/flipperkast/draw.js': '22d10f5a45bf41bf',
-  'games/flipperkast/flipperkast.css': '0622b37c5c05ba9c',
-  'games/flipperkast/flipperkast.js': '9519933cd843d79a',
+  'games/flipperkast/art.js': '3e921560c9f8c579',
+  'games/flipperkast/draw.js': 'c4e0b1c54c1bafe2',
+  'games/flipperkast/flipperkast.css': '86040a73a4e09240',
+  'games/flipperkast/flipperkast.js': 'cd234fe764ddd3fd',
   'games/flipperkast/meta.js': '600beb0794617136',
-  'games/flipperkast/rules.js': '79ce5e406a4d5c26',
-  'games/flipperkast/strings.js': '8eb6327f226e37e1',
+  'games/flipperkast/rules.js': '185c93cd31873812',
+  'games/flipperkast/strings.js': '5614643580667a42',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',
   'games/groei/groei.js': '44cdca67fec31a85',

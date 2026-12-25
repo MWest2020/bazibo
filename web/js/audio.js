@@ -370,30 +370,99 @@ export function shh(vol = 1) {
   hiss(t, 0.35, 0.07 * vol, 'bandpass', 2400, 1500, 0.7);
 }
 
-// Flipperkast (Pinball): our own soft table sounds, never an arcade's bells, buzzers or rattles. A flipper's woody "tok",
-// a bumper's round "boing" (each bumper its own note), a slingshot's rubbery twang, a star that starts to shine (a bell
-// that climbs with every star), the spring letting go, and a cheerful "hop" when the next ball is there.
+// Flipperkast (Pinball): our own soft table sounds, never an arcade's bells, buzzers or rattles. Each table sounds like
+// itself (`fkTable`): the garden soft wood with a little chime, the sea water and bubbles, space a soft synth. A flipper's
+// own click is softer than the ball meeting it (the ball is what matters; tests/flipperkast-sound.test.js). A bumper's
+// note per bumper, a slingshot's twang, a star that starts to shine (a bell that climbs with every star), the spring
+// letting go, and a cheerful "hop" when the next ball is there. All of them follow the sound setting (`on`).
 const boingGate = makeLimiter();
+let fkLook = 'tuin';
+/** The table whose sounds play: 'tuin', 'zee' or 'ruimte' (anything else: the garden). */
+export function fkTable(name) {
+  fkLook = name === 'zee' || name === 'ruimte' ? name : 'tuin';
+}
+
 export function flipTok() {
   if (!on()) return;
   const t = ac.currentTime + 0.003;
-  tone('triangle', 230, 150, t, 0.05, 0.2, 0.002);
-  hiss(t, 0.025, 0.08, 'bandpass', 1400, 900, 1.6);
+  if (fkLook === 'zee') tone('sine', 240, 340, t, 0.04, 0.06, 0.003); // a small low bubble
+  else if (fkLook === 'ruimte') {
+    tone('sine', 170, 120, t, 0.04, 0.055, 0.002); // a soft synth thump
+    tone('triangle', 340, 340, t, 0.02, 0.015, 0.002);
+  } else {
+    tone('triangle', 200, 140, t, 0.04, 0.06, 0.002); // soft wood
+    hiss(t, 0.02, 0.025, 'bandpass', 1100, 800, 1.6);
+  }
 }
 
 export function bumperBoing(i = 0) {
   if (!on() || !boingGate(ac.currentTime, 0.05)) return;
   const f = [392, 440, 523.25, 587.33][Math.abs(Math.round(Number(i) || 0)) % 4];
   const t = ac.currentTime + 0.003;
-  tone('sine', f * 0.7, f * 1.25, t, 0.13, 0.24, 0.003);
-  tone('triangle', f * 2, f * 2.3, t, 0.06, 0.05, 0.002);
+  if (fkLook === 'zee') {
+    // a bubble's "blop" (a note sweeping up), and a smaller one just after
+    tone('sine', f * 0.8, f * 1.9, t, 0.12, 0.2, 0.003);
+    tone('sine', f * 1.3, f * 2.6, t + 0.05, 0.07, 0.07, 0.003);
+  } else if (fkLook === 'ruimte') {
+    // a soft synth pluck: two notes a hair apart, a low one under them
+    tone('triangle', f, f * 0.98, t, 0.22, 0.13, 0.006);
+    tone('triangle', f * 1.005, f * 0.985, t, 0.22, 0.06, 0.006);
+    tone('sine', f / 2, f / 2, t, 0.2, 0.08, 0.008);
+  } else {
+    // a little wooden block, and a chime ringing on after it
+    tone('sine', f, f * 0.94, t, 0.06, 0.18, 0.002);
+    tone('triangle', f * 2, f * 1.9, t, 0.03, 0.04, 0.001);
+    tone('sine', f * 2.76, f * 2.76, t + 0.01, 0.45, 0.035, 0.004);
+    tone('sine', f * 5.4, f * 5.4, t + 0.01, 0.3, 0.015, 0.004);
+  }
 }
 
 export function slingBoing() {
   if (!on()) return;
   const t = ac.currentTime + 0.003;
-  tone('triangle', 560, 400, t, 0.08, 0.15, 0.002);
-  tone('sine', 280, 220, t, 0.07, 0.1, 0.002);
+  if (fkLook === 'zee') {
+    hiss(t, 0.12, 0.09, 'bandpass', 1300, 600, 0.9); // a little splash
+    tone('sine', 300, 520, t, 0.06, 0.08, 0.003);
+  } else if (fkLook === 'ruimte') {
+    tone('sine', 300, 620, t, 0.07, 0.11, 0.003); // a soft synth "bwip"
+    tone('triangle', 600, 900, t, 0.04, 0.03, 0.002);
+  } else {
+    tone('triangle', 520, 380, t, 0.07, 0.12, 0.002); // a wooden twang
+    tone('sine', 260, 210, t, 0.06, 0.08, 0.002);
+  }
+}
+
+/** Flipperkast: the spring's ratchet, a spinner turning, the lanes' lights moving: a quiet tick in the table's own sound. */
+const fkTickGate = makeLimiter();
+export function fkTick() {
+  if (!on() || !fkTickGate(ac.currentTime, 0.045)) return;
+  const t = ac.currentTime + 0.003;
+  if (fkLook === 'zee') tone('sine', 1400, 1900, t, 0.025, 0.04, 0.002); // a tiny bubble
+  else if (fkLook === 'ruimte') tone('triangle', 1600, 1600, t, 0.025, 0.035, 0.002); // a soft blip
+  else tone('triangle', 1100, 820, t, 0.03, 0.045, 0.002); // a small wooden tick
+}
+
+/**
+ * Flipperkast, the sea and space: a light added to the ring round the hole (a small note, higher with each light), and
+ * the ring full, the hole sending its gift (bubbles rising; a little run of synth notes up).
+ */
+export function chargePip(n = 1, delay = 0.07) {
+  if (!on()) return;
+  const k = Math.max(0, Math.min(CALM_SCALE.length - 1, Math.round(Number(n) || 0)));
+  const f = CALM_SCALE[k] * 2;
+  const t = ac.currentTime + Math.max(0.004, Number(delay) || 0); // (by default just after the bumper's own note: a call and its answer)
+  if (fkLook === 'zee') tone('sine', f * 0.7, f * 1.1, t, 0.06, 0.05, 0.003);
+  else tone('triangle', f, f, t, 0.08, 0.04, 0.004);
+}
+
+export function chargeGo() {
+  if (!on()) return;
+  const t = ac.currentTime + 0.01;
+  if (fkLook === 'zee') {
+    [523.25, 659.25, 783.99].forEach((f, i) => tone('sine', f * 0.8, f * 1.6, t + i * 0.09, 0.1, 0.09, 0.003));
+  } else {
+    [392, 523.25, 659.25, 783.99].forEach((f, i) => tone('triangle', f, f, t + i * 0.07, 0.22, 0.07, 0.006));
+  }
 }
 
 export function starShine(n = 1) {
@@ -402,7 +471,9 @@ export function starShine(n = 1) {
   const t = ac.currentTime + 0.01;
   tone('sine', CALM_SCALE[k], CALM_SCALE[k], t, 0.4, 0.15);
   tone('sine', CALM_SCALE[k + 1] * 2, CALM_SCALE[k + 1] * 2, t + 0.09, 0.5, 0.09);
-  tone('triangle', CALM_SCALE[k + 1] * 4, CALM_SCALE[k + 1] * 4, t + 0.09, 0.2, 0.02);
+  if (fkLook === 'zee') tone('sine', CALM_SCALE[k] * 1.5, CALM_SCALE[k] * 3, t + 0.02, 0.1, 0.05, 0.003); // a bubble under the bell
+  else if (fkLook === 'ruimte') tone('triangle', CALM_SCALE[k] / 2, CALM_SCALE[k] / 2, t, 0.6, 0.05, 0.03); // a soft synth pad under it
+  else tone('triangle', CALM_SCALE[k + 1] * 4, CALM_SCALE[k + 1] * 4, t + 0.09, 0.2, 0.02);
 }
 
 export function springGo(p = 0.5) {
@@ -440,8 +511,12 @@ export function wallTap(v = 1) {
   if (!on() || !tapGate(ac.currentTime, 0.08)) return;
   const q = Math.max(0.2, Math.min(1, Number(v) || 0));
   const t = ac.currentTime + 0.003;
-  tone('triangle', 900, 620, t, 0.03, 0.09 * q, 0.002);
-  tone('sine', 300, 220, t, 0.04, 0.08 * q, 0.002);
+  if (fkLook === 'zee') tone('sine', 900, 1300, t, 0.03, 0.07 * q, 0.002); // a drip
+  else if (fkLook === 'ruimte') tone('sine', 620, 520, t, 0.03, 0.07 * q, 0.002); // a soft tick
+  else {
+    tone('triangle', 900, 620, t, 0.03, 0.09 * q, 0.002);
+    tone('sine', 300, 220, t, 0.04, 0.08 * q, 0.002);
+  }
 }
 
 /** Flipperkast: a ball the saver caught bouncing back (a bright upward "boing"), and a loop over the top (four soft notes up). */
@@ -496,8 +571,16 @@ const hitGate = makeLimiter();
 export function flipHit() {
   if (!on() || !hitGate(ac.currentTime, 0.06)) return;
   const t = ac.currentTime + 0.002;
-  tone('triangle', 1250, 820, t, 0.025, 0.09, 0.001);
-  hiss(t, 0.02, 0.05, 'highpass', 2600, 2200, 0.8);
+  if (fkLook === 'zee') {
+    tone('sine', 620, 1150, t, 0.045, 0.11, 0.002); // a water "plip"
+    hiss(t, 0.02, 0.03, 'bandpass', 2400, 1800, 1.2);
+  } else if (fkLook === 'ruimte') {
+    tone('triangle', 880, 860, t, 0.05, 0.1, 0.002); // a soft synth blip
+    tone('sine', 1320, 1320, t, 0.03, 0.03, 0.002);
+  } else {
+    tone('triangle', 1000, 700, t, 0.03, 0.11, 0.001); // a light wooden tap
+    tone('sine', 480, 340, t, 0.03, 0.05, 0.002);
+  }
 }
 
 export function helpAim() {
