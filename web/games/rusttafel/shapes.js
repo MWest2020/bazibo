@@ -5,9 +5,11 @@
 // direction v3). One drawing each, as path data in a 48 x 48 box, for the canvas (`shapeSprite`, Path2D, at device
 // pixels) and for the pictures in art.js (`shapeSvg`: the tools, the menu card, the tile). Our own art.
 export const INK = '#28245c';
-const SAND = '#dba35a'; // wet sand, darker and warmer than the dry tray, so it reads as sand pressed up and not a picture on it
-const SAND_LINE = '#b37a3c'; // the mould's ridges in the wet sand
-const SAND_LIGHT = '#efc888'; // the lit top edge of wet sand
+const SAND = '#d79c52'; // wet sand, darker and warmer than the dry tray, so it reads as sand pressed up and not a picture on it
+const SAND_LINE = '#c08848'; // the mould's soft rings in the wet sand
+const SAND_RIB = '#cc914b'; // every other rib of the sand pie
+const SAND_LIGHT = '#efc888'; // the lit top of wet sand
+const SAND_SHADE = '#c3853f'; // its side away from the light
 const SHELL = '#f9c3d2';
 const SHELL_LINE = '#e38fab';
 const STAR = '#f59a5c';
@@ -19,52 +21,62 @@ export const KINDS = Object.freeze(['toren', 'taart', 'schelp', 'zeester']);
 export const BOX = 48;
 
 // per kind, in the 48 box: `body` [path, fill ('flag': the pennant's colour)] filled and then outlined in ink, on top
-// of everything else; `lines` [path, colour] inside the body, drawn under the outline (so they never cross it); the
-// shine (one soft white line, as every Bazibo picture has), dots [x, y, r, fill], its foot (where it stands in the box)
-// and its size on the sand next to the others (`scale`: the tower is the tallest, the shell and the starfish lie low)
+// of everything else; `tones` [path, fill] (a lit top, a shaded side) and `lines` [path, colour] inside the body, under
+// the outline (so they never cross it); the shine (one soft white line on the shiny shell only: sand is matte), dots
+// [x, y, r, fill], its foot (where it stands in the box), its shadow [y, rx, ry] and its size on the sand next to the
+// others (`scale`: the tower is the tallest, the shell and the starfish lie low)
 const SHAPES = {
-  // one tower of wet sand out of a mould: three round merlons, two ridges, a pennant on a pole (no door, no windows)
+  // one tower of wet sand out of a mould: three round merlons, two soft rings, a pennant on a pole (no door, no windows)
   toren: {
     body: [
-      ['M24 13V3.5', null],
-      ['M24 3.5l9.5 3.5-9.5 3.5z', 'flag'],
-      ['M12.5 43L14.5 20V13.2q0-1.2 1.2-1.2h1.8q1.2 0 1.2 1.2v2.3h3.2v-2.3q0-1.2 1.2-1.2h1.8q1.2 0 1.2 1.2v2.3h3.2v-2.3q0-1.2 1.2-1.2h1.8q1.2 0 1.2 1.2V20l2 23z', SAND],
+      ['M24 10.5V2.5', null],
+      ['M24 2.5l9.5 3.5-9.5 3.5z', 'flag'],
+      ['M12.5 43L14.5 20V11.7q0-1.2 1.2-1.2h2.4q1.2 0 1.2 1.2v3.8h2.3v-3.8q0-1.2 1.2-1.2h2.4q1.2 0 1.2 1.2v3.8h2.3v-3.8q0-1.2 1.2-1.2h2.4q1.2 0 1.2 1.2V20l2 23z', SAND],
     ],
-    lines: [['M15.4 20.4h17.2', SAND_LIGHT], ['M15.6 26.5h16.8M14.8 34.5h18.4', SAND_LINE]],
-    shine: 'M17.6 23.5v8',
+    tones: [['M27.8 15.5h5.7V20l2 23h-6.3z', SAND_SHADE], ['M14.7 15.8h13.1v4.4H14.7z', SAND_LIGHT]],
+    lines: [['M15.8 27q2-1 4.1 0t4.1 0 4.1 0 3.6 0M15 35.5q2.2-1 4.5 0t4.5 0 4.5 0 4.4 0', SAND_LINE]],
+    shine: null,
     dots: [],
     foot: 43,
+    shadow: [43, 15, 2.8],
     scale: 1.1,
   },
-  // a sand pie, the bucket turned over and lifted: a round top, the bucket's flutes down its side, a fluted foot
+  // a sand pie, the bucket turned over and lifted: a flat top, five ribs down its side
   taart: {
-    body: [['M9.5 42L13.2 24.5C15 17.6 33 17.6 34.8 24.5L38.5 42Q36.4 44.6 34.4 42Q32.3 44.6 30.2 42Q28.1 44.6 26.1 42Q24 44.6 21.9 42Q19.9 44.6 17.8 42Q15.7 44.6 13.6 42Q11.6 44.6 9.5 42z', SAND]],
-    lines: [['M15.6 21.8C19.5 19.6 28.5 19.6 32.4 21.8', SAND_LIGHT], ['M14 26.6C19 29 29 29 34 26.6M19.4 29.2L18.4 41M24 29.8V41.5M28.6 29.2L29.6 41', SAND_LINE]],
-    shine: 'M15 30l-.8 6',
+    body: [['M13.2 23.2L9.8 40.2Q9.5 42.5 11.8 42.5H36.2Q38.5 42.5 38.2 40.2L34.8 23.2A10.8 3.6 0 0 0 13.2 23.2z', SAND]],
+    // five ribs from the bucket, every other one a little darker, the right one in the shade; a flat lit top
+    tones: [['M17.52 23.2L15.48 42.5H21.16L21.84 23.2z', SAND_RIB], ['M26.16 23.2L26.84 42.5H32.52L30.48 23.2z', SAND_RIB], ['M30.48 23.2L32.52 42.5H38.2L34.8 23.2z', SAND_SHADE], ['M13.2 23.2A10.8 3.6 0 0 1 34.8 23.2A10.8 3.6 0 0 1 13.2 23.2z', SAND_LIGHT]],
+    lines: [],
+    shine: null,
     dots: [],
-    foot: 43.5,
+    foot: 42.5,
+    shadow: [42.5, 15.5, 2.8],
     scale: 1,
   },
   // a scallop shell, its hinge at the foot, ribs fanning out
   schelp: {
     body: [
-      ['M17.5 36.5h13l2.5 6h-18z', '#f3a7bd'],
+      ['M19 38h10l2.6 4.5H16.4z', '#f3a7bd'],
       ['M24 38.5C19 38.5 9.5 30.5 8.5 23C7.5 14.5 15 8 24 8S40.5 14.5 39.5 23C38.5 30.5 29 38.5 24 38.5z', SHELL],
     ],
+    tones: [],
     lines: [['M24 36L13 19M24 36L17.4 12.6M24 36V10.6M24 36L30.6 12.6M24 36L35 19', SHELL_LINE]],
     shine: 'M12.6 17q2.3-3.6 5.6-5.2',
     dots: [],
     foot: 42.5,
-    scale: 0.9,
+    shadow: [42.5, 13, 2.6],
+    scale: 0.95,
   },
   // a starfish lying in the sand, five plump arms with light dots
   zeester: {
-    body: [['M23.1 12Q24 5.9 24.9 12Q27.1 21.3 36.6 20.5Q42.6 19.4 37.1 22.2Q28.9 27.1 32.7 35.9Q35.5 41.4 31.2 37Q24 30.7 16.8 37Q12.5 41.4 15.3 35.9Q19.1 27.1 10.9 22.2Q5.4 19.4 11.4 20.5Q20.9 21.3 23.1 12z', STAR]],
+    body: [['M21 10C21 5.8 27 5.8 27 10Q27.6 20.5 37.8 17.9C41.8 16.6 43.7 22.3 39.7 23.6Q29.9 27.4 35.5 36.3C38 39.7 33.2 43.2 30.7 39.8Q24 31.7 17.3 39.8C14.8 43.2 10 39.7 12.5 36.3Q18.1 27.4 8.3 23.6C4.3 22.3 6.2 16.6 10.2 17.9Q20.4 20.5 21 10z', STAR]],
+    tones: [],
     lines: [],
-    shine: 'M21.4 17.5l.9-3.6',
+    shine: null,
     dots: [[24, 25.5, 1.8], [24, 16.5, 1.3], [32.6, 22.7, 1.3], [29.3, 32.8, 1.3], [18.7, 32.8, 1.3], [15.4, 22.7, 1.3]].map((d) => [...d, STAR_DOT]),
-    foot: 40.5,
-    scale: 0.9,
+    foot: 41.5,
+    shadow: [39, 15, 3.4], // lying flat: its shadow under its middle, not under its two lower arms
+    scale: 0.95,
   },
 };
 
@@ -82,15 +94,17 @@ export const OUTLINE = 2.5;
  * A shape as SVG (for a picture): inside a <g>, in the 48 box. No ids, no text. `shadow`: its flat shadow on the sand
  * (the menu card and the tile; the tool buttons have none, as the other tools).
  */
-export function shapeSvg(kind = 'toren', flag = FLAGS[0], shadow = true) {
+export function shapeSvg(kind = 'toren', flag = FLAGS[0], shadow = true, outline = OUTLINE) {
   const sh = SHAPES[kindOf(kind)];
-  let s = shadow ? `<ellipse cx="24" cy="${sh.foot}" rx="15" ry="2.8" fill="${SHADOW}" opacity="0.2"/>` : '';
+  const [sy, rx, ry] = sh.shadow;
+  let s = shadow ? `<ellipse cx="24" cy="${sy}" rx="${rx}" ry="${ry}" fill="${SHADOW}" opacity="0.18"/>` : '';
   s += '<g stroke-linejoin="round" stroke-linecap="round">';
   for (const [d, fill] of sh.body) if (fill) s += `<path d="${d}" fill="${fillOf(fill, flag)}"/>`;
+  for (const [d, fill] of sh.tones) s += `<path d="${d}" fill="${fill}"/>`;
   for (const [d, c] of sh.lines) s += `<path d="${d}" fill="none" stroke="${c}" stroke-width="2"/>`;
-  s += `<path d="${sh.shine}" fill="none" stroke="#fff" stroke-width="2" opacity="0.4"/>`;
+  if (sh.shine) s += `<path d="${sh.shine}" fill="none" stroke="#fff" stroke-width="2" opacity="0.5"/>`;
   for (const [x, y, r, fill] of sh.dots) s += `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`;
-  for (const [d] of sh.body) s += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${OUTLINE}"/>`;
+  for (const [d] of sh.body) s += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${outline}"/>`;
   return `${s}</g>`;
 }
 
@@ -108,10 +122,11 @@ export function shapeSprite(doc, kind, flag, px, outline = OUTLINE) {
   ctx.scale(k, k);
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
+  const [sy, rx, ry] = sh.shadow;
   ctx.fillStyle = SHADOW;
-  ctx.globalAlpha = 0.2;
+  ctx.globalAlpha = 0.18;
   ctx.beginPath();
-  ctx.ellipse(24, sh.foot, 15, 2.8, 0, 0, Math.PI * 2);
+  ctx.ellipse(24, sy, rx, ry, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.globalAlpha = 1;
   const body = sh.body.map(([d, fill]) => [new Path2D(d), fill]);
@@ -120,15 +135,21 @@ export function shapeSprite(doc, kind, flag, px, outline = OUTLINE) {
     ctx.fillStyle = fillOf(fill, flag);
     ctx.fill(p);
   }
+  for (const [d, fill] of sh.tones) {
+    ctx.fillStyle = fill;
+    ctx.fill(new Path2D(d));
+  }
   ctx.lineWidth = 2;
   for (const [d, colour] of sh.lines) {
     ctx.strokeStyle = colour;
     ctx.stroke(new Path2D(d));
   }
-  ctx.strokeStyle = '#fff';
-  ctx.globalAlpha = 0.4;
-  ctx.stroke(new Path2D(sh.shine));
-  ctx.globalAlpha = 1;
+  if (sh.shine) {
+    ctx.strokeStyle = '#fff';
+    ctx.globalAlpha = 0.5;
+    ctx.stroke(new Path2D(sh.shine));
+    ctx.globalAlpha = 1;
+  }
   for (const [x, y, r, fill] of sh.dots) {
     ctx.fillStyle = fill;
     ctx.beginPath();

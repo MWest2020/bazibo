@@ -76,7 +76,7 @@ const TOOL_SVG = {
   // harken: a toy rake
   harken: `${outlined('M20 24V4', '#56b6e8', 3.5)}${outlined('M9.5 26v8M16.5 26v8M23.5 26v8M30.5 26v8', '#ffc531', 1.8)}${outlined('M8 25h24', '#ffc531', 3.5)}`,
   // the sand shapes (shapes.js): each tool is the shape itself
-  ...Object.fromEntries(KINDS.map((k) => [k, `<g transform="${k === 'taart' ? 'translate(-0.6 -4.2) scale(0.86)' : 'translate(0.8 -0.6) scale(0.8)'}">${shapeSvg(k, undefined, false)}</g>`])),
+  ...Object.fromEntries(KINDS.map((k) => [k, `<g transform="${k === 'taart' ? 'translate(-0.6 -4.6) scale(0.86)' : 'translate(0.8 -0.6) scale(0.8)'}">${shapeSvg(k, undefined, false, 3)}</g>`])),
   // water: a little bucket and a drop
   water: `<path d="M11 12C11 2 29 2 29 12" fill="none" stroke="${INK}" stroke-width="2.5" stroke-linecap="round"/><path d="M10 15h20l-2.4 17a2.5 2.5 0 0 1-2.5 2.2H14.9a2.5 2.5 0 0 1-2.5-2.2z" fill="#56b6e8" stroke="${INK}" stroke-width="2.5" stroke-linejoin="round"/><rect x="7.5" y="11" width="25" height="5.5" rx="2.5" fill="#9ed8f5" stroke="${INK}" stroke-width="2.5"/>${shine('M14.5 20l1 9', 2)}<path d="M35 22c1.8 2.6 2.8 4.2 2.8 5.6a2.8 2.8 0 0 1-5.6 0c0-1.4 1-3 2.8-5.6z" fill="#9ed8f5" stroke="${INK}" stroke-width="2" stroke-linejoin="round"/>`,
   // Weer rustig: three slow waves (in the button's own colour)

@@ -27,7 +27,7 @@ export const TOOLS = Object.freeze(['graven', 'harken', 'water']);
  * shell and the starfish just lie on the sand.
  */
 export const SHAPES = Object.freeze(['toren', 'taart', 'schelp', 'zeester']);
-const HEAP = Object.freeze({ toren: [1.6, 0.5], taart: [1.4, 0.55], schelp: [0, 0], zeester: [0, 0] }); // [height, share of r]
+const HEAP = Object.freeze({ toren: [1.6, 0.45], taart: [1.4, 0.5], schelp: [0, 0], zeester: [0, 0] }); // [height, share of r]
 export const SHAPE_R = 9;
 export const MAX_SHAPES = 12;
 
