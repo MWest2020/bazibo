@@ -1410,6 +1410,8 @@ function applyFreeChoice() {
 // button Voor ouders (as the website's offer); a grown-up passes the parental gate and only then sees the offer with its price. From Settings (a parent's place) the
 // gate comes first, then the offer. Once the gate is passed (`passed`), the offer's buttons do not ask again.
 const askFirst = () => isOn('app-vraag-ouder') && isNativeApp();
+// Over Bazibo is not behind the gate: in those apps it leaves out "De volledige versie kost eenmalig €1." (about.money)
+if (askFirst()) for (const el of document.querySelectorAll('[data-i18n="about.money"]')) el.hidden = true;
 
 function offerUnlock(lead = '', { fromSettings = false, passed = false } = {}) {
   if (speeltijd?.sleeping()) return; // under Rustig stoppen's closing card nothing offers anything

@@ -25,8 +25,10 @@ The issuer side (store-claim, home app, device limits) is in internetnl-cli
    (website, mail). One exception on Mark's word (#540, mail of 25 Dec 2026, 11:26: "Link. Zeker. Zit toch achter
    ouderslot."; flag `'app-code-link'`): where a code is (rule 6), "Zie welke apps" opens westerweel.work/code/, behind
    the parental gate. That page names our apps' websites, where the code is sold, so a reviewer may still read it as a
-   link to another payment method (Play Payments policy section 4, Apple 3.1.1(a)): if a review refuses it, the
-   remedy is the kill switch (`kill=app-code-link`) and an app version of the page without websites or prices.
+   link to another payment method (Play Payments policy section 4, Apple 3.1.1(a); on iOS also 3.1.3(b), and a Kids
+   Category app cannot use Apple's external purchase link entitlement): if a review refuses it, the remedy is the flag
+   `false` on `main` and a new store build (the apps carry `web/` inside the package, so promote's `kill=` does not
+   reach them), and later an app version of the page without websites or prices.
 5. In the apps, the code cards, the store-claim button, "forget devices" and (with `'app-code-link'`) the link to the
    code page sit behind the parental
    gate (required by Apple 1.3 for links and purchases; on Android a choice of ours that Google's

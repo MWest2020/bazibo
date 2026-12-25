@@ -151,6 +151,7 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   `'app-code-tellen'`. The iOS app takes a code only with `'app-code-ios'` (#163; App Store guideline
   3.1.3(b)): in Settings only, next to Apple's own purchase, never a word, link or button about buying
   outside the app; its offer, buy and restore stay Apple's own (the Play fallbacks stay Android-only).
+  The one exception is `'app-code-link'` (#540, above), Mark's word for both apps.
   The website says the code works on iPhone and iPad only through `'app-code-ios-site'`, turned on only
   once Apple has approved that version ([iOS](docs/how-to/ios.md)).
 - The partner APK (flavour `partner`) is the one build with the full version built in;

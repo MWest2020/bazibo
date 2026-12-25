@@ -758,10 +758,10 @@ test("app-code-link: the apps open westerweel.work's page too, only behind the g
   assert.equal(mine.aboutWhich?.textContent, 'code.otherAppsMore');
   mine.aboutWhich.click();
   assert.equal(mine.opened.length, 1);
-  const closed = await setup({ otherOn: true, inApp: true, linkInApp: true, entry: null, owned: false });
+  const closed = await setup({ otherOn: true, forgetOn: true, inApp: true, linkInApp: true, entry: null, owned: false });
   assert.equal(closed.about.hidden, true, 'nothing about other apps before a code or a purchase');
   assert.equal(closed.which.hidden, true);
-  assert.equal(closed.ui.entryLine(), '', 'the empty entry card names no other app');
+  assert.equal(closed.ui.entryLine(), 'code.devicesNeutral', 'the empty entry card: only the neutral half, no other app');
   // without code-andere-apps nothing at all
   const off = await setup({ otherOn: false, inApp: true, linkInApp: true, owned: true });
   assert.equal(off.ui.otherButton(), null);

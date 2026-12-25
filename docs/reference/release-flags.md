@@ -501,6 +501,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   code's cards (Mijn code, Gelukt! after a code), each behind the parental gate, then the system browser. Still never on
   the paywall or the empty code card (store-compliance.md rule 6). Smoke part `mijn_code` (step 5). Off: in the apps the
   line only, no link and no address.
+  Both act only in the store apps, which carry `web/` inside the package: promote's `kill=` changes the website, where
+  they do nothing, never a shipped app. Switching one off for players means the flag `false` on `main` and a new store
+  build. With `'app-vraag-ouder'` the apps' Over Bazibo also leaves out "De volledige versie kost eenmalig €1."
+  (`about.money`, not behind the gate).
   `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, ~22:10, on "Zoek de verschillen staat nu op accept": "live"; built
   on his mail of 23 Dec 2026: "zoek de verschillen bouwen", with the defaults of #529): the game `verschillen` (Zoek de verschillen / Spot the Difference, in Puzzels
   right after Schuifpuzzel): two of Verhalen's pictures with 3, 5 or 7 differences by age, free with the free stories'

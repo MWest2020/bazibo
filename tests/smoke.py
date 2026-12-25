@@ -3708,7 +3708,10 @@ def solve_gate(page, lang):
         words = WORDS[lang]
         page.fill(".gate-input", str(words.index(m.group(1).lower()) * words.index(m.group(2))))
     else:
-        page.fill(".gate-input", str(page.evaluate(GATE_NUMBER_JS, [text, lang])))
+        n = page.evaluate(GATE_NUMBER_JS, [text, lang])
+        if n is None:
+            raise AssertionError(f"solve_gate: neither the sum nor a written-out number in {text!r}")
+        page.fill(".gate-input", str(n))
     page.keyboard.press("Enter")
 
 
@@ -6614,8 +6617,10 @@ def app_vraag_ouder(browser, base, problems):
         problems.append(f"{label} app: page errors {errors[:2]}")
     ctx.close()
 
-    # 3. Settings' Volledige versie in the app: the gate first, then the offer
+    # 3. Settings' Volledige versie in the app: the gate first, then the offer; Over Bazibo says no price
     ctx, page, errors = context()
+    if page.evaluate("[...document.querySelectorAll('[data-i18n=\"about.money\"]')].some((e) => !e.hidden)"):
+        problems.append(f"{label}: Over Bazibo still says the price in the app")
     page.click("#btn-settings")
     page.wait_for_timeout(250)
     page.click("#btn-full")
