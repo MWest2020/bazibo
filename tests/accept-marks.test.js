@@ -38,6 +38,8 @@ const SITES = {
   'code-andere-apps': ['web/js/code-devices-ui.js', /markTest\(which, 'code-andere-apps'\)/],
   'woorden-fr': ['web/js/main.js', /markShownBy\(tile, \(on\) => on\(tile\.dataset\.game\) && !hiddenForLang\(tile\.dataset\.game, lang, on\)\)/],
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
+  // American English on an en-US device (Mark's mail of 24 Dec 2026): the English button of Settings
+  'en-us': ['web/js/main.js', /markTest\(b, b\.dataset\.lang === 'en' && usRegion\(\) \? EN_US_FLAG : LANG_FLAGS\[b\.dataset\.lang\]\)/],
   // the English privacy page's US section (Mark's mail of 24 Dec 2026): a parents' page block, marked by showReleased
   'site-privacy-us': ['web/en/privacy/index.html', /<div data-release="site-privacy-us" hidden>/],
   // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)

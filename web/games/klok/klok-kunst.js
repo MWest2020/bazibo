@@ -555,6 +555,14 @@ function digits2(text, { colonCls = '' } = {}) {
   return `${s}</g></g>`;
 }
 
+/** a.m. or p.m. under the colon of a digital clock (American English, flag 'en-us'), between "hour" and "minutes". */
+export const ampmSvg = (ampm, y) =>
+  ampm ? `<text class="klok-ampm" x="118" y="${y}" text-anchor="middle" font-size="17" font-weight="900" fill="${INK}" ${FONT}>${ampm}</text>` : '';
+
+/** The hour under a tick of the day strip: 0 to 24, or with `ampm` [am, pm] "12", "6 a.m.", "12 p.m.", "6 p.m.", "12" (the
+ *  midnights at the strip's two ends are only "12": with their a.m. they would touch "6 a.m." and "6 p.m."). */
+export const stripHour = (h, ampm) => (!ampm ? String(h) : h % 24 === 0 ? '12' : `${h % 12 === 0 ? 12 : h % 12} ${ampm[h < 12 ? 0 : 1]}`);
+
 const labelsSvg = (labels) =>
   labels
     ? `<text x="54" y="96" text-anchor="middle" font-size="17" font-weight="900" fill="${DIG_HOUR}" ${FONT}>${labels[0]}</text>` +
@@ -562,8 +570,8 @@ const labelsSvg = (labels) =>
     : '';
 
 /** The digital clock, redrawn: the same viewBox and classes as art.js's digitalSvg. */
-export function digitalSvg2(text, { blink = false, cls = '', labels = null } = {}) {
-  const extra = labels ? 22 : 0;
+export function digitalSvg2(text, { blink = false, cls = '', labels = null, ampm = '' } = {}) {
+  const extra = labels || ampm ? 22 : 0;
   return (
     `<svg class="klok-dig ${cls}" viewBox="-20 -18 268 ${112 + extra}" aria-hidden="true">` +
     `<rect x="-17" y="-15" width="262" height="${106 + extra}" rx="22" fill="${RIM}" stroke="${INK}" stroke-width="3"/>` +
@@ -571,13 +579,14 @@ export function digitalSvg2(text, { blink = false, cls = '', labels = null } = {
     `<rect x="-7" y="-4" width="242" height="${86 + extra}" rx="13" fill="${FACE}" stroke="${INK}" stroke-width="2"/>` +
     digits2(text, { colonCls: blink ? 'blink' : '' }) +
     labelsSvg(labels) +
+    ampmSvg(ampm, 96) +
     `</svg>`
   );
 }
 
 /** The alarm clock, redrawn: the same viewBox and classes (the bells wiggle while it rings). */
-export function alarmClockSvg2(text, { labels = null, cls = '' } = {}) {
-  const extra = labels ? 22 : 0;
+export function alarmClockSvg2(text, { labels = null, cls = '', ampm = '' } = {}) {
+  const extra = labels || ampm ? 22 : 0;
   const bottom = 91 + extra;
   const foot = (x) => `<path d="M${x - 10} ${bottom - 2} h20 l-3 11 a3.5 3.5 0 0 1 -3.5 2.5 h-7 a3.5 3.5 0 0 1 -3.5 -2.5 z" fill="${RIM}" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>`;
   return (
@@ -590,6 +599,7 @@ export function alarmClockSvg2(text, { labels = null, cls = '' } = {}) {
     `<rect x="-7" y="-4" width="242" height="${86 + extra}" rx="16" fill="${FACE}" stroke="${INK}" stroke-width="2"/>` +
     digits2(text) +
     labelsSvg(labels) +
+    ampmSvg(ampm, 96) +
     `</svg>`
   );
 }
@@ -606,7 +616,7 @@ function partIcon2(id, cx, cy) {
 }
 
 /** The day from 0 to 24: the same viewBox and part rectangles as art.js; outlined icons, hills, a frame on the part. */
-export function dayStripSvg2({ part = null, marks = [] } = {}) {
+export function dayStripSvg2({ part = null, marks = [], ampm = null } = {}) {
   const W = 288;
   const X = (t) => 6 + (t / 1440) * W;
   const fills = { night: '#3b3486', morning: '#ffe7a3', afternoon: '#bfe3ff', evening: '#ffb98a' };
@@ -625,14 +635,15 @@ export function dayStripSvg2({ part = null, marks = [] } = {}) {
   s += `<rect x="6" y="40" width="${W}" height="44" rx="4" fill="none" stroke="${INK}" stroke-width="3"/>${frame}`;
   for (const h of [0, 6, 12, 18, 24]) {
     s += `<line x1="${X(h * 60)}" y1="84" x2="${X(h * 60)}" y2="92" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>`;
-    s += `<text x="${Math.min(Math.max(X(h * 60), 12), 288)}" y="110" text-anchor="middle" font-size="15" font-weight="900" fill="${INK}" ${FONT}>${h}</text>`;
+    s += `<text x="${Math.min(Math.max(X(h * 60), 12), 288)}" y="110" text-anchor="middle" font-size="${ampm ? 13 : 15}" font-weight="900" fill="${INK}" ${FONT}>${stripHour(h, ampm)}</text>`;
   }
+  const half = ampm ? 43 : 27; // a mark's label: "14:25", or the wider "2:25 p.m."
   for (const m of marks) {
-    const x = Math.min(Math.max(X(m.t), 30), 270);
+    const x = Math.min(Math.max(X(m.t), half + 3), 297 - half);
     const col = m.good ? '#2f8f46' : INK;
     s += `<path d="M${X(m.t)} 44 l-7 -10 h14 z" fill="${col}"/>`;
-    s += `<rect x="${x - 27}" y="4" width="54" height="26" rx="8" fill="#fff" stroke="${col}" stroke-width="3"/>`;
-    s += `<text x="${x}" y="23" text-anchor="middle" font-size="16" font-weight="900" fill="${col}" ${FONT}>${m.text}</text>`;
+    s += `<rect x="${x - half}" y="4" width="${2 * half}" height="26" rx="8" fill="#fff" stroke="${col}" stroke-width="3"/>`;
+    s += `<text x="${x}" y="23" text-anchor="middle" font-size="${ampm ? 14 : 16}" font-weight="900" fill="${col}" ${FONT}>${m.text}</text>`;
   }
   return `${s}</svg>`;
 }

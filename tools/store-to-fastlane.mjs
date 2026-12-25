@@ -5,14 +5,23 @@
 import { readFileSync, writeFileSync, mkdirSync, copyFileSync, readdirSync, rmSync, existsSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { RELEASE } from '../web/js/release.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 // Five languages in both stores (Mark's mail of 17 Dec 2026: the store listings in French and Spanish, and the iOS
 // version in the EU "met dezelfde vijf taalversies"); German, French and Spanish reach the App Store with the iOS version
 // after 1.19.2.
+// English twice once the app speaks American English (release flag 'en-us' true; Mark's mail of 24 Dec 2026 on the US
+// analysis, "aanpassen voor de amerikaanse markt", default "apart"): store/listing-en.md is then British English for
+// en-GB and store/listing-en-us.md American English for en-US (Play's and Apple's US storefront), both with the English
+// screenshots and feature graphic (`shots`, `feature`). Until then the British text stays en-US as before, so no store
+// says Sort the Trash while the app says Sort the Rubbish.
+export const EN_US_LIVE = RELEASE['en-us'] === true;
 export const LOCALES = {
   nl: { play: 'nl-NL', apple: 'nl-NL' },
-  en: { play: 'en-US', apple: 'en-US' },
+  ...(EN_US_LIVE
+    ? { en: { play: 'en-GB', apple: 'en-GB' }, 'en-us': { play: 'en-US', apple: 'en-US', shots: 'en', feature: 'en' } }
+    : { en: { play: 'en-US', apple: 'en-US' } }),
   de: { play: 'de-DE', apple: 'de-DE' },
   fr: { play: 'fr-FR', apple: 'fr-FR' },
   es: { play: 'es-ES', apple: 'es-ES' },
@@ -26,6 +35,7 @@ const HEADS = {
   fr: { name: 'Nom', subtitle: 'Sous-titre', short: 'Description courte', promo: 'Texte promotionnel', keywords: 'Mots-clés', full: 'Description complète', ios: 'Description App Store' },
   es: { name: 'Nombre', subtitle: 'Subtítulo', short: 'Descripción breve', promo: 'Texto promocional', keywords: 'Palabras clave', full: 'Descripción completa', ios: 'Descripción App Store' },
 };
+HEADS['en-us'] = HEADS.en;
 export const LIMITS = { name: 30, subtitle: 30, short: 80, promo: 170, keywords: 100, full: 4000, ios: 4000 };
 const OPTIONAL = new Set(['ios']); // without its own App Store description, iOS gets the normal one
 // The App Store description is its own section while the iOS app has only the free part (no
@@ -87,14 +97,15 @@ export function main(out = join(ROOT, 'fastlane', 'metadata')) {
   for (const [lang, loc] of Object.entries(LOCALES)) {
     const f = listing(lang);
     problems.push(...check(f, lang));
-    const shots = join(ROOT, 'store', 'screenshots', lang);
+    const shots = join(ROOT, 'store', 'screenshots', loc.shots ?? lang);
     // Google Play (fastlane supply)
     const play = join(out, 'android', loc.play);
     write(play, { 'title.txt': f.name, 'short_description.txt': f.short, 'full_description.txt': f.full });
     copyShots(join(shots, 'play-phone-1080x1920'), join(play, 'images', 'phoneScreenshots'));
     copyShots(join(shots, 'play-tablet-7-1080x1920'), join(play, 'images', 'sevenInchScreenshots'));
     copyShots(join(shots, 'play-tablet-10-1440x2560'), join(play, 'images', 'tenInchScreenshots'));
-    const feature = join(ROOT, 'store', lang === 'nl' ? 'feature-graphic-1024x500.png' : `feature-graphic-${lang}-1024x500.png`);
+    const art = loc.feature ?? lang;
+    const feature = join(ROOT, 'store', art === 'nl' ? 'feature-graphic-1024x500.png' : `feature-graphic-${art}-1024x500.png`);
     copyFileSync(existsSync(feature) ? feature : join(ROOT, 'store', 'feature-graphic-1024x500.png'), join(play, 'images', 'featureGraphic.png'));
     copyFileSync(join(ROOT, 'store', 'play-icon-512.png'), join(play, 'images', 'icon.png'));
     // App Store (fastlane deliver)
