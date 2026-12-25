@@ -169,3 +169,11 @@ flag `'klok-kunst'` (`true` since Mark's "Fix die drie en mag live.", mail of 17
 - Same viewBoxes, ids and classes as before (`tests/klok-kunst.test.js`); the home tile is the redrawn alarm clock
   (bells and feet, in the same viewBox) since the flag went live (`tools/gen-tile-art.mjs` draws it with the flag on,
   whatever a kill says). Smoke part `klok-kunst` (`klok_kunst`) plays it with the flag on.
+
+## American English ('en-us')
+
+On an en-US device in English (flag `'en-us'`, [American English](../reference/en-us.md)) the 24-hour clock gives
+way to a.m. and p.m. (Common Core 2.MD.C.7): a time is written "2:25 p.m." (`digital(t, { h24: true, ampm })`), a
+digital face shows "02:25" with a.m. or p.m. under the colon (`ampm` of `digitalSvg` / `alarmClockSvg`), the day strip
+reads 12 a.m., 6 a.m., 12 p.m., 6 p.m. (`stripHour`). The rounds, the times and the answers stay the same; every
+minute of the day is still written differently, so the options never show the same time twice. Off: exactly as before.

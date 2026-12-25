@@ -85,7 +85,7 @@ GEMAAKT VOOR KINDEREN
 • Voorlezen, als optie: staat uit, een ouder zet het aan bij Instellingen › Voor ouders. Een luidsprekerknop leest de uitleg voor, met een eigen stem (Pim, of de Vlaamse Nathalie). Er wordt niets verstuurd.
 
 GEEN RECLAME, GEEN TRACKING
-• Geen advertenties, geen account en geen trackers: de app verzamelt geen gegevens. PEGI 3.
+• Geen advertenties, geen account en geen trackers: de app verzamelt niets over je kind. PEGI 3.
 • Elk spel heeft een gratis deel. Eén keer betalen opent alles, ook latere spellen, plus eindeloos nieuwe puzzels, mandala's en rondes. Geen abonnement. Kopen kan alleen na een vraag voor ouders.
 
 Privacy en plannen: https://bazibo.nl

@@ -193,10 +193,15 @@ function phraseEn(h, m) {
   return `${mins(60 - m)} to ${N}`;
 }
 
-/** Digital: "3:05" (12-hour) or "15:05" / "03:05" (24-hour). */
-export function digital(t, { h24 = false } = {}) {
+/** Is it p.m. (noon to midnight)? 12:00 is p.m., 0:00 a.m. */
+export const isPm = (t) => mod(t, DAY) >= 720;
+
+/** Digital: "3:05" (12-hour) or "15:05" / "03:05" (24-hour); with `ampm` ([a.m., p.m.], American English, flag
+ *  'en-us') a 24-hour time is written the American way instead: "3:05 p.m." (Common Core 2.MD.C.7). */
+export function digital(t, { h24 = false, ampm = null } = {}) {
   const m = minuteOf(t);
   const mm = String(m).padStart(2, '0');
+  if (h24 && ampm) return `${hour12(t)}:${mm} ${ampm[isPm(t) ? 1 : 0]}`;
   if (h24) return `${String(Math.floor(mod(t, DAY) / 60)).padStart(2, '0')}:${mm}`;
   return `${hour12(t)}:${mm}`;
 }
@@ -440,8 +445,8 @@ function randomOn(tier, rng) {
 }
 
 /** How an answer is written for this tier: the words, or 24-hour digital for the oldest. */
-export function label(t, tierId, lang) {
-  return TIERS[tierId].digital24 ? digital(t, { h24: true }) : phrase(t, lang);
+export function label(t, tierId, lang, ampm = null) {
+  return TIERS[tierId].digital24 ? digital(t, { h24: true, ampm }) : phrase(t, lang);
 }
 
 /**
@@ -699,11 +704,11 @@ export function digStep(tierId, round = 0) {
 }
 
 /** How an option of a kind of question is written (and so what makes two options different). */
-export function digLabel(kind, t, lang = 'nl') {
+export function digLabel(kind, t, lang = 'nl', ampm = null) {
   if (kind === 'd2a' || kind === 'a2d' || kind === 'setA' || kind === 'setP') return digital12(t);
   if (kind === 'say') return phrase(t, lang);
   if (kind === 'say24') return phrase24(t, lang);
-  return digital(t, { h24: true }); // write24, clock24, later
+  return digital(t, { h24: true, ampm }); // write24, clock24, later
 }
 
 /** Does this kind of question read the whole day (24 hours) or only the face (12 hours)? */
@@ -836,8 +841,8 @@ export function alarmRight(cur, target, h24 = false) {
 }
 
 /** The alarm clock's display: "07:15" (12-hour, two digits) or "15:15". */
-export function alarmDisplay(t, h24 = false) {
-  return h24 ? digital(t, { h24: true }) : digital12(t);
+export function alarmDisplay(t, h24 = false, ampm = null) {
+  return h24 ? digital(t, { h24: true, ampm }) : digital12(t);
 }
 
 /** The wake-up time in words: "kwart over zeven", or with the part of the day on the 24-hour clock. */

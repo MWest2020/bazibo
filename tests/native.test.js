@@ -121,5 +121,5 @@ test('iOS Info.plist declares the app\'s five languages', async () => {
   const plist = readFileSync(new URL('../ios/App/App/Info.plist', import.meta.url), 'utf8');
   const block = plist.match(/<key>CFBundleLocalizations<\/key>\s*<array>([\s\S]*?)<\/array>/);
   assert.ok(block, 'CFBundleLocalizations');
-  assert.deepEqual([...block[1].matchAll(/<string>([^<]+)<\/string>/g)].map((m) => m[1]), Object.keys(LOCALES));
+  assert.deepEqual([...block[1].matchAll(/<string>([^<]+)<\/string>/g)].map((m) => m[1]), [...new Set(Object.keys(LOCALES).map((l) => l.split('-')[0]))]); // en and en-us are one app language
 });
