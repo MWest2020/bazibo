@@ -308,6 +308,7 @@ export function rampPath(mirrored = false) {
   return out;
 }
 const RAMP_STEP = 6;
+export const RAMP_WIDE = 6; // a ride still dark: the slide's mouth takes a ball this much further either side
 export const RAMP_ARROW = 36; // the slide's soft arrow sits this far under its mouth (while a ride is still dark)
 /** How long the slide is (table units). */
 export const rampLength = (mirrored = false) => (rampPath(mirrored).length - 1) * RAMP_STEP;
@@ -1206,7 +1207,9 @@ function subMove(st, ev, rand, dt, c) {
     const help = helping && st.lit.ramps.some((x) => !x); // the help: a wider mouth, and any ball going up rides
     // (its rides done, it takes only a fast ball: the other goals get their shots too)
     const need = help ? rp.v * 0.3 : st.lit.ramps.every(Boolean) ? rp.vDone : rp.v;
-    if (b.x > x0 - (help ? 24 : 0) && b.x < x1 + (help ? 24 : 0) && -b.vy >= need) {
+    // (a ride still dark: the mouth a little wider, so an aimed shot pays off; the help wider still)
+    const wide = help ? 24 : st.lit.ramps.some((x) => !x) ? RAMP_WIDE : 0;
+    if (b.x > x0 - wide && b.x < x1 + wide && -b.vy >= need) {
       st.phase = 'ramp';
       st.ride = 0;
       st.orbit = null;

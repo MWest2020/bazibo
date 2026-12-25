@@ -41,7 +41,7 @@ const ROW_LEFT = 132;
 // (its box stays clear of the top flower's, so its wings never draw that flower again)
 const FRIEND_Y = 112;
 const FRIEND_REACH = 95;
-const FRIEND_LAND = 168; // the garden: where the butterfly comes to on her visit (over the top flower and its petals)
+const FRIEND_LAND = 196; // the garden: where the butterfly comes down to on her visit (onto the top flower's upper petals)
 /**
  * The box the butterfly or the satellite fits in (wings or panels and all, the satellite turned any way, as it spins
  * when it flies off): its redraws stay small.
@@ -391,7 +391,7 @@ export function createFlipperkast(shell) {
     stepEffects(dt);
     // the spring's soft ratchet while it is pulled
     const notch = Math.floor(game.st.pull * 6);
-    if (notch > (game.notch || 0)) sfx.tick();
+    if (notch > (game.notch || 0)) sfx.fkTick();
     game.notch = notch;
     for (const f of game.fly.filter((x) => x.t >= FLY)) game.ring[`r${f.slot}`] = 0.5; // it lands: its place swells once
     game.fly = game.fly.filter((x) => x.t < FLY);
@@ -483,6 +483,7 @@ export function createFlipperkast(shell) {
         sfx.starShine(litCount(game.st));
         say(t('flipperkast.friendLit'));
         lit([XC, FRIEND_LAND], slotOf(game.st, 'friend', 0), 'friend');
+        sparkle(XC, FRIEND_LAND);
         buzz(14);
       } else if (e.kind === 'charge') {
         // the sea and space: a light more in the ring round the hole (the first time: what fills it, once)
@@ -502,7 +503,8 @@ export function createFlipperkast(shell) {
       } else if (e.kind === 'skillMiss') {
         // 6-10: which way the band was (a line for readers; nothing sad), only after a real hold (a child who just taps
         // is not told every ball)
-        if (e.way && game.age !== 'a3' && (game.st.skillQ || 0) >= 0.15) showHint(`flipperkast.skill.${e.way}`, 2);
+        // (three times a game at most)
+        if (e.way && game.age !== 'a3' && (game.st.skillQ || 0) >= 0.15 && (game.misses = (game.misses || 0) + 1) <= 3) showHint(`flipperkast.skill.${e.way}`, 2);
       } else if (e.kind === 'bloomReset' || e.kind === 'friendDone') {
         game.gift = null;
         // (off it flutters back up to the side away from the ball, the flowers start again; with reduced motion it is
@@ -594,7 +596,7 @@ export function createFlipperkast(shell) {
         buzz(6);
         sfx.flipHit();
       } else if (e.kind === 'laneShift') {
-        sfx.tick();
+        sfx.fkTick();
       } else if (e.kind === 'hole') {
         sfx.holeGulp();
         if (!e.extra) game.glide = { x: game.lastBall.x, y: game.lastBall.y, t: 0 };
@@ -738,7 +740,7 @@ export function createFlipperkast(shell) {
     for (const side of ['left', 'right']) {
       const before = Math.floor(game.spinA[side] / Math.PI);
       game.spinA[side] += game.spin[side] * dt;
-      if (Math.floor(game.spinA[side] / Math.PI) !== before && game.spin[side] > 2) sfx.tick();
+      if (Math.floor(game.spinA[side] / Math.PI) !== before && game.spin[side] > 2) sfx.fkTick();
       game.spin[side] = game.spin[side] < 0.3 ? 0 : game.spin[side] * Math.exp(-1.6 * dt);
       game.sling[side] = Math.max(0, game.sling[side] - dt);
     }
@@ -1283,7 +1285,8 @@ export function createFlipperkast(shell) {
    * { a0, a1, rr, key, box (the whole band), star (its little star's box) }.
    */
   function skillZone(st) {
-    if (!st.skill || !(st.phase === 'ready' || (st.phase === 'play' && st.riding))) return null;
+    // (3-5: no light on the round top; every launch only sparkles where it leaves it)
+    if (!st.skill || !st.skill.band || !(st.phase === 'ready' || (st.phase === 'play' && st.riding))) return null;
     const { a } = st.skill;
     // (3-5's zone takes every launch: only its middle is drawn; 6-10: a light where the gauge's band sends the ball)
     const w = st.skill.band ? SKILL_ARC : Math.min(st.skill.w, SKILL_SHOWN);
@@ -1638,11 +1641,11 @@ export function createFlipperkast(shell) {
       holeCopy(ctx, st.table, P, hx, hy, hr, st.finale, hwave, st.phase === 'hole');
       // the quiet help: the hole glows softly (it draws the ball in and throws it at a star still dark)
       if (helpOn(st) && !st.finale) disc(ctx, hx, hy, hr + 12 + hwave * 6, null, P.starLit, 3);
+      const cue = moonCue(st);
       // the sea and space: the ring of lights the bumpers and spinners fill (not in the last shot)
-      if (tb.charge && !st.finale) chargeRing(ctx, P, hx, hy, hr, st.charge, tb.charge.need, !!st.chargeGift, calm ? 0.5 : hwave);
+      if (tb.charge && !st.finale && cue !== 2) chargeRing(ctx, P, hx, hy, hr, st.charge, tb.charge.need, !!st.chargeGift, calm ? 0.5 : hwave, st.table === 'zee');
       // the jackpot (space's replays): a gold ring breathing round the moon while two balls are in play; a dashed one
       // while the moon would send the rocket ball again
-      const cue = moonCue(st);
       if (cue === 2) {
         disc(ctx, hx, hy, hr * 1.5 + 10 + hwave * 6, null, P.starLit, 5);
         disc(ctx, hx, hy, hr * 1.5 + 22 + hwave * 6, null, 'rgba(246,185,43,0.45)', 3);
@@ -1799,6 +1802,13 @@ export function createFlipperkast(shell) {
     }
     // the sea's slide over the table (a ball rolling under it shows through its water); a ball riding it, on top
     if (tb.ramp && need(game.slideBox || (game.slideBox = boxAround(rampPath(st.mirror), 40)))) slideArt(ctx, P, rampPath(st.mirror), st.lit.ramps.every(Boolean));
+    // a ball rolling under the slide shows through its water (half seen), never lost from sight
+    if (tb.ramp && st.phase === 'play' && Math.min(...rampPath(st.mirror).map(([px, py]) => Math.hypot(px - st.ball.x, py - st.ball.y))) < 23 + cfg.R) {
+      ctx.save();
+      ctx.globalAlpha = 0.55;
+      ballArt(ctx, P, st.ball.x, st.ball.y, cfg.R);
+      ctx.restore();
+    }
     if (riding) ballArt(ctx, P, st.ball.x, st.ball.y, cfg.R);
     if (st.phase === 'out' && game.back) {
       const k = Math.min(1, game.back.t / (game.back.saved ? 0.5 : 0.9));

@@ -685,38 +685,60 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     return;
   }
   if (kind === 'ramp') {
-    // the sea's slide: one smooth curve down, the ball at its top
+    // the sea's slide as it stands on the table: a tube up, over a bend and down, its funnel mouth at one foot
     ctx.beginPath();
-    ctx.moveTo(x - 17 * k, y - 11 * k);
-    ctx.quadraticCurveTo(x + 4 * k, y - 13 * k, x + 4 * k, y + 2 * k);
-    ctx.quadraticCurveTo(x + 5 * k, y + 14 * k, x + 18 * k, y + 14 * k);
+    ctx.moveTo(x - 12 * k, y + 15 * k);
+    ctx.lineTo(x - 12 * k, y - 2 * k);
+    ctx.arc(x, y - 2 * k, 12 * k, Math.PI, 0);
+    ctx.lineTo(x + 12 * k, y + 11 * k);
     ctx.strokeStyle = edge;
     ctx.lineWidth = 11 * k;
     ctx.stroke();
     ctx.strokeStyle = on ? P.starLit : P.rowOff;
     ctx.lineWidth = 5.5 * k;
     ctx.stroke();
-    disc(ctx, x - 14 * k, y - 15 * k, 5.5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
+    ctx.beginPath();
+    ctx.moveTo(x + 5 * k, y + 17 * k);
+    ctx.lineTo(x + 19 * k, y + 17 * k);
+    ctx.lineTo(x + 15 * k, y + 10 * k);
+    ctx.lineTo(x + 9 * k, y + 10 * k);
+    ctx.closePath();
+    ctx.fillStyle = edge;
+    ctx.fill();
+    disc(ctx, x - 12 * k, y - 4 * k, 5 * k, on ? '#ffffff' : P.rowOff, edge, 2.5);
     return;
   }
   if (kind === 'friend') {
-    // the garden's butterfly (her visit): two pairs of wings and a body, gold and rose once she came
+    // the garden's butterfly (her visit): wings drawn as wings (a big upper, a small lower each side), a body and two
+    // antennae; gold and rose once she came, the row's white while she has not
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = edge;
     for (const sx of [-1, 1]) {
       ctx.beginPath();
-      ctx.ellipse(x + sx * 9 * k, y - 4 * k, 9 * k, 8 * k, sx * 0.4, 0, Math.PI * 2);
+      ctx.moveTo(x + sx * 2 * k, y - 2 * k);
+      ctx.bezierCurveTo(x + sx * 8 * k, y - 20 * k, x + sx * 22 * k, y - 16 * k, x + sx * 18 * k, y - 3 * k);
+      ctx.quadraticCurveTo(x + sx * 12 * k, y + 2 * k, x + sx * 2 * k, y + 1 * k);
+      ctx.closePath();
       ctx.fillStyle = on ? '#f2b84b' : P.rowOff;
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = edge;
       ctx.stroke();
       ctx.beginPath();
-      ctx.ellipse(x + sx * 7 * k, y + 7 * k, 6 * k, 5.5 * k, -sx * 0.3, 0, Math.PI * 2);
+      ctx.moveTo(x + sx * 2 * k, y + 2 * k);
+      ctx.quadraticCurveTo(x + sx * 15 * k, y + 4 * k, x + sx * 11 * k, y + 14 * k);
+      ctx.quadraticCurveTo(x + sx * 5 * k, y + 15 * k, x + sx * 1.5 * k, y + 6 * k);
+      ctx.closePath();
       ctx.fillStyle = on ? '#e8789f' : P.rowOff;
       ctx.fill();
       ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x + sx * 1 * k, y - 8 * k);
+      ctx.quadraticCurveTo(x + sx * 3 * k, y - 16 * k, x + sx * 7 * k, y - 18 * k);
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.lineWidth = 2.5;
     }
     ctx.beginPath();
-    ctx.ellipse(x, y + 1 * k, 2.6 * k, 9 * k, 0, 0, Math.PI * 2);
+    ctx.ellipse(x, y + 2 * k, 2.6 * k, 9 * k, 0, 0, Math.PI * 2);
     ctx.fillStyle = edge;
     ctx.fill();
     return;
@@ -1093,8 +1115,9 @@ export function rocketTrail(ctx, x, y, vx, vy, R) {
 }
 
 /** The angles of the charge ring's lights round the hole: an arc under it (clear of the lanes above space's moon). */
-export function chargeAngles(n) {
-  return Array.from({ length: n }, (_, k) => Math.PI * (0.92 - (0.84 * k) / Math.max(1, n - 1)));
+export function chargeAngles(n, over = false) {
+  // (under the hole, filling from the left; the sea's over it, clear of the star under its shell)
+  return Array.from({ length: n }, (_, k) => (over ? Math.PI * (1.08 + (0.84 * k) / Math.max(1, n - 1)) : Math.PI * (0.92 - (0.84 * k) / Math.max(1, n - 1))));
 }
 export const chargeRadius = (hr) => hr * 1.5 + 13;
 
@@ -1102,9 +1125,9 @@ export const chargeRadius = (hr) => hr * 1.5 + 13;
  * The sea's and space's ring round the hole: a light per bumper hit (a fast spinner, two), filling from the left; full,
  * the lights glow while the hole's gift is on its way.
  */
-export function chargeRing(ctx, P, hx, hy, hr, n, need, full, glow = 0.5) {
+export function chargeRing(ctx, P, hx, hy, hr, n, need, full, glow = 0.5, over = false) {
   const rr = chargeRadius(hr);
-  chargeAngles(need).forEach((a, k) => {
+  chargeAngles(need, over).forEach((a, k) => {
     const x = hx + Math.cos(a) * rr;
     const y = hy + Math.sin(a) * rr;
     const on = k < n;
@@ -1155,7 +1178,7 @@ export function skillGauge(ctx, P, pull, band, glow = 0.5, alpha = 1) {
   ctx.save();
   ctx.globalAlpha = alpha;
   roundRect(ctx, x - w / 2, y0, w, y1 - y0, w / 2);
-  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.fillStyle = '#fff6e2'; // (warm paper, like the frame: a toy on every table, the dark one too)
   ctx.fill();
   ctx.lineWidth = 3;
   ctx.strokeStyle = INK;
@@ -1170,6 +1193,19 @@ export function skillGauge(ctx, P, pull, band, glow = 0.5, alpha = 1) {
     ctx.lineWidth = 2.5;
     ctx.strokeStyle = INK;
     ctx.stroke();
+    // a gold tick out of the track at each edge of the band (where to let go, seen beside the finger too)
+    for (const ty of [top, bot]) {
+      ctx.beginPath();
+      ctx.moveTo(x - w / 2 - 8, ty);
+      ctx.lineTo(x - w / 2 + 2, ty);
+      ctx.lineCap = 'round';
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = INK;
+      ctx.stroke();
+      ctx.lineWidth = 3;
+      ctx.strokeStyle = P.starLit;
+      ctx.stroke();
+    }
   }
   if (pull > 0) {
     const top = at(pull);

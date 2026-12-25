@@ -432,6 +432,16 @@ export function slingBoing() {
   }
 }
 
+/** Flipperkast: the spring's ratchet, a spinner turning, the lanes' lights moving: a quiet tick in the table's own sound. */
+const fkTickGate = makeLimiter();
+export function fkTick() {
+  if (!on() || !fkTickGate(ac.currentTime, 0.045)) return;
+  const t = ac.currentTime + 0.003;
+  if (fkLook === 'zee') tone('sine', 1400, 1900, t, 0.025, 0.04, 0.002); // a tiny bubble
+  else if (fkLook === 'ruimte') tone('triangle', 1600, 1600, t, 0.025, 0.035, 0.002); // a soft blip
+  else tone('triangle', 1100, 820, t, 0.03, 0.045, 0.002); // a small wooden tick
+}
+
 /**
  * Flipperkast, the sea and space: a light added to the ring round the hole (a small note, higher with each light), and
  * the ring full, the hole sending its gift (bubbles rising; a little run of synth notes up).

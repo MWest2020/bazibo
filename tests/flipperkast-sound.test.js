@@ -136,6 +136,8 @@ test("a flipper's click is never louder than the ball meeting the flipper, on ev
     assert.ok(hit > 0, `${table}: the ball's hit sounds`);
     assert.ok(tok <= hit * 0.75, `${table}: the click ${tok.toFixed(3)} against the hit ${hit.toFixed(3)}`);
     // and the click stays soft beside a bumper
+    // the spring's ratchet, a spinner's turn, the lanes moving: a tick quieter still
+    assert.ok(loud(record(() => sfx.fkTick())) <= hit * 0.5, `${table}: the tick under the ball's hit`);
     const bump = loud(record(() => sfx.bumperBoing(2)));
     assert.ok(tok < bump, `${table}: the click under a bumper's note`);
   }
@@ -160,6 +162,7 @@ test('the ring round the hole: a small note per light, a little run when full; n
         sfx.starShine(2);
         sfx.chargePip(1);
         sfx.chargeGo();
+        sfx.fkTick();
       });
       assert.equal(all.length, 0, `${table}: silent with the sound off`);
     }
