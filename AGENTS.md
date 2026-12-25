@@ -144,7 +144,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   checked offline with Ed25519, activated once, revocable in `web/js/revoked.js`). Both go through
   `createUnlock` (one `owned` flag); the web code adapter only when `webCodeAllowed(window)`.
 - Never an external payment link, a price for the code, or any way to buy the code inside the app
-  (Google Play Payments policy, section 4). Only the Android app also takes a code a parent already
+  (Google Play Payments policy, section 4). The one exception, on Mark's word (#540, mail of 25 Dec 2026: "Link. Zeker.
+  Zit toch achter ouderslot."): with `'app-code-link'` the apps open westerweel.work/code/ where a code is, behind the
+  gate ([store compliance](docs/reference/store-compliance.md) rule 4, with the review risk). Only the Android app also takes a code a parent already
   has (`appCodeAllowed`, `withCodeEntry`), behind the gate, checked offline, counted only with
   `'app-code-tellen'`. The iOS app takes a code only with `'app-code-ios'` (#163; App Store guideline
   3.1.3(b)): in Settings only, next to Apple's own purchase, never a word, link or button about buying
@@ -164,7 +166,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
 
 - Buying, restoring and every link that leaves the app go through the parental gate (`askParent` in
   `main.js`, `web/js/parental-gate.js`). On the website that includes the payment link and entering a
-  code: the child's offer card keeps only OK. Only the mail's `#unlock=` link needs no gate.
+  code: the child's offer card keeps only OK. Only the mail's `#unlock=` link needs no gate. In the store apps with
+  `'app-vraag-ouder'` (Apple's Kids category) the child's card at a lock says only "Vraag een ouder" (OK and the small
+  Voor ouders button): no price before the gate, and the gate asks the written-out number, never the times sum.
 - The card before the payment page explains the four steps (`code.step1`-`4`) and where the code works
   (`code.where`).
 - Leaving the app is a button through `askParent`, then a top-level navigation (the system browser in

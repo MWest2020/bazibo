@@ -22,8 +22,13 @@ The issuer side (store-claim, home app, device limits) is in internetnl-cli
 4. **No price, link, button or text inside the apps that leads to buying anywhere else.** The code
    card names where the code works ("the website", "Zirabo"), never where or for how much to buy.
    No anchor to bazibo.nl on the code cards. Buying on the web is only mentioned outside the apps
-   (website, mail).
-5. In the apps, the code cards, the store-claim button and "forget devices" sit behind the parental
+   (website, mail). One exception on Mark's word (#540, mail of 25 Dec 2026, 11:26: "Link. Zeker. Zit toch achter
+   ouderslot."; flag `'app-code-link'`): where a code is (rule 6), "Zie welke apps" opens westerweel.work/code/, behind
+   the parental gate. That page names our apps' websites, where the code is sold, so a reviewer may still read it as a
+   link to another payment method (Play Payments policy section 4, Apple 3.1.1(a)): if a review refuses it, the
+   remedy is the kill switch (`kill=app-code-link`) and an app version of the page without websites or prices.
+5. In the apps, the code cards, the store-claim button, "forget devices" and (with `'app-code-link'`) the link to the
+   code page sit behind the parental
    gate (required by Apple 1.3 for links and purchases; on Android a choice of ours that Google's
    Families policy does not demand in this form, kept for one behaviour on both).
 6. **Cross-app and website wording only after a code is in.** Before a code is entered or a
