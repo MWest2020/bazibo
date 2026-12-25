@@ -239,6 +239,11 @@ to everyone (concepts only).
 
 ## Speed (4x CPU slowing)
 
+Measured 25 Dec 2026 after rounds 13-15 (the ring round the hole with its sparks and gift, the gauge, the butterfly's
+perch): 59-60 frames a second in the garden and on the sea, 55-56 in space (it ends that window in its moon with two
+balls), phone and tablet (host load 3.2-3.5); main measured the same at that load (space 55-56), so the new pieces cost
+nothing measurable (each in its own tight box: `GAUGE_BOX`, the sparks', the gift's).
+
 Measured 25 Dec 2026 after round 11 (the butterfly's gift in most garden games, the satellite, the lower parts' detail,
 the compact row): 57-60 frames a second on every table, phone and tablet (host load 2.2-2.9 on 4 CPUs). The quicker
 garden now reaches its last shot inside the measuring window, where the ball rolling round the glowing hole redrew its
