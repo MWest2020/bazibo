@@ -2384,16 +2384,17 @@
       <div class="levels-scroll"><div id="rusttafel-menu" class="menu"></div></div>
     </section>
 
-    <!-- Rusttafel: one calm scene; every touch answers; the back button is held, Weer rustig brings the start back -->
+    <!-- Rusttafel: one calm scene; every touch answers; one tap on back leaves, Weer rustig brings the start back -->
     <section id="screen-rusttafel" class="screen" data-i18n-aria="games.rusttafel" aria-label="Rusttafel">
       <header class="bar dogu-hud rt-hud">
-        <button id="rt-back" class="btn icon rt-back" type="button" aria-label="Terug (even vasthouden)"></button>
+        <button id="rt-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <div class="hud-mid">
           <h2 id="rt-title" class="dogu-title rt-title">Rusttafel</h2>
         </div>
         <button id="rt-calm" class="btn secondary rt-calm" type="button" aria-label="Weer rustig"></button>
       </header>
-      <p id="rt-hold-hint" class="rt-hold-hint" aria-hidden="true" hidden></p>
       <div id="rt-stage" class="rt-stage">
         <div id="rt-area" class="rt-area" role="img" aria-label="De zandbak">
           <canvas id="rt-base" class="rt-base" aria-hidden="true" hidden></canvas>

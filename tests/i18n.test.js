@@ -250,9 +250,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const a of ['a3', 'a6', 'a8']) used.add(`flipperkast.age.${a}`).add(`flipperkast.sub.${a}`).add(`flipperkast.how.${a}`);
   for (const tb of ['tuin', 'zee', 'ruimte']) used.add(`flipperkast.table.${tb}`).add(`flipperkast.finale.${tb}`).add(`flipperkast.keep.${tb}`);
   for (const k of ['hintLaunch.a3', 'hintLaunch.more', 'hintFlip', 'hintLanes', 'saved', 'out', 'win1', 'win2', 'win3']) used.add(`flipperkast.${k}`);
-  // Rusttafel: built as t(`rusttafel.act.${id}`), its line and play area per activity, the tools, the bottles, the switches
+  // Rusttafel: built as t(`rusttafel.act.${id}`), its line and play area per activity, the tools, the sand shapes, the bottles, the switches
   for (const id of ['strooien', 'graven', 'vijver', 'lichtjes', 'kleurenwind']) used.add(`rusttafel.act.${id}`).add(`rusttafel.sub.${id}`).add(`rusttafel.area.${id}`);
-  for (const k of ['lepel', 'schud', 'graven', 'harken', 'kasteel', 'water']) used.add(`rusttafel.tool.${k}`);
+  for (const k of ['lepel', 'schud', 'graven', 'harken', 'water']) used.add(`rusttafel.tool.${k}`);
+  for (const k of ['toren', 'taart', 'schelp', 'zeester']) used.add(`rusttafel.shape.${k}`);
   for (const k of ['none', 'hoog', 'rond', 'pot']) used.add(`rusttafel.bottle.${k}`);
   for (const k of ['sound', 'soft']) used.add(`rusttafel.${k}.on`).add(`rusttafel.${k}.off`);
   // Zoek de verschillen: built as t(`verschillen.age.${age}`), the how-to per age, the win titles, the buttons' words
