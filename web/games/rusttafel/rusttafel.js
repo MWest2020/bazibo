@@ -1,16 +1,16 @@
 // Rusttafel (Calm Table): calm play where every touch answers (docs/plans/designs-2026-12.md part 3,
 // docs/games/rusttafel.md). One tile in Creatief that opens five activities: the Zandtafel's Strooien (falling sand
-// with eight colours, the toverlepel, the bottles and Schudden) and Graven en bouwen (a tray from above: furrows, a
-// castle, water in the moat), the Vijver, Lichtjes and Kleurenwind. No score, no timer, nothing to win, nothing wrong,
+// with eight colours, the toverlepel, the bottles and Schudden) and Graven en bouwen (a tray from above: furrows, sand
+// shapes, water in the moat), the Vijver, Lichtjes and Kleurenwind. No score, no timer, nothing to win, nothing wrong,
 // no end: Rustig stoppen's zandlopertje stops it when a play time is set, and "Weer rustig" slowly brings a scene back
 // to its start.
 //
 // This file is the menu, the play screen, the fingers (Pointer Events, any number at once), the loop and the carer's
 // card. The models are pure (sand.js, tray.js, scenes.js) and drawn by sand-draw.js and scenes.js.
 //
-// - The back button on the play screen leaves only when held (HOLD_MS), so a whole-hand player does not leave by
-//   accident; a press from the keyboard or a screen reader (a click without a pointer) leaves at once. The device's
-//   back button leaves at once too (a grown-up's).
+// - The back button is every game's back button: one tap leaves (Mark, 25 Dec 2026: "Rusttafel mag gewoon de terug toets
+//   hebben en niet indrukken"; v3 had to be held). It answers on its pointerup too, so a tap while another finger is
+//   still in the sand leaves as well, and the click that follows is eaten (it must not press the menu's back there).
 // - "Voor begeleiders" (on the menu, a padlock, behind askParent): sound on or off and Zachter licht (a dim layer over
 //   the play screen). Those two are all that is saved (`sound`, `soft`).
 // - The loop runs only while the play screen shows with no card over it and the page is visible; a still scene sleeps.
@@ -20,7 +20,7 @@ import * as T from './tray.js';
 import * as SC from './scenes.js';
 import { smoothLook, drawSand, drawTray } from './sand-draw.js';
 import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, PADLOCK } from './art.js';
-import { castleSprite, drawCastle, FLAGS } from './castle.js';
+import { shapeSprite, drawShape, scaleOf, footOf, FLAGS, BOX } from './shapes.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -28,14 +28,13 @@ import { foldLocked } from '../../js/fold.js';
 import { menuLine, optionCard } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
-export const HOLD_MS = 900;
 /** Canvas pixels per CSS pixel for the Vijver and Lichtjes: one, and fewer on a big screen (at most SCENE_PIXELS). */
 const SCENE_PIXELS = 440000;
 const WIND_PIXELS = 220000; // Kleurenwind: fewer still (each ribbon is two strokes)
-/** The sharp top canvas (castles, fish and pads, leaves): device pixels up to 2, at most TOP_PIXELS. */
+/** The sharp top canvas (sand shapes, fish and pads, leaves): device pixels up to 2, at most TOP_PIXELS. */
 const TOP_PIXELS = 1600000;
 const topScale = (w, h, dpr) => Math.max(1, Math.min(Math.min(2, dpr), Math.sqrt(TOP_PIXELS / Math.max(1, w * h))));
-const CASTLE_CSS = 30; // a castle mound's radius at least, CSS px (a little more on a big screen); the castle picture covers it
+const SHAPE_CSS = 30; // a shape's heap's radius at least, CSS px (a little more on a big screen); its picture covers it
 const sceneScale = (w, h) => Math.min(1, Math.sqrt(SCENE_PIXELS / Math.max(1, w * h)));
 const SHH_GAP = 420; // ms between two "shhh"s of one finger
 const PLANK = 14; // CSS px: the wooden plank the sand stands on (rusttafel.css)
@@ -80,9 +79,9 @@ export function createRusttafel(shell) {
   let tileImg = null; // one tile's pixels on their way to the canvas
   let tilePix = null;
   let topRes = 1; // top canvas pixels per CSS px
-  const castleSprites = new Map();
+  const shapeSprites = new Map();
   let friend = null; // Blokje's sprite in the sand box: { key, c }
-  const shownCastles = new Map(); // id -> { c, born, gone }
+  const shownShapes = new Map(); // id -> { c, born, gone }
   const bitCache = new Map();
   let lastMix = 0;
   let lastPondTap = { t: -1e9, x: 0, y: 0 };
@@ -106,7 +105,6 @@ export function createRusttafel(shell) {
     } else {
       letGo();
       stopLoop();
-      cancelHold();
     }
   });
   shell.onLangChange(() => {
@@ -120,7 +118,6 @@ export function createRusttafel(shell) {
     if (hiddenPage()) {
       letGo();
       stopLoop();
-      cancelHold();
     } else if (act && onScreen('rusttafel')) schedule();
   });
 
@@ -229,9 +226,7 @@ export function createRusttafel(shell) {
     fx = fresh;
     lastMix = 0;
     clearTimeout(bubbleTimer);
-    clearTimeout(showHoldHint.timer);
     $('#rt-bubble').hidden = true;
-    $('#rt-hold-hint').hidden = true;
     shell.hideOverlay();
     shell.show('rusttafel');
     renderTexts();
@@ -246,7 +241,6 @@ export function createRusttafel(shell) {
   function leave() {
     stopLoop();
     letGo();
-    cancelHold();
     shell.hideOverlay();
     shell.show('rusttafel-menu');
   }
@@ -255,15 +249,13 @@ export function createRusttafel(shell) {
     if (!act) return;
     $('#rt-area').setAttribute('aria-label', t(`rusttafel.area.${act}`));
     $('#rt-title').textContent = t(`rusttafel.act.${act}`);
-    $('#rt-back').setAttribute('aria-label', t('rusttafel.back'));
     $('#rt-calm').setAttribute('aria-label', t('rusttafel.calm'));
     $('#rt-calm .rt-calm-word').textContent = t('rusttafel.calm');
     $('#rt-tools').setAttribute('aria-label', t('rusttafel.tools'));
-    $('#rt-hold-hint').textContent = t('rusttafel.holdHint');
     renderTools();
   }
 
-  /** The tool buttons of the activity on screen (Strooien: colours, spoon, shake, bottle; Graven: four tools). */
+  /** The tool buttons of the activity on screen (Strooien: colours, spoon, shake, bottle; Graven: three tools, four shapes). */
   function renderTools() {
     const box = $('#rt-tools');
     box.textContent = '';
@@ -367,14 +359,22 @@ export function createRusttafel(shell) {
         b.dataset.wcolour = String(k);
       }
     } else {
-      for (const id of T.TOOLS) {
-        const b = button(`rt-dig rt-dig-${id}`, toolSvg(id), t(`rusttafel.tool.${id}`), tools.dig === id, false, () => {
-          tools.dig = id;
-          renderTools();
-          refocus(`.rt-dig-${id}`);
-        });
-        b.dataset.tool = id;
-      }
+      // the spade, the rake and the bucket; under them the sand shapes a tap presses (one row each on a phone)
+      T.TOOLS.forEach((id) => digButton(id, t(`rusttafel.tool.${id}`)));
+      const brk = document.createElement('span');
+      brk.className = 'rt-break';
+      brk.setAttribute('aria-hidden', 'true');
+      box.appendChild(brk);
+      T.SHAPES.forEach((id) => digButton(id, t(`rusttafel.shape.${id}`)).classList.add('rt-shape'));
+    }
+    function digButton(id, label) {
+      const b = button(`rt-dig rt-dig-${id}`, toolSvg(id), label, tools.dig === id, false, () => {
+        tools.dig = id;
+        renderTools();
+        refocus(`.rt-dig-${id}`);
+      });
+      b.dataset.tool = id;
+      return b;
     }
   }
 
@@ -411,7 +411,7 @@ export function createRusttafel(shell) {
   let lastPress = -1e9;
   document.addEventListener('pointerdown', () => (lastPress = performance.now()), true);
 
-  // ---------- Weer rustig and the held back button ----------
+  // ---------- Weer rustig and the back button ----------
 
   $('#rt-calm').innerHTML = `${toolSvg('rustig')}<span class="rt-calm-word" aria-hidden="true"></span>`;
   onPress($('#rt-calm'), () => {
@@ -437,86 +437,32 @@ export function createRusttafel(shell) {
     schedule();
   }
 
-  const back = $('#rt-back');
-  // the shared back chevron, and the hold ring in the group's colour (a quiet track, the ring filling over HOLD_MS)
-  back.insertAdjacentHTML('afterbegin', `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><svg class="rt-hold-ring" viewBox="0 0 60 60" aria-hidden="true"><circle class="rt-hold-track" cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="5"/><circle cx="30" cy="30" r="25" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" pathLength="100"/></svg>`);
-  let holdTimer = 0;
-  let pressedAt = -1e9;
-  let holdId = null; // the one finger that holds it
-  function cancelHold() {
-    if (holdTimer) clearTimeout(holdTimer);
-    holdTimer = 0;
-    back.classList.remove('rt-holding');
-  }
-  back.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    if (holdTimer) return; // a second finger does not start the hold again
-    holdId = e.pointerId;
-    try {
-      back.setPointerCapture(e.pointerId);
-    } catch {
-      // not every engine captures a touch
-    }
-    cancelHold();
-    pressedAt = performance.now();
-    back.classList.add('rt-holding');
-    holdTimer = setTimeout(() => {
-      holdTimer = 0;
-      back.classList.remove('rt-holding');
-      tap();
-      heldOut = performance.now();
-      leave();
-    }, HOLD_MS);
+  // the back button: one tap leaves, as in every game. A finger's tap leaves on its pointerup (onPress), so the click
+  // that follows lands on the menu now under that finger: it is eaten there (it would press the menu's back), unless
+  // a new touch comes first
+  let backUp = null; // where the finger lifted from the back button
+  $('#rt-back').addEventListener('pointerup', (e) => (backUp = [e.clientX, e.clientY]));
+  onPress($('#rt-back'), () => {
+    tap();
+    if (!byKeys && backUp) eatNextClick(backUp[0], backUp[1]);
+    leave();
   });
-  // the finger that held the back button lifts on the menu: its tap must not press what is there now (the menu's back)
-  let heldOut = -1e9;
-  back.addEventListener('touchend', (e) => {
-    if (performance.now() - heldOut < 2000 && e.cancelable) e.preventDefault();
-  });
-  // only the click of that same lift: a new touch (a pointerdown after it) is a tap of its own
-  document.addEventListener(
-    'pointerdown',
-    (e) => {
-      if (e.target !== back) heldOut = -1e9;
-    },
-    true,
-  );
-  document.addEventListener(
-    'click',
-    (e) => {
-      if (performance.now() - heldOut < 1500 && e.detail > 0) {
-        e.preventDefault();
-        e.stopPropagation();
-        heldOut = -1e9;
-      }
-    },
-    true,
-  );
-  const release = (e) => {
-    if (!holdTimer || e.pointerId !== holdId) return;
-    cancelHold();
-    if (performance.now() - pressedAt < HOLD_MS) showHoldHint();
-  };
-  back.addEventListener('pointerup', release);
-  back.addEventListener('pointercancel', (e) => e.pointerId === holdId && cancelHold());
-  back.addEventListener('lostpointercapture', release);
-  back.addEventListener('click', () => {
-    // a click with no pointer press before it (Enter or Space, a screen reader's double tap): leave at once
-    if (performance.now() - pressedAt > HOLD_MS + 1500 && onScreen('rusttafel')) {
-      tap();
-      leave();
-    }
-  });
-  back.addEventListener('contextmenu', (e) => e.preventDefault());
-
-  function showHoldHint() {
-    const hint = $('#rt-hold-hint');
-    hint.hidden = false;
-    hint.classList.remove('rt-fade');
-    void hint.offsetWidth;
-    hint.classList.add('rt-fade');
-    clearTimeout(showHoldHint.timer);
-    showHoldHint.timer = setTimeout(() => (hint.hidden = true), 1800);
+  function eatNextClick(x, y) {
+    const block = (e) => {
+      if (!e.isTrusted || !e.detail || Math.hypot(e.clientX - x, e.clientY - y) > 30) return;
+      e.stopPropagation();
+      e.preventDefault();
+      stop();
+    };
+    const stop = () => {
+      document.removeEventListener('click', block, true);
+      document.removeEventListener('pointerdown', later, true);
+      clearTimeout(timer);
+    };
+    const later = () => setTimeout(stop, 0); // a new touch: its own click is its own
+    const timer = setTimeout(stop, 1000);
+    document.addEventListener('click', block, true);
+    document.addEventListener('pointerdown', later, true);
   }
 
   // ---------- the size of things ----------
@@ -552,7 +498,7 @@ export function createRusttafel(shell) {
     base.hidden = !(act === 'vijver' || act === 'lichtjes' || act === 'strooien');
     top.hidden = !(act === 'graven' || act === 'vijver' || act === 'kleurenwind' || act === 'strooien');
     if (!top.hidden) {
-      // castles are drawn only when they change: device pixels; the pond and the leaves move every frame: one canvas
+      // the sand shapes are drawn only when they change: device pixels; the pond and the leaves move every frame: one canvas
       // pixel per CSS pixel at most, fewer on a big screen (sceneScale), as the scenes were measured
       // the leaves and petals a little sharper than one pixel per CSS px (their ink outlines), within the budget
       topRes = act === 'graven' || act === 'strooien' ? topScale(r.width, r.height, dpr) : act === 'kleurenwind' ? Math.min(Math.min(dpr, 1.5), Math.sqrt((SCENE_PIXELS * 1.3) / Math.max(1, r.width * r.height))) : sceneScale(r.width, r.height);
@@ -608,11 +554,11 @@ export function createRusttafel(shell) {
         trayPix = new Uint32Array(trayImg.data.buffer);
         drawTray(tray, trayPix, undefined, traySc, null, trayLine());
         T.takeTiles(tray);
-        shownCastles.clear();
-        castleSprites.clear();
+        shownShapes.clear();
+        shapeSprites.clear();
         ctx.putImageData(trayImg, 0, 0);
       }
-      tray.castlesChanged = true; // layout cleared the top canvas: the castles and Blokje are drawn again
+      tray.shapesChanged = true; // layout cleared the top canvas: the shapes and Blokje are drawn again
     } else if (act === 'vijver' || act === 'lichtjes') {
       // at most one canvas pixel per CSS pixel (sceneScale): soft round shapes need no more, and a cheap tablet keeps its
       // frames (measured: device pixels halved the frame rate of the pond and the lights at 4x CPU slowing)
@@ -721,6 +667,7 @@ export function createRusttafel(shell) {
     if (!overlayUp() && act && onScreen('rusttafel')) schedule();
   }).observe($('#overlay'), { attributes: true, attributeFilter: ['hidden'] });
 
+  const SHAPE_NOTE = { toren: 2, taart: 0, schelp: 4, zeester: 5 }; // each shape its own soft note
   const play = (fn) => {
     if (soundOn()) fn();
   };
@@ -732,15 +679,15 @@ export function createRusttafel(shell) {
       play(() => sfx.shh(0.6));
     } else if (act === 'graven' && tray) {
       const c = toCell(f, tray.cols, tray.rows);
-      if (tools.dig === 'kasteel') {
-        T.castle(tray, c.x, c.y, Math.max(4, Math.max(CASTLE_CSS, Math.min(size.w, size.h) * 0.055) / (size.w / tray.cols)));
-        play(() => sfx.calmNote(2, 0.8));
+      if (T.SHAPES.includes(tools.dig)) {
+        T.shape(tray, c.x, c.y, tools.dig, Math.max(4, Math.max(SHAPE_CSS, Math.min(size.w, size.h) * 0.055) / (size.w / tray.cols)));
+        play(() => sfx.calmNote(SHAPE_NOTE[tools.dig], 0.8));
       } else if (tools.dig === 'water') {
         T.pourWater(tray, c.x, c.y);
         play(() => sfx.calmNote(7, 0.5));
       } else if (tools.dig === 'graven') T.dig(tray, c.x, c.y);
       f.shh = now;
-      if (tools.dig !== 'kasteel' && tools.dig !== 'water') play(() => sfx.shh(0.5));
+      if (tools.dig === 'graven' || tools.dig === 'harken') play(() => sfx.shh(0.5));
     } else if (act === 'vijver' && pond) {
       // a second tap right after the first, close by, is a splash: the fish scatter; one tap calls them
       const fast = now - lastPondTap.t < 450 && Math.hypot(f.x - lastPondTap.x, f.y - lastPondTap.y) < 140;
@@ -904,7 +851,7 @@ export function createRusttafel(shell) {
         }
       }
       if (tray.active || list.length) T.step(tray);
-      return tray.active > 0 || castlesMoving(now);
+      return tray.active > 0 || shapesMoving(now);
     }
     if (act === 'vijver' && pond) {
       SC.pondStep(pond, dt, list, reduced());
@@ -1016,7 +963,7 @@ export function createRusttafel(shell) {
           ctx.putImageData(tileImg, out.x, out.y, 0, 0, (b[2] - b[0] + 1) * k, (b[3] - b[1] + 1) * k);
         }
       }
-      drawCastles(performance.now());
+      drawShapes(performance.now());
     } else if (act === 'vijver' && pond) {
       // the rings, the pads and the fish on the one top canvas (the water is the still canvas under it)
       const tctx = top.getContext('2d');
@@ -1046,31 +993,31 @@ export function createRusttafel(shell) {
     return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3);
   }
 
-  // ---------- the castles: crisp pictures over the tray ----------
+  // ---------- the sand shapes: crisp pictures over the tray ----------
 
-  const CASTLE_IN = 400; // ms: it grows in
-  const CASTLE_OUT = 800; // ms: knocked down, it fades
+  const SHAPE_IN = 400; // ms: it grows in
+  const SHAPE_OUT = 800; // ms: knocked down, it fades
 
-  /** Whether a castle is still growing in or fading out (the loop keeps going). */
-  function castlesMoving(now) {
+  /** Whether a shape is still growing in or fading out (the loop keeps going). */
+  function shapesMoving(now) {
     if (!tray) return false;
-    if (tray.castles.some((c) => !shownCastles.has(c.id) || now - shownCastles.get(c.id).born < CASTLE_IN)) return true;
-    for (const s of shownCastles.values()) if (s.gone && now - s.gone < CASTLE_OUT) return true;
+    if (tray.shapes.some((c) => !shownShapes.has(c.id) || now - shownShapes.get(c.id).born < SHAPE_IN)) return true;
+    for (const s of shownShapes.values()) if (s.gone && now - s.gone < SHAPE_OUT) return true;
     return false;
   }
 
-  function drawCastles(now) {
+  function drawShapes(now) {
     if (!tray) return;
-    const ids = new Set(tray.castles.map((c) => c.id));
-    for (const c of tray.castles) if (!shownCastles.has(c.id)) shownCastles.set(c.id, { c, born: now, gone: 0 });
-    for (const [id, s] of shownCastles) {
+    const ids = new Set(tray.shapes.map((c) => c.id));
+    for (const c of tray.shapes) if (!shownShapes.has(c.id)) shownShapes.set(c.id, { c, born: now, gone: 0 });
+    for (const [id, s] of shownShapes) {
       if (!ids.has(id) && !s.gone) s.gone = now;
-      if (s.gone && now - s.gone >= CASTLE_OUT) shownCastles.delete(id);
+      if (s.gone && now - s.gone >= SHAPE_OUT) shownShapes.delete(id);
     }
-    const moving = castlesMoving(now);
-    if (!tray.castlesChanged && !moving && !tray.castlesDrawn) return;
-    tray.castlesDrawn = moving; // one more drawing after the last move
-    tray.castlesChanged = false;
+    const moving = shapesMoving(now);
+    if (!tray.shapesChanged && !moving && !tray.shapesDrawn) return;
+    tray.shapesDrawn = moving; // one more drawing after the last move
+    tray.shapesChanged = false;
     const ctx = top.getContext('2d');
     ctx.setTransform(topRes, 0, 0, topRes, 0, 0);
     ctx.clearRect(0, 0, size.w, size.h);
@@ -1078,23 +1025,27 @@ export function createRusttafel(shell) {
     const ch = size.h / tray.rows;
     const still = reduced();
     // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
-    const bw = Math.round(Math.max(72, Math.min(112, size.h * 0.14)));
+    const bw = Math.round(Math.max(72, Math.min(160, Math.max(size.h * 0.14, Math.min(size.w, size.h) * 0.28))));
     const fkey = `${bw}|${topRes}`;
     if (!friend || friend.key !== fkey) friend = { key: fkey, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
     ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
-    // upright stickers standing on their mounds, the lower one in front (Fable's direction v3: never turned)
-    const list = [...shownCastles.values()].sort((p, q) => p.c.y - q.c.y);
-    const d = Math.round(Math.max(84, Math.min(104, Math.min(size.w, size.h) * 0.2)));
+    // upright stickers standing on their heaps, the lower one in front (Fable's direction v3: never turned)
+    const list = [...shownShapes.values()].sort((p, q) => p.c.y - q.c.y);
+    const base = Math.max(90, Math.min(160, Math.min(size.w, size.h) * 0.28)); // larger on a tablet
     for (const s of list) {
       const { c } = s;
-      const flag = FLAGS[(c.id - 1) % FLAGS.length];
-      const key = `${flag}|${d}`;
-      if (!castleSprites.has(key)) castleSprites.set(key, castleSprite(document, flag, d * topRes));
-      const inT = Math.min(1, (now - s.born) / CASTLE_IN);
+      const d = Math.round(base * scaleOf(c.kind));
+      const flag = FLAGS[(c.id - 1) % FLAGS.length]; // only the tower has a pennant
+      const key = `${c.kind}|${c.kind === 'toren' ? flag : ''}|${d}`;
+      // its ink line about 2.6 CSS px, as the things in Speelplek and Mijn tuintje
+      if (!shapeSprites.has(key)) shapeSprites.set(key, shapeSprite(document, c.kind, flag, d * topRes, (2.6 * BOX) / d));
+      const inT = Math.min(1, (now - s.born) / SHAPE_IN);
       const ease = 1 - (1 - inT) ** 3;
-      const out = s.gone ? Math.max(0, 1 - (now - s.gone) / CASTLE_OUT) : 1;
-      // its foot a little below the mound's middle, so it stands on the mound
-      drawCastle(ctx, castleSprites.get(key), (c.x + 0.5) * cw, (c.y + 0.5 + c.r * 0.6) * ch, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
+      const out = s.gone ? Math.max(0, 1 - (now - s.gone) / SHAPE_OUT) : 1;
+      // its foot at the heap's front edge (tray.js: a heap at most 0.5 r round), so the shape stands on it and covers it
+      // never cut off at the card's top edge (a tower's pennant near the top): its picture stays 6 px inside
+      const footY = Math.max((c.y + 0.5 + c.r * 0.6) * ch, 6 + (d * footOf(c.kind)) / BOX);
+      drawShape(ctx, shapeSprites.get(key), c.kind, (c.x + 0.5) * cw, footY, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
     }
   }
 
@@ -1184,7 +1135,7 @@ export function createRusttafel(shell) {
           bits: wind ? wind.bits.length : 0,
           windMode: tools.wmode,
           windColour: tools.wcolour,
-          castles: tray ? tray.castles.length : 0,
+          shapes: tray ? tray.shapes.map((c) => c.kind) : [],
           w: size.w,
           h: size.h,
         }),
@@ -1219,7 +1170,6 @@ export function createRusttafel(shell) {
         },
         /** Keep the loop running (the speed measurement of a still scene). */
         kick: () => schedule(),
-        holdMs: HOLD_MS,
       };
     },
   };

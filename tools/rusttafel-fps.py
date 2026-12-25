@@ -150,7 +150,7 @@ def run(rate, seconds, target=0):
             out.append(("graven", "dig", moving(page, cdp, [(0.2, 0.3), (0.6, 0.6)], seconds, lambda k, i: (min(w, h) * 0.3 * math.sin(k / 10 + i), min(w, h) * 0.15 * math.sin(k / 7)))))
             tap_tool(page, "[data-tool='harken']")
             out.append(("graven", "rake", moving(page, cdp, [(0.2, 0.25), (0.55, 0.65)], seconds, lambda k, i: (min(w, h) * 0.35 * math.sin(k / 14 + i), min(w, h) * 0.2 * math.sin(k / 9)))))
-            tap_tool(page, "[data-tool='kasteel']")
+            tap_tool(page, "[data-tool='toren']")
             x, y = at(page, 0.5, 0.5)
             page.touchscreen.tap(x, y)
             tap_tool(page, "[data-tool='water']")

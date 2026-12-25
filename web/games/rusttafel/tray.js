@@ -3,8 +3,8 @@
 // tests/rusttafel.test.js.
 //
 // A height field on a coarse grid (rusttafel.js TRAY_CELLS, about 24,000 cells). A finger digs a furrow: the sand under it is lowered and heaped
-// on the furrow's edges. The rake presses four even grooves at once. The castle mould presses a tower of wet sand (wet
-// sand holds a steeper slope, so a castle stands; dry sand slides flatter). The bucket pours water: a second, thin
+// on the furrow's edges. The rake presses four even grooves at once. A tap presses a sand shape: a tower, a sand pie, a shell
+// or a starfish, on a heap of wet sand (wet sand holds a steeper slope, so it stands; dry sand slides flatter). The bucket pours water: a second, thin
 // layer that runs downhill over the field and fills the low places, so a dug moat fills and a furrow becomes a stream;
 // water soaks slowly into the sand it touches, darkening it. Weer rustig is a slow wave that smooths everything flat.
 // Nothing to win, nothing to finish.
@@ -12,16 +12,24 @@ export const BASE = 1; // the height of flat sand
 export const FLOOR = 0; // the bottom of the tray: digging stops here (the second colour shows from DEEP down)
 export const DEEP = 0.55;
 export const DRY_SLOPE = 0.22; // the steepest step between two cells dry sand holds
-export const WET_SLOPE = 1.5; // wet sand holds much more: a castle stands
+export const WET_SLOPE = 1.5; // wet sand holds much more: a tower stands
 export const DIG_R = 2.6; // cells
 export const RAKE_TINES = 4;
 export const RAKE_GAP = 4.2; // cells between two tines (rusttafel.js sets it from the screen: about 18 CSS px)
 export const RAKE_DEPTH = 0.3; // a groove's middle, under flat sand: well past the furrow band (BAND_STEP)
-export const RAKE_BITE = 0.35; // the most a tine lowers a cell in one call (a castle's mound is raked down, not cut at once)
+export const RAKE_BITE = 0.35; // the most a tine lowers a cell in one call (a shape's heap is raked down, not cut at once)
 export const RAKE_HOLD = 0.18; // raked sand is pressed: it holds a steeper step (as a little wetness does, too little to darken it)
-export const TOOLS = Object.freeze(['graven', 'harken', 'kasteel', 'water']);
-export const CASTLE_R = 9;
-export const MAX_CASTLES = 12;
+export const TOOLS = Object.freeze(['graven', 'harken', 'water']);
+/**
+ * The sand shapes a tap presses (Mark, 25 Dec 2026: "enkel een torentje of andere figuurtjes en een schepje"): a tower,
+ * a sand pie out of the bucket, a shell and a starfish, each a picture standing on the sand (shapes.js). The tower and
+ * the sand pie stand on a heap of wet sand under their foot (`HEAP`: its height and its radius, a share of r); the
+ * shell and the starfish just lie on the sand.
+ */
+export const SHAPES = Object.freeze(['toren', 'taart', 'schelp', 'zeester']);
+const HEAP = Object.freeze({ toren: [1.6, 0.45], taart: [1.4, 0.5], schelp: [0, 0], zeester: [0, 0] }); // [height, share of r]
+export const SHAPE_R = 9;
+export const MAX_SHAPES = 12;
 
 export function gridFor(w, h, cells = 16000) {
   const size = Math.sqrt(Math.max(1, w * h) / cells);
@@ -41,7 +49,7 @@ export function createTray(cols, rows) {
     box: null, // [x0, y0, x1, y1]: where the next step looks (null: nothing moves)
     wetBox: false, // water somewhere in it
     dirty: true,
-    castles: [], // { x, y, r } in cells: drawn as crisp pictures over the sand (rusttafel.js), their sand in h
+    shapes: [], // { x, y, r } in cells: drawn as crisp pictures over the sand (rusttafel.js), their sand in h
   };
   return t;
 }
@@ -54,7 +62,7 @@ const idx = (t, x, y) => y * t.cols + x;
  */
 export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
   const { cols, rows, h } = t;
-  if (t.castles.length) knock(t, x, y);
+  if (t.shapes.length) knock(t, x, y);
   const R = r + rim;
   let taken = 0;
   const ring = [];
@@ -106,7 +114,7 @@ export function rake(t, x, y, dx, dy, gap = RAKE_GAP, tw = gap * 0.36) {
     const o = (k - (RAKE_TINES - 1) / 2) * gap;
     const cx = x + nx * o;
     const cy = y + ny * o;
-    if (t.castles.length) knock(t, cx, cy); // a tine through a castle's middle knocks it down, as digging does
+    if (t.shapes.length) knock(t, cx, cy); // a tine through a shape's middle knocks it down, as digging does
     let got = 0;
     for (let gy = Math.max(0, Math.floor(cy - reach)); gy <= Math.min(rows - 1, Math.ceil(cy + reach)); gy++) {
       for (let gx = Math.max(0, Math.floor(cx - reach)); gx <= Math.min(cols - 1, Math.ceil(cx + reach)); gx++) {
@@ -154,35 +162,38 @@ function heap(t, x, y, v) {
 }
 
 /**
- * The castle mould: a round tower of wet sand pressed at (x, y). Its sand is a flat-topped heap in the field (water runs
- * round it, wet sand holds its steep wall); the tower itself is a picture drawn over it (`t.castles`). A castle pressed
- * on another one takes its place; past MAX_CASTLES the oldest goes (its sand stays, a heap).
+ * A sand shape (`kind`, one of SHAPES) pressed at (x, y), `r` its reach (a tap or a tine nearer than 0.6 r to (x, y)
+ * knocks it down): its heap of wet sand, if it has one (water runs round it, wet sand holds its steep wall); the shape
+ * itself is a picture drawn over it (`t.shapes`). A shape pressed on another
+ * one takes its place; past MAX_SHAPES the oldest goes (its sand stays, a heap).
  */
-export function castle(t, x, y, r = CASTLE_R) {
+export function shape(t, x, y, kind = 'toren', r = SHAPE_R) {
+  if (!SHAPES.includes(kind)) kind = 'toren';
   const { cols, rows, h, wet } = t;
-  for (let gy = Math.max(0, Math.floor(y - r - 1)); gy <= Math.min(rows - 1, Math.ceil(y + r + 1)); gy++) {
-    for (let gx = Math.max(0, Math.floor(x - r - 1)); gx <= Math.min(cols - 1, Math.ceil(x + r + 1)); gx++) {
+  const [up, share] = HEAP[kind];
+  const hr = r * share;
+  for (let gy = Math.max(0, Math.floor(y - hr - 1)); up > 0 && gy <= Math.min(rows - 1, Math.ceil(y + hr + 1)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - hr - 1)); gx <= Math.min(cols - 1, Math.ceil(x + hr + 1)); gx++) {
       const d = Math.hypot(gx - x, gy - y);
-      if (d > r + 0.5) continue;
+      if (d > hr + 0.5) continue;
       const i = idx(t, gx, gy);
-      const top = BASE + 1.6;
-      if (h[i] < top) h[i] = top;
+      if (h[i] < BASE + up) h[i] = BASE + up;
       wet[i] = 1;
     }
   }
-  t.castles = t.castles.filter((c) => Math.hypot(c.x - x, c.y - y) > (c.r + r) * 0.6);
-  t.castles.push({ x, y, r, id: (t.castleId = (t.castleId || 0) + 1) });
-  while (t.castles.length > MAX_CASTLES) t.castles.shift();
-  t.castlesChanged = true;
+  t.shapes = t.shapes.filter((c) => Math.hypot(c.x - x, c.y - y) > (c.r + r) * 0.6);
+  t.shapes.push({ x, y, r, kind, id: (t.shapeId = (t.shapeId || 0) + 1) });
+  while (t.shapes.length > MAX_SHAPES) t.shapes.shift();
+  t.shapesChanged = true;
   touchBox(t, x - r - 1, y - r - 1, x + r + 1, y + r + 1);
 }
 
-/** Digging into a castle's middle knocks it down: the picture goes, its sand dries a little and slumps. */
+/** Digging or raking through a shape's middle knocks it down: the picture goes, its sand dries a little and slumps. */
 function knock(t, x, y) {
-  const hit = t.castles.find((c) => Math.hypot(c.x - x, c.y - y) < c.r * 0.6);
+  const hit = t.shapes.find((c) => Math.hypot(c.x - x, c.y - y) < c.r * 0.6);
   if (!hit) return;
-  t.castles = t.castles.filter((c) => c !== hit);
-  t.castlesChanged = true;
+  t.shapes = t.shapes.filter((c) => c !== hit);
+  t.shapesChanged = true;
   const { cols, rows, wet } = t;
   for (let gy = Math.max(0, Math.floor(hit.y - hit.r - 1)); gy <= Math.min(rows - 1, Math.ceil(hit.y + hit.r + 1)); gy++) {
     for (let gx = Math.max(0, Math.floor(hit.x - hit.r - 1)); gx <= Math.min(cols - 1, Math.ceil(hit.x + hit.r + 1)); gx++) wet[idx(t, gx, gy)] *= 0.25;
@@ -218,7 +229,7 @@ export const WAVE = 8; // columns: the width of Weer rustig's wave
 
 /**
  * Weer rustig: a slow wave that runs over the tray from left to right in `steps` steps and leaves it flat behind it
- * (water and castles go with it). Only the wave's band changes in a step, so a step draws only that band.
+ * (water and shapes go with it). Only the wave's band changes in a step, so a step draws only that band.
  */
 export function calm(t, steps = 90) {
   t.smoothing = steps;
@@ -320,7 +331,7 @@ export function step(t) {
   }
   if (full) {
     // Weer rustig: in the wave's band every cell goes towards flat sand, more the further behind the front it is; behind
-    // the band all is flat; the castles it passes are washed away
+    // the band all is flat; the shapes it passes are washed away
     const f = waveFront(t);
     const xa = Math.max(0, Math.floor(f - WAVE) - 1);
     const xb = Math.min(cols - 1, Math.ceil(f));
@@ -352,12 +363,12 @@ export function step(t) {
       ly0 = 0;
       ly1 = rows - 1;
     }
-    const n = t.castles.length;
-    t.castles = t.castles.filter((c) => c.x > f - WAVE / 2);
-    if (t.castles.length !== n) t.castlesChanged = true;
+    const n = t.shapes.length;
+    t.shapes = t.shapes.filter((c) => c.x > f - WAVE / 2);
+    if (t.shapes.length !== n) t.shapesChanged = true;
     t.smoothing--;
     if (!t.smoothing) {
-      t.castles = [];
+      t.shapes = [];
       h.fill(BASE);
       w.fill(0);
       wet.fill(0);

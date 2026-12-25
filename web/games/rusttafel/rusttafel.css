@@ -174,9 +174,7 @@
   .rt-tools { gap: 6px; }
 }
 
-/* the held back button: a ring in the group's accent fills round it; Weer rustig: an icon, a pill with its words from 600 px */
-.rt-back { position: relative; }
-.rt-back > svg:first-child { width: 30px; height: 30px; }
+/* Weer rustig: an icon, a pill with its words from 600 px (the back button is the shared one) */
 .btn.secondary.rt-calm { flex: none; width: var(--bz-target-icon); height: var(--bz-target-icon); padding: 0; border-radius: var(--bz-radius-l); box-shadow: var(--bz-edge-s) var(--bz-brand-edge), var(--bz-shadow-s); }
 .btn.secondary.rt-calm:active { box-shadow: 0 1px 0 var(--bz-brand-edge); }
 .rt-calm > svg { width: 32px; height: 32px; fill: none; }
@@ -186,12 +184,7 @@
   .rt-calm > svg { width: 28px; height: 28px; }
   .rt-calm-word { display: inline; white-space: nowrap; }
 }
-.rt-hold-ring { position: absolute; inset: 3px; width: calc(100% - 6px); height: calc(100% - 6px); pointer-events: none; transform: rotate(-90deg); }
-.rt-hold-ring circle { stroke-dasharray: 100 100; stroke-dashoffset: 100; opacity: 0; color: var(--bz-group-acc); transition: opacity 0.3s ease; }
-.rt-hold-ring circle.rt-hold-track { stroke-dashoffset: 0; color: var(--bz-group-tint); }
-.rt-holding .rt-hold-ring circle { opacity: 1; }
-.rt-holding .rt-hold-ring circle:not(.rt-hold-track) { stroke-dashoffset: 0; transition: stroke-dashoffset 0.9s linear; }
-.rt-hold-hint, .rt-bubble {
+.rt-bubble {
   position: absolute;
   margin: 0;
   padding: 8px 16px;
@@ -205,9 +198,8 @@
   z-index: 3;
   white-space: nowrap;
 }
-.rt-hold-hint { left: calc(16px + env(safe-area-inset-left, 0px)); top: calc(80px + env(safe-area-inset-top, 0px)); }
 .rt-bubble { transform: translate(-50%, -100%); border: 2.5px solid var(--bz-ink); }
-.rt-hold-hint[hidden], .rt-bubble[hidden] { display: none; }
+.rt-bubble[hidden] { display: none; }
 .rt-fade { animation: rt-fade 2s ease forwards; }
 @keyframes rt-fade {
   0% { opacity: 0; }
