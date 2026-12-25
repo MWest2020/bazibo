@@ -478,8 +478,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   by age: three speed cards, each with its age (Rustig 3-5 exactly as before, Wat sneller 6-7 quicker with a slightly
   smaller puck, Snel 8-10 a small, fast puck and a quicker Bol; [Glijhockey](../games/glijhockey.md#speeds-by-age); smoke
   part `glijhockey_snel`). Free stays Rustig. Off: the two speeds of before, exactly as they were.
-  `'test'` since 24 Dec 2026 (Mark's mail of 24 Dec 2026, 19:28, on the US analysis: "aanpassen voor de amerikaanse
-  markt?", the default "apart"): `'en-us'`, American English on a device whose first language is en-US: US
+  `true` since 25 Dec 2026 (Mark's "Ok. Mag allemaal live dan.", mail of 25 Dec 2026, 11:26 CET, on the US explained per
+  item; on bazibo.nl with bz-golive43 and in the apps from 1.22.0), `'test'` since 24 Dec 2026 (Mark's mail of 24 Dec
+  2026, 19:28, on the US analysis: "aanpassen voor de amerikaanse markt?", the default "apart"): `'en-us'`, American English on a device whose first language is en-US: US
   spelling and words (math, color, Sort the Trash, pants), Klok kijken's a.m. and p.m. wherever the 24-hour clock is, and
   Winkeltje in dollars when nothing was chosen ([American English](en-us.md)). en-GB, plain "en" and every other English
   keep British English. Off: British English everywhere, exactly as before.
@@ -487,7 +488,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'site-privacy-us'`, the English privacy page's section For parents in the United States (COPPA, 16 CFR 312.4(d)): who we
   are, what leaves the device and what for, how we keep it from contacting or profiling anyone, the 24-month retention of
   device rows and what a parent can do. Before `true`: Mark fills in the postal address and phone number (placeholders
-  now), and the retention of internetnl-cli #36 is deployed. Off: no such section.
+  now; it stayed `'test'` when the other US flags went live on 25 Dec 2026 for that reason). The retention of
+  internetnl-cli #36/#37 is deployed (homelab #171, image sha-6261c69, 25 Dec 2026). Off: no such section.
+  `true` since 25 Dec 2026 (Mark's "Ok. Mag allemaal live dan.", mail of 25 Dec 2026, 11:26 CET; in the apps from 1.22.0),
   `'test'` since 25 Dec 2026 (Mark's mail of 25 Dec 2026, 11:30, on the Kids category: "Ja, mag toestemming."; the gate
   first was the default for Apple's Kids category, guideline 1.3): `'app-vraag-ouder'`, the store apps only: a child who
   taps a lock (the end of a free part, a locked level or part) sees no price and no buy or restore button, only "Vraag een
@@ -497,7 +500,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (`makeNumberQuestion`, Tafels' question since `'tafels-vraag'`), never the times sum an eight-year-old can work out. The
   website is unchanged (its card, the sum). Smoke part `app_vraag_ouder`; every other part has it off (`DEFAULTS_OFF`).
   Off: the offer with its price and buttons at once, the gate before buying, the sum.
-  `'test'` since 25 Dec 2026 (#540; Mark's mail of 25 Dec 2026, 11:26: "Link. Zeker. Zit toch achter ouderslot."):
+  `true` since 25 Dec 2026 (the same mail; in the apps from 1.22.0), `'test'` since 25 Dec 2026 (#540; Mark's mail of
+  25 Dec 2026, 11:26: "Link. Zeker. Zit toch achter ouderslot."):
   `'app-code-link'`, the store apps open westerweel.work/code/ (`/en/code/` in every other language) where a code is, as
   the website does: "Zie welke apps" in Settings' code block, under Over Bazibo once the full version is open, and on the
   code's cards (Mijn code, Gelukt! after a code), each behind the parental gate, then the system browser. Still never on
