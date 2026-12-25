@@ -230,10 +230,13 @@ const LIVE_23_DEC_VOORLEZEN = ['voorlezen'];
 const LIVE_24_DEC_CODE = ['code-andere-apps'];
 // Mark's mail of 24 Dec 2026, 23:54 CET: "hockey live". Glijhockey's speeds by age (Rustig 3-5, Wat sneller 6-7, Snel 8-10).
 const LIVE_24_DEC_HOCKEY = ['glijhockey-snel'];
+// Mark's mail of 25 Dec 2026, 10:31 CET, on "secties live": "Top. Mag live". The home screen in eleven sections in his
+// default order, and a parent's own order of them (Voor ouders › Onderdelen op het beginscherm).
+const LIVE_25_DEC_SECTIES = ['secties-v2', 'ouders-volgorde'];
 const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_24_DEC_HOCKEY, ...LIVE_24_DEC_CODE, ...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_25_DEC_SECTIES, ...LIVE_24_DEC_HOCKEY, ...LIVE_24_DEC_CODE, ...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

@@ -35,7 +35,8 @@ test('the files under web/ are what tools/gen-site.mjs writes (npm run site, or 
 
 test('every game in the menu has a page in Dutch and in English, and nothing else has one', () => {
   const shown = GAMES.filter((g) => g.status === 'ready' && released(g.id)).map((g) => g.id);
-  assert.deepEqual(games.map((g) => g.id), shown);
+  // the same games (in the order of the home screen's sections, section-map.js orderGames: 'secties-v2' has its own)
+  assert.deepEqual([...games.map((g) => g.id)].sort(), [...shown].sort());
   assert.ok(shown.length >= 40);
   for (const g of games) {
     for (const lang of ['nl', 'en']) {

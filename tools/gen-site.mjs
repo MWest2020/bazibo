@@ -511,9 +511,12 @@ ${others.map((o) => `    <li><a href="${rel(dir, gameDir(o, lang))}">${esc(o.tit
 // the sections with a game a player can see, as words: "Leren, puzzels, bordspellen, creatief en actie"
 // ('secties-v2': Dit ben ik reads as "over jezelf" inside a sentence)
 const LIST_WORDS = { nl: { board: 'bordspellen', books: 'verhalen', ik: 'over jezelf', and: 'en' }, en: { board: 'board games', books: 'stories', ik: 'all about me', and: 'and' } };
-function groupList(lang, games = siteGames()) {
-  const names = siteSections().filter((g) => games.some((x) => x.group === g.id))
+// `max`: at most that many names, then "en meer" / "and more" (the eleven sections of 'secties-v2' do not fit a
+// search result's description)
+function groupList(lang, games = siteGames(), max = Infinity) {
+  let names = siteSections().filter((g) => games.some((x) => x.group === g.id))
     .map((g) => (LIST_WORDS[lang][g.id] || groupTitle(g.id, lang)).toLowerCase());
+  if (names.length > max) names = [...names.slice(0, max), lang === 'nl' ? 'meer' : 'more'];
   const s = names.length > 1 ? `${names.slice(0, -1).join(', ')} ${LIST_WORDS[lang].and} ${names.at(-1)}` : names.join('');
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
@@ -538,9 +541,11 @@ ${list.map((g) => `    <li><a href="${rel(dir, gameDir(g, lang))}">${esc(g.title
 ${textOn('site-een-euro') ? `  <p class="lead">${u.oneEuro}</p>\n` : ''}  <p class="play"><a class="store-btn" href="${rel(dir, '')}?lang=${lang}">${u.play}</a></p>
 ${groups}`;
   const title = nl ? `Alle spellen: kinderspelletjes vanaf 3 jaar – ${BRAND.name}` : `All games: kids' games from age 3 – ${BRAND.name}`;
-  const description = nl
-    ? `Alle ${games.length} spellen van Bazibo per groep, met leeftijd en schoolgroep: ${groupList('nl').toLowerCase()}. Zonder reclame of tracking.`
-    : `All ${games.length} Bazibo games by group, with ages: ${groupList('en').toLowerCase()}. No ads or tracking, works offline.`;
+  // every group while that fits a search result (160 characters), else the first five and "en meer" ('secties-v2')
+  const describe = (max) => nl
+    ? `Alle ${games.length} spellen van Bazibo per groep, met leeftijd en schoolgroep: ${groupList('nl', undefined, max).toLowerCase()}. Zonder reclame of tracking.`
+    : `All ${games.length} Bazibo games by group, with ages: ${groupList('en', undefined, max).toLowerCase()}. No ads or tracking, works offline.`;
+  const description = describe(Infinity).length <= 160 ? describe(Infinity) : describe(5);
   return page({ dir, lang, twin: DIRS.games[OTHER[lang]], title, description, body });
 }
 

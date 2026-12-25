@@ -1033,10 +1033,13 @@ html:lang(fr) .bar > h2, html:lang(es) .bar > h2 { font-size: clamp(1.25rem, 6.4
    until the sections fill the width (home-grid.js `grow`, main.js sets --art-k: how much larger than --tile-min),
    their drawing and name with them; in landscape the menus, level grids and sheets widen from 560 to 820 px.
    tools/gen-groot-css.mjs scales these px like every other. Phones and tablets never get the class. */
+/* the small line under a tile's name at the 17 px floor for 2-3 metres (0.7rem is 16.8 px at --bz-ui 1.5; seen since
+   'secties-v2' puts Bordspellen, with "met één dobbelsteen", at the end of the home screen, 25 Dec 2026) */
+html.groot-scherm .tile-sub { font-size: min(0.72rem, 10.5cqi); }
 html.groot-breed .tile-groups { --tile-max: 210px; }
 html.groot-breed .tile-art { zoom: calc(var(--art) * var(--art-k, 1)); }
 html.groot-breed .tile-name { font-size: min(calc(1.15rem * var(--art-k, 1)), 14.6cqi); }
-html.groot-breed .tile-sub { font-size: min(calc(0.7rem * var(--art-k, 1)), 10.5cqi); }
+html.groot-breed .tile-sub { font-size: min(calc(0.72rem * var(--art-k, 1)), 10.5cqi); }
 @media (orientation: landscape) {
   html.groot-breed :is(.menu, .level-grid, .full-fold, .about-text, .random-head, .wj-grid, .ak-friends) { max-width: 820px; }
   html.groot-breed .level-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }

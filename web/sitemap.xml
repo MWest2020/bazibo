@@ -107,52 +107,256 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/teachers/gdpr/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/bubbels-schieten/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/bubbels-schieten/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bubble-shooter/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bubble-shooter/"/>
+    <loc>https://bazibo.nl/nl/spellen/klok-kijken/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/klok-kijken/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/telling-time/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/telling-time/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/bubble-shooter/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/bubbels-schieten/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bubble-shooter/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bubble-shooter/"/>
+    <loc>https://bazibo.nl/en/games/telling-time/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/klok-kijken/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/telling-time/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/telling-time/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/dogudoku/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dogudoku/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dogudoku/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dogudoku/"/>
+    <loc>https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/dogudoku/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dogudoku/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dogudoku/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dogudoku/"/>
+    <loc>https://bazibo.nl/en/games/kangaroo-hops/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/picturedoku/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/picturedoku/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picturedoku/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picturedoku/"/>
+    <loc>https://bazibo.nl/nl/spellen/tafels/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/tafels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/times-tables/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/times-tables/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/picturedoku/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/picturedoku/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picturedoku/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picturedoku/"/>
+    <loc>https://bazibo.nl/en/games/times-tables/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/tafels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/times-tables/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/times-tables/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/paartjes/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/paartjes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/pairs/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pairs/"/>
+    <loc>https://bazibo.nl/nl/spellen/winkeltje/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/winkeltje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-shop/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-shop/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/pairs/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/paartjes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/pairs/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pairs/"/>
+    <loc>https://bazibo.nl/en/games/little-shop/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/winkeltje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-shop/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-shop/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/kralenketting/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kralenketting/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bead-patterns/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bead-patterns/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/bead-patterns/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kralenketting/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bead-patterns/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bead-patterns/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/code/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/code/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/code/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/code/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/letters/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/letters/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/letters/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/letters/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/letters/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/letters/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/letters/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/letters/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/egeltje/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/egeltje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-hedgehog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-hedgehog/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/little-hedgehog/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/egeltje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-hedgehog/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-hedgehog/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/woordzoeker/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/woordzoeker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/word-search/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/word-search/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/word-search/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/woordzoeker/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/word-search/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/word-search/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/zweedse-puzzel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zweedse-puzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picture-crossword/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picture-crossword/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/picture-crossword/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zweedse-puzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picture-crossword/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picture-crossword/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/kaartpuzzel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kaartpuzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/map-puzzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/map-puzzle/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/map-puzzle/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kaartpuzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/map-puzzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/map-puzzle/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/planeten/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/planeten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/planets/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/planets/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/planets/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/planeten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/planets/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/planets/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/afval-sorteren/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/afval-sorteren/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/sort-the-rubbish/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/afval-sorteren/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/keukentje/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/keukentje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-kitchen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-kitchen/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/little-kitchen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/keukentje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-kitchen/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-kitchen/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/gevoelens/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/gevoelens/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feelings/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/feelings/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/feelings/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/gevoelens/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feelings/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/feelings/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/beweegdisco/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/beweegdisco/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/move-disco/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/move-disco/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/move-disco/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/beweegdisco/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/move-disco/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/move-disco/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/papegaai/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/papegaai/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/parrot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/parrot/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/parrot/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/papegaai/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/parrot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/parrot/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/lachspiegel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/lachspiegel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/funny-mirror/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/funny-mirror/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/funny-mirror/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/lachspiegel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/funny-mirror/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/funny-mirror/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/verhalen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/stories/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/dierenweetjes/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dierenweetjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/animal-facts/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dierenweetjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/zo-zit-dat/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zo-zit-dat/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/that-s-how/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/that-s-how/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zo-zit-dat/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/that-s-how/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/legpuzzel/</loc>
@@ -167,16 +371,28 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/jigsaw/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/schuifpuzzel/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schuifpuzzel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+    <loc>https://bazibo.nl/nl/spellen/paartjes/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/paartjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/pairs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pairs/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/sliding-puzzle/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schuifpuzzel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+    <loc>https://bazibo.nl/en/games/pairs/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/paartjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/pairs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pairs/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/verstoppertje/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verstoppertje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/hide-and-seek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/hide-and-seek/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/hide-and-seek/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verstoppertje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/hide-and-seek/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/hide-and-seek/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/zoek-de-verschillen/</loc>
@@ -191,16 +407,52 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/spot-the-difference/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/verstoppertje/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verstoppertje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/hide-and-seek/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/hide-and-seek/"/>
+    <loc>https://bazibo.nl/nl/spellen/schuifpuzzel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schuifpuzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/hide-and-seek/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verstoppertje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/hide-and-seek/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/hide-and-seek/"/>
+    <loc>https://bazibo.nl/en/games/sliding-puzzle/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/schuifpuzzel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sliding-puzzle/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/elastiekjesbord/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/elastiekjesbord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/rubber-band-board/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/elastiekjesbord/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rubber-band-board/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/kleurenkermis/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurenkermis/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colour-fair/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colour-fair/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/colour-fair/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurenkermis/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colour-fair/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colour-fair/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/picturedoku/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/picturedoku/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picturedoku/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picturedoku/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/picturedoku/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/picturedoku/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picturedoku/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picturedoku/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/treintje/</loc>
@@ -227,18 +479,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/mole-garden/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/groeitegels/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/groeitegels/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/grow-tiles/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/grow-tiles/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/grow-tiles/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/groeitegels/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/grow-tiles/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/grow-tiles/"/>
-  </url>
-  <url>
     <loc>https://bazibo.nl/nl/spellen/limonade/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/limonade/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/lemonade/"/>
@@ -251,28 +491,28 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/lemonade/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/woordzoeker/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/woordzoeker/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/word-search/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/word-search/"/>
+    <loc>https://bazibo.nl/nl/spellen/groeitegels/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/groeitegels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/grow-tiles/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/grow-tiles/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/word-search/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/woordzoeker/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/word-search/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/word-search/"/>
+    <loc>https://bazibo.nl/en/games/grow-tiles/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/groeitegels/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/grow-tiles/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/grow-tiles/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/zweedse-puzzel/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zweedse-puzzel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picture-crossword/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picture-crossword/"/>
+    <loc>https://bazibo.nl/nl/spellen/dogudoku/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dogudoku/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dogudoku/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dogudoku/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/picture-crossword/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zweedse-puzzel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/picture-crossword/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/picture-crossword/"/>
+    <loc>https://bazibo.nl/en/games/dogudoku/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dogudoku/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dogudoku/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dogudoku/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/vier-op-een-rij/</loc>
@@ -383,66 +623,6 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rock-paper-scissors/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/slangetje/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/slangetje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/snake/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/snake/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/snake/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/slangetje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/snake/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/snake/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/blokkenregen/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/blokkenregen/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/block-rain/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/block-rain/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/block-rain/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/blokkenregen/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/block-rain/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/block-rain/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/glijhockey/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/glide-hockey/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/beweegdisco/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/beweegdisco/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/move-disco/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/move-disco/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/move-disco/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/beweegdisco/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/move-disco/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/move-disco/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/kleurplaten/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurplaten/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colouring/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colouring/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/colouring/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurplaten/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colouring/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colouring/"/>
-  </url>
-  <url>
     <loc>https://bazibo.nl/nl/spellen/tekenen/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/tekenen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/drawing/"/>
@@ -467,6 +647,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/learn-to-draw/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/kleurplaten/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurplaten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colouring/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colouring/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/colouring/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurplaten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colouring/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colouring/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/verf-mengen/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verf-mengen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/mixing-paint/"/>
@@ -479,40 +671,16 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/mixing-paint/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/aankleden/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/aankleden/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dress-up/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dress-up/"/>
+    <loc>https://bazibo.nl/nl/spellen/verbind-de-puntjes/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verbind-de-puntjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/connect-the-dots/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/dress-up/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/aankleden/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dress-up/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dress-up/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/mijn-tuintje/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mijn-tuintje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/my-garden/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/my-garden/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mijn-tuintje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/my-garden/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/speelplek/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/play-spot/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
+    <loc>https://bazibo.nl/en/games/connect-the-dots/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verbind-de-puntjes/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/connect-the-dots/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/piano/</loc>
@@ -539,28 +707,16 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/drums/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/papegaai/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/papegaai/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/parrot/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/parrot/"/>
+    <loc>https://bazibo.nl/nl/spellen/dj-set/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dj-set/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dj-set/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dj-set/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/parrot/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/papegaai/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/parrot/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/parrot/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/lachspiegel/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/lachspiegel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/funny-mirror/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/funny-mirror/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/funny-mirror/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/lachspiegel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/funny-mirror/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/funny-mirror/"/>
+    <loc>https://bazibo.nl/en/games/dj-set/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dj-set/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dj-set/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dj-set/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/disco/</loc>
@@ -575,244 +731,88 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/disco/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/dj-set/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dj-set/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dj-set/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dj-set/"/>
+    <loc>https://bazibo.nl/nl/spellen/aankleden/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/aankleden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dress-up/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dress-up/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/dj-set/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dj-set/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dj-set/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dj-set/"/>
+    <loc>https://bazibo.nl/en/games/dress-up/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/aankleden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/dress-up/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/dress-up/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/klok-kijken/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/klok-kijken/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/telling-time/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/telling-time/"/>
+    <loc>https://bazibo.nl/nl/spellen/speelplek/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/telling-time/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/klok-kijken/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/telling-time/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/telling-time/"/>
+    <loc>https://bazibo.nl/en/games/play-spot/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/speelplek/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/play-spot/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/play-spot/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/letters/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/letters/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/letters/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/letters/"/>
+    <loc>https://bazibo.nl/nl/spellen/mijn-tuintje/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mijn-tuintje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/my-garden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/letters/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/letters/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/letters/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/letters/"/>
+    <loc>https://bazibo.nl/en/games/my-garden/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mijn-tuintje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/my-garden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/egeltje/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/egeltje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-hedgehog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-hedgehog/"/>
+    <loc>https://bazibo.nl/nl/spellen/blokkenregen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/blokkenregen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/block-rain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/block-rain/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/little-hedgehog/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/egeltje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-hedgehog/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-hedgehog/"/>
+    <loc>https://bazibo.nl/en/games/block-rain/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/blokkenregen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/block-rain/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/block-rain/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/code/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/code/"/>
+    <loc>https://bazibo.nl/nl/spellen/bubbels-schieten/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/bubbels-schieten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bubble-shooter/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bubble-shooter/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/code/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/code/"/>
+    <loc>https://bazibo.nl/en/games/bubble-shooter/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/bubbels-schieten/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bubble-shooter/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bubble-shooter/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/verbind-de-puntjes/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verbind-de-puntjes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/connect-the-dots/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+    <loc>https://bazibo.nl/nl/spellen/glijhockey/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/connect-the-dots/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verbind-de-puntjes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/connect-the-dots/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/connect-the-dots/"/>
+    <loc>https://bazibo.nl/en/games/glide-hockey/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
+    <loc>https://bazibo.nl/nl/spellen/slangetje/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/slangetje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/snake/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/snake/"/>
   </url>
   <url>
-    <loc>https://bazibo.nl/en/games/kangaroo-hops/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kangoeroe-op-de-getallenlijn/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/kangaroo-hops/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/tafels/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/tafels/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/times-tables/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/times-tables/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/times-tables/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/tafels/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/times-tables/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/times-tables/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/keukentje/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/keukentje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-kitchen/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-kitchen/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/little-kitchen/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/keukentje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-kitchen/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-kitchen/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/afval-sorteren/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/afval-sorteren/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/sort-the-rubbish/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/afval-sorteren/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/sort-the-rubbish/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/winkeltje/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/winkeltje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-shop/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-shop/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/little-shop/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/winkeltje/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/little-shop/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-shop/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/kleurenkermis/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurenkermis/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colour-fair/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colour-fair/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/colour-fair/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kleurenkermis/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/colour-fair/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/colour-fair/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/kaartpuzzel/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kaartpuzzel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/map-puzzle/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/map-puzzle/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/map-puzzle/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kaartpuzzel/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/map-puzzle/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/map-puzzle/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/kralenketting/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kralenketting/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bead-patterns/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bead-patterns/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/bead-patterns/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/kralenketting/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/bead-patterns/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bead-patterns/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/elastiekjesbord/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/elastiekjesbord/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/rubber-band-board/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rubber-band-board/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/rubber-band-board/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/elastiekjesbord/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/rubber-band-board/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/rubber-band-board/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/gevoelens/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/gevoelens/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feelings/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/feelings/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/feelings/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/gevoelens/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feelings/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/feelings/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/planeten/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/planeten/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/planets/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/planets/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/planets/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/planeten/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/planets/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/planets/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/verhalen/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/stories/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhalen/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/stories/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/stories/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/dierenweetjes/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dierenweetjes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/animal-facts/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dierenweetjes/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/animal-facts/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/animal-facts/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/nl/spellen/zo-zit-dat/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zo-zit-dat/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/that-s-how/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
-  </url>
-  <url>
-    <loc>https://bazibo.nl/en/games/that-s-how/</loc>
-    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/zo-zit-dat/"/>
-    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/that-s-how/"/>
-    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
+    <loc>https://bazibo.nl/en/games/snake/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/slangetje/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/snake/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/snake/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/</loc>
