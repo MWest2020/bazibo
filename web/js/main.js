@@ -17,7 +17,7 @@ import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldT
 import { V2_MARKS, V2_MARKS_DARK } from './section-marks.js';
 import { gameShown, useAges, agesNow } from './ages.js';
 import { setupFavorites } from './home-favorites.js';
-import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS } from './i18n.js';
+import { t, getLang, setLang, pickLang, onLangChange, translateDom, addStrings, availableLangs, LANG_FLAGS, setDeviceLangs, usRegion, EN_US_FLAG } from './i18n.js';
 import { COLORS, drawBubble } from './bubble-art.js';
 import * as store from './storage.js';
 import * as sfx from './audio.js';
@@ -310,7 +310,9 @@ function renderLanguage() {
   for (const b of document.querySelectorAll('[data-lang]')) {
     b.hidden = !availableLangs().includes(b.dataset.lang); // Deutsch, Français, Español, Čeština, Svenska, Türkçe only while their flag is on (release.js 'taal-de', 'taal-fr', 'taal-es', 'taal-cs', 'taal-sv', 'taal-tr')
     b.setAttribute('aria-pressed', String(b.dataset.lang === lang));
-    markTest(b, LANG_FLAGS[b.dataset.lang]); // the red mark where a language is shown by a 'test' flag (acceptance, the separate preview)
+    // the red mark where a language is shown by a 'test' flag (acceptance, the separate preview); English on an en-US
+    // device is American English while 'en-us' is 'test' (web/js/en-us.js)
+    markTest(b, b.dataset.lang === 'en' && usRegion() ? EN_US_FLAG : LANG_FLAGS[b.dataset.lang]);
   }
   showTilesForLang();
 }
@@ -1822,6 +1824,7 @@ async function boot() {
   kerst.choice = cleanKerst(store.loadKerst());
   renderKerst();
   // a saved choice first, then the address (?lang=, for search engines: js/seo.js), then the device
+  setDeviceLangs(navigator.languages || [navigator.language]); // en-US gets American English with 'en-us' (web/js/en-us.js)
   setLang(pickLang(settings.lang, [urlLang(location.search), ...(navigator.languages || [navigator.language])]));
   sfx.setMuted(settings.muted);
   // the app: the store (the iOS app only once its App Store purchase is on, see billing-native.js),
