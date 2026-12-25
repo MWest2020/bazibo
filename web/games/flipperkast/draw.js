@@ -694,7 +694,7 @@ export function rowIcon(ctx, P, kind, x, y, on, pop = 0, table = 'tuin', size = 
     ctx.strokeStyle = edge;
     ctx.lineWidth = 11 * k;
     ctx.stroke();
-    ctx.strokeStyle = on ? P.starLit : P.rowOff;
+    ctx.strokeStyle = on ? P.starLit : P.water || P.rowOff; // (water blue while dark: never mistaken for the loop's arch)
     ctx.lineWidth = 5.5 * k;
     ctx.stroke();
     ctx.beginPath();

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-0e77e5e778';
+const VERSION = 'bubbels-fa383d8e4a';
 const ASSETS = [
   './',
   'index.html',
@@ -920,7 +920,7 @@ const HASHES = {
   'games/glijhockey/rules.js': '7fbd761632b81bcc',
   'games/glijhockey/strings.js': '2b72435c3568a8ed',
   'games/flipperkast/art.js': '3e921560c9f8c579',
-  'games/flipperkast/draw.js': '035cca098f3374e6',
+  'games/flipperkast/draw.js': '893469251bb83c53',
   'games/flipperkast/flipperkast.css': '0622b37c5c05ba9c',
   'games/flipperkast/flipperkast.js': '17da45a30bd9f22c',
   'games/flipperkast/meta.js': '600beb0794617136',
