@@ -134,6 +134,8 @@ row in the README's games table.
   phonics of Letters, what French cannot do well, the review, and what Spanish needs (flag `woorden-fr`).
 - [Français and Español](reference/i18n-fr-es.md): French and Spanish as previews behind `taal-fr` and `taal-es`,
   what is hidden or left as it is, the glossary, what the proofreaders check first.
+- [American English](reference/en-us.md): en-US next to British English behind `en-us`: US spelling and words, a.m./p.m.
+  in Klok kijken, dollars first in Winkeltje.
 - [Čeština, Svenska, Türkçe](reference/i18n-cs-sv-tr.md): Czech, Swedish and Turkish behind `taal-cs`, `taal-sv` and
   `taal-tr` (live since 24 Dec 2026, first on a separate preview), the glossary, the grammar around placeholders, what is hidden,
   the second-model review and the proofreading sheets.

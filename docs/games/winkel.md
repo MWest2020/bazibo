@@ -27,6 +27,8 @@ designs.
   8-10 cents, change and a budget. Written "$2.50" in English and "$ 2,50" in Dutch. The bills are our
   own toy bills (each its own soft colour, the value large), never a portrait, seal or the words of
   a real bill.
+  In American English (`'en-us'`, [American English](../reference/en-us.md)) a child who has not chosen yet starts in
+  dollars; a choice made stays.
 - Rounds of 6 with stars by mistakes. Free: tier 1; tiers 2-3 and random rounds in the full
   version.
 - Saved under `games.winkel`: stars per round, random rounds per tier, the how-to cards seen, the
