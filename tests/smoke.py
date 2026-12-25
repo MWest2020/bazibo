@@ -37125,6 +37125,48 @@ def secties_v2_off(browser, base, problems):
         ctx.close()
 
 
+FOLD_HEADS_JS = """() => [...document.querySelectorAll('.screen.active .full-fold')].map((f) => {
+  const shown = [...f.parentElement.querySelectorAll('h2, h3, h4, p')].filter((h) => !h.closest('.full-fold, .fold-emptied, button, a')
+    && h.getClientRects().length && (h.compareDocumentPosition(f) & Node.DOCUMENT_POSITION_FOLLOWING));
+  const inFold = [...f.querySelector('.full-fold-body').children].filter((e) => e.matches('h2, h3, h4, p')).map((e) => e.textContent.trim());
+  return [shown.length ? shown[shown.length - 1].textContent.trim() : '', inFold];
+})"""
+
+
+def fold_heads(browser, base, problems):
+    """The "Volledige versie" fold (js/fold.js) never repeats the heading that shows right above it: Flipperkast,
+    Mollentuin, Treintje, Blokken, Leren tekenen and Lachspiegel, each with one locked group under the menu's only
+    heading ("Hoe oud ben je?" over the free 3-5 and, before 25 Dec 2026, again inside the fold), at 390x844 on the
+    website (flags as served, and Flipperkast forced on with ?test). A fold with more groups keeps a heading per group:
+    Zweedse puzzel's 6-7 line (free puzzles above, locked ones in the fold) and its 8-10 line."""
+    label = "fold heads"
+    for gid, release in (("flipperkast", FK_ON), ("mollen", None), ("treintje", None), ("blokken", None),
+                         ("tekenles", None), ("lachspiegel", None), ("zweeds", None)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, release=release)
+        if not page.locator(f"#tile-{gid}").count():
+            problems.append(f"{label}: no {gid} tile")
+            ctx.close()
+            continue
+        page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
+        page.locator(f"#tile-{gid}").tap()
+        page.wait_for_timeout(250)
+        folds = page.evaluate(FOLD_HEADS_JS)
+        if not folds:
+            problems.append(f"{label}: {gid}: no Volledige versie fold on {where(page)}")
+        for last, in_fold in folds:
+            if gid == "zweeds":
+                if len(in_fold) < 2:
+                    problems.append(f"{label}: zweeds: the fold's groups lost their headings: {in_fold}")
+            elif in_fold and in_fold[0] == last:
+                problems.append(f"{label}: {gid}: the fold repeats the heading right above it: {last!r} (fold: {in_fold})")
+        if gid in ("flipperkast", "mollen"):
+            unfold(page)
+            page.screenshot(path=str(SHOTS / f"fold-heads-{gid}-390x844.png"), full_page=True)
+        if errors:
+            problems.append(f"{label}: {gid}: page errors {errors[:3]}")
+        ctx.close()
+
+
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (talen_off, talen_layouts),
          "talen3": (talen3_off, talen3_cs, talen3_sv, talen3_tr), "talen3-cs": (talen3_cs,), "talen3-sv": (talen3_sv,), "talen3-tr": (talen3_tr,),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
@@ -37178,6 +37220,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "elastiek-rounds": (elastiek_rounds,),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
+         "fold-heads": (fold_heads,),
          "groei": (groei_hidden, groei_flow, groei_more),
          "glijhockey": (glijhockey_hidden, glijhockey_flow, glijhockey_layouts, glijhockey_snel),
          "glijhockey-flow": (glijhockey_flow,),
@@ -37492,6 +37535,7 @@ FULL_RUN = [
     ("speelplek_fijn", speelplek_fijn),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),
+    ("fold_heads", fold_heads),
     ("lsp_flow", lsp_flow),
     ("lsp_more", lsp_more),
     ("papegaai_flow", papegaai_flow),
