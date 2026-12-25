@@ -185,7 +185,7 @@ export function createFlipperkast(shell) {
     if (store.loadGameOption(meta.id, 'lastAge', null) !== a) store.saveGameOption(meta.id, 'lastAge', a);
     const avoid = game && game.age === a ? game.st.layout : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
     const won = store.loadRandomSolved(meta.id)[a] || 0;
-    game = { won, st: newGame(a, seed, avoid, won), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 } };
+    game = { won, st: newGame(a, seed, avoid, won), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 } };
     store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.layout });
     shell.hideOverlay();
     shell.show('flipperkast');
@@ -289,6 +289,16 @@ export function createFlipperkast(shell) {
     } else if (game.st.phase === 'ready') {
       // while the ball waits on the spring any touch pulls the spring (and only that: no flipper, no tok)
       held.pull ||= held.right || held.left;
+      // a tap so quick that it began and ended between two frames still pulls the spring for this one frame, and the
+      // ball goes with the tap's power on the next (only a tap that began while the ball waited, so one used up)
+      if (!held.pull && !game.st.pulling) {
+        for (const side of ['left', 'right']) {
+          if (game.taps[side] > now && game.taps[side] - TAP_HOLD >= game.readySince) {
+            held.pull = true;
+            game.taps[side] = 0;
+          }
+        }
+      }
       held.right = false;
       held.left = false;
     }
@@ -449,6 +459,7 @@ export function createFlipperkast(shell) {
         say(t(key));
         showHint(key, 1.6);
       } else if (e.kind === 'ball') {
+        game.readySince = performance.now(); // a tap from before the ball arrived does not shoot it
         showHint(game.age === 'a3' ? 'flipperkast.hintLaunch.a3' : 'flipperkast.hintLaunch.more', 0);
       } else if (e.kind === 'all') {
         game.finaleSoon = false;

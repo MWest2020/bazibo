@@ -21491,6 +21491,15 @@ def flipperkast_flow(browser, base, problems):
     st = fk_state(page)
     if st["lit"] != 0 or st["phase"] != "ready" or where(page) != ["flipperkast", False]:
         problems.append(f"{label}: Nog een keer gave {st and st['lit']} lit, {where(page)}")
+    # a tap so quick that it begins and ends between two frames still shoots the ball (as a quick tap does)
+    page.evaluate("""(() => {
+      const s = document.querySelector('#fk-stage'), r = s.getBoundingClientRect();
+      const o = { pointerId: 77, pointerType: 'touch', isPrimary: true, bubbles: true, clientX: r.left + r.width * 0.75, clientY: r.top + r.height * 0.6 };
+      s.dispatchEvent(new PointerEvent('pointerdown', o));
+      s.dispatchEvent(new PointerEvent('pointerup', o));
+    })()""")
+    if not bz_wait(page, "window.__bubbels.flipperkast.state().phase === 'play'", 3000):
+        problems.append(f"{label}: a quick tap between two frames did not shoot the ball: {fk_state(page)}")
     page.locator("#fk-pause").tap()
     page.wait_for_timeout(150)
     page.locator("#ov-buttons button").last.tap()
