@@ -475,6 +475,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   by age: three speed cards, each with its age (Rustig 3-5 exactly as before, Wat sneller 6-7 quicker with a slightly
   smaller puck, Snel 8-10 a small, fast puck and a quicker Bol; [Glijhockey](../games/glijhockey.md#speeds-by-age); smoke
   part `glijhockey_snel`). Free stays Rustig. Off: the two speeds of before, exactly as they were.
+  `'test'` since 24 Dec 2026 (Mark's mail of 24 Dec 2026, 19:28, on the US analysis: "3. Ok, dan dat aanpassen?"):
+  `'site-privacy-us'`, the English privacy page's section For parents in the United States (COPPA, 16 CFR 312.4(d)): who we
+  are, what leaves the device and what for, how we keep it from contacting or profiling anyone, the 24-month retention of
+  device rows and what a parent can do. Before `true`: Mark fills in the postal address and phone number (placeholders
+  now), and the retention of internetnl-cli #36 is deployed. Off: no such section.
   `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, ~22:10, on "Zoek de verschillen staat nu op accept": "live"; built
   on his mail of 23 Dec 2026: "zoek de verschillen bouwen", with the defaults of #529): the game `verschillen` (Zoek de verschillen / Spot the Difference, in Puzzels
   right after Schuifpuzzel): two of Verhalen's pictures with 3, 5 or 7 differences by age, free with the free stories'
@@ -681,6 +686,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
+| `site-privacy-us` | the English privacy page: the section For parents in the United States (COPPA) |
 | `picturedoku-4plus` | Picturedoku's list: the 4×4 heading ("vanaf 4 jaar") and the three starters (label "test" once, the name on the heading) |
 | (`woordzoeker-willekeurig`, `zweeds-willekeurig` until they went live on 22 Dec 2026; `verstop-willekeurig`, `doolhof-willekeurig`, `picturedoku-willekeurig`, `legpuzzel-willekeurig`, `schenken-willekeurig` until 23 Dec 2026) | each game's per-age Willekeurig cards |
 | (`codeer-hulp` until it went live on 22 Dec 2026) | Code's status line (the play screen) |
