@@ -60,7 +60,8 @@ export function createFlipperkast(shell) {
   let raf = 0;
   let lastT = 0;
   let acc = 0;
-  let bgKey = ''; // the still parts of the table (#fk-still), drawn once per size and table
+  let bgKey = ''; // the still parts of the table (`still`, a canvas off the screen), drawn once per size and table
+  let still = null;
   let box = { x: 0, y: 0, w: 1, h: 1, dpr: 1 }; // where the two canvases sit in the stage (CSS px)
   let under = 0; // CSS px under the table (a tall phone): where the hint line goes
   let drawn = null;
@@ -737,7 +738,10 @@ export function createFlipperkast(shell) {
     box.w = Math.ceil(fit.x + (W + BAND) * fit.s) - box.x;
     box.h = Math.ceil(fit.y + (H + BAND) * fit.s) - box.y;
     box.dpr = dpr;
-    for (const canvas of [$('#fk-still'), $('#fk-table')]) {
+    // one canvas on the screen (two stacked ones cost a slow phone a frame now and then: the system copies and blends
+    // both every frame); the still table is a canvas off the screen, copied into each box that is drawn again
+    still ||= document.createElement('canvas');
+    for (const canvas of [still, $('#fk-table')]) {
       canvas.width = Math.round(box.w * dpr);
       canvas.height = Math.round(box.h * dpr);
       canvas.style.left = `${box.x}px`;
@@ -890,7 +894,7 @@ export function createFlipperkast(shell) {
     // the still picture on the canvas underneath, made once per size and table
     const key = `${canvas.width}x${canvas.height}:${st.table}:${st.age}:${fit.s}:${game.won}`;
     if (bgKey !== key) {
-      const bg = $('#fk-still');
+      const bg = still;
       const b = bg.getContext('2d');
       b.setTransform(1, 0, 0, 1, 0, 0);
       b.clearRect(0, 0, bg.width, bg.height);
@@ -908,12 +912,24 @@ export function createFlipperkast(shell) {
     if (!rects.length) return;
     ctx.save();
     ctx.setTransform(1, 0, 0, 1, 0, 0);
+    // each box in whole device pixels, inside the canvas; only those pixels are cleared and copied from the still table
+    // (one clear of the whole canvas under a clip of many boxes costs a slow phone every pixel, every frame)
+    const boxes = rects[0] === 'all'
+      ? [[0, 0, canvas.width, canvas.height]]
+      : rects.map(([x0, y0, x1, y1]) => {
+        const bx = Math.max(0, Math.floor(ox + x0 * k));
+        const by = Math.max(0, Math.floor(oy + y0 * k));
+        return [bx, by, Math.min(canvas.width, Math.ceil(ox + x1 * k) + 2) - bx, Math.min(canvas.height, Math.ceil(oy + y1 * k) + 2) - by];
+      }).filter(([, , w, h]) => w > 0 && h > 0);
     if (rects[0] !== 'all') {
       ctx.beginPath();
-      for (const [x0, y0, x1, y1] of rects) ctx.rect(Math.floor(ox + x0 * k), Math.floor(oy + y0 * k), Math.ceil((x1 - x0) * k) + 2, Math.ceil((y1 - y0) * k) + 2);
+      for (const [bx, by, bw, bh] of boxes) ctx.rect(bx, by, bw, bh);
       ctx.clip();
     }
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    for (const [bx, by, bw, bh] of boxes) {
+      ctx.clearRect(bx, by, bw, bh);
+      ctx.drawImage(still, bx, by, bw, bh, bx, by, bw, bh);
+    }
     ctx.setTransform(k, 0, 0, k, ox, oy);
     clipRects = rects[0] === 'all' ? null : rects;
     drawMoving(ctx, st, P, cfg);
@@ -938,16 +954,32 @@ export function createFlipperkast(shell) {
     return {
       ballBox, flips, fishBox, pull: st.pull, gate: st.gate, phase: st.phase, lit: litCount(st), lanes: st.lit.lanes.join(), finale: st.finale,
       kick: `${st.kickback.left}${st.kickback.right}`, saver: st.phase === 'play' && saverOn(st), glows, calm: reduced(),
-      fly: game.fly.length,
+      fly: game.fly.map((f) => flyAt(f, st)),
       spinA: { ...game.spinA },
       sling: { ...game.sling },
       bfly: st.table === 'tuin' || st.table === 'ruimte' ? around(game.fly2.x, game.fly2.y, 56) : null,
       parts: game.parts.map((q) => around(q.x, q.y, 16)),
-      fx: !!(game.rainbow || game.glide || game.back),
+      rainbow: game.rainbow ? Math.ceil((game.rainbow.t / 1.1) * 6) : 0, // (it fades in six steps: a big box, drawn six times)
+      glide: !!game.glide,
+      back: game.back ? around(game.back.x + (LANE_CX - game.back.x) * Math.min(1, game.back.t / (game.back.saved ? 0.5 : 0.9)), H - cfg.R * 0.6, cfg.R + 8) : null,
       saverPulse: st.phase === 'play' && saverOn(st) && st.age !== 'a3' && Math.max(AGES[st.age].saver - (st.time - st.launchedAt), st.saverBonus - st.time) < 1.5,
       help: helpOn(st),
       wave: breath(),
     };
+  }
+
+  /** Where a star flying up to its place in the row is now. */
+  function flyPos(f, sl) {
+    const k = Math.min(1, f.t / FLY);
+    const e = 1 - (1 - k) * (1 - k);
+    return { x: f.x + (sl.x - f.x) * e, y: f.y + (sl.y - f.y) * e - Math.sin(k * Math.PI) * 60 };
+  }
+
+  function flyAt(f, st) {
+    const sl = rowSlots(st)[f.slot];
+    if (!sl) return [0, -BAND_TOP, W, 0];
+    const { x, y } = flyPos(f, sl);
+    return around(x, y, 34);
   }
 
   function boxAround(pts, pad) {
@@ -988,17 +1020,14 @@ export function createFlipperkast(shell) {
       if (friendAt) out.push(friendAt);
       friendAt = b.bfly;
     }
-    if (a.fx || b.fx) {
-      // the rainbow along the top, the ball gliding into the hole, a ball rolling back along the bottom
-      out.push([XL - 10, -10, XR + 10, ARCH.cy], [XL - 10, H - 60, XR + 10, H + 10]);
-      out.push(boxAround([tb.hole, [game.lastBall.x, game.lastBall.y]], tb.hole[2] * 1.5 + 30));
-    }
+    // the rainbow along the top, the ball gliding into the hole, a ball rolling back along the bottom: each only its box
+    if (a.rainbow !== b.rainbow) out.push([XL - 10, -10, XR + 10, ARCH.cy]);
+    if (a.glide || b.glide) out.push(boxAround([tb.hole, [game.lastBall.x, game.lastBall.y]], tb.hole[2] * 1.5 + 30));
+    if (a.back) out.push(a.back);
+    if (b.back) out.push(b.back);
     if (a.saverPulse || b.saverPulse) out.push([PIVOTS.left.x, PIVOTS.left.y, PIVOTS.right.x, H]);
-    if (a.fly || b.fly) {
-      const slots = rowSlots(st);
-      for (const f of game.fly) out.push(boxAround([[f.x, f.y], [slots[f.slot].x, slots[f.slot].y]], 90));
-      out.push([0, -BAND_TOP, W, 0]);
-    }
+    // a star flying up to the row: where it was and where it is now (not the whole way, nor the whole row)
+    out.push(...a.fly, ...b.fly);
     // the fish swims slowly: drawn again only once it has moved a little (about every other frame)
     if (b.fishBox && (!fishAt || Math.abs(b.fishBox[0] - fishAt[0]) > 1.5)) {
       out.push(b.fishBox);
@@ -1028,8 +1057,13 @@ export function createFlipperkast(shell) {
       if (id[0] === 'b') out.push(boxAround([tb.bumpers[n]], tb.bumpers[n][2] * 1.5 + 30));
       else if (id[0] === 't') out.push(boxAround([stars[n]], stars[n][2] * 1.7 + 40));
       else if (id[0] === 'l') out.push(boxAround([[(tb.lanes[n][0] + tb.lanes[n][1]) / 2, LANE_Y]], 50));
-      else if (id[0] === 'r') out.push([0, -BAND_TOP, W, 0]);
-      else if (id[0] === 'k') out.push([XL - 10, KICKBACK_Y - 40, XR + 10, H + 10]);
+      else if (id[0] === 'r') {
+        const sl = rowSlots(st)[Number(id.slice(1))];
+        if (sl) out.push([sl.x - 40, -BAND_TOP, sl.x + 40, 0]);
+      } else if (id[0] === 'k') {
+        const gx = (XL + low.walls[0][0][0]) / 2;
+        for (const x of [gx, 2 * XC - gx]) out.push(around(x, KICKBACK_Y, 50));
+      }
       else if (id[0] === 's') {
         const m = id.slice(1) === 'left' ? (p) => p : ([x, y]) => [2 * XC - x, y];
         out.push(boxAround(low.kicker.map(m), WALL_T + 8));
@@ -1302,7 +1336,7 @@ export function createFlipperkast(shell) {
     }
     // a loop over the top: a soft rainbow along the round top for a moment (not with reduced motion)
     if (game.rainbow && !calm) {
-      const k = game.rainbow.t / 1.1;
+      const k = Math.ceil((game.rainbow.t / 1.1) * 6) / 6 - 1 / 6;
       ctx.save();
       ctx.globalAlpha = 0.55 * (1 - k);
       ['#e8789f', '#f2b84b', '#5fc2a8', '#6aa8e8'].forEach((c, i) => {
@@ -1356,10 +1390,7 @@ export function createFlipperkast(shell) {
     });
     for (const f of game.fly) {
       const k = Math.min(1, f.t / FLY);
-      const e = 1 - (1 - k) * (1 - k);
-      const sl = slots[f.slot];
-      const x = f.x + (sl.x - f.x) * e;
-      const y = f.y + (sl.y - f.y) * e - Math.sin(k * Math.PI) * 60;
+      const { x, y } = flyPos(f, slots[f.slot]);
       starShape(ctx, x, y, 20 + 8 * Math.sin(k * Math.PI));
       ctx.fillStyle = P.starLit;
       ctx.fill();
