@@ -21552,6 +21552,23 @@ def flipperkast_layouts(browser, base, problems):
                 problems.append(f"{label} {age}: the ball is too small at scale {st['scale']:.2f}")
             if page.evaluate("document.documentElement.scrollWidth") > w:
                 problems.append(f"{label} {age}: the page scrolls sideways")
+            if w == 390:
+                # played a while by the demo player: only boxes are drawn each frame, so the screen must equal the table
+                # drawn afresh (nothing left behind by the ball, a glow, the fish, a flying goal, the rocket ball)
+                page.evaluate("window.__bubbels.flipperkast.demo(true)")
+                for _ in range(4):
+                    page.wait_for_timeout(900)
+                    ghosts = page.evaluate("window.__bubbels.flipperkast.ghosts()")
+                    # (a few edge pixels may differ by antialiasing where a box ends: at most 64 colour values)
+                    if ghosts > 64:
+                        problems.append(f"{label} {age}: {ghosts} colour values differ from the table drawn afresh")
+                        break
+                page.evaluate("window.__bubbels.flipperkast.demo(false)")
+                page.evaluate(f"window.__bubbels.flipperkast.start('{age}', 3)")  # (the checks below start from a fresh table)
+                page.wait_for_timeout(250)
+                if where(page)[1]:
+                    page.locator("#ov-buttons button").first.tap()
+                    page.wait_for_timeout(200)
             # the far edges of the screen (outside the table on a wide screen) still work the flippers
             fk_touch(cdp, "touchStart", [(1, 4, h - 40), (2, w - 4, h - 40)])
             fk_frames(page)
