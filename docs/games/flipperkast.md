@@ -10,18 +10,37 @@ to everyone (concepts only).
 
 - **The tables, one per age** (the menu asks "Hoe oud ben je?"):
   - **3-5, de tuin** (the garden): big flippers, a slow ball, three stars. The ball saver is always on and the outlanes
-    are closed: nothing is ever lost. At rest the flippers' tips are too close for the ball to fall between them, so a
+    are closed: nothing is ever lost. The flowers bloom: each bumper hit grows a petal on it (three each); all in full
+    bloom, the butterfly flies to the dark star nearest them and lights it (`GIFT_TIME`), and they start again. At rest the flippers' tips are too close for the ball to fall between them, so a
     ball that comes down waits in the V until the child taps. A ball lying on a flipper that is held up (palms resting on
   the screen) for `HELD_DROP` seconds is let go: that flipper drops softly until the finger lifts and taps again, and the
   tap marks come back.
-  - **6-7, de zee** (the sea): shells for bumpers, a loop over the top, five stars of which one swims (a little fish carrying it drifts
-    slowly to and fro at one pace), a quicker ball. The ball saver holds for the first 8 seconds after a launch; the
-    outlanes stay closed.
-  - **8-10, de ruimte** (space): planets for bumpers, three stars, three lanes and a loop over the top, the quickest ball,
-    open outlanes with a kickback in each (it sends one ball back up, its little arrow lit while it still can; a new ball
-    or a loop lights both again) and a ball saver of 5
-    seconds.
-- **The goal**: make every star shine, then shoot the ball into the hole. On the sea and space a loop is one of the
+  - **6-7, de zee** (the sea): shells for bumpers, a loop over the top, four stars of which one swims (a little fish carrying it drifts
+    slowly to and fro at one pace), a water slide, a quicker ball. A ball going up across the slide's mouth fast enough
+    (`TABLES.zee.ramp`; with the help any ball going up, the mouth a little wider) rides it: drawn over the table, not
+    simulated, round its bend and down the side, let out at the inlane's top so it rolls onto the flipper. The ball
+    saver holds for the first 8 seconds after a launch; the outlanes stay closed.
+  - **8-10, de ruimte** (space): planets for bumpers, three stars, three lanes (one lit at the start, a different one from
+    game to game) and a loop over the top, the quickest ball, open outlanes with a kickback in each (it sends one ball
+    back up, its little arrow lit while it still can; a new ball or a loop lights both again) and a ball saver of 5
+    seconds. All three lanes lit launch the rocket ball from the spring by itself (once a game): two balls in play, they
+    bounce off each other, both light goals; one that runs out while two are in play only goes (never lost, never the
+    saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
+    state in, `PER_BALL`).
+- **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
+  along the outer side feeding the flipper at its pivot, and a tall narrow triangular slingshot inside it (`SLING`,
+  `SLING_OPEN` for 8-10, whose inlane starts lower, inside the outlane's guide). Only the slingshot's face turned to the
+  field kicks (`slingKick`, about 60 degrees up the field, turned a little each time); its other sides are passive
+  rubber, clear of the flipper up or down by more than a ball and of the flippers' shots across the field (a shot never
+  dies against a passive side). Closed outlanes on 3-5 and 6-7 (the inlane's outer wall is the slope from the outer wall
+  to the pivot); on 8-10 the open outlane runs outside the inlane's guide, with its post and kickback. The drain walls
+  run straight down under each pivot.
+- **The skill shot**: for each new ball a soft gold zone sits somewhere on the round top (`st.skill`, wide for 3-5 so a
+  plain tap often finds it, narrower for 6-7, narrowest for 8-10). How long the spring is held decides where the ball
+  first leaves the round top (`LAUNCH_RISE`: a tap on its right, a longer hold further over, a full pull all the way
+  round), so a child can learn it; inside the zone: a sparkle, a happy sound and the dark star nearest the zone lights.
+  A miss shows nothing. The line "Kort of lang drukken: raak het lichtje boven!" once a table while the app is open.
+- **The goal**: make every star shine (and the sea's slide, space's lanes), then shoot the ball into the hole. On the sea and space a loop is one of the
   goals: the ball shot up one side so hard that it runs along the round top and down the other side (a launch from the
   spring never counts); in the garden a loop is a toy, a rainbow along the top. A star is a round target; hit by the ball it
   turns gold, stays gold and flies up to its place in the row of goals in the frame's top band (the table holds its
@@ -32,8 +51,9 @@ to everyone (concepts only).
   last shot, then a moment of shining and the win card. Before that the hole is a toy: it keeps the ball a moment and
   pops it out again. No score, no clock, no time limit.
 - **The row of goals** in the top band (smaller icons when there are many): a star per star, a round lamp per lane (as on the table) (filled from the left by how many shine, so a
-  flip that moves the lights on the table never seems to undo anything), a round arrow per loop, and last the hole's own
-  little picture (flower, shell, moon), gold once it glows.
+  flip that moves the lights on the table never seems to undo anything), a round arrow per loop, a little slide per ride
+  on the slide, two balls in a ring for the jackpot, and last the hole's own little picture (flower, shell, moon), gold
+  once it glows.
 - **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 15 s on the sea, 20 s in space), and the stars still dark glow, the hole glows softly,
   draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
@@ -42,10 +62,13 @@ to everyone (concepts only).
   garden, a fish in the sea, a star in space, in a soft gold ring; up to twelve, each in a place of its own), shown at
   once during the celebration and named on the win
   card ("Er groeit een nieuw bloemetje in de tuin."), and its menu card says how many times it was finished
-  (`recordRandomSolved`). Once the sea or space was finished, a new game there asks two loops instead of one
-  (`loopsAgain`): something new on a replay.
-- **Three layouts of stars per table**: a new game (Nog een keer) takes another layout than the last (`pickLayout`,
-  the last one kept per age as `lastLayout`).
+  (`recordRandomSolved`). Something new on a replay: once the sea was finished it asks two rides on the slide
+  (`rampsAgain`); space takes turns (`jackpotFor`): the first replay asks one loop and the jackpot (a ball into the moon
+  while two balls are in play; missed, the moon sends the rocket ball again when it takes the one ball), the next two
+  loops (`loopsAgain`), and so on.
+- **Layouts of stars**: three per table, five in space, each also mirrored left for right (the sea's slide with it).
+  A new game (Nog een keer) takes another layout than the last (`pickSetup`, the last one kept per age as
+  `lastLayout`: the layout, plus the number of layouts if mirrored).
 - **A ball that runs out** between the flippers (or down an outlane) is never "lost" in words: "Nog een bal!" (or,
   saved, "Hup, daar is de bal weer!") and after a short pause the next ball waits on the spring. Lit stars stay lit.
 - **The stars at the end** (the win card, the menu) count the balls that ran out without the saver, as extra tries,
@@ -82,7 +105,7 @@ to everyone (concepts only).
   dancing row do not show; the hands do not pulse; no buzz (a hit bumper only changes
   colour). No flashing: a bumper glows softly and fades in a third of a second.
 - **Sounds**: our own, synthesised in `web/js/audio.js` (`flipTok`, `bumperBoing`, `slingBoing`, `starShine`,
-  `springGo`, `ballHome`, `holeGulp`, `holePop`, `wallTap`), soft and rate-limited, following the app's sound setting; the shell's win tune at the end. No
+  `springGo`, `ballHome`, `holeGulp`, `holePop`, `wallTap`, `petalGrow`, `skillShine`, `slideWhoosh`, `rocketGo`), soft and rate-limited, following the app's sound setting; the shell's win tune at the end. No
   voice. Voorlezen reads the how-to cards (the table has no header, so Flipperkast is in `NO_PLAY_LINE`).
 - **Free**: the garden (3-5), as often as wanted. The full version adds the sea (6-7) and space (8-10), in the menu's
   fold; a locked card offers the full version.
@@ -103,31 +126,38 @@ to everyone (concepts only).
   substeps are taken out.
 - **Flippers** are tapered capsules turning about their pivots at one speed per age (`omega`); a contact gets the
   flipper's own speed at that point, so a flip sends the ball up. Bumpers and slingshots kick the ball out at one speed
-  per age (`bumperKick`, `slingKick`); the ball never goes faster than its age's `vmax`.
+  per age (`bumperKick`, `slingKick`), each kick turned a little either way (a ball never bounces for ever between a
+  bumper and the round top, or between the slingshots); the ball never goes faster than its age's `vmax`.
 - **One pace per age**: gravity, the top speed and the kicks never change as a game goes on (the hard rule on moving
   things); nothing speeds up.
 - **The spring and the gate**: the ball rests on the spring; a launch at any pull reaches the field (`launchSpeed`); a
   gate closes the lane's top once the ball is out, and opens again for the next ball.
 - **Never stuck**: round things stand apart from each other and from the walls by more than a ball, and clear of the
-  hole, in every layout and wherever the fish swims (tested), and a ball that lies still somewhere other than on a
-  flipper gets a soft nudge after `STILL_TIME`. A ball lying on a flipper waits for the child (a hint after a while). A
+  hole, in every layout (mirrored too) and wherever the fish swims (tested), and a ball that lies still somewhere other than on a
+  flipper gets a soft nudge after `STILL_TIME`. Tested by play too: a ball dropped anywhere on the field (a grid, a few
+  speeds), no flipper touched, never stays in one place more than 5 seconds, is never kicked to and fro between the
+  slingshots, and comes down to the flippers (`trapSweep` in the tests; a denser sweep, every 20 units with five
+  speeds, found nothing either). A ball lying on a flipper waits for the child (a hint after a while). A
   slingshot's kick turns a little either way each time, so two slingshots never play the ball back and forth for ever.
 - **The hole** (`TABLES[table].hole`): a ball rolling over its middle drops in; before the last shot it is kept
   `HOLD_TIME` and popped out up and away (space: up through the middle lane), and cannot take the ball again for
   `HOLE_COOL`; in the last shot it draws a ball within `HOLE_PULL` gently in.
 - **Every table can be finished** (`tests/flipperkast.solvable.test.js`): a simple player that flips when the ball comes
-  near (`botInput`) finishes every table (every layout, the last shot included) on 24 seeds, the median game within two
-  minutes, and a child tapping at random finishes the garden without losing a ball. Measured with that player (24
-  seeds): the garden about 13 s (the slowest 43 s), the sea about 43 s (80 s), space about a minute (3.5 minutes; about 2
-  balls run out, where skill shows); a child tapping at random about 25 s in the garden.
+  near (`botInput`; it lets a ball fed by the inlane roll down the flipper before it flips) finishes every table (every
+  layout, the last shot included) on 24 seeds, the replays on 12, the median game within two minutes, and a child
+  tapping at random finishes the garden without losing a ball. Measured with that player at skill 0.5 (30 seeds, 25 Dec
+  2026): the garden about 11 s (the slowest 23 s), the sea about 47 s (80 seeds; a replay about 55 s), space about 40 s
+  (the slowest 83 s; its jackpot replay about 52 s); no game put back on the spring.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
 
 ## Tests
 
-- `tests/flipperkast.test.js`: the ages and the free part; one pace per age; the tables (inside the field, nothing
-  overlapping, no pocket a ball could stick in); never through a flipper (down, up, swinging) or a wall at the top
-  speeds; the substeps; long games at 60 and 30 fps never leaving the table or lying still; the spring; the ball saver;
+- `tests/flipperkast.test.js`: the ages and the free part; one pace per age; the tables (every layout and its mirror
+  inside the field, nothing overlapping, no pocket a ball could stick in, no star under the slide); the inlanes and
+  slingshots; no traps (the sweep above); the slingshots' kick; the skill shot; the slide; the rocket ball, two balls
+  meeting, the jackpot; the garden's bloom; replay variety; never through a flipper (down, up, swinging) or a wall
+  (the inlanes and slingshots too, from whichever side is open field) at the top speeds; the substeps; long games at 60 and 30 fps never leaving the table or lying still; the spring; the ball saver;
   the goal and the stars; the lanes; the nudge and the ball waiting in the V; the screen and the keys; the pictures; the
   strings in eight languages; nothing sent.
 - `tests/flipperkast.solvable.test.js`: every table finished by play (above).
@@ -141,7 +171,8 @@ to everyone (concepts only).
 
 ## Speed (4x CPU slowing)
 
-Measured 24 Dec 2026 with `tools/flipperkast-fps.py` (headless Chromium, `Emulation.setCPUThrottlingRate` 4, touch, phone
+Measured 25 Dec 2026 after the slingshots, the slide and the rocket ball: 57-59 frames a second on every table, phone
+and tablet (each new moving part in its own tight box). Before that, 24 Dec 2026 with `tools/flipperkast-fps.py` (headless Chromium, `Emulation.setCPUThrottlingRate` 4, touch, phone
 390x844 at dpr 3 and tablet 1180x820 at dpr 2, the demo player in play; the script's own work per frame 1-3 ms): 51-56
 frames a second on every table, on a test host that was heavily loaded at the time (an earlier build measured 45-60 in
 the same window, 56-60 on a quieter host). The still table is drawn once into its own canvas; the moving canvas, at most
