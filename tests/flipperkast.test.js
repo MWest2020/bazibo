@@ -7,7 +7,7 @@ import {
   step, substeps, litCount, allLit, outside, launchSpeed, botInput, rng, fitTable, toScreen, toTable, sideOfTouch, KEYS,
   pickLayout, pickSetup, setupCode, layoutStars, starsOf, swimAt, saverOn, HOLD_TIME, KICKBACK_Y, HELD_DROP, lowerSide, SLING,
   SLING_OPEN, rampPath, rampAt, rampExit, goalsOf, ballsOf, SKILL_RANGE, archAt, TAP_POWER, PULL_FULL, GIFT_TIME, jackpotFor,
-  helpOn, HELP_WAIT, OUT_GUIDE_X,
+  helpOn, HELP_WAIT, OUT_GUIDE_X, RAMP_ARROW, SKILL_SHOWN,
 } from '../web/games/flipperkast/rules.js';
 import { meta } from '../web/games/flipperkast/meta.js';
 import { tileSvg, ageArt, howSvg, PALETTES, INK } from '../web/games/flipperkast/art.js';
@@ -200,7 +200,7 @@ test('the tables: every layout (and its mirror) inside the field, nothing overla
         const geo = buildTable(age, L, mirrored);
         const sw = tb.swim;
         // the swimming star at both ends of its way and in the middle
-        const swim = sw ? [-1, 0, 1].map((k) => ['fish', XC + k * sw.reach, sw.y, sw.r]) : [];
+        const swim = sw ? [-1, -0.5, 0, 0.5, 1].map((k) => ['fish', XC + k * sw.reach, sw.y, sw.r]) : [];
         const round = [...tb.bumpers.map((x) => ['bumper', ...x]), ...layoutStars(cfg.table, L, mirrored).map((x) => ['star', ...x]), ...swim];
         for (const [kind, x, y, r] of round) {
           const label = `${age} layout ${L}${mirrored ? ' mirrored' : ''} ${kind} at ${x},${y}`;
@@ -226,6 +226,14 @@ test('the tables: every layout (and its mirror) inside the field, nothing overla
           if (tb.ramp && kind === 'star') {
             const near = Math.min(...rampPath(mirrored).map(([px, py]) => Math.hypot(px - x, py - y)));
             assert.ok(near > r + 24, `${label}: under the slide (${near.toFixed(0)})`);
+          }
+          // the fish (drawn with its tail and body about 1.7 times its star) swims nowhere near the slide or its mouth's arrow
+          if (tb.ramp && kind === 'fish') {
+            const pts = rampPath(mirrored);
+            const near = Math.min(...pts.map(([px, py]) => Math.hypot(px - x, py - y)));
+            assert.ok(near > r * 1.7 + 24, `${label}: the fish under the slide (${near.toFixed(0)})`);
+            // (the arrow: 18 each way, 9 up and 12 down from its point; the fish's body 1.03 r high)
+            assert.ok(y - r * 1.03 > pts[0][1] + RAMP_ARROW + 12 || Math.abs(x - pts[0][0]) > r * 1.7 + 18, `${label}: the fish at the slide's arrow`);
           }
           if (tb.ramp && kind === 'bumper') assert.ok(Math.min(...rampPath(mirrored).map(([px, py]) => Math.hypot(px - x, py - y))) > r + 20, `${label}: under the slide`);
         }
@@ -1042,7 +1050,7 @@ test('the skill shot: a glowing zone on the round top per ball; the hold decides
     const st = newGame(age, 7);
     assert.ok(st.skill && st.skill.a >= SKILL_RANGE[0] && st.skill.a <= SKILL_RANGE[1], `${age}: a zone on the round top`);
     // the zone sits over the field (never over the shooter lane)
-    const p = archAt(age, st.skill.a + st.skill.w);
+    const p = archAt(age, st.skill.a + Math.min(st.skill.w, SKILL_SHOWN));
     assert.ok(p.x < LANE_X, `${age}: the zone over the field`);
     // a longer hold leaves the round top further over (a smaller angle): a child can learn it
     const where = (hold) => {
@@ -1050,11 +1058,14 @@ test('the skill shot: a glowing zone on the round top per ball; the hold decides
       assert.ok(ev.some((e) => e.kind === 'skillMiss') && !g.skill);
       return g.skillAt;
     };
+    // a tap leaves on the right; longer holds leave further over (with a little scatter), a full pull runs all the way round
     const tap = where(1);
-    const mid = where(Math.round((0.75 * PULL_FULL) / STEP));
-    const long = where(Math.round((0.92 * PULL_FULL) / STEP));
-    assert.ok(tap > mid && mid > long, `${age}: tap ${(tap / Math.PI).toFixed(2)}π, mid ${(mid / Math.PI).toFixed(2)}π, long ${(long / Math.PI).toFixed(2)}π`);
-    assert.ok(tap <= SKILL_RANGE[1] + 0.06 && long >= SKILL_RANGE[0] - 0.1, `${age}: the zone's range is where launches leave the round top`);
+    const holds = [0.15, 0.3, 0.45, 0.6, 0.75].map((q) => where(Math.round((q * PULL_FULL) / STEP)));
+    const full = where(Math.round(PULL_FULL / STEP) + 2);
+    assert.ok(holds.every((a) => a <= tap + 0.03), `${age}: the tap leaves furthest right (${(tap / Math.PI).toFixed(2)}π vs ${holds.map((a) => (a / Math.PI).toFixed(2))})`);
+    assert.ok(holds[4] < tap - 0.15, `${age}: a long hold leaves well over (${(holds[4] / Math.PI).toFixed(2)}π)`);
+    assert.ok(full < Math.PI * 1.1, `${age}: a full pull runs all the way round`);
+    assert.ok(tap <= SKILL_RANGE[1] + 0.06 && Math.min(...holds) <= SKILL_RANGE[0] + 0.4, `${age}: the zone's range is where launches leave the round top`);
     // a zone where a tap leaves: the tap is a skill shot, and the dark star nearest the zone lights
     const hit = launchSkill(age, 3, 1, { a: tap, w: AGES[age].skill });
     const skill = hit.ev.find((e) => e.kind === 'skill');
@@ -1065,14 +1076,14 @@ test('the skill shot: a glowing zone on the round top per ball; the hold decides
     assert.ok(miss.ev.some((e) => e.kind === 'skillMiss') && !miss.ev.some((e) => e.kind === 'skill' || (e.kind === 'star' && e.skill)));
     assert.equal(miss.st.lost, 0);
   }
-  // 3-5: a plain tap often finds the zone (it is wide); 8-10 needs a feel for the spring
+  // 3-5: every launch is a skill shot (no timing asked); 8-10 needs a feel for the spring
   const rate = (age) => {
     let n = 0;
     for (let seed = 1; seed <= 40; seed++) if (launchSkill(age, seed, 1).ev.some((e) => e.kind === 'skill')) n++;
     return n / 40;
   };
   const r3 = rate('a3');
-  assert.ok(r3 >= 0.4, `3-5: a tap hit the zone ${Math.round(r3 * 100)}% of the time`);
+  assert.ok(r3 >= 0.95, `3-5: a tap hit the zone ${Math.round(r3 * 100)}% of the time`);
   assert.ok(rate('a8') < r3, '8-10: narrower');
   // a new ball gets a new zone
   const st = newGame('a6', 2);
@@ -1282,7 +1293,7 @@ test('space replays: the jackpot (a ball into the moon while two are in play); m
   assert.equal(st.phase, 'play');
 });
 
-test('the garden: every flower hit three times is in full bloom; then the butterfly lights the dark star nearest them, and they bloom again', () => {
+test('the garden: three bumper hits and every flower blooms (a hit on one in bloom goes to another); then the butterfly lights the dark star nearest them, and they bloom again', () => {
   const st = newGame('a3', 0);
   st.phase = 'play';
   st.gate = true;
@@ -1294,9 +1305,13 @@ test('the garden: every flower hit three times is in full bloom; then the butter
     st.time += 1; // (the bumper's own pause between kicks)
     for (let k = 0; k < 6; k++) ev.push(...step(st, {}, TR));
   };
-  for (let round = 0; round < 3; round++) for (let i = 0; i < 3; i++) hit(i);
-  assert.deepEqual(st.bloom, [3, 3, 3]);
-  assert.equal(ev.filter((e) => e.kind === 'petal').length, 9);
+  hit(0);
+  assert.deepEqual(st.bloom, [1, 0, 0]);
+  hit(0); // (that flower is in bloom: the next one blooms)
+  assert.deepEqual(st.bloom, [1, 1, 0]);
+  hit(2);
+  assert.deepEqual(st.bloom, [1, 1, 1]);
+  assert.equal(ev.filter((e) => e.kind === 'petal').length, 3);
   const bloom = ev.find((e) => e.kind === 'bloom');
   assert.ok(bloom && bloom.i >= 0, 'in full bloom: the butterfly flies');
   // the star nearest the flowers

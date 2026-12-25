@@ -56,13 +56,15 @@ const STILL_SPEED = 26;
 const STILL_TIME = 2.2; // a ball lying still this long somewhere (never on a flipper) gets a soft nudge
 
 export const AGE_IDS = Object.freeze(['a3', 'a6', 'a8']);
+export const SKILL_ALWAYS = 7; // 3-5: the skill shot's zone takes every launch (no timing asked of a 3-year-old)
+export const SKILL_SHOWN = 0.45; // the most of its zone drawn on the round top (radians each way)
 
 // Per age: the table, gravity, the ball's radius and top speed, the flippers' length, thickness (pivot, tip) and swing
 // speed (radians a second), how hard bumpers and slingshots kick, whether the outlanes are open, the ball saver
 // (seconds after a launch in which a ball that runs out comes back as if nothing happened; Infinity: always) and how wide
 // the skill shot's glowing zone on the round top is (radians: wide for 3-5, so a plain tap often finds it).
 export const AGES = Object.freeze({
-  a3: Object.freeze({ table: 'tuin', g: 640, R: 20, vmax: 1350, flipLen: 112, flipR: Object.freeze([16, 9]), omega: 16, bumperKick: 430, slingKick: 560, outlanes: false, saver: Infinity, skill: 0.45 }),
+  a3: Object.freeze({ table: 'tuin', g: 640, R: 20, vmax: 1350, flipLen: 112, flipR: Object.freeze([16, 9]), omega: 16, bumperKick: 430, slingKick: 560, outlanes: false, saver: Infinity, skill: SKILL_ALWAYS }),
   a6: Object.freeze({ table: 'zee', g: 900, R: 17, vmax: 1750, flipLen: 100, flipR: Object.freeze([14, 8]), omega: 20, bumperKick: 560, slingKick: 950, outlanes: false, saver: 8, skill: 0.22 }),
   a8: Object.freeze({ table: 'ruimte', g: 1150, R: 16, vmax: 2150, flipLen: 94, flipR: Object.freeze([13, 8]), omega: 24, bumperKick: 680, slingKick: 1100, outlanes: true, saver: 5, skill: 0.14 }),
 });
@@ -81,11 +83,11 @@ export const TABLES = Object.freeze({
   tuin: Object.freeze({
     bumpers: Object.freeze([[170, 345, 36], [334, 345, 36], [252, 230, 32]]),
     hole: Object.freeze([252, 430, 30]),
-    bloom: 3,
+    bloom: 1, // a flower in bloom per bumper hit (three hits in all: a short 3-5 game often sees the butterfly's gift)
     layouts: Object.freeze([
       Object.freeze([[252, 560], [108, 480], [396, 480]].map(([x, y]) => Object.freeze([x, y, 30]))),
       Object.freeze([[252, 600, 30], [116, 520, 28], [388, 520, 28]].map(Object.freeze)),
-      Object.freeze([[160, 480, 30], [340, 470, 30], [290, 610, 28]].map(Object.freeze)),
+      Object.freeze([[150, 500, 30], [350, 495, 30], [290, 610, 28]].map(Object.freeze)),
     ]),
     lanes: Object.freeze([]),
     loops: Object.freeze([]), // the garden: a loop over the top is a toy (a rainbow), not a goal
@@ -93,14 +95,14 @@ export const TABLES = Object.freeze({
   zee: Object.freeze({
     bumpers: Object.freeze([[160, 330, 33], [344, 330, 33], [252, 240, 30]]),
     hole: Object.freeze([252, 430, 28]),
-    swim: Object.freeze({ y: 545, r: 24, reach: 54, period: 6 }),
+    swim: Object.freeze({ y: 620, r: 24, reach: 54, period: 6 }), // (low between the slingshots: clear of the slide)
     // the water slide on the left (mirrored with the stars): its mouth across x0..x1 at y, the least upward speed that
     // rides it, how long the ride takes and how fast the ball comes out into the inlane
-    ramp: Object.freeze({ x0: 146, x1: 206, y: 540, v: 380, time: 1.1, out: 300 }),
+    ramp: Object.freeze({ x0: 146, x1: 206, y: 540, v: 380, vDone: 1100, time: 1.1, out: 300 }),
     layouts: Object.freeze([
-      Object.freeze([[100, 240, 24], [408, 450, 24], [252, 650, 24]].map(Object.freeze)),
-      Object.freeze([[140, 215, 24], [410, 470, 24], [252, 650, 24]].map(Object.freeze)),
-      Object.freeze([[364, 200, 24], [404, 410, 24], [252, 655, 24]].map(Object.freeze)),
+      Object.freeze([[100, 240, 24], [408, 450, 24], [252, 520, 24]].map(Object.freeze)),
+      Object.freeze([[140, 215, 24], [410, 470, 24], [252, 520, 24]].map(Object.freeze)),
+      Object.freeze([[364, 200, 24], [404, 410, 24], [252, 520, 24]].map(Object.freeze)),
     ]),
     lanes: Object.freeze([]),
     loops: Object.freeze(['any']), // one loop over the top, either way
@@ -228,8 +230,12 @@ export function lowerSide(outlanes) {
   const S = outlanes ? SLING_OPEN : SLING;
   const sling = [S.a, S.b, S.c];
   const tri = [[S.a, S.b], [S.b, S.c]];
-  if (!outlanes) return { walls: [[[XL, 610], [122, 848]], ...tri], outer: [[XL, 610], [122, 848]], kicker: [S.a, S.c], sling, posts: [], top: 610 };
-  const outer = [[OUT_GUIDE_X, 630], [OUT_GUIDE_X, 690], [122, 848]];
+  // (each inlane ends in a short gentler piece, so a ball rolls on along the flipper instead of bouncing off its base)
+  if (!outlanes) {
+    const outer = [[XL, 610], [98, 826], [120, 848]];
+    return { walls: [[outer[0], outer[1]], [outer[1], outer[2]], ...tri], outer, kicker: [S.a, S.c], sling, posts: [], top: 610 };
+  }
+  const outer = [[OUT_GUIDE_X, 630], [OUT_GUIDE_X, 690], [122, 848]]; // (8-10: its quick ball rolls on as it is)
   return { walls: [[outer[0], outer[1]], [outer[1], outer[2]], ...tri], outer, kicker: [S.a, S.c], sling, posts: [[OUT_GUIDE_X, 630, 9]], top: H + 40 };
 }
 
@@ -279,6 +285,7 @@ export function rampPath(mirrored = false) {
   return out;
 }
 const RAMP_STEP = 6;
+export const RAMP_ARROW = 36; // the slide's soft arrow sits this far under its mouth (while a ride is still dark)
 /** How long the slide is (table units). */
 export const rampLength = (mirrored = false) => (rampPath(mirrored).length - 1) * RAMP_STEP;
 /** Where the ride on the slide is at share `q` (0..1) of the way: { x, y, dx, dy } (dx, dy: the way it goes). */
@@ -434,7 +441,8 @@ export const SKILL_RANGE = Object.freeze([Math.PI * 1.5, Math.PI * 1.76]);
 function newSkill(st, rand) {
   const w = AGES[st.age].skill;
   const [a0, a1] = SKILL_RANGE;
-  st.skill = { a: a0 + w * 0.6 + rand() * Math.max(0, a1 - a0 - w * 1.2), w };
+  const place = Math.min(w, SKILL_SHOWN); // (3-5: wherever it leaves the round top, so the zone only shows where a tap goes)
+  st.skill = { a: w >= SKILL_ALWAYS ? a1 - place : a0 + place * 0.6 + rand() * Math.max(0, a1 - a0 - place * 1.2), w };
   st.skillAt = null;
 }
 /** The point on the round top (where the ball runs along it) at angle `a`. */
@@ -642,12 +650,15 @@ function collide(st, ev, rand) {
 }
 
 /**
- * The garden's flowers bloom: each bumper hit adds a petal (up to `bloom` per flower). All in full bloom: the
- * butterfly flies to the dark star nearest the flowers and lights it (GIFT_TIME later), then the flowers start again.
+ * The garden's flowers bloom: each bumper hit makes a flower bloom (up to `bloom` each; a hit on a flower in full bloom
+ * goes to the one with the fewest). All in full bloom: the butterfly flies to the dark star nearest the flowers and
+ * lights it (GIFT_TIME later), then the flowers start again.
  */
-function bloomHit(st, ev, i) {
+function bloomHit(st, ev, hit) {
   const full = TABLES[st.table].bloom;
-  if (!full || st.gift || st.bloom[i] >= full) return;
+  if (!full || st.gift) return;
+  const i = st.bloom[hit] < full ? hit : st.bloom.indexOf(Math.min(...st.bloom));
+  if (st.bloom[i] >= full) return;
   st.bloom[i]++;
   ev.push({ kind: 'petal', i, n: st.bloom[i] });
   if (st.bloom.every((n) => n >= full)) {
@@ -684,7 +695,9 @@ function loopCheck(st, ev) {
     return;
   }
   const side = st.orbit.side;
-  if ((side === 'left' && b.x > ARCH.cx + 120) || (side === 'right' && b.x < ARCH.cx - 120)) {
+  // (with the quiet help, up a side to the top of the round top is enough)
+  const far = helpOn(st) && st.lit.loops.some((x) => !x) ? 0 : 120;
+  if ((side === 'left' && b.x > ARCH.cx + far) || (side === 'right' && b.x < ARCH.cx - far)) {
     st.orbit = null;
     const loops = st.loops;
     const k = loops.findIndex((w, i) => !st.lit.loops[i] && (w === 'any' || w === side));
@@ -952,7 +965,9 @@ function subMove(st, ev, rand, dt, c) {
       // a ball going up fast by the side (through the spinner, or beside it, outside the bumpers) while a loop is
       // still dark gets a push over the top (always a little, more with the help)
       // (the sea: the whole side outside the bumpers; elsewhere the spinner itself, so space's lanes stay reachable)
-      const zone = tb.loopZone ? (side === 'left' ? [XL, XL + tb.loopZone] : [2 * XC - XL - tb.loopZone, XR]) : [x0, x1];
+      // (with the help, the sea's band is wider still)
+      const lz = tb.loopZone ? tb.loopZone + (helping ? 60 : 0) : 0;
+      const zone = lz ? (side === 'left' ? [XL, XL + lz] : [2 * XC - XL - lz, XR]) : [x0, x1];
       const [z0, z1] = zone;
       if (st.gate && !st.riding && b.x > z0 && b.x < z1 && b.vy < (helping ? 0 : -200) && st.lit.loops.some((x) => !x)) {
         b.vy = -Math.max(-b.vy, Math.min(cfg.vmax, Math.sqrt(2 * cfg.g * 560)));
@@ -980,7 +995,9 @@ function subMove(st, ev, rand, dt, c) {
   if (rp && !c && b.vy < 0 && py > rp.y && b.y <= rp.y) {
     const [x0, x1] = st.mirror ? [2 * XC - rp.x1, 2 * XC - rp.x0] : [rp.x0, rp.x1];
     const help = helping && st.lit.ramps.some((x) => !x); // the help: a wider mouth, and any ball going up rides
-    if (b.x > x0 - (help ? 24 : 0) && b.x < x1 + (help ? 24 : 0) && -b.vy >= (help ? rp.v * 0.3 : rp.v)) {
+    // (its rides done, it takes only a fast ball: the other goals get their shots too)
+    const need = help ? rp.v * 0.3 : st.lit.ramps.every(Boolean) ? rp.vDone : rp.v;
+    if (b.x > x0 - (help ? 24 : 0) && b.x < x1 + (help ? 24 : 0) && -b.vy >= need) {
       st.phase = 'ramp';
       st.ride = 0;
       st.orbit = null;
@@ -1222,7 +1239,8 @@ export function step(st, input = {}, rand = Math.random) {
       st.pulling = true;
       st.pull = Math.min(1, st.pull + STEP / PULL_FULL);
     } else if (st.pulling) {
-      const p = Math.max(TAP_POWER, st.pull);
+      // a true quick tap launches at TAP_POWER; any longer hold more, smoothly (the gauge, the ratchet and the launch agree)
+      const p = TAP_POWER + (1 - TAP_POWER) * st.pull;
       st.pulling = false;
       st.pull = 0;
       onSpring(st);
