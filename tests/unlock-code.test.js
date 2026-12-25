@@ -115,6 +115,11 @@ test('a valid code passes, with its id and day; the same code in a link or wrapp
   assert.equal(looksLikeCode(`https://bazibo.nl/#unlock=${VALID}`), true);
   assert.equal((await verify(`https://mwest2020.github.io/bazibo/?lang=nl&unlock=${VALID}#x`)).ok, true);
   assert.equal(extractCode(`https://bazibo.nl/?other=${VALID}`), null);
+  // the whole link from the code mail pasted into the app's code field (an iPad has no QR scanner): the github.io fallback
+  // with #unlock=, a link wrapped over lines, with spaces and line breaks around it (customer mail of 25 Dec 2026)
+  assert.equal(extractCode(`\n  https://mwest2020.github.io/bazibo/#unlock=${VALID}  \n`), VALID);
+  assert.equal((await verify(`https://bazibo.nl/#unlock=${VALID.slice(0, 40)}\n${VALID.slice(40)}\n`)).ok, true);
+  assert.ok(`https://mwest2020.github.io/bazibo/#unlock=${VALID}`.length <= MAX_INPUT, 'the field (maxLength MAX_INPUT) takes the whole link');
   assert.equal(looksLikeCode(VALID), true);
   assert.equal(looksLikeCode(`https://bazibo.nl/?unlock=${VALID}`), true);
   assert.equal(looksLikeCode('BZ1ABCD0101:XYZ'), false); // a transfer part
