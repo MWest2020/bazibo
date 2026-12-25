@@ -242,3 +242,20 @@ test("review before live: a switch made while the save could not be read changes
   assert.match(main, /meetNewSections\(\);\n\s*applyPendingSwitches\(\);/);
   assert.match(main, /applySwitches\(effectiveHidden\(store\.loadHiddenSections\(\), isOn\), pendingSwitches\)/);
 });
+
+// found while going live (25 Dec 2026): with Mijn spelletjes killed ('home-mijn-spelletjes' false) Volgorde must not say
+// that Mijn spelletjes stays on top; its sentence is a key of its own, said only with the flag on
+test("Volgorde says 'Mijn spelletjes blijft altijd bovenaan' only while Mijn spelletjes is there", async () => {
+  const { STRINGS } = await import('../web/js/i18n.js').catch(() => ({}));
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /flag: 'ouders-volgorde', mine: isOn\('home-mijn-spelletjes'\) \}/);
+  const ui = readFileSync(new URL('../web/js/sections-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /order\.mine \? `\$\{t\('sections\.order\.text'\)\} \$\{t\('sections\.order\.mine'\)\}` : t\('sections\.order\.text'\)/);
+  const i18n = readFileSync(new URL('../web/js/i18n.js', import.meta.url), 'utf8');
+  const texts = [...i18n.matchAll(/'sections\.order\.text': '([^']*)'/g)].map((m) => m[1]);
+  const mines = [...i18n.matchAll(/'sections\.order\.mine': '([^']*)'/g)].map((m) => m[1]);
+  assert.equal(texts.length, 8);
+  assert.equal(mines.length, 8);
+  for (const t of texts) assert.doesNotMatch(t, /Mijn spelletjes|My games|Meine Spiele|Mes jeux|Mis juegos|Moje hry|Mina spel|Oyunlarım/, t);
+  void STRINGS;
+});

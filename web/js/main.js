@@ -1928,7 +1928,7 @@ async function boot() {
       namesOf: (id) => tilesOfSection(id).map((tile) => tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || ''),
       markOf: markOfSection,
       // Volgorde (flag 'ouders-volgorde', 'test'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?")
-      order: isOn('ouders-volgorde') ? { get: () => store.loadSectionOrder(), set: (list) => store.saveSectionOrder(list, { parent: true }), flag: 'ouders-volgorde' } : null,
+      order: isOn('ouders-volgorde') ? { get: () => store.loadSectionOrder(), set: (list) => store.saveSectionOrder(list, { parent: true }), flag: 'ouders-volgorde', mine: isOn('home-mijn-spelletjes') } : null,
       askParent,
       hideOverlay,
       show,
