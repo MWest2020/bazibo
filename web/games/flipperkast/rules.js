@@ -184,9 +184,11 @@ export function layoutStars(table, layout, mirror = false) {
 export const starsOf = (st) => layoutStars(st.table, st.layout, st.mirror);
 
 /** The swimming star's place at time `t` (the sea): x and its speed. */
-export function swimAt(table, t) {
+export function swimAt(table, t, calm = false) {
   const sw = TABLES[table].swim;
   if (!sw) return null;
+  // with reduced motion the fish stays at its middle (moving things stand still)
+  if (calm) return { x: XC, y: sw.y, r: sw.r, vx: 0 };
   const w = (2 * Math.PI) / sw.period;
   return { x: XC + sw.reach * Math.sin(w * t), y: sw.y, r: sw.r, vx: sw.reach * w * Math.cos(w * t) };
 }
@@ -363,8 +365,11 @@ export function flipperLine(age, side, a) {
   return { p, q: { x: p.x + dir * Math.cos(a) * cfg.flipLen, y: p.y + Math.sin(a) * cfg.flipLen }, r0: cfg.flipR[0], r1: cfg.flipR[1] };
 }
 
-/** A new game on the table of `age`: the first ball on the spring, nothing lit (space: one lane); a setup other than `avoid`. */
-export function newGame(age, seed = 1, avoid = -1, won = 0) {
+/**
+ * A new game on the table of `age`: the first ball on the spring, nothing lit (space: one lane); a setup other than
+ * `avoid`. `calm` (reduced motion; the screen may change it as it goes): the sea's fish stays at its middle.
+ */
+export function newGame(age, seed = 1, avoid = -1, won = 0, calm = false) {
   const a = cleanAge(age);
   const cfg = AGES[a];
   const tb = TABLES[cfg.table];
@@ -420,6 +425,7 @@ export function newGame(age, seed = 1, avoid = -1, won = 0) {
     rocket: false, // the rocket ball was launched this game
     skill: null, // the skill shot's glowing zone on the round top for this ball: { a (angle), w (half its width) }
     skillAt: null, // where the ball last ran along the round top on its launch (an angle)
+    calm: !!calm, // reduced motion: the fish stands still
   };
   // space: one lane lit to begin with, a different one each game
   if (tb.lanes.length) st.lit.lanes[Math.floor(rng((seed ^ 0x5bd1e995) >>> 0)() * tb.lanes.length)] = true;
@@ -455,7 +461,7 @@ export const archAt = (age, a, inset = 0) => {
 function nearestDark(st, x, y) {
   const list = starsOf(st);
   if (TABLES[st.table].swim) {
-    const f = swimAt(st.table, st.time);
+    const f = swimAt(st.table, st.time, st.calm);
     list.push([f.x, f.y, f.r]);
   }
   let best = -1;
@@ -577,7 +583,7 @@ function collide(st, ev, rand) {
   }
   for (const o of st.geo.circles) {
     if (o.swim) {
-      const f = swimAt(st.table, st.time);
+      const f = swimAt(st.table, st.time, st.calm);
       o.x = f.x;
       o.vx = f.vx;
     }
@@ -661,9 +667,11 @@ function bloomHit(st, ev, hit) {
   if (st.bloom[i] >= full) return;
   st.bloom[i]++;
   ev.push({ kind: 'petal', i, n: st.bloom[i] });
-  if (st.bloom.every((n) => n >= full)) {
-    st.gift = { i: nearestDark(st, XC, 330), at: st.time + GIFT_TIME };
-    ev.push({ kind: 'bloom', i: st.gift.i });
+  // every flower in bloom: the butterfly's gift, only while a star is still dark (else the flowers just stay in bloom)
+  const i2 = nearestDark(st, XC, 330);
+  if (i2 >= 0 && st.bloom.every((n) => n >= full)) {
+    st.gift = { i: i2, at: st.time + GIFT_TIME };
+    ev.push({ kind: 'bloom', i: i2 });
   }
 }
 
@@ -738,8 +746,10 @@ function skillCheck(st, ev) {
     ev.push({ kind: 'skillMiss' });
     return;
   }
+  // inside the zone: the dark star nearest it lights (3-5, where every launch is one, and with no star left dark: a
+  // sparkle and a sound only, i -1)
   const p = archAt(st.age, a);
-  const i = nearestDark(st, p.x, p.y);
+  const i = w >= SKILL_ALWAYS ? -1 : nearestDark(st, p.x, p.y);
   ev.push({ kind: 'skill', i, a });
   lightStar(st, ev, i, 'skill');
 }
@@ -752,7 +762,7 @@ export function helpTarget(st) {
   const tb = TABLES[st.table];
   const list = starsOf(st);
   if (tb.swim) {
-    const f = swimAt(st.table, st.time + 0.55);
+    const f = swimAt(st.table, st.time + 0.55, st.calm);
     list.push([f.x, f.y, f.r]);
   }
   // a dark star with a clear way from the hole: the throw's arc (it rises over a bumper) never near a bumper
@@ -788,7 +798,7 @@ function goalLit(st) {
 export function outside(st) {
   const b = st.ball;
   if (!Number.isFinite(b.x) || !Number.isFinite(b.y)) return true;
-  if (b.x < XL - 2 || b.x > XR + 2 || b.y < 0) return true;
+  if (b.x < XL - 2 || b.x > XR + 2 || b.y < 0 || b.y > H + 40) return true;
   if (b.y < ARCH.cy && Math.hypot(b.x - ARCH.cx, b.y - ARCH.cy) > ARCH.r + 2) return true;
   return false;
 }
@@ -830,6 +840,17 @@ function swap(st, e) {
 }
 /** The balls in play: the main one, then the rocket ball (where each is, for the screen and the player). */
 export const ballsOf = (st) => [st.ball, ...st.extra.map((e) => e.ball)];
+
+/** The main ball is gone (ran out, or somewhere it can never be) while the rocket ball plays: that one becomes the main ball. */
+function handOver(st, ev) {
+  const e = st.extra.shift();
+  swap(st, e);
+  if (e.hold > 0) {
+    st.phase = 'hole';
+    st.hole.wait = e.hold;
+  }
+  ev.push({ kind: 'extraGone' });
+}
 
 /** Space: the rocket ball shoots up the lane from the spring by itself (two balls in play). */
 function launchRocket(st, ev) {
@@ -1024,10 +1045,12 @@ function afterMove(st, ev, rand, c) {
     st.gate = true;
     if (!c) st.launchedAt = st.time; // the ball saver counts from the moment the ball is out on the field
   }
-  if (!st.gate && b.x > LANE_X && b.y >= PLUNGER_TOP - cfg.R - 1 && b.vy >= 0) {
+  // (a ball down the lane onto the spring, the gate shut or not, always lands there: it never falls on below the table)
+  if (b.x > LANE_X && b.y >= PLUNGER_TOP - cfg.R - 1 && b.vy >= 0) {
     if (c) b.vy = -launchSpeed(st.age, ROCKET_POWER); // (the rocket ball never waits: off again)
     else {
       st.phase = 'ready';
+      st.gate = false;
       onSpring(st);
     }
     return false;
@@ -1035,6 +1058,11 @@ function afterMove(st, ev, rand, c) {
   if (outside(st)) {
     st.resets++;
     if (c) return true;
+    // two in play: the other ball plays on as the main one (as when one runs out)
+    if (st.extra.length) {
+      handOver(st, ev);
+      return false;
+    }
     st.phase = 'ready';
     st.gate = false;
     onSpring(st);
@@ -1059,13 +1087,7 @@ function afterMove(st, ev, rand, c) {
       return true;
     }
     if (st.extra.length) {
-      const e = st.extra.shift();
-      swap(st, e);
-      if (e.hold > 0) {
-        st.phase = 'hole';
-        st.hole.wait = e.hold;
-      }
-      ev.push({ kind: 'extraGone' });
+      handOver(st, ev);
       return false;
     }
     const saved = saverOn(st);

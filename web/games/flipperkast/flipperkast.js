@@ -78,7 +78,17 @@ export function createFlipperkast(shell) {
   const need = (box) => !clipRects || clipRects.some((r) => box[0] < r[2] && box[2] > r[0] && box[1] < r[3] && box[3] > r[1]);
   const around = (x, y, pad) => [x - pad, y - pad, x + pad, y + pad]; // what the top canvas showed last frame (to redraw only the parts that changed)
   const touches = new Map(); // pointerId -> 'left' | 'right'
-  const keys = new Set(); // 'left' | 'right' | 'pull'
+  // the keys held: each key's action kept by its code at keydown and let go by its code at keyup (a key whose character
+  // changes with Shift, like '/' on some keyboards, never sticks); `keys` answers for the actions held
+  const keyCodes = new Map(); // e.code -> 'left' | 'right' | 'pull'
+  const keys = {
+    has: (k) => [...keyCodes.values()].includes(k),
+    get size() {
+      return keyCodes.size;
+    },
+    clear: () => keyCodes.clear(),
+  };
+  globalThis.addEventListener?.('blur', () => keyCodes.clear());
   const heard = { bumper: 0, wall: 0, flip: 0, sling: 0 };
   const skillTold = new Set(); // the ages whose skill-shot line was shown (once while the app stays open)
   const launchedBefore = new Set(); // the ages a ball was launched on while the app stays open
@@ -109,6 +119,8 @@ export function createFlipperkast(shell) {
     // the background pauses the game with its card: back in the app, the child chooses to go on
     if (hiddenPage() && game && onScreen('flipperkast') && !game.paused && game.st.phase !== 'done') pause();
     if (hiddenPage()) stopLoop();
+    // back in the app with nothing paused (the celebration before the win card): the loop goes on, so the card comes
+    else if (game && onScreen('flipperkast') && !game.paused) schedule();
   });
 
   // ---------- menu ----------
@@ -196,7 +208,7 @@ export function createFlipperkast(shell) {
     // the last setup (layout, mirrored or not) per age: the next game takes another layout
     const avoid = game && game.age === a ? game.st.setup : store.loadGameOption(meta.id, 'lastLayout', {})?.[a] ?? -1;
     const won = store.loadRandomSolved(meta.id)[a] || 0;
-    game = { won, st: newGame(a, seed, avoid, won), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 }, gift: null, trail2: [], skillFx: 0 };
+    game = { won, st: newGame(a, seed, avoid, won, reduced()), age: a, rand: rng(seed ^ 0x2c1b3c6d), paused: false, glow: {}, ring: {}, fly: [], parts: [], hint: '', hintFor: 0, idle: 0, bot: null, trail: [], clock: 0, freeze: 0, celebrate: 0, stars: 0, lastBall: { x: 0, y: 0 }, glide: null, back: null, rainbow: null, finaleSoon: false, taps: { left: 0, right: 0 }, launched: false, readySince: 0, cue: '', spin: { left: 0, right: 0 }, spinA: { left: 0, right: 0 }, fly2: { x: XC, y: 660, t: 0, away: 0 }, sling: { left: 0, right: 0 }, gift: null, trail2: [], skillFx: 0 };
     store.saveGameOption(meta.id, 'lastLayout', { ...(store.loadGameOption(meta.id, 'lastLayout', {}) || {}), [a]: game.st.setup });
     shell.hideOverlay();
     shell.show('flipperkast');
@@ -240,6 +252,11 @@ export function createFlipperkast(shell) {
   function pause() {
     if (!game) return;
     game.paused = true;
+    // a spring held as the game paused lets go without shooting (going on never launches the ball by itself)
+    if (game.st.phase === 'ready') {
+      game.st.pulling = false;
+      game.st.pull = 0;
+    }
     letGo();
     keys.clear();
     stopLoop();
@@ -340,6 +357,7 @@ export function createFlipperkast(shell) {
     while (acc >= STEP && n < 12 && game.st.phase !== 'done' && game.freeze <= 0) {
       game.lastBall.x = game.st.ball.x;
       game.lastBall.y = game.st.ball.y;
+      game.st.calm = reduced(); // (reduced motion, as it is now: the sea's fish stands still)
       handle(step(game.st, input(), game.rand));
       acc -= STEP;
       n++;
@@ -406,6 +424,7 @@ export function createFlipperkast(shell) {
         if (gate('flip')) sfx.flipTok();
       } else if (e.kind === 'launch') {
         game.launched = true;
+        game.taps = { left: 0, right: 0 }; // (the tap that launched it lifts no flipper)
         launchedBefore.add(game.age);
         sfx.springGo(e.p);
         if (game.hint.startsWith('flipperkast.hintLaunch') || game.hint === 'flipperkast.hintSkill') showHint('', 0);
@@ -437,7 +456,7 @@ export function createFlipperkast(shell) {
         game.ring.q = 0.9;
         sparkle(p.x, p.y);
         sfx.skillShine();
-        say(t('flipperkast.skillLit'));
+        if (e.i >= 0) say(t('flipperkast.skillLit')); // (3-5, or no star left dark: the sparkle and the sound only)
       } else if (e.kind === 'ramp') {
         sfx.slideWhoosh();
         if (e.first) {
@@ -728,7 +747,10 @@ export function createFlipperkast(shell) {
       const st = game.st;
       if (st.phase === 'play' && (game.flips || 0) < 5 && st.onFlipper && Math.hypot(st.ball.vx, st.ball.vy) < 30 && !touches.size && !keys.size) {
         game.idle += dt;
-        if (game.idle > 2.5) showHint('flipperkast.hintFlip', 2.4);
+        if (game.idle > 2.5) {
+          showHint('flipperkast.hintFlip', 2.4);
+          game.idle = 0;
+        }
       } else game.idle = 0;
       return;
     }
@@ -780,7 +802,10 @@ export function createFlipperkast(shell) {
       pause(); // the card was closed some other way: it comes back, nothing moves
       return;
     }
-    if (game.st.phase === 'done') return;
+    if (game.st.phase === 'done') {
+      if (game.celebrate > 0) schedule(); // (the celebration stopped by a card or the background: on to the win card)
+      return;
+    }
     sfx.unlock();
     const r = stage.getBoundingClientRect();
     const side = sideOfTouch(r.width, e.clientX - r.left);
@@ -809,16 +834,16 @@ export function createFlipperkast(shell) {
       return;
     }
     const k = keyOf(e);
+    if (game.st.phase === 'done' && game.celebrate > 0) schedule(); // (see pointerdown)
     if (!k || game.paused || game.st.phase === 'done') return;
     if (e.target.closest?.('button') && (e.key === ' ' || e.key === 'Enter')) return; // the pause button keeps its keys
     e.preventDefault();
     sfx.unlock();
-    keys.add(k);
+    keyCodes.set(e.code || e.key, k);
     schedule();
   });
   document.addEventListener('keyup', (e) => {
-    const k = keyOf(e);
-    if (k) keys.delete(k);
+    keyCodes.delete(e.code || e.key);
   });
 
   // ---------- drawing ----------
@@ -1061,7 +1086,7 @@ export function createFlipperkast(shell) {
     const extraBoxes = st.extra.map((e, k) => boxAround([[e.ball.x, e.ball.y], ...(k ? [] : game.trail2)], cfg.R * 3 + 8));
     const zone = skillZone(st);
     return {
-      ballBox, flips, fishBox, extraBoxes, moon: moonCue(st), bloom: st.bloom.join(), skill: zone ? zone.key : '', skillBox: zone ? zone.box : null, skillStar: zone ? zone.star : null,
+      ballBox, flips, fishBox, fishDir: now.fish >= 0 ? now.dir : 0, extraBoxes, moon: moonCue(st), bloom: st.bloom.join(), skill: zone ? zone.key : '', skillBox: zone ? zone.box : null, skillStar: zone ? zone.star : null,
       pull: st.pull, gate: gateShut(st), phase: st.phase, lit: litCount(st), lanes: st.lit.lanes.join(), finale: st.finale,
       kick: `${st.kickback.left}${st.kickback.right}`, saver: st.phase === 'play' && saverOn(st), glows, calm: reduced(),
       fly: game.fly.map((f) => flyAt(f, st)),
@@ -1194,10 +1219,12 @@ export function createFlipperkast(shell) {
     // a star flying up to the row: where it was and where it is now (not the whole way, nor the whole row)
     out.push(...a.fly, ...b.fly);
     // the fish swims slowly: drawn again only once it has moved a little (about every other frame)
-    if (b.fishBox && (!fishAt || Math.abs(b.fishBox[0] - fishAt[0]) > 1.5)) {
+    // (and when it turns: drawn again facing its new way, never half each way)
+    if (b.fishBox && (!fishAt || Math.abs(b.fishBox[0] - fishAt[0]) > 1.5 || b.fishDir !== fishDir)) {
       out.push(b.fishBox);
       if (fishAt) out.push(fishAt);
       fishAt = b.fishBox;
+      fishDir = b.fishDir;
     }
     for (const side of ['left', 'right']) {
       if (a.flips[side].a !== b.flips[side].a || a.flips[side].up !== b.flips[side].up) out.push(a.flips[side].box, b.flips[side].box);
@@ -1297,6 +1324,7 @@ export function createFlipperkast(shell) {
 
   /** Where the stars of this game are now (the fish's star moves): [x, y, r] each, and the fish's way (+1 / -1). */
   let fishAt = null; // where the fish was last drawn
+  let fishDir = 1; // and the way it faced
   let friendAt = null; // where the butterfly or the satellite was last drawn
   let starsCache = null; // the stars of this moment (several pieces ask in one frame)
   function starsNow(st) {
@@ -1311,7 +1339,7 @@ export function createFlipperkast(shell) {
     const list = layoutNow(st); // (mirrored or not)
     let dir = 1;
     if (tb.swim) {
-      const f = swimAt(st.table, st.time);
+      const f = swimAt(st.table, st.time, st.calm);
       list.push([f.x, f.y, f.r]);
       dir = f.vx >= 0 ? 1 : -1;
     }
@@ -1462,7 +1490,7 @@ export function createFlipperkast(shell) {
       const on = st.lit.stars[i];
       const ring = game.ring[`t${i}`];
       const pop = calm || !ring ? 0 : Math.max(0, ring - 0.6) / 0.3;
-      if (i === now.fish) fishStar(ctx, P, x, y, r, on, now.dir, wave, pop);
+      if (i === now.fish) fishStar(ctx, P, x, y, r, on, fishAt ? fishDir : now.dir, wave, pop);
       else starTarget(ctx, P, x, y, r, on, wave, pop);
       if (!on && helpOn(st)) disc(ctx, x, y, r + 9 + wave * 4, null, P.starLit, 3); // the help: the stars still dark glow
       if (ring && !calm) disc(ctx, x, y, r + 4 + (0.9 - ring) * 34, null, `rgba(245,197,66,${ring * 0.8})`, 5);

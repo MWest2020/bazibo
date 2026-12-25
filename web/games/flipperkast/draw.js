@@ -878,13 +878,11 @@ export function petalArt(ctx, P, x, y, r, n, full, pop = 0, gold = false) {
 export function skillArt(ctx, P, cx, cy, rr, a0, a1, glow = 0.5) {
   ctx.save();
   ctx.lineCap = 'round';
-  ctx.globalAlpha = P.skillAlpha || 0.5;
   ctx.beginPath();
   ctx.arc(cx, cy, rr, a0, a1);
-  ctx.strokeStyle = P.skill;
+  ctx.strokeStyle = P.skillBand; // (one opaque colour, the gold softened by the field: it draws the same in pieces or whole)
   ctx.lineWidth = 16;
   ctx.stroke();
-  ctx.globalAlpha = 1;
   ctx.strokeStyle = 'rgba(255,255,255,0.55)'; // a light line along its middle, so it reads on every field
   ctx.lineWidth = 3;
   ctx.stroke();

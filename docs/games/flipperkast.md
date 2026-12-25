@@ -13,13 +13,14 @@ to everyone (concepts only).
     are closed: nothing is ever lost. The flowers bloom: a bumper hit makes its flower burst into bloom (a ring of big petals
     behind it, a pop and a bright little sound; a hit on a flower already in bloom goes to one still in bud), so three
     hits bring every flower into bloom: the petals turn gold, the butterfly flies to the dark star nearest them, lands
-    on it and lights it (`GIFT_TIME`), and they start again. With the simple player it comes in about a quarter of the
-    (short) garden games, with a child tapping at random in about four in ten. At rest the flippers' tips are too close for the ball to fall between them, so a
+    on it and lights it (`GIFT_TIME`), and they start again (with no dark star left, the flowers just stay in bloom). With the simple player it comes in
+    about a third of the (short) garden games, with a child tapping at random in about six in ten. At rest the flippers' tips are too close for the ball to fall between them, so a
     ball that comes down waits in the V until the child taps. A ball lying on a flipper that is held up (palms resting on
   the screen) for `HELD_DROP` seconds is let go: that flipper drops softly until the finger lifts and taps again, and the
   tap marks come back.
   - **6-7, de zee** (the sea): shells for bumpers, a loop over the top, four stars of which one swims (a little fish carrying it drifts
-    slowly to and fro at one pace, low between the slingshots, never under the slide), a water slide, a quicker ball. A ball going up across the slide's mouth fast enough
+    slowly to and fro at one pace, low between the slingshots, never under the slide; with reduced motion it stays at its
+    middle, `st.calm`), a water slide, a quicker ball. A ball going up across the slide's mouth fast enough
     (`TABLES.zee.ramp`; with the help any ball going up, the mouth a little wider) rides it: drawn over the table, not
     simulated, round its bend and down the side, out of its spout at the inlane's top so it rolls onto the flipper. Once
     its rides are done it takes only a fast ball (the other goals get their shots too). The ball
@@ -45,7 +46,9 @@ to everyone (concepts only).
   8-10 than for 6-7). How long the spring is held decides where the ball first leaves the round top (`LAUNCH_RISE`: a
   quick tap on its right, a longer hold further over, a full pull all the way round; no dead zone: the gauge, the
   ratchet and the launch agree), so a child can learn it; inside the zone: a sparkle, a happy sound and the dark star
-  nearest the zone lights. A miss shows nothing. For 3-5 every launch is a skill shot (`SKILL_ALWAYS`, no timing asked).
+  nearest the zone lights (with every star already lit: only the sparkle and the sound). A miss shows nothing. For 3-5
+  every launch is a skill shot (`SKILL_ALWAYS`, no timing asked), a sparkle and a sound only: the garden's three stars
+  stay for the ball (and the flowers' gift).
   The line "Kort of lang drukken: raak het lichtje boven!" (6-10 only) once a table while the app is open: on the first
   ball of a second game, or after a ball ran out.
 - **The goal**: make every star shine (and the sea's slide, space's lanes), then shoot the ball into the hole. On the sea and space a loop is one of the
@@ -156,7 +159,7 @@ to everyone (concepts only).
   near (`botInput`; it lets a ball fed by the inlane roll down the flipper before it flips) finishes every table (every
   layout, the last shot included) on 24 seeds, the replays on 12, the median game within two minutes, and a child
   tapping at random finishes the garden without losing a ball. Measured with that player at skill 0.5 (60 seeds, 25 Dec
-  2026): the garden about 8 s (the slowest 17 s), the sea about 31 s (the slowest about 100 s; a replay about 34 s),
+  2026): the garden about 10 s (the slowest 19 s), the sea about 31 s (the slowest about 100 s; a replay about 34 s),
   space about 45 s (its jackpot replay about 45 s, the two-loop one about 73 s); no game put back on the spring.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.

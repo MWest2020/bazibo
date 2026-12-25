@@ -11,8 +11,8 @@ import { AGE_IDS, AGES, STEP, newGame, step, botInput, rng, goalCount, litCount 
 
 const MINUTES = 15;
 
-function play(age, seed, input, won = 0) {
-  const st = newGame(age, seed, -1, won);
+function play(age, seed, input, won = 0, calm = false) {
+  const st = newGame(age, seed, -1, won, calm);
   const rand = rng(seed * 7919 + 5);
   const me = {};
   const max = (MINUTES * 60) / STEP;
@@ -50,6 +50,14 @@ for (const age of ['a6', 'a8']) {
     }
   });
 }
+
+test('a6 (zee) with reduced motion (the fish stands still at its middle): finished too, on 12 seeds', () => {
+  for (let seed = 1; seed <= 12; seed++) {
+    const st = play('a6', seed, (s, me, rand) => botInput(s, me, rand, 0.5), 0, true);
+    assert.equal(st.phase, 'done', `seed ${seed}: ${litCount(st)} of ${goalCount('a6')}`);
+    assert.equal(st.resets, 0);
+  }
+});
 
 test('the garden (3-5): a child who taps at random, left or right, also makes every star shine, and never loses a ball', () => {
   for (let seed = 1; seed <= 16; seed++) {

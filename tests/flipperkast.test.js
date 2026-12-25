@@ -1069,8 +1069,11 @@ test('the skill shot: a glowing zone on the round top per ball; the hold decides
     // a zone where a tap leaves: the tap is a skill shot, and the dark star nearest the zone lights
     const hit = launchSkill(age, 3, 1, { a: tap, w: AGES[age].skill });
     const skill = hit.ev.find((e) => e.kind === 'skill');
-    assert.ok(skill && skill.i >= 0 && hit.st.lit.stars[skill.i], `${age}: a skill shot lit a star`);
-    assert.ok(hit.ev.some((e) => e.kind === 'star' && e.skill && e.i === skill.i));
+    if (age === 'a3') assert.ok(skill && skill.i === -1, '3-5: a sparkle and a sound only');
+    else {
+      assert.ok(skill && skill.i >= 0 && hit.st.lit.stars[skill.i], `${age}: a skill shot lit a star`);
+      assert.ok(hit.ev.some((e) => e.kind === 'star' && e.skill && e.i === skill.i));
+    }
     // missed: nothing but a quiet miss (no star, nothing lost)
     const miss = launchSkill(age, 3, 1, { a: SKILL_RANGE[0], w: 0.01 });
     assert.ok(miss.ev.some((e) => e.kind === 'skillMiss') && !miss.ev.some((e) => e.kind === 'skill' || (e.kind === 'star' && e.skill)));
@@ -1327,4 +1330,71 @@ test('the garden: three bumper hits and every flower blooms (a hit on one in blo
   assert.deepEqual(st.bloom, [0, 0, 0]);
   // only the garden blooms
   assert.deepEqual(newGame('a6', 1).bloom, []);
+});
+
+test('review fixes: no star announced that never comes; 3-5 skill shot is a sparkle only; reduced motion holds the fish still; a lost main ball hands over to the rocket ball', () => {
+  // the skill shot with every star already lit (other goals still dark): a sparkle only, no star
+  const st = newGame('a6', 3);
+  st.lit.stars = st.lit.stars.map(() => true);
+  st.skill = { a: 0, w: 0 };
+  const rand = rng(103);
+  step(st, { pull: true }, rand);
+  const ev = [];
+  for (let i = 0; i < 500 && st.skill; i++) ev.push(...step(st, {}, rand));
+  const at = st.skillAt;
+  const again = newGame('a6', 3);
+  again.lit.stars = again.lit.stars.map(() => true);
+  again.skill = { a: at, w: 0.3 };
+  const r2 = rng(103);
+  step(again, { pull: true }, r2);
+  const ev2 = [];
+  for (let i = 0; i < 500 && again.skill; i++) ev2.push(...step(again, {}, r2));
+  const sk = ev2.find((e) => e.kind === 'skill');
+  assert.ok(sk && sk.i === -1 && !ev2.some((e) => e.kind === 'star' && e.skill), 'a sparkle only');
+  // 3-5: every launch is a skill shot, a sparkle and a sound only: no star lights
+  for (let seed = 1; seed <= 8; seed++) {
+    const g = newGame('a3', seed);
+    const rr = rng(seed);
+    step(g, { pull: true }, rr);
+    const e3 = [];
+    for (let i = 0; i < 500 && g.skill; i++) e3.push(...step(g, {}, rr));
+    assert.ok(e3.some((e) => e.kind === 'skill' && e.i === -1), `3-5 seed ${seed}: the sparkle`);
+    assert.ok(!e3.some((e) => e.kind === 'star' && e.skill), `3-5 seed ${seed}: no star from the skill shot`);
+  }
+  // the garden with every star lit: the flowers bloom, but no butterfly flies off with a gift that never comes
+  const gd = newGame('a3', 0);
+  gd.lit.stars = gd.lit.stars.map(() => true);
+  gd.phase = 'play';
+  gd.gate = true;
+  gd.hole.cool = Infinity;
+  const evg = [];
+  for (const i of [0, 1, 2]) {
+    const [x, y, r] = TABLES.tuin.bumpers[i];
+    gd.ball = { x, y: y - r - AGES.a3.R - 4, vx: 0, vy: 300 };
+    gd.time += 1;
+    for (let k = 0; k < 6; k++) evg.push(...step(gd, {}, TR));
+  }
+  assert.deepEqual(gd.bloom, [1, 1, 1]);
+  assert.ok(!evg.some((e) => e.kind === 'bloom') && gd.gift === null, 'no gift without a dark star');
+  // reduced motion: the sea's fish stays at its middle, and it is still lit by the ball there
+  const calm = newGame('a6', 1, -1, 0, true);
+  for (let i = 0; i < 400; i++) step(calm, {}, TR);
+  assert.equal(swimAt('zee', calm.time, true).x, XC);
+  const fish = calm.geo.circles.find((c) => c.swim);
+  calm.phase = 'play';
+  calm.gate = true;
+  calm.ball = { x: XC, y: TABLES.zee.swim.y - TABLES.zee.swim.r - AGES.a6.R - 6, vx: 0, vy: 300 };
+  for (let i = 0; i < 20; i++) step(calm, {}, TR);
+  assert.equal(fish.x, XC, 'the fish did not move');
+  assert.ok(calm.lit.stars[calm.lit.stars.length - 1], "the still fish's star lit");
+  // the main ball somewhere it can never be while the rocket ball plays: the rocket ball plays on as the main one
+  const { st: g2 } = rocketGame();
+  for (let i = 0; i < 400 && !g2.extra[0]?.gate; i++) step(g2, {}, TR);
+  g2.ball = { x: XC, y: H + 80, vx: 0, vy: 100 };
+  const ev4 = step(g2, {}, TR);
+  assert.ok(ev4.some((e) => e.kind === 'extraGone'));
+  assert.equal(g2.phase, 'play');
+  assert.equal(g2.extra.length, 0);
+  assert.ok(g2.ball.y < H, 'the rocket ball is the main ball now');
+  assert.ok(outside({ ball: { x: XC, y: H + 50 } }), 'below the table is outside');
 });
