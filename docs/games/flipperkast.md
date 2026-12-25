@@ -143,6 +143,10 @@ to everyone (concepts only).
 - Saved under `games.flipperkast`: the stars per age (`recordStars`), the last age (`lastAge`), the last layout per age
   (`lastLayout`, so the next game takes another) and the how-to cards seen (`howSeen`). A game in hand is kept while the app stays open (Verder spelen); nothing about it is stored or sent.
 
+- **Later** (Mark, mail of 25 Dec 2026: "Mooi werk. Voor later, maar kasten per leeftijdcategorie."): a cabinet of its
+  own per age table (the garden, the sea, space: frame, top band and its art), not only its own playfield. Not started
+  (roadmap).
+
 ## Rules and internals
 
 - **Fixed steps**: the physics runs at `STEP` (120 a second) whatever the screen's frame rate, at most 12 steps a frame
