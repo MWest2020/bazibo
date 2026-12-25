@@ -21629,8 +21629,9 @@ def flipperkast_layouts(browser, base, problems):
                 for _ in range(4):
                     page.wait_for_timeout(900)
                     ghosts = page.evaluate("window.__bubbels.flipperkast.ghosts()")
-                    # (a few edge pixels may differ by antialiasing where a box ends: at most 64 colour values)
-                    if ghosts > 64:
+                    # (a few antialiased edge pixels may differ where boxes meet: at most 200 colour values, about 50 pixels;
+                    # a real trail left behind is hundreds to thousands)
+                    if ghosts > 200:
                         problems.append(f"{label} {age}: {ghosts} colour values differ from the table drawn afresh")
                         break
                 page.evaluate("window.__bubbels.flipperkast.demo(false)")

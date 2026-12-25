@@ -1195,7 +1195,7 @@ export function createFlipperkast(shell) {
     if (a.skill !== b.skill) {
       if (a.skillBox) out.push(a.skillBox);
       if (b.skillBox) out.push(b.skillBox);
-    } else if (b.skillStar && !b.calm && a.wave !== b.wave) out.push(b.skillStar);
+    } else if (b.skillBox && !b.calm && a.wave !== b.wave) out.push(b.skillBox); // (its band breathes with its star)
     // a star flying up to the row: the stretch between where it lit and its place, and the row
     out.push(...a.parts, ...b.parts);
     for (const side of ['left', 'right']) {
@@ -1229,7 +1229,7 @@ export function createFlipperkast(shell) {
     for (const side of ['left', 'right']) {
       if (a.flips[side].a !== b.flips[side].a || a.flips[side].up !== b.flips[side].up) out.push(a.flips[side].box, b.flips[side].box);
     }
-    if (a.pull !== b.pull || (st.phase === 'ready' && a.wave !== b.wave)) out.push([LANE_X, 780, XR + 10, H + 10]);
+    if (a.pull !== b.pull || a.wave !== b.wave) out.push([LANE_X, 780, XR + 10, H + 10]); // (a small box: also in play)
     // what breathes: the dark stars, the glowing hole (not with reduced motion)
     if (!b.calm && a.wave !== b.wave) {
       const now = starsNow(st);
