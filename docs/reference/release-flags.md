@@ -139,13 +139,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   off finds Tekenen off too, once per device (`migrateSections`, `settings.sectionsMet`). Off: the games in Creatief and
   Leren exactly as before, a stored choice for Tekenen does nothing. Smoke parts `tekenen_sectie_off`, `tekenen_sectie`
   (part `sectie-tekenen`).
-  `'test'` since 24 Dec 2026 (Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?"): `'ouders-volgorde'`,
+  `true` since 25 Dec 2026 (Mark's mail of 25 Dec 2026, 10:31 CET, on "secties live": "Top. Mag live"; `'test'` from 24 Dec
+  2026, on his chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?"): `'ouders-volgorde'`,
   Volgorde on the screen of `'ouders-secties'` (shows only with it): Omhoog / Omlaag per section and Standaardvolgorde, kept
   on this device in `settings.sectionOrder`, the home screen follows it, Mijn spelletjes stays on top
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
   does nothing. Smoke part `volgorde_flow` (part `volgorde`).
-  `'test'` since 24 Dec 2026 (Mark's mail of 24 Dec 2026, 17:03, on the second round of the sections plan: "Akkoord.
-  Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, in Mark's default order (mail of 25 Dec 2026,
+  `true` since 25 Dec 2026 (Mark's mail of 25 Dec 2026, 10:31 CET, on "secties live": "Top. Mag live"; `'test'` from 24 Dec
+  2026, on his mail of 24 Dec 2026, 17:03, on the second round of the sections plan: "Akkoord. Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, in Mark's default order (mail of 25 Dec 2026,
   00:05): Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen, Actie ([home sections plan](../plans/home-sections-2026-12.md), the
   recommended option; one more entry of `LAYOUTS` in `web/js/section-map.js`, every game named in its tile order), each
   with its colour (`--bz-<id>-*` in style.css) and its cut-paper mark (`web/js/section-marks.js`, design.json's); the
@@ -154,7 +155,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   off; Dit ben ik off only when Leren, Creatief and Actie were all off; a stored order puts the new sections where
   their old one stood. Taal folds into Puzzels where fewer than three of its tiles show (French without its words,
   Spanish, Czech, Swedish, Turkish), also into a section a parent switched off (Taal is then off with Puzzels; the review of #560). Games that moved out of a section that was off stay hidden (`hiddenGames`, Onderdelen names them with Ook tonen); with the flag off an old section counts as off when all its new sections are, and a game stays hidden while the section it had with the flag on is off (Dit ben ik or Muziek off: no Papegaai, Lachspiegel or Piano in Creatief; `offInLayoutOff`, read at each look; Creatief off and on shows them again). A switch a parent makes while the save cannot be read is applied to the save once it is read as that switch only, never as the session's whole list (`noteSwitches`, `applySwitches`; the review before live, 25 Dec 2026). Off: the sections of before, meta.js
-  `group` as it is, a stored choice for a new section does nothing. Meant to go live together with `'ouders-volgorde'`.
+  `group` as it is, a stored choice for a new section does nothing. Live together with `'ouders-volgorde'`; `'sectie-tekenen'`
+  stays `'test'` (superseded: players get this layout's Tekenen).
   Smoke parts `secties_v2_off`, `secties_v2`, `secties_v2_review` (part `secties-v2`).
   On since 15 Dec 2026 (his "alles mag live", mail of 15 Dec 2026, 15:47, to "Bazibo: 13 previews klaar op de acceptatiesite (batch 2)"; on bazibo.nl with the promote after it), `'test'` before (his "ja", reply to the digest of 14 Dec 2026, #368; separate from the closed #385):
   `'site-een-euro'`, the website says plainer "€1 voor alles, geen losse pakketten, geen abonnement, verzamelt niets over

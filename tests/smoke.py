@@ -8869,7 +8869,7 @@ def piano_flow(browser, base, problems):
     start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-piano .tile-name").strip() != "Piano":
         problems.append(f"piano: tile says {page.inner_text('#tile-piano .tile-name')!r}")
-    if page.evaluate("document.querySelector('#tile-piano').closest('.tile-group').querySelector('.group-name').textContent") != "Creatief":
+    if page.evaluate("document.querySelector('#tile-piano').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "piano", "Creatief"):
         problems.append("piano: the tile is not in the Creatief section")
     page.click("#tile-piano")
     page.wait_for_timeout(250)
@@ -9436,7 +9436,7 @@ def drums_flow(browser, base, problems):
     start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-drums .tile-name").strip() != "Drumstel":
         problems.append(f"drums: tile says {page.inner_text('#tile-drums .tile-name')!r}")
-    if page.evaluate("document.querySelector('#tile-drums').closest('.tile-group').querySelector('.group-name').textContent") != "Creatief":
+    if page.evaluate("document.querySelector('#tile-drums').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "drums", "Creatief"):
         problems.append("drums: the tile is not in the Creatief section")
     page.locator("#tile-drums").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "drums-flow-home-390x844.png"))
@@ -9856,7 +9856,7 @@ def kangoeroe_flow(browser, base, problems):
     name = page.inner_text("#tile-kangoeroe .tile-name").replace("­", "").replace("\n", " ").strip()
     if name != "Kangoeroe op de getallenlijn":
         problems.append(f"kangoeroe: the tile says {name!r}")
-    if page.evaluate("document.querySelector('#tile-kangoeroe').closest('.tile-group').querySelector('.group-name').textContent") != "Leren":
+    if page.evaluate("document.querySelector('#tile-kangoeroe').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "kangoeroe", "Leren"):
         problems.append("kangoeroe: the tile is not in the Leren section")
     page.locator("#tile-kangoeroe").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "kangoeroe-home-390x844.png"))
@@ -11324,7 +11324,7 @@ def winkel_flow(browser, base, problems):
     name = page.inner_text("#tile-winkel .tile-name").strip()
     if name != "Winkeltje":
         problems.append(f"winkel: the tile says {name!r}")
-    if page.evaluate("document.querySelector('#tile-winkel').closest('.tile-group').querySelector('.group-name').textContent") != "Leren":
+    if page.evaluate("document.querySelector('#tile-winkel').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "winkel", "Leren"):
         problems.append("winkel: the tile is not in the Leren section")
     page.locator("#tile-winkel").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "winkel-home-390x844.png"))
@@ -12230,7 +12230,7 @@ def verstop_flow(browser, base, problems):
     name = page.inner_text("#tile-verstop .tile-name").replace("\u00ad", "").replace("\n", " ").strip()
     if name != "Verstoppertje":
         problems.append(f"verstop: the tile says {name!r}")
-    if page.evaluate("document.querySelector('#tile-verstop').closest('.tile-group').querySelector('.group-name').textContent") != "Puzzels":
+    if page.evaluate("document.querySelector('#tile-verstop').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "verstop", "Puzzels"):
         problems.append("verstop: the tile is not in the Puzzels section")
     page.locator("#tile-verstop").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "verstop-home-390x844.png"))
@@ -12731,7 +12731,7 @@ def kaart_flow(browser, base, problems):
     name = page.inner_text("#tile-kaart .tile-name").strip()
     if name != "Kaartpuzzel":
         problems.append(f"kaart: the tile says {name!r}")
-    if page.evaluate("document.querySelector('#tile-kaart').closest('.tile-group').querySelector('.group-name').textContent") != "Leren":
+    if page.evaluate("document.querySelector('#tile-kaart').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "kaart", "Leren"):
         problems.append("kaart: the tile is not in the Leren section")
     page.locator("#tile-kaart").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "kaart-home-390x844.png"))
@@ -13310,7 +13310,7 @@ def papegaai_flow(browser, base, problems):
     start_page(page, base + "/index.html?test", "start")
     if page.inner_text("#tile-papegaai .tile-name").strip() != "Papegaai":
         problems.append(f"papegaai: tile says {page.inner_text('#tile-papegaai .tile-name')!r}")
-    if page.evaluate("document.querySelector('#tile-papegaai').closest('.tile-group').querySelector('.group-name').textContent") != "Creatief":
+    if page.evaluate("document.querySelector('#tile-papegaai').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "papegaai", "Creatief"):
         problems.append("papegaai: the tile is not in the Creatief section")
     page.locator("#tile-papegaai").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "papegaai-flow-home-390x844.png"))
@@ -14869,7 +14869,7 @@ def treintje_flow(browser, base, problems):
     name = page.inner_text("#tile-treintje .tile-name").strip()
     if name != "Treintje":
         problems.append(f"treintje: the tile says {name!r}")
-    if page.evaluate("document.querySelector('#tile-treintje').closest('.tile-group').querySelector('.group-name').textContent") != "Puzzels":
+    if page.evaluate("document.querySelector('#tile-treintje').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "treintje", "Puzzels"):
         problems.append("treintje: the tile is not in the Puzzels section")
     page.locator("#tile-treintje").scroll_into_view_if_needed()
     page.locator("#tile-treintje").screenshot(path=str(SHOTS / "treintje-tile.png"))
@@ -15403,7 +15403,7 @@ def keuken_flow(browser, base, problems):
     name = page.inner_text("#tile-keuken .tile-name").replace("­", "").strip()
     if name != "Keukentje":
         problems.append(f"keuken: the tile says {name!r}")
-    if page.evaluate("document.querySelector('#tile-keuken').closest('.tile-group').querySelector('.group-name').textContent") != "Leren":
+    if page.evaluate("document.querySelector('#tile-keuken').closest('.tile-group').querySelector('.group-name').textContent") != v2_group(page, "keuken", "Leren"):
         problems.append("keuken: the tile is not in the Leren section")
     page.locator("#tile-keuken").scroll_into_view_if_needed()
     page.screenshot(path=str(SHOTS / "keuken-home-390x844.png"))
@@ -18671,6 +18671,7 @@ def home_grid(browser, base, problems):
     for w, h in sizes:
         mobile = w < 1000
         ctx = browser.new_context(locale="nl-NL", viewport={"width": w, "height": h}, device_scale_factor=2 if mobile else 1, is_mobile=mobile, has_touch=mobile)
+        ctx.add_init_script(release_on({"secties-v2": released_for_players("secties-v2")}))  # the sections as players have them
         page = ctx.new_page()
         errors = []
         page.on("pageerror", lambda e: errors.append(str(e)))
@@ -20322,12 +20323,29 @@ def bz_overlap(a, b):
     return a["x"] < b["x"] + b["width"] - 0.5 and b["x"] < a["x"] + a["width"] - 0.5 and a["y"] < b["y"] + b["height"] - 0.5 and b["y"] < a["y"] + a["height"] - 0.5
 
 
+# the old sections' names per language: a part names the one of before; with 'secties-v2' on in the page (live since
+# Mark's mail of 25 Dec 2026, 10:31 CET: "Top. Mag live") the game stands in its section of the plan (taxonomy.json)
+OLD_GROUP_NAMES = {"nl": {"Leren", "Boekenplank", "Puzzels", "Bordspellen", "Creatief", "Actie"},
+                   "en": {"Learning", "Bookshelf", "Puzzles", "Board games", "Creative", "Action"}}
+V2_ON_JS = "!!document.querySelector('#tile-groups .tile-group[data-group=\"rekenen\"], #tile-groups .tile-group[data-group=\"ik\"]')"
+
+
+def v2_group(page, gid, want_group):
+    """The section name a game's tile should stand under: `want_group` (the sections of before), or with the eleven
+    sections of 'secties-v2' in the page its section of the plan, in the same language."""
+    lang = next((l for l, names in OLD_GROUP_NAMES.items() if want_group in names), None)
+    if not lang or gid not in V2_SECTION_OF or not page.evaluate(V2_ON_JS):
+        return want_group
+    return v2_title(V2_SECTION_OF[gid], lang)
+
+
 def bz_tile(page, gid, want_name, want_group, label, problems):
     """The game's tile: its name and its section; then a real tap opens its menu."""
     name = page.inner_text(f"#tile-{gid} .tile-name").strip()
     if name != want_name:
         problems.append(f"{label}: the tile says {name!r}")
     group = page.evaluate(f"document.querySelector('#tile-{gid}').closest('.tile-group').querySelector('.group-name').textContent")
+    want_group = v2_group(page, gid, want_group)
     if group != want_group:
         problems.append(f"{label}: the tile is in {group!r}, not {want_group!r}")
     page.locator(f"#tile-{gid}").scroll_into_view_if_needed()
@@ -21086,9 +21104,10 @@ def rusttafel_hidden(browser, base, problems):
             problems.append(f"{label} {url}: a Rusttafel tile is shown")
         if where(page) != ["home", False]:
             problems.append(f"{label} {url}: landed on {where(page)}")
-        tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=creative] .tile')].map((t) => t.dataset.game)")
+        # Creatief, or Vrij spelen with the eleven sections of 'secties-v2' (as players have them, without ?test)
+        tiles = page.evaluate("[...document.querySelectorAll('.tile-group:is([data-group=creative], [data-group=vrij]) .tile')].map((t) => t.dataset.game)")
         if "rusttafel" in tiles or "speelplek" not in tiles:
-            problems.append(f"{label} {url}: Creatief shows {tiles}")
+            problems.append(f"{label} {url}: Creatief (Vrij spelen) shows {tiles}")
         if errors:
             problems.append(f"{label} {url}: page errors {errors[:3]}")
         ctx.close()
@@ -32137,6 +32156,12 @@ AK_PRINT_INK_JS = """(sel) => new Promise((done) => {
 AK_PRINT_ON = {"aankleden-print": True}
 
 
+def released_for_players(name):
+    """Whether web/js/release.js has this release flag on for players (true)."""
+    src = (Path(__file__).resolve().parent.parent / "web" / "js" / "release.js").read_text()
+    return re.search(r"^\s*['\"]?" + re.escape(name) + r"['\"]?:\s*true\b", src, re.M) is not None
+
+
 def flag_off(name):
     """Whether web/js/release.js has this release flag off for players: false, or 'test' (on in the
     test builds only; web/ as this test serves it is no test build, so there it is off too)."""
@@ -34951,7 +34976,10 @@ def lsp_more(browser, base, problems):
 
 # code-andere-apps off (live on 24 Dec 2026; mijn_code sets it itself); boekenplank-gratis and codeer-hulp off (both live on 22 Dec 2026): the parts of before keep checking the Boekenplank's free
 # parts and Code's lines of before; boekenplank_gratis and codeer_hulp set them themselves
-DEFAULTS_OFF = {"app-vraag-ouder": False, "app-code-link": False, "code-andere-apps": False, "boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+# The home screen in eleven sections (flag 'secties-v2', live since Mark's mail of 25 Dec 2026, 10:31 CET: "Top. Mag
+# live") likewise: the parts from before see the six sections of before (a tile in Leren, Creatief's list); secties_v2,
+# secties_v2_review, home_grid and groot_scherm turn it on as release.js has it, and a page without ?test is as shipped.
+DEFAULTS_OFF = {"app-vraag-ouder": False, "app-code-link": False, "secties-v2": False, "code-andere-apps": False, "boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
 
 
 def with_defaults_off(browser):
@@ -36066,7 +36094,7 @@ def groot_scherm(browser, base, problems, size=(1920, 1080, 1), tag="1080p", bre
     k = h / 1080 if h < w else w / 1080
     ctx = browser.new_context(bypass_csp=True, viewport={"width": w, "height": h}, device_scale_factor=dpr,
                               has_touch=True, locale="nl-NL", reduced_motion="reduce")
-    ctx.add_init_script(release_on(GROOT_BREED_ON if breed else GROOT_ON))
+    ctx.add_init_script(release_on({**(GROOT_BREED_ON if breed else GROOT_ON), "secties-v2": released_for_players("secties-v2")}))
     page = ctx.new_page()
     watch_requests(page)
 
@@ -36201,7 +36229,9 @@ def groot_scherm_4k(browser, base, problems):
 # ---------- Tekenen as a section of its own (js/section-map.js, flag 'sectie-tekenen') and Volgorde (flag 'ouders-volgorde') ----------
 # Mark's chat of 24 Dec 2026: "ik denk dat alles met tekennen in bazibo een aparte sectie moet worden? niet enkel creatieve?
 # en kan een ouder de sectie al ordenen?"; both 'test' until his "live".
-TEKEN_SECTIE_ON = {"sectie-tekenen": True}
+# the parts of before force 'secties-v2' off ('secties-v2' and 'ouders-volgorde' live since Mark's mail of 25 Dec 2026,
+# 10:31 CET: "Top. Mag live"): they test Tekenen of 'sectie-tekenen' and Volgorde on the sections a kill of 'secties-v2' leaves
+TEKEN_SECTIE_ON = {"sectie-tekenen": True, "secties-v2": False}
 VOLGORDE_ON = {"ouders-volgorde": True}
 DRAWING_GAMES = ["kleuren", "tekenen", "tekenles", "verf", "puntjes"]
 SECTION_OF_JS = """(ids) => Object.fromEntries(ids.map((id) => [id, document.querySelector(`#tile-groups .tile-group:not(.fav-group) .tile[data-game="${id}"]`)?.closest('.tile-group')?.dataset.group || null]))"""
@@ -36230,8 +36260,8 @@ def tekenen_sectie_off(browser, base, problems):
     Tekenen's screen in Creatief's colour; a stored choice for Tekenen (hidden, an order) changes nothing. Without ?test
     the flag cannot be turned on."""
     label = "tekenen sectie off"
-    if not flag_off("sectie-tekenen"):
-        return
+    if not flag_off("sectie-tekenen") or not flag_off("secties-v2"):
+        return  # players have the eleven sections of 'secties-v2' (secties_v2 tests those); this runs again after its kill
     for url in ("/index.html?test", "/index.html"):
         ctx = browser.new_context(locale="nl-NL", **PHONE)
         ctx.add_init_script(sectie_seed({"hiddenSections": ["tekenen"], "sectionOrder": ["tekenen", "action"]}))
@@ -36543,7 +36573,7 @@ def volgorde_flow(browser, base, problems):
 # ---------- the eleven sections of the sections plan (js/section-map.js, flag 'secties-v2') ----------
 # Mark's mail of 24 Dec 2026, 17:03, on the second round of docs/plans/home-sections-2026-12.md: "Akkoord. Top!".
 # 'test' until his "secties live"; it supersedes 'sectie-tekenen' (both on here, as on the acceptance site).
-SECTIES_V2_ON = {"secties-v2": True, **TEKEN_SECTIE_ON, **VOLGORDE_ON}
+SECTIES_V2_ON = {**TEKEN_SECTIE_ON, **VOLGORDE_ON, "secties-v2": True}
 V2_PLAN = json.loads((ROOT / "docs/design/mockups-2026-12-sections/taxonomy.json").read_text())["aanbevolen"]
 V2_DESIGN = {s["id"]: s for s in json.loads((ROOT / "docs/design/mockups-2026-12-sections/design.json").read_text())["sections"]}
 # the default order of the eleven (section-map.js `order`, Mark's mail of 25 Dec 2026, 00:05)
