@@ -148,6 +148,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | slang | Slangetje | Schlange |
 | blokken | Blokkenregen | Klötzchenregen* |
 | glijhockey | Glijhockey | Gleithockey (Puck, Schieber, Tor; Bol = Kugel) |
+| flipperkast | Flipperkast | Flipper (Flipperarme, Kugel, Sterne, Bahnen) |
 | rusttafel | Rusttafel | Ruhetisch (Sandtisch, Teich, Lichtlein, Farbwind; Zauberlöffel; Für Betreuende) |
 | beweeg | Beweegdisco | Bewegungsdisco |
 | kleuren | Kleurplaten | Ausmalbilder |

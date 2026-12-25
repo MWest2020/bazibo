@@ -66,6 +66,7 @@ import '../games/puntjes/strings.js';
 import '../games/elastiek/strings.js';
 import '../games/blokken/strings.js';
 import '../games/glijhockey/strings.js';
+import '../games/flipperkast/strings.js';
 import '../games/mollen/strings.js';
 import '../games/groei/strings.js';
 import '../games/sps/strings.js';
@@ -1135,6 +1136,7 @@ function drawTreintjeTile() {
 function drawBlokkenTile() {
   tileArt('blokken').innerHTML = TILE_ART.blokken;
   tileArt('glijhockey').innerHTML = TILE_ART.glijhockey; // Glijhockey (flag glijhockey)
+  tileArt('flipperkast').innerHTML = TILE_ART.flipperkast; // Flipperkast (flag flipperkast)
 }
 
 function drawMollenTile() {
@@ -2123,6 +2125,7 @@ async function boot() {
       groei: games.groei.testHook(),
       blokken: games.blokken.testHook(),
       glijhockey: games.glijhockey.testHook(),
+      flipperkast: games.flipperkast.testHook(),
       winkel: games.winkel.testHook(),
       kaart: games.kaart.testHook(),
       doolhof: games.doolhof.testHook(),
@@ -2243,6 +2246,8 @@ function onBack() {
   else if (action === 'blokken-menu') games.blokken.leave();
   else if (action === 'glijhockey-menu') games.glijhockey.leave();
   else if (action === 'glijhockey-pause') games.glijhockey.pause();
+  else if (action === 'flipperkast-menu') games.flipperkast.leave();
+  else if (action === 'flipperkast-pause') games.flipperkast.pause();
   else if (action === 'afval-menu') games.afval.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();
   else if (action === 'schenken-menu') games.schenken.leave();

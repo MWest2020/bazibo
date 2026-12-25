@@ -35,6 +35,7 @@ row in the README's games table.
 - [Slangetje / Snake](games/slang.md) (`slang`)
 - [Blokkenregen / Block Rain](games/blokken.md) (`blokken`)
 - [Glijhockey / Glide Hockey](games/glijhockey.md) (`glijhockey`)
+- [Flipperkast / Pinball](games/flipperkast.md) (`flipperkast`)
 - [Beweegdisco / Move Disco](games/beweeg.md) (`beweeg`)
 - [Kleurplaten / Colouring](games/kleuren.md) (`kleuren`)
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)

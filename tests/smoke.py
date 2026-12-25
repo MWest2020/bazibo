@@ -21299,6 +21299,266 @@ def rusttafel_layouts(browser, base, problems):
         ctx.close()
 
 
+# ---------- Flipperkast (Pinball) ----------
+
+FK_ON = {"flipperkast": True}
+FK_W, FK_H = 560, 1000
+
+
+def fk_state(page):
+    return page.evaluate("window.__bubbels.flipperkast.state()")
+
+
+def fk_touch(cdp, kind, fingers):
+    """Touch events with fingers of fixed ids: [(id, x, y)]."""
+    cdp.send("Input.dispatchTouchEvent", {"type": kind, "touchPoints": [{"x": x, "y": y, "id": i} for (i, x, y) in fingers]})
+
+
+def fk_frames(page, n=2):
+    for _ in range(n):
+        page.evaluate("new Promise((r) => requestAnimationFrame(() => r()))")
+
+
+def flipperkast_hidden(browser, base, problems):
+    """Flipperkast while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
+    under the real CSP: no tile, Actie as before (Glijhockey in it), no way in by #flipperkast-menu or ?game=flipperkast,
+    and without ?test the smoke test's own flags do nothing."""
+    label = "flipperkast hidden"
+    off = flag_off("flipperkast")
+    for url in ("/index.html?test", "/index.html#flipperkast-menu", "/index.html?game=flipperkast#flipperkast", "/index.html?test#flipperkast-menu"):
+        if not off and "test" not in url:
+            continue  # a flag that is on can only be forced off with ?test
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"flipperkast": False}))  # forced off, as a kill leaves it
+        elif "test" not in url:
+            ctx.add_init_script(release_on(FK_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='flipperkast']").count():
+            problems.append(f"{label} {url}: a Flipperkast tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        action = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=action] .tile')].map((t) => t.dataset.game)")
+        if "flipperkast" in action or "glijhockey" not in action:
+            problems.append(f"{label} {url}: Actie shows {action}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def flipperkast_flow(browser, base, problems):
+    """Flipperkast at 390x844 by real touches under the real CSP, the flag on: the tile in Actie right after Glijhockey;
+    the menu (3-5 free, 6-7 and 8-10 in the fold offering only OK on the web; axe); 3-5 after the how-to card (axe): the
+    launch hint, a real press on the right half pulls the spring and letting go shoots the ball into the field; two
+    fingers at once hold both flippers up, letting go drops them; a ball lying on the left flipper goes up with a tap on
+    the left half; the arrow keys work the flippers; the pause button, the background and the back button pause (a
+    second back: the menu, Verder spelen keeps the game); the last star lit by the ball: the win card with three stars
+    (axe), Nog een keer from nothing lit; the stars and the menu's choice saved (nothing else); no voice, nothing from
+    outside."""
+    label = "flipperkast"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=FK_ON)
+    tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=action] .tile')].map((t) => t.dataset.game)")
+    if "flipperkast" not in tiles or tiles.index("flipperkast") != tiles.index("glijhockey") + 1:
+        problems.append(f"{label}: Actie is {tiles}, Flipperkast not right after Glijhockey")
+    bz_tile(page, "flipperkast", "Flipperkast", "Actie", label, problems)
+    if where(page) != ["flipperkast-menu", False]:
+        problems.append(f"{label}: the tile opened {where(page)}")
+    cards = page.eval_on_selector_all("#flipperkast-menu .option-card", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold')])")
+    if cards != [["a3", False, False], ["a6", True, True], ["a8", True, True]]:
+        problems.append(f"{label}: the menu is {cards}")
+    page.screenshot(path=str(SHOTS / "flipperkast-menu-390x844.png"), full_page=True)
+    vm_axe(page, "flipperkast-menu", problems)
+    for sel in ("#flipperkast-menu .fk-age[data-age='a6']", "#flipperkast-menu .fk-age[data-age='a8']"):
+        bz_locked_offers_ok(page, sel, "flipperkast-menu", label, problems)
+    page.locator("#flipperkast-menu .fk-age[data-age='a3']").tap()
+    page.wait_for_timeout(250)
+    if where(page) != ["flipperkast", True] or "flipper" not in page.inner_text("#ov-text").lower():
+        problems.append(f"{label}: 3-5 gave {where(page)}, not the how-to card")
+    page.screenshot(path=str(SHOTS / "flipperkast-how-390x844.png"))
+    vm_axe(page, "flipperkast-how", problems)
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(200)
+    st = fk_state(page)
+    if not st or st["age"] != "a3" or st["phase"] != "ready" or st["paused"] or page.locator("#fk-hint").is_hidden():
+        problems.append(f"{label}: after the how-to card {st}, the hint hidden {page.locator('#fk-hint').is_hidden()}")
+    vm_axe(page, "flipperkast-table", problems)
+    # a real press on the right half: the spring goes down; letting go shoots the ball up the lane into the field
+    fk_touch(cdp, "touchStart", [(1, 330, 600)])
+    page.wait_for_timeout(350)
+    st = fk_state(page)
+    if st["pull"] <= 0 or st["flippers"]["right"] or st["touches"] != ["right"]:
+        problems.append(f"{label}: holding the right half: pull {st['pull']}, flippers {st['flippers']}, {st['touches']}")
+    fk_touch(cdp, "touchEnd", [])
+    if not bz_wait(page, "window.__bubbels.flipperkast.state().gate", 4000):
+        problems.append(f"{label}: the ball never reached the field: {fk_state(page)}")
+    if not page.locator("#fk-hint").is_hidden() and "schieten" in page.inner_text("#fk-hint"):
+        problems.append(f"{label}: the launch hint stayed")
+    page.screenshot(path=str(SHOTS / "flipperkast-play-390x844.png"))
+    # two fingers at once: both flippers up in the same frame; let go: both down
+    fk_touch(cdp, "touchStart", [(1, 60, 700), (2, 330, 700)])
+    fk_frames(page)
+    st = fk_state(page)
+    if not (st["flippers"]["left"] and st["flippers"]["right"]):
+        problems.append(f"{label}: two fingers gave {st['flippers']}")
+    fk_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(150)  # (a touch lifts its flipper at least 90 ms, so a quick tap is never lost)
+    fk_frames(page)
+    st = fk_state(page)
+    if st["flippers"]["left"] or st["flippers"]["right"]:
+        problems.append(f"{label}: after letting go {st['flippers']}")
+    # a ball lying on the left flipper: a tap on the left half sends it up
+    page.evaluate("window.__bubbels.flipperkast.setBall(190, 860, 0, 0)")
+    page.wait_for_timeout(250)
+    y0 = fk_state(page)["ball"]["y"]
+    fk_touch(cdp, "touchStart", [(3, 50, 760)])
+    page.wait_for_timeout(120)
+    fk_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(200)
+    st = fk_state(page)
+    if not st["ball"]["y"] < y0 - 60:
+        problems.append(f"{label}: a tap on the left half did not send the ball up ({y0:.0f} -> {st['ball']['y']:.0f})")
+    # the keys: ArrowLeft holds the left flipper
+    page.keyboard.down("ArrowLeft")
+    fk_frames(page)
+    if not fk_state(page)["flippers"]["left"]:
+        problems.append(f"{label}: ArrowLeft did not lift the left flipper")
+    page.keyboard.up("ArrowLeft")
+    # the pause button, the background, the back button
+    page.locator("#fk-pause").tap()
+    page.wait_for_timeout(150)
+    if card_buttons(page) != ["Verder spelen", "Opnieuw beginnen", "Naar het menu"] or not fk_state(page)["paused"]:
+        problems.append(f"{label}: the pause card has {card_buttons(page)}")
+    vm_axe(page, "flipperkast-pause", problems)
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(150)
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(100)
+    st = fk_state(page)
+    page.evaluate("Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+    page.wait_for_timeout(150)
+    if not st["paused"] or st["running"] or where(page) != ["flipperkast", True]:
+        problems.append(f"{label}: the background: paused {st['paused']} running {st['running']}, {where(page)}")
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["flipperkast", True] or not fk_state(page)["paused"]:
+        problems.append(f"{label}: the back button in a game gave {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page) != ["flipperkast-menu", False] or not page.locator("#flipperkast-continue").count():
+        problems.append(f"{label}: a second back gave {where(page)}, Verder spelen {page.locator('#flipperkast-continue').count()}")
+    else:
+        page.locator("#flipperkast-continue").tap()
+        page.wait_for_timeout(200)
+        page.locator("#ov-buttons button").first.tap()
+        page.wait_for_timeout(150)
+        if where(page) != ["flipperkast", False] or fk_state(page)["paused"]:
+            problems.append(f"{label}: Verder spelen gave {where(page)}")
+    # the last star, hit by the ball: the win card
+    page.evaluate("window.__bubbels.flipperkast.lightAllBut(1)")
+    st = fk_state(page)
+    if st["lit"] != st["goals"] - 1:
+        problems.append(f"{label}: lit {st['lit']} of {st['goals']}")
+    left = st["stars"].index(False)
+    sx, sy, sr = st["starsAt"][left]
+    page.evaluate(f"window.__bubbels.flipperkast.setBall({sx}, {sy - sr - st['R'] - 12}, 0, 300)")
+    # every star shines: the hole glows, the hint says where the last shot goes; the ball rolling by is drawn in
+    if not bz_wait(page, "window.__bubbels.flipperkast.state().finale", 3000):
+        problems.append(f"{label}: no last shot after the last star: {fk_state(page)}")
+    # (its line comes once the last star has flown up to its place in the row)
+    # (unless the glowing hole drew the ball in already: then the win comes first and the hint is not needed)
+    bz_wait(page, "document.querySelector('#fk-hint').textContent.includes('bloem') || window.__bubbels.flipperkast.state().phase === 'done'", 2000)
+    if fk_state(page)["phase"] != "done" and ("bloem" not in page.inner_text("#fk-hint") or page.locator("#fk-hint").is_hidden()):
+        problems.append(f"{label}: the last shot's hint is {page.inner_text('#fk-hint')!r}")
+    page.screenshot(path=str(SHOTS / "flipperkast-finale-390x844.png"))
+    hx, hy, hr = fk_state(page)["hole"]
+    page.evaluate(f"window.__bubbels.flipperkast.setBall({hx + hr + 40}, {hy - 10}, -150, 0)")  # (does nothing once done)
+    if not bz_wait(page, "document.querySelector('#overlay') && !document.querySelector('#overlay').hidden", 5000):
+        problems.append(f"{label}: no win card: {fk_state(page)}")
+    page.wait_for_timeout(200)
+    if not page.locator("#ov-art .fk-ov-table svg").count() or card_buttons(page) != ["Nog een keer", "Naar het menu"]:
+        problems.append(f"{label}: the win card: the garden's picture {page.locator('#ov-art .fk-ov-table svg').count()}, {card_buttons(page)}")
+    page.screenshot(path=str(SHOTS / "flipperkast-win-390x844.png"))
+    vm_axe(page, "flipperkast-win", problems)
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(250)
+    st = fk_state(page)
+    if st["lit"] != 0 or st["phase"] != "ready" or where(page) != ["flipperkast", False]:
+        problems.append(f"{label}: Nog een keer gave {st and st['lit']} lit, {where(page)}")
+    page.locator("#fk-pause").tap()
+    page.wait_for_timeout(150)
+    page.locator("#ov-buttons button").last.tap()
+    page.wait_for_timeout(200)
+    saved = page.evaluate("window.__bubbels.save().games.flipperkast")
+    if not saved or saved.get("stars", {}).get("a3") != 3 or saved.get("lastAge") != "a3" or not saved.get("howSeen", {}).get("a3"):
+        problems.append(f"{label}: saved {saved}")
+    if set(saved or {}) - {"stars", "random", "lastAge", "lastLayout", "howSeen"} or (saved or {}).get("random", {}).get("a3") != 1:
+        problems.append(f"{label}: saved more than the stars and the menu: {saved}")
+    if page.locator("#flipperkast-menu .fk-age[data-age='a3'] .star.on").count() != 3:
+        problems.append(f"{label}: the menu does not show 3-5's three stars")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def flipperkast_layouts(browser, base, problems):
+    """The full version on a phone (390x844), a tablet upright (768x1024) and a wide tablet (1180x820, in English), each
+    table: wholly on screen with its frame, the pause button 48 px or more and on screen, the ball 20 px or more across,
+    the hint on screen, no sideways scroll; the left and right halves of the whole screen each work their flipper
+    (screenshots of the menu and every table)."""
+    for w, h, lang in ((390, 844, "nl"), (768, 1024, "nl"), (1180, 820, "en")):
+        label = f"flipperkast {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, release=FK_ON)
+        if lang == "en" and page.inner_text("#tile-flipperkast .tile-name").strip() != "Pinball":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-flipperkast .tile-name')!r}")
+        page.locator("#tile-flipperkast").scroll_into_view_if_needed()
+        page.locator("#tile-flipperkast").tap()
+        page.wait_for_timeout(200)
+        if page.locator("#flipperkast-menu .locked").count():
+            problems.append(f"{label}: something is locked in the full version")
+        page.screenshot(path=str(SHOTS / f"flipperkast-menu-{w}x{h}-{lang}.png"), full_page=True)
+        for age in ("a3", "a6", "a8"):
+            page.evaluate(f"window.__bubbels.flipperkast.start('{age}', 3)")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.locator("#ov-buttons button").first.tap()
+            page.wait_for_timeout(250)
+            st = fk_state(page)
+            corners = [page.evaluate(f"window.__bubbels.flipperkast.at({x}, {y})") for (x, y) in ((-18, -92), (FK_W + 18, FK_H + 18))]
+            for (x, y) in corners:
+                if not (-0.5 <= x <= w + 0.5 and -0.5 <= y <= h + 0.5):
+                    problems.append(f"{label} {age}: a corner of the table is off screen ({x:.0f}, {y:.0f})")
+            box = page.locator("#fk-pause").bounding_box()
+            if not bz_on_screen(box, w, h) or min(box["width"], box["height"]) < 48:
+                problems.append(f"{label} {age}: the pause button is {box}")
+            hint = page.locator("#fk-hint").bounding_box()
+            if page.locator("#fk-hint").is_visible() and not bz_on_screen(hint, w, h):
+                problems.append(f"{label} {age}: the hint is off screen {hint}")
+            if 2 * {"a3": 20, "a6": 17, "a8": 16}[age] * st["scale"] < 20:
+                problems.append(f"{label} {age}: the ball is too small at scale {st['scale']:.2f}")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {age}: the page scrolls sideways")
+            # the far edges of the screen (outside the table on a wide screen) still work the flippers
+            fk_touch(cdp, "touchStart", [(1, 4, h - 40), (2, w - 4, h - 40)])
+            fk_frames(page)
+            st = fk_state(page)
+            # (while the ball waits on the spring any touch pulls the spring instead of lifting a flipper)
+            if not ((st["flippers"]["left"] and st["flippers"]["right"]) or (st["phase"] == "ready" and st["pull"] > 0)):
+                problems.append(f"{label} {age}: the screen's edges gave {st['flippers']}, pull {st['pull']}")
+            fk_touch(cdp, "touchEnd", [])
+            page.evaluate("window.__bubbels.flipperkast.demo(true)")
+            page.wait_for_timeout(1500)
+            page.screenshot(path=str(SHOTS / f"flipperkast-{age}-{w}x{h}-{lang}.png"))
+            page.evaluate("window.__bubbels.flipperkast.demo(false)")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+
+
 # ---------- Mollentuin (Mole Garden) ----------
 
 def ml_state(page):
@@ -36559,6 +36819,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "rusttafel-full": (rusttafel_full,),
          "rusttafel-layouts": (rusttafel_layouts,),
          "sps": (sps_flow, sps_layouts),
+         "flipperkast": (flipperkast_hidden, flipperkast_flow, flipperkast_layouts),
+         "flipperkast-flow": (flipperkast_flow,),
+         "flipperkast-layouts": (flipperkast_layouts,),
          "kralen": (kralen_flow, kralen_layouts, kralen_willekeurig),
          "kralen-willekeurig": (kralen_willekeurig,),
          "willekeurig": (willekeurig,),
@@ -36767,6 +37030,9 @@ FULL_RUN = [
     ("rusttafel_flow", rusttafel_flow),
     ("rusttafel_full", rusttafel_full),
     ("rusttafel_layouts", rusttafel_layouts),
+    ("flipperkast_hidden", flipperkast_hidden),
+    ("flipperkast_flow", flipperkast_flow),
+    ("flipperkast_layouts", flipperkast_layouts),
     ("sps_flow", sps_flow),
     ("sps_layouts", sps_layouts),
     ("kralen_flow", kralen_flow),

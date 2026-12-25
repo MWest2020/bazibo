@@ -55,6 +55,7 @@ import { meta as mollen } from '../games/mollen/meta.js';
 import { meta as groei } from '../games/groei/meta.js';
 import { meta as blokken } from '../games/blokken/meta.js';
 import { meta as glijhockey } from '../games/glijhockey/meta.js';
+import { meta as flipperkast } from '../games/flipperkast/meta.js';
 import { meta as piano } from '../games/piano/meta.js';
 import { meta as drums } from '../games/drums/meta.js';
 import { meta as papegaai } from '../games/papegaai/meta.js';
@@ -142,6 +143,7 @@ export const GAMES = [
   { ...slang, status: 'ready' },
   { ...blokken, status: 'ready' },
   { ...glijhockey, status: 'ready' },
+  { ...flipperkast, status: 'ready' },
   { ...beweeg, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },

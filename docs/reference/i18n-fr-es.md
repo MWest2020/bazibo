@@ -115,6 +115,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | beweeg | Beweegdisco | Bouge et danse* | Muévete y baila* |
 | blokken | Blokkenregen | Pluie de blocs | Lluvia de bloques |
 | glijhockey | Glijhockey | Hockey glisse | Hockey deslizante |
+| flipperkast | Flipperkast | Flipper (la bille, les couloirs) | Pinball (la bola, los carriles) |
 | rusttafel | Rusttafel | Table calme | Mesa tranquila |
 | dammen | Dammen | Dames | Damas |
 | dj | DJ-set | Platines DJ | Mesa de DJ |

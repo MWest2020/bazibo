@@ -1,0 +1,51 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { AGE_IDS, AGES, STEP, newGame, step, botInput, rng, goalCount, litCount } from '../web/games/flipperkast/rules.js';
+
+// Flipperkast / Pinball: every table can be finished (AGENTS.md, completability). A table is finished when every star
+// shines (and on the space table every lane); a ball that runs out only brings the next one, so nothing ever ends a
+// game. Proof by play with the game's own rules: a simple player (rules.js botInput, flipping when the ball comes near)
+// finishes every table on many seeds, and a child who only taps at random finishes the garden (3-5) too.
+
+const MINUTES = 15;
+
+function play(age, seed, input) {
+  const st = newGame(age, seed);
+  const rand = rng(seed * 7919 + 5);
+  const me = {};
+  const max = (MINUTES * 60) / STEP;
+  for (let i = 0; i < max && st.phase !== 'done'; i++) step(st, input(st, me, rand), rand);
+  return st;
+}
+
+for (const age of AGE_IDS) {
+  test(`${age} (${AGES[age].table}): a player who flips when the ball comes near makes every star shine, on 24 seeds`, () => {
+    const times = [];
+    for (let seed = 1; seed <= 24; seed++) {
+      const st = play(age, seed, (s, me, rand) => botInput(s, me, rand, 0.5));
+      assert.equal(st.phase, 'done', `${age} seed ${seed}: ${litCount(st)} of ${goalCount(age)} after ${MINUTES} minutes`);
+      assert.equal(st.resets, 0);
+      times.push(st.time);
+    }
+    times.sort((a, b) => a - b);
+    // not only possible: within a few minutes for most games
+    assert.ok(times[Math.floor(times.length / 2)] < 120, `${age}: the median game takes ${times[12].toFixed(0)} s`);
+  });
+}
+
+test('the garden (3-5): a child who taps at random, left or right, also makes every star shine, and never loses a ball', () => {
+  for (let seed = 1; seed <= 16; seed++) {
+    const st = play('a3', seed, (s, me, rand) => {
+      me.wait = (me.wait ?? 0) - STEP;
+      me.left = (me.left ?? 0) - STEP;
+      me.right = (me.right ?? 0) - STEP;
+      if (me.wait <= 0) {
+        me.wait = 0.3 + rand() * 1.2;
+        me[rand() < 0.5 ? 'left' : 'right'] = 0.1 + rand() * 0.4;
+      }
+      return { left: me.left > 0, right: me.right > 0, pull: me.right > 0 };
+    });
+    assert.equal(st.phase, 'done', `seed ${seed}: ${litCount(st)} of ${goalCount('a3')}`);
+    assert.equal(st.lost, 0);
+  }
+});

@@ -144,6 +144,7 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | beweeg | Beweegdisco | Pohybová diskotéka | Rörelsedisco | Hareket Diskosu |
 | blokken | Blokkenregen | Padající kostky | Blockregn | Blok Yağmuru |
 | glijhockey | Glijhockey | Klouzavý hokej | Glidhockey | Kaydırmalı Hokey |
+| flipperkast | Flipperkast | Pinball (pálky, míček, hvězdy, dráhy) | Flipper (flipprar, kula, stjärnor, banor) | Pinball (paletler, top, yıldızlar, kulvarlar) |
 | rusttafel | Rusttafel | Klidný stůl | Lugna bordet | Sakin Masa |
 | dammen | Dammen | Dáma | Dam | Dama |
 | disco | Disco | Disko | Disco | Disko |

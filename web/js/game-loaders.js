@@ -33,6 +33,7 @@ export const LOADERS = Object.freeze({
   elastiek: () => import('../games/elastiek/elastiek.js').then((m) => m.createElastiek),
   blokken: () => import('../games/blokken/blokken.js').then((m) => m.createBlokken),
   glijhockey: () => import('../games/glijhockey/glijhockey.js').then((m) => m.createGlijhockey),
+  flipperkast: () => import('../games/flipperkast/flipperkast.js').then((m) => m.createFlipperkast),
   mollen: () => import('../games/mollen/mollen.js').then((m) => m.createMollen),
   groei: () => import('../games/groei/groei.js').then((m) => m.createGroei),
   sps: () => import('../games/sps/sps.js').then((m) => m.createSps),

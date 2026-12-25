@@ -84,7 +84,7 @@ export const LAYOUTS = freeze([
     // vrij
     aankleden: 'vrij', speelplek: 'vrij', tuintje: 'vrij', rusttafel: 'vrij',
     // action
-    blokken: 'action', bubbels: 'action', glijhockey: 'action', slang: 'action',
+    blokken: 'action', bubbels: 'action', glijhockey: 'action', flipperkast: 'action', slang: 'action',
     }),
   }),
 ]);
