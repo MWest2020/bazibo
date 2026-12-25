@@ -20422,7 +20422,9 @@ def blokken_layouts(browser, base, problems):
 
 # ---------- Glijhockey (Glide Hockey) ----------
 
-GH_ON = {"glijhockey": True}
+# the parts of before force the speeds by age off ('glijhockey-snel' live since Mark's "hockey live" of 24 Dec 2026): they
+# test the two speeds a kill leaves; glijhockey_snel tests the three speeds with it on
+GH_ON = {"glijhockey": True, "glijhockey-snel": False}
 GH_W, GH_H, GH_MID, GH_PUSHER = 600, 1000, 500, 55
 
 

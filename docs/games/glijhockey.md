@@ -39,9 +39,9 @@ no scoreboard in the middle; the game itself is old and belongs to everyone (con
 - **Accessible**: real buttons with names; the table is one picture whose name says the count; a live line says each
   goal and the end; pushers 64 px or more across on a 390 px phone; with reduced motion the puck still moves (the game
   is motion) but its faint trail does not show.
-- **By age** (flag `'glijhockey-snel'`, acceptance only): Rustig 3-5, Wat sneller 6-7 and Snel 8-10 with a small, fast
+- **By age** (flag `'glijhockey-snel'`, live since Mark's "hockey live" of 24 Dec 2026): Rustig 3-5, Wat sneller 6-7 and Snel 8-10 with a small, fast
   puck ([speeds by age](#speeds-by-age)).
-- Free: Rustig, to 3 and to 5, together and against Bol, as often as wanted. The full version adds Wat sneller and to
+- Free: Rustig, to 3 and to 5, together and against Bol, as often as wanted. The full version adds Wat sneller (and, by age, Snel) and to
   7 (in the menu's fold; a locked card offers the full version).
 - No voice; the shell's sounds: a soft tok on a hit (louder for a harder hit), a click off a wall (both rate-limited),
   a chime for a goal, the win tune at the end. Voorlezen reads the how-to cards (the table has no header for its speaker button, so Glijhockey is in `NO_PLAY_LINE`).
@@ -51,7 +51,7 @@ no scoreboard in the middle; the game itself is old and belongs to everyone (con
 
 ## Speeds by age
 
-Behind the release flag `'glijhockey-snel'` (`'test'`, acceptance only, since 24 Dec 2026), after Mark's chat of 24 Dec
+Behind the release flag `'glijhockey-snel'` (`true` since Mark's mail of 24 Dec 2026, 23:54 CET: "hockey live"; `'test'` before that), after Mark's chat of 24 Dec
 2026: "hockey op bazibo moet ook een snellere versie hebben. nu on de leeftijd 6-8+ is het te langzaam. misschien
 mogelijkheid iets kleinere pucks?". The menu's "Hoe snel?" has three cards, each with its age (like Blokkenregen's), and
 each tagged for Leeftijden (`tagAges`; a remembered speed outside a parent's ages falls back with `shownOr`):
