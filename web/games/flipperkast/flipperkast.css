@@ -34,6 +34,7 @@
   z-index: 2;
 }
 .fk-hint {
+  text-wrap: balance; /* (no word left alone on the last line) */
   position: absolute;
   transform: translate(-50%, -50%);
   margin: 0;

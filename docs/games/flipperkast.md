@@ -38,7 +38,7 @@ to everyone (concepts only).
     with a little flame, stars bursting from the spring as it goes): two balls in play, they
     bounce off each other, both light goals; one that runs out while two are in play only goes (never lost, never the
     saver, never "Nog een bal"), the other plays on as the main ball (`st.extra`, the same physics by swapping its
-    state in, `PER_BALL`; the rocket ball playing on alone keeps its own look, `st.mainRocket`). Late in a game: one goal left dark and none lit for `friendGift` seconds (32 since round 14, was 26; the quiet
+    state in, `PER_BALL`; the rocket ball playing on alone keeps its own look, `st.mainRocket`). Late in a game: one goal left dark and none lit for `friendGift` seconds (32 since round 15, was 26; the quiet
     help came first, at 20) while the ball is in play, the satellite flies down to it (a star, a lane, the loop or the
     jackpot) and lights it (`GIFT_TIME`; a ball that runs out while it flies turns it back, and it comes again once a
     ball plays), so a game never drags on over its last goal.
@@ -48,7 +48,7 @@ to everyone (concepts only).
   hole, in space a shooting star to a dark lane first (so bumper hits can light the last lane, and with it the rocket
   ball), else to a star. Then the ring starts again. With nothing of those kinds left dark the ring goes out (it neither
   fills nor sounds: it never promises what it cannot bring); never in the last shot, and a gift lands only while a ball
-  plays (never a rocket ball beside one waiting on the spring). Each light comes with a little spark flying from the bumper or spinner to it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  plays (never a rocket ball beside one waiting on the spring). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
   two sea games and one or two in a space game. The line "Elke botsing vult een lichtje bij het gat" once a
   table while the app is open, at the first light.
 - **The lower part of every table**: left and right mirrored, an inlane (a channel wider than the ball for each age)
@@ -91,7 +91,7 @@ to everyone (concepts only).
   on the slide, two balls in a ring for the jackpot, and last the hole's own little picture (flower, shell, moon), gold
   once it glows. On a phone 400 CSS px wide or less the row is compact: the lanes, the loops and the slides each take
   one icon with a little dot per goal under it (gold once lit), with a little more room after the pause button.
-- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 18 s on the sea (12 before round 14), 20 s in space; on the
+- **The quiet help**: no new goal for a while (`HELP_WAIT`: 25 s in the garden, 18 s on the sea (12 before round 15), 20 s in space; on the
   sea it also takes any ball going up into the slide, and up a side to the top of the round top counts as the loop), and the stars still dark glow, the hole glows softly,
   draws a ball that comes near gently in and throws it, popping out, so it comes down on a dark star (one with a clear way, no bumper in between); with the loop still
   dark, a ball going up through a spinner gets a push over the top (a ball going up fast gets a little push always). Never a timer the child sees; it ends at the next
@@ -208,9 +208,9 @@ to everyone (concepts only).
   near (`botInput`; it lets a ball fed by the inlane roll down the flipper before it flips) finishes every table (every
   layout, the last shot included) on 24 seeds, the replays on 12, the median game within two minutes, and a child
   tapping at random finishes the garden without losing a ball. Measured with that player at skill 0.5 (30 seeds, 25 Dec
-  2026, round 13): the garden about 26 s (the slowest 55 s; a child tapping at random about 31 s), the sea about 36 s
-  (the slowest about 95 s; a replay about 41 s), space about 42 s (the slowest about 80 s; its jackpot replay about 51 s,
-  the two-loop one about 68 s); no game put back on the spring.
+  2026, round 15): the garden about 23 s (the slowest 59 s; a child tapping at random about 29 s), the sea about 26 s
+  (the slowest about 100 s; a replay about 26 s), space about 37 s (the slowest about 85 s; its jackpot replay about
+  50 s, the two-loop one about 73 s); no game put back on the spring.
 - **On the acceptance site** the test hook has `demo()`: the same simple player holds the flippers, for screenshots,
   the GIF and the speed measurement (`tools/flipperkast-fps.py`), never in the app.
 

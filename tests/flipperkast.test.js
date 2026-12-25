@@ -1058,7 +1058,7 @@ function launchSkill(age, seed, hold, zone = null) {
   return { st, ev };
 }
 
-test('the skill shot (6-10): a gold band on the gauge per ball; let go inside it and the ball sparkles where it leaves the round top, the nearest dark star lights; the same hold every time; 3-5: every launch sparkles', () => {
+test('the skill shot (6-10): a gold band on the gauge, in one place for a game; let go inside it and the ball sparkles where it leaves the round top, the nearest dark star lights; the same hold every time; 3-5: every launch sparkles', () => {
   assert.equal(AGES.a3.skill, SKILL_ALWAYS);
   assert.ok(AGES.a6.skill > AGES.a8.skill, '8-10: a narrower band');
   const steps = (q) => Math.max(1, Math.round((q * PULL_FULL) / STEP));

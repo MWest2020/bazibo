@@ -396,7 +396,7 @@ export function createFlipperkast(shell) {
     // 6-10: a soft note as the gauge's fill enters the band (the cue by ear too)
     const bnd = skillBand(game.st);
     const inBand = !!bnd && game.st.pulling && game.st.pull >= bnd[0] && game.st.pull <= bnd[1];
-    if (inBand && !game.inBand) sfx.chargePip(8);
+    if (inBand && !game.inBand) sfx.chargePip(8, 0); // (at once: it is the cue to let go)
     game.inBand = inBand;
     const notch = Math.floor(game.st.pull * 6);
     if (notch > (game.notch || 0)) sfx.fkTick();
@@ -1266,7 +1266,7 @@ export function createFlipperkast(shell) {
       cgift: game.cgift && !reduced() ? around(game.cgift.x, game.cgift.y, 44) : null,
       sparks: game.sparks.map((q) => around(q.x, q.y, 16)),
       ghost: game.ghost ? Math.ceil((game.ghost.t / GHOST) * 5) : 0,
-      gold: bloomFull(st),
+      gold: bloomFull(st) || (st.table === 'tuin' && game.fly2.perch > 0),
       wave: breath(),
       hwave: breath(2),
     };
@@ -1691,16 +1691,18 @@ export function createFlipperkast(shell) {
         ctx.setLineDash([]);
       }
     }
+    const perched = st.table === 'tuin' && game.fly2.perch > 0;
     // the bumpers (a soft glow and a little swell after a hit; with reduced motion only the colour)
     tb.bumpers.forEach(([x, y, r], i) => {
       if (!need(around(x, y, r * 1.6 + 30))) return;
       const g = game.glow[`b${i}`] || 0;
       // the garden: a flower in bloom grows its ring of big petals behind it (enough in bloom for the butterfly: gold)
-      if (tb.bloom) petalArt(ctx, P, x, y, r, st.bloom[i], tb.bloom, calm ? 0 : (game.ring[`o${i}`] || 0) / 0.45, bloomFull(st));
+      // (while the butterfly perches after her landing the flowers stay in gold bloom; they start again as she leaves)
+      if (tb.bloom) petalArt(ctx, P, x, y, r, perched ? tb.bloom : st.bloom[i], tb.bloom, calm ? 0 : (game.ring[`o${i}`] || 0) / 0.45, perched || bloomFull(st));
       bumperArt(ctx, st.table, P, x, y, calm ? r : r * (1 + 0.1 * (g / GLOW)), calm ? (g ? 0.6 : 0) : g / GLOW);
     });
     // (the friend over the bumpers, never cut off by a flower; still under the stars)
-    if (!game.gift) friend();
+    if (!game.gift && !(game.fly2.perch > 0)) friend();
     // the slingshots: the rubber face lights softly and bulges out once as it kicks (straight with reduced motion)
     const low = lowerSide(cfg.outlanes);
     for (const side of ['left', 'right']) {
@@ -1734,10 +1736,10 @@ export function createFlipperkast(shell) {
       if (!on && helpOn(st)) disc(ctx, x, y, r + 9 + wave * 4, null, P.helpRing || P.starLit, 3.5); // the help: the stars still dark glow
       if (ring && !calm) disc(ctx, x, y, r + 4 + (0.9 - ring) * 34, null, `rgba(245,197,66,${ring * 0.8})`, 5);
     });
-    if (game.gift) friend();
+    if (game.gift || game.fly2.perch > 0) friend(); // (with her gift, and perching after it: over the star she sits by)
     // the hole's gift on its way (none drawn with reduced motion: it lands at once)
     // (while no ball is out on the field the gift waits unseen: it flies on and lands once one is)
-    const ballOut = (st.phase === 'play' && st.gate) || st.phase === 'hole';
+    const ballOut = (st.phase === 'play' && st.gate) || st.phase === 'hole' || st.phase === 'ramp';
     if (game.cgift && ballOut && !calm && need(around(game.cgift.x, game.cgift.y, 44))) chargeGiftArt(ctx, P, st.table, game.cgift.x, game.cgift.y, game.cgift.vx, game.cgift.vy);
     for (const q of game.sparks) {
       if (!need(around(q.x, q.y, 16))) continue;

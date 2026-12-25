@@ -51,7 +51,7 @@ export const KICKBACK_Y = 900; // an open outlane's kickback catches the ball he
 export const HELD_DROP = 2; // 3-5: seconds a ball may lie on a held-up flipper before that flipper drops softly
 export const HELP_AFTER_8 = 20; // 8-10
 export const HELP_AFTER = 25; // 3-5 (its games are short anyway)
-export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 18, a8: HELP_AFTER_8 }); // (6-7: 18 s since round 14, was 12: a fair go at the slide and the loop first) // seconds of play without a new goal: the help begins (the hole draws the ball in and aims it)
+export const HELP_WAIT = Object.freeze({ a3: HELP_AFTER, a6: 18, a8: HELP_AFTER_8 }); // (6-7: 18 s since round 15, was 12: a fair go at the slide and the loop first) // seconds of play without a new goal: the help begins (the hole draws the ball in and aims it)
 export const HOLE_PULL = 230; // in the last shot, how near the glowing hole starts to draw the ball in
 export const FINALE_GROW = 15; // the garden: seconds its last shot's shorter reach takes to grow to HOLE_PULL
 const STILL_SPEED = 26;
@@ -144,7 +144,7 @@ export const TABLES = Object.freeze({
     charge: Object.freeze({ need: CHARGE_NEED, goals: Object.freeze(['lanes', 'stars']) }), // the planets and spinners fill the ring: a lane lights (else a star)
     // one goal left dark and none lit for this many seconds (the quiet help came first): the satellite flies to it and
     // lights it, so a game never drags on over its last goal
-    friendGift: 32, // (32 s since round 14, was 26: an older child's own shot first)
+    friendGift: 32, // (32 s since round 15, was 26: an older child's own shot first)
   }),
 });
 export const LANE_GUIDE = Object.freeze({ y0: 206, y1: 262, t: 5 });
@@ -464,7 +464,7 @@ export const allLit = (st) => Object.values(st.lit).every((list) => list.every(B
 /** How many goals this game asks (the row at the top: stars, lanes, loops, the slide, the jackpot). */
 export const goalsOf = (st) => Object.values(st.lit).reduce((n, list) => n + list.length, 0);
 
-// The skill shot (6-10): for each new ball a gold band sits somewhere on the gauge beside the spring. Let the spring go
+// The skill shot (6-10): a gold band sits somewhere on the gauge beside the spring (the same place for the whole game). Let the spring go
 // while the gauge is inside the band and the launch is a skill shot: where the ball first leaves the round top (falling
 // inward onto the field) it sparkles, and the dark star nearest that point lights. The band is in the gauge's own terms
 // (how far the spring is pulled), so the same hold always does the same; a quick tap never reaches it. The glowing light on
@@ -897,18 +897,6 @@ function skillCheck(st, ev) {
   const i = w >= SKILL_ALWAYS ? -1 : nearestDark(st, p.x, p.y);
   ev.push({ kind: 'skill', i, a });
   lightStar(st, ev, i, 'skill');
-  // the garden: the sparkle makes the flower nearest it bloom (the butterfly is then a flower away)
-  if (TABLES[st.table].bloom && TABLES[st.table].launchBloom) bloomHit(st, ev, nearestBumper(st.table, p.x, p.y));
-}
-
-/** The bumper nearest to (x, y). */
-function nearestBumper(table, x, y) {
-  const bs = TABLES[table].bumpers;
-  let best = 0;
-  bs.forEach(([bx, by], i) => {
-    if (Math.hypot(bx - x, by - y) < Math.hypot(bs[best][0] - x, bs[best][1] - y)) best = i;
-  });
-  return best;
 }
 
 /** The quiet help: no new goal for HELP_AFTER seconds (never in the last shot, which has its own pull). */
