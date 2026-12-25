@@ -18024,6 +18024,14 @@ def web_unlock_as_shipped(browser, base, problems):
         # the store's own offer, untouched: on iOS no code link under it
         press("full", "#btn-full")
         page.wait_for_timeout(300)
+        if shipped["app-vraag-ouder"]:
+            # 'app-vraag-ouder' (the Kids category): from Settings the gate first, no price before it, then the offer
+            if not page.locator(".gate-input").count() or re.search(r"€|kopen", page.inner_text("#overlay")):
+                problems.append(f"{where}: Volledige versie in Settings did not ask the gate first ({page.inner_text('#overlay')!r})")
+            else:
+                no_outside(page, f"{platform} gate before the offer")
+                solve_gate(page, "nl")
+                page.wait_for_timeout(300)
         labels = page.locator("#ov-buttons button").all_inner_texts()
         if platform == "ios" and (labels != ["Voor ouders: kopen", "Aankoop herstellen", "Later"] or page.is_visible("#ov-parents")):
             problems.append(f"{where}: the offer shows {labels}, a parents' link {page.is_visible('#ov-parents')}")
