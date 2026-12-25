@@ -164,7 +164,9 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    permission has been uploaded.
 5. **Product.** Go to Monetise › Products › In-app products. Create a product with ID
    `unlock_all`, the name and description from `store/listing-nl.md` (English in
-   `store/listing-en.md`), and price € 1,00. Then activate it.
+   `store/listing-en.md`), and price € 1,00. Then activate it. Prices since 25 Dec 2026 (Mark: "Ja, voor vs mag dat.
+   Eu 1 euro."): $0.99 in the US (was Google's conversion, $1.09) and € 1,00 in every region Play prices in euros
+   (already so), set with `tools/play_price.py --usd 0.99 --eur 1.00` (dry run first; it rolls back the same way).
 6. **Test purchases.** Add your Google account under Settings › License testing, and as a tester
    on the internal track. Install the app from the testing link. Buy and restore with test cards;
    no money moves. Check that:
@@ -202,7 +204,8 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    `work.westerweel.bazibo`, name "Bazibo: spelen en leren" (English localization "Bazibo:
    play and learn") and primary language Dutch.
 4. **Product.** Under In-App Purchases, create a Non-Consumable with product ID `unlock_all`,
-   price € 0,99 (the price point nearest to € 1; done on 3 Dec 2026, id `6842342153`, see
+   price € 0,99 (the price point nearest to € 1; done on 3 Dec 2026, id `6842342153`; since 25 Dec 2026 € 1,00 in the 25
+   territories the App Store charges in euros and $0.99 in the US, base territory USA, Mark: "Eu 1 euro"; see
    [iOS](how-to/ios.md)) and the texts from the listings. It goes to review together with the first build.
 5. **Build, option A: your Mac.**
    ```sh

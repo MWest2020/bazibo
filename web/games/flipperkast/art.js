@@ -4,11 +4,11 @@
 export const INK = '#2e2a5a';
 export const PALETTES = Object.freeze({
   // the garden (3-5): fresh grass, rose flowers with a honey middle, a teal flipper
-  tuin: Object.freeze({ frame: '#fbf7f0', field: '#dff0d4', lane: '#d2e8c4', apron: '#c4e1b3', deco: '#c5e2b3', deco2: '#f6d6e2', wall: '#ffffff', drain: '#9dc98a', sling: '#5fc2a8', slingLit: '#bdeee0', bumper: '#f2a2bd', bumperLit: '#fbd3e0', bumperMid: '#f7d98b', glow: 'rgba(245,197,66,0.30)', starBase: '#ffffff', starBaseLit: '#fff0b0', starOff: '#ebe8f3', starOffEdge: '#9893b8', starLit: '#f6b92b', laneOff: '#b8c7b3', flipper: '#2a8f88', flipperUp: '#36a69e', ball: '#a9d3f5', ballShade: '#74aee0', rowOff: '#ffffff', rowOffEdge: '#7d78a3', starRing: '#c4bfdc', fish: '#5fc2a8', holeRim: '#cbbcf3', holeMouth: '#8b6bb0', holeDot: '#f7e3a1', saver: '#2a8f88', deco3: '#f7e3a1', patch: '#e7f4de', spinA: '#f7b6cb', spinB: '#e8789f', orbit: '#2a8f88' }),
+  tuin: Object.freeze({ frame: '#fbf7f0', field: '#dff0d4', lane: '#d2e8c4', apron: '#c4e1b3', deco: '#c5e2b3', deco2: '#f6d6e2', wall: '#ffffff', drain: '#9dc98a', sling: '#5fc2a8', slingLit: '#bdeee0', bumper: '#f2a2bd', bumperLit: '#fbd3e0', bumperMid: '#f7d98b', glow: 'rgba(245,197,66,0.30)', starBase: '#ffffff', starBaseLit: '#fff0b0', starOff: '#ebe8f3', starOffEdge: '#9893b8', starLit: '#f6b92b', laneOff: '#b8c7b3', flipper: '#2a8f88', flipperUp: '#36a69e', ball: '#a9d3f5', ballShade: '#74aee0', rowOff: '#ffffff', rowOffEdge: '#7d78a3', starRing: '#c4bfdc', fish: '#5fc2a8', holeRim: '#cbbcf3', holeMouth: '#8b6bb0', holeDot: '#f7e3a1', saver: '#2a8f88', deco3: '#f7e3a1', patch: '#e7f4de', spinA: '#f7b6cb', spinB: '#e8789f', orbit: '#2a8f88', slingBody: '#9fd8c5', slingMark: '#ffffff', petal: '#fff3b0', leaf: '#8fcf7a', petalOff: 'rgba(46,42,90,0.32)', skill: '#f6b92b', skillBand: '#ead592', water: '#bfe7f7', slideEdge: '#7fc4e6', slideMouth: '#2c4f70' }),
   // the sea (6-7): light water with waves, coral shells, a sky-blue flipper
-  zee: Object.freeze({ frame: '#fbf7f0', field: '#d6ecf7', lane: '#c4e1f1', apron: '#b5d8ec', deco: '#bfe0f1', deco2: '#9fcbe6', wall: '#ffffff', drain: '#8dc1e0', sling: '#f2b84b', slingLit: '#fbe1a4', bumper: '#f6a98f', bumperLit: '#fcd9cc', bumperMid: '#dd7f60', glow: 'rgba(245,197,66,0.30)', starBase: '#ffffff', starBaseLit: '#fff0b0', starOff: '#ebe8f3', starOffEdge: '#9893b8', starLit: '#f6b92b', laneOff: '#a9c3d3', flipper: '#3f86d0', flipperUp: '#5398dc', ball: '#bca4f3', ballShade: '#9278e0', rowOff: '#ffffff', rowOffEdge: '#7d78a3', starRing: '#c4bfdc', fish: '#f08a8a', holeRim: '#f6e3f3', holeMouth: '#2c4f70', holeDot: '#d9b0df', saver: '#3f86d0', patch: '#e2f2fa', weed: '#b2e0cc', spinA: '#fde7da', spinB: '#f08a5e', orbit: '#3f86d0' }),
+  zee: Object.freeze({ frame: '#fbf7f0', field: '#d6ecf7', lane: '#c4e1f1', apron: '#b5d8ec', deco: '#bfe0f1', deco2: '#9fcbe6', wall: '#ffffff', drain: '#8dc1e0', sling: '#f2b84b', slingLit: '#fbe1a4', bumper: '#f6a98f', bumperLit: '#fcd9cc', bumperMid: '#dd7f60', glow: 'rgba(245,197,66,0.30)', starBase: '#ffffff', starBaseLit: '#fff0b0', starOff: '#ebe8f3', starOffEdge: '#9893b8', starLit: '#f6b92b', laneOff: '#a9c3d3', flipper: '#3f86d0', flipperUp: '#5398dc', ball: '#bca4f3', ballShade: '#9278e0', rowOff: '#ffffff', rowOffEdge: '#7d78a3', starRing: '#c4bfdc', fish: '#f08a8a', holeRim: '#f6e3f3', holeMouth: '#2c4f70', holeDot: '#d9b0df', saver: '#3f86d0', patch: '#e2f2fa', weed: '#b2e0cc', spinA: '#fde7da', spinB: '#f08a5e', orbit: '#3f86d0', slingBody: '#f8cf86', slingMark: '#ffffff', petal: '#ffffff', petalOff: 'rgba(46,42,90,0.32)', skill: '#f6b92b', skillBand: '#e6d3a1', water: '#8fd3ef', slideMouth: '#2c4f70', slideEdge: '#4f9fd0' }),
   // space (8-10): a friendly evening blue, lilac planets with honey rings, a honey flipper
-  ruimte: Object.freeze({ frame: '#fbf7f0', field: '#34306e', lane: '#2b2860', apron: '#423d84', deco: '#5f59a6', deco2: '#a9a2e6', wall: '#ecebff', drain: '#211f4d', sling: '#e8789f', slingLit: '#f6b9cd', bumper: '#9b8cf0', bumperLit: '#cbc2ff', bumperMid: '#d9d3ff', glow: 'rgba(214,206,255,0.26)', starBase: '#f4f2ff', starBaseLit: '#fff0b0', starOff: '#ebe8f3', starOffEdge: '#9893b8', starLit: '#f6b92b', laneOff: '#a8a2e6', flipper: '#f2b84b', flipperUp: '#f6c868', ball: '#a6ead8', ballShade: '#62c4aa', rowOff: '#ffffff', rowOffEdge: '#7d78a3', starRing: '#c4bfdc', fish: '#f2b84b', holeRim: '#e6e3f8', holeMouth: '#15132f', holeDot: '#c4bfe8', saver: '#f2d27a', patch: '#383474', spinA: '#ecebff', spinB: '#9b8cf0', orbit: '#f2d27a' }),
+  ruimte: Object.freeze({ frame: '#fbf7f0', field: '#34306e', lane: '#2b2860', apron: '#423d84', deco: '#5f59a6', deco2: '#a9a2e6', wall: '#ecebff', drain: '#211f4d', sling: '#e8789f', slingLit: '#f6b9cd', bumper: '#9b8cf0', bumperLit: '#cbc2ff', bumperMid: '#d9d3ff', glow: 'rgba(214,206,255,0.26)', starBase: '#f4f2ff', starBaseLit: '#fff0b0', starOff: '#ebe8f3', starOffEdge: '#9893b8', starLit: '#f6b92b', laneOff: '#a8a2e6', flipper: '#f2b84b', flipperUp: '#f6c868', ball: '#a6ead8', ballShade: '#62c4aa', rowOff: '#ffffff', rowOffEdge: '#7d78a3', starRing: '#c4bfdc', fish: '#f2b84b', holeRim: '#e6e3f8', holeMouth: '#15132f', holeDot: '#c4bfe8', saver: '#f2d27a', patch: '#383474', spinA: '#ecebff', spinB: '#9b8cf0', orbit: '#f2d27a', slingBody: '#7a6ccc', slingMark: '#f6b9cd', petal: '#ffffff', petalOff: 'rgba(236,235,255,0.4)', skill: '#ffd25e', skillBand: '#ecc061', laneRay: '#ffe08a', water: '#8fd3ef', slideMouth: '#15132f', slideEdge: '#4f9fd0' }),
 });
 
 const f = (v) => +v.toFixed(1);
@@ -145,7 +145,8 @@ export function ageArt(age) {
 
 /**
  * The how-to picture: a finger on the left half lifts the left flipper, a finger on the right half the right one; the
- * ball waits on the spring in the lane at the right and shoots up; a star shines. For 8-10 the three lanes at the top.
+ * ball waits on the spring in the lane at the right and shoots up; a star shines. Each table's own thing: the garden's
+ * flower in bloom, the sea's slide, space's three lanes and its second ball.
  */
 export function howSvg(age) {
   const table = TABLE_OF[age] || 'tuin';
@@ -169,6 +170,20 @@ export function howSvg(age) {
     s += `<circle cx="112" cy="37" r="4.5" fill="${p.starLit}" stroke="${INK}" stroke-width="1.6"/><circle cx="130" cy="37" r="4.5" fill="none" stroke="${p.laneOff}" stroke-width="1.6"/><circle cx="148" cy="37" r="4.5" fill="none" stroke="${p.laneOff}" stroke-width="1.6"/>`;
   }
   s += star(table, 99, 84, 13, true) + bumper(table, 147, 80, 14) + star(table, 142, 118, 9, false);
+  if (age === 'a3') {
+    // the flower in bloom: its petals round it
+    for (const a of [-90, 30, 150]) {
+      const r = (a * Math.PI) / 180;
+      s += `<ellipse cx="${f(147 + Math.cos(r) * 20)}" cy="${f(80 + Math.sin(r) * 20)}" rx="4.6" ry="3" transform="rotate(${a} ${f(147 + Math.cos(r) * 20)} ${f(80 + Math.sin(r) * 20)})" fill="#fff" stroke="${INK}" stroke-width="1.4"/>`;
+    }
+  } else if (age === 'a6') {
+    // the water slide up in the corner
+    const d = 'M79 66Q81 42 99 41Q114 41 116 58';
+    s += `<path d="${d}" fill="none" stroke="${INK}" stroke-width="8" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#fff" stroke-width="6.4" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${p.water}" stroke-width="3.6" stroke-linecap="round"/>`;
+  } else if (age === 'a8') {
+    // the rocket ball beside the other, with its little flame
+    s += `<circle cx="113" cy="111" r="4" fill="${p.starLit}" opacity="0.6"/><circle cx="109" cy="116" r="3" fill="#e8789f" opacity="0.5"/>${ball(table, 118, 105, 5.5)}`;
+  }
   s += flipper(table, 87, 150, 115, 141, 6.5, 4) + flipper(table, 161, 150, 133, 141, 6.5, 4);
   s += finger(105, 178, -1) + finger(150, 178, 1);
   return `<svg class="fk-how-svg" viewBox="34 0 192 250" aria-hidden="true">${s}</svg>`;
