@@ -500,8 +500,9 @@ export function createFlipperkast(shell) {
       } else if (e.kind === 'chargeDone') {
         game.cgift = null;
       } else if (e.kind === 'skillMiss') {
-        // 6-10: which way the band was (a line for readers; nothing sad)
-        if (e.way && game.age !== 'a3') showHint(`flipperkast.skill.${e.way}`, 2);
+        // 6-10: which way the band was (a line for readers; nothing sad), only after a real hold (a child who just taps
+        // is not told every ball)
+        if (e.way && game.age !== 'a3' && (game.st.skillQ || 0) >= 0.15) showHint(`flipperkast.skill.${e.way}`, 2);
       } else if (e.kind === 'bloomReset' || e.kind === 'friendDone') {
         game.gift = null;
         // (off it flutters back up to the side away from the ball, the flowers start again; with reduced motion it is

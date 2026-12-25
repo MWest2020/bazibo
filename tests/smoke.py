@@ -21904,7 +21904,12 @@ def flipperkast_rounds(browser, base, problems):
         fk_touch(cdp, "touchEnd", [])
         page.wait_for_timeout(150)
         clean(f"{age} the gauge fading")
-        page.wait_for_timeout(1800)
+        # (decided once the ball leaves the round top: about a second and a half, longer for a pull that rides further round)
+        for _ in range(40):
+            if not fk_state(page)["skill"]:
+                break
+            page.wait_for_timeout(100)
+        page.wait_for_timeout(100)
         st = fk_state(page)
         if st["lit"] < 1 + (1 if age == "a8" else 0) and not (st["hint"] or "").startswith("flipperkast.skill."):
             problems.append(f"{label} {age}: after the launch neither a skill shot nor its line ({st['lit']} lit, hint {st['hint']!r})")
