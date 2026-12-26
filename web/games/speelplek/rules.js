@@ -24,17 +24,24 @@ export const KINDS = Object.freeze({
   hat: Object.freeze({ w: 38, h: 38 }),
   food: Object.freeze({ w: 30, h: 30 }),
   plate: Object.freeze({ w: 46, h: 12, accepts: Object.freeze(['food']), slots: Object.freeze([[-10, -3], [10, -3]]) }),
-  basket: Object.freeze({ w: 52, h: 30, accepts: Object.freeze(['food']), slots: Object.freeze([[-14, -12], [0, -14], [14, -12]]) }),
+  // a basket takes food, and on the farm an egg or a vegetable too ('speelplek-boerderij'; the street has neither)
+  basket: Object.freeze({ w: 52, h: 30, accepts: Object.freeze(['food', 'egg', 'veg']), slots: Object.freeze([[-14, -12], [0, -14], [14, -12]]) }),
   cup: Object.freeze({ w: 20, h: 22 }),
   pot: Object.freeze({ w: 28, h: 24, accepts: Object.freeze(['plant']), slots: Object.freeze([[0, -18]]) }),
   plant: Object.freeze({ w: 20, h: 40 }),
   toy: Object.freeze({ w: 28, h: 28 }),
   animal: Object.freeze({ w: 32, h: 30 }),
   letter: Object.freeze({ w: 28, h: 20 }),
+  // the farm ('speelplek-boerderij'): its animals (drawn by farm-art.js), eggs, hay and vegetables
+  beast: Object.freeze({ w: 60, h: 46 }),
+  bird: Object.freeze({ w: 30, h: 30 }),
+  egg: Object.freeze({ w: 14, h: 16 }),
+  hay: Object.freeze({ w: 46, h: 28 }),
+  veg: Object.freeze({ w: 24, h: 32 }),
 });
 
 /** What opens and closes (or turns on and off) and stays where it is. `holds`: it holds things (`hides`: only seen while open). */
-export const FIXED_KINDS = Object.freeze(['fridge', 'wardrobe', 'door', 'lamp', 'tap', 'curtain', 'shed', 'mailbox', 'car', 'streetlamp', 'awning']);
+export const FIXED_KINDS = Object.freeze(['fridge', 'wardrobe', 'door', 'lamp', 'tap', 'curtain', 'shed', 'mailbox', 'car', 'streetlamp', 'awning', 'barn', 'henhouse', 'patch', 'tractor']);
 
 const thing = (id, kind, x, y, extra = {}) => Object.freeze({ id, kind, x, y, ...extra });
 const fixed = (id, kind, box, extra = {}) => Object.freeze({ id, kind, box: Object.freeze(box), ...extra });
@@ -43,7 +50,9 @@ const holds = (accepts, slots, hides = true) => Object.freeze({ accepts: Object.
 /**
  * The places. `surfaces`: [y, x0, x1], where a thing can stand (the floor first). `fixed`: what stays put
  * (`box`: [x, y, w, h]). `things`: what the child can move, where it starts (`on`, `slot`: in a holder).
- * Free: the house. The full version adds the garden and the street.
+ * Free: the house. The full version adds the garden and the street, and the farm (`flag`: shown only while its
+ * release flag 'speelplek-boerderij' is on; speelplek.js). A fixed thing that `moves` (the tractor) stands that many
+ * units further while it is "open" (driven to the other side), and so does whatever it holds (boxOf, resolve).
  */
 export const SCENES = Object.freeze([
   Object.freeze({
@@ -140,6 +149,44 @@ export const SCENES = Object.freeze([
       thing('brief', 'letter', 0, 0, { on: 'brievenbus', slot: 0 }),
     ]),
   }),
+  // the farm (Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij."; release flag 'speelplek-boerderij'): a barn
+  // with hay (the pig and Punt inside), the meadow with the sheep and the cow, a hen, the henhouse with a chick and eggs,
+  // a vegetable patch with its watering can and a basket, and a tractor (Blokje at the wheel) that drives over and back
+  Object.freeze({
+    id: 'boerderij',
+    free: false,
+    flag: 'speelplek-boerderij',
+    surfaces: Object.freeze([
+      [420, 4, 396], // the yard
+      [306, 136, 396], // the meadow behind it
+      [404, 162, 300], // the vegetable patch's soil
+    ].map((s) => Object.freeze(s))),
+    fixed: Object.freeze([
+      fixed('stal', 'barn', [6, 196, 124, 224], { holds: holds(['beast', 'bird', 'hay', 'friend'], [[48, 418], [94, 418], [46, 322], [92, 322]]) }),
+      // the watering can at the end of the patch: a tap and it waters the vegetables (the patch's soil is a surface)
+      fixed('moestuin', 'patch', [132, 372, 28, 48]),
+      fixed('kippenhok', 'henhouse', [322, 326, 72, 94], { holds: holds(['bird', 'egg'], [[338, 390], [358, 390], [378, 390]]) }),
+      fixed('trekker', 'tractor', [148, 198, 140, 108], { holds: holds(['friend'], [[184, 274]], false), moves: Object.freeze([64, 0]) }),
+    ]),
+    things: Object.freeze([
+      thing('blokje', 'friend', 0, 0, { on: 'trekker', slot: 0 }),
+      thing('bol', 'friend', 46, 420),
+      thing('punt', 'friend', 0, 0, { on: 'stal', slot: 3 }),
+      thing('koe', 'beast', 366, 306),
+      thing('schaap', 'beast', 314, 306),
+      thing('varken', 'beast', 0, 0, { on: 'stal', slot: 1 }),
+      thing('kip', 'bird', 382, 420),
+      thing('kuiken', 'bird', 0, 0, { on: 'kippenhok', slot: 0 }),
+      thing('hooi', 'hay', 0, 0, { on: 'stal', slot: 2 }),
+      thing('mandje', 'basket', 280, 404),
+      thing('ei1', 'egg', 0, 0, { on: 'kippenhok', slot: 1, art: 'ei' }),
+      thing('ei2', 'egg', 0, 0, { on: 'kippenhok', slot: 2, art: 'ei' }),
+      thing('wortel', 'veg', 186, 404),
+      thing('kool', 'veg', 234, 404),
+      thing('pompoen', 'veg', 0, 0, { on: 'mandje', slot: 1 }),
+      thing('zonnehoed', 'hat', 0, 0, { on: 'blokje', slot: 0 }),
+    ]),
+  }),
 ]);
 
 export const SCENE_IDS = Object.freeze(SCENES.map((s) => s.id));
@@ -158,6 +205,18 @@ export function holderOf(scene, id) {
   const k = KINDS[thingOf(scene, id)?.kind];
   return k?.accepts ? { accepts: k.accepts, slots: k.slots, hides: false, fixed: false } : null;
 }
+
+/** Where a fixed thing stands now: its box, moved by `moves` while it is open (the tractor driven over). */
+export function boxOf(f, open = false) {
+  if (!f?.moves || !open) return f?.box;
+  return Object.freeze([f.box[0] + f.moves[0], f.box[1] + f.moves[1], f.box[2], f.box[3]]);
+}
+
+/** How far a fixed holder stands from its own box now ([dx, dy]): what it holds moves with it. */
+const shiftOf = (scene, st, id) => {
+  const f = fixedOf(scene, id);
+  return f?.moves && st.open?.[id] ? f.moves : [0, 0];
+};
 
 /** Can this fixed thing be opened and closed (turned on and off)? Every one can. */
 export const togglable = (scene, id) => !!fixedOf(scene, id);
@@ -227,7 +286,8 @@ export function resolve(scene, st) {
     if (!h || !slot || !h.accepts.includes(thingOf(scene, id)?.kind)) return (out[id] = free);
     if (h.fixed) {
       const closed = h.hides && !st.open[s.on];
-      return (out[id] = { x: slot[0], y: slot[1], hidden: closed, parent: s.on, depth: 1 });
+      const [dx, dy] = shiftOf(scene, st, s.on);
+      return (out[id] = { x: slot[0] + dx, y: slot[1] + dy, hidden: closed, parent: s.on, depth: 1 });
     }
     const p = visit(s.on, new Set([...seen, id]));
     return (out[id] = { x: p.x + slot[0], y: p.y + slot[1], hidden: p.hidden, parent: s.on, depth: p.depth + 1 });
@@ -256,7 +316,10 @@ function taken(st, holder, except) {
 /** The box a holder takes a thing on, in units: [x0, y0, x1, y1] (a little bigger than it is, for small fingers). */
 export function dropBox(scene, st, id, r = resolve(scene, st)) {
   const f = fixedOf(scene, id);
-  if (f) return [f.box[0], f.box[1], f.box[0] + f.box[2], f.box[1] + f.box[3]];
+  if (f) {
+    const b = boxOf(f, !!st.open?.[id]);
+    return [b[0], b[1], b[0] + b[2], b[1] + b[3]];
+  }
   const k = sizeOf(scene, id);
   const p = r[id];
   const pad = 10;
@@ -284,7 +347,8 @@ export function targetAt(scene, st, id, x, y) {
     const [x0, y0, x1, y1] = dropBox(scene, st, hid, r);
     if (x < x0 || x > x1 || y < y0 || y > y1) continue;
     const used = taken(st, hid, id);
-    const at = (slot) => (h.fixed ? slot : [r[hid].x + slot[0], r[hid].y + slot[1]]);
+    const [dx, dy] = h.fixed ? shiftOf(scene, st, hid) : [0, 0];
+    const at = (slot) => (h.fixed ? [slot[0] + dx, slot[1] + dy] : [r[hid].x + slot[0], r[hid].y + slot[1]]);
     let slot = -1;
     let d = Infinity;
     h.slots.forEach((s, k) => {

@@ -661,6 +661,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   car's doors swing open on their hinges at their front edge, the seats showing through the openings, instead of a lid at
   the back; a friend stays in the car ([Speelplek](../games/speelplek.md#playing)). Off (a kill): all three exactly as
   before. Tests in `tests/speelplek.test.js`; smoke part `speelplek_fijn` (on and off).
+  `'test'` since 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij. Verder boerderij spelletjes.", then
+  "Bouw alle spellen, achter preview per spel."): `'speelplek-boerderij'`, Speelplek's fourth place, the farm: a barn with
+  hay, the meadow with a cow, a sheep, a pig, a hen and a chick, a henhouse with eggs, a vegetable patch with its watering
+  can and a tractor that drives to the other side of the meadow and back with a friend in it; in the full version like
+  the garden and the street ([Speelplek](../games/speelplek.md#the-farm)). Off (a kill): the three places exactly as
+  before, the farm's button gone, a saved farm kept in the save. Tests in `tests/speelplek.test.js`; smoke part
+  `speelplek_boerderij` (on and off).
   `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
   Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
@@ -744,6 +751,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line; Aankleden's grown pieces in the catalog |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
+| `speelplek-boerderij` | Speelplek's place button Boerderij (the farm itself is a drawing: not marked) |
 | `elastiek-losmaken` | Elastiekjesbord's board (`#ek-board`) while it plays by round 2's rules |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
 | `en-us` | on an en-US device only: Settings › English (the language button) |

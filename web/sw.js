@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-456de4328d';
+const VERSION = 'bubbels-fad40d3cdd';
 const ASSETS = [
   './',
   'index.html',
@@ -421,6 +421,7 @@ const ASSETS = [
   'games/tuintje/tuintje.css',
   'games/tuintje/tuintje.js',
   'games/speelplek/art.js',
+  'games/speelplek/farm-art.js',
   'games/speelplek/meta.js',
   'games/speelplek/rules.js',
   'games/speelplek/speelplek.css',
@@ -606,7 +607,7 @@ const HASHES = {
   './': '812e43aaa44e85f7',
   'index.html': '812e43aaa44e85f7',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': 'a0c9ca4575276394',
+  'css/groot.css': '28b83246041a8f15',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -617,7 +618,7 @@ const HASHES = {
   'js/i18n.js': 'e061148dfd400f4a',
   'js/en-us.js': 'c191c4ced92971ef',
   'js/games.js': 'e1debf2e4b322e85',
-  'js/release.js': '12d79c5501b16ee4',
+  'js/release.js': 'a571ce5e2e11f37d',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1020,12 +1021,13 @@ const HASHES = {
   'games/tuintje/strings.js': 'aba036f804f7bc05',
   'games/tuintje/tuintje.css': '2d7f56b5236be404',
   'games/tuintje/tuintje.js': '66ad4c315e437abb',
-  'games/speelplek/art.js': '92114a401078bf01',
+  'games/speelplek/art.js': '9e6ec00b8539fd62',
+  'games/speelplek/farm-art.js': '250be0b0824b741e',
   'games/speelplek/meta.js': 'f10dabbcaab38f90',
-  'games/speelplek/rules.js': '425566907d36cb10',
-  'games/speelplek/speelplek.css': '032e592640613cc9',
-  'games/speelplek/speelplek.js': '1009c264e01e976c',
-  'games/speelplek/strings.js': '392b5648d5ef0a19',
+  'games/speelplek/rules.js': '30b4e53860831447',
+  'games/speelplek/speelplek.css': 'c6656b243364cc31',
+  'games/speelplek/speelplek.js': '0dde2f087b7d60bd',
+  'games/speelplek/strings.js': 'baeecdbfab73705e',
   'games/rusttafel/art.js': '14eac8f295e62e44',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
   'games/rusttafel/rusttafel.css': 'f619dc4053457fa3',

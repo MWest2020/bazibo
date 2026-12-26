@@ -5,7 +5,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { W, H, KINDS, SCENES, SCENE_IDS, FREE_SCENES, FRIENDS, MAX_THINGS, sceneById, thingOf, fixedOf, holderOf, startState, resolve, land, nextSurface, targetAt, dropAt, putInto, step, toggle, drawOrder, dropBox, encode, decode, encodeOpen, unknownEntries, unknownOpen, isInside } from '../web/games/speelplek/rules.js';
+import { FARM_ART, FARM_FRAMES, farmSvg, eggArt } from '../web/games/speelplek/farm-art.js';
+import { W, H, KINDS, SCENES, SCENE_IDS, FREE_SCENES, FRIENDS, MAX_THINGS, sceneById, thingOf, fixedOf, holderOf, startState, resolve, land, nextSurface, targetAt, dropAt, putInto, step, toggle, drawOrder, dropBox, encode, decode, encodeOpen, unknownEntries, unknownOpen, isInside, boxOf } from '../web/games/speelplek/rules.js';
 import { allArt, thingSvg, drawnSize, sceneSvg, fixedSvg, fixedArt, lightArt, frontArt, tileSvg, SUN_AT, SUN_R } from '../web/games/speelplek/art.js';
 import { meta } from '../web/games/speelplek/meta.js';
 import { sanitizePayload } from '../web/js/transfer.js';
@@ -55,8 +56,9 @@ function sound(sc, st, label) {
 
 // ---------- the places ----------
 
-test('three places: the house free, the garden and the street in the full version', () => {
-  assert.deepEqual([...SCENE_IDS], ['huis', 'tuin', 'straat']);
+test('four places: the house free, the garden, the street and the farm (behind its flag) in the full version', () => {
+  assert.deepEqual([...SCENE_IDS], ['huis', 'tuin', 'straat', 'boerderij']);
+  assert.deepEqual(SCENES.filter((s) => s.flag).map((s) => [s.id, s.flag]), [['boerderij', 'speelplek-boerderij']], 'only the farm has a flag');
   assert.deepEqual([...FREE_SCENES], ['huis']);
   for (const id of SCENE_IDS) {
     assert.equal(meta.isLocked(id, true), false, `${id} owned`);
@@ -65,7 +67,7 @@ test('three places: the house free, the garden and the street in the full versio
   assert.equal(meta.id, 'speelplek');
   assert.equal(meta.group, 'creative');
   assert.equal(meta.free, 1);
-  assert.equal(meta.total, 3);
+  assert.equal(meta.total, 4);
 });
 
 test('every place: Blokje, Bol and Punt, unique ids, at most MAX_THINGS, surfaces inside it, fixed things inside it', () => {
@@ -94,6 +96,10 @@ test('what a child can do in each place: open something, put food or a flower or
     assert.ok(sc.fixed.length >= 3, `${sc.id}: things to open or turn on`);
     assert.ok(sc.things.some((t) => t.kind === 'hat'), `${sc.id}: a hat to put on`);
     assert.ok(sc.things.some((t) => ['plate', 'pot', 'basket'].includes(t.kind)), `${sc.id}: a thing to put things in`);
+    for (const f of sc.fixed.filter((x) => x.moves)) {
+      const [x, y, w, h] = boxOf(f, true);
+      assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H, `${sc.id}: ${f.id} driven over stays inside`);
+    }
   }
 });
 
@@ -376,18 +382,24 @@ test('the art: every drawing without ids, url(#), styles, scripts or text; each 
     assert.notEqual(sceneSvg(sc.id, false), sceneSvg(sc.id, true), `${sc.id}: night differs`);
   }
   assert.match(tileSvg(), /^<svg viewBox="0 0 120 120"/);
+  // the farm's drawings (farm-art.js), also those only the farm games draw (the horse, the young ones, the eggs with marks)
+  for (const [id, art] of Object.entries(FARM_ART)) {
+    assert.ok(FARM_FRAMES[id], `${id}: a frame`);
+    for (const svg of [art, farmSvg(id)]) assert.ok(!/\sid=|url\(|\sstyle=|<style|<text|<script|<image|<use/.test(svg), `${id}: clean`);
+  }
+  for (const m of [null, 'stripes', 'dots', 'zigzag', 'hearts']) assert.ok(!/\sid=|url\(|\sstyle=/.test(eggArt('#ffd166', m)), `egg ${m}`);
 });
 
 test('names in every language for everything a screen reader says', () => {
   const T = allStrings();
-  const keys = ['games.speelplek', 'speelplek.title', 'speelplek.howText', 'speelplek.lockedLead', 'speelplek.picked', 'speelplek.in', 'speelplek.moved'];
+  const keys = ['games.speelplek', 'speelplek.title', 'speelplek.howText', 'speelplek.lockedLead', 'speelplek.lockedLeadFarm', 'speelplek.picked', 'speelplek.in', 'speelplek.moved'];
   for (const sc of SCENES) {
     keys.push(`speelplek.place.${sc.id}`);
     for (const x of [...sc.things, ...sc.fixed]) keys.push(`speelplek.n.${x.id}`);
     for (const f of sc.fixed) keys.push(`speelplek.on.${f.id}`, `speelplek.off.${f.id}`);
     for (const x of [...sc.things, ...sc.fixed]) if (holderOf(sc, x.id)) keys.push(`speelplek.at.${x.id}`);
   }
-  for (const lang of ['nl', 'en', 'de', 'fr', 'es']) for (const k of keys) assert.ok(typeof T[lang]?.[k] === 'string' && T[lang][k].length, `${lang}: ${k}`);
+  for (const lang of ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr']) for (const k of keys) assert.ok(typeof T[lang]?.[k] === 'string' && T[lang][k].length, `${lang}: ${k}`);
   // never "jongens"/"meisjes", never he/she for a friend
   for (const lang of ['nl', 'en', 'de']) {
     const all = Object.entries(T[lang]).filter(([k]) => k.startsWith('speelplek.')).map(([, v]) => v).join(' ');
@@ -479,4 +491,50 @@ test("'speelplek-fijn': a bigger day-and-night button, by night what opens dims 
   assert.match(css, /\.sp-fijn \.sp-hud \.sp-tools \{ align-items: center; \}/, 'the reset button beside it in the middle');
   assert.match(css, /#sp-scene\.night\.fijn #sp-fixed-art \{ filter: brightness\(0\.86\) saturate\(0\.88\); \}/, 'what opens as dark as the things by night');
   assert.ok(!/#sp-light[^{}]*\{[^}]*filter/.test(css.replace(/\/\*[\s\S]*?\*\//g, '')), 'the light layer is never darkened');
+});
+
+// The farm ('speelplek-boerderij'; Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij.")
+test("the farm: a barn, a henhouse, a watering can and a tractor; cow, sheep, pig, hen, chick, eggs, hay, vegetables", () => {
+  const sc = sceneById('boerderij');
+  assert.equal(sc.free, false);
+  assert.deepEqual(sc.fixed.map((f) => f.kind), ['barn', 'patch', 'henhouse', 'tractor']);
+  for (const id of ['koe', 'schaap', 'varken', 'kip', 'kuiken', 'ei1', 'ei2', 'hooi', 'wortel', 'kool', 'pompoen', 'mandje']) assert.ok(thingOf(sc, id), id);
+  assert.equal(meta.isLocked('boerderij', false), true);
+  assert.equal(meta.isLocked('boerderij', true), false);
+  // the barn takes the animals, the hay and a friend; the henhouse a hen, a chick or an egg; the basket eggs and vegetables
+  let st = startState(sc);
+  for (const f of sc.fixed) st = toggle(sc, st, f.id);
+  assert.equal(putInto(sc, st, 'koe', 'stal')?.holder, 'stal');
+  assert.equal(putInto(sc, st, 'ei1', 'mandje')?.holder, 'mandje');
+  assert.equal(putInto(sc, st, 'wortel', 'mandje')?.holder, 'mandje');
+  assert.equal(st.things.pompoen.on, 'mandje', 'the pumpkin starts in the basket');
+  assert.equal(putInto(sc, st, 'koe', 'kippenhok'), null, 'no cow in the henhouse');
+  assert.equal(putInto(sc, st, 'kip', 'kippenhok'), null, 'the henhouse is full: the chick and two eggs');
+  assert.equal(putInto(sc, putInto(sc, st, 'ei1', 'mandje').state, 'kip', 'kippenhok')?.holder, 'kippenhok', 'an egg out, the hen in');
+  assert.equal(putInto(sc, st, 'koe', 'trekker'), null, 'only a friend drives');
+  // the street's basket took food before and still does; it holds no egg or vegetable of its own
+  assert.ok(!sceneById('straat').things.some((t) => ['egg', 'veg'].includes(t.kind)));
+});
+
+test('the tractor drives over and back; the friend in it (and the hat on that friend) rides along, and so does its drop box', () => {
+  const sc = sceneById('boerderij');
+  let st = startState(sc);
+  const t = fixedOf(sc, 'trekker');
+  const r0 = resolve(sc, st);
+  assert.equal(r0.blokje.parent, 'trekker');
+  const box0 = dropBox(sc, st, 'trekker');
+  st = toggle(sc, st, 'trekker');
+  const r1 = resolve(sc, st);
+  assert.equal(r1.blokje.x, r0.blokje.x + t.moves[0]);
+  assert.equal(r1.zonnehoed.x, r0.zonnehoed.x + t.moves[0], 'the hat on Blokje too');
+  assert.deepEqual(dropBox(sc, st, 'trekker'), [box0[0] + t.moves[0], box0[1], box0[2] + t.moves[0], box0[3]]);
+  // a friend let go where the tractor is now goes into it; where it was, not
+  st = dropAt(sc, st, 'blokje', 40, 420).state;
+  assert.equal(targetAt(sc, st, 'punt', box0[0] + 30, box0[1] + 60), null);
+  assert.equal(targetAt(sc, st, 'punt', box0[0] + 130, box0[1] + 60)?.holder, 'trekker');
+  st = putInto(sc, st, 'punt', 'trekker').state;
+  const back = decode(sc, encode(sc, st), encodeOpen(sc, st));
+  assert.deepEqual(resolve(sc, back), resolve(sc, st), 'a tractor driven over with a friend in it saves and loads the same');
+  st = toggle(sc, st, 'trekker');
+  assert.equal(resolve(sc, st).punt.x, r0.blokje.x, 'and back');
 });

@@ -6,7 +6,8 @@
 import { friendSvg, pieceSvg, accessoryOn } from '../aankleden/art.js';
 import { ingredientSvg } from '../keuken/art.js';
 import { GARDEN_ART, GARDEN_FRAMES } from '../tuintje/garden-art.js';
-import { W, H, KINDS, sceneById, thingOf, fixedOf } from './rules.js';
+import { FARM_ART, FARM_FRAMES } from './farm-art.js';
+import { W, H, KINDS, SCENES, sceneById, thingOf, fixedOf, boxOf } from './rules.js';
 
 export const INK = '#28245c';
 const L = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
@@ -27,7 +28,7 @@ const glow = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffe9a
 
 const SKY = { day: '#cdeefc', night: '#26315f' };
 /** Where the sun (by night the moon) stands in each place's sky, its radius: a tap there turns day into night ('speelplek-zon'). */
-export const SUN_AT = Object.freeze({ huis: Object.freeze([360, 36]), tuin: Object.freeze([354, 44]), straat: Object.freeze([300, 36]) });
+export const SUN_AT = Object.freeze({ huis: Object.freeze([360, 36]), tuin: Object.freeze([354, 44]), straat: Object.freeze([300, 36]), boerderij: Object.freeze([352, 40]) });
 export const SUN_R = 15;
 
 function skyBits(night, sun = [352, 40]) {
@@ -95,9 +96,41 @@ ${[40, 120, 200, 280, 360].map((x) => `<path d="M${x} 420v20" stroke="#9aa1b3" s
 ${night ? `<rect width="${W}" height="${H}" fill="#0d1440" opacity="0.26"/>` : ''}`;
 }
 
+/** A small mill far off on the hills, its sails still (nothing moves by itself). */
+function windmill(night) {
+  const cx = 300;
+  const cy = 128;
+  const sail = (a) => {
+    const r = (a * Math.PI) / 180;
+    const ex = (cx + Math.cos(r) * 34).toFixed(1);
+    const ey = (cy + Math.sin(r) * 34).toFixed(1);
+    const px = (Math.cos(r + Math.PI / 2) * 6).toFixed(1);
+    const py = (Math.sin(r + Math.PI / 2) * 6).toFixed(1);
+    return `<path d="M${cx} ${cy}L${ex} ${ey}" ${L}/><path d="M${(cx + Math.cos(r) * 10).toFixed(1)} ${(cy + Math.sin(r) * 10).toFixed(1)}L${ex} ${ey}l${px} ${py}L${(cx + Math.cos(r) * 10 + Number(px)).toFixed(1)} ${(cy + Math.sin(r) * 10 + Number(py)).toFixed(1)}Z" fill="${night ? '#5a6488' : '#fff6e0'}" ${LT}/>`;
+  };
+  return `<path d="M${cx - 10} 190L${cx - 6} ${cy + 4}H${cx + 6}L${cx + 10} 190Z" fill="${night ? '#6b5a6e' : '#c98a5a'}" ${L}/><path d="M${cx - 8} ${cy + 6}L${cx} ${cy - 6}L${cx + 8} ${cy + 6}Z" fill="${night ? '#4a3f6b' : '#8c5d3c'}" ${LT}/>${[45, 135, 225, 315].map(sail).join('')}<circle cx="${cx}" cy="${cy}" r="3" fill="${INK}"/>`;
+}
+
+/** The farm ('speelplek-boerderij'): hills and a field far off, the fence of the meadow, the meadow, the yard. The
+ *  barn, the henhouse, the vegetable patch and the tractor are what opens (FIXED_ART), drawn on top. */
+function farmScene(night) {
+  const hill = night ? '#35593b' : '#c6ecb4';
+  const meadow = night ? '#3f6a45' : '#a7dc92';
+  const yard = night ? '#4d5a40' : '#e4edc0';
+  return `<rect width="${W}" height="${H}" fill="${night ? SKY.night : SKY.day}"/>${skyBits(night, SUN_AT.boerderij)}
+<path d="M0 214Q70 168 150 196T300 182T400 196V310H0Z" fill="${hill}"/>
+<path d="M190 200Q250 176 330 190L400 186V230H170Z" fill="${night ? '#5a5a3c' : '#f2d98a'}"/>${[206, 226, 246, 266, 286, 306, 326, 346, 366, 386].map((x) => `<path d="M${x} 196l-6 30" stroke="${night ? '#4a4a30' : '#d9b860'}" stroke-width="2"/>`).join('')}${windmill(night)}
+<path d="M0 238Q120 222 220 236T400 230V316H0Z" fill="${meadow}"/>
+${[150, 196, 242, 288, 334, 380].map((x) => `<rect x="${x}" y="246" width="9" height="40" rx="3" fill="#c98a5a" ${LT}/>`).join('')}<path d="M136 256H400M136 274H400" ${L} stroke-width="3"/><path d="M136 256H400M136 274H400" stroke="#e2b07a" stroke-width="1.6"/>
+<path d="M0 306H400V440H0Z" fill="${yard}"/><path d="M0 306Q200 296 400 306" fill="none" stroke="${night ? '#2f5236' : '#86c56f'}" stroke-width="5"/>
+${[[160, 318], [262, 330], [380, 312], [30, 436], [236, 436]].map(([x, y]) => `<path d="M${x} ${y}l3-7 3 7M${x + 8} ${y}l2-5 2 5" fill="none" stroke="${night ? '#2f5236' : '#5fa84c'}" stroke-width="2"/>`).join('')}
+<path d="M150 440Q200 380 300 360T400 352V368Q300 378 230 440Z" fill="${night ? '#5b5a45' : '#ecdcaa'}"/>
+${night ? `<rect width="${W}" height="${H}" fill="#0d1440" opacity="0.24"/>` : ''}`;
+}
+
 /** The place's background: walls, floors, the sky by day or night (the things and what opens are drawn on top). */
 export function sceneSvg(sceneId, night = false) {
-  const inner = sceneId === 'tuin' ? gardenScene(night) : sceneId === 'straat' ? streetScene(night) : houseScene(night);
+  const inner = sceneId === 'tuin' ? gardenScene(night) : sceneId === 'straat' ? streetScene(night) : sceneId === 'boerderij' ? farmScene(night) : houseScene(night);
   return `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">${inner}</svg>`;
 }
 
@@ -208,6 +241,48 @@ const FIXED_ART = {
     if (fijn && open) return `${cabin}${carInside([x, y])}`;
     return `${cabin}<path d="M${x + 36} ${y + 40}L${x + 52} ${y + 10}H${x + 82}V${y + 40}ZM${x + 90} ${y + 40}V${y + 10}H${x + 120}L${x + 138} ${y + 40}Z" fill="${open ? '#e9f6ff' : '#bfe8fb'}" opacity="0.5"/>`;
   },
+  // ---- the farm ('speelplek-boerderij') ----
+  barn: ([x, y, w, h], open, night) => {
+    const red = '#e5604d';
+    const trim = '#fff6e0';
+    const roof = `<path d="M${x - 4} ${y + 62}L${x + w / 2} ${y}L${x + w + 4} ${y + 62}Z" fill="#a8483f" ${L}/><path d="M${x + 6} ${y + 60}L${x + w / 2} ${y + 12}L${x + w - 6} ${y + 60}Z" fill="${red}" ${LT}/>`;
+    const walls = `<rect x="${x}" y="${y + 58}" width="${w}" height="${h - 58}" fill="${red}" ${L}/>${[1, 2, 3, 4, 5].map((k) => `<path d="M${x + (k * w) / 6} ${y + 60}V${y + h}" stroke="#cc5444" stroke-width="2"/>`).join('')}`;
+    // the hay door high in the gable, hay spilling over its sill
+    const loft = `<rect x="${x + w / 2 - 13}" y="${y + 26}" width="26" height="22" fill="#6b4a32" ${L}/><rect x="${x + w / 2 - 13}" y="${y + 26}" width="26" height="22" fill="none" stroke="${trim}" stroke-width="3"/><path d="M${x + w / 2 - 11} ${y + 48}q4-10 11-6q6-6 11 6z" fill="#f2cf6b" ${LT}/><path d="M${x + w / 2 - 6} ${y + 50}l-2 5M${x + w / 2 + 3} ${y + 50}l1 5" stroke="#d9a93c" stroke-width="1.6"/>`;
+    const dx = x + 12;
+    const dy = y + 64;
+    const dw = w - 24;
+    const dh = h - 64;
+    const brace = (bx) => `<rect x="${bx}" y="${dy}" width="${dw / 2}" height="${dh}" fill="${red}" ${L}/><rect x="${bx + 4}" y="${dy + 4}" width="${dw / 2 - 8}" height="${dh - 8}" fill="none" stroke="${trim}" stroke-width="3.5"/><path d="M${bx + 4} ${dy + 4}L${bx + dw / 2 - 4} ${dy + dh - 4}M${bx + dw / 2 - 4} ${dy + 4}L${bx + 4} ${dy + dh - 4}" stroke="${trim}" stroke-width="3.5"/>`;
+    if (!open) return `${roof}${walls}${loft}${brace(dx)}${brace(dx + dw / 2)}<rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="none" ${L}/>`;
+    const inside = `<rect x="${dx}" y="${dy}" width="${dw}" height="${dh}" fill="#6b4a32" ${L}/><path d="M${dx + 4} ${dy + 10}H${dx + dw - 4}" stroke="#5a3d28" stroke-width="2"/>
+<rect x="${dx + 2}" y="324" width="${dw - 4}" height="6" fill="#c98a5a" ${LT}/><path d="M${dx + 6} 330V${y + h - 2}M${dx + dw - 6} 330V${y + h - 2}" ${L} stroke-width="3"/>
+<path d="M${dx + 2} ${y + h - 2}q${dw / 4} -16 ${dw / 2} -4q${dw / 4} -14 ${dw / 2 - 4} 2z" fill="#f2cf6b" ${LT}/>`;
+    const doors = `<path d="M${dx} ${dy}l-10 6v${dh - 6}h10z" fill="${red}" ${L}/><path d="M${dx + dw} ${dy}l10 6v${dh - 6}h-10z" fill="${red}" ${L}/>`;
+    return `${roof}${walls}${loft}${inside}${doors}`;
+  },
+  henhouse: ([x, y, w, h], open, night) => {
+    const body = `<path d="M${x + 6} ${y + 68}V${y + h}M${x + w - 6} ${y + 68}V${y + h}" ${L} stroke-width="5"/><path d="M${x + 6} ${y + 68}V${y + h}M${x + w - 6} ${y + 68}V${y + h}" stroke="#a06e48" stroke-width="2.4"/>
+<path d="M${x - 14} ${y + h}L${x + 4} ${y + 58}" ${L} stroke-width="6"/><path d="M${x - 14} ${y + h}L${x + 4} ${y + 58}" stroke="#e9c38a" stroke-width="3"/>
+<rect x="${x}" y="${y + 22}" width="${w}" height="${48}" rx="3" fill="#f4c27a" ${L}/>${[1, 2, 3].map((k) => `<path d="M${x + 2} ${y + 22 + k * 12}H${x + w - 2}" stroke="#d9a05a" stroke-width="2"/>`).join('')}
+<path d="M${x - 6} ${y + 26}L${x + w / 2} ${y}L${x + w + 6} ${y + 26}Z" fill="#7f9ccf" ${L}/>`;
+    if (!open) return `${body}<rect x="${x + 10}" y="${y + 30}" width="${w - 20}" height="34" rx="4" fill="#e9a85a" ${L}/><path d="M${x + w / 2 - 8} ${y + 64}v-12a8 8 0 0 1 16 0v12z" fill="${night ? '#1c2348' : '#5a3d28'}" ${LT}/><circle cx="${x + w - 18}" cy="${y + 44}" r="2.6" fill="#ffd166" ${LT}/>`;
+    return `${body}<rect x="${x + 4}" y="${y + 28}" width="${w - 8}" height="38" rx="3" fill="#7a5838" ${LT}/>${[0, 1, 2].map((k) => `<path d="M${x + 8 + k * 22} ${y + 64}q10-9 20 0z" fill="#f2cf6b" ${LT}/>`).join('')}
+<path d="M${x + 10} ${y + 70}h${w - 20}l6 14h-${w - 8}z" fill="#e9a85a" ${L}/>`;
+  },
+  // the vegetable patch (its soil is a surface of the place) with the watering can at its left end: on, the can tips
+  // and pours over the patch
+  patch: ([x, y, w, h], on) => {
+    const bx = x + 30;
+    const bed = `<path d="M${bx} 420Q${bx + 2} 404 ${bx + 12} 404H${bx + 126}Q${bx + 136} 404 ${bx + 138} 420Z" fill="#8c5d3c" ${L}/>${[0, 1, 2].map((k) => `<path d="M${bx + 16 + k * 44} 412h18" stroke="#6b4228" stroke-width="2.4"/>`).join('')}`;
+    const can = `<path d="M-6 -20q6-10 12 0" fill="none" ${L} stroke-width="3"/><path d="M7 -8L21 -22" ${L} stroke-width="5"/><path d="M7 -8L21 -22" stroke="#7cc6fe" stroke-width="2.4"/><ellipse cx="22" cy="-23" rx="4.4" ry="2.6" transform="rotate(-45 22 -23)" fill="#5b6ee1" ${LT}/><path d="M-11 -2L-9 -20H7L9 -2Z" fill="#7cc6fe" ${L}/><path d="M-7 -15H5" stroke="#bfe8fb" stroke-width="2.4"/>`;
+    if (!on) return `${bed}<g transform="translate(${x + 12} ${y + h - 2})">${can}</g>`;
+    const water = `<g class="sp-water" fill="none" stroke="#5fb4f0" stroke-width="3" stroke-linecap="round" stroke-dasharray="4 7">${[0, 1, 2].map((k) => `<path d="M${x + 34} ${y + 12 + k * 3}q${30 + k * 18} -6 ${54 + k * 34} ${30 - k * 2}"/>`).join('')}</g>`;
+    return `${bed}${water}<g transform="translate(${x + 16} ${y + h - 10}) rotate(28)">${can}</g>`;
+  },
+  // the tractor's cabin, behind the friend who drives it (its body and wheels are frontArt, in front of the friend)
+  tractor: ([x, y], open, night) => `<path d="M${x + 14} ${y + 4}H${x + 76}V${y + 10}H${x + 14}Z" fill="#2f8f4e" ${L}/><path d="M${x + 18} ${y + 10}V${y + 62}M${x + 72} ${y + 10}V${y + 62}" ${L} stroke-width="5"/><path d="M${x + 18} ${y + 10}V${y + 62}M${x + 72} ${y + 10}V${y + 62}" stroke="#2f8f4e" stroke-width="2.4"/>
+<rect x="${x + 20}" y="${y + 12}" width="50" height="48" fill="${night ? '#3a4676' : '#bfe8fb'}" opacity="0.55"/>`,
   awning: ([x, y, w, h], open) => {
     const n = 6;
     const sw = w / n;
@@ -224,7 +299,7 @@ const FIXED_ART = {
  */
 export function fixedArt(sceneId, id, open = false, night = false, fijn = false) {
   const f = fixedOf(sceneById(sceneId), id);
-  return f ? `<g data-fixed="${f.kind}">${FIXED_ART[f.kind]?.(f.box, open, night, fijn) || ''}</g>` : '';
+  return f ? `<g data-fixed="${f.kind}">${FIXED_ART[f.kind]?.(boxOf(f, open), open, night, fijn) || ''}</g>` : '';
 }
 
 /** With 'speelplek-fijn': the light a fixed thing gives as it is now (the open fridge's inside, a lamp on), or ''. */
@@ -237,7 +312,7 @@ export function lightArt(sceneId, id, open = false) {
 export function fixedSvg(sceneId, id, open = false, night = false, fijn = false) {
   const f = fixedOf(sceneById(sceneId), id);
   if (!f) return '';
-  const [x, y, w, h] = f.box;
+  const [x, y, w, h] = boxOf(f, open);
   return svgOf([x - FIXED_PAD, y - FIXED_PAD, w + 2 * FIXED_PAD, h + 2 * FIXED_PAD], fixedArt(sceneId, id, open, night, fijn) + (fijn ? lightArt(sceneId, id, open) : ''), 'sp-fixed-art');
 }
 
@@ -257,9 +332,21 @@ function carFrontOpen([x, y], parts) {
   return `${body}${parts}${door(x + 84, 20, 12)}${door(x + 136, 22, 28)}`;
 }
 
+/** The tractor's body in front of the friend who drives it: the hood and the grille, the step, a big back wheel and a
+ *  small front wheel, a little chimney. Faces right, like the car. */
+function tractorFront([x, y]) {
+  const wheel = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#3a3f55" ${L}/>${[0, 45, 90, 135].map((a) => `<path d="M${(cx + Math.cos((a * Math.PI) / 180) * (r - 2)).toFixed(1)} ${(cy + Math.sin((a * Math.PI) / 180) * (r - 2)).toFixed(1)}L${(cx - Math.cos((a * Math.PI) / 180) * (r - 2)).toFixed(1)} ${(cy - Math.sin((a * Math.PI) / 180) * (r - 2)).toFixed(1)}" stroke="#5b6372" stroke-width="3"/>`).join('')}<circle cx="${cx}" cy="${cy}" r="${r * 0.42}" fill="#ffd166" ${L}/><circle cx="${cx}" cy="${cy}" r="${r * 0.14}" fill="${INK}"/>`;
+  return `<path d="M${x + 104} ${y + 40}V${y + 18}h7v22" fill="#5b6372" ${LT}/><path d="M${x + 102} ${y + 18}h11" ${L} stroke-width="3"/>
+<path d="M${x + 10} ${y + 62}H${x + 74}L${x + 78} ${y + 40}H${x + 128}Q${x + 136} ${y + 40} ${x + 136} ${y + 48}V${y + 78}H${x + 10}Z" fill="#3fae5e" ${L}/>
+<path d="M${x + 82} ${y + 46}H${x + 126}" stroke="#7fd394" stroke-width="3"/><rect x="${x + 126}" y="${y + 50}" width="8" height="18" rx="2" fill="#2f8f4e" ${LT}/><path d="M${x + 128} ${y + 54}h4M${x + 128} ${y + 59}h4M${x + 128} ${y + 64}h4" stroke="#bfe8c8" stroke-width="1.6"/>
+<rect x="${x + 130}" y="${y + 44}" width="7" height="6" rx="2" fill="#fff1b8" ${LT}/>
+${wheel(x + 38, y + 78, 28)}${wheel(x + 114, y + 90, 16)}`;
+}
+
 /** What is drawn in front of the things a fixed thing holds: the car's body over the friends in it (or ''). */
 export function frontArt(sceneId, id, open = false, fijn = false) {
   const f = fixedOf(sceneById(sceneId), id);
+  if (f?.kind === 'tractor') return `<g data-front="tractor">${tractorFront(boxOf(f, open))}</g>`;
   if (!f || f.kind !== 'car') return '';
   const [x, y] = f.box;
   if (fijn && open) {
@@ -295,6 +382,8 @@ const OWN = {
 };
 
 const FOOD_BOX = [4, 4, 56, 56]; // Keukentje's food stands on about y 60 of its 64 x 64 box
+/** The farm's kinds, drawn by farm-art.js (a thing's `art` names its drawing when it is not its id: the eggs). */
+const FARM_KINDS = new Set(['beast', 'bird', 'egg', 'hay', 'veg']);
 
 /** A movable thing on its own, standing on its foot point (the bottom middle of the svg). */
 export function thingSvg(sceneId, id, cls = '') {
@@ -307,6 +396,11 @@ export function thingSvg(sceneId, id, cls = '') {
   if (t.kind === 'friend') return `<svg${cls ? ` class="${cls}"` : ''} viewBox="${vb(FRIEND_VB)}" aria-hidden="true">${friendSvg(id, [], {}, { viewBox: FRIEND_VB }).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg>`;
   if (t.kind === 'hat') return pieceSvg(id).replace('<svg ', `<svg${cls ? ` class="${cls}"` : ''} `);
   if (t.kind === 'food') return ingredientSvg(id).replace(/^<svg[^>]*>/, `<svg${cls ? ` class="${cls}"` : ''} viewBox="${FOOD_BOX.join(' ')}" aria-hidden="true">`);
+  if (FARM_KINDS.has(t.kind)) {
+    const art = t.art || id;
+    const fr = FARM_FRAMES[art] || [-w / 2, -h, w / 2, 0];
+    return svgOf([fr[0] - 1, fr[1] - 1, fr[2] - fr[0] + 2, fr[3] - fr[1] + 2], FARM_ART[art] || '', cls);
+  }
   if (t.kind === 'plant' || t.kind === 'animal') {
     const fr = GARDEN_FRAMES[id] || [-w / 2, -h, w / 2, 0];
     return svgOf([fr[0] - 1, fr[1] - 1, fr[2] - fr[0] + 2, fr[3] - fr[1] + 2], GARDEN_ART[id] || '', cls);
@@ -326,6 +420,10 @@ export function drawnSize(sceneId, id) {
   if (!t) return { w: 10, h: 10 };
   const k = KINDS[t.kind];
   if (t.kind === 'friend') return { w: k.w, h: Math.round((k.w * FRIEND_VB.h) / FRIEND_VB.w) };
+  if (FARM_KINDS.has(t.kind)) {
+    const fr = FARM_FRAMES[t.art || t.id];
+    if (fr) return { w: Math.round(fr[2] - fr[0] + 2), h: Math.round(fr[3] - fr[1] + 2) };
+  }
   if (t.kind === 'plant' || t.kind === 'animal') {
     const fr = GARDEN_FRAMES[t.id];
     const s = t.kind === 'plant' ? 0.72 : 1;
@@ -343,6 +441,7 @@ export const RESET_ICON = '<path d="M5 12a7 7 0 1 0 2.2-5.1" fill="none" stroke=
 /** The little picture on each place's button. */
 export function placeIcon(sceneId) {
   if (sceneId === 'tuin') return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="10" fill="#cdeefc"/><path d="M2 32h44v4q0 10-10 10H12Q2 46 2 36z" fill="#a7dc92"/><rect x="21" y="18" width="6" height="16" fill="#8c5d3c" ${LT}/><circle cx="24" cy="16" r="10" fill="#7cc47a" ${LT}/><circle cx="20" cy="14" r="2" fill="#e8412f"/><circle cx="28" cy="18" r="2" fill="#e8412f"/></svg>`;
+  if (sceneId === 'boerderij') return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="10" fill="#cdeefc"/><path d="M2 34h44v2q0 10-10 10H12Q2 46 2 36z" fill="#a7dc92"/><path d="M8 22L20 10L32 22z" fill="#8c3b36" ${LT}/><rect x="10" y="21" width="20" height="17" fill="#d9534a" ${LT}/><rect x="15" y="27" width="10" height="11" fill="#d9534a" ${LT}/><path d="M15 27l10 11M25 27l-10 11" stroke="#fff6e0" stroke-width="2"/><rect x="33" y="28" width="9" height="9" rx="2" fill="#f2cf6b" ${LT}/></svg>`;
   if (sceneId === 'straat') return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="10" fill="#cdeefc"/><rect x="2" y="38" width="44" height="8" fill="#cfd3dc"/><path d="M8 30q1-5 6-5h18q5 0 7 5v7H8z" fill="#ff6f61" ${LT}/><path d="M14 25l4-7h12l4 7z" fill="#7cc6fe" ${LT}/><circle cx="15" cy="38" r="4" fill="#3a3f55" ${LT}/><circle cx="33" cy="38" r="4" fill="#3a3f55" ${LT}/></svg>`;
   return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="2" y="2" width="44" height="44" rx="10" fill="#cdeefc"/><path d="M24 8L6 22h36z" fill="#e5604d" ${LT}/><rect x="10" y="22" width="28" height="22" fill="#fff1d6" ${LT}/><rect x="15" y="27" width="8" height="7" fill="#bfe8fb" ${LT}/><rect x="27" y="30" width="7" height="14" fill="#5b6ee1" ${LT}/></svg>`;
 }
@@ -369,8 +468,8 @@ export function howSvg() {
 /** Every drawing this game makes, for the tests (no ids, url(#), styles or text). */
 export function allArt() {
   const out = [tileSvg(), howSvg(), SUN_ICON, MOON_ICON, RESET_ICON];
-  for (const sc of ['huis', 'tuin', 'straat']) {
-    const s = sceneById(sc);
+  for (const s of SCENES) {
+    const sc = s.id;
     out.push(sceneSvg(sc, false), sceneSvg(sc, true), placeIcon(sc));
     for (const f of s.fixed) {
       for (const open of [false, true]) {
