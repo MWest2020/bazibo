@@ -20,7 +20,7 @@ import * as T from './tray.js';
 import * as SC from './scenes.js';
 import { smoothLook, drawSand, drawTray } from './sand-draw.js';
 import { activitySvg, swatchSvg, toolSvg, bottleSvg, windSwatchSvg, modeSvg, WIND_COLOURS, AUTUMN, BLOSSOM, PADLOCK } from './art.js';
-import { shapeSprite, drawShape, scaleOf, footOf, FLAGS, BOX } from './shapes.js';
+import { sandSprite, drawShape, scaleOf, footOf, FLAGS, BOX, KINDS } from './shapes.js';
 import { nameOf } from '../verf/mix.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -40,6 +40,9 @@ const SHH_GAP = 420; // ms between two "shhh"s of one finger
 const PLANK = 14; // CSS px: the wooden plank the sand stands on (rusttafel.css)
 const TRAY_CELLS = 24000; // the Zandbak's grid: finer than v2's 16,000, so contours follow a groove, not the cells
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
+/** A little twinkling star (a friend laughs): sunny yellow, ink round it. */
+const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 6.4L19 10l-6.4 2.6L10 19l-2.6-6.4L1 10l6.4-2.6z" fill="#ffc93c" stroke="#28245c" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.2 6.8L10 4" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/></svg>';
+const WIG_MS = 1000; // a sand shape's little wiggle: one and a half swings, three changes a second at most
 
 export function createRusttafel(shell) {
   const { t } = shell;
@@ -74,14 +77,16 @@ export function createRusttafel(shell) {
   let wind = null;
   let glow = null;
   let traySc = 1; // tray pixels per cell, each way
+  // the play area's place on the page, measured when a finger goes down (not on every move: a move also moves the
+  // spade, and measuring after that would make the browser work out the page again each time)
+  let areaRect = null;
   // the tray's contour lines: about 2 CSS px wide, in tray pixels
   const trayLine = () => (tray ? Math.max(2, Math.round((2 * traySc * tray.cols) / Math.max(1, size.w))) : 2);
   let tileImg = null; // one tile's pixels on their way to the canvas
   let tilePix = null;
   let topRes = 1; // top canvas pixels per CSS px
   const shapeSprites = new Map();
-  let friend = null; // Blokje's sprite in the sand box: { key, c }
-  const shownShapes = new Map(); // id -> { c, born, gone }
+  const shownShapes = new Map(); // id -> { c, born, gone, box, wig }
   const bitCache = new Map();
   let lastMix = 0;
   let lastPondTap = { t: -1e9, x: 0, y: 0 };
@@ -207,6 +212,12 @@ export function createRusttafel(shell) {
     }
     stopLoop();
     letGo();
+    removeFriend();
+    clearTimeout(warmTimer);
+    if (grain) {
+      grain.c.remove();
+      grain = null;
+    }
     act = id;
     // a fresh scene each time: nothing of a scene is kept
     sand = null;
@@ -241,6 +252,8 @@ export function createRusttafel(shell) {
   function leave() {
     stopLoop();
     letGo();
+    removeFriend();
+    clearTimeout(warmTimer);
     shell.hideOverlay();
     shell.show('rusttafel-menu');
   }
@@ -489,6 +502,7 @@ export function createRusttafel(shell) {
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const same = Math.abs(r.width - size.w) < 1 && Math.abs(r.height - size.h) < 1 && dpr === size.dpr;
     size = { w: r.width, h: r.height, dpr };
+    areaRect = null;
     if (!same) letGo(); // a new scene for the new size: no finger holds a ribbon or a light of the old one
     for (const c of [fx, base, top]) {
       c.style.width = `${r.width}px`;
@@ -518,8 +532,12 @@ export function createRusttafel(shell) {
         // the sand stands on the wooden plank along the card's foot (CSS): the grid is the card above it
         const h = Math.max(40, r.height - PLANK);
         const g = S.gridFor(r.width, h);
-        sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
-        if (tools.bottle) S.setBottle(sand, tools.bottle);
+        // a new size (the screen turned): the same sand pictures, scaled (the tray's and every bottle's), never wiped
+        if (sand && same === false) sand = S.resize(sand, g.cols, g.rows, 0x2f6b9e1d);
+        else {
+          sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
+          if (tools.bottle) S.setBottle(sand, tools.bottle);
+        }
         const cell = r.width / g.cols; // CSS px
         // three pixels per cell (more cost more frames than they show), the patterns' period about 12 CSS px, and
         // the outline's threshold for a line of about 2.5 CSS px (sand-draw.js)
@@ -544,7 +562,8 @@ export function createRusttafel(shell) {
     } else if (act === 'graven') {
       if (!same || !tray) {
         const g = T.gridFor(r.width, r.height, TRAY_CELLS);
-        tray = T.createTray(g.cols, g.rows);
+        // a new size (the screen turned): the same holes, heaps, water and shapes, scaled, never wiped
+        tray = tray ? T.resizeTray(tray, g.cols, g.rows) : T.createTray(g.cols, g.rows);
         // a few pixels per cell (each about 1.6 device pixels), so the bands' edges and contours are smooth lines (drawTray)
         traySc = Math.max(3, Math.min(4, Math.round(((r.width / g.cols) * dpr) / 1.6)));
         fx.width = g.cols * traySc;
@@ -558,7 +577,8 @@ export function createRusttafel(shell) {
         shapeSprites.clear();
         ctx.putImageData(trayImg, 0, 0);
       }
-      tray.shapesChanged = true; // layout cleared the top canvas: the shapes and Blokje are drawn again
+      tray.shapesChanged = true; // layout cleared the top canvas: the shapes are drawn again
+      warmShapes();
     } else if (act === 'vijver' || act === 'lichtjes') {
       // at most one canvas pixel per CSS pixel (sceneScale): soft round shapes need no more, and a cheap tablet keeps its
       // frames (measured: device pixels halved the frame rate of the pond and the lights at 4x CPU slowing)
@@ -591,13 +611,50 @@ export function createRusttafel(shell) {
       wind.colour = tools.wcolour;
       wind.hadRibbons = undefined; // the canvas was just cleared: draw the backdrop once
     }
+    placeFriend(r, dpr);
+    placeGrain(r);
     draw();
+  }
+
+  /**
+   * The Zandbak's fine grain: a still layer of sparse darker and lighter specks over the flat tray (drawn once per
+   * size, one pixel a CSS px), so the moulded shapes and the spade's holes stand in sand of the same kind, not on a flat
+   * colour (the reviews of 26 Dec 2026). Under the shapes and Blokje; none in the other activities.
+   */
+  let grain = null;
+  function placeGrain(r) {
+    const want = act === 'graven';
+    const key = `${Math.round(r.width)}|${Math.round(r.height)}`;
+    if (grain && (!want || grain.key !== key)) {
+      grain.c.remove();
+      grain = null;
+    }
+    if (!want || grain) return;
+    const c = document.createElement('canvas');
+    c.className = 'rt-grain';
+    c.setAttribute('aria-hidden', 'true');
+    c.width = Math.max(1, Math.round(r.width));
+    c.height = Math.max(1, Math.round(r.height));
+    Object.assign(c.style, { width: `${r.width}px`, height: `${r.height}px` });
+    const g = c.getContext('2d');
+    const img = g.createImageData(c.width, c.height);
+    const px = new Uint32Array(img.data.buffer);
+    let v = 0x5eed1234;
+    for (let i = 0; i < px.length; i++) {
+      v = (Math.imul(v, 1664525) + 1013904223) >>> 0;
+      const n = v >>> 22; // 0-1023
+      if (n < 34) px[i] = 0x1f2b5a8a; // a darker speck: #8a5a2b at 12%
+      else if (n > 1000) px[i] = 0x38ffffff; // a lighter one: white at 22%
+    }
+    g.putImageData(img, 0, 0);
+    fx.after(c);
+    grain = { key, c };
   }
 
   // ---------- fingers ----------
 
   function pointOf(e) {
-    const r = area.getBoundingClientRect();
+    const r = (areaRect = area.getBoundingClientRect());
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   const toCell = (p, cols, rows) => ({ x: (p.x / size.w) * cols, y: (p.y / size.h) * rows });
@@ -614,6 +671,7 @@ export function createRusttafel(shell) {
       if (act === 'kleurenwind' && wind) SC.windEnd(wind, id);
     }
     fingers.clear();
+    spadeOff();
   }
 
   area.addEventListener('pointerdown', (e) => {
@@ -629,13 +687,20 @@ export function createRusttafel(shell) {
     const f = { x: p.x, y: p.y, px: p.x, py: p.y, shh: 0, note: 0, moved: 0, id: e.pointerId, ts: e.timeStamp || performance.now(), speed: 0 };
     fingers.set(e.pointerId, f);
     touchDown(f);
+    hover(f.x, f.y);
     schedule();
   });
   area.addEventListener('pointermove', (e) => {
     const f = fingers.get(e.pointerId);
+    if (!f && e.pointerType === 'mouse' && act && !overlayUp()) {
+      // a mouse passing over the scene, no button down: the friend and the shapes answer it too
+      const p = pointOf(e);
+      hover(p.x, p.y);
+      return;
+    }
     if (!f || overlayUp()) return;
     const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-    const r = area.getBoundingClientRect();
+    const r = areaRect || area.getBoundingClientRect();
     for (const ev of list.length ? list : [e]) {
       const p = { x: ev.clientX - r.left, y: ev.clientY - r.top };
       f.px = f.x;
@@ -650,11 +715,13 @@ export function createRusttafel(shell) {
       f.speed = f.speed * 0.6 + Math.min(4000, (step / gap) * 1000) * 0.4;
       touchMove(f);
     }
+    hover(f.x, f.y);
   });
   const up = (e) => {
     const f = fingers.get(e.pointerId);
     if (!f) return;
     fingers.delete(e.pointerId);
+    if (e.type === 'pointercancel') f.pend = null; // the system took the touch (a gesture, a palm): no scoop
     touchUp(f);
   };
   area.addEventListener('pointerup', up);
@@ -676,18 +743,25 @@ export function createRusttafel(shell) {
     const now = performance.now();
     if (act === 'strooien') {
       f.shh = now;
-      play(() => sfx.shh(0.6));
+      if (!onFriend(f)) play(() => sfx.shh(0.6));
     } else if (act === 'graven' && tray) {
       const c = toCell(f, tray.cols, tray.rows);
+      f.greet = onFriend(f); // a finger on Blokje greets it: no tool until it leaves Blokje
+      if (f.greet) return;
       if (T.SHAPES.includes(tools.dig)) {
         T.shape(tray, c.x, c.y, tools.dig, Math.max(4, Math.max(SHAPE_CSS, Math.min(size.w, size.h) * 0.055) / (size.w / tray.cols)));
         play(() => sfx.calmNote(SHAPE_NOTE[tools.dig], 0.8));
       } else if (tools.dig === 'water') {
         T.pourWater(tray, c.x, c.y);
         play(() => sfx.calmNote(7, 0.5));
-      } else if (tools.dig === 'graven') T.dig(tray, c.x, c.y);
+      } else if (tools.dig === 'graven') {
+        // the first scoop waits for the way the finger goes (its heap then never lands in its own trench): on the first
+        // move, on a short hold, or when the finger lifts (a tap)
+        f.pend = { c, t: now };
+        spadeFollow(f);
+      }
       f.shh = now;
-      if (tools.dig === 'graven' || tools.dig === 'harken') play(() => sfx.shh(0.5));
+      if (tools.dig === 'harken') play(() => sfx.shh(0.5));
     } else if (act === 'vijver' && pond) {
       // a second tap right after the first, close by, is a splash: the fish scatter; one tap calls them
       const fast = now - lastPondTap.t < 450 && Math.hypot(f.x - lastPondTap.x, f.y - lastPondTap.y) < 140;
@@ -708,21 +782,58 @@ export function createRusttafel(shell) {
   function touchMove(f) {
     const now = performance.now();
     if (act === 'graven' && tray) {
+      if (!f.greet && onFriend(f)) {
+        f.greet = true; // slid onto Blokje: it greets, the tool rests there
+        return;
+      }
+      if (f.greet) {
+        if (onFriend(f)) return;
+        // off Blokje: the tool starts here
+        f.greet = false;
+        f.dir = null;
+        f.rx = undefined;
+        f.ry = undefined;
+        f.sd = 0;
+        if (tools.dig === 'graven') spadeScoop(f, toCell(f, tray.cols, tray.rows), f.x - f.px, f.y - f.py);
+        return;
+      }
       const a = toCell({ x: f.px, y: f.py }, tray.cols, tray.rows);
       const b = toCell(f, tray.cols, tray.rows);
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
       if (dist < 1e-3) return;
       if (tools.dig === 'harken') rakeTo(f, a, b);
-      else {
-        const n = Math.max(1, Math.ceil(dist / 0.9));
-        for (let k = 1; k <= n; k++) {
-          const x = a.x + ((b.x - a.x) * k) / n;
-          const y = a.y + ((b.y - a.y) * k) / n;
-          if (tools.dig === 'graven') T.dig(tray, x, y, T.DIG_R, 0.12, 2, b.x - a.x, b.y - a.y);
-          else if (tools.dig === 'water') T.pourWater(tray, x, y, 0.04);
+      else if (tools.dig === 'graven') {
+        if (f.pend) {
+          const p = f.pend;
+          // a tap's small wobble is no way yet: the way counts once the finger is half a blade from where it went down
+          if (Math.hypot(b.x - p.c.x, b.y - p.c.y) < scoopR() * 0.5) return;
+          f.pend = null;
+          f.sd = 0;
+          f.sdx = b.x - p.c.x;
+          f.sdy = b.y - p.c.y;
+          spadeScoop(f, p.c, f.sdx, f.sdy);
+          return;
         }
+        // the spade: a new scoop each blade's width the finger goes (they run into a trench), the blade along the way
+        spadeFollow(f);
+        f.sd = (f.sd || 0) + dist;
+        f.sdx = (f.sdx || 0) * 0.5 + (b.x - a.x);
+        f.sdy = (f.sdy || 0) * 0.5 + (b.y - a.y);
+        // a fast finger: every blade's width along the way, so the trench has no gaps
+        // a blade's width, give or take a quarter (by the count of scoops), so a trench is no row of stamps
+        const stepC = scoopR() * (0.9 + (((tray.scoops || 0) * 5) % 4) * 0.12);
+        let left = f.sd - stepC;
+        while (left >= 0) {
+          const u = Math.max(0, Math.min(1, 1 - left / dist));
+          spadeScoop(f, { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }, f.sdx, f.sdy);
+          left -= stepC;
+        }
+        if (f.sd >= stepC) f.sd = left + stepC;
+      } else {
+        const n = Math.max(1, Math.ceil(dist / 0.9));
+        for (let k = 1; k <= n; k++) T.pourWater(tray, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, 0.04);
       }
-      if ((tools.dig === 'graven' || tools.dig === 'harken') && now - f.shh > SHH_GAP) {
+      if (tools.dig === 'harken' && now - f.shh > SHH_GAP) {
         f.shh = now;
         play(() => sfx.shh(0.45));
       }
@@ -783,7 +894,202 @@ export function createRusttafel(shell) {
     }
   }
 
+  // ---------- the spade (Mark, 25 Dec 2026: "Zandkasteel een schepje moet echt een schepje zijn. Nu is het meer een
+  // vinger.") ----------
+  // A tap is one scoop: a hole the blade's shape and its sand thrown beside it (tray.js scoop); a finger that goes on
+  // scoops again every blade's width (a trench). Over the finger a toy spade (a picture, no button) goes in, levers and throws
+  // the sand to its side, each scoop; it fades when the finger lifts. With reduced motion it only stands there.
+
+  const SPADE_CSS = 20; // half the blade's hole, CSS px (a little more on a big screen)
+  const scoopR = () => Math.max(2.5, Math.max(SPADE_CSS, Math.min(size.w, size.h) * 0.038) / (size.w / tray.cols));
+  const spades = new Map(); // pointerId -> the spade over that finger
+
+  function spadeScoop(f, c, dx, dy) {
+    const res = T.scoop(tray, c.x, c.y, dx, dy, scoopR(), f.side || 1);
+    f.side = res.side;
+    const el = spadeFollow(f);
+    // which way the sand flies on the screen: towards the heap
+    const way = res.hx - c.x < -0.5 ? -1 : 1;
+    // a new swing only once the last one is done (a fast drag scoops more often than the spade swings)
+    if (!reduced() && el.firstChild.animate && !(el.swing && el.swing.playState === 'running')) {
+      el.swing = el.firstChild.animate(
+        [
+          { transform: `translateY(-14px) rotate(${-8 * way}deg)` },
+          { transform: 'translateY(3px) rotate(0deg) scale(0.96)', offset: 0.3 },
+          { transform: `translateY(-2px) rotate(${-20 * way}deg)`, offset: 0.55 },
+          { transform: `translate(${8 * way}px, -16px) rotate(${14 * way}deg)`, offset: 0.8 },
+          { transform: `translateY(-8px) rotate(${-6 * way}deg)` },
+        ],
+        { duration: 460, easing: 'ease-out', fill: 'forwards' },
+      );
+    }
+    const now = performance.now();
+    if (res.taken > 0 && now - f.shh > SHH_GAP * 0.6) {
+      f.shh = now;
+      play(() => sfx.shh(0.55));
+    }
+  }
+
+  /** The spade over finger `f` (made when it is first needed), moved to where the finger is. */
+  function spadeFollow(f) {
+    let el = spades.get(f.id);
+    if (!el) {
+      el = document.createElement('span');
+      el.className = 'rt-spade';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = `<span class="rt-spade-in">${toolSvg('graven')}</span>`;
+      area.appendChild(el);
+      spades.set(f.id, el);
+    }
+    el.style.transform = `translate(${Math.round(f.x)}px, ${Math.round(f.y)}px)`;
+    return el;
+  }
+
+  /** The finger lifted: its spade fades (all of them with no id). */
+  function spadeOff(id) {
+    for (const [k, el] of spades) {
+      if (id !== undefined && k !== id) continue;
+      spades.delete(k);
+      el.classList.add('rt-spade-off');
+      setTimeout(() => el.remove(), 720);
+    }
+  }
+
+  // ---------- a friend answers a finger (Mark, 25 Dec 2026: "Sterren tof als Bol lacht of zo als je over haar heen
+  // beweegt. In elk geval iets van visuele feedback.") ----------
+  // Each scene's friend (Bol at Strooien's window, Blokje in the Zandbak, Punt on the pond's bank, Bol asleep under the
+  // stars) is a picture of its own over the scene (scenes.js friendPlace). A finger (or a mouse) passing over it: it
+  // laughs for a moment (Blokje waves, Bol asleep wakes and giggles), bobs gently and three little stars twinkle up
+  // round it, with one soft note. Then it rests, and laughs again only after a pause. With reduced motion only its face
+  // changes and the stars fade where they are. The sand shapes wiggle a little when a finger passes over them.
+
+  const LAUGH_MS = 1500;
+  const LAUGH_REST = 600; // ms before it laughs again
+  let pal = null; // { key, place, box, cv, still, blij, hit, until, timer }
+
+  function placeFriend(r, dpr) {
+    const key = `${act}|${Math.round(r.width)}|${Math.round(r.height)}|${dpr}`;
+    if (pal && pal.key === key) return;
+    removeFriend();
+    const place = SC.friendPlace(act, r.width, r.height);
+    if (!place) return;
+    const res = Math.min(2, Math.max(1, dpr));
+    const box = document.createElement('div');
+    box.className = 'rt-pal';
+    box.setAttribute('aria-hidden', 'true');
+    const clip = place.clip || { x: 0, y: 0, w: r.width, h: r.height, r: 0 };
+    Object.assign(box.style, { left: `${clip.x}px`, top: `${clip.y}px`, width: `${clip.w}px`, height: `${clip.h}px`, borderRadius: `${clip.r}px` });
+    const cv = document.createElement('canvas');
+    cv.className = 'rt-pal-c';
+    cv.width = Math.max(1, Math.round(place.w * res));
+    cv.height = Math.max(1, Math.round(place.h * res));
+    Object.assign(cv.style, { left: `${place.x - clip.x}px`, top: `${place.y - clip.y}px`, width: `${place.w}px`, height: `${place.h}px` });
+    box.appendChild(cv);
+    base.after(box);
+    const still = SC.friendSprite(document, place.kind, cv.width);
+    const blij = SC.friendSprite(document, place.kind, cv.width, 'blij');
+    // where a finger makes it laugh: its picture, inside the glass at the window, a little inset
+    const x0 = Math.max(place.x, clip.x);
+    const y0 = Math.max(place.y, clip.y);
+    const x1 = Math.min(place.x + place.w, clip.x + clip.w);
+    const y1 = Math.min(place.y + place.h, clip.y + clip.h);
+    const ix = (x1 - x0) * 0.08;
+    const iy = (y1 - y0) * 0.06;
+    pal = { key, place, box, cv, still, blij, hit: [x0 + ix, y0 + iy, x1 - ix, y1 - iy], until: -1e9, timer: 0 };
+    paintFriend(still);
+  }
+
+  function paintFriend(sprite) {
+    if (!pal) return;
+    const ctx = pal.cv.getContext('2d');
+    ctx.clearRect(0, 0, pal.cv.width, pal.cv.height);
+    ctx.drawImage(sprite, 0, 0, pal.cv.width, pal.cv.height);
+  }
+
+  function removeFriend() {
+    if (!pal) return;
+    clearTimeout(pal.timer);
+    pal.box.remove();
+    pal = null;
+    for (const el of area.querySelectorAll('.rt-twinkle')) el.remove();
+  }
+
+  function laugh(now) {
+    if (!pal || now < pal.until + LAUGH_REST) return;
+    pal.until = now + LAUGH_MS;
+    pal.laughs = (pal.laughs || 0) + 1;
+    paintFriend(pal.blij);
+    const still = reduced();
+    if (!still && pal.cv.animate) {
+      pal.cv.animate(
+        [
+          // two slow bobs (three changes a second at most), round its foot
+          { transform: 'none' },
+          { transform: 'translateY(-5%) rotate(-3deg)', offset: 0.25 },
+          { transform: 'translateY(0) rotate(1.5deg)', offset: 0.5 },
+          { transform: 'translateY(-3.5%) rotate(-2deg)', offset: 0.75 },
+          { transform: 'none' },
+        ],
+        { duration: LAUGH_MS, easing: 'ease-in-out' },
+      );
+    }
+    twinkle(still);
+    play(() => sfx.calmNote(9, 0.45, 1));
+    clearTimeout(pal.timer);
+    const me = pal;
+    pal.timer = setTimeout(() => {
+      if (pal === me) paintFriend(me.still);
+    }, LAUGH_MS);
+  }
+
+  /** Three little stars twinkle up round the friend's head and fade. */
+  function twinkle(still) {
+    const { place } = pal;
+    const top = Math.max(pal.hit[1], place.y) + 4;
+    [[0.1, 0.18, 24], [0.5, -0.08, 30], [0.9, 0.18, 22]].forEach(([fx, fy, px], k) => {
+      const el = document.createElement('span');
+      el.className = 'rt-twinkle';
+      el.setAttribute('aria-hidden', 'true');
+      el.innerHTML = STAR;
+      Object.assign(el.style, { left: `${place.x + place.w * fx - px / 2}px`, top: `${top + place.h * fy - px}px`, width: `${px}px`, height: `${px}px` });
+      area.appendChild(el);
+      const frames = still
+        ? [{ opacity: 0 }, { opacity: 1, offset: 0.3 }, { opacity: 0 }]
+        : [
+            { opacity: 0, transform: 'translateY(4px) scale(0.5) rotate(0deg)' },
+            { opacity: 1, transform: 'translateY(-6px) scale(1) rotate(20deg)', offset: 0.35 },
+            { opacity: 0, transform: 'translateY(-18px) scale(0.8) rotate(40deg)' },
+          ];
+      if (el.animate) el.animate(frames, { duration: 1300, delay: k * 140, easing: 'ease-out', fill: 'both' });
+      setTimeout(() => el.remove(), 1300 + k * 140 + 50);
+    });
+  }
+
+  /** Whether a finger is on the scene's friend. */
+  const onFriend = (f) => !!pal && f.x >= pal.hit[0] && f.x <= pal.hit[2] && f.y >= pal.hit[1] && f.y <= pal.hit[3];
+
+  /** A finger (or a mouse) at (x, y) CSS px: the friend laughs, a sand shape under it wiggles. */
+  function hover(x, y) {
+    const now = performance.now();
+    if (pal && x >= pal.hit[0] && x <= pal.hit[2] && y >= pal.hit[1] && y <= pal.hit[3]) laugh(now);
+    if (act === 'graven' && tray && !reduced()) {
+      for (const sh of shownShapes.values()) {
+        const b = sh.box;
+        if (sh.gone || !b || x < b[0] || x > b[2] || y < b[1] || y > b[3]) continue;
+        if (sh.wig && now - sh.wig < WIG_MS + 200) continue;
+        sh.wig = now;
+        tray.shapesChanged = true;
+        schedule();
+      }
+    }
+  }
+
   function touchUp(f) {
+    if (f.pend && act === 'graven' && tray && tools.dig === 'graven') {
+      spadeScoop(f, f.pend.c, 0, -1); // a tap: one scoop, the blade straight up
+      f.pend = null;
+    }
+    spadeOff(f.id);
     if (act === 'lichtjes') play(() => sfx.calmChord(Math.round((f.x / Math.max(1, size.w)) * 4), 0.8));
     else if (act === 'kleurenwind' && wind) SC.windEnd(wind, f.id);
   }
@@ -825,6 +1131,7 @@ export function createRusttafel(shell) {
     const list = [...fingers.values()];
     if (act === 'strooien' && sand) {
       for (const f of list) {
+        if (onFriend(f)) continue; // a finger on Bol at the window greets it: no sand over its face
         const c = toSandCell(f);
         if (tools.tool === 'lepel') {
           if (sand.frame % 2 === 0) {
@@ -845,7 +1152,12 @@ export function createRusttafel(shell) {
     }
     if (act === 'graven' && tray) {
       for (const f of list) {
-        if (tools.dig === 'water') {
+        if (f.pend && tools.dig !== 'graven') f.pend = null; // the spade put down before it dug
+        if (f.pend && now - f.pend.t > 250) {
+          spadeScoop(f, f.pend.c, 0, -1); // held still: one scoop, the blade straight up
+          f.pend = null;
+        }
+        if (tools.dig === 'water' && !f.greet) {
           const c = toCell(f, tray.cols, tray.rows);
           T.pourWater(tray, c.x, c.y, 0.05);
         }
@@ -858,7 +1170,10 @@ export function createRusttafel(shell) {
       return !reduced() || pond.rings.length > 0;
     }
     if (act === 'lichtjes' && lights) {
-      SC.lightsStep(lights, dt, list, reduced());
+      // a finger on Bol: the lights gather round Bol's head as a halo, its laughing face kept clear
+      const head = pal && pal.place.kind === 'bol-slaap' ? pal.place : null;
+      const at = head ? list.map((f) => (onFriend(f) ? { id: f.id, x: head.x + head.w * 0.5, y: head.y + head.h * 0.39, hole: head.w * 0.4 } : f)) : list;
+      SC.lightsStep(lights, dt, at, reduced());
       return !reduced() || lights.lights.some((p) => p.glow > 0);
     }
     if (act === 'kleurenwind' && wind) {
@@ -946,17 +1261,25 @@ export function createRusttafel(shell) {
           tileImg = ctx.createImageData(side, tall);
           tilePix = new Uint32Array(tileImg.data.buffer);
         }
+        // the changed tiles of a column, joined into runs (a gap of one tile is drawn along; a bigger gap starts a new run:
+        // two fingers far apart in one column must not redraw all the sand between them)
         const columns = new Map();
         for (const b of T.takeTiles(tray)) {
           const c = columns.get(b[0]);
-          if (!c) columns.set(b[0], b.slice());
-          else {
-            c[1] = Math.min(c[1], b[1]);
-            c[3] = Math.max(c[3], b[3]);
+          if (c) c.push(b);
+          else columns.set(b[0], [b]);
+        }
+        const runs = [];
+        for (const list of columns.values()) {
+          list.sort((p, q) => p[1] - q[1]);
+          let run = null;
+          for (const b of list) {
+            if (run && b[1] <= run[3] + 1 + T.TILE) run[3] = Math.max(run[3], b[3]);
+            else runs.push((run = b.slice()));
           }
         }
         const out = { x: 0, y: 0, stride: side };
-        for (const b of columns.values()) {
+        for (const b of runs) {
           out.x = b[0] * k;
           out.y = b[1] * k;
           drawTray(tray, tilePix, b, k, out, trayLine());
@@ -972,7 +1295,8 @@ export function createRusttafel(shell) {
     } else if (act === 'lichtjes' && lights && glow) {
       const ctx = fx.getContext('2d');
       ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
-      SC.drawLights(ctx, lights, glow, [...fingers.values()]);
+      // no finger ring over Bol's laughing face
+      SC.drawLights(ctx, lights, glow, [...fingers.values()].filter((f) => !onFriend(f)));
     } else if (act === 'kleurenwind' && wind) {
       const ctx = fx.getContext('2d');
       // the ribbons' paper only while there are ribbons, and once more after the last one went
@@ -993,7 +1317,7 @@ export function createRusttafel(shell) {
     return SC.bitSprite(bitCache, document, b.shape, b.kind, colour, topRes * 1.3);
   }
 
-  // ---------- the sand shapes: crisp pictures over the tray ----------
+  // ---------- the sand shapes: moulded sand over the tray ----------
 
   const SHAPE_IN = 400; // ms: it grows in
   const SHAPE_OUT = 800; // ms: knocked down, it fades
@@ -1002,8 +1326,40 @@ export function createRusttafel(shell) {
   function shapesMoving(now) {
     if (!tray) return false;
     if (tray.shapes.some((c) => !shownShapes.has(c.id) || now - shownShapes.get(c.id).born < SHAPE_IN)) return true;
-    for (const s of shownShapes.values()) if (s.gone && now - s.gone < SHAPE_OUT) return true;
+    for (const s of shownShapes.values()) if ((s.gone && now - s.gone < SHAPE_OUT) || (s.wig && now - s.wig < WIG_MS)) return true;
     return false;
+  }
+
+  /** A shape's size on the sand (CSS px): larger on a tablet. */
+  const shapeD = (kind) => Math.round(Math.max(90, Math.min(160, Math.min(size.w, size.h) * 0.28)) * scaleOf(kind));
+  const shapeKey = (kind, flag, d) => `${kind}|${kind === 'toren' ? flag : ''}|${d}|${topRes}`;
+  /** A shape's moulded sand, made once per kind, pennant colour and size. */
+  function shapeSprite(kind, flag) {
+    const d = shapeD(kind);
+    const key = shapeKey(kind, flag, d);
+    // the pennant's ink line about 2.4 CSS px, as the things in Speelplek and Mijn tuintje
+    if (!shapeSprites.has(key)) shapeSprites.set(key, sandSprite(document, kind, flag, d * topRes, (2.4 * BOX) / d));
+    return shapeSprites.get(key);
+  }
+  /**
+   * Make the four shapes' sand ahead, one at a time while nothing else happens (a first tap then shows it at once, not
+   * after the moment its sand takes to make).
+   */
+  let warmTimer = 0;
+  function warmShapes() {
+    clearTimeout(warmTimer);
+    const todo = KINDS.map((k) => [k, FLAGS[0]]);
+    const next = () => {
+      if (act !== 'graven' || !onScreen('rusttafel') || !todo.length) return;
+      if (fingers.size) {
+        warmTimer = setTimeout(next, 300);
+        return;
+      }
+      const [k, flag] = todo.shift();
+      shapeSprite(k, flag);
+      warmTimer = setTimeout(next, 60);
+    };
+    warmTimer = setTimeout(next, 120);
   }
 
   function drawShapes(now) {
@@ -1024,28 +1380,31 @@ export function createRusttafel(shell) {
     const cw = size.w / tray.cols;
     const ch = size.h / tray.rows;
     const still = reduced();
-    // Blokje with its toy spade, standing in the corner of the sand box (a friend in every scene, as every Bazibo game)
-    const bw = Math.round(Math.max(72, Math.min(160, Math.max(size.h * 0.14, Math.min(size.w, size.h) * 0.28))));
-    const fkey = `${bw}|${topRes}`;
-    if (!friend || friend.key !== fkey) friend = { key: fkey, c: SC.friendSprite(document, 'blokje', Math.round(bw * topRes)) };
-    ctx.drawImage(friend.c, size.w - bw - 14, size.h - 12 - bw * friend.c.ratio, bw, bw * friend.c.ratio);
-    // upright stickers standing on their heaps, the lower one in front (Fable's direction v3: never turned)
+    // upright shapes of moulded sand standing on their heaps, the lower one in front (Fable's direction v3: never turned,
+    // apart from a little wiggle when a finger passes over one)
     const list = [...shownShapes.values()].sort((p, q) => p.c.y - q.c.y);
-    const base = Math.max(90, Math.min(160, Math.min(size.w, size.h) * 0.28)); // larger on a tablet
     for (const s of list) {
       const { c } = s;
-      const d = Math.round(base * scaleOf(c.kind));
+      const d = shapeD(c.kind);
       const flag = FLAGS[(c.id - 1) % FLAGS.length]; // only the tower has a pennant
-      const key = `${c.kind}|${c.kind === 'toren' ? flag : ''}|${d}`;
-      // its ink line about 2.6 CSS px, as the things in Speelplek and Mijn tuintje
-      if (!shapeSprites.has(key)) shapeSprites.set(key, shapeSprite(document, c.kind, flag, d * topRes, (2.6 * BOX) / d));
+      const sprite = shapeSprite(c.kind, flag);
       const inT = Math.min(1, (now - s.born) / SHAPE_IN);
       const ease = 1 - (1 - inT) ** 3;
       const out = s.gone ? Math.max(0, 1 - (now - s.gone) / SHAPE_OUT) : 1;
       // its foot at the heap's front edge (tray.js: a heap at most 0.5 r round), so the shape stands on it and covers it
       // never cut off at the card's top edge (a tower's pennant near the top): its picture stays 6 px inside
-      const footY = Math.max((c.y + 0.5 + c.r * 0.6) * ch, 6 + (d * footOf(c.kind)) / BOX);
-      drawShape(ctx, shapeSprites.get(key), c.kind, (c.x + 0.5) * cw, footY, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease);
+      const tall = (d * footOf(c.kind)) / BOX;
+      const footY = Math.max((c.y + 0.5 + c.r * 0.6) * ch, 6 + tall);
+      const x = (c.x + 0.5) * cw;
+      // a finger over it: a little wiggle round its foot, three swings that die away
+      const wt = s.wig ? (now - s.wig) / WIG_MS : 1;
+      const turn = wt < 1 && !still ? Math.sin(wt * Math.PI * 3) * 0.08 * (1 - wt) : 0;
+      const bx = s.box || (s.box = [0, 0, 0, 0]);
+      bx[0] = x - d * 0.32;
+      bx[1] = footY - tall * 0.9;
+      bx[2] = x + d * 0.32;
+      bx[3] = footY;
+      drawShape(ctx, sprite, c.kind, x, footY, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease, turn);
     }
   }
 
@@ -1136,6 +1495,12 @@ export function createRusttafel(shell) {
           windMode: tools.wmode,
           windColour: tools.wcolour,
           shapes: tray ? tray.shapes.map((c) => c.kind) : [],
+          friend: pal ? pal.place.kind : null,
+          laughs: pal ? pal.laughs || 0 : 0,
+          laughing: !!pal && performance.now() < pal.until,
+          wiggling: [...shownShapes.values()].filter((sh) => sh.wig && performance.now() - sh.wig < WIG_MS).length,
+          scoops: tray ? tray.scoops || 0 : 0,
+          spades: spades.size,
           w: size.w,
           h: size.h,
         }),

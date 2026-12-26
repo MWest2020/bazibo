@@ -384,33 +384,90 @@ export function bottleHalf(id, cols, rows, y) {
   return v > 0.985 ? -2 : body * 0.94;
 }
 
-/** Put a bottle in the tray (or take it away with null): its glass and the space round it become walls; the tray empties. */
+/**
+ * Put a bottle in the tray (or take it away with null): its glass and the space round it become walls. Nothing poured
+ * is ever lost by it (Mark, 25 Dec 2026: "Sprinkle fles een optie maken, maar niet zo, want wist een bestaande
+ * tekening"): the tray and each bottle keep their own sand, so the sand picture in the open tray waits, exactly as it
+ * was, while a bottle stands there, and comes back when the bottle goes; a bottle filled before comes back filled.
+ * Only Weer rustig empties (what runs out while it drains stays out). The palette is shared, so every kept grain keeps
+ * its colour.
+ */
 export function setBottle(s, id) {
-  const { cols, rows, grid } = s;
-  grid.fill(0);
-  s.grains = 0;
+  const { cols, rows } = s;
+  const now = s.bottle ? s.bottle.id : '';
+  const next = id && BOTTLES.includes(id) ? id : '';
+  if (!s.kept) s.kept = new Map();
+  // keep what stands now (emptied if Weer rustig was draining it: that was asked for)
+  if (s.drain) for (let i = 0; i < s.grid.length; i++) if (s.grid[i] !== WALL) s.grid[i] = 0;
+  s.kept.set(now, { grid: s.grid, bottle: s.bottle, grains: s.drain ? 0 : s.grains });
   s.drain = false;
-  s.bottle = null;
-  if (id && BOTTLES.includes(id)) {
-    const cx = (cols - 1) / 2;
-    let top = rows;
-    let neckL = 0;
-    let neckR = cols - 1;
-    for (let y = 0; y < rows; y++) {
-      const half = bottleHalf(id, cols, rows, y);
-      if (half === -1) continue; // open air above the mouth
-      if (top === rows) {
-        top = y;
-        neckL = Math.floor(cx - half);
-        neckR = Math.ceil(cx + half);
+  s.shake = 0;
+  const back = s.kept.get(next);
+  if (back && next !== now) {
+    s.grid = back.grid;
+    s.bottle = back.bottle;
+    s.grains = back.grains;
+  } else if (next !== now) {
+    s.grid = new Uint8Array(cols * rows);
+    s.grains = 0;
+    s.bottle = null;
+    if (next) {
+      const { grid } = s;
+      const cx = (cols - 1) / 2;
+      let top = rows;
+      let neckL = 0;
+      let neckR = cols - 1;
+      for (let y = 0; y < rows; y++) {
+        const half = bottleHalf(next, cols, rows, y);
+        if (half === -1) continue; // open air above the mouth
+        if (top === rows) {
+          top = y;
+          neckL = Math.floor(cx - half);
+          neckR = Math.ceil(cx + half);
+        }
+        for (let x = 0; x < cols; x++) if (half < 0 || Math.abs(x - cx) > half) grid[y * cols + x] = WALL;
       }
-      for (let x = 0; x < cols; x++) if (half < 0 || Math.abs(x - cx) > half) grid[y * cols + x] = WALL;
+      s.bottle = { id: next, top, neckL, neckR };
     }
-    // the glass round the mouth: two cells of wall either side, so sand next to the neck slides in, never down outside
-    s.bottle = { id, top, neckL, neckR };
   }
   markAll(s);
   s.moving = 1;
+}
+
+/**
+ * The same sand in a tray of another size (the screen turned or resized): a new tray of cols x rows whose open tray and
+ * every bottle hold the old ones' grains, each cell taking the grain nearest to it in the old grid (the picture scaled,
+ * never wiped), the palette kept. Weer rustig's draining stops.
+ */
+export function resize(from, cols, rows, seed = 1) {
+  const to = createSand(cols, rows, seed);
+  to.palette = from.palette;
+  to.keys = from.keys;
+  const now = from.bottle ? from.bottle.id : '';
+  const all = new Map(from.kept || []);
+  all.set(now, { grid: from.grid, grains: from.drain ? 0 : from.grains });
+  for (const [id, k] of all) {
+    if (!k.grains) continue;
+    setBottle(to, id || null);
+    const src = k.grid;
+    for (let y = 0; y < rows; y++) {
+      const sy = Math.min(from.rows - 1, Math.floor(((y + 0.5) * from.rows) / rows)) * from.cols;
+      for (let x = 0; x < cols; x++) {
+        const i = y * cols + x;
+        if (to.grid[i]) continue;
+        const v = src[sy + Math.min(from.cols - 1, Math.floor(((x + 0.5) * from.cols) / cols))];
+        if (v && v !== WALL) {
+          to.grid[i] = v;
+          to.grains++;
+        }
+      }
+    }
+  }
+  setBottle(to, now || null);
+  to.drain = false;
+  markAll(to);
+  to.moving = 1;
+  return to;
 }
 
 /** How full the inside of a bottle (or the tray) is, 0-1. */
