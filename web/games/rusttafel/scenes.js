@@ -388,27 +388,59 @@ export function drawPondBase(ctx, w, h) {
     paintPad(ctx, pad);
     ctx.restore();
   }
-  // a friend: Punt sits on the bank and watches the fish
-  paintFriend(ctx, 'punt', w - m * 0.17, h - m * 0.03, 100 * u);
+  // a friend: Punt sits on the bank and watches the fish (rusttafel.js shows it over this picture: friendPlace)
 }
 
-/** A friend (scene-art.js friendArt), `tall` CSS px high, the middle of its foot on (x, y). */
-function paintFriend(ctx, kind, x, y, tall) {
-  const { box, svg } = A.friendArt(kind);
+/** A friend's picture box (CSS px) when it is `tall` CSS px high with the middle of its foot on (x, y). */
+function footPlace(kind, x, y, tall) {
+  const { box } = A.friendArt(kind);
   const k = tall / (box[3] - box[1]);
-  ctx.save();
-  ctx.translate(x - ((box[0] + box[2]) / 2) * k, y - box[3] * k);
-  ctx.scale(k, k);
-  A.paintSvg(ctx, svg);
-  ctx.restore();
+  return { kind, x: x - ((box[2] - box[0]) / 2) * k, y: y - tall, w: (box[2] - box[0]) * k, h: tall };
+}
+
+/**
+ * Where a scene's friend is (CSS px, for a scene w x h): its picture's box { kind, x, y, w, h } and, at Strooien's
+ * window, the glass it is seen through (`clip`: { x, y, w, h, r }). rusttafel.js shows the friend as a picture of its
+ * own over the scene (so it can answer a finger: Mark, 25 Dec 2026, "Sterren tof als Bol lacht of zo als je over haar
+ * heen beweegt. In elk geval iets van visuele feedback."); the scene's still picture leaves its place empty.
+ * Kleurenwind has no friend (null).
+ */
+export function friendPlace(act, w, h) {
+  if (act === 'strooien') {
+    // Bol outside the window, peeking over the sill (its head and hands; the sill hides the rest)
+    const { gx, gy, gw, gh, u } = sandWindow(w, h);
+    const bol = A.friendArt('bol');
+    const bk = (gh * 0.6) / 56; // its head and hands 60% of the glass's height (its box reaches lower: the sill hides that)
+    const X = gx + gw * 0.56 - 50 * bk;
+    const Y = gy + gh - 77 * bk;
+    const [x0, y0, x1, y1] = bol.box;
+    return { kind: 'bol', x: X + x0 * bk, y: Y + y0 * bk, w: (x1 - x0) * bk, h: (y1 - y0) * bk, clip: { x: gx, y: gy, w: gw, h: gh, r: 6 * u } };
+  }
+  if (act === 'vijver') {
+    const m = Math.min(w, h);
+    return footPlace('punt', w - m * 0.17, h - m * 0.03, 100 * pondScale(w, h));
+  }
+  if (act === 'lichtjes') {
+    const { x, y, d } = sleepPlace(w, h);
+    return footPlace('bol-slaap', x, y, (d * 92) / 68); // its body `d` across
+  }
+  if (act === 'graven') {
+    // Blokje with its toy spade, standing in the corner of the sand box (larger on a tablet)
+    const { box } = A.friendArt('blokje');
+    const bw = Math.round(Math.max(72, Math.min(160, Math.max(h * 0.14, Math.min(w, h) * 0.28))));
+    const bh = (bw * (box[3] - box[1])) / (box[2] - box[0]);
+    return { kind: 'blokje', x: w - bw - 14, y: h - 12 - bh, w: bw, h: bh };
+  }
+  return null;
 }
 
 /**
  * A friend's picture as a canvas `px` pixels wide (its foot at the bottom): 'blokje' standing with a red toy spade,
- * 'punt' sitting, 'bol' peeking (head and hands). Its `ratio` is its height over its width.
+ * 'punt' sitting, 'bol' peeking (head and hands), 'bol-slaap' asleep. `mood` 'blij': laughing (scene-art.js
+ * friendArt), in the same box. Its `ratio` is its height over its width.
  */
-export function friendSprite(doc, kind, px) {
-  const { box, svg } = A.friendArt(kind);
+export function friendSprite(doc, kind, px, mood = '') {
+  const { box, svg } = A.friendArt(kind, mood);
   const k = px / (box[2] - box[0]);
   const c = doc.createElement('canvas');
   c.width = Math.max(1, Math.round(px));
@@ -419,6 +451,20 @@ export function friendSprite(doc, kind, px) {
   x.translate(-box[0], -box[1]);
   A.paintSvg(x, svg);
   return c;
+}
+
+/**
+ * Strooien's window (CSS px): on the right, clear of the middle where a bottle's neck stands (the window never shows
+ * through the glass); its frame and the glass inside it.
+ */
+function sandWindow(w, h) {
+  const u = clamp(Math.sqrt(w * h) / 460, 0.9, 1.3);
+  const ww = clamp(w * 0.27, 96, 230);
+  const wh = Math.min(ww * 0.82, h * 0.34);
+  const wx = w - ww - Math.max(16, w * 0.05);
+  const wy = Math.max(14, h * 0.07);
+  const f = 8 * u; // the frame's width
+  return { u, ww, wh, wx, wy, f, gx: wx + f, gy: wy + f, gw: ww - f * 2, gh: wh - f * 2 };
 }
 
 /**
@@ -454,22 +500,14 @@ export function drawSandBackdrop(ctx, w, h) {
   ctx.lineJoin = 'round';
   ctx.lineCap = 'round';
   // the window
-  // on the right, clear of the middle where a bottle's neck stands (the window never shows through the glass)
-  const ww = clamp(w * 0.27, 96, 230);
-  const wh = Math.min(ww * 0.82, h * 0.34);
-  const wx = w - ww - Math.max(16, w * 0.05);
-  const wy = Math.max(14, h * 0.07);
-  const f = 8 * u; // the frame's width
+  const { ww, wh, wx, wy, f } = sandWindow(w, h);
   round(wx, wy, ww, wh, 12 * u);
   ctx.fillStyle = R.frame;
   ctx.fill();
   ctx.strokeStyle = A.INK;
   ctx.lineWidth = 2.5;
   ctx.stroke();
-  const gx = wx + f;
-  const gy = wy + f;
-  const gw = ww - f * 2;
-  const gh = wh - f * 2;
+  const { gx, gy, gw, gh } = sandWindow(w, h);
   ctx.save();
   round(gx, gy, gw, gh, 6 * u);
   ctx.clip();
@@ -500,12 +538,7 @@ export function drawSandBackdrop(ctx, w, h) {
   ctx.arc(gx + gw - sr * 2, gy + sr * 1.9, sr, 0, TAU);
   ctx.fill();
   ctx.stroke();
-  // Bol outside, peeking over the sill
-  const bol = A.friendArt('bol');
-  const bk = (gh * 0.6) / (bol.box[3] - bol.box[1]);
-  ctx.translate(gx + gw * 0.56 - 50 * bk, gy + gh - 77 * bk);
-  ctx.scale(bk, bk);
-  A.paintSvg(ctx, bol.svg);
+  // Bol outside, peeking over the sill: rusttafel.js shows it over this picture (friendPlace)
   ctx.restore();
   // the glass's edge and the sill
   round(gx, gy, gw, gh, 6 * u);
@@ -861,7 +894,9 @@ export function lightsStep(l, dt, fingers, reduced = false) {
       if (reduced) continue;
       // a place on a sunflower spiral round the finger
       const a = n * 2.39996 + l.t * 0.25;
-      const d = 18 + Math.sqrt(n) * 15; // 15 px and more between two lights: a bunch of little lamps, never a blot
+      // 15 px and more between two lights: a bunch of little lamps, never a blot; round a friend (`hole`) a halo that
+      // keeps its face clear
+      const d = (near.hole || 0) + 18 + Math.sqrt(n) * 15;
       const tx = near.x + Math.cos(a) * d;
       const ty = near.y + Math.sin(a) * d;
       const k = clamp(dt * 2.2, 0, 1);
@@ -896,14 +931,23 @@ export function lightsStep(l, dt, fingers, reduced = false) {
   return count;
 }
 
-/** Bol asleep (scene-art.js friendArt bol-slaap: its day colours, so it shows on the dark lawn), its body `d` CSS px across, sitting on (x, y). */
+/** Where Bol sleeps on the lawn (CSS px): the middle of where it sits (x, y) and its body's width `d`. */
+function sleepPlace(w, h) {
+  const u = clamp(Math.sqrt(w * h) / 460, 0.9, 1.3);
+  const y0 = Math.round(h * 0.74); // the lawn's line
+  const d = 72 * u;
+  return { x: clamp(w * 0.24, d * 0.8, w - d), y: y0 + (h - y0) * 0.5 + d * 0.5, d };
+}
+
+/**
+ * Where Bol sits asleep on the lawn: a soft patch under it (Bol itself, scene-art.js friendArt bol-slaap in its day
+ * colours so it shows on the dark lawn, is shown over this picture by rusttafel.js: friendPlace).
+ */
 function sleepingBol(ctx, x, y, d) {
-  // where it sits on the lawn
   ctx.fillStyle = A.NIGHT.edge;
   ctx.beginPath();
   ctx.ellipse(x, y - d * 0.03, d * 0.6, d * 0.1, 0, 0, TAU);
   ctx.fill();
-  paintFriend(ctx, 'bol-slaap', x, y, (d * 92) / 68); // its body `d` across
 }
 
 /** Mijn tuintje's garden by night (still), drawn once per size: its sky, stars, moon, hills, fence and lawn, and Bol asleep. */
@@ -1001,8 +1045,8 @@ export function drawLightsBase(ctx, w, h, rand = rng(5)) {
   ctx.lineWidth = 2 * u;
   for (const [fx, fy] of [[0.06, 0.2], [0.5, 0.3], [0.8, 0.22], [0.92, 0.7], [0.62, 0.8], [0.4, 0.62], [0.08, 0.78], [0.7, 0.5]]) tuft(ctx, fx * w, y0 + fy * (h - y0) + 8 * u, 1.1 * u);
   // a friend: Bol asleep on the lawn
-  const d = 72 * u;
-  sleepingBol(ctx, clamp(w * 0.24, d * 0.8, w - d), y0 + (h - y0) * 0.5 + d * 0.5, d);
+  const sp = sleepPlace(w, h);
+  sleepingBol(ctx, sp.x, sp.y, sp.d);
 }
 
 /**

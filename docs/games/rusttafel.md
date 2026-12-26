@@ -36,6 +36,17 @@ geweldig!" The back button is now every game's back button (one tap), and the ca
 has four calm sand shapes to press (a tower, a sand pie, a shell, a starfish), things without a face, beside the spade,
 the rake and the bucket.
 
+**Version 5 (26 Dec 2026)**, from Mark's mail of 25 Dec 2026, 23:37, on version 4: "Sprinkle fles een optie maken, maar
+niet zo, want wist een bestaande tekening. Vegen is leuk. Zandkasteel een schepje moet echt een schepje zijn. Nu is het
+meer een vinger. De figuurtjes zouden helemaal geweldig zijn als het echt zand lijkt. Nu is het echt een getekend iets.
+Sterren tof als Bol lacht of zo als je over haar heen beweegt. In elk geval iets van visuele feedback. Dat verwerken als
+het kan en mag live." The bottle stays a choice but never wipes a sand picture any more: the open tray and each bottle
+keep their own sand. The spade is a real spade: a tap digs a hole the blade's shape and throws its sand in a heap beside
+it, a toy spade over the finger goes in and throws. The four sand shapes are moulded sand (grain, soft light and shade,
+crumbly edges, the tray's colours) instead of drawn stickers. Every scene's friend laughs when a finger passes over it
+(Bol at the window, Blokje waves, Punt on the bank, Bol asleep under the stars wakes for a moment), with three little
+stars; a sand shape wiggles. The rake ("vegen") is as it was.
+
 For children from 3, and for adults and children who play best with cause and effect (the day care that asked for
 Voorlezen). No text is needed to play; the names are for the grown-up and for screen readers.
 
@@ -64,6 +75,15 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
 - **Reduced motion**: nothing travels. A ring appears and fades where it is, the fish stay where they are, the lights
   only glow round a finger, the tray does not wiggle; the sand still falls and a ribbon still follows the finger (that
   is the child's own motion).
+- **The friend answers** (Mark, 25 Dec 2026: "Sterren tof als Bol lacht of zo als je over haar heen beweegt. In elk geval
+  iets van visuele feedback."): every scene but Kleurenwind has a Bazibo friend, a picture of its own over the scene
+  (`scenes.js friendPlace`): Bol peeking in at Strooien's window (seen through the glass), Blokje in the Zandbak's corner,
+  Punt on the pond's bank, Bol asleep on the lawn under the stars. A finger (or a mouse) passing over it: it laughs for
+  1.5 s (eyes shut with joy, an open kind smile with a tongue, its hands up: Blokje waves, Bol asleep is awake for a
+  moment), bobs gently round its foot (two slow bobs), three little yellow stars twinkle up round its head, one soft note. Then it rests
+  and laughs again only after a pause. A finger on the friend greets it and does nothing else there: no sand poured over
+  Bol at the window, no tool on Blokje (the tool starts where the finger leaves it); in Lichtjes the lights gather round
+  Bol's head as a halo, its face kept clear. With reduced motion only its face changes and the stars fade where they are.
 - **Colour is never the only cue**: each sand colour has its own pattern in the grains and on its button (plain, dots,
   stripes across, stripes down, diagonal, checks, rings, crosses; a mix is speckled); each Kleurenwind colour has its
   own pattern in its ribbon.
@@ -79,18 +99,42 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   never an RGB average), with Verf's name in a small bubble and the live line ("Gemengd: groen"). The **flesjes** (full
   version): one button goes through a tall bottle, a round flask, a jar and back to the open tray; in a bottle the sand
   runs in through its neck wherever the finger is (a funnel), so it fills in layers; the glass is one smooth ink line.
+  The button never wipes anything (Mark, 25 Dec 2026: "niet zo, want wist een bestaande tekening"): the open tray and
+  each bottle keep their own sand, so the sand picture in the tray waits exactly as it was while a bottle stands there
+  and comes back when the tray does, and a bottle filled before comes back filled. Only Weer rustig empties (what it
+  emptied stays empty); a turned or resized screen scales every one of them (`resize`), never wipes. Pouring only fills empty places, never a grain that is there.
 - **Zandbak** (full version; v2 "Graven en bouwen"), Mark's top-down tray: a height field seen from above, drawn as
   four flat bands (a ridge, flat sand, a furrow and the deep, darker second sand) with a contour line where a furrow
-  meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven**: a finger digs a furrow, the sand
-  heaped on its banks (sideways, not ahead of the finger). **Harken**: four even, parallel grooves with ridges between
+  meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven** is a real spade (Mark, 25 Dec 2026: "een schepje moet echt een
+  schepje zijn. Nu is het meer een vinger"): a tap is one scoop (it waits for the way the finger goes: the first move, a short hold or the lift, so its heap never
+  lands in its own trench), a hole the shape of the blade (a shield, square at the handle's end and narrowing to a
+  rounded point ahead, steep damp walls, down into the darker deep sand at its middle; scooped again it goes deeper, down to the floor) with all its
+  sand thrown right against its edge as four lumps of a heap (to the right; near the edge to the left). The
+  spade's holes and heaps are drawn as moulded sand like the shapes, not as bands with a contour: one colour along the
+  height, lit from the upper left by the slope (smooth across cells), with fine grain (`dug` in tray.js, the `DUG` table in
+  sand-draw.js); the rake's grooves and the old furrows keep their look. A finger that goes on scoops again every blade's width (give or take a quarter) along its way, so the holes run into a trench with the
+  heaps along one side. A toy spade (the tool's picture) stands over the finger: each scoop it goes in, levers and throws
+  towards the heap (quicker than the calm fades: it is the finger's own motion, as a ribbon follows it), and it fades
+  slowly when the finger lifts (with reduced motion it only stands there). Each scoop a soft
+  "shhh". The whole tray has a fine, still grain (a layer of sparse specks drawn once per size), so the shapes and the
+  holes stand in the same sand. **Harken**: four even, parallel grooves with ridges between
   them, the same at any speed, slow or fast, straight, diagonal or curved, on every screen (tested by real touch at
   320x568, 390x844, 768x1024 and 1180x820); Weer rustig smooths them away. **The sand shapes** (a row of their own
   under the tools): **Torentje** (one tower of wet sand, three merlons and a pennant in one of six colours), **Zandtaartje**
   (a sand pie out of the bucket), **Schelp** (a pink scallop shell) and **Zeester** (an orange starfish). A tap presses the
   chosen shape: the tower and the sand pie on a small heap of wet sand under their foot (water runs round it), the shell
-  and the starfish lying on the sand, each standing upright (a sticker drawn at the device's pixels; it grows in, and fades when the spade or a tine of the
+  and the starfish lying on the sand, each standing upright (it grows in, and fades when the spade or a tine of the
   rake goes through its middle or Weer rustig's wave passes it); pressed on another shape it takes its place, at most 12.
-  Things have no face (no eyes, cheeks or mouth; faces are for the friends). **Water**: a finger pours
+  On the sand they are **moulded sand**, not drawn pictures (Mark, 25 Dec 2026: "De figuurtjes zouden helemaal geweldig
+  zijn als het echt zand lijkt"): the shape's silhouette with a crumbly edge and a few crumbs at its foot, lit from the
+  upper left as a form (the tower and the pie round like a cylinder, the shell and the starfish domed), the mould's
+  rings and ribs pressed in, the starfish's dots as little bumps, fine grain and a soft mottling, in wet sand's colours,
+  a soft darker rim where the sand turns away instead of an ink line, a soft shadow; only the tower's pennant is a thing
+  with ink round it. Made once per kind and size at the device's pixels (`shapes.js sandSprite`, made ahead while nothing
+  happens) and stamped. A finger passing over a shape makes it wiggle a little round its foot (one and a half slow swings in a second; not with
+  reduced motion).
+  The tool buttons keep the drawn pictures (`shapeSvg`). Things have no face (no eyes, cheeks or mouth; faces are for the
+  friends). **Water**: a finger pours
   from a little bucket; the water runs downhill over the sand and fills the low places, so a dug moat fills and a
   furrow becomes a stream; it soaks slowly into the sand, which darkens. Water is three flat pond blues. Wet sand holds
   a steeper slope (a tower's heap stands), dry sand slides flatter.
@@ -124,10 +168,13 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
 - `sand.js` (pure): the falling sand of the Zandtest (a `Uint8Array` grid of about 38,400 square cells, bottom row up,
   the scan direction swapped every step), palette entries 1-8 the pots and 9 up the spoon's mixes (`entryFor`, at most
   `MAX_ENTRIES`, then the nearest), `stir`, `mixDrops`, `setBottle` (walls `WALL` round the inside, `bottleHalf` per
-  shape), `calm` (the bottom row runs out a third of a row a step; a bottle from its lowest grains), `fill` (tests and
+  shape; the grid of the tray and of each bottle kept in `kept`, so switching never loses sand), `calm` (the bottom row runs out a third of a row a step; a bottle from its lowest grains), `fill` (tests and
   the speed measurement), `patternOf` (a pot's pattern, or the speckle of a mix).
 - `tray.js` (pure): heights `h`, water `w` and wetness `wet` per cell (about 24,000 cells, `TRAY_CELLS`); `dig` (taken sand goes to a
-  ring round the brush, weighted to the sides of the stroke), `rake` (`RAKE_TINES` grooves `gap` cells apart across the
+  ring round the brush, weighted to the sides of the stroke; the old finger furrow, kept for the tests and the moat),
+  `scoop` (the spade: a rounded oblong hole along the blade, `SCOOP_R`, `SCOOP_DEPTH`, damp `SCOOP_DAMP`; its sand to
+  one side as lumps and crumbs by `mound`, placed by the count of scoops, never by a clock or a random; knocks a shape
+  down), `rake` (`RAKE_TINES` grooves `gap` cells apart across the
   stroke, each pressed to `RAKE_DEPTH` under flat sand and never deeper, so a point raked once or ten times, slowly or
   fast, looks the same; the sand goes on the ridges beside it; raked sand holds a steeper step, `RAKE_HOLD`; rusttafel.js
   smooths the finger's direction and turns the rake gradually, so a curve has no gaps), `shape` (one of `SHAPES`), `pourWater`, `step` (slopes steeper than
@@ -146,15 +193,21 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   pond blues), with a contour line about 2 CSS px wide where a furrow meets flat sand (and a lighter one round a ridge),
   so grooves and channels read as drawn shapes. Only the `TILE` x `TILE` cell tiles whose look changed are drawn again,
   one span of tiles per column of them (one `putImageData` a column).
-- `shapes.js`: the four sand shapes, upright stickers without a face standing on their heaps, one drawing each for the
-  canvas (`shapeSprite`) and the pictures (`shapeSvg`: the tools, the menu card, the tile).
+- `shapes.js`: the four sand shapes without a face standing on their heaps: one drawing each, as moulded sand on the
+  canvas (`sandSprite`: the silhouette broken by noise at its edge, a height field (a cylinder row by row, or a dome,
+  minus the mould's grooves, plus bumps) lit from the upper left onto a five-step ramp of wet sand, grain from a fixed
+  table of random values, a radial shadow; no filters, so every engine draws the same) and as pictures (`shapeSvg`: the
+  tools, the menu card, the tile).
 - `scenes.js` and `scene-art.js` (its path data and colours): the models of the Vijver, Lichtjes and Kleurenwind
   (`pondTouch`, `pondStep`, `lightsStep`, `windStart`/`windMove`/`windStep`, pure) and their drawing (Canvas 2D and
   Path2D; the still parts, with the friends, on a canvas of their own at device pixels, drawn once per size; what moves
   from cached sprites). The fish called by a tap each take a place on a ring round it and keep a little apart. Lichtjes:
   `LIGHTS` flat lights, one halo and a rimmed core each, in three hues. Kleurenwind: opaque paper strips with an edge
   and bold marks in their own colour, multiplied where they cross; at most `MAX_BITS` leaves or petals. Strooien's back
-  wall (`drawSandBackdrop`) and Blokje in the Zandbak (`friendSprite`) are drawn here too. A ribbon is one stroke with round joins
+  wall (`drawSandBackdrop`) is drawn here too. The friends are not in the still pictures: `friendPlace` says where each
+  scene's friend is and `friendSprite` draws it (calm, or laughing: `friendArt(kind, 'blij')`, the same box);
+  rusttafel.js shows it as a small canvas of its own over the scene and animates its laugh with the Web Animations API
+  (no frame loop). A ribbon is one stroke with round joins
   through `ribbonPath`: a smooth quadratic curve through the midpoints, but where the finger turns back sharply (more
   than a right angle) that point is a corner, never a curve with a cusp; a cusp left a small white wedge in the turn on
   some renderers (24 Dec 2026, guarded by `tests/rusttafel.test.js`).
@@ -174,7 +227,11 @@ script's time in each frame). The goal: 55 frames a second or more in every acti
 - `tests/rusttafel.test.js`: falling, Schudden and Weer rustig keep or empty the sand; the bottles (inside only,
   layers); the toverlepel's mix is Verf's; the patterns; the tray (sand kept, banks, a tower stands, a dry heap
   slides, water fills a moat and soaks in, the furrow's dark and light edge); the shape pictures (one per place,
-  knocked down by digging and by the rake, washed away by Weer rustig, at most `MAX_SHAPES`; no face on a shape); the pond, the lights and the ribbons
+  knocked down by digging and by the rake, washed away by Weer rustig, at most `MAX_SHAPES`; no face on a shape); the
+  spade's scoop (a deep hole, its heap beside it and not round it, none made or lost, holding its shape, deeper again,
+  thrown to the other side at the edge, across the blade, knocking a shape down); the bottle never wiping (the tray and
+  each bottle come back grain for grain, Weer rustig's emptying kept, pouring never overwrites); every friend inside its
+  scene, laughing in the same box; the pond, the lights and the ribbons
   (caps, fades, reduced motion, a quick back-and-forth swipe turns on a corner, not a cusp); the fish answering within a second (a gentle tap calls them, a fast one scatters
   them, a ring makes them flick; reduced motion: they only turn); Kleurenwind's chosen colour, the leaves and petals
   (drift, cap, fade, still with reduced motion); the calm scale's voice cap; the free part; the pictures; the strings

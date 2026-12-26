@@ -14,6 +14,9 @@ export const DEEP = 0.55;
 export const DRY_SLOPE = 0.22; // the steepest step between two cells dry sand holds
 export const WET_SLOPE = 1.5; // wet sand holds much more: a tower stands
 export const DIG_R = 2.6; // cells
+export const SCOOP_R = 3.4; // cells: half the blade's width (rusttafel.js sets it from the screen)
+export const SCOOP_DEPTH = 0.5; // one scoop: down past the furrow band into the darker deep sand at its middle
+export const SCOOP_DAMP = 0.3; // the sand in a fresh hole and on its heap is a little damp: it holds its shape (not dark)
 export const RAKE_TINES = 4;
 export const RAKE_GAP = 4.2; // cells between two tines (rusttafel.js sets it from the screen: about 18 CSS px)
 export const RAKE_DEPTH = 0.3; // a groove's middle, under flat sand: well past the furrow band (BAND_STEP)
@@ -44,6 +47,7 @@ export function createTray(cols, rows) {
     h: new Float32Array(n).fill(BASE),
     w: new Float32Array(n), // water depth
     wet: new Float32Array(n), // 0 dry - 1 soaked
+    dug: new Uint8Array(n), // 1: the spade's hole or heap: drawn shaded, as moulded sand (sand-draw.js drawTray)
     active: 1, // something still moving (sand sliding, water running): the loop keeps going
     smoothing: 0, // Weer rustig: steps left of the slow wave
     box: null, // [x0, y0, x1, y1]: where the next step looks (null: nothing moves)
@@ -97,6 +101,112 @@ export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
 }
 
 /**
+ * The spade (Mark, 25 Dec 2026: "Zandkasteel een schepje moet echt een schepje zijn. Nu is het meer een vinger."): one
+ * scoop at (x, y) in cells, the blade pushed in along (dx, dy) (a tap: straight down the screen). It digs a hole the
+ * blade's shape (a rounded oblong, steep walls, a little damp inside so it keeps its shape) and throws all the sand it
+ * took a little way to the side, as lumps of a heap and a few crumbs (none made or lost). Scooped again at the same
+ * place it goes deeper, down to the floor. `side` (1 or -1) is the side it throws to, across the blade (1: to the right
+ * of a blade going up the screen); near the tray's edge it throws to the other side. Returns { taken, side, hx, hy }:
+ * how much sand, the side and the middle of the heap (rusttafel.js turns the spade that way).
+ */
+export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = SCOOP_DEPTH) {
+  const { cols, rows, h, wet } = t;
+  if (t.shapes.length) knock(t, x, y);
+  if (Math.hypot(dx, dy) < 1e-6) {
+    dx = 0; // no way known: the blade goes straight up the screen
+    dy = -1;
+  }
+  const len = Math.hypot(dx, dy);
+  const ax = dx / len; // along the blade
+  const ay = dy / len;
+  const a = r; // half its width, across
+  const b = r * 0.82; // half its length, along
+  let taken = 0;
+  const R = r * 1.3 + 1;
+  for (let gy = Math.max(0, Math.floor(y - R)); gy <= Math.min(rows - 1, Math.ceil(y + R)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - R)); gx <= Math.min(cols - 1, Math.ceil(x + R)); gx++) {
+      const ox = gx - x;
+      const oy = gy - y;
+      const u = (ox * ay - oy * ax) / a; // across
+      const v = (ox * ax + oy * ay) / b; // along
+      // a blade's hole: square at the handle's end, narrowing to a rounded point ahead (a shield, not an ellipse)
+      const fw = v > 0 ? Math.max(0.3, 1 - 0.42 * v * v) : 1;
+      const d = Math.cbrt(Math.abs(u / fw) ** 3 + Math.abs(v) ** 3);
+      const i = gy * cols + gx;
+      if (d < 1.25) t.dug[i] = 1;
+      if (d >= 1) continue;
+      const want = depth * (1 - d ** 4); // steep walls, a flat bottom
+      const take = Math.min(want, Math.max(0, h[i] - FLOOR));
+      h[i] -= take;
+      taken += take;
+      if (wet[i] < SCOOP_DAMP) wet[i] = SCOOP_DAMP;
+    }
+  }
+  // where the sand goes: across the blade, a blade and a half away; the other side when that is off the tray
+  const nx = -ay;
+  const ny = ax;
+  const reach = r * 1.75; // the heap right against the hole's edge
+  const off = (s) => {
+    const hx = x + nx * reach * s;
+    const hy = y + ny * reach * s;
+    return hx < r || hx > cols - 1 - r || hy < r || hy > rows - 1 - r;
+  };
+  if (off(side) && !off(-side)) side = -side;
+  const hx = x + nx * reach * side;
+  const hy = y + ny * reach * side;
+  if (taken > 0) {
+    // the heap: three lumps round its middle and a few crumbs further out, each spot's own small share; the lumps take
+    // most. Their places follow the count of scoops (no clock, no random: the same in the tests)
+    const n = (t.scoops = (t.scoops || 0) + 1);
+    const j = ((n * 7) % 5) / 5 - 0.4; // each heap a little different
+    const q = ((n * 3) % 4) / 4 - 0.375;
+    const lumps = [[0.1, 0, 0.4], [0.55 + j * 0.3, -0.55 + q * 0.4, 0.22], [-0.2 + q * 0.3, 0.6 + j * 0.3, 0.2], [0.75, 0.2 + j * 0.5, 0.18]];
+    let left = taken;
+    lumps.forEach(([lx, ly, share], k) => {
+      const v = k === lumps.length - 1 ? left : taken * share;
+      left -= v;
+      // across and along the throw, in units of the blade's half width
+      const px = hx + (nx * side * lx + ax * ly) * r * 0.6;
+      const py = hy + (ny * side * lx + ay * ly) * r * 0.6;
+      mound(t, px, py, r * (k ? 0.5 : 0.7), v);
+    });
+    // drawn again: the hole and the heap (not the whole square round both)
+    touchBox(t, x - R, y - R, x + R, y + R);
+    const M = r * 1.8;
+    touchBox(t, hx - M, hy - M, hx + M, hy + M);
+  } else touchBox(t, x - R, y - R, x + R, y + R);
+  t.active = 1;
+  t.dirty = true;
+  return { taken, side, hx, hy };
+}
+
+/** A round mound of `v` sand at (x, y), `r` cells round (a parabola, its sum exactly v), a little damp. */
+function mound(t, x, y, r, v) {
+  const { cols, rows, h, wet } = t;
+  const cells = [];
+  let sum = 0;
+  const R = r * 1.7;
+  for (let gy = Math.max(0, Math.floor(y - R)); gy <= Math.min(rows - 1, Math.ceil(y + R)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - R)); gx <= Math.min(cols - 1, Math.ceil(x + R)); gx++) {
+      const d = Math.hypot(gx - x, gy - y) / r;
+      if (d < 1.7) t.dug[gy * cols + gx] = 1; // with room for the heap to slide a little
+      if (d >= 1) continue;
+      const g = 1 - d * d;
+      cells.push([gy * cols + gx, g]);
+      sum += g;
+    }
+  }
+  if (!cells.length) {
+    heap(t, x, y, v);
+    return;
+  }
+  for (const [i, g] of cells) {
+    h[i] += (v * g) / sum;
+    if (wet[i] < SCOOP_DAMP) wet[i] = SCOOP_DAMP;
+  }
+}
+
+/**
  * The rake at one point of a stroke: RAKE_TINES grooves side by side across the stroke's direction (dx, dy), `gap` cells
  * apart, each pressed to RAKE_DEPTH under flat sand at its middle (`tw` cells to its edge). Pressing never digs deeper than
  * that, so passing a point once or ten times, slowly or fast, leaves the same even grooves (v2 dug a little per call: a
@@ -129,6 +239,7 @@ export function rake(t, x, y, dx, dy, gap = RAKE_GAP, tw = gap * 0.36) {
           got += take;
         }
         if (wet[i] < RAKE_HOLD) wet[i] = RAKE_HOLD;
+        t.dug[i] = 0; // raked: the rake's own grooves (as Mark liked them, "Vegen is leuk"), not the spade's shaded sand
       }
     }
     if (got) {
@@ -158,6 +269,7 @@ function heap(t, x, y, v) {
   for (const [j, g] of share) {
     h[j] += v * g;
     if (wet[j] < RAKE_HOLD) wet[j] = RAKE_HOLD;
+    t.dug[j] = 0; // a ridge between the rake's grooves: the rake's look too
   }
 }
 
@@ -199,6 +311,35 @@ function knock(t, x, y) {
     for (let gx = Math.max(0, Math.floor(hit.x - hit.r - 1)); gx <= Math.min(cols - 1, Math.ceil(hit.x + hit.r + 1)); gx++) wet[idx(t, gx, gy)] *= 0.25;
   }
   touchBox(t, hit.x - hit.r - 1, hit.y - hit.r - 1, hit.x + hit.r + 1, hit.y + hit.r + 1);
+}
+
+/**
+ * The same tray in another size (the screen turned or resized): every cell takes the nearest old cell's sand, water,
+ * wetness and spade marks, and the shapes keep their places (scaled), so nothing a child made is wiped.
+ */
+export function resizeTray(from, cols, rows) {
+  const t = createTray(cols, rows);
+  const sx = from.cols / cols;
+  const sy = from.rows / rows;
+  for (let y = 0; y < rows; y++) {
+    const o = Math.min(from.rows - 1, Math.floor((y + 0.5) * sy)) * from.cols;
+    for (let x = 0; x < cols; x++) {
+      const j = o + Math.min(from.cols - 1, Math.floor((x + 0.5) * sx));
+      const i = y * cols + x;
+      t.h[i] = from.h[j];
+      t.w[i] = from.w[j];
+      t.wet[i] = from.wet[j];
+      t.dug[i] = from.dug[j];
+    }
+  }
+  const k = Math.sqrt(sx * sy);
+  t.shapes = from.shapes.map((c) => ({ ...c, x: c.x / sx, y: c.y / sy, r: c.r / k }));
+  t.shapeId = from.shapeId;
+  t.scoops = from.scoops;
+  t.wetBox = t.w.some((v) => v > 0);
+  t.shapesChanged = true;
+  touchBox(t, 0, 0, cols - 1, rows - 1);
+  return t;
 }
 
 /** The bucket: water poured at (x, y). */
@@ -310,7 +451,8 @@ export function step(t) {
           water += m;
           seen(x, y);
           seen(Math.min(cols - 1, x + 1), Math.min(rows - 1, y + 1));
-          if (m > 0.004) shown(x, y);
+          // (in the spade's sand, whose pixels cost more, only a bigger flow: a change of the water's tone is drawn anyway)
+          if (m > (t.dug[i] ? 0.02 : 0.004)) shown(x, y);
         }
       }
     }
@@ -346,8 +488,10 @@ export function step(t) {
           h[i] = BASE;
           w[i] = 0;
           wet[i] = 0;
+          t.dug[i] = 0;
         } else {
           h[i] += d * k * 0.35;
+          t.dug[i] = 0; // the wave smooths it: plain sand from here (the quick way)
           w[i] *= 1 - k * 0.5;
           wet[i] *= 1 - k * 0.3;
           change += Math.abs(d * k * 0.35);
@@ -370,6 +514,7 @@ export function step(t) {
     if (!t.smoothing) {
       t.shapes = [];
       h.fill(BASE);
+      t.dug.fill(0);
       w.fill(0);
       wet.fill(0);
       t.wetBox = false;
@@ -380,12 +525,14 @@ export function step(t) {
     }
   }
   // what each cell looks like (its water's tone, wet or dry, its sand's band): a cell that looks different is drawn again
-  if (!t.look || t.look.length !== h.length) t.look = new Uint8Array(h.length).fill(FLAT_LOOK);
+  if (!t.look || t.look.length !== h.length) t.look = new Uint16Array(h.length).fill(FLAT_LOOK);
+  const dug = t.dug;
   for (let y = ly0; y <= ly1; y++) {
     for (let x = lx0; x <= lx1; x++) {
       const i = y * cols + x;
       const v = h[i];
-      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3);
+      // the spade's sand is shaded by its exact height: its look counts the height in steps of 0.05 as well (a finer change is less than a shade)
+      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3) | (dug[i] ? 32 | (Math.min(1023, (v * 20) | 0) << 6) : 0);
       if (c !== t.look[i]) {
         t.look[i] = c;
         shown(x, y);

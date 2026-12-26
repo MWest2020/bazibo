@@ -21339,14 +21339,18 @@ def rusttafel_full(browser, base, problems):
     if st["lastMix"] == 0 or not say.startswith("Gemengd: ") or page.locator("#rt-bubble").is_hidden():
         problems.append(f"{label}: the spoon: mix {st['lastMix']}, live line {say!r}, bubble hidden {page.locator('#rt-bubble').is_hidden()}")
     page.screenshot(path=str(SHOTS / "rusttafel-lepel-390x844.png"))
-    # the bottles
+    # the bottles: never wiping the sand picture in the tray (Mark, 25 Dec 2026: "niet zo, want wist een bestaande
+    # tekening"): round the four and back, the tray's grains are all there
     names = []
+    tray_grains = rt_state(page)["grains"]
     for _ in range(4):
         page.locator("#rt-tools [data-tool='fles']").tap()
         page.wait_for_timeout(150)
         names.append(rt_state(page)["bottle"])
     if names != ["hoog", "rond", "pot", None]:
         problems.append(f"{label}: the bottle button goes {names}")
+    if rt_state(page)["grains"] != tray_grains or tray_grains < 200:
+        problems.append(f"{label}: the tray had {tray_grains} grains, after the bottles {rt_state(page)['grains']}")
     page.locator("#rt-tools [data-tool='fles']").tap()  # the tall bottle
     page.wait_for_timeout(150)
     page.locator("#rt-tools [data-colour='4']").tap()
@@ -21367,10 +21371,22 @@ def rusttafel_full(browser, base, problems):
         problems.append(f"{label}: Enter on the back button gave {where(page)}")
     rt_open(page, "graven")
     st0 = rt_state(page)
+    # the spade (Mark, 25 Dec 2026: "een schepje moet echt een schepje zijn"): a tap is one scoop with the toy spade over
+    # the finger, gone when it lifts; a drag scoops on along its way; sand moved, never made or lost
+    x, y = rt_at(page, 0.3, 0.2)
+    rt_touch(cdp, "touchStart", [(1, x, y)])
+    page.wait_for_timeout(450)  # held still: the scoop after 250 ms (a tap scoops when it lifts, a drag on its first move)
+    st = rt_state(page)
+    if st["scoops"] != 1 or st["spades"] != 1 or page.locator("#rt-area .rt-spade").count() != 1:
+        problems.append(f"{label}: a tap with the spade: {st['scoops']} scoops, {st['spades']} spades")
+    rt_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(1000)  # it fades slowly (0.6 s)
+    if page.locator("#rt-area .rt-spade").count():
+        problems.append(f"{label}: the spade stays after the finger lifted")
     rt_swipe(cdp, page, [tuple(rt_at(page, 0.15, 0.3)), tuple(rt_at(page, 0.85, 0.35)), tuple(rt_at(page, 0.5, 0.5))], steps=12)
     st = rt_state(page)
-    if abs(st["sand"]["sand"] - st0["sand"]["sand"]) > 0.05 or not st["trayActive"]:
-        problems.append(f"{label}: a furrow: sand {st0['sand']} -> {st['sand']}, active {st['trayActive']}")
+    if abs(st["sand"]["sand"] - st0["sand"]["sand"]) > 0.05 or st["scoops"] < 6:
+        problems.append(f"{label}: the spade's trench: sand {st0['sand']} -> {st['sand']}, {st['scoops']} scoops")
     # the rake (Mark, 24 Dec 2026: "Zandharkje werkte niet goed"): one fast real drag across leaves four grooves
     page.locator("#rt-tools [data-tool='harken']").tap()
     page.wait_for_timeout(150)
@@ -21414,8 +21430,17 @@ def rusttafel_full(browser, base, problems):
     vm_axe(page, "rusttafel-graven", problems)
     page.evaluate("window.__bubbels.back()")
     page.wait_for_timeout(200)
-    # Lichtjes: two fingers at once
+    # Lichtjes: a finger over Bol asleep and Bol laughs (Mark, 25 Dec 2026: "Sterren tof als Bol lacht of zo als je over
+    # haar heen beweegt"), three little stars; then two fingers at once
     rt_open(page, "lichtjes")
+    fb = page.evaluate("(() => { const r = document.querySelector('#rt-area .rt-pal-c').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+    rt_swipe(cdp, page, [(fb[0] - 30, fb[1]), (fb[0] + 10, fb[1])], steps=6)
+    st = rt_state(page)
+    if st["friend"] != "bol-slaap" or st["laughs"] != 1 or page.locator("#rt-area .rt-twinkle").count() != 3:
+        problems.append(f"{label}: a finger over Bol: friend {st['friend']}, {st['laughs']} laughs, {page.locator('#rt-area .rt-twinkle').count()} stars")
+    page.wait_for_timeout(1800)
+    if rt_state(page)["laughing"] or page.locator("#rt-area .rt-twinkle").count():
+        problems.append(f"{label}: Bol keeps laughing or the stars stay")
     a, b = rt_at(page, 0.3, 0.35), rt_at(page, 0.7, 0.6)
     rt_touch(cdp, "touchStart", [(1, *a), (2, *b)])
     page.wait_for_timeout(2000)
