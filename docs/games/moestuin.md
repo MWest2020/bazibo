@@ -32,7 +32,8 @@ harvests it (`TOOL_FOR`).
   tractor (Aankleden's `friendSvg`, so the friends look the same everywhere), stands in the garden's bottom corner. A
   right step: both arms up with a little hop; a choice that does not fit: a puzzled tilt with a hand at the hat and a
   question mark (never sad or cross); the end card: arms up and a happy hop beside the round's harvest in its basket (`endBasket`: what was
-  harvested, at most five, or the round's vegetables when nothing was). A picture only (`aria-hidden`,
+  harvested, at most five, or the round's vegetables when nothing was; with the growing plant on an upright phone up to
+  700 px high both smaller, beside the stars, so the card never scrolls). A picture only (`aria-hidden`,
   `pointer-events: none`); the line says what happened. The garden keeps room for him below the beds (beside them on
   short screens), so he never covers a bed, a tool or a card. Reduced motion: the poses without the hop.
 - A choice that does not fit changes nothing, with a kind line; it is quiet for that step, and after two tries the

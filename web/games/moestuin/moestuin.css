@@ -194,3 +194,14 @@
   .ms-k-bed .ms-bed { min-height: 0; padding: 4px; }
   .ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; height: auto; width: auto; max-width: 100%; }
 }
+
+/* the end card with the growing plant above it (Groeiend plantje, 'ouders-groeien') on upright phones up to 700 px high
+   (320x568, 360x640, 375x667): the farmer and his basket smaller, beside the stars, so the card never has to scroll (as
+   Kralen's and Verf mengen's end cards) */
+@media (orientation: portrait) and (max-height: 700px) {
+  .card.with-grow .ov-art .ms-ov-end { flex-direction: row; gap: 6px; }
+  .card.with-grow .ov-art .ms-ov-top { gap: 4px; margin-bottom: 0; }
+  .card.with-grow .ov-art .ms-ov-farmer { width: 46px; }
+  .card.with-grow .ov-art .ms-ov-basket { width: 56px; }
+  .card.with-grow .ov-art .ms-ov-stars { gap: 2px; }
+}
