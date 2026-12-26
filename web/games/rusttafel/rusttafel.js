@@ -1257,17 +1257,25 @@ export function createRusttafel(shell) {
           tileImg = ctx.createImageData(side, tall);
           tilePix = new Uint32Array(tileImg.data.buffer);
         }
+        // the changed tiles of a column, joined into runs (a gap of one tile is drawn along; a bigger gap starts a new run:
+        // two fingers far apart in one column must not redraw all the sand between them)
         const columns = new Map();
         for (const b of T.takeTiles(tray)) {
           const c = columns.get(b[0]);
-          if (!c) columns.set(b[0], b.slice());
-          else {
-            c[1] = Math.min(c[1], b[1]);
-            c[3] = Math.max(c[3], b[3]);
+          if (c) c.push(b);
+          else columns.set(b[0], [b]);
+        }
+        const runs = [];
+        for (const list of columns.values()) {
+          list.sort((p, q) => p[1] - q[1]);
+          let run = null;
+          for (const b of list) {
+            if (run && b[1] <= run[3] + 1 + T.TILE) run[3] = Math.max(run[3], b[3]);
+            else runs.push((run = b.slice()));
           }
         }
         const out = { x: 0, y: 0, stride: side };
-        for (const b of columns.values()) {
+        for (const b of runs) {
           out.x = b[0] * k;
           out.y = b[1] * k;
           drawTray(tray, tilePix, b, k, out, trayLine());

@@ -417,22 +417,6 @@ const DUG = (() => {
 })();
 const H_SCALE = (LUT_N - 1) / (LUT_HI - LUT_LO);
 const L_SCALE = (LIT_N - 1) / (LIT_HI - LIT_LO);
-/** The spade's sand at a pixel: its height's colour, lit by its slope (gx, gy), darker wet, with grain where not flat. */
-export function dugColour(hv, gx, gy, wetv, px, py) {
-  let n = ((hv - LUT_LO) * H_SCALE) | 0;
-  n = n < 0 ? 0 : n > LUT_N - 1 ? LUT_N - 1 : n;
-  // light from the upper left: a slope rising to the right or down faces it
-  let lit = 1 + DUG_LIGHT * (gx + gy) * 0.7;
-  lit = lit < 0.8 ? 0.8 : lit > 1.07 ? 1.07 : lit;
-  if (wetv > 0.5) lit *= 0.93;
-  // grain, only where the sand is not flat (so the edge of a hole or a heap never shows a seam on the flat sand)
-  const dh = hv > BASE ? hv - BASE : BASE - hv;
-  const away = dh * 8.3 + (gx < 0 ? -gx : gx) * 4 + (gy < 0 ? -gy : gy) * 4;
-  lit *= 1 + NOISE[((py & 63) << 6) | (px & 63)] * (away > 1 ? 1 : away);
-  let q = ((lit - LIT_LO) * L_SCALE + 0.5) | 0;
-  q = q < 0 ? 0 : q > LIT_N - 1 ? LIT_N - 1 : q;
-  return DUG[n * LIT_N + q];
-}
 
 /**
  * Draw the tray seen from above into `pix` (Uint32, cols*sc x rows*sc), only `box` ([x0, y0, x1, y1] in cells). Each
@@ -466,8 +450,8 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       }
     }
   }
-  // the slope per cell (central differences of the softened height: smooth across cells), only for the spade's sand;
-  // a pixel takes it bilinearly, so the light on a hole or a heap has no cell-sized steps
+  // the light per cell (from the slope: central differences of the softened height, smooth across cells) and its grain,
+  // only for the spade's sand; a pixel takes them bilinearly, so the light on a hole or a heap has no cell-sized steps
   if (dug) {
     if (!t.gxs || t.gxs.length !== cols * rows) {
       t.gxs = new Float32Array(cols * rows);
@@ -480,8 +464,16 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
         const i = y * cols + x;
         const l = x > 0 ? -1 : 0;
         const r = x < cols - 1 ? 1 : 0;
-        t.gxs[i] = (h[i + r] - h[i + l]) / Math.max(1, r - l);
-        t.gys[i] = (h[i + d] - h[i + u]) / Math.max(1, (d - u) / cols);
+        const gx = (h[i + r] - h[i + l]) / Math.max(1, r - l);
+        const gy = (h[i + d] - h[i + u]) / Math.max(1, (d - u) / cols);
+        // per cell: the light by its slope (and darker wet), and how much grain (none on flat sand); a pixel blends them
+        let lit = 1 + DUG_LIGHT * (gx + gy) * 0.7;
+        lit = lit < 0.8 ? 0.8 : lit > 1.07 ? 1.07 : lit;
+        if (wet[i] > 0.5) lit *= 0.93;
+        t.gxs[i] = lit;
+        const dh = h[i] > BASE ? h[i] - BASE : BASE - h[i];
+        const away = dh * 8.3 + (gx < 0 ? -gx : gx) * 4 + (gy < 0 ? -gy : gy) * 4;
+        t.gys[i] = away > 1 ? 1 : away;
       }
     }
   }
@@ -575,9 +567,13 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       if (dug && (dug[i] | dug[i + 1] | dug[j] | dug[j + 1])) {
         if (bs[i] === 9 || bs[i + 1] === 9 || bs[j] === 9 || bs[j + 1] === 9) {
           // the slope here, across and down (height per cell), from the four cells round the pixel
-          const gx = gxs[i] * g00 + gxs[i + 1] * g10 + gxs[j] * g01 + gxs[j + 1] * g11;
-          const gy = gys[i] * g00 + gys[i + 1] * g10 + gys[j] * g01 + gys[j + 1] * g11;
-          dugPix[o] = dugColour(hv, gx, gy, wv, ox0 + k, oy0 + py);
+          // the height's colour (DUG), the cells' light and grain (worked out per cell above) blended
+          let n = ((hv - LUT_LO) * H_SCALE) | 0;
+          n = n < 0 ? 0 : n > LUT_N - 1 ? LUT_N - 1 : n;
+          const lit = (gxs[i] * g00 + gxs[i + 1] * g10 + gxs[j] * g01 + gxs[j + 1] * g11) * (1 + NOISE[(((oy0 + py) & 63) << 6) | ((ox0 + k) & 63)] * (gys[i] * g00 + gys[i + 1] * g10 + gys[j] * g01 + gys[j + 1] * g11));
+          let q = ((lit - LIT_LO) * L_SCALE + 0.5) | 0;
+          q = q < 0 ? 0 : q > LIT_N - 1 ? LIT_N - 1 : q;
+          dugPix[o] = DUG[n * LIT_N + q];
         } else dugPix[o] = BANDS[look[o] >> 1][look[o] & 1]; // flat sand the spade touched: no contour line round a heap
       }
     }

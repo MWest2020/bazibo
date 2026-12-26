@@ -239,6 +239,7 @@ export function rake(t, x, y, dx, dy, gap = RAKE_GAP, tw = gap * 0.36) {
           got += take;
         }
         if (wet[i] < RAKE_HOLD) wet[i] = RAKE_HOLD;
+        t.dug[i] = 0; // raked: the rake's own grooves (as Mark liked them, "Vegen is leuk"), not the spade's shaded sand
       }
     }
     if (got) {
@@ -489,6 +490,7 @@ export function step(t) {
           t.dug[i] = 0;
         } else {
           h[i] += d * k * 0.35;
+          t.dug[i] = 0; // the wave smooths it: plain sand from here (the quick way)
           w[i] *= 1 - k * 0.5;
           wet[i] *= 1 - k * 0.3;
           change += Math.abs(d * k * 0.35);
