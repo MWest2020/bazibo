@@ -51,7 +51,9 @@ to everyone (concepts only).
   plays (never a rocket ball beside one waiting on the spring). Space's moon pops the ball up through the middle lane at a
   slant (`POP_SLANT`), and every table's hole takes a popped ball again only once it has come down below it
   (`HOLE_REARM`; Mark's playtest: space's ball used to go straight up and fall back in, 57% of pops within 3 s; now about
-  8%; the garden and the sea measured the same as before). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
+  8%; the garden and the sea measured the same as before). Space re-arms only below its middle planet (`rearm` 190: a
+  ball that dropped onto that planet was kicked straight back in, 6.6% of pops within 2 s in the review of 26 Dec 2026; none
+  after). Each light comes with a little spark flying from the bumper or spinner towards it (none with reduced motion), its note just after the bumper's. So the bumpers and spinners feed the goal instead of being only toys. With the simple player about one gift in
   two sea games and one or two in a space game. The line "Elke botsing vult een lichtje bij het gat" once a
   table while the app is open, at the first light.
 - **Ball modes** (Mark's playtest of 25 Dec 2026: "een oneindig ballen mode en een 3 ballen modus (of 5)"): 6-7 and 8-10
