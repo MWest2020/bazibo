@@ -1,7 +1,7 @@
 // Eieren rapen's drawings, all ours, in code (no ids, url(#), styles or text; tested): the eggs (Speelplek's farm
 // art, each kind a colour and an ink pattern), the baskets with their kind's band and egg, the nest, the counting sign,
 // the hen, the home tile and the how-to card.
-import { FARM_ART, eggArt } from '../speelplek/farm-art.js';
+import { FARM_ART, eggArt, farmSvg } from '../speelplek/farm-art.js';
 import { countSignSvg as voerenSign } from '../voeren/art.js';
 import { KINDS } from './rules.js';
 
@@ -67,7 +67,7 @@ export function basketSvg(kind = null, eggs = 0) {
 }
 
 /** The hen, by the yard's corner (decoration). */
-export const henSvg = () => `<svg viewBox="-18 -35 37 37" aria-hidden="true">${FARM_ART.kip}</svg>`;
+export const henSvg = () => farmSvg('kip'); // its box from FARM_FRAMES, so the comb and the feet are never cut off
 
 /** The nest the eggs lie in (straw). */
 export function nestSvg() {
