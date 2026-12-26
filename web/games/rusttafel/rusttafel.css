@@ -21,8 +21,11 @@
 /* a narrow phone: the carer's button may take two lines, so a longer word ("För vuxna och personal") never pushes the bar
    past the screen */
 @media (max-width: 420px) {
-  .rt-carer { white-space: normal; max-width: 8.6em; line-height: 1.15; text-align: left; padding: 4px 10px; gap: 6px; }
-  .rt-carer-lock svg { width: 20px; height: 20px; }
+  .rt-carer { white-space: normal; max-width: 8.4em; line-height: 1.15; text-align: left; padding: 4px 6px; gap: 4px; font-size: 0.8rem; }
+  .rt-carer-lock svg { width: 18px; height: 18px; }
+}
+@media (max-width: 360px) {
+  #screen-rusttafel-menu .bar h2 { font-size: 1.15rem; } /* "Rusttafel" is one word: a little smaller beside the button */
 }
 .rt-carer-lock svg { width: 24px; height: 24px; }
 .rt-ov-lock { display: flex; justify-content: center; color: var(--bz-brand); }
