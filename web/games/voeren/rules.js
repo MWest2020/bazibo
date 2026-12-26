@@ -1,0 +1,134 @@
+// Dieren voeren's rounds and what a choice means, pure (tested in tests/voeren.test.js and
+// tests/voeren.solvable.test.js). A round is ROUND_LEN questions of one tier, the same for the same id (its seed comes
+// from the id). A choice is right or not; a wrong one is counted once per question, and after MAX_TRIES the right one
+// glows. A count is right when the trough holds exactly the asked number of the animal's food and nothing else. Stars
+// count mistakes only, never time.
+import { ANIMALS, TIERS, TIER_IDS, FOODS, UNIT_FOOD } from './data.js';
+
+export const ROUNDS_PER_TIER = 6;
+export const ROUND_LEN = 6;
+export const MAX_TRIES = 2;
+/** How many things lie in the pile of a counting question: the asked number and a few more, and a few of another food. */
+export const PILE_EXTRA = 2;
+export const PILE_OTHER = 3;
+
+export function rng(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export function hashSeed(text) {
+  let h = 2166136261;
+  for (const ch of String(text)) h = Math.imul(h ^ ch.codePointAt(0), 16777619);
+  return h >>> 0;
+}
+
+function shuffle(arr, rand) {
+  for (let k = arr.length - 1; k > 0; k--) {
+    const j = Math.floor(rand() * (k + 1));
+    [arr[k], arr[j]] = [arr[j], arr[k]];
+  }
+  return arr;
+}
+const pickOne = (arr, rand) => arr[Math.floor(rand() * arr.length)];
+
+/** The animals that never eat `food` (for "who eats this?"). */
+export const neverEaters = (food) => Object.keys(ANIMALS).filter((a) => ANIMALS[a].never.includes(food));
+/** The animals that eat `food`. */
+export const eaters = (food) => Object.keys(ANIMALS).filter((a) => ANIMALS[a].own.includes(food));
+/** The foods a "who eats this?" question can ask: eaten by one of the tier's animals, and never eaten by at least two others. */
+export const askableFoods = (animals) => FOODS.filter((f) => animals.some((a) => ANIMALS[a].own.includes(f)) && neverEaters(f).filter((a) => animals.includes(a)).length >= 2);
+
+/**
+ * One question. t1 { kind: 'food', animal, food (the right one), options: [food] }; t2 { kind: 'animal', food,
+ * animal (the right one), options: [animal] }; t3 { kind: 'count', animal, unit, n, other, pile: [unit or other] }.
+ */
+export function makeQuestion(tier, rand, prev = null) {
+  const t = TIERS[tier];
+  if (t.kind === 'food') {
+    const animal = pickOne(t.animals.filter((a) => a !== prev), rand);
+    const food = pickOne(ANIMALS[animal].own, rand);
+    const options = shuffle([food, ...shuffle(ANIMALS[animal].never.slice(), rand).slice(0, t.options - 1)], rand);
+    return { kind: 'food', animal, food, options };
+  }
+  if (t.kind === 'animal') {
+    const foods = askableFoods(t.animals);
+    const food = pickOne(foods.filter((f) => f !== prev), rand);
+    const animal = pickOne(eaters(food).filter((a) => t.animals.includes(a)), rand);
+    const others = shuffle(neverEaters(food).filter((a) => t.animals.includes(a)), rand).slice(0, t.options - 1);
+    return { kind: 'animal', food, animal, options: shuffle([animal, ...others], rand) };
+  }
+  const animal = pickOne(t.animals.filter((a) => a !== prev), rand);
+  const unit = ANIMALS[animal].unit;
+  const n = t.min + Math.floor(rand() * (t.max - t.min + 1));
+  const other = pickOne(ANIMALS[animal].never, rand);
+  const pile = shuffle([...Array(n + PILE_EXTRA).fill(unit), ...Array(PILE_OTHER).fill(other)], rand);
+  return { kind: 'count', animal, unit, n, other, pile };
+}
+
+/** The questions of one round: ROUND_LEN, never the same animal (or food) twice in a row. */
+export function makeRound({ tier, seed }) {
+  if (!TIERS[tier]) throw new Error(`voeren: unknown tier ${tier}`);
+  const rand = rng(seed);
+  const qs = [];
+  for (let k = 0; k < ROUND_LEN; k++) {
+    const last = qs[k - 1];
+    qs.push(makeQuestion(tier, rand, last ? (last.kind === 'animal' ? last.food : last.animal) : null));
+  }
+  return { tier, questions: qs };
+}
+
+const fixed = new Map();
+/** The round with this id ("t2-4"): always the same (its seed comes from the id), or null. */
+export function fixedRound(id) {
+  if (fixed.has(id)) return fixed.get(id);
+  const [tier, n] = String(id).split('-');
+  if (!TIER_IDS.includes(tier) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
+  const r = makeRound({ tier, seed: hashSeed(`voeren:${id}`) });
+  fixed.set(id, r);
+  return r;
+}
+
+/** Is `choice` the answer to question `q` (a food for 'food', an animal for 'animal')? */
+export function isRight(q, choice) {
+  if (q.kind === 'food') return ANIMALS[q.animal].own.includes(choice);
+  if (q.kind === 'animal') return ANIMALS[choice]?.own.includes(q.food) === true;
+  return false;
+}
+
+/** The state of one question: the options tried (greyed), whether the right one glows. */
+export function startQuestion() {
+  return { tried: [], help: false };
+}
+
+/** A choice: { st, right, counted (a first mistake on this question), again (tried before) }. */
+export function tryChoice(st, q, choice) {
+  if (isRight(q, choice)) return { st, right: true, counted: false };
+  if (st.tried.includes(choice)) return { st, right: false, counted: false, again: true };
+  const tried = [...st.tried, choice];
+  return { st: { tried, help: tried.length >= MAX_TRIES }, right: false, counted: st.tried.length === 0 };
+}
+
+/**
+ * A count, when the child says Klaar: `trough` the units in the trough (an array of unit ids). { right, have (the
+ * animal's food in it), other (anything else in it), want }.
+ */
+export function judgeCount(q, trough) {
+  const have = trough.filter((u) => u === q.unit).length;
+  const other = trough.length - have;
+  return { right: have === q.n && other === 0, have, other, want: q.n };
+}
+
+/** The food a unit is (one grain is graan). */
+export const foodOf = (unit) => UNIT_FOOD[unit] || unit;
+
+/** Three stars without a mistake, two with one or two, one with more. */
+export function starsFor(mistakes) {
+  return mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
+}
