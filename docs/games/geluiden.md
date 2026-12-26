@@ -25,6 +25,13 @@ Behind the release flag `geluiden`: `'test'` (acceptance only) since 26 Dec 2026
 - Six rounds of six per age, never the same animal twice in a row; the dots count them. Stars count mistakes only
   (once per question). The end card offers the next round, again and the rounds.
 
+- **Ik hoor niets** (the review of #604: a phone on silent mutes the calls without the app's setting): a button under
+  the stage, with the sound on, turns this round into the shadow variant; the sound setting stays as it is. The how-to card
+  says the shadow version when the sound is off. The shadow is one solid navy-grey (the same over sky and grass) on a
+  patch of ground, the stage has the farm's sun, clouds and a far hill; a call stops with a 30 ms fade, never a click; the
+  game's audio context sleeps on leaving; coming back during the pause waits the pause again (never a call outside a tap);
+  after two tries the line names the glowing animal for a screen reader.
+
 ## Screen readers and keyboard
 
 The speaker is a real button ("Het geluid nog eens horen"), every animal a button with its name, the shadow an image

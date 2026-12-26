@@ -11,7 +11,7 @@
 // stars per round (only ever raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, starsFor } from './rules.js';
-import { animalSvg, howSvg, SPEAKER } from './art.js';
+import { animalSvg, howSvg, SPEAKER, stageSvg } from './art.js';
 import * as sound from './sounds.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -32,6 +32,9 @@ export function createGeluiden(shell) {
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const muted = () => (typeof shell.isMuted === 'function' ? shell.isMuted() : sfx.isMuted());
+  // the shadow is the question: with the sound off, or when the child (or a phone on silent) asked for it this round
+  // (the review of #604: an iPhone's silent switch mutes the calls without the app's setting)
+  const shadowNow = () => muted() || !!game?.shadow;
 
   // { tier, roundId, qs, i, st, mistakes, results, line, waiting, done }
   let game = null;
@@ -46,7 +49,7 @@ export function createGeluiden(shell) {
     if (name === 'geluiden-menu') renderMenu();
     if (name !== 'geluiden') {
       clearTimer();
-      sound.stop();
+      sound.suspend(); // the context sleeps too (it wakes on the next tap)
     }
   });
   shell.onLangChange(() => {
@@ -62,7 +65,7 @@ export function createGeluiden(shell) {
       // in the background nothing goes on: no next question, no call (it would sound when the app comes back)
       clearTimer();
       sound.suspend();
-    } else if (game && !game.done && game.waiting && onScreen('geluiden')) next();
+    } else if (game && !game.done && game.waiting && onScreen('geluiden')) later(NEXT_MS, next); // never a call outside a tap at once
   });
 
   function clearTimer() {
@@ -158,7 +161,7 @@ export function createGeluiden(shell) {
         art: `<span class="gl-ov">${howSvg()}</span>`,
         title: t('geluiden.howTitle'),
         speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
-        text: t(`geluiden.how.${round.tier}`),
+        text: muted() ? t('geluiden.howShadow') : t(`geluiden.how.${round.tier}`),
         buttons: [
           [
             t('common.ok'),
@@ -185,7 +188,7 @@ export function createGeluiden(shell) {
 
   function leave() {
     clearTimer();
-    sound.stop();
+    sound.suspend();
     shell.hideOverlay();
     shell.show('geluiden-menu');
   }
@@ -201,7 +204,7 @@ export function createGeluiden(shell) {
 
   /** The call of the question now (nothing while the sound is off: the shadow is the question then). */
   function call() {
-    if (!game || game.done || !q() || muted()) return;
+    if (!game || game.done || !q() || shadowNow()) return;
     sound.unlock();
     if (sound.play(q().animal)) {
       calls++;
@@ -233,7 +236,7 @@ export function createGeluiden(shell) {
   function render() {
     if (!game) return;
     const x = q();
-    const off = muted();
+    const off = shadowNow();
     $('#gl-sub').textContent = t('geluiden.age', { age: TIERS[game.tier].age });
     $('#gl-title').textContent = t('geluiden.title', { n: Number(game.roundId.split('-')[1]) });
     $('#gl-say').textContent = game.line ? game.line() : off ? t('geluiden.askShadow') : t('geluiden.ask'); // a closure: a language change says it again
@@ -245,7 +248,10 @@ export function createGeluiden(shell) {
     shadow.hidden = !off || game.done;
     if (!play.firstElementChild) play.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg><span class="gl-play-text"></span>`;
     play.querySelector('.gl-play-text').textContent = t('geluiden.again');
-    play.setAttribute('aria-label', t('geluiden.playAria'));
+    play.removeAttribute('aria-label'); // its visible words are its name (label in name)
+    const see = $('#gl-see');
+    see.textContent = t('geluiden.showShadow');
+    see.hidden = off || game.done;
     if (x && off) {
       if (shadow.dataset.animal !== x.animal || game.waiting !== (shadow.dataset.shown === '1')) {
         shadow.innerHTML = animalSvg(x.animal);
@@ -273,7 +279,7 @@ export function createGeluiden(shell) {
       d.className = `klok-dot${r === true ? ' good' : r === false ? ' bad' : ''}${k === game.i && !game.done ? ' now' : ''}`;
       dots.appendChild(d);
     }
-    dots.setAttribute('aria-label', t('geluiden.dots', { done: Math.min(game.i, ROUND_LEN), total: ROUND_LEN }));
+    dots.setAttribute('aria-label', t('geluiden.dots', { done: Math.min(game.i + (game.waiting ? 1 : 0), ROUND_LEN), total: ROUND_LEN }));
   }
 
   $('#gl-play').addEventListener('click', () => {
@@ -301,11 +307,14 @@ export function createGeluiden(shell) {
       el?.classList.add('hop');
       if (!muted()) sound.play(a); // its call once more, now with its picture
       render();
+      $('#gl-play:not([hidden])')?.focus({ preventScroll: true }); // the options are quiet now: the focus waits on the speaker
       later(NEXT_MS, next);
     } else {
       if (r.counted) game.mistakes++;
       game.st = r.st;
-      game.line = () => t(muted() ? 'geluiden.noShadow' : 'geluiden.no', { animal: t(`geluiden.the.${a}`) }); // heard or seen, as it is now
+      game.line = () => t(shadowNow() ? 'geluiden.noShadow' : 'geluiden.no', { animal: t(`geluiden.the.${a}`) }); // heard or seen, as it is now
+      // the right one glows after two tries: a screen reader hears which
+      if (game.st.help) game.line = () => t('geluiden.helpLine', { animal: name(x.animal) });
       sfx.boop();
       render();
       keepFocus();
@@ -370,6 +379,32 @@ export function createGeluiden(shell) {
 
   $('#gl-options').addEventListener('animationend', (e) => e.target.classList?.remove('hop'));
   $('#gl-play').addEventListener('animationend', () => $('#gl-play').classList.remove('sounding'));
+
+  // "Ik hoor niets": the shadow for this round (a phone on silent, a child who cannot hear it now)
+  const see = document.createElement('button');
+  see.type = 'button';
+  see.id = 'gl-see';
+  see.className = 'btn secondary gl-see';
+  see.hidden = true;
+  document.querySelector('#screen-geluiden .gl-hear')?.after(see);
+  see.addEventListener('click', () => {
+    if (!game || game.done) return;
+    tap();
+    game.shadow = true;
+    sound.stop();
+    render();
+    $('#gl-shadow')?.focus?.({ preventScroll: true });
+  });
+
+  // the stage's farm sky behind the speaker or the shadow (decoration)
+  const stage = document.querySelector('#screen-geluiden .gl-hear');
+  if (stage && !stage.querySelector('.gl-stage-art')) {
+    const sky = document.createElement('span');
+    sky.className = 'gl-stage-art';
+    sky.setAttribute('aria-hidden', 'true');
+    sky.innerHTML = stageSvg();
+    stage.prepend(sky);
+  }
 
   return {
     async init() {

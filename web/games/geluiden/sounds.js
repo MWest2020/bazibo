@@ -56,11 +56,18 @@ export function followMute() {
   if (sfx.isMuted()) stop();
 }
 
-/** Silence what still sounds. */
+/** Silence what still sounds: a quick fade (about 30 ms, never a click), then stopped. */
 export function stop() {
+  const now = ac ? ac.currentTime : 0;
+  if (ac && master && playing.length) {
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(0, now + 0.03);
+    master.gain.setValueAtTime(sfx.isMuted() ? 0 : VOLUME, now + 0.05);
+  }
   for (const s of playing) {
     try {
-      s.stop();
+      s.stop(now + 0.04);
     } catch {
       // already stopped
     }

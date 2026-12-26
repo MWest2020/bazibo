@@ -16,7 +16,8 @@ export function faceSvg(id) {
   const a = art(id);
   if (!a) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
   const [x0, y0, x1, y1] = a[1];
-  const big = Math.max(x1 - x0, y1 - y0);
+  // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card
+  const big = ((x1 - x0) + (y1 - y0)) / 2;
   const s = big * (YOUNG.has(id) ? 1.75 : 1.2);
   const cx = (x0 + x1) / 2;
   const bottom = y1 + s * 0.12;
@@ -26,8 +27,8 @@ export function faceSvg(id) {
 
 /** A card's back: straw-yellow with a small barn. */
 export function backSvg() {
-  return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="10" fill="#f2cf6b"/>${[12, 24, 36, 48].map((y) => `<path d="M8 ${y}l10 6M26 ${y - 2}l10 6M42 ${y}l10 6" stroke="#d9a93c" stroke-width="1.6"/>`).join('')}
-<path d="M18 30L30 18L42 30Z" fill="#a8483f" ${LT}/><rect x="20" y="29" width="20" height="15" fill="#e5604d" ${LT}/><rect x="25" y="34" width="10" height="10" fill="#e5604d" ${LT}/><path d="M25 34l10 10M35 34l-10 10" stroke="#fff6e0" stroke-width="1.6"/></svg>`;
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="10" fill="#f2cf6b"/>${[12, 24, 36, 48].map((y) => `<path d="M8 ${y}l10 6M26 ${y - 2}l10 6M42 ${y}l10 6" stroke="#e3b955" stroke-width="1.2"/>`).join('')}
+<g transform="translate(30 32) scale(1.3) translate(-30 -32)"><path d="M18 30L30 18L42 30Z" fill="#a8483f" ${LT}/><rect x="20" y="29" width="20" height="15" fill="#e5604d" ${LT}/><rect x="25" y="34" width="10" height="10" fill="#e5604d" ${LT}/><path d="M25 34l10 10M35 34l-10 10" stroke="#fff6e0" stroke-width="1.6"/></g></svg>`;
 }
 
 const put = (id, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${art(id)[0]}</g>`;

@@ -227,6 +227,7 @@ export function createWiebijwie(shell) {
       // a tap while two stay up: they turn back at once, and the tapped card turns over (if it may)
       clearTimer();
       game.g = hide(game.g);
+      game.line = null;
     }
     if (!canFlip(game.g, i)) {
       render();
@@ -245,13 +246,14 @@ export function createWiebijwie(shell) {
       game.line = () => t(`wiebijwie.pair.${fam.id}`);
       sfx.plink();
     } else if (r.result === 'miss') {
-      game.line = () => t('wiebijwie.miss');
+      game.line = () => t('wiebijwie.miss', { animal: name(card.animal) }); // a screen reader hears the second card too
       sfx.boop();
       const token = plays;
       timer = setTimeout(() => {
         timer = null;
         if (token !== plays || !game || !mustHide(game.g)) return;
         game.g = hide(game.g);
+        game.line = null; // they have turned back: the line says what to do again
         render();
       }, HIDE_MS);
     }
