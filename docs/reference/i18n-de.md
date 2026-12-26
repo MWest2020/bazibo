@@ -173,6 +173,8 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | afval | Afval sorteren | Müll trennen |
 | voeren | Dieren voeren | Tiere füttern |
 | eieren | Eieren rapen | Eier sammeln |
+| wiebijwie | Wie hoort bij wie? | Wer gehört zu wem? |
+| geluiden | Boerderijgeluiden | Bauernhofgeräusche |
 | moestuin | Moestuin | Gemüsegarten |
 | trekker | Trekkerroute | Traktorweg |
 | winkel | Winkeltje | Kaufladen |

@@ -142,6 +142,8 @@ export const PLAY_LINES = Object.freeze({
   eieren: ['#eg-say'],
   moestuin: ['#ms-say'],
   trekker: ['#tw-say'],
+  wiebijwie: ['#wb-say'],
+  geluiden: ['#gl-say'],
   schenken: ['#sk-status'],
   drums: ['#drums-status'],
   lachspiegel: ['#lsp-say'],

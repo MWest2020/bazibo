@@ -681,6 +681,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Eggs in Rekenen (eggs into the basket with the same colour and pattern at 3 and 4, counting 2 to 5 eggs at 4-5; age 3
   free; [Eieren rapen](../games/eieren.md)). Off: no tile, its section as before, its Plannen / Roadmap line hidden
   (`data-release`). Smoke parts `voeren_flow` and `eieren_flow` (each off and on).
+  `'test'` since 26 Dec 2026 (the same mails): `'wiebijwie'`, the game Wie hoort bij wie? / Who Belongs to Whom? in
+  Puzzels (a pairs game of farm mothers and their young, alone: three pairs at 3, four at 4, six at 5; age 3 free;
+  [Wie hoort bij wie?](../games/wiebijwie.md)), and `'geluiden'`, the game Boerderijgeluiden / Farm Sounds in Wereld
+  (which animal do you hear, our own calls made on the device; with the sound off its shadow; age 3 free;
+  [Boerderijgeluiden](../games/geluiden.md)). Off: no tile, its section as before, its Plannen / Roadmap line hidden.
+  Smoke parts `wiebijwie_flow` and `geluiden_flow` (each off and on).
   `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (4-5 which
   tool the bed needs, 5-6 which bed needs this tool, 6-7 a vegetable's pictures in order; a step of Groeiend plantje of
   diertje per step done; 4-5 free; [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
@@ -761,7 +767,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| (`voeren`, `eieren`, `moestuin` and `trekker` (26 Dec 2026), and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| (`voeren`, `eieren`, `wiebijwie`, `geluiden`, `moestuin` and `trekker` (26 Dec 2026), and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |

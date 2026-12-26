@@ -67,6 +67,8 @@ export const LOADERS = Object.freeze({
   eieren: () => import('../games/eieren/eieren.js').then((m) => m.createEieren),
   moestuin: () => import('../games/moestuin/moestuin.js').then((m) => m.createMoestuin),
   trekker: () => import('../games/trekker/trekker.js').then((m) => m.createTrekker),
+  wiebijwie: () => import('../games/wiebijwie/wiebijwie.js').then((m) => m.createWiebijwie),
+  geluiden: () => import('../games/geluiden/geluiden.js').then((m) => m.createGeluiden),
   gevoelens: () => import('../games/gevoelens/gevoelens.js').then((m) => m.createGevoelens),
   schenken: () => import('../games/schenken/schenken.js').then((m) => m.createSchenken),
   beweeg: () => import('../games/beweeg/beweeg.js').then((m) => m.createBeweeg),

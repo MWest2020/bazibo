@@ -69,6 +69,8 @@ row in the README's games table.
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Dieren voeren / Feed the Animals](games/voeren.md) (`voeren`)
 - [Eieren rapen / Collect the Eggs](games/eieren.md) (`eieren`)
+- [Wie hoort bij wie? / Who Belongs to Whom?](games/wiebijwie.md) (`wiebijwie`)
+- [Boerderijgeluiden / Farm Sounds](games/geluiden.md) (`geluiden`)
 - [Moestuin / Vegetable Garden](games/moestuin.md) (`moestuin`)
 - [Trekkerroute / Tractor Route](games/trekker.md) (`trekker`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)

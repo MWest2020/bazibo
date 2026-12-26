@@ -32,7 +32,8 @@
     "afval",
     "keuken",
     "voeren",
-    "moestuin"
+    "moestuin",
+    "geluiden"
    ]
   ],
   [
@@ -60,6 +61,7 @@
    [
     "legpuzzel",
     "memory",
+    "wiebijwie",
     "verstop",
     "verschillen",
     "schuif",
