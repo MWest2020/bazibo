@@ -203,17 +203,17 @@ export function storySvg(product, kid, made) {
 function stopsStrip(product, kid, made) {
   let out = '';
   for (let i = 0; i < 3; i++) {
-    const x = 4 + i * 80;
+    const x = 3 + i * 79;
     const now = i === made;
     const bg = i < made ? '#e3f4d8' : now ? '#ffe8a3' : '#f1eff7';
     out += `<rect x="${x}" y="2" width="56" height="40" rx="12" fill="${bg}" ${i > made ? Lw(1.8, '#8a86a8') : LT}/>`;
     if (now) out += `<rect x="${x + 3}" y="5" width="50" height="34" rx="9" fill="none" stroke="#f0b43c" stroke-width="2" stroke-dasharray="4 4"/>`;
   }
-  for (let i = 0; i < 2; i++) out += `<path d="M${63 + i * 80} 22h14m-5 -5l5 5 -5 5" fill="none" ${Lw(2.6)}/>`;
-  out += `<g transform="translate(${4 + 29} 40.5) scale(0.5)">${FARM_ART.koe}</g>`;
-  out += `<g transform="translate(${84 + 9} 2.6) scale(0.95)">${dairy(0, 0, product, false, false)}</g>`;
-  out += `<g transform="translate(${164 + 9} 2.6) scale(0.95)">${childArt(0, 0, kid, made >= 3, product)}</g>`;
-  for (let i = 0; i < 3; i++) out += badge(i, i < made, 4 + i * 80 + 7, 9, 5.4);
+  for (let i = 0; i < 2; i++) out += `<path d="M${62 + i * 79} 22h14m-5 -5l5 5 -5 5" fill="none" ${Lw(2.6)}/>`;
+  out += `<g transform="translate(${3 + 29} 40.5) scale(0.5)">${FARM_ART.koe}</g>`;
+  out += `<g transform="translate(${82 + 9} 2.6) scale(0.95)">${dairy(0, 0, product, false, false)}</g>`;
+  out += `<g transform="translate(${161 + 9} 2.6) scale(0.95)">${childArt(0, 0, kid, made >= 3, product)}</g>`;
+  for (let i = 0; i < 3; i++) out += badge(i, i < made, 3 + i * 79 + 7, 9, 5.4);
   return out;
 }
 
@@ -231,7 +231,7 @@ export function tileSvg() {
 
 /** The how-to card: the three stops in order, numbered, with what the cart carries between them (the milk, then the cheese). */
 export function howSvg() {
-  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/><g transform="translate(0 8)">${stopsStrip('kaas', 2, 0)}</g>${loadArt('melk', 70, 90, 0.95)}${loadArt('kaas', 150, 89, 1.05)}</svg>`;
+  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/><g transform="translate(0 8)">${stopsStrip('kaas', 2, 0)}</g>${loadArt('melk', 69, 90, 0.95)}${loadArt('kaas', 148, 89, 1.05)}</svg>`;
 }
 
 /** Every drawing this game makes, for the tests. */
