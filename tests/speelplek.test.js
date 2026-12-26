@@ -392,14 +392,14 @@ test('the art: every drawing without ids, url(#), styles, scripts or text; each 
 
 test('names in every language for everything a screen reader says', () => {
   const T = allStrings();
-  const keys = ['games.speelplek', 'speelplek.title', 'speelplek.howText', 'speelplek.lockedLead', 'speelplek.picked', 'speelplek.in', 'speelplek.moved'];
+  const keys = ['games.speelplek', 'speelplek.title', 'speelplek.howText', 'speelplek.lockedLead', 'speelplek.lockedLeadFarm', 'speelplek.picked', 'speelplek.in', 'speelplek.moved'];
   for (const sc of SCENES) {
     keys.push(`speelplek.place.${sc.id}`);
     for (const x of [...sc.things, ...sc.fixed]) keys.push(`speelplek.n.${x.id}`);
     for (const f of sc.fixed) keys.push(`speelplek.on.${f.id}`, `speelplek.off.${f.id}`);
     for (const x of [...sc.things, ...sc.fixed]) if (holderOf(sc, x.id)) keys.push(`speelplek.at.${x.id}`);
   }
-  for (const lang of ['nl', 'en', 'de', 'fr', 'es']) for (const k of keys) assert.ok(typeof T[lang]?.[k] === 'string' && T[lang][k].length, `${lang}: ${k}`);
+  for (const lang of ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr']) for (const k of keys) assert.ok(typeof T[lang]?.[k] === 'string' && T[lang][k].length, `${lang}: ${k}`);
   // never "jongens"/"meisjes", never he/she for a friend
   for (const lang of ['nl', 'en', 'de']) {
     const all = Object.entries(T[lang]).filter(([k]) => k.startsWith('speelplek.')).map(([, v]) => v).join(' ');

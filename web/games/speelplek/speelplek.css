@@ -46,6 +46,11 @@ html:lang(cs) .sp-hud .dogu-title, html:lang(sv) .sp-hud .dogu-title, html:lang(
   .sp-place { padding: 4px; }
   .sp-place-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 }
+/* four places (the farm, 'speelplek-boerderij'): the names only from 560 px, else they run out of their buttons */
+@media (max-width: 560px) {
+  .sp-places:has(> :nth-child(4)) .sp-place { padding: 4px; }
+  .sp-places:has(> :nth-child(4)) .sp-place-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .sp-room.side .sp-place { padding: 4px; }
 .sp-room.side .sp-place-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

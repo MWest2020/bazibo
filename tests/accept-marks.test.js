@@ -38,6 +38,8 @@ const SITES = {
   'code-andere-apps': ['web/js/code-devices-ui.js', /markTest\(which, 'code-andere-apps'\)/],
   'woorden-fr': ['web/js/main.js', /markShownBy\(tile, \(on\) => on\(tile\.dataset\.game\) && !hiddenForLang\(tile\.dataset\.game, lang, on\)\)/],
   voorlezen: ['web/js/voorlezen-ui.js', /markTest\(block, READ_ALOUD\)/],
+  // Elastiekjesbord round 2 (Mark's mail of 26 Dec 2026): the board while it plays by the new rules
+  'elastiek-losmaken': ['web/games/elastiek/elastiek.js', /markTest\(\$\('#ek-board'\), LOS_FLAG\)/],
   'ouders-groeien': ['web/js/groeibeloning-ui.js', /markTest\(block, FLAG\)/],
   // American English on an en-US device (Mark's mail of 24 Dec 2026): the English button of Settings
   'en-us': ['web/js/main.js', /markTest\(b, b\.dataset\.lang === 'en' && usRegion\(\) \? EN_US_FLAG : LANG_FLAGS\[b\.dataset\.lang\]\)/],
@@ -50,6 +52,8 @@ const SITES = {
   'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'secties-v2': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'ouders-volgorde': ['web/js/sections-ui.js', /markTest\(moves, order\.flag\)/],
+  // single games on or off (Mark's mail of 26 Dec 2026): the list's button and the list
+  'ouders-spellen': ['web/js/sections-ui.js', /markTest\(btn, games\.flag\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],
   // Speelplek's farm (Mark's mail of 26 Dec 2026): its place button
   'speelplek-boerderij': ['web/games/speelplek/speelplek.js', /markTest\(b, sceneById\(id\)\.flag\)/],

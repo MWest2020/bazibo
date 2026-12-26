@@ -259,3 +259,36 @@ test("Volgorde says 'Mijn spelletjes blijft altijd bovenaan' only while Mijn spe
   for (const t of texts) assert.doesNotMatch(t, /Mijn spelletjes|My games|Meine Spiele|Mes jeux|Mis juegos|Moje hry|Mina spel|Oyunlarım/, t);
   void STRINGS;
 });
+
+// Single games (flag 'ouders-spellen'; Mark's mail of 26 Dec 2026: "een spelletje wel of niet te tonen? Dan maximale grip ouders.")
+import { readGamesOff, canHideGame, setGame } from '../web/js/sections.js';
+
+test('single games: a clean list, on and off, never the last game that shows, apart from the sections', () => {
+  assert.deepEqual(readGamesOff(['memory', 'memory', 3, 'Bad!', 'legpuzzel', 'nieuwspel']), ['memory', 'legpuzzel', 'nieuwspel'], 'an unknown id stays (a newer version)');
+  assert.deepEqual(readGamesOff(null), []);
+  assert.deepEqual(setGame([], 'memory', false, ['memory', 'schuif']), ['memory']);
+  assert.deepEqual(setGame(['memory'], 'memory', false, ['schuif']), ['memory'], 'twice off is once');
+  assert.deepEqual(setGame(['memory'], 'memory', true), []);
+  assert.deepEqual(setGame([], 'schuif', false, ['schuif']), [], 'the last game that shows stays');
+  assert.equal(canHideGame(['schuif'], 'schuif'), false);
+  assert.equal(canHideGame(['schuif', 'memory'], 'schuif'), true);
+  assert.equal(canHideGame(['memory'], 'schuif'), false, 'a game not showing cannot be switched off from here');
+});
+
+test("single games: main.js hides a game switched off on the home screen and keeps no other game opening it; the list survives a section's off and on", () => {
+  const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
+  assert.match(main, /keptOff\(tile\.dataset\.game\) \|\| gameOff\(tile\.dataset\.game\)/);
+  assert.match(main, /if \(ageOff\(id\) \|\| keptOff\(id\) \|\| gameOff\(id\)\) return true;/);
+  assert.match(main, /function gameOff\(id\) \{\n  return GAMES_FLAG_ON\(\) && !gamesOffIgnored && readGamesOff\(store\.loadGamesOff\(\)\)\.includes\(id\);/);
+  assert.match(main, /const GAMES_FLAG_ON = \(\) => !!sectionsUi && isOn\(GAMES_FLAG\);/);
+  // never an empty home screen because of games switched off; switches after a failed read go onto the list as read
+  assert.match(main, /gamesOffIgnored = true;/);
+  assert.match(main, /const next = applySwitches\(readGamesOff\(store\.loadGamesOff\(\)\), pendingGameSwitches\);/);
+  // the sections' switches never touch the list of single games
+  const block = main.slice(main.indexOf('const sectionsStore = {'), main.indexOf('const pendingSwitches'));
+  assert.ok(!block.includes('GamesOff'), 'sectionsStore leaves settings.gamesOff alone');
+  const storage = readFileSync(new URL('../web/js/storage.js', import.meta.url), 'utf8');
+  assert.match(storage, /export function saveGamesOff/);
+  const transfer = readFileSync(new URL('../web/js/transfer.js', import.meta.url), 'utf8');
+  assert.ok(!transfer.includes('gamesOff'), 'never in a transfer');
+});

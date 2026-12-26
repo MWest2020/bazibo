@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { corners, canon, toOrigin, sameShape, turnedShape, check, touchPin, dropLast, sameBoard, newBoard, openBand, removeBand, recolour, bandAt, bandWithPin, starsFor, helpAfter, nextHint, placements, mirror, COLOURS, FREE, TIERS, HOOK, hookAt, passedBy, stretch } from '../web/games/elastiek/rules.js';
+import { corners, canon, toOrigin, sameShape, turnedShape, check, touchPin, tapPin, releasePin, movePin, reverseOpen, looseBands, dropLast, sameBoard, newBoard, openBand, removeBand, recolour, bandAt, bandWithPin, starsFor, helpAfter, nextHint, placements, mirror, COLOURS, FREE, TIERS, HOOK, HOOKS, hookFor, SNAP_MORE, PASS_GAP, PASS_WIDE, hookAt, passedBy, stretch, PASS_GAP_BEFORE } from '../web/games/elastiek/rules.js';
 import { ROUNDS } from '../web/games/elastiek/rounds.js';
 import { BAND } from '../web/games/elastiek/art.js';
 import { meta } from '../web/games/elastiek/meta.js';
@@ -203,13 +203,154 @@ test('a corner a child rounds without touching the pin stays a corner (review of
   ];
   for (const pins of shapes) {
     for (const d of [0.1, 0.2, 0.25, 0.3, 0.34]) {
+      // a 45-degree corner between sides of one step lies 0.447 from the line past it, as a pin beside one across and
+      // two down: in free play it stays rounded up to a quarter of a step (a finger bowed less than that along one
+      // across and two down lays one straight band, 26 Dec 2026); in a round the shape keeps it (below)
+      if (d >= 0.3 && (pins[0][0] === 3 || pins[0][0] === 2)) continue;
       const got = bends(openBand(stretch(newBoard(), rounded(pins, d), 9).board).pins);
       assert.deepEqual(got, pins, `${JSON.stringify(pins)} rounded ${d} from the pin`);
     }
   }
+  // in a round, a corner the shape needs stays however far the finger rounds it within reach: 8-10 #4's mirror flag
+  // has one ([6,2] after one diagonal step from [5,3])
+  const flag = ROUNDS.t3[3];
+  const place = placements(flag, 7)[0];
+  for (const d of [0.25, 0.3, 0.34]) {
+    const r = stretch(newBoard(), rounded([...place, place[0]], d), 7, { hook: hookFor('t3'), places: [place] });
+    assert.equal(r.event, 'close', `the flag rounded ${d}`);
+    assert.deepEqual(check(r.board.bands[0].pins, flag), { ok: true }, `the flag rounded ${d}`);
+  }
   // the one known limit (free play only, no round has it): a zigzag of two opposite 45-degree corners one diagonal
   // step apart, both rounded 0.2 or more from their pins, is a straight finger along one across and three down
   for (const d of [0.05, 0.1, 0.15]) assert.deepEqual(bends(openBand(stretch(newBoard(), rounded([[4, 3], [4, 4], [5, 5], [5, 7]], d), 9).board).pins), [[4, 3], [4, 4], [5, 5], [5, 7]]);
+});
+
+test('one across and two down (Mark, 26 Dec 2026: "Elastiekjes beter maar niet helemaal"): a finger bowed up to a fifth of a step lays one band', () => {
+  // the pins beside it are 0.447 away: until now a bow of 0.09 hooked them (6-7 #4 the trapezium, #6, #7; 8-10 #7)
+  for (const [a, b] of [[[1, 1], [2, 3]], [[2, 3], [1, 1]], [[1, 1], [3, 2]], [[4, 1], [3, 3]], [[0, 4], [2, 3]]]) {
+    for (const bow of [0, 0.1, -0.1, 0.18, -0.18]) {
+      assert.deepEqual(bends(openBand(stretch(newBoard(), finger([a, b], bow), 7, { hook: hookFor('t2') }).board).pins), [a, b], `${a} to ${b}, bowed ${bow}`);
+    }
+  }
+  // a finger that goes to the pin beside it and turns there makes that corner
+  assert.deepEqual(bends(openBand(stretch(newBoard(), finger([[1, 1], [1, 2], [2, 3]]), 7).board).pins), [[1, 1], [1, 2], [2, 3]]);
+  assert.equal(passedBy([1, 1], [1, 2], [2, 3], finger([[1, 1], [2, 3]], 0.15)), true);
+  assert.equal(passedBy([1, 1], [1, 2], [2, 3], finger([[1, 1], [1, 2], [2, 3]])), false);
+  assert.ok(PASS_GAP > 0.447 && PASS_GAP < 0.6);
+});
+
+test('in a round the shape guides a shaky finger: a pin beside a side it does not need is let go, one it needs stays', () => {
+  // 6-7 #9, the kite: its long sides are two across and three down; a finger bowed 0.15 either way still makes it
+  const kite = ROUNDS.t2[8];
+  const places = placements(kite, 7);
+  const place = places[0];
+  for (const bow of [0.15, -0.15, 0.2, -0.2]) {
+    const plain = stretch(newBoard(), finger([...place, place[0]], bow), 7, { hook: hookFor('t2') });
+    const guided = stretch(newBoard(), finger([...place, place[0]], bow), 7, { hook: hookFor('t2'), places });
+    assert.equal(guided.event, 'close');
+    assert.deepEqual(check(guided.board.bands[0].pins, kite), { ok: true }, `the kite bowed ${bow}`);
+    if (Math.abs(bow) >= 0.2) assert.notEqual(plain.event === 'close' && check(plain.board.bands[0].pins, kite).ok, true, `free play alone would not lay it bowed ${bow}`);
+  }
+  // 45-degree sides bowed 0.3 by a big finger (3-5, the roof): the pins beside them (0.707) go too
+  const roof = ROUNDS.t1[4];
+  const rp = placements(roof, 5);
+  const r = stretch(newBoard(), finger([...rp[0], rp[0][0]], 0.3), 5, { hook: hookFor('t1'), places: rp });
+  assert.deepEqual(check(r.board.bands[0].pins, roof), { ok: true }, 'the roof bowed 0.3');
+  assert.ok(PASS_WIDE > 0.707 && PASS_WIDE < 1);
+});
+
+test('the reach per age: bigger for 3-5 and 6-7; a finger lifted a little further still lays the band (snap)', () => {
+  assert.equal(hookFor('t3'), HOOK);
+  assert.equal(hookFor('s9'), HOOK);
+  assert.ok(hookFor('t1') > HOOK && hookFor('s5') > HOOK && hookFor('t2') > HOOK);
+  assert.ok(Object.values(HOOKS).every((h) => h + SNAP_MORE < 0.5), 'never half way to the next pin');
+  assert.deepEqual(hookAt([2.4, 3], 5, null, hookFor('t1')), [2, 3]);
+  assert.equal(hookAt([2.4, 3], 5), null);
+  // lifted 0.4 from a pin on the 7 x 7 board: the band lands on it (the ring showed it), not while still moving
+  const pts = [[1, 1], [2, 1], [3, 1], [3.6, 1]];
+  assert.deepEqual(openBand(stretch(newBoard(), pts, 7, { hook: hookFor('t3') }).board).pins.at(-1), [3, 1]);
+  assert.deepEqual(openBand(stretch(newBoard(), pts, 7, { hook: hookFor('t3'), snap: true }).board).pins.at(-1), [4, 1]);
+});
+
+test('lifted and carried on: a pin hooked just before the lift is still let go when the finger only passed it', () => {
+  // one across and two down on the big board, lifted just past the pin beside it, carried on to the end
+  const pts = finger([[2, 2], [3, 4]], 0.14);
+  const cut = pts.findIndex((q) => q[1] > 3.2);
+  const first = stretch(newBoard(), pts.slice(0, cut), 9);
+  const carried = stretch(first.board, pts.slice(cut), 9, { trail: first.trail });
+  assert.deepEqual(bends(openBand(carried.board).pins), [[2, 2], [3, 4]], 'carried on: one straight band');
+  // a stretch started afresh does not know the finger passed it (what the screen did before: the trail is kept)
+  const afresh = stretch(first.board, pts.slice(cut), 9);
+  assert.notDeepEqual(bends(openBand(afresh.board).pins), [[2, 2], [3, 4]]);
+});
+
+test('letting go (Mark, 26 Dec 2026: "Misschien waar hij vastloopt ook los kunnen maken?"): a tap on a pin the band goes round', () => {
+  let b = newBoard();
+  for (const p of [[0, 0], [2, 0], [3, 1], [2, 2], [2, 4]]) b = touchPin(b, p).board;
+  // a pin in the middle: the band goes straight from the pin before to the pin after
+  let r = tapPin(b, [3, 1]);
+  assert.equal(r.event, 'release');
+  assert.deepEqual(openBand(r.board).pins, [[0, 0], [2, 0], [2, 2], [2, 4]]);
+  r = tapPin(b, [2, 0]);
+  assert.deepEqual(openBand(r.board).pins, [[0, 0], [3, 1], [2, 2], [2, 4]]);
+  // the first pin still closes, the pin before the last still takes the last off (Mark, 19 Dec 2026), the last is the
+  // one held, a pin on a straight side changes nothing (nothing to see), a pin elsewhere is laid
+  assert.equal(tapPin(b, [0, 0]).event, 'close');
+  assert.equal(tapPin(b, [2, 2]).event, 'back');
+  assert.equal(tapPin(b, [2, 4]).event, 'same');
+  assert.equal(tapPin(b, [4, 4]).event, 'add');
+  const side = stretch(newBoard(), finger([[0, 0], [3, 0], [3, 2], [5, 4]]), 7).board;
+  assert.deepEqual(openBand(side).pins, [[0, 0], [1, 0], [2, 0], [3, 0], [3, 1], [3, 2], [4, 3], [5, 4]]);
+  assert.equal(tapPin(side, [1, 0]).event, 'used', 'a pin on a straight side: nothing');
+  assert.equal(tapPin(side, [3, 0]).event, 'release', 'the bend: lets go');
+  // a closed band lets go only when it did not fit the round (`loose`), only at a corner, and never goes flat
+  const sq = lay([[0, 0], [2, 0], [3, 1], [2, 2], [0, 2]]);
+  assert.equal(tapPin(sq, [3, 1]).event, 'start', 'not loose: a tap starts a new band there');
+  r = tapPin(sq, [3, 1], 'red', { loose: [0] });
+  assert.equal(r.event, 'release');
+  assert.deepEqual(corners(r.board.bands[0].pins), [[0, 0], [2, 0], [2, 2], [0, 2]]);
+  assert.ok(r.board.bands[0].closed, 'it stays closed: a band let go of one pin stays round the others');
+  assert.equal(releasePin(lay([[0, 0], [2, 0], [0, 2]]), 0, 1).bands[0].pins.length, 3, 'a triangle never goes flat');
+  // with a band open, a tap is for that band
+  const both = touchPin(sq, [4, 4]).board;
+  assert.equal(tapPin(both, [3, 1], 'red', { loose: [0] }).event, 'add');
+});
+
+test('pulling a pin to another pin, stretching on from the start, and reeling a tapped side back in', () => {
+  let b = newBoard();
+  for (const p of [[0, 0], [2, 0], [3, 1], [3, 3]]) b = touchPin(b, p).board;
+  assert.deepEqual(openBand(movePin(b, 0, 2, [2, 2])).pins, [[0, 0], [2, 0], [2, 2], [3, 3]]);
+  assert.equal(movePin(b, 0, 2, [0, 0]), null, 'never onto a pin the band already goes round');
+  assert.equal(movePin(b, 0, 2, [3, 1]), b, 'back on its own pin: nothing');
+  assert.equal(movePin(lay([[0, 0], [2, 0], [0, 2]]), 0, 1, [0, 1]), null, 'a closed band never goes flat');
+  // the open band's start is an end too: stretched on from there
+  assert.deepEqual(openBand(reverseOpen(b)).pins, [[3, 3], [3, 1], [2, 0], [0, 0]]);
+  // a side laid by two taps, a finger going back along it: the band comes back with it, never folds back
+  let t = touchPin(touchPin(newBoard(), [0, 2]).board, [4, 2]).board;
+  const r = touchPin(t, [3, 2]);
+  assert.equal(r.event, 'shorten');
+  assert.deepEqual(openBand(r.board).pins, [[0, 2], [3, 2]]);
+  t = stretch(t, finger([[4, 2], [1, 2]]), 5).board;
+  assert.deepEqual(openBand(t).pins, [[0, 2], [1, 2]], 'reeled in to [1,2]');
+  t = stretch(t, finger([[1, 2], [0, 2]]), 5).board;
+  assert.deepEqual(openBand(t).pins, [[0, 2]], 'and back to its first pin');
+});
+
+test('the help: a pin to let go of, in an open band and in a band that did not fit', () => {
+  const round = ROUNDS.t1[0]; // a small square
+  // an open band along a square with a pin astray after its first corner
+  let b = newBoard();
+  for (const p of [[1, 1], [1, 0], [2, 1], [2, 2]]) b = touchPin(b, p).board;
+  assert.deepEqual(nextHint(b, round, 5), { pin: [1, 0], release: true, place: placements(round, 5).find((pl) => corners(pl).some((c) => c[0] === 2 && c[1] === 1) && corners(pl).some((c) => c[0] === 1 && c[1] === 1)) });
+  // a closed band with a corner too many: that corner
+  const loose = lay([[1, 1], [2, 1], [3, 2], [2, 2], [1, 2]]);
+  assert.deepEqual(looseBands(loose, round), [0]);
+  const h = nextHint(loose, round, 5);
+  assert.ok(h.release && h.pin[0] === 3 && h.pin[1] === 2);
+  // a new band never starts on a corner of a band that did not fit (a tap there lets it go)
+  const wrong = lay([[1, 1], [3, 1], [3, 3], [1, 3]]);
+  const start = nextHint(wrong, round, 5);
+  assert.ok(!start.release && !corners(wrong.bands[0].pins).some((c) => c[0] === start.pin[0] && c[1] === start.pin[1]));
 });
 
 test('stretching keeps Terug and the last pin as before: back on the pin before takes the last off', () => {
@@ -299,4 +440,26 @@ test('kind words in every language: never wrong or lost', () => {
       assert.doesNotMatch(T[lang][k], re, `${lang} ${k}`);
     }
   }
+});
+
+test("with the flag 'elastiek-losmaken' off the board plays as before round 2 (the kill switch)", () => {
+  const before = { hook: HOOK, passGap: PASS_GAP_BEFORE, shorten: false };
+  assert.equal(PASS_GAP_BEFORE, HOOK);
+  // one across and two down bowed 0.1 hooked the pin beside it, as on 26 Dec 2026 (round 1); round 2 lays one band
+  const bowed = finger([[1, 1], [2, 3]], 0.1);
+  assert.notDeepEqual(bends(openBand(stretch(newBoard(), bowed, 7, before).board).pins), [[1, 1], [2, 3]]);
+  assert.deepEqual(bends(openBand(stretch(newBoard(), bowed, 7).board).pins), [[1, 1], [2, 3]]);
+  // the steep side as in round 1
+  assert.deepEqual(bends(openBand(stretch(newBoard(), finger([[1, 1], [3, 4]]), 7, before).board).pins), [[1, 1], [3, 4]]);
+  // a tapped side folds back as before
+  const t = touchPin(touchPin(newBoard(), [0, 2]).board, [4, 2]).board;
+  assert.equal(touchPin(t, [3, 2], 'red', { shorten: false }).event, 'add');
+  // the help never asks to let go
+  const round = ROUNDS.t1[0];
+  let b = newBoard();
+  for (const p of [[1, 1], [1, 0], [2, 1], [2, 2]]) b = touchPin(b, p).board;
+  assert.ok(nextHint(b, round, 5, { letGo: false }).undo);
+  assert.ok(nextHint(b, round, 5).release);
+  const wrong = lay([[1, 1], [3, 1], [3, 3], [1, 3]]);
+  assert.deepEqual(nextHint(wrong, round, 5, { letGo: false }).pin, corners(placements(round, 5)[0])[0]);
 });

@@ -156,3 +156,32 @@ export function placeSection(present, order, id, to) {
   }
   return list;
 }
+
+// ---------- single games (flag 'ouders-spellen') ----------
+// Mark's mail of 26 Dec 2026: "Ik denk dat we de mogelijkheid willen geven een spelletje wel of niet te tonen? Dan maximale
+// grip ouders." In Onderdelen op het beginscherm a parent opens a section and switches its games on or off one by one;
+// settings.gamesOff (storage.js), this device only. A game switched off is gone from the home screen and its section's
+// fold, and no other game opens it; nothing it saved is touched. It is a list of its own, apart from the sections: a game
+// switched off stays off when its section is switched off and on again; Alles tonen empties the list.
+
+/** The list as stored, clean: game-like ids, each once (an id this version does not know stays: a newer version's game). */
+export function readGamesOff(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const v of raw.slice(0, 80)) if (typeof v === 'string' && ID.test(v) && !out.includes(v)) out.push(v);
+  return out;
+}
+
+/** Whether game `id` may be switched off now: only while another game shows on the home screen (`shown`: the ids of the
+ *  tiles showing now). A parent can never empty the home screen. */
+export function canHideGame(shown, id) {
+  return shown.includes(id) && shown.some((other) => other !== id);
+}
+
+/** Game `id` on or off (`on`): the new list. Off is refused (the list as it was) when it would empty the home screen. */
+export function setGame(list, id, on, shown = null) {
+  const now = readGamesOff(list);
+  if (on) return now.filter((x) => x !== id);
+  if (now.includes(id) || (shown && !canHideGame(shown, id))) return now;
+  return [...now, id];
+}

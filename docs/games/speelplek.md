@@ -58,9 +58,9 @@ Behind the release flag `'speelplek-boerderij'`, `'test'` (acceptance only) sinc
 per spel."). A fourth place, in the full version like the garden and the street; its button carries the red mark on
 acceptance. Off: the three places exactly as before; a farm saved while it was on stays in the save.
 
-- **What is there:** a red barn (its doors open; inside, hay on the floor and a loft with the pig and a hay bale), the
-  meadow behind the fence with the cow and Punt, the tractor with Blokje in a sun hat at the wheel, a vegetable patch
-  (its soil is a surface) with a carrot, a cabbage and a pumpkin, a watering can, a basket, a sheep, Bol, a hen and the
+- **What is there:** a red barn (its doors open; inside, hay on the floor with the pig, and a loft with a hay bale and
+  Punt), the meadow behind the fence with the sheep and the cow, the tractor with Blokje in a sun hat at the wheel, a vegetable patch
+  (its soil is a surface) with a carrot and a cabbage, a basket with a pumpkin, a watering can, Bol, a hen and the
   henhouse on its legs with a chick and two eggs in its nests. A small mill on the hills far off (its sails still).
 - **What a child does:** opens the barn and the henhouse (a closed one hides what is in it), lets the watering can pour
   over the patch, puts the animals, the hay or a friend in the barn, a hen, a chick or an egg in the henhouse, eggs and

@@ -145,6 +145,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   on this device in `settings.sectionOrder`, the home screen follows it, Mijn spelletjes stays on top
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
   does nothing. Smoke part `volgorde_flow` (part `volgorde`).
+  `'test'` since 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Ik denk dat we de mogelijkheid willen geven een spelletje wel of
+  niet te tonen? Dan maximale grip ouders."): `'ouders-spellen'`, single games on the screen of `'ouders-secties'` (shows
+  only with it): each section's Spelletjes kiezen opens its games with Aan / Uit, Alles tonen under the blocks; a game
+  switched off has no tile, no way in from another game, and stays off when its section goes off and on again; nothing it
+  saved is touched; kept on this device in `settings.gamesOff`, never in a transfer; the last game that shows cannot be
+  switched off ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)). Off: nothing of it is built, a stored list does
+  nothing. Smoke part `spellen_flow` (part `spellen`).
   `true` since 25 Dec 2026 (Mark's mail of 25 Dec 2026, 10:31 CET, on "secties live": "Top. Mag live"; `'test'` from 24 Dec
   2026, on his mail of 24 Dec 2026, 17:03, on the second round of the sections plan: "Akkoord. Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, in Mark's default order (mail of 25 Dec 2026,
   00:05): Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen, Actie ([home sections plan](../plans/home-sections-2026-12.md), the
@@ -472,6 +479,16 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   closed, the joined line fades under the drawing and the dots stay, light grey ([Verbind de
   puntjes](../games/puntjes.md#rules-and-internals)). Off: every board, page and drawing exactly as before (the dots
   fade). A plain `true`, not `'test'`: a fix Mark asked for on a live game, killable with promote `kill=puntjes-glad`.
+  `'test'` since 26 Dec 2026 (Mark's mail of 26 Dec 2026, 11:05, on accept: "Elastiekjes beter maar niet helemaal.
+  Misschien waar hij vastloopt ook los kunnen maken? Maar zeker ruimte voor verbetering in standaardfunctionaliteit."):
+  `'elastiek-losmaken'`, Elastiekjesbord round 2: a tap on a bend of the band lets it go there, a finger pulls a pin to
+  another pin (off the board it lets go), a closed shape that did not fit lets go of a corner by a tap, the help points
+  at a pin to let go of, a tip once; and a steadier stretch: the shape guides a shaky finger in a round, a pin beside
+  one across and two down can be one only passed, the reach per age, a stretch carried on after a lift, a ring where
+  the band lands, stretching on from the first pin, a tapped side reeling in ([Elastiekjesbord](../games/elastiek.md);
+  smoke part `elastiek_losmaken` forces it on; the other `elastiek` parts run with it off, as before). Off: the board
+  plays exactly as before (`HOOK`, `PASS_GAP_BEFORE`, no letting go, the help as before). Marked on acceptance on the
+  board.
   `true` since 23 Dec 2026 (Mark's mail of 23 Dec 2026, 13:47, his answer to the digest ("Bazibo live: glijhockey live; willekeurig live (voor de vijf overige spellen); android ja"): "bazibo alles live."; on bazibo.nl with the promote after it), `'test'` from 22 Dec 2026
   (the designs of 22 Dec 2026, part 2, built on his "Aanraaktest
   is geslaagd", mail of 22 Dec 2026): the game `glijhockey` (Glijhockey / Glide Hockey, in Actie right after
@@ -749,11 +766,13 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |
 | `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
+| `ouders-spellen` | Onderdelen op het beginscherm: each section's Spelletjes kiezen and its list of games, the line under the lead, Alles tonen |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line; Aankleden's grown pieces in the catalog |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `speelplek-boerderij` | Speelplek's place button Boerderij (the farm itself is a drawing: not marked) |
+| `elastiek-losmaken` | Elastiekjesbord's board (`#ek-board`) while it plays by round 2's rules |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
 | `en-us` | on an en-US device only: Settings › English (the language button) |
 | `site-privacy-us` | the English privacy page: the section For parents in the United States (COPPA) |

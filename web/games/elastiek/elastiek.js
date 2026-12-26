@@ -14,7 +14,8 @@
 // Saved (games.elastiek): stars per round (only ever raised), the how-to cards seen and the last age. Free play is
 // kept while the app stays open ("Verder spelen"), never saved.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, dropLast, sameBoard, removeBand, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent, hookAt, passedRun } from './rules.js';
+import { isOn, markTest } from '../../js/release.js';
+import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, HOOK, PASS_GAP, PASS_GAP_BEFORE, newBoard, openBand, touchPin, tapPin, dropLast, sameBoard, samePin, removeBand, releasePin, movePin, reverseOpen, looseBands, bendAt, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent, placements, hookAt, hookFor, SNAP_MORE, newTrail, stretchStep, trailLetGo, trailTouched } from './rules.js';
 import { ROUNDS, ROUNDS_PER_TIER } from './rounds.js';
 import { boardSvg, shapeSvg, swatchSvg, tierSvg, freeSvg, howSvg, icon, UNDO_PATH, TAKE_PATH, BULB_PATH } from './art.js';
 import * as store from '../../js/storage.js';
@@ -28,6 +29,11 @@ const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const DRAG_PX = 8; // a finger that moves this far is a stretch, not a tap
 const GRAB = 0.7; // a stretch that starts this close to the open band's last pin picks that pin up (also on 9 x 9)
+const CONT = 0.6; // a finger that goes down this close to where it was just lifted carries on the stretch
+// Round 2 (Mark, mail of 26 Dec 2026: "waar hij vastloopt ook los kunnen maken"): letting go, pulling a pin, the
+// shape as a guide, the reach per age, carrying on after a lift, the landing ring; off: exactly as before (a kill switch)
+const LOS_FLAG = 'elastiek-losmaken';
+const EDIT_PX = 16; // a finger on a pin the band goes round (to pull it) or on its first pin moves this far before it is a drag
 const MAX_PX = 112; // a step between pins at most this big (times uiScale)
 const WIN_CARD_MS = 700;
 const CLEAR_WAIT = 400; // Ja on the Alles eraf card listens only after this (a double tap never clears)
@@ -51,9 +57,12 @@ export function createElastiek(shell) {
   const overlayUp = () => !$('#overlay').hidden;
 
   // { mode: 'free'|'round', n, size (free), id, tier, num, round, board, history, colour, take, misses, asked, help,
-  //   done, line: [key, vars] | null, live: [x, y] | null, focus: pin index }
+  //   done, line: [key, vars, before] | null, live: [x, y] | null, focus: pin index, hook (the reach for this age),
+  //   places (a round's placements), trail (the last stretch, kept after a lift: rules.js newTrail + board, upAt),
+  //   moving: { bi, pi, q, to, off } (a pin pulled; off: lifted off the board it lets go), land: { pin, colour } (where the
+  //   band lands), terugs (Terug in a row), tip (a line about letting go, once per kind: tips) }
   let game = null;
-  let drag = null; // { id, x, y, start, last, moved, take, path, hooked } (path: the finger's points, board units)
+  let drag = null; // { id, x, y, q, start, plan, kind: 'stretch'|'move', moved, take, trail, closed, did (it changed the board), reverse }
   let eatUntil = -1; // a pointer was handled on pointerup: its own click (before this event time) is skipped
   let winTimer = null;
 
@@ -151,7 +160,12 @@ export function createElastiek(shell) {
   function fresh(extra) {
     clearTimeout(winTimer);
     endDrag();
-    game = { board: newBoard(), history: [], colour: COLOURS[0], take: false, misses: 0, asked: 0, help: 0, done: false, line: null, live: null, focus: 0, ...extra };
+    game = { board: newBoard(), history: [], colour: COLOURS[0], take: false, misses: 0, asked: 0, help: 0, done: false, line: null, live: null, focus: 0, trail: null, moving: null, land: null, terugs: 0, tip: null, tips: {}, ...extra };
+    game.los = isOn(LOS_FLAG);
+    game.hook = game.los ? hookFor(game.mode === 'free' ? game.size : game.tier) : HOOK;
+    game.places = game.los && game.mode === 'round' ? placements(game.round, game.n) : null;
+    game.passGap = game.los ? PASS_GAP : PASS_GAP_BEFORE;
+    markTest($('#ek-board'), LOS_FLAG); // acceptance only: the red mark while the flag is 'test'
     shell.show('elastiek');
     buildPins();
     renderTools();
@@ -253,7 +267,7 @@ export function createElastiek(shell) {
 
   function hintNow() {
     if (game.mode !== 'round' || game.done || game.help < 1) return null;
-    return nextHint(game.board, game.round, game.n);
+    return nextHint(game.board, game.round, game.n, { letGo: game.los });
   }
 
   function render() {
@@ -261,20 +275,26 @@ export function createElastiek(shell) {
     const g = game;
     const open = openBand(g.board);
     const h = hintNow();
-    $('#ek-art').innerHTML = boardSvg(g.n, g.board.bands, {
+    const m = g.moving;
+    const pulled = m && (m.off ? releasePin(g.board, m.bi, m.pi) : null);
+    const bands = pulled ? pulled.bands : m ? g.board.bands.map((b, i) => (i === m.bi ? { ...b, pins: b.pins.map((p, k) => (k === m.pi ? m.q : p)) } : b)) : g.board.bands;
+    $('#ek-art').innerHTML = boardSvg(g.n, bands, {
       given: g.mode === 'round' && g.round.kind === 'mirror' ? g.round.given : null,
       axis: g.mode === 'round' && g.round.kind === 'mirror' ? g.round.axis : null,
       live: g.live,
       hint: h && !h.undo ? h.pin : null,
+      release: !!h?.release,
       ghost: h && g.help >= 2 ? h.place : null,
       lifted: g.take,
+      land: g.land,
     });
     // the pins' names: the start of the open band says so
     const buttons = $('#ek-pins').children;
     for (let i = 0; i < buttons.length; i++) {
       const [x, y] = pinOf(i);
       const start = open && open.pins[0][0] === x && open.pins[0][1] === y;
-      buttons[i].setAttribute('aria-label', t(start ? 'elastiek.pinStart' : 'elastiek.pin', { r: y + 1, c: x + 1 }));
+      const round = g.los && open && bendAt(open.pins, open.pins.findIndex((p) => p[0] === x && p[1] === y)); // a tap there lets go
+      buttons[i].setAttribute('aria-label', t(start ? 'elastiek.pinStart' : round ? 'elastiek.pinOn' : 'elastiek.pin', { r: y + 1, c: x + 1 }));
       buttons[i].disabled = g.done;
       buttons[i].classList.toggle('ek-next', !!h && !h.undo && h.pin[0] === x && h.pin[1] === y);
     }
@@ -306,12 +326,13 @@ export function createElastiek(shell) {
   function renderLine(h, open) {
     const g = game;
     let text;
-    if (g.line) text = t(g.line[0], g.line[1]);
+    if (g.line) text = `${g.line[2] ? `${t(g.line[2])} ` : ''}${t(g.line[0], g.line[1])}`;
     else if (g.take) text = t('elastiek.lead.take');
     else if (open) text = t('elastiek.lead.open');
     else text = t(g.mode === 'free' ? 'elastiek.lead.free' : g.round.kind === 'mirror' ? 'elastiek.lead.mirror' : 'elastiek.lead.copy');
     // the help, whenever it shows (after a try, or the bulb): what to look at; and Terug when the band went astray
-    if (h) text = `${text} ${t(h.undo ? 'elastiek.hint.undo' : g.help >= 2 ? 'elastiek.hint.ghost' : 'elastiek.hint.pin')}`;
+    if (h) text = `${text} ${t(h.undo ? 'elastiek.hint.undo' : h.release ? 'elastiek.hint.release' : g.help >= 2 ? 'elastiek.hint.ghost' : 'elastiek.hint.pin')}`;
+    if (g.tip && !h?.release) text = `${text} ${t(g.tip)}`; // a stuck moment, once: how to let the band go of a pin
     const el = $('#ek-status');
     if (el.textContent !== text) el.textContent = text;
     el.classList.toggle('said', !!g.line);
@@ -355,43 +376,81 @@ export function createElastiek(shell) {
   // ---------- what the child does ----------
 
   const playing = () => game && !game.done && onScreen('elastiek') && !overlayUp();
+  const looseNow = () => (game.los && game.mode === 'round' ? looseBands(game.board, game.round) : []);
 
   function apply(next) {
     game.history.push(game.board);
     game.board = next;
   }
 
-  /** A pin touched by a tap, a stretching finger or the keyboard. */
+  /** The open band's last pin taken off as its own undo (back on the pin before it, or a tap on the last pin): Terug's
+   *  own step when that pin was the last thing done, so Terug does not bring it back. */
+  function stepBack(next) {
+    const top = game.history[game.history.length - 1];
+    if (top && sameBoard(top, next)) game.board = game.history.pop();
+    else apply(next);
+    game.line = ['elastiek.say.undo'];
+    sfx.click();
+  }
+
+  /** A pin touched by a stretching finger. */
   function touch(pin) {
     if (!playing()) return null;
-    if (game.take) {
-      const i = bandWithPin(game.board, pin);
-      takeOff(i);
-      return 'take';
-    }
-    const res = touchPin(game.board, pin, game.colour);
+    const res = touchPin(game.board, pin, game.colour, { shorten: game.los });
     if (res.event === 'same' || res.event === 'used') return res.event;
     if (res.event === 'back') {
-      // back on the pin before the last: the undo of that pin (Terug's own step when it was the last one taken)
-      const top = game.history[game.history.length - 1];
-      if (top && sameBoard(top, res.board)) game.board = game.history.pop();
-      else apply(res.board);
-      game.line = ['elastiek.say.undo'];
-      sfx.click();
+      stepBack(res.board);
       render();
       return res.event;
     }
     apply(res.board);
     game.line = null;
-    if (res.event === 'close') closed();
+    game.tip = null;
+    if (res.event === 'close') closed(game.board.bands.length - 1);
     else sfx.plink(res.event === 'start' ? 0.5 : 0.7);
     render();
     return res.event;
   }
 
-  function closed() {
+  /** A pin tapped (a finger that did not move, the keyboard, a screen reader): as a finger's touch, and a tap on a pin
+   *  the band goes round lets it go there (rules.js tapPin). */
+  function tapAt(pin) {
+    if (!playing()) return null;
+    if (game.take) {
+      takeOff(bandWithPin(game.board, pin));
+      return 'take';
+    }
+    const res = game.los ? tapPin(game.board, pin, game.colour, { loose: looseNow() }) : { event: 'same' };
+    if (res.event === 'release') {
+      apply(res.board);
+      released(res.band, 'elastiek.say.released');
+      render();
+      return res.event;
+    }
+    return touch(pin);
+  }
+
+  /** A band let go of a pin or had a pin moved (`say`): a closed band in a round is checked again, as a fix of the try
+   *  already counted (no try of its own, no sound for one that does not fit yet). */
+  function released(bi, say) {
+    game.trail = null;
+    game.tip = null;
+    const band = game.board.bands[bi];
+    if (band?.closed && game.mode === 'round') {
+      const res = check(band.pins, game.round);
+      if (res.ok) {
+        finish(band);
+        return;
+      }
+      game.line = [`elastiek.why.${res.why}`, undefined, say]; // "Los!" and how the shape fits now
+    } else game.line = [say];
+    sfx.click();
+  }
+
+  /** Band `bi` closed (or changed while closed): free play praises it, a round checks it. */
+  function closed(bi) {
     const g = game;
-    const band = g.board.bands[g.board.bands.length - 1];
+    const band = g.board.bands[bi];
     if (g.mode === 'free') {
       sfx.chime();
       g.line = ['elastiek.say.closed'];
@@ -399,7 +458,7 @@ export function createElastiek(shell) {
     }
     const res = check(band.pins, g.round);
     if (res.ok) {
-      finish();
+      finish(band);
       return;
     }
     g.misses++;
@@ -425,6 +484,7 @@ export function createElastiek(shell) {
   function pickColour(c) {
     if (!game || game.done) return;
     game.take = false;
+    game.terugs = 0;
     game.colour = c;
     const open = openBand(game.board);
     if (open && open.colour !== c) apply(recolour(game.board, game.board.bands.indexOf(open), c));
@@ -444,6 +504,10 @@ export function createElastiek(shell) {
     if (!game || game.done || !game.history.length) return;
     game.board = game.history.pop();
     game.line = ['elastiek.say.undo'];
+    // a stuck moment: Terug again and again on a band with pins to let go of; once, how to let go of one pin
+    const open = openBand(game.board);
+    game.terugs = (game.terugs || 0) + 1;
+    if (game.los && game.terugs >= 2 && open && open.pins.length >= 3 && !game.tips.release) game.tip = game.tips.release = 'elastiek.tip.release';
     render();
   });
   $('#ek-clear').addEventListener('click', () => {
@@ -483,8 +547,12 @@ export function createElastiek(shell) {
     render();
   });
 
-  // the finger on the board: the nearest pin; a stretch hooks every pin it comes close to (rules.js hookAt, HOOK) and
-  // lets go of one it only passed on its way along a steep side (passedRun)
+  // The finger on the board. Where it goes down decides what it does (planAt): on the open band's end (or where it was
+  // just lifted) it stretches on; on the open band's first pin it stretches on from that end; on a pin in the middle of
+  // the open band, or on a corner of a band that did not fit, it pulls that pin to another pin (let go off the board or
+  // between pins: the band lets go of it); elsewhere it starts a band (a band of one pin starts again there) or, with a
+  // band open, hooks it there. A stretch hooks every pin it comes close to (rules.js stretchStep, `hookFor` per age) and
+  // lets go of one it only passed; lifted, it lays the band on the pin it shows a ring round (SNAP_MORE further).
   const board = $('#ek-board');
   function unitsAt(e) {
     const r = $('#ek-art').getBoundingClientRect();
@@ -492,28 +560,121 @@ export function createElastiek(shell) {
     return [((e.clientX - r.left) / r.width) * n - 0.5, ((e.clientY - r.top) / r.height) * n - 0.5];
   }
   const nearest = (q) => [Math.max(0, Math.min(game.n - 1, Math.round(q[0]))), Math.max(0, Math.min(game.n - 1, Math.round(q[1])))];
-  /** Where a stretch starts: the open band's last pin whenever the finger went down near it (it can always be picked
-   *  up, even on the big board where its neighbours are close), else the nearest pin. */
-  function grabAt(q) {
-    const open = openBand(game.board);
-    const last = open?.pins[open.pins.length - 1];
-    return last && Math.hypot(q[0] - last[0], q[1] - last[1]) < GRAB ? last : nearest(q);
+  const far = (q, p) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const opts = () => ({ colour: game.colour, hook: game.hook, places: game.places, passGap: game.passGap });
+
+  /** What a finger that goes down at q does once it moves. */
+  function planAt(q) {
+    const b = game.board;
+    const open = openBand(b);
+    const near = nearest(q);
+    if (!game.los) return { kind: 'stretch', from: open && far(q, open.pins[open.pins.length - 1]) < GRAB ? open.pins[open.pins.length - 1] : near };
+    if (open) {
+      const pins = open.pins;
+      const last = pins[pins.length - 1];
+      const i = pins.findIndex((p) => samePin(p, near));
+      const t = game.trail && game.trail.board === b && samePin(game.trail.last, last) ? game.trail : null;
+      if (far(q, last) < GRAB || (t?.upAt && far(q, t.upAt) < CONT && (i < 0 || i === pins.length - 1))) return { kind: 'stretch', from: last, trail: t };
+      if (i === 0 && pins.length >= 3) return { kind: 'stretch', from: near, reverse: true, px: EDIT_PX };
+      if (i > 0 && i < pins.length - 2) return { kind: 'move', bi: b.bands.indexOf(open), pi: i, px: EDIT_PX };
+      if (pins.length === 1) return { kind: 'restart', from: near };
+      return { kind: 'stretch', from: near };
+    }
+    return { kind: 'stretch', from: near };
   }
+
+  /** The finger has moved far enough: the plan starts. */
+  function begin(d) {
+    const plan = d.plan;
+    if (plan.kind === 'move') {
+      d.kind = 'move';
+      game.moving = { bi: plan.bi, pi: plan.pi, q: d.q, to: null, off: false };
+      return;
+    }
+    d.kind = 'stretch';
+    if (plan.reverse) {
+      // the open band's first pin: it becomes the end held only once the finger hooks a pin from there (a slip on a
+      // tap to close it changes nothing)
+      d.reverse = true;
+      d.trail = newTrail(d.q, plan.from);
+      return;
+    }
+    if (plan.kind === 'restart') {
+      const open = openBand(game.board);
+      apply(touchPin(removeBand(game.board, game.board.bands.indexOf(open)), plan.from, game.colour).board);
+      game.line = null;
+      sfx.plink(0.5);
+      d.did = true;
+      d.trail = newTrail(d.q, plan.from);
+      return;
+    }
+    if (plan.trail) {
+      d.trail = plan.trail;
+      d.trail.path.push(d.q);
+      return;
+    }
+    d.trail = newTrail(d.q, plan.from);
+    const ev = touch(plan.from);
+    if (ev && ev !== 'same' && ev !== 'used') d.did = true;
+    if (ev === 'close') d.closed = true;
+  }
+
+  /** The finger at q in a stretch (`lift`: it is lifted here). */
+  function stretchTo(d, q, lift = false) {
+    const step = stretchStep(game.board, d.trail, q, game.n, { ...opts(), snap: lift });
+    if (!step) return;
+    if (d.reverse) {
+      d.reverse = false;
+      game.board = reverseOpen(game.board); // no step of Terug's: only which end is held changes
+    }
+    for (let k = step.letGo; k > 0; k--) letGo(d);
+    const before = openBand(game.board)?.pins;
+    const ev = touch(step.pin);
+    trailTouched(d.trail, step.pin, ev, before);
+    if (ev && ev !== 'same' && ev !== 'used') d.did = true;
+    if (ev === 'close') d.closed = true;
+  }
+
   /** The open band's last pin let go by the stretching finger (it only passed it): silent, no step of its own (the
    *  pin it was hooked with is taken back off Terug's list). */
-  function letGo() {
+  function letGo(d) {
     const pins = openBand(game.board).pins;
-    drag.hooked.delete(`${pins[pins.length - 1][0]},${pins[pins.length - 1][1]}`);
+    trailLetGo(d.trail, pins[pins.length - 1]);
     const without = dropLast(game.board);
     const top = game.history[game.history.length - 1];
     if (top && sameBoard(top, without)) game.board = game.history.pop();
     else apply(without);
   }
+
+  const offBoard = (q) => q[0] < -0.5 || q[1] < -0.5 || q[0] > game.n - 0.5 || q[1] > game.n - 0.5;
+
+  /** Where the band lands if the finger is lifted at q now: a ring round that pin (the band's end while no other pin
+   *  is in reach); a pulled pin lifted off the board is let go (`moving.off`: drawn without it). */
+  function landAt(d, q) {
+    if (!game.los) return null;
+    if (d.kind === 'move') {
+      const m = game.moving;
+      const band = game.board.bands[m.bi];
+      m.off = offBoard(q);
+      const p = m.off ? null : hookAt(q, game.n, null, game.hook + SNAP_MORE);
+      m.to = p && movePin(game.board, m.bi, m.pi, p) ? p : null;
+      return m.to && !samePin(m.to, band.pins[m.pi]) ? { pin: m.to, colour: band.colour } : null;
+    }
+    const open = openBand(game.board);
+    if (!open || d.closed) return null;
+    const p = hookAt(q, game.n, d.trail.last, game.hook + SNAP_MORE);
+    const ev = p ? touchPin(game.board, p, game.colour).event : 'same';
+    if (ev !== 'same' && ev !== 'used') return { pin: p, colour: open.colour };
+    return d.reverse ? null : { pin: open.pins[open.pins.length - 1], colour: open.colour };
+  }
+
   function endDrag() {
     if (!drag) return;
     drag = null;
-    if (game?.live) {
+    if (game?.live || game?.moving || game?.land) {
       game.live = null;
+      game.moving = null;
+      game.land = null;
       if (onScreen('elastiek')) render();
     }
   }
@@ -521,7 +682,7 @@ export function createElastiek(shell) {
     if (!playing() || (e.button ?? 0) > 0) return;
     sfx.unlock();
     const q = unitsAt(e);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, q, start: nearest(q), grab: grabAt(q), last: null, moved: false, take: game.take, path: [q], hooked: new Map() };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, q, start: nearest(q), plan: game.take ? null : planAt(q), kind: null, moved: false, take: game.take, trail: null, closed: false, did: false };
     try {
       board.setPointerCapture(e.pointerId);
     } catch {
@@ -531,34 +692,30 @@ export function createElastiek(shell) {
   board.addEventListener('pointermove', (e) => {
     if (!drag || drag.id !== e.pointerId || drag.take || !playing()) return;
     if (!drag.moved) {
-      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < DRAG_PX) return;
+      if (Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < (drag.plan?.px || DRAG_PX)) return;
       drag.moved = true;
-      // the stretch starts at the pin under the first touch, or picks up the open band's last pin and carries on
-      drag.last = drag.grab;
-      if (touch(drag.grab) === 'close') drag.closed = true;
-    }
-    if (drag.closed) return; // a band closed in this stretch: the finger starts nothing new before it is lifted
-    const q = unitsAt(e);
-    drag.path.push(q);
-    const p = hookAt(q, game.n, drag.last);
-    if (p) {
-      drag.last = p;
-      // a pin the finger only passed on its way along a steep side is let go again (rules.js passedBy)
-      for (let k = passedRun(game.board, p, drag.hooked, drag.path, game.colour); k > 0; k--) letGo();
-      const before = openBand(game.board)?.pins;
-      const ev = touch(p);
-      if (ev === 'add') drag.hooked.set(`${p[0]},${p[1]}`, drag.path.length - 1);
-      if (ev === 'back' && before) drag.hooked.delete(`${before[before.length - 1][0]},${before[before.length - 1][1]}`);
-      if (ev === 'close') {
-        drag.closed = true;
-        game.live = null;
-        render();
-        return;
-      }
+      game.terugs = 0;
+      begin(drag);
     }
     if (!game || game.done) return;
-    const open = openBand(game.board);
-    game.live = open ? q : null;
+    const q = unitsAt(e);
+    if (drag.kind === 'move') {
+      game.moving.q = q;
+      game.land = landAt(drag, q);
+      render();
+      return;
+    }
+    if (drag.closed) return; // a band closed in this stretch: the finger starts nothing new before it is lifted
+    stretchTo(drag, q);
+    if (!game || game.done) return;
+    if (drag.closed) {
+      game.live = null;
+      game.land = null;
+      render();
+      return;
+    }
+    game.live = openBand(game.board) ? q : null;
+    game.land = landAt(drag, q);
     render();
   });
   function up(e) {
@@ -568,11 +725,49 @@ export function createElastiek(shell) {
     eatUntil = e.timeStamp + 800;
     if (!game) return;
     game.live = null;
+    game.land = null;
     if (!d.moved) {
+      game.moving = null;
       if (d.take) takeOff(bandAt(game.board, d.q) >= 0 ? bandAt(game.board, d.q) : bandWithPin(game.board, d.start));
-      else touch(d.start);
+      else {
+        game.terugs = 0;
+        tapAt(d.start);
+      }
       setFocus(indexOf(d.start));
-    } else if (!game.done) render();
+      return;
+    }
+    if (game.done) return;
+    const q = playing() ? unitsAt(e) : null;
+    // a finger that moved a little on a pin and was lifted there, having changed nothing: a tap (a slip of a young finger)
+    const asTap = () => game.los && q && !d.did && far(q, d.start) < game.hook + SNAP_MORE;
+    if (d.kind === 'move') {
+      const m = game.moving;
+      game.moving = null;
+      if (!q) return render();
+      const band = game.board.bands[m.bi];
+      const off = offBoard(q); // only lifted off the board lets go; between pins it goes back
+      const to = off ? null : hookAt(q, game.n, null, game.hook + SNAP_MORE);
+      if (!off && (!to || samePin(to, band.pins[m.pi]))) {
+        if (asTap()) tapAt(d.start);
+        else render();
+        return;
+      }
+      const next = to ? movePin(game.board, m.bi, m.pi, to) : releasePin(game.board, m.bi, m.pi);
+      if (!next || next === game.board) return render();
+      apply(next);
+      released(m.bi, to ? 'elastiek.say.moved' : 'elastiek.say.released');
+      return render();
+    }
+    if (q && !d.closed && game.los) stretchTo(d, q, true); // lifted near a pin: the band lands on it (the ring showed it)
+    if (!game || game.done) return;
+    if (!d.did && asTap()) {
+      d.reverse = false;
+      tapAt(d.start);
+      return;
+    }
+    d.reverse = false;
+    if (game.los && !d.closed && openBand(game.board)) game.trail = Object.assign(d.trail, { board: game.board, upAt: q });
+    render();
   }
   board.addEventListener('pointerup', up);
   board.addEventListener('pointercancel', () => endDrag());
@@ -592,7 +787,8 @@ export function createElastiek(shell) {
     if (!b || !game) return;
     const i = Number(b.dataset.i);
     setFocus(i);
-    touch(pinOf(i));
+    game.terugs = 0;
+    tapAt(pinOf(i));
   });
   /** The one pin in the tab order. */
   function setFocus(i) {
@@ -617,7 +813,7 @@ export function createElastiek(shell) {
 
   // ---------- the end of a round ----------
 
-  function finish() {
+  function finish(band) {
     const g = game;
     g.done = true;
     g.line = null;
@@ -634,7 +830,6 @@ export function createElastiek(shell) {
     }
     buttons.push([t('elastiek.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.id))]);
     buttons.push([t('elastiek.levels'), 'big secondary', () => shell.show('elastiek-menu')]);
-    const band = g.board.bands[g.board.bands.length - 1];
     clearTimeout(winTimer);
     winTimer = setTimeout(
       () => {
@@ -684,6 +879,10 @@ export function createElastiek(shell) {
             done: game.done,
             history: game.history.length,
             line: game.line?.[0] || null,
+            said: game.line?.[2] || null,
+            tip: game.tip,
+            hook: game.hook,
+            land: game.land?.pin || null,
           },
         startRound: (id) => startRound(id),
         startFree: (size) => startFree(size),

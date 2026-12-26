@@ -381,9 +381,9 @@ const OWN = {
   brief: `<rect x="-13" y="-18" width="26" height="17" rx="2" fill="#ffffff" ${L}/><path d="M-13 -18L0 -8L13 -18" fill="none" ${L}/><circle cx="7" cy="-13" r="2.5" fill="#e8412f"/>`,
 };
 
-const FOOD_BOX = [4, 4, 56, 56];
+const FOOD_BOX = [4, 4, 56, 56]; // Keukentje's food stands on about y 60 of its 64 x 64 box
 /** The farm's kinds, drawn by farm-art.js (a thing's `art` names its drawing when it is not its id: the eggs). */
-const FARM_KINDS = new Set(['beast', 'bird', 'egg', 'hay', 'veg']); // Keukentje's food stands on about y 60 of its 64 x 64 box
+const FARM_KINDS = new Set(['beast', 'bird', 'egg', 'hay', 'veg']);
 
 /** A movable thing on its own, standing on its foot point (the bottom middle of the svg). */
 export function thingSvg(sceneId, id, cls = '') {

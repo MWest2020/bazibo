@@ -192,6 +192,13 @@ html:lang(cs):where(.groot-scherm), html:lang(sv):where(.groot-scherm), html:lan
 :where(html.groot-scherm) .sections-order-reset { margin: calc(4px * var(--bz-ui)) 0 calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .sections-kept-row { flex-direction: column; gap: var(--bz-space-2, calc(8px * var(--bz-ui))); }
 :where(html.groot-scherm) .sections-kept-row .btn { min-height: calc(48px * var(--bz-ui)); }
+:where(html.groot-scherm) .sections-games-btn { width: 100%; min-height: calc(48px * var(--bz-ui)); margin-top: var(--bz-space-2, calc(8px * var(--bz-ui))); }
+:where(html.groot-scherm) .sections-games { flex-direction: column; gap: calc(6px * var(--bz-ui)); margin-top: var(--bz-space-2, calc(8px * var(--bz-ui))); }
+:where(html.groot-scherm) .sections-game { gap: calc(8px * var(--bz-ui)); flex-wrap: wrap; padding: calc(4px * var(--bz-ui)) 0; border-top: calc(1px * var(--bz-ui)) solid var(--bz-line, rgba(40, 36, 92, 0.12)); }
+:where(html.groot-scherm) .sections-game-name { flex: 1 1 calc(140px * var(--bz-ui)); min-width: 0; font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .sections-game-seg { flex: none; }
+:where(html.groot-scherm) .sections-games-reset { margin: calc(4px * var(--bz-ui)) 0 calc(16px * var(--bz-ui)); }
+:where(html.groot-scherm) .sections-games-reset .btn[aria-disabled="true"] { box-shadow: inset 0 0 0 calc(2px * var(--bz-ui)) var(--bz-ink-quiet); }
 :where(html.groot-scherm) .sections-say { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); margin: calc(-1px * var(--bz-ui)); clip-path: inset(50%); }
 :where(html.groot-scherm) .settings-scroll.tiles-on { flex-direction: column; gap: calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .tiles-on .set-quick { grid-template-columns: 1fr; gap: calc(12px * var(--bz-ui)); width: 100%; max-width: calc(1040px * var(--bz-ui)); margin: 0 auto; }
@@ -4005,6 +4012,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .sp-place .sp-lock { top: calc(-4px * var(--bz-ui)); right: 0; width: calc(20px * var(--bz-ui)); height: calc(20px * var(--bz-ui)); padding: calc(3px * var(--bz-ui)); border-radius: 50%; background: var(--bz-surface, #ffffff); box-shadow: 0 calc(1px * var(--bz-ui)) calc(2px * var(--bz-ui)) rgba(40, 36, 92, 0.3); }
 @media (max-width: 420px) { :where(html.groot-scherm) .sp-place { padding: calc(4px * var(--bz-ui)); } }
 @media (max-width: 420px) { :where(html.groot-scherm) .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
+@media (max-width: 560px) { :where(html.groot-scherm) .sp-places:has(> :nth-child(4)) .sp-place { padding: calc(4px * var(--bz-ui)); } }
+@media (max-width: 560px) { :where(html.groot-scherm) .sp-places:has(> :nth-child(4)) .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
 :where(html.groot-scherm) .sp-room.side .sp-place { padding: calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .sp-room.side .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); }
 :where(html.groot-scherm) .sp-stage { flex: 1; min-height: 0; min-width: 0; }
