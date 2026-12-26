@@ -924,7 +924,7 @@ const HASHES = {
   'games/flipperkast/flipperkast.css': '86040a73a4e09240',
   'games/flipperkast/flipperkast.js': '31d3e7c3ecbedb61',
   'games/flipperkast/meta.js': '600beb0794617136',
-  'games/flipperkast/rules.js': '17431dd1c5bc13ee',
+  'games/flipperkast/rules.js': 'c6aa4a912f11a9cd',
   'games/flipperkast/strings.js': '268c39a2b626af7a',
   'games/groei/art.js': '3ae94bb8633f9b11',
   'games/groei/groei.css': 'c10d775a724a29d0',
