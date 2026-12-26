@@ -374,7 +374,7 @@ with the flag on and only then gives the games below `shell.grow`.
   `aria-hidden` and never a target: 180 px where there is room, less on a shorter phone (as much as the card's words and
   buttons leave, at least 96 px; on screens under 600 px high 80-112 px with a little less room around the words), and
   on a short landscape screen in a column of its own with the stars under it, beside the words and the buttons (48 px
-  high there), so every button stays on screen (smoke: 390x844, 320x568, 844x390; 568x320 scrolls without the plant too,
+  high there), so every button stays on screen (smoke: 390x844, 375x667, 360x640, 320x568, 844x390; 568x320 scrolls without the plant too,
   and never further with it). It grows softly from the step it stood at to the new one (the new step fades in and grows
   a little over the old one, which goes once it is covered, 1.1 s after 0.45 s; an egg rocks once after); with reduced
   motion only the new step shows, at once. It makes no sound. One line under the card's text: "Je plantje is gegroeid!"

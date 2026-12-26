@@ -145,6 +145,13 @@ html:lang(cs):where(.groot-scherm), html:lang(sv):where(.groot-scherm), html:lan
 :where(html.groot-scherm) .grow-pic svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .card.with-grow p.ov-note { margin-top: calc(-6px * var(--bz-ui)); font-weight: var(--bz-weight-head); }
 @media (prefers-reduced-motion: no-preference) { :where(html.groot-scherm) .grow-to { transform-origin: 50% 94%; } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .grow-pic { width: clamp(calc(96px * var(--bz-ui)), calc(100vh - calc(520px * var(--bz-ui))), calc(140px * var(--bz-ui))); width: clamp(calc(96px * var(--bz-ui)), calc(100dvh - calc(520px * var(--bz-ui))), calc(140px * var(--bz-ui))); } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow { padding: calc(16px * var(--bz-ui)) calc(18px * var(--bz-ui)) calc(18px * var(--bz-ui)); } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow h2 { margin: calc(2px * var(--bz-ui)) 0 calc(4px * var(--bz-ui)); font-size: 1.8rem; } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow p { margin-bottom: calc(10px * var(--bz-ui)); font-size: 1.05rem; } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow .ov-buttons { gap: calc(10px * var(--bz-ui)); } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow .ov-buttons .btn.big { min-height: calc(54px * var(--bz-ui)); font-size: 1.3rem; } }
+@media (min-height: 601px) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow .ov-art .star { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); } }
 @media (max-height: 600px) { :where(html.groot-scherm) .grow-pic { width: clamp(calc(80px * var(--bz-ui)), calc(100vh - calc(480px * var(--bz-ui))), calc(112px * var(--bz-ui))); width: clamp(calc(80px * var(--bz-ui)), calc(100dvh - calc(480px * var(--bz-ui))), calc(112px * var(--bz-ui))); } }
 @media (max-height: 600px) { :where(html.groot-scherm) .ov-grow { margin: calc(-6px * var(--bz-ui)) 0 calc(16px * var(--bz-ui)); } }
 @media (max-height: 600px) { :where(html.groot-scherm) .card.with-grow { padding-top: calc(12px * var(--bz-ui)); } }

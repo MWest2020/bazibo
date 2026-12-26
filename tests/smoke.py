@@ -19794,7 +19794,7 @@ def groeien_flow(browser, base, problems):
     in je ei!", the live region "Je kuikentje komt uit het ei, stap 1 van 5.", every button on screen, nothing starts by
     itself. Reduced motion: only the new step, no animation (step 2). Stopped halfway and reloaded: nothing counted; the
     next finished round grows from 2 to 3. One step before grown: "Je kuikentje is uit het ei!", the chick out. The card
-    at 320x568 and sideways (844x390, 568x320): every button on screen. Uit: no plant on the end card and no live region,
+    at 320x568, 375x667, 360x640 and sideways (844x390, 568x320): every button on screen. Uit: no plant on the end card and no live region,
     the card as with the flag off, nothing erased. Axe on the screen and the end card. Screenshots `shots/groeien-*`."""
     label = "groeien"
     stored = {"version": 1, "games": {"tafels": {"howSeen": {"play": True}}}, "settings": {"muted": True, "lang": "nl", "growOn": True, "growSkin": "draak", "growPlants": {"tafels": {"s": 3, "n": 5}}}, "purchase": {"owned": False}}
@@ -19969,7 +19969,7 @@ def groeien_flow(browser, base, problems):
     # the card on a small phone and sideways: every button stays on screen (568x320 is too small for the card without
     # the plant too: there it may scroll, never further than without)
     base_scroll = None
-    for vw, vh, min_pic, flag in ((320, 568, 88, True), (844, 390, 140, True), (568, 320, 0, False), (568, 320, 120, True)):
+    for vw, vh, min_pic, flag in ((320, 568, 88, True), (375, 667, 132, True), (360, 640, 112, True), (844, 390, 140, True), (568, 320, 0, False), (568, 320, 120, True)):
         lab = f"{label} {vw}x{vh}{'' if flag else ' flag off'}"
         ctx = browser.new_context(locale="nl-NL", viewport={"width": vw, "height": vh}, device_scale_factor=2, is_mobile=True, has_touch=True)
         ctx.add_init_script(release_on({**GROW_ON, "ouders-groeien": flag}))
