@@ -42,7 +42,7 @@ const TRAY_CELLS = 24000; // the Zandbak's grid: finer than v2's 16,000, so cont
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
 /** A little twinkling star (a friend laughs): sunny yellow, ink round it. */
 const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 6.4L19 10l-6.4 2.6L10 19l-2.6-6.4L1 10l6.4-2.6z" fill="#ffc93c" stroke="#28245c" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.2 6.8L10 4" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/></svg>';
-const WIG_MS = 700; // a sand shape's little wiggle
+const WIG_MS = 1000; // a sand shape's little wiggle: one and a half swings, three changes a second at most
 
 export function createRusttafel(shell) {
   const { t } = shell;
@@ -210,6 +210,7 @@ export function createRusttafel(shell) {
     stopLoop();
     letGo();
     removeFriend();
+    clearTimeout(warmTimer);
     if (grain) {
       grain.c.remove();
       grain = null;
@@ -249,6 +250,7 @@ export function createRusttafel(shell) {
     stopLoop();
     letGo();
     removeFriend();
+    clearTimeout(warmTimer);
     shell.hideOverlay();
     shell.show('rusttafel-menu');
   }
@@ -526,8 +528,12 @@ export function createRusttafel(shell) {
         // the sand stands on the wooden plank along the card's foot (CSS): the grid is the card above it
         const h = Math.max(40, r.height - PLANK);
         const g = S.gridFor(r.width, h);
-        sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
-        if (tools.bottle) S.setBottle(sand, tools.bottle);
+        // a new size (the screen turned): the same sand pictures, scaled (the tray's and every bottle's), never wiped
+        if (sand && same === false) sand = S.resize(sand, g.cols, g.rows, 0x2f6b9e1d);
+        else {
+          sand = S.createSand(g.cols, g.rows, 0x2f6b9e1d);
+          if (tools.bottle) S.setBottle(sand, tools.bottle);
+        }
         const cell = r.width / g.cols; // CSS px
         // three pixels per cell (more cost more frames than they show), the patterns' period about 12 CSS px, and
         // the outline's threshold for a line of about 2.5 CSS px (sand-draw.js)
@@ -642,8 +648,11 @@ export function createRusttafel(shell) {
 
   // ---------- fingers ----------
 
+  // the play area's place on the page, measured when a finger goes down (not on every move: a move also moves the
+  // spade, and measuring after that would make the browser work out the page again each time)
+  let areaRect = null;
   function pointOf(e) {
-    const r = area.getBoundingClientRect();
+    const r = (areaRect = area.getBoundingClientRect());
     return { x: e.clientX - r.left, y: e.clientY - r.top };
   }
   const toCell = (p, cols, rows) => ({ x: (p.x / size.w) * cols, y: (p.y / size.h) * rows });
@@ -689,7 +698,7 @@ export function createRusttafel(shell) {
     }
     if (!f || overlayUp()) return;
     const list = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [];
-    const r = area.getBoundingClientRect();
+    const r = areaRect || area.getBoundingClientRect();
     for (const ev of list.length ? list : [e]) {
       const p = { x: ev.clientX - r.left, y: ev.clientY - r.top };
       f.px = f.x;
@@ -787,10 +796,15 @@ export function createRusttafel(shell) {
         f.sd = (f.sd || 0) + dist;
         f.sdx = (f.sdx || 0) * 0.5 + (b.x - a.x);
         f.sdy = (f.sdy || 0) * 0.5 + (b.y - a.y);
-        if (f.sd >= scoopR() * 1.1) {
-          f.sd = 0;
-          spadeScoop(f, b, f.sdx, f.sdy);
+        // a fast finger: every blade's width along the way, so the trench has no gaps
+        const stepC = scoopR() * 1.1;
+        let left = f.sd - stepC;
+        while (left >= 0) {
+          const u = Math.max(0, Math.min(1, 1 - left / dist));
+          spadeScoop(f, { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u }, f.sdx, f.sdy);
+          left -= stepC;
         }
+        if (f.sd >= stepC) f.sd = left + stepC;
       } else {
         const n = Math.max(1, Math.ceil(dist / 0.9));
         for (let k = 1; k <= n; k++) T.pourWater(tray, a.x + ((b.x - a.x) * k) / n, a.y + ((b.y - a.y) * k) / n, 0.04);
@@ -912,7 +926,7 @@ export function createRusttafel(shell) {
       if (id !== undefined && k !== id) continue;
       spades.delete(k);
       el.classList.add('rt-spade-off');
-      setTimeout(() => el.remove(), 320);
+      setTimeout(() => el.remove(), 720);
     }
   }
 
@@ -984,11 +998,11 @@ export function createRusttafel(shell) {
     if (!still && pal.cv.animate) {
       pal.cv.animate(
         [
+          // two slow bobs (three changes a second at most), round its foot
           { transform: 'none' },
-          { transform: 'translateY(-6%) rotate(-4deg)', offset: 0.16 },
-          { transform: 'translateY(0) rotate(3deg)', offset: 0.34 },
-          { transform: 'translateY(-4%) rotate(-2.5deg)', offset: 0.52 },
-          { transform: 'translateY(0) rotate(1.5deg)', offset: 0.7 },
+          { transform: 'translateY(-5%) rotate(-3deg)', offset: 0.25 },
+          { transform: 'translateY(0) rotate(1.5deg)', offset: 0.5 },
+          { transform: 'translateY(-3.5%) rotate(-2deg)', offset: 0.75 },
           { transform: 'none' },
         ],
         { duration: LAUGH_MS, easing: 'ease-in-out' },
@@ -1293,7 +1307,7 @@ export function createRusttafel(shell) {
     clearTimeout(warmTimer);
     const todo = KINDS.map((k) => [k, FLAGS[0]]);
     const next = () => {
-      if (act !== 'graven' || !todo.length) return;
+      if (act !== 'graven' || !onScreen('rusttafel') || !todo.length) return;
       if (fingers.size) {
         warmTimer = setTimeout(next, 300);
         return;
@@ -1342,7 +1356,11 @@ export function createRusttafel(shell) {
       // a finger over it: a little wiggle round its foot, three swings that die away
       const wt = s.wig ? (now - s.wig) / WIG_MS : 1;
       const turn = wt < 1 && !still ? Math.sin(wt * Math.PI * 3) * 0.08 * (1 - wt) : 0;
-      s.box = [x - d * 0.32, footY - tall * 0.9, x + d * 0.32, footY];
+      const bx = s.box || (s.box = [0, 0, 0, 0]);
+      bx[0] = x - d * 0.32;
+      bx[1] = footY - tall * 0.9;
+      bx[2] = x + d * 0.32;
+      bx[3] = footY;
       drawShape(ctx, sprite, c.kind, x, footY, d, Math.min(ease, out), still ? 1 : 0.85 + 0.15 * ease, turn);
     }
   }

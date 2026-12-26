@@ -227,8 +227,42 @@ const smooth = (a, b, v) => {
 export function sandSprite(doc, kind, flag, px, outline = OUTLINE) {
   kind = kindOf(kind);
   const sh = SHAPES[kind];
-  const mo = MOULD[kind];
   const W = Math.max(8, Math.round(px));
+  const k = W / BOX;
+  // the sand itself does not depend on the pennant: made once per kind and size, then a cheap copy with its pennant
+  const key = `${kind}|${W}`;
+  let body = BODIES.get(key);
+  if (!body) {
+    if (BODIES.size > 24) BODIES.clear();
+    body = sandBody(doc, kind, W);
+    BODIES.set(key, body);
+  }
+  const c = doc.createElement('canvas');
+  c.width = W;
+  c.height = W;
+  const ctx = c.getContext('2d');
+  ctx.drawImage(body, 0, 0);
+  if (kind === 'toren') {
+    // the pennant: a thing stuck in the sand, so ink round it (as Blokje's spade)
+    ctx.scale(k, k);
+    ctx.lineJoin = 'round';
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = INK;
+    ctx.lineWidth = outline;
+    ctx.stroke(new Path2D(sh.body[0][0]));
+    const p = new Path2D(sh.body[1][0]);
+    ctx.fillStyle = flag;
+    ctx.fill(p);
+    ctx.stroke(p);
+  }
+  return c;
+}
+const BODIES = new Map();
+
+/** A shape's moulded sand and its shadow, W x W pixels (sandSprite adds the pennant). */
+function sandBody(doc, kind, W) {
+  const sh = SHAPES[kind];
+  const mo = MOULD[kind];
   const k = W / BOX;
   const sandPaths = mo.sand.map((j) => sh.body[j][0]);
   // the silhouette, with its crumbs, a little blurred and broken by noise: a crumbly edge, never a cut line
@@ -345,19 +379,6 @@ export function sandSprite(doc, kind, flag, px, outline = OUTLINE) {
   ctx.fill();
   ctx.restore();
   ctx.drawImage(sand, 0, 0);
-  if (kind === 'toren') {
-    // the pennant: a thing stuck in the sand, so ink round it (as Blokje's spade)
-    ctx.scale(k, k);
-    ctx.lineJoin = 'round';
-    ctx.lineCap = 'round';
-    ctx.strokeStyle = INK;
-    ctx.lineWidth = outline;
-    ctx.stroke(new Path2D(sh.body[0][0]));
-    const p = new Path2D(sh.body[1][0]);
-    ctx.fillStyle = flag;
-    ctx.fill(p);
-    ctx.stroke(p);
-  }
   return c;
 }
 

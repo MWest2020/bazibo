@@ -112,7 +112,11 @@ export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
 export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = SCOOP_DEPTH) {
   const { cols, rows, h, wet } = t;
   if (t.shapes.length) knock(t, x, y);
-  const len = Math.hypot(dx, dy) || 1;
+  if (Math.hypot(dx, dy) < 1e-6) {
+    dx = 0; // no way known: the blade goes straight up the screen
+    dy = -1;
+  }
+  const len = Math.hypot(dx, dy);
   const ax = dx / len; // along the blade
   const ay = dy / len;
   const a = r; // half its width, across

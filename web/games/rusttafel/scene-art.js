@@ -273,7 +273,7 @@ export function friendArt(kind, mood = '') {
   if (kind === 'bol') {
     const c = FRIENDS.bol;
     return {
-      box: [10, 24, 90, 80],
+      box: [10, 24, 90, 98], // all of it: the sill and the glass's edge hide the lower part, also while it laughs
       svg:
         `<circle cx="50" cy="62" r="34" fill="${c.body}" stroke="${c.edge}" stroke-width="4"/>` +
         `<path d="M28 46Q36 34 50 32" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>` +

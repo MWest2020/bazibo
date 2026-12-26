@@ -434,6 +434,42 @@ export function setBottle(s, id) {
   s.moving = 1;
 }
 
+/**
+ * The same sand in a tray of another size (the screen turned or resized): a new tray of cols x rows whose open tray and
+ * every bottle hold the old ones' grains, each cell taking the grain nearest to it in the old grid (the picture scaled,
+ * never wiped), the palette kept. Weer rustig's draining stops.
+ */
+export function resize(from, cols, rows, seed = 1) {
+  const to = createSand(cols, rows, seed);
+  to.palette = from.palette;
+  to.keys = from.keys;
+  const now = from.bottle ? from.bottle.id : '';
+  const all = new Map(from.kept || []);
+  all.set(now, { grid: from.grid, grains: from.drain ? 0 : from.grains });
+  for (const [id, k] of all) {
+    if (!k.grains) continue;
+    setBottle(to, id || null);
+    const src = k.grid;
+    for (let y = 0; y < rows; y++) {
+      const sy = Math.min(from.rows - 1, Math.floor(((y + 0.5) * from.rows) / rows)) * from.cols;
+      for (let x = 0; x < cols; x++) {
+        const i = y * cols + x;
+        if (to.grid[i]) continue;
+        const v = src[sy + Math.min(from.cols - 1, Math.floor(((x + 0.5) * from.cols) / cols))];
+        if (v && v !== WALL) {
+          to.grid[i] = v;
+          to.grains++;
+        }
+      }
+    }
+  }
+  setBottle(to, now || null);
+  to.drain = false;
+  markAll(to);
+  to.moving = 1;
+  return to;
+}
+
 /** How full the inside of a bottle (or the tray) is, 0-1. */
 export function fullness(s) {
   let free = 0;

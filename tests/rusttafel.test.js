@@ -132,6 +132,21 @@ test('the bottle never wipes a sand picture: the tray and each bottle keep their
   assert.equal(count(s), 0, 'Weer rustig emptied the bottle; it stays empty');
   S.setBottle(s, null);
   assert.deepEqual(s.grid, tray, 'and the tray still waits as it was');
+  // the screen turned: a tray of another size keeps the tray's picture and the bottle's sand, scaled, never wiped
+  S.setBottle(s, 'hoog');
+  for (let k = 0; k < 60; k++) {
+    S.pour(s, 60, 60, 4);
+    S.step(s);
+  }
+  S.setBottle(s, null);
+  const big = S.resize(s, 180, 150, 5);
+  assert.equal(big.bottle, null);
+  assert.ok(count(big) > grains * 0.8, `the tray's picture, scaled: ${count(big)} of ${grains}`);
+  const colours = new Set(big.grid.filter((v) => v && v !== S.WALL));
+  assert.deepEqual([...colours].sort(), [1, 2, 3], 'its colours kept (the bottle\'s orange stays in the bottle)');
+  S.setBottle(big, 'hoog');
+  assert.ok(count(big) > 0, "the bottle's sand came along");
+  S.setBottle(big, null);
   // pouring never overwrites a grain that is there
   const before = Uint8Array.from(s.grid);
   for (let k = 0; k < 50; k++) S.pour(s, 50, 150, 4);

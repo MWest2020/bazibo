@@ -80,7 +80,7 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   (`scenes.js friendPlace`): Bol peeking in at Strooien's window (seen through the glass), Blokje in the Zandbak's corner,
   Punt on the pond's bank, Bol asleep on the lawn under the stars. A finger (or a mouse) passing over it: it laughs for
   1.5 s (eyes shut with joy, an open kind smile with a tongue, its hands up: Blokje waves, Bol asleep is awake for a
-  moment), bobs gently round its foot, three little yellow stars twinkle up round its head, one soft note. Then it rests
+  moment), bobs gently round its foot (two slow bobs), three little yellow stars twinkle up round its head, one soft note. Then it rests
   and laughs again only after a pause. A finger on the friend greets it and does nothing else there: no sand poured over
   Bol at the window, no tool on Blokje (the tool starts where the finger leaves it); in Lichtjes the lights gather round
   Bol's head as a halo, its face kept clear. With reduced motion only its face changes and the stars fade where they are.
@@ -102,7 +102,7 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   The button never wipes anything (Mark, 25 Dec 2026: "niet zo, want wist een bestaande tekening"): the open tray and
   each bottle keep their own sand, so the sand picture in the tray waits exactly as it was while a bottle stands there
   and comes back when the tray does, and a bottle filled before comes back filled. Only Weer rustig empties (what it
-  emptied stays empty). Pouring only fills empty places, never a grain that is there.
+  emptied stays empty); a turned or resized screen scales every one of them (`resize`), never wipes. Pouring only fills empty places, never a grain that is there.
 - **Zandbak** (full version; v2 "Graven en bouwen"), Mark's top-down tray: a height field seen from above, drawn as
   four flat bands (a ridge, flat sand, a furrow and the deep, darker second sand) with a contour line where a furrow
   meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven** is a real spade (Mark, 25 Dec 2026: "een schepje moet echt een
@@ -113,7 +113,8 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   height, lit from the upper left by the slope (smooth across cells), with fine grain (`dug` in tray.js, `dugColour` in
   sand-draw.js); the rake's grooves and the old furrows keep their look. A finger that goes on scoops again every blade's width along its way, so the holes run into a trench with the
   heaps along one side. A toy spade (the tool's picture) stands over the finger: each scoop it goes in, levers and throws
-  towards the heap, and it fades when the finger lifts (with reduced motion it only stands there). Each scoop a soft
+  towards the heap (quicker than the calm fades: it is the finger's own motion, as a ribbon follows it), and it fades
+  slowly when the finger lifts (with reduced motion it only stands there). Each scoop a soft
   "shhh". The whole tray has a fine, still grain (a layer of sparse specks drawn once per size), so the shapes and the
   holes stand in the same sand. **Harken**: four even, parallel grooves with ridges between
   them, the same at any speed, slow or fast, straight, diagonal or curved, on every screen (tested by real touch at
@@ -129,7 +130,8 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   rings and ribs pressed in, the starfish's dots as little bumps, fine grain and a soft mottling, in wet sand's colours,
   a soft darker rim where the sand turns away instead of an ink line, a soft shadow; only the tower's pennant is a thing
   with ink round it. Made once per kind and size at the device's pixels (`shapes.js sandSprite`, made ahead while nothing
-  happens) and stamped. A finger passing over a shape makes it wiggle a little round its foot (not with reduced motion).
+  happens) and stamped. A finger passing over a shape makes it wiggle a little round its foot (one and a half slow swings in a second; not with
+  reduced motion).
   The tool buttons keep the drawn pictures (`shapeSvg`). Things have no face (no eyes, cheeks or mouth; faces are for the
   friends). **Water**: a finger pours
   from a little bucket; the water runs downhill over the sand and fills the low places, so a dug moat fills and a
