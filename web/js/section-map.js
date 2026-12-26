@@ -64,17 +64,17 @@ export const LAYOUTS = freeze([
     ]),
     games: freeze({
     // rekenen
-    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', codeer: 'rekenen',
+    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', eieren: 'rekenen', codeer: 'rekenen',
     // taal
     letters: 'taal', doolhof: 'taal', woordzoeker: 'taal', zweeds: 'taal',
     // wereld
-    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld',
+    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld', voeren: 'wereld', moestuin: 'wereld',
     // ik
     gevoelens: 'ik', beweeg: 'ik', papegaai: 'ik', lachspiegel: 'ik',
     // books
     verhalen: 'books', weetjes: 'books', uitleg: 'books',
     // puzzles
-    legpuzzel: 'puzzles', memory: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
+    legpuzzel: 'puzzles', memory: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', trekker: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
     // board
     vier: 'board', dammen: 'board', baghchal: 'board', kamertje: 'board', schaak: 'board', ganzen: 'board', pachisi: 'board', kwartet: 'board', sps: 'board',
     // tekenen

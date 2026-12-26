@@ -354,7 +354,7 @@ only then gives the games below `shell.grow`.
 - **Which games:** those with a clear set of known length (`GAMES` in `web/js/groeibeloning.js`): Tafels (10) and its
   Blikjes spuiten (10, a plant of its own), Klok kijken (5, 7 or 10), Kangoeroe (8), Letters (8; Bouwen 5), Kleurenkermis
   (8, only Rustig with one child: never in a race or shared by two), Kralenketting (6), Winkeltje (6), Keukentje (6), Verf
-  mengen (5; not the Atelier) and Kaartpuzzel (a round's pieces or questions). Not Gevoelens (Mark), not Afval sorteren
+  mengen (5; not the Atelier), Kaartpuzzel (a round's pieces or questions) and the farm game Moestuin (6, flag `moestuin`). Not Gevoelens (Mark), not Afval sorteren
   (its guide Bloempje already grows a flower with each right answer), not Planeten (a round has two parts with dots of
   their own), and none of the board, free, reading, single-puzzle or action games (no set).
 - **The rules** (pure, `createGrowth`, `carry`, `stageAfter`): a set of n exercises has n steps; a seed (or a whole egg) at

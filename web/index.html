@@ -161,6 +161,10 @@
   <link rel="modulepreload" href="games/disco/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dj/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/afval/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/voeren/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/eieren/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/moestuin/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/trekker/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schenken/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/beweeg/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="js/groot.js" fetchpriority="low">
@@ -268,6 +272,10 @@
   <link rel="modulepreload" href="games/disco/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dj/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/afval/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/voeren/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/eieren/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/moestuin/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/trekker/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/gevoelens/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schenken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/beweeg/strings.js" fetchpriority="low">
@@ -332,6 +340,10 @@
   <link rel="stylesheet" href="games/disco/disco.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/dj/dj.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/afval/afval.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/voeren/voeren.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/eieren/eieren.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/moestuin/moestuin.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/trekker/trekker.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/schenken/schenken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/beweeg/beweeg.css" media="print" data-app-styles>
 </head>
@@ -3055,6 +3067,134 @@
           <div id="af-dots" class="klok-dots" role="img"></div>
         </div>
         <div id="af-bins" class="af-bins" role="group"></div>
+      </div>
+    </section>
+
+    <!-- Dieren voeren: the rounds per age, then an animal and its trough -->
+    <section id="screen-voeren-menu" class="screen" data-i18n-aria="games.voeren" aria-label="Dieren voeren">
+      <header class="bar">
+        <button id="voeren-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="voeren.menu">Dieren voeren</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="voeren-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-voeren" class="screen" data-i18n-aria="games.voeren" aria-label="Dieren voeren">
+      <header class="bar dogu-hud">
+        <button id="voeren-back" class="btn icon" type="button" data-i18n-aria="voeren.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="vo-sub" class="hud-level"></div>
+          <div id="vo-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="vo-stage">
+        <p id="vo-say" class="vo-say" aria-live="polite"></p>
+        <div id="vo-dots" class="klok-dots" role="img"></div>
+        <div id="vo-scene" class="vo-scene"></div>
+        <div id="vo-options" class="vo-options" role="group"></div>
+        <button id="vo-done" class="btn big primary vo-done" type="button" hidden>Klaar</button>
+      </div>
+    </section>
+
+    <!-- Eieren rapen: the rounds per age, then eggs into baskets -->
+    <section id="screen-eieren-menu" class="screen" data-i18n-aria="games.eieren" aria-label="Eieren rapen">
+      <header class="bar">
+        <button id="eieren-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="eieren.menu">Eieren rapen</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="eieren-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-eieren" class="screen" data-i18n-aria="games.eieren" aria-label="Eieren rapen">
+      <header class="bar dogu-hud">
+        <button id="eieren-back" class="btn icon" type="button" data-i18n-aria="eieren.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="eg-sub" class="hud-level"></div>
+          <div id="eg-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="eg-stage">
+        <p id="eg-say" class="eg-say" aria-live="polite"></p>
+        <div id="eg-dots" class="klok-dots" role="img"></div>
+        <div class="eg-yard">
+          <span id="eg-hen" class="eg-hen" aria-hidden="true"></span>
+          <div id="eg-baskets" class="eg-baskets" role="group"></div>
+          <div class="eg-nestbox"><div id="eg-nest-art" class="eg-nest-art" aria-hidden="true"></div><div id="eg-nest" class="eg-nest" role="group"></div></div>
+        </div>
+        <button id="eg-done" class="btn big primary eg-done" type="button" hidden>Klaar</button>
+      </div>
+    </section>
+
+    <!-- Moestuin: the rounds per age, then the game -->
+    <section id="screen-moestuin-menu" class="screen" data-i18n-aria="games.moestuin" aria-label="Moestuin">
+      <header class="bar">
+        <button id="moestuin-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="moestuin.menu">Moestuin</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="moestuin-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-moestuin" class="screen" data-i18n-aria="games.moestuin" aria-label="Moestuin">
+      <header class="bar dogu-hud">
+        <button id="moestuin-back" class="btn icon" type="button" data-i18n-aria="moestuin.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="ms-sub" class="hud-level"></div>
+          <div id="ms-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="ms-stage">
+        <p id="ms-say" class="ms-say" aria-live="polite"></p>
+        <div id="ms-dots" class="klok-dots" role="img"></div>
+        <div id="ms-beds" class="ms-beds" role="group"></div>
+        <div id="ms-options" class="ms-options" role="group"></div>
+      </div>
+    </section>
+
+    <!-- Trekkerroute: the rounds per age, then the game -->
+    <section id="screen-trekker-menu" class="screen" data-i18n-aria="games.trekker" aria-label="Trekkerroute">
+      <header class="bar">
+        <button id="trekker-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="trekker.menu">Trekkerroute</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="trekker-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-trekker" class="screen" data-i18n-aria="games.trekker" aria-label="Trekkerroute">
+      <header class="bar dogu-hud">
+        <button id="trekker-back" class="btn icon" type="button" data-i18n-aria="trekker.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="tw-sub" class="hud-level"></div>
+          <div id="tw-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="tw-stage">
+        <p id="tw-say" class="tw-say" aria-live="polite"></p>
+        <div class="tw-boardbox"><div id="tw-board" role="group"><div id="tw-art" aria-hidden="true"></div><div id="tw-cells"></div></div></div>
+        <div class="tw-tools">
+          <button id="tw-undo" class="btn secondary tw-tool" type="button" aria-label="Stap terug"></button>
+          <button id="tw-reset" class="btn secondary tw-tool" type="button" aria-label="Opnieuw"></button>
+          <button id="tw-hint" class="btn secondary tw-tool" type="button" aria-label="Tip"></button>
+        </div>
       </div>
     </section>
 

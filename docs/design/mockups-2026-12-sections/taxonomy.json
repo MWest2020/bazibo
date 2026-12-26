@@ -9,6 +9,7 @@
     "tafels",
     "winkel",
     "kralen",
+    "eieren",
     "codeer"
    ]
   ],
@@ -29,7 +30,9 @@
     "kaart",
     "planeten",
     "afval",
-    "keuken"
+    "keuken",
+    "voeren",
+    "moestuin"
    ]
   ],
   [
@@ -64,6 +67,7 @@
     "kermis",
     "picturedoku",
     "treintje",
+    "trekker",
     "mollen",
     "schenken",
     "groei",

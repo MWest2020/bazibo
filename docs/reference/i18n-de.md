@@ -171,6 +171,10 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | tafels | Tafels | Einmaleins (the times sign written as the dot German schools use: 7 · 8) |
 | keuken | Keukentje | Kleine Küche |
 | afval | Afval sorteren | Müll trennen |
+| voeren | Dieren voeren | Tiere füttern |
+| eieren | Eieren rapen | Eier sammeln |
+| moestuin | Moestuin | Gemüsegarten |
+| trekker | Trekkerroute | Traktorweg |
 | winkel | Winkeltje | Kaufladen |
 | kermis | Kleurenkermis | Farbenkirmes* |
 | kaart | Kaartpuzzel | Kartenpuzzle |
