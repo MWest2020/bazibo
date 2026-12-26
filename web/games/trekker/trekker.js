@@ -9,7 +9,7 @@
 // The fields and a move are pure (rules.js, every field from `generate`, proved solvable in the tests), the drawings in
 // art.js. Saved (games.trekker): stars per field (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedField, move, done, stillOpen, hint, starsFor, neighbours } from './rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedField, move, done, stillOpen, hint, starsFor, neighbours, dragStep, cellsOnMove, viaCorner } from './rules.js';
 import { fieldSvg, howSvg, ICON } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -114,7 +114,7 @@ export function createTrekker(shell) {
     }
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== field.tier) store.saveGameOption(meta.id, 'lastTier', field.tier);
     endPress();
-    game = { tier: field.tier, id, field, path: [field.start], hints: 0, glow: null, stuck: false, left: false, line: null, done: false };
+    game = { tier: field.tier, id, field, path: [field.start], hints: 0, glow: null, stuck: false, left: false, line: null, done: false, freeHint: false };
     shell.show('trekker');
     build();
     if (!seenHow().seen) {
@@ -161,7 +161,8 @@ export function createTrekker(shell) {
     else if (f.gates.includes(c)) what = t(game.path.includes(c) ? 'trekker.cell.gateOpen' : 'trekker.cell.gate');
     else if (f.things[c]) what = t(`trekker.cell.${f.things[c]}`);
     else if (game.path.includes(c)) what = t('trekker.cell.route');
-    return t('trekker.cellAria', { row: r, col: k, what });
+    const label = t('trekker.cellAria', { row: r, col: k, what });
+    return c === game.glow ? `${label}. ${t('trekker.hint')}` : label; // the hint's square says so
   }
 
   /** The buttons over the field (one per square): built once per field. */
@@ -194,7 +195,8 @@ export function createTrekker(shell) {
       b.setAttribute('aria-current', c === end ? 'true' : 'false');
     }
     const left = f.gates.filter((g) => !game.path.includes(g)).length;
-    $('#tw-say').textContent = game.line ? game.line() : left ? t('trekker.ask', { left }) : t('trekker.askBarn'); // a closure: said again in a new language
+    const say = game.line ? game.line() : left ? t('trekker.ask', { left }) : t('trekker.askBarn'); // a closure: said again in a new language
+    if ($('#tw-say').textContent !== say) $('#tw-say').textContent = say; // a live region: only a new line is said
     $('#tw-say').classList.toggle('why', !!game.line);
     $('#tw-undo').setAttribute('aria-label', t('trekker.undo'));
     $('#tw-reset').setAttribute('aria-label', t('trekker.reset'));
@@ -208,10 +210,11 @@ export function createTrekker(shell) {
 
   // ---------- a move ----------
 
-  function go(c, quiet = false) {
+  function go(c, quiet = false, dragging = false) {
     if (!game || game.done) return;
     const before = game.path;
-    const r = move(game.field, before, c);
+    const r = dragging ? dragStep(game.field, before, c) : move(game.field, before, c);
+    if (r.why === 'drag') return;
     if (r.why === 'same') return;
     if (r.why === 'thing' || r.why === 'far' || r.why === 'gates') {
       if (quiet && r.why === 'far') return; // a finger sliding past: nothing to say
@@ -225,6 +228,7 @@ export function createTrekker(shell) {
     const end = r.path[r.path.length - 1];
     if (r.why === 'ok') game.left = end % n() < before[before.length - 1] % n() ? true : end % n() > before[before.length - 1] % n() ? false : game.left;
     game.path = r.path;
+    if (r.why === 'back' && game.glow === 'back') game.freeHint = true; // it went back as the hint said: the next hint is free
     game.glow = null;
     game.line = null;
     sfx.plink(r.why === 'back' ? 1 : 3);
@@ -263,8 +267,11 @@ export function createTrekker(shell) {
       render();
       return;
     }
-    game.hints += 1;
-    game.glow = hint(game.field, game.path);
+    const h = hint(game.field, game.path);
+    if (h === null) return render(); // the search was not sure: no hint, and no star for it
+    if (game.freeHint) game.freeHint = false;
+    else game.hints += 1;
+    game.glow = h;
     game.line = game.glow === 'back' ? () => t('trekker.hintBack') : () => t('trekker.hintHere');
     render();
   }
@@ -322,22 +329,52 @@ export function createTrekker(shell) {
     const row = Math.min(n() - 1, Math.floor(((y - r.top) / r.height) * n()));
     return row * n() + k;
   }
+  /**
+   * A tap on a square the tractor cannot go to, close to one it can (the small squares of a 7 by 7 field on a phone):
+   * the nearest square next to the tractor that the route can take, within 0.85 of a square of the finger.
+   */
+  function snap(c, u) {
+    if (!game || !u || move(game.field, game.path, c).why === 'ok' || game.path.includes(c)) return c;
+    const end = game.path[game.path.length - 1];
+    let best = c;
+    let bd = 0.85;
+    for (const x of neighbours(n(), end)) {
+      if (move(game.field, game.path, x).why !== 'ok') continue;
+      const d = Math.hypot(u[0] - ((x % n()) + 0.5), u[1] - (Math.floor(x / n()) + 0.5));
+      if (d < bd) {
+        bd = d;
+        best = x;
+      }
+    }
+    return best;
+  }
   function endPress() {
     press = null;
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
     window.removeEventListener('pointercancel', onCancel);
   }
+  /** A point of the page in field units (a square is 1 by 1), or null. */
+  function unitsAt(x, y) {
+    const r = $('#tw-cells').getBoundingClientRect();
+    if (!r.width || !r.height) return null;
+    return [((x - r.left) / r.width) * n(), ((y - r.top) / r.height) * n()];
+  }
   function onMove(e) {
     if (!press || e.pointerId !== press.id || !game) return;
     e.preventDefault();
-    const c = cellAt(e.clientX, e.clientY);
-    if (c === null || c === press.last) return;
-    press.last = c;
-    press.moved = true;
-    const end = game.path[game.path.length - 1];
-    // a finger moves the route on to the square next to its end, or back over it
-    if (neighbours(n(), end).includes(c) || game.path.includes(c)) go(c, true);
+    const u = unitsAt(e.clientX, e.clientY);
+    if (!u) return;
+    // every square the finger passed since the last move (a quick or a diagonal move skips none), each a step on or one back
+    const cells = cellsOnMove(n(), press.u[0], press.u[1], u[0], u[1]);
+    press.u = u;
+    for (const c of cells) {
+      if (c === press.last) continue;
+      press.last = c;
+      press.moved = true;
+      for (const s of viaCorner(game.field, game.path, c)) go(s, true, true);
+      if (!game || game.done) return;
+    }
   }
   /** A finger the system took away (an edge swipe, a palm): nothing, never a tap. */
   function onCancel(e) {
@@ -347,7 +384,7 @@ export function createTrekker(shell) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
     endPress();
-    if (!p.moved && game) go(p.first); // a tap
+    if (!p.moved && game) go(snap(p.first, unitsAt(e.clientX, e.clientY))); // a tap (back to a square of the route, too)
   }
   $('#tw-cells').addEventListener('pointerdown', (e) => {
     if (!game || game.done || press || (e.pointerType === 'mouse' && e.button !== 0)) return;
@@ -362,7 +399,7 @@ export function createTrekker(shell) {
       stepped = true;
       if (!game || game.done) return;
     }
-    press = { id: e.pointerId, last: c, first: c, moved: stepped };
+    press = { id: e.pointerId, last: c, first: c, moved: stepped, u: unitsAt(e.clientX, e.clientY) };
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);
     window.addEventListener('pointercancel', onCancel);

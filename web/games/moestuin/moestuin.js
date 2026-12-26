@@ -295,7 +295,8 @@ export function createMoestuin(shell) {
     if (!game) return;
     $('#ms-sub').textContent = t('moestuin.age', { age: TIERS[game.tier].age });
     $('#ms-title').textContent = t('moestuin.title', { n: Number(game.roundId.split('-')[1]) });
-    $('#ms-say').textContent = game.line ? game.line() : ask();
+    const say = game.line ? game.line() : ask();
+    if ($('#ms-say').textContent !== say) $('#ms-say').textContent = say; // a live region: only a new line is said
     $('#ms-say').classList.toggle('why', !!game.line);
     renderDots();
     const s = step();

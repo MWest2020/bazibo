@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedField, generate, move, done, stillOpen, solve, hint, starsFor, neighbours, adjacent } from '../web/games/trekker/rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedField, generate, move, done, stillOpen, solve, hint, starsFor, neighbours, adjacent, dragStep, cellsOnMove, viaCorner } from '../web/games/trekker/rules.js';
 import { meta } from '../web/games/trekker/meta.js';
 import { allArt } from '../web/games/trekker/art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -100,4 +100,19 @@ test('every string in the eight languages, the same placeholders', () => {
     assert.ok(typeof T[l][k] === 'string' && T[l][k].trim(), `${l}: ${k}`);
     assert.deepEqual((T[l][k].match(/\{\w+\}/g) || []).sort(), (T.nl[k].match(/\{\w+\}/g) || []).sort(), `${l}: ${k}`);
   }
+});
+
+test('a sliding finger: on to the next square, one back to the square before the end, never cut back further (only a tap)', () => {
+  const f = { size: 4, start: 0, barn: 15, gates: [], things: {}, route: [0, 1, 2, 3, 7, 11, 15] };
+  const p = [0, 1, 2, 3, 7];
+  assert.deepEqual(dragStep(f, p, 11), { path: [...p, 11], why: 'ok' });
+  assert.deepEqual(dragStep(f, p, 3), { path: [0, 1, 2, 3], why: 'back' });
+  assert.deepEqual(dragStep(f, p, 1), { path: p, why: 'drag' }, 'a drag over an older square changes nothing');
+  assert.deepEqual(move(f, p, 1).path, [0, 1], 'a tap on it goes back there');
+  // a quick move passes every square in between; a corner cut takes the square the route can take
+  assert.deepEqual(cellsOnMove(4, 0.5, 0.5, 3.5, 0.5), [0, 1, 2, 3]);
+  assert.deepEqual(cellsOnMove(4, 0.5, 1.0, 3.5, 1.0), [], 'along the line between two rows: nothing (no flicker)');
+  assert.deepEqual(viaCorner(f, [0], 5), [1, 5]);
+  assert.deepEqual(viaCorner({ ...f, things: { 1: 'steen' } }, [0], 5), [4, 5]);
+  assert.deepEqual(viaCorner(f, [0], 10), []);
 });

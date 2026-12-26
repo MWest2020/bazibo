@@ -147,6 +147,56 @@ export function move(field, path, c) {
   return { path: [...path, c], why: 'ok' };
 }
 
+/**
+ * A square a sliding finger reached: the route goes on to it when it is the next free square, or one square back when it
+ * is the square before the end; any other square of the route is never a step back while dragging (only a real tap goes
+ * back to there). Returns move()'s answer, or { path, why: 'drag' } when the finger's square changes nothing.
+ */
+export function dragStep(field, path, c) {
+  if (path.length > 1 && c === path[path.length - 2]) return { path: path.slice(0, -1), why: 'back' };
+  if (path.includes(c)) return { path, why: 'drag' };
+  return move(field, path, c);
+}
+
+/**
+ * The squares a straight finger move from (x0, y0) to (x1, y1) passes, in order, in field units where a square is 1 by 1
+ * (Treintje's way): only points well inside a square count (`inset` of its side kept free at every edge), so a finger
+ * along the line between two squares does not flicker; each square once per visit; off the field nothing.
+ */
+export function cellsOnMove(n, x0, y0, x1, y1, inset = 0.18) {
+  const out = [];
+  const d = Math.hypot(x1 - x0, y1 - y0);
+  const steps = Math.max(1, Math.ceil(d / 0.2));
+  for (let k = 1; k <= steps; k++) {
+    const x = x0 + ((x1 - x0) * k) / steps;
+    const y = y0 + ((y1 - y0) * k) / steps;
+    if (x < 0 || y < 0 || x >= n || y >= n) continue;
+    const fx = x - Math.floor(x);
+    const fy = y - Math.floor(y);
+    if (fx < inset || fx > 1 - inset || fy < inset || fy > 1 - inset) continue;
+    const c = Math.floor(y) * n + Math.floor(x);
+    if (out[out.length - 1] !== c) out.push(c);
+  }
+  return out;
+}
+
+/**
+ * The squares a finger's route takes from the route's end to square `c`: `c` itself when it is next to the end, or the
+ * corner square in between when the finger cut a corner (a diagonal: the one of the two that the route can take), else
+ * nothing.
+ */
+export function viaCorner(field, path, c) {
+  const n = field.size;
+  const end = path[path.length - 1];
+  if (adjacent(n, end, c) || c === path[path.length - 2]) return [c];
+  const er = Math.floor(end / n), ek = end % n, cr = Math.floor(c / n), ck = c % n;
+  if (Math.abs(er - cr) !== 1 || Math.abs(ek - ck) !== 1) return [];
+  for (const mid of [er * n + ck, cr * n + ek]) {
+    if (move(field, path, mid).why === 'ok') return [mid, c];
+  }
+  return [];
+}
+
 /** Finished: the route ends in the barn through every gate. */
 export const done = (field, path) => path[path.length - 1] === field.barn && allGates(field, path);
 
@@ -176,7 +226,7 @@ export function stillOpen(field, path) {
  * The rest of a route from `path` (a full route through every gate into the barn), or null when there is none; a depth-
  * first search pruned by stillOpen, at most `limit` steps (then null, "not sure").
  */
-export function solve(field, path, limit = 200000) {
+export function solve(field, path, limit = 200000, info = null) {
   let steps = 0;
   const cur = path.slice();
   const go = () => {
@@ -195,7 +245,9 @@ export function solve(field, path, limit = 200000) {
     }
     return false;
   };
-  return go() ? cur : null;
+  const found = go();
+  if (info) info.unsure = !found && steps > limit; // the search stopped at its limit: not sure there is no way
+  return found ? cur : null;
 }
 
 /** A hint: the next square of a way that works from here, or 'back' when the route has to go back first. */
@@ -203,9 +255,10 @@ export function hint(field, path) {
   if (done(field, path)) return null;
   // on the route the field was made from: its next square at once
   if (path.every((c, i) => c === field.route?.[i])) return field.route[path.length];
-  const full = solve(field, path);
+  const info = {};
+  const full = solve(field, path, 200000, info);
   if (full) return full[path.length];
-  return 'back';
+  return info.unsure ? null : 'back'; // not sure: no hint, never a wrong "go back"
 }
 
 /** Three stars without a hint, two with one, one with more. */
