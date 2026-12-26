@@ -58,6 +58,7 @@ export function createGeluiden(shell) {
   });
   shell.onMutedChange?.(() => {
     sound.followMute();
+    if (game && !muted()) game.shadow = false; // the sound on again: the speaker comes back (also after Ik hoor niets)
     if (game && onScreen('geluiden')) render(); // the speaker or the shadow
   });
   document.addEventListener('visibilitychange', () => {
@@ -305,7 +306,7 @@ export function createGeluiden(shell) {
       el?.classList.remove('hop');
       void el?.offsetWidth;
       el?.classList.add('hop');
-      if (!muted()) sound.play(a); // its call once more, now with its picture
+      if (!shadowNow()) sound.play(a); // its call once more, now with its picture (not in a round the child asked to be quiet)
       render();
       $('#gl-play:not([hidden])')?.focus({ preventScroll: true }); // the options are quiet now: the focus waits on the speaker
       later(NEXT_MS, next);
@@ -393,7 +394,7 @@ export function createGeluiden(shell) {
     game.shadow = true;
     sound.stop();
     render();
-    $('#gl-shadow')?.focus?.({ preventScroll: true });
+    $('#gl-options .gl-animal:not(:disabled)')?.focus({ preventScroll: true }); // the button is gone: the focus on the first answer
   });
 
   // the stage's farm sky behind the speaker or the shadow (decoration)

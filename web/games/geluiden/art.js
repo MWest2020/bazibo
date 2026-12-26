@@ -31,14 +31,14 @@ export function howSvg() {
 ${put('koe', 112)}${put('varken', 176)}<path d="M96 24q0-10 9-10t9 9q0 6-7 8v5" fill="none" ${Lw(3.4)}/><circle cx="107" cy="44" r="2.6" fill="${INK}"/></svg>`;
 }
 
-/** Every drawing this game makes, for the tests. */
 /** The question's stage behind the speaker or the shadow: the farm's sun, two clouds and a far hill (Speelplek's
- *  colours), stretched to the stage (its sky over grass is the stage's own background). */
+ *  colours), covering the stage (its sky over grass is the stage's own background). */
 export function stageSvg() {
   return `<svg viewBox="0 0 400 200" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><path d="M0 124Q90 96 190 112T400 104V200H0Z" fill="#c6ecb4"/>
 <circle cx="352" cy="36" r="17" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/><path d="M40 52q8-10 18-4q8-8 18 0q8 0 8 8H36q-4-4 4-4z" fill="#ffffff" opacity="0.9"/><path d="M230 30q6-8 14-3q7-6 14 0q7 0 7 6H226q-3-3 4-3z" fill="#ffffff" opacity="0.85"/></svg>`;
 }
 
+/** Every drawing this game makes, for the tests. */
 export function allArt(animals) {
   return [stageSvg(), tileSvg(), howSvg(), `<svg viewBox="0 0 24 24">${SPEAKER}</svg>`, ...animals.map((a) => animalSvg(a))];
 }

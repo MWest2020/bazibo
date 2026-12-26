@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-09fde095b2';
+const VERSION = 'bubbels-43e29b8403';
 const ASSETS = [
   './',
   'index.html',
@@ -1204,12 +1204,12 @@ const HASHES = {
   'games/wiebijwie/strings.js': '3a14ea8bec6f111e',
   'games/wiebijwie/wiebijwie.css': 'afd68e0b33a9a06e',
   'games/wiebijwie/wiebijwie.js': 'ce30104853b94ddb',
-  'games/geluiden/art.js': 'c299dcea3054aeb7',
+  'games/geluiden/art.js': 'dfb1524f5f83c65d',
   'games/geluiden/geluiden.css': 'c33827923e847990',
-  'games/geluiden/geluiden.js': '2d9d8af3365ac038',
+  'games/geluiden/geluiden.js': 'ba026cf8900abfd0',
   'games/geluiden/meta.js': '4af7d0e71081cc3a',
   'games/geluiden/rules.js': '5dedb3ed56585ba1',
-  'games/geluiden/sounds.js': 'a25b55b95ad539a8',
+  'games/geluiden/sounds.js': '11c91538936e413c',
   'games/geluiden/strings.js': 'ae350d2fdc4f0628',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
