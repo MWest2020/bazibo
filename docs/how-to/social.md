@@ -250,6 +250,24 @@ carousel of 2 on cream, made with `npm run social` from https://bazibo-prod.page
 apps get them "met de volgende update". A Collab like every Bazibo post (no `collab_skip`); an `x_caption`. Status `draft`:
 nothing approved, posted or mailed here.
 
+On 26 Dec Mark wrote (mail of 26 Dec 2026, 09:53 CET): "Top. Mag dus live. Insta post mag al een terugblik voor morgen. Collab
+met westerweel works." So `recap-2026-12-27` (the Sunday recap of 21-27 Dec, a carousel of 6 on cream, `not_before` and
+`expires` 27 Dec) goes right behind `dec-23-cortibo-beta`, in front of `dec-24-vier-spellen` (which waited for Mark's answer;
+the recap must be first in line to go out on its Sunday): the cover, the home screen in eleven sections with a parent's order
+(Settings › Voor ouders › Onderdelen op het beginscherm), Glijhockey's three speeds, the Rusttafel twice (the Zandbak with the
+four sand shapes and Blokje laughing; Strooien with Bol laughing at the window) and the Flipperkast's three tables (3 balls or
+endless from 6). Rendered with `tools/social/layout.mjs` `slides()` and the recap's words (`tools/social/recap.mjs`) from
+screenshots of https://bazibo-prod.pages.dev (production b42de36) as the full version, nothing bought, played by real taps
+(the scripts are on the agent host, `~/.local/state/experiments/insta-1227/`). It has what `dec-29-glijhockey-snel`,
+`dec-30-secties` and `dec-31-rusttafel-flipperkast` would have said, so those three left the queue with their images (never
+asked, approved or posted), and nothing goes out twice. Store line as on 26 Dec: Android 1.22.0 (production 652bffa3) has the
+sections and Glijhockey's speeds; iOS 1.22.0 waits for Apple (the App Store has 1.21.1); no build has the Rusttafel or the
+Flipperkast: "De apps krijgen het met de volgende update; in de Android-app staan het beginscherm en Glijhockey er al." A Collab
+like every Bazibo post; an `x_caption` of caption sentences. Mark's mail is his akkoord: on the posting host the post was asked
+with `ask` (no mail sent; `dec-24-vier-spellen` went back to draft first, as the Saturday timer does, and is asked again after
+Sunday) and then approved, so the 19:05 round posts it on 27 Dec. The Saturday timer finds `recap-2026-12-27` on main and drafts
+nothing.
+
 On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
 lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
 Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
