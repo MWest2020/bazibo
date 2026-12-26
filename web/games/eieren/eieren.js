@@ -11,7 +11,7 @@
 // raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, NEST, fixedRound, startSort, dropEgg, sorted, countRight, starsFor } from './rules.js';
-import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg } from './art.js';
+import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg, henSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -190,6 +190,7 @@ export function createEieren(shell) {
     baskets.textContent = '';
     nest.textContent = '';
     $('#eg-nest-art').innerHTML = nestSvg();
+    $('#eg-hen').innerHTML = henSvg();
     $('#eg-done').hidden = isSort() || game.done;
     if (game.done) return render();
     if (isSort()) {
@@ -221,11 +222,16 @@ export function createEieren(shell) {
       });
     } else {
       baskets.dataset.n = '1';
-      const b = document.createElement('div');
+      // the counting basket: the eggs lie in it (drawn behind its front); a tap on it takes the last one out again
+      const b = document.createElement('button');
+      b.type = 'button';
       b.className = 'eg-basket eg-count';
       b.dataset.zone = 'count';
-      b.setAttribute('role', 'group');
-      b.innerHTML = '<span class="eg-basket-art"></span><span class="eg-in"></span><span class="eg-sign" role="img"></span>';
+      b.innerHTML = '<span class="eg-basket-art"></span><span class="eg-sign" role="img"></span>';
+      b.addEventListener('click', () => {
+        if (wasDrag(b)) return;
+        if (game?.inBasket.length) toggleEgg(game.inBasket[game.inBasket.length - 1]);
+      });
       baskets.appendChild(b);
       for (let k = 0; k < NEST; k++) {
         const e = document.createElement('button');
@@ -283,22 +289,17 @@ export function createEieren(shell) {
     $('#eg-say').classList.toggle('why', !!g.line);
     const b = $('#eg-baskets .eg-count');
     if (!b) return;
-    b.querySelector('.eg-basket-art').innerHTML = basketSvg(null, 0);
+    b.querySelector('.eg-basket-art').innerHTML = basketSvg(null, g.inBasket.length);
     b.querySelector('.eg-sign').innerHTML = countSignSvg(n);
     b.querySelector('.eg-sign').setAttribute('aria-label', t('eieren.signAria', { n }));
-    b.setAttribute('aria-label', t('eieren.countAria', { n: g.inBasket.length }));
-    const inBox = b.querySelector('.eg-in');
-    const nest = $('#eg-nest');
-    for (const e of document.querySelectorAll('#eg-nest .eg-egg, #eg-baskets .eg-in .eg-egg')) {
-      const k = Number(e.dataset.k);
-      const inside = g.inBasket.includes(k);
-      if (inside && e.parentElement !== inBox) inBox.appendChild(e);
-      if (!inside && e.parentElement !== nest) nest.appendChild(e);
-      e.setAttribute('aria-label', t(inside ? 'eieren.outAria' : 'eieren.inAria'));
+    b.setAttribute('aria-label', t(g.inBasket.length ? 'eieren.countAriaOut' : 'eieren.countAria', { n: g.inBasket.length }));
+    b.disabled = g.waiting;
+    for (const e of document.querySelectorAll('#eg-nest .eg-egg')) {
+      e.hidden = g.inBasket.includes(Number(e.dataset.k)); // an egg in the basket is drawn in it
+      e.setAttribute('aria-label', t('eieren.inAria'));
       e.removeAttribute('aria-pressed');
       e.disabled = g.waiting;
     }
-    [...nest.children].sort((a, c) => Number(a.dataset.k) - Number(c.dataset.k)).forEach((el) => nest.appendChild(el));
     $('#eg-nest').setAttribute('aria-label', t('eieren.nestAria', { n: NEST - g.inBasket.length }));
     $('#eg-done').textContent = t('eieren.done');
     $('#eg-done').disabled = g.waiting;
@@ -379,7 +380,8 @@ export function createEieren(shell) {
     game.line = null;
     if (!inside) sfx.plink(2);
     render();
-    document.querySelector(`.eg-egg[data-k="${k}"]`)?.focus({ preventScroll: true });
+    // the focus stays where the child was: on the next egg in the nest, or on the basket
+    if (!inside) ($('#eg-nest .eg-egg:not([hidden])') || $('#eg-baskets .eg-count'))?.focus({ preventScroll: true });
   }
 
   function done() {
@@ -505,7 +507,6 @@ export function createEieren(shell) {
   $('#screen-eieren').addEventListener('pointerdown', (e) => {
     const el = e.target.closest('.eg-drag');
     if (!el || drag || !game || game.done || game.waiting || el.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
-    if (!isSort() && game.inBasket.includes(Number(el.dataset.k))) return; // one in the basket: a tap takes it out
     drag = { id: e.pointerId, el, x0: e.clientX, y0: e.clientY, moved: false };
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);

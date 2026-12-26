@@ -231,7 +231,7 @@ export function createVoeren(shell) {
       pen.className = 'vo-pen';
       pen.dataset.zone = 'trough';
       pen.setAttribute('role', 'group');
-      pen.innerHTML = `<span class="vo-animal-art big">${animalSvg(x.animal)}</span><span class="vo-trough"><span class="vo-trough-art">${troughSvg()}</span><span class="vo-in" role="group"></span></span>${x.kind === 'count' ? `<span class="vo-sign" role="img"></span>` : ''}`;
+      pen.innerHTML = `<span class="vo-animal-art big">${animalSvg(x.animal)}</span><span class="vo-trough"><span class="vo-trough-art">${troughSvg()}</span><span class="vo-in" role="group"></span>${x.kind === 'count' ? `<span class="vo-sign" role="img"></span>` : ''}</span>`;
       scene.appendChild(pen);
       if (x.kind === 'food') {
         for (const f of x.options) {

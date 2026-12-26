@@ -35,8 +35,12 @@
 }
 .vo-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
-.vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; }
-.vo-pen { position: relative; width: min(100%, 360px); height: 100%; max-height: 280px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: #e9f7df; padding: 8px; }
+.vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; }
+/* the pen: sky over grass in the farm's colours (Speelplek's), the animal and its trough standing on the grass */
+.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 340px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: 8px 8px 14px; }
+/* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger */
+.vo-animal-art.big svg * { vector-effect: non-scaling-stroke; }
+.vo-animal-art.big svg g[stroke="#28245c"] { stroke-width: 3px; }
 .vo-pen.over { outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .vo-animal-art { display: block; transform-origin: 50% 100%; }
 .vo-animal-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -47,7 +51,8 @@
 /* what is in the trough: on top of it, small, wrapping */
 .vo-in { position: absolute; left: 6%; right: 6%; bottom: 52%; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 2px; min-height: 24px; }
 .vo-in .vo-unit-art { width: 32px; height: 32px; }
-.vo-sign { position: absolute; top: 10px; right: 10px; width: 64px; height: 64px; }
+/* the number's sign on a post just above the trough's right end */
+.vo-sign { position: absolute; bottom: 58%; right: 2px; width: 56px; height: 56px; }
 .vo-sign svg { width: 100%; height: 100%; display: block; }
 
 .vo-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -72,7 +77,8 @@
 .vo-card-art { display: block; width: min(100%, 76px); aspect-ratio: 1; }
 .vo-card-art svg, .vo-unit-art svg { width: 100%; height: 100%; display: block; }
 .vo-name, .vo-card-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
-.vo-animal-btn .vo-animal-art { width: 88%; height: 70px; }
+.vo-animal-btn { padding-top: 12px; }
+.vo-animal-btn .vo-animal-art { width: 88%; height: 64px; }
 .vo-animal-btn .vo-trough-art { width: 60%; }
 .vo-card { width: clamp(120px, 34vmin, 180px); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--bz-radius-l); background: #fff; box-shadow: 0 5px 0 var(--bz-brand-edge), var(--bz-shadow-s); touch-action: none; cursor: grab; position: relative; z-index: 3; }
 .vo-card .vo-card-art { width: 100%; }
@@ -86,11 +92,11 @@
 .vo-card.given { visibility: hidden; }
 
 /* the pile at 5-7: small round buttons, 48 px */
-.vo-options.vo-k-count { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vo-options.vo-k-count { display: grid; grid-template-columns: repeat(4, 56px); justify-content: center; gap: 8px; }
 .vo-unit { width: 52px; height: 52px; padding: 6px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
 .vo-in .vo-unit { width: 48px; height: 48px; padding: 6px; background: transparent; box-shadow: none; }
 .vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
-.vo-done { flex: none; min-width: 200px; }
+.vo-done { flex: none; min-width: 200px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .vo-animal-art.hop { animation: vo-hop 0.6s ease-out 1; }
