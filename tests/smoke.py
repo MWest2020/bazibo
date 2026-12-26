@@ -35186,6 +35186,19 @@ def speelplek_boerderij(browser, base, problems):
         problems.append(f"{label}: after a reload: {st['scene']}, {st['things'].get('koe')}, {st['things'].get('ei2')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
+    # four place buttons: no name runs out of its button (de at 430x932 and 480x900, nl at 430x932; the review of #602)
+    for lang, w, h in (("de", 430, 932), ("de", 480, 900), ("nl", 430, 932), ("nl", 600, 900)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, release={**SP_ON, "speelplek-boerderij": True})
+        page.evaluate("window.__bubbels.speelplek.open()")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        over = page.evaluate("""[...document.querySelectorAll('#sp-places .sp-place')].map((b) => { const r = b.getBoundingClientRect(); const n = b.querySelector('.sp-place-name').getBoundingClientRect();
+          return [b.dataset.place, n.width > 2 && (n.right > r.right + 0.5 || n.left < r.left - 0.5), r.right > innerWidth + 0.5]; }).filter(([, a, c]) => a || c)""")
+        if over:
+            problems.append(f"{label} {lang} {w}x{h}: place names out of their buttons {over}")
+        ctx.close()
 
 
 def speelplek_layouts(browser, base, problems):

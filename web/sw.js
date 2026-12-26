@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ba3ae5bfb9';
+const VERSION = 'bubbels-eb8ae8209f';
 const ASSETS = [
   './',
   'index.html',
@@ -607,7 +607,7 @@ const HASHES = {
   './': '812e43aaa44e85f7',
   'index.html': '812e43aaa44e85f7',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': 'a0c9ca4575276394',
+  'css/groot.css': '28b83246041a8f15',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1021,12 +1021,12 @@ const HASHES = {
   'games/tuintje/strings.js': 'aba036f804f7bc05',
   'games/tuintje/tuintje.css': '2d7f56b5236be404',
   'games/tuintje/tuintje.js': '66ad4c315e437abb',
-  'games/speelplek/art.js': '34d76729b1a50e00',
+  'games/speelplek/art.js': '9e6ec00b8539fd62',
   'games/speelplek/farm-art.js': '250be0b0824b741e',
   'games/speelplek/meta.js': 'f10dabbcaab38f90',
   'games/speelplek/rules.js': '30b4e53860831447',
-  'games/speelplek/speelplek.css': 'dade74959af42c44',
-  'games/speelplek/speelplek.js': '6437141faedd5e11',
+  'games/speelplek/speelplek.css': 'c6656b243364cc31',
+  'games/speelplek/speelplek.js': '0dde2f087b7d60bd',
   'games/speelplek/strings.js': 'baeecdbfab73705e',
   'games/rusttafel/art.js': '14eac8f295e62e44',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
