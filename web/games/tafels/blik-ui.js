@@ -69,7 +69,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
     s = newBlik({ tables: tables(), seed });
     shell.show(SCREEN);
     renderAll();
-    grow.start(ROUND_LEN, $('#tk-dots'));
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     const seen = store.loadGameOption(meta.id, 'howSeen', {}) || {};
     if (!seen.blik) {
       shell.showOverlay({
@@ -314,7 +314,6 @@ export function createBlik(shell, { tables, listOf, offer }) {
       can.setAttribute('aria-disabled', 'true');
       renderSum();
       renderDots();
-      grow.step();
       later(JET_MS, () => {
         fallPath(can);
         can.classList.remove('arrive', 'wobble'); // the new cans' arrive (kept on them) would win over the fall

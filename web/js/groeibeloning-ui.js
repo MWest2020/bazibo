@@ -1,17 +1,18 @@
 // Groeiend plantje of diertje (groeibeloning.js; release flag 'ouders-groeien'). Only main.js calls this, and only with
-// the flag on: the block in Settings › Voor ouders, its screen behind the parental gate, the little plant beside a set's
-// dots and the screen reader's line are built here; nothing of it is in index.html.
+// the flag on: the block in Settings › Voor ouders, its screen behind the parental gate, the big plant on a set's end card
+// and the screen reader's line are built here; nothing of it is in index.html.
 //
 // Settings › Voor ouders › Plantje of diertje asks a grown-up first (the gate), then opens a screen with Aan (the
 // default) and Uit, and the choice of what grows (three plants, a chick and a dragon from an egg). Off: no plant, no
 // animation, no sound, no empty space, no live region; nothing stored is erased.
 //
-// In a game the plant stands in the set's row of dots, at its end (36 px; the row centres it and grows a little, so
-// it never reaches over the buttons above), and never takes a tap (pointer-events: none). It makes no sound. It grows
-// with a short soft animation (400 ms, scale and fade; with reduced motion the next step simply shows). The drawing is aria-hidden; one
-// polite live region says "Je plantje groeit, stap 3 van 5" after the exercise was done, never in the middle of it.
+// Nothing shows while a child plays. When a set is finished, its end card shows the plant big and centred above the stars
+// (#ov-grow, made here before #ov-art; about 170 px, smaller on short screens, beside the card's words on a short
+// landscape screen), growing softly from the step it stood at to the new one (style.css: a slow cross-fade and grow, an
+// egg rocks once; with reduced motion the new step simply shows). It makes no sound and takes no tap. The drawing is
+// aria-hidden; a polite live region in the card says "Je plantje groeit, stap 3 van 5" just after the card opened.
 
-import { FLAG, SKINS, createGrowth, kindOf, readOn, readSkin } from './groeibeloning.js';
+import { FLAG, SETS, SKINS, createGrowth, kindOf, readOn, readSkin } from './groeibeloning.js';
 import { growSvg, grownSvg } from './groeibeloning-art.js';
 import { markTest } from './release.js';
 
@@ -119,8 +120,8 @@ export function setupGroei(deps) {
         return b;
       }),
     );
-    steps.innerHTML = [0, 1, 2, 3, 4].map((k) => `<span class="groeien-step">${growSvg(skin(), k, 4)}</span>`).join('');
-    how.textContent = t('grow.how');
+    steps.innerHTML = Array.from({ length: SETS }, (_, k) => `<span class="groeien-step">${growSvg(skin(), k + 1, 6)}</span>`).join('');
+    how.textContent = t('grow.how', { n: SETS });
   }
 
   seg.addEventListener('click', (e) => {
@@ -128,11 +129,6 @@ export function setupGroei(deps) {
     if (!b || starting()) return;
     tap();
     store.saveGrowOn(b.dataset.grow === 'aan');
-    if (on()) {
-      view.ready();
-      handle.redrawAll();
-    }
-    else hideAll();
     render();
     seg.querySelector(`[data-grow="${b.dataset.grow}"]`)?.focus({ preventScroll: true });
   });
@@ -141,7 +137,6 @@ export function setupGroei(deps) {
     if (!b || starting()) return;
     tap();
     store.saveGrowSkin(b.dataset.skin);
-    handle.redrawAll(); // a plant on a game's screen now shows the new choice at the step it stands at
     render();
     skins.querySelector(`[data-skin="${b.dataset.skin}"]`)?.focus({ preventScroll: true });
   });
@@ -157,77 +152,31 @@ export function setupGroei(deps) {
     if (name === 'settings' || name === 'groeien') render();
   });
 
-  // ---------- in the games: the plant in the dots' row, the screen reader's line ----------
-  const plants = new Map(); // key -> { el, anchor }
-  const watched = new WeakSet(); // the rows whose redraws are watched
-  let live = null;
-
-  /** A game redraws its dots (box.textContent = '' or innerHTML): the plant goes back at the end of the row. */
-  function watch(anchor) {
-    if (watched.has(anchor) || typeof MutationObserver !== 'function') return;
-    watched.add(anchor);
-    new MutationObserver(() => {
-      if (!on()) return;
-      for (const p of plants.values()) if (p.anchor === anchor && p.el.dataset.shown === '1' && p.el.parentNode !== anchor) anchor.append(p.el);
-    }).observe(anchor, { childList: true });
-  }
+  // ---------- the end card: the big plant above the stars, the screen reader's line ----------
+  // the place for it in the card (showOverlay fills it with a card's `grow`, empties and hides it for every other card)
+  const slot = document.createElement('div');
+  slot.id = 'ov-grow';
+  slot.className = 'ov-grow';
+  slot.hidden = true;
+  $('#ov-art').before(slot);
 
   const view = {
-    show(key, anchor, { skin: s, stage, total, grew }) {
-      if (!anchor) return;
-      let p = plants.get(key);
-      if (!p) {
-        const el = document.createElement('span');
-        el.className = 'grow-plant';
-        el.setAttribute('aria-hidden', 'true');
-        el.addEventListener('animationend', () => el.classList.remove('grow-up'));
-        p = { el, anchor };
-        plants.set(key, p);
-      }
-      p.anchor = anchor;
-      p.el.dataset.kind = kindOf(s) === 'plant' ? 'plant' : 'egg';
-      p.el.dataset.shown = '1';
-      p.el.innerHTML = growSvg(s, stage, total);
-      markTest(p.el, FLAG);
-      anchor.classList.add('grow-host'); // the row centres the plant (style.css); never added with the plant off
-      if (p.el.parentNode !== anchor) anchor.append(p.el);
-      watch(anchor);
-      if (grew) {
-        p.el.classList.remove('grow-up');
-        void p.el.offsetWidth; // start the soft grow again (only without reduced motion: style.css)
-        p.el.classList.add('grow-up');
-      }
+    /** The picture growing from step `from` to `to`, and the empty live region (filled by say once the card is up). */
+    card(s, from, to) {
+      const kind = kindOf(s) === 'plant' ? 'plant' : 'egg';
+      return `<div class="grow-pic" data-kind="${kind}" aria-hidden="true"><span class="grow-from">${growSvg(s, from)}</span>`
+        + `<span class="grow-to">${growSvg(s, to)}</span></div><p class="sr-only" id="grow-live" aria-live="polite"></p>`;
     },
-    hide(key) {
-      const p = plants.get(key);
-      if (!p) return;
-      p.el.dataset.shown = '';
-      p.anchor?.classList.remove('grow-host');
-      p.el.remove();
-    },
-    /** The live region, empty, made as soon as the plant is on (a screen reader skips words put in a region that was
-     *  only just added). */
-    ready() {
-      if (live || !on()) return;
-      live = document.createElement('p');
-      live.className = 'sr-only';
-      live.id = 'grow-live';
-      live.setAttribute('aria-live', 'polite');
-      $('#overlay').before(live);
-    },
+    /** The line for a screen reader, put in the card's live region once the card is on the page (a region filled in the
+     *  same moment it appears is often not read), two frames later. */
     say(words) {
-      view.ready();
-      if (live) live.textContent = words;
+      const put = () => {
+        const live = document.querySelector('#ov-grow #grow-live');
+        if (live && !live.textContent) live.textContent = words;
+      };
+      requestAnimationFrame(() => requestAnimationFrame(put));
     },
-    art: (s) => `<span class="grow-note-art" aria-hidden="true">${grownSvg(s)}</span>`,
   };
-
-  /** Off: every plant out of the page and no live region (a set in progress keeps its step, nothing is erased). */
-  function hideAll() {
-    for (const key of plants.keys()) view.hide(key);
-    live?.remove();
-    live = null;
-  }
 
   const handle = createGrowth({
     store,
@@ -236,6 +185,7 @@ export function setupGroei(deps) {
     view,
     words: {
       step: (kind, n, total) => t(`grow.live.${kind}`, { n, total }),
+      card: (kind) => t(kind === 'plant' ? 'grow.card.plant' : 'grow.card.egg'),
       end: (kind) => t(`grow.end.${kind}`),
     },
   });

@@ -269,7 +269,7 @@ export function createTafels(shell) {
     game = { tables: clean, seed, qs, i: 0, misses: 0, tried: [], helped: false, slips: 0, shown: false, turned: false, results: [], waiting: false, done: false };
     shell.show('tafels');
     renderAll();
-    grow.start(ROUND_LEN, $('#tf-dots')); // Groeiend plantje of diertje: a step per sum done (groeibeloning.js)
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     if (!seenHow()) {
       shell.showOverlay({
         art: `<span class="tf-ov">${menuArt()}</span>`,
@@ -431,7 +431,6 @@ export function createTafels(shell) {
       renderSum();
       renderDots();
       setStatus(t('tafels.good', { a: it.a, b: it.b, x: x(), n: it.answer }));
-      grow.step(); // after the game's own words, so a screen reader hears the sum first
       sfx.chime();
       later(GOOD_MS, next);
       return;

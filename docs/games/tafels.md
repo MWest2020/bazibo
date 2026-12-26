@@ -130,7 +130,7 @@ sums in that round (`tableStars`; a fact of two chosen tables, 10 × 5 with the 
 
 German writes the times sign as a dot ("7 · 8"), as German primary schools do (`tafels.times`).
 
-**Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per sum done, its own plant in Blikjes spuiten (a step per can hit); grown at the last one, with one line on the end card. A mistake changes nothing.
+**Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): every finished round grows a plant (or hatches an egg) one step, shown big above the stars on the end card; grown after 5 rounds in this game. its own plant in Blikjes spuiten; Nothing shows while the child plays; mistakes do not matter, a round left halfway does not count.
 
 ## Free and full
 

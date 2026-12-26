@@ -42,7 +42,7 @@
 //                 growOn: false,          // Groeiend plantje of diertje switched off by a parent (groeibeloning.js, flag
 //                                         // 'ouders-groeien'; none/true = on); this device only, never transferred
 //                 growSkin: 'tulp',       // what grows (groeibeloning.js SKINS; none = zonnebloem); this device only
-//                 growPlants: { tafels: { s: 3, n: 10 } },  // per game the step of the plant of an unfinished set (never
+//                 growPlants: { tafels: { s: 3, n: 5 } },   // per game how many finished sets the plant has grown (never
 //                                         // smaller; 0 again once grown); this device only, never transferred
 //                 growDone: ['tulp'],     // the skins grown at least once here (Aankleden; never a count); this device only
 //                 readAloud: 'aan' | 'auto',  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
@@ -597,7 +597,7 @@ export function savePlayEnded(ms) {
 }
 
 /** Groeiend plantje of diertje (groeibeloning.js, flag 'ouders-groeien'): false only when a parent switched it off
- *  (groeibeloning.js readOn), the skin a parent chose (readSkin), the step of each game's unfinished plant and the skins
+ *  (groeibeloning.js readOn), the skin a parent chose (readSkin), the step each game's plant stands at and the skins
  *  grown here once. This device only, never in a transfer, like the theme. */
 export function loadGrowOn() {
   return save.settings.growOn;

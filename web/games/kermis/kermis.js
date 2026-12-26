@@ -275,7 +275,7 @@ export function createKermis(shell) {
     buildPads();
     render();
     // Groeiend plantje of diertje: only Rustig with one child (never in a race, never shared by two)
-    if (m !== 'race' && n === 1) grow.start(ROUND_LEN, $('#kk-dots'));
+    if (m !== 'race' && n === 1) grow.start();
     else grow.off();
     const cards = [];
     if (!seenHow()[tier]) cards.push(['kermis.howTitle', `kermis.how.${tier}`, tier]);
@@ -669,7 +669,6 @@ export function createKermis(shell) {
 
   function nextQuestion() {
     if (!game) return;
-    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.help = false;

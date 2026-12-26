@@ -283,7 +283,7 @@ export function createKaart(shell) {
     shell.show('kaart');
     buildMap();
     render();
-    grow.start(game.items.length, $('#km-dots')); // Groeiend plantje of diertje: a step per piece or question done
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     // pieces too small to drop well at this size (Europe, the US on a phone): the magnifier is on
     // from the start (with the borders; a zoomed map without them
     // would be one plain colour, so there the child zooms when they want)
@@ -714,7 +714,6 @@ export function createKaart(shell) {
     paintRegions();
     setStatus(`${t('kaart.goodPlace', { name: nameOf('r', id) })}${factOf(id)}`);
     renderDots();
-    grow.step();
     renderTray();
     drawOver();
     if (game.placed.length === game.items.length) {
@@ -852,7 +851,6 @@ export function createKaart(shell) {
     const name = game.kind === 'where' ? nameOf('r', id) : nameOf('p', id);
     setStatus(t('kaart.goodName', { name }));
     renderDots();
-    grow.step();
     drawOver();
     later(1100, () => nextQuestion());
   }

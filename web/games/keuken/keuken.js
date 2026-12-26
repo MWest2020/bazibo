@@ -199,7 +199,7 @@ export function createKeuken(shell) {
     game = { tier, roundId, seed, qs, i: 0, st: startState(), tried: new Set(), mistakes: 0, results: [], tries: 0, help: false, line: null, mood: '', waiting: false, done: false };
     shell.show('keuken');
     render();
-    grow.start(ROUND_LEN, $('#ke-dots')); // Groeiend plantje of diertje: a step per question done
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: `<span class="ke-ov">${howSvg()}</span>`,
@@ -467,7 +467,6 @@ export function createKeuken(shell) {
 
   function nextQuestion() {
     if (!game) return;
-    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.help = false;
