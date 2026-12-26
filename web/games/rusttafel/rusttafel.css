@@ -75,6 +75,20 @@
 .rt-area canvas { position: absolute; left: 0; top: 0; display: block; touch-action: none; pointer-events: none; }
 .rt-area canvas[hidden] { display: none; }
 .rt-dim { position: absolute; inset: 0; background: rgba(20, 16, 44, 0.38); pointer-events: none; z-index: 2; }
+/* the scene's friend, a picture of its own over the still scene (rusttafel.js placeFriend): it laughs and bobs round
+   its foot when a finger passes over it; at Strooien's window it is seen through the glass (its box is the glass) */
+.rt-pal { position: absolute; overflow: hidden; pointer-events: none; }
+.rt-area .rt-pal-c { position: absolute; transform-origin: 50% 100%; }
+/* in the Zandbak the friend stands on the tray (an opaque canvas) and under the sand shapes */
+#screen-rusttafel[data-act='graven'] .rt-pal, #screen-rusttafel[data-act='graven'] #rt-top { z-index: 1; }
+.rt-twinkle, .rt-spade { position: absolute; pointer-events: none; z-index: 1; }
+.rt-twinkle { opacity: 0; }
+.rt-twinkle > svg { width: 100%; height: 100%; display: block; }
+/* the spade over a digging finger: its blade's tip on the finger (the tool's picture, 40 box: the tip at 7, 34) */
+.rt-spade { left: 0; top: 0; width: 0; height: 0; transition: opacity 0.3s ease; }
+.rt-spade-in { position: absolute; width: 64px; height: 64px; left: -11px; top: -54px; transform-origin: 11px 54px; transform: translateY(-8px); }
+.rt-spade-in > svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 3px 0 rgba(40, 36, 92, 0.18)); }
+.rt-spade-off { opacity: 0; }
 .rt-dim[hidden] { display: none; }
 .rt-shaking { animation: rt-wiggle 0.4s ease-in-out; }
 @keyframes rt-wiggle {

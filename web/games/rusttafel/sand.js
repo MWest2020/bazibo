@@ -384,30 +384,51 @@ export function bottleHalf(id, cols, rows, y) {
   return v > 0.985 ? -2 : body * 0.94;
 }
 
-/** Put a bottle in the tray (or take it away with null): its glass and the space round it become walls; the tray empties. */
+/**
+ * Put a bottle in the tray (or take it away with null): its glass and the space round it become walls. Nothing poured
+ * is ever lost by it (Mark, 25 Dec 2026: "Sprinkle fles een optie maken, maar niet zo, want wist een bestaande
+ * tekening"): the tray and each bottle keep their own sand, so the sand picture in the open tray waits, exactly as it
+ * was, while a bottle stands there, and comes back when the bottle goes; a bottle filled before comes back filled.
+ * Only Weer rustig empties (what runs out while it drains stays out). The palette is shared, so every kept grain keeps
+ * its colour.
+ */
 export function setBottle(s, id) {
-  const { cols, rows, grid } = s;
-  grid.fill(0);
-  s.grains = 0;
+  const { cols, rows } = s;
+  const now = s.bottle ? s.bottle.id : '';
+  const next = id && BOTTLES.includes(id) ? id : '';
+  if (!s.kept) s.kept = new Map();
+  // keep what stands now (emptied if Weer rustig was draining it: that was asked for)
+  if (s.drain) for (let i = 0; i < s.grid.length; i++) if (s.grid[i] !== WALL) s.grid[i] = 0;
+  s.kept.set(now, { grid: s.grid, bottle: s.bottle, grains: s.drain ? 0 : s.grains });
   s.drain = false;
-  s.bottle = null;
-  if (id && BOTTLES.includes(id)) {
-    const cx = (cols - 1) / 2;
-    let top = rows;
-    let neckL = 0;
-    let neckR = cols - 1;
-    for (let y = 0; y < rows; y++) {
-      const half = bottleHalf(id, cols, rows, y);
-      if (half === -1) continue; // open air above the mouth
-      if (top === rows) {
-        top = y;
-        neckL = Math.floor(cx - half);
-        neckR = Math.ceil(cx + half);
+  s.shake = 0;
+  const back = s.kept.get(next);
+  if (back && next !== now) {
+    s.grid = back.grid;
+    s.bottle = back.bottle;
+    s.grains = back.grains;
+  } else if (next !== now) {
+    s.grid = new Uint8Array(cols * rows);
+    s.grains = 0;
+    s.bottle = null;
+    if (next) {
+      const { grid } = s;
+      const cx = (cols - 1) / 2;
+      let top = rows;
+      let neckL = 0;
+      let neckR = cols - 1;
+      for (let y = 0; y < rows; y++) {
+        const half = bottleHalf(next, cols, rows, y);
+        if (half === -1) continue; // open air above the mouth
+        if (top === rows) {
+          top = y;
+          neckL = Math.floor(cx - half);
+          neckR = Math.ceil(cx + half);
+        }
+        for (let x = 0; x < cols; x++) if (half < 0 || Math.abs(x - cx) > half) grid[y * cols + x] = WALL;
       }
-      for (let x = 0; x < cols; x++) if (half < 0 || Math.abs(x - cx) > half) grid[y * cols + x] = WALL;
+      s.bottle = { id: next, top, neckL, neckR };
     }
-    // the glass round the mouth: two cells of wall either side, so sand next to the neck slides in, never down outside
-    s.bottle = { id, top, neckL, neckR };
   }
   markAll(s);
   s.moving = 1;

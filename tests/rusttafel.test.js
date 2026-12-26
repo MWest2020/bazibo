@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs';
 import * as S from '../web/games/rusttafel/sand.js';
 import * as T from '../web/games/rusttafel/tray.js';
 import * as SC from '../web/games/rusttafel/scenes.js';
+import * as A from '../web/games/rusttafel/scene-art.js';
 import { smoothLook, drawSand, drawTray, markAt, LOOSE } from '../web/games/rusttafel/sand-draw.js';
 import { tileSvg, activitySvg, swatchSvg, toolSvg, bottleSvg, WIND_COLOURS } from '../web/games/rusttafel/art.js';
 import { shapeSvg, KINDS } from '../web/games/rusttafel/shapes.js';
@@ -94,6 +95,47 @@ test('a bottle: glass round its inside, the sand goes in through the neck and fi
     for (let k = 0; k < 4000 && s.grains; k++) S.step(s);
     assert.equal(count(s), 0, `${id}: Weer rustig empties the bottle`);
   }
+});
+
+test('the bottle never wipes a sand picture: the tray and each bottle keep their own sand (Mark, 25 Dec 2026)', () => {
+  const s = S.createSand(120, 200, 5);
+  for (let k = 0; k < 200; k++) {
+    S.pour(s, 30 + (k % 5) * 12, 60, 1 + (k % 3));
+    S.step(s);
+  }
+  for (let k = 0; k < 600; k++) S.step(s);
+  const tray = Uint8Array.from(s.grid);
+  const grains = s.grains;
+  assert.ok(grains > 1000);
+  S.setBottle(s, 'hoog');
+  assert.equal(count(s), 0, 'a new bottle starts empty');
+  for (let k = 0; k < 120; k++) {
+    S.pour(s, 60, 60, 5);
+    S.step(s);
+  }
+  for (let k = 0; k < 600; k++) S.step(s);
+  const bottle = Uint8Array.from(s.grid);
+  S.setBottle(s, 'rond');
+  S.setBottle(s, 'pot');
+  S.setBottle(s, null);
+  assert.deepEqual(s.grid, tray, 'the open tray comes back exactly as it was, grain for grain');
+  assert.equal(s.grains, grains);
+  assert.equal(s.bottle, null);
+  S.setBottle(s, 'hoog');
+  assert.deepEqual(s.grid, bottle, 'the tall bottle comes back with its own sand');
+  assert.equal(s.bottle.id, 'hoog');
+  // Weer rustig asked to empty it: what it emptied stays empty, also when a bottle comes in halfway
+  S.calm(s);
+  S.step(s);
+  S.setBottle(s, null);
+  S.setBottle(s, 'hoog');
+  assert.equal(count(s), 0, 'Weer rustig emptied the bottle; it stays empty');
+  S.setBottle(s, null);
+  assert.deepEqual(s.grid, tray, 'and the tray still waits as it was');
+  // pouring never overwrites a grain that is there
+  const before = Uint8Array.from(s.grid);
+  for (let k = 0; k < 50; k++) S.pour(s, 50, 150, 4);
+  for (let i = 0; i < before.length; i++) if (before[i]) assert.equal(s.grid[i], before[i], 'a poured grain only lands where there is room');
 });
 
 test('the toverlepel mixes the grains under it as Verf mengen mixes paint (yellow and blue make green, never an RGB average)', () => {
@@ -369,6 +411,65 @@ test('the colour wind: a chosen colour for every swipe; leaves and petals ride t
   for (let s = 0; s < 30; s++) SC.windStep(still, 1 / 60, true);
   assert.deepEqual(still.bits.map((b) => [b.x, b.y, b.rot]), at);
   assert.deepEqual(SC.WIND_MODES, ['linten', 'blaadjes', 'bloemen']);
+});
+
+test('the spade is a real spade: a scoop digs a hole the blade\'s shape and throws its sand beside it, none made or lost', () => {
+  const t = T.createTray(90, 70);
+  const before = T.totals(t).sand;
+  const r = T.scoop(t, 30, 35);
+  assert.ok(r.taken > 3, 'it took sand');
+  assert.equal(r.side, 1);
+  assert.ok(Math.abs(T.totals(t).sand - before) < 1e-6, 'none made or lost');
+  assert.ok(t.h[35 * 90 + 30] < T.DEEP, 'a hole, down into the darker deep sand at its middle');
+  assert.ok(r.hx > 30 + T.SCOOP_R * 1.8 && Math.abs(r.hy - 35) < 1e-9, 'the heap lies beside it, to the right of a blade going up');
+  const hx = Math.round(r.hx);
+  assert.ok(t.h[35 * 90 + hx] > T.BASE + T.BAND_STEP, 'a heap beside the hole');
+  // the heap is beside the hole, not round it as a finger's furrow: nothing heaped on its other side
+  assert.ok(t.h[35 * 90 + Math.round(30 - T.SCOOP_R * 2.3)] <= T.BASE + 1e-6, 'nothing thrown to the other side');
+  for (let k = 0; k < 300; k++) T.step(t);
+  assert.ok(t.h[35 * 90 + 30] < T.BASE - T.BAND_STEP, 'the damp hole keeps its shape');
+  assert.ok(Math.max(...[-1, 0, 1].map((d) => t.h[35 * 90 + hx + d])) > T.BASE + T.BAND_STEP, 'and so does its heap');
+  assert.ok(Math.abs(T.totals(t).sand - before) < 1e-2, 'sliding keeps the sand');
+  // scooped again it goes deeper, never through the floor
+  const deep = t.h[35 * 90 + 30];
+  for (let k = 0; k < 6; k++) T.scoop(t, 30, 35);
+  assert.ok(t.h[35 * 90 + 30] < deep && t.h[35 * 90 + 30] >= T.FLOOR, 'deeper, down to the floor');
+  // at the right edge it throws to the other side
+  const e = T.createTray(90, 70);
+  const re = T.scoop(e, 86, 35);
+  assert.equal(re.side, -1, 'near the edge: thrown to the other side');
+  assert.ok(re.hx < 86);
+  // a blade going right throws its sand down the screen (across the blade), and through a shape it knocks it down
+  const g = T.createTray(90, 70);
+  T.shape(g, 50, 30, 'schelp');
+  const rg = T.scoop(g, 50, 30, 1, 0);
+  assert.ok(rg.hy > 30 + T.SCOOP_R && Math.abs(rg.hx - 50) < 1e-9, 'thrown across the blade');
+  assert.equal(g.shapes.length, 0, 'the spade through a shape knocks it down');
+});
+
+test('every scene but Kleurenwind has its friend inside the scene; laughing it keeps its box and its kind face', () => {
+  for (const [w, h] of [[366, 640], [296, 380], [744, 820], [900, 700]]) {
+    for (const act of ['strooien', 'graven', 'vijver', 'lichtjes']) {
+      const p = SC.friendPlace(act, w, h);
+      assert.ok(p && p.w > 30 && p.h > 20, `${act} ${w}x${h}`);
+      const c = p.clip || { x: 0, y: 0, w, h };
+      assert.ok(c.x >= 0 && c.y >= 0 && c.x + c.w <= w + 0.5 && c.y + c.h <= h + 0.5, `${act} ${w}x${h}: inside the scene`);
+      // seen: at least half of it inside its clip
+      const vis = Math.max(0, Math.min(p.x + p.w, c.x + c.w) - Math.max(p.x, c.x)) * Math.max(0, Math.min(p.y + p.h, c.y + c.h) - Math.max(p.y, c.y));
+      assert.ok(vis > p.w * p.h * 0.5, `${act} ${w}x${h}: seen`);
+    }
+    assert.equal(SC.friendPlace('kleurenwind', w, h), null);
+  }
+  assert.equal(SC.friendPlace('strooien', 366, 640).kind, 'bol');
+  assert.equal(SC.friendPlace('lichtjes', 366, 640).kind, 'bol-slaap');
+  for (const kind of ['bol', 'bol-slaap', 'punt', 'blokje']) {
+    const a = A.friendArt(kind);
+    const b = A.friendArt(kind, 'blij');
+    assert.deepEqual(b.box, a.box, `${kind}: the same box`);
+    assert.notEqual(b.svg, a.svg, `${kind}: laughing looks different`);
+    assert.match(b.svg, /#ff8fb1/i, `${kind}: a tongue, a kind laugh`);
+    assert.doesNotMatch(b.svg, /NaN|undefined/);
+  }
 });
 
 test('a sand shape is a picture over its wet sand: pressed again it takes the place, digging or raking its middle knocks it down', () => {

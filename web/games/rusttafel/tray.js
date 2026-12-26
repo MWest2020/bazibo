@@ -14,6 +14,9 @@ export const DEEP = 0.55;
 export const DRY_SLOPE = 0.22; // the steepest step between two cells dry sand holds
 export const WET_SLOPE = 1.5; // wet sand holds much more: a tower stands
 export const DIG_R = 2.6; // cells
+export const SCOOP_R = 3.4; // cells: half the blade's width (rusttafel.js sets it from the screen)
+export const SCOOP_DEPTH = 0.5; // one scoop: down past the furrow band into the darker deep sand at its middle
+export const SCOOP_DAMP = 0.3; // the sand in a fresh hole and on its heap is a little damp: it holds its shape (not dark)
 export const RAKE_TINES = 4;
 export const RAKE_GAP = 4.2; // cells between two tines (rusttafel.js sets it from the screen: about 18 CSS px)
 export const RAKE_DEPTH = 0.3; // a groove's middle, under flat sand: well past the furrow band (BAND_STEP)
@@ -94,6 +97,103 @@ export function dig(t, x, y, r = DIG_R, depth = 0.12, rim = 2, dx = 0, dy = 0) {
   t.active = 1;
   t.dirty = true;
   return taken;
+}
+
+/**
+ * The spade (Mark, 25 Dec 2026: "Zandkasteel een schepje moet echt een schepje zijn. Nu is het meer een vinger."): one
+ * scoop at (x, y) in cells, the blade pushed in along (dx, dy) (a tap: straight down the screen). It digs a hole the
+ * blade's shape (a rounded oblong, steep walls, a little damp inside so it keeps its shape) and throws all the sand it
+ * took a little way to the side, as lumps of a heap and a few crumbs (none made or lost). Scooped again at the same
+ * place it goes deeper, down to the floor. `side` (1 or -1) is the side it throws to, across the blade (1: to the right
+ * of a blade going up the screen); near the tray's edge it throws to the other side. Returns { taken, side, hx, hy }:
+ * how much sand, the side and the middle of the heap (rusttafel.js turns the spade that way).
+ */
+export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = SCOOP_DEPTH) {
+  const { cols, rows, h, wet } = t;
+  if (t.shapes.length) knock(t, x, y);
+  const len = Math.hypot(dx, dy) || 1;
+  const ax = dx / len; // along the blade
+  const ay = dy / len;
+  const a = r; // half its width, across
+  const b = r * 0.82; // half its length, along
+  let taken = 0;
+  const R = r + 1;
+  for (let gy = Math.max(0, Math.floor(y - R)); gy <= Math.min(rows - 1, Math.ceil(y + R)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - R)); gx <= Math.min(cols - 1, Math.ceil(x + R)); gx++) {
+      const ox = gx - x;
+      const oy = gy - y;
+      const u = (ox * ay - oy * ax) / a; // across
+      const v = (ox * ax + oy * ay) / b; // along
+      const d = Math.cbrt(Math.abs(u) ** 3 + Math.abs(v) ** 3); // a rounded oblong, not an ellipse: a blade's hole
+      if (d >= 1) continue;
+      const i = gy * cols + gx;
+      const want = depth * (1 - d ** 4); // steep walls, a flat bottom
+      const take = Math.min(want, Math.max(0, h[i] - FLOOR));
+      h[i] -= take;
+      taken += take;
+      if (wet[i] < SCOOP_DAMP) wet[i] = SCOOP_DAMP;
+    }
+  }
+  // where the sand goes: across the blade, a blade and a half away; the other side when that is off the tray
+  const nx = -ay;
+  const ny = ax;
+  const reach = r * 2.3;
+  const off = (s) => {
+    const hx = x + nx * reach * s;
+    const hy = y + ny * reach * s;
+    return hx < r || hx > cols - 1 - r || hy < r || hy > rows - 1 - r;
+  };
+  if (off(side) && !off(-side)) side = -side;
+  const hx = x + nx * reach * side;
+  const hy = y + ny * reach * side;
+  if (taken > 0) {
+    // the heap: three lumps round its middle and a few crumbs further out, each spot's own small share; the lumps take
+    // most. Their places follow the count of scoops (no clock, no random: the same in the tests)
+    const n = (t.scoops = (t.scoops || 0) + 1);
+    const lumps = [[0, 0, 0.5], [0.45, -0.4, 0.2], [-0.35, 0.45, 0.18]];
+    for (let k = 0; k < 3; k++) {
+      const ang = n * 2.4 + k * 2.1;
+      lumps.push([Math.cos(ang) * 1.7, Math.sin(ang) * 1.7, 0.04]);
+    }
+    let left = taken;
+    lumps.forEach(([lx, ly, share], k) => {
+      const v = k === lumps.length - 1 ? left : taken * share;
+      left -= v;
+      // across and along the throw, in units of the blade's half width
+      const px = hx + (nx * side * lx + ax * ly) * r * 0.6;
+      const py = hy + (ny * side * lx + ay * ly) * r * 0.6;
+      mound(t, px, py, share < 0.1 ? 1.3 : r * (k ? 0.5 : 0.7), v);
+    });
+    const M = reach + r * 2;
+    touchBox(t, x - M, y - M, x + M, y + M);
+  } else touchBox(t, x - R, y - R, x + R, y + R);
+  t.active = 1;
+  t.dirty = true;
+  return { taken, side, hx, hy };
+}
+
+/** A round mound of `v` sand at (x, y), `r` cells round (a parabola, its sum exactly v), a little damp. */
+function mound(t, x, y, r, v) {
+  const { cols, rows, h, wet } = t;
+  const cells = [];
+  let sum = 0;
+  for (let gy = Math.max(0, Math.floor(y - r)); gy <= Math.min(rows - 1, Math.ceil(y + r)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - r)); gx <= Math.min(cols - 1, Math.ceil(x + r)); gx++) {
+      const d = Math.hypot(gx - x, gy - y) / r;
+      if (d >= 1) continue;
+      const g = 1 - d * d;
+      cells.push([gy * cols + gx, g]);
+      sum += g;
+    }
+  }
+  if (!cells.length) {
+    heap(t, x, y, v);
+    return;
+  }
+  for (const [i, g] of cells) {
+    h[i] += (v * g) / sum;
+    if (wet[i] < SCOOP_DAMP) wet[i] = SCOOP_DAMP;
+  }
 }
 
 /**

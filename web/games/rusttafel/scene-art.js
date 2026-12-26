@@ -208,11 +208,27 @@ export function faceSvg(cx, cy, cheek, s = 1, smile = true) {
 }
 
 /**
+ * A laughing face centred at (cx, cy) as faceSvg's: eyes shut tight with joy (two little arches), rosier cheeks and an
+ * open laugh with a tongue. Calm and kind, never a scream: a wide, low smile.
+ */
+export function laughSvg(cx, cy, cheek, s = 1) {
+  const arch = (x) => `M${x - 5.5 * s} ${cy + 1.5 * s}Q${x} ${cy - 5.5 * s} ${x + 5.5 * s} ${cy + 1.5 * s}`;
+  return (
+    `<path d="${arch(cx - 11 * s)}${arch(cx + 11 * s)}" fill="none" stroke="${INK}" stroke-width="${3.5 * s}" stroke-linecap="round" stroke-linejoin="round"/>` +
+    `<circle cx="${cx - 19 * s}" cy="${cy + 9 * s}" r="${5 * s}" fill="${cheek}" opacity="0.85"/><circle cx="${cx + 19 * s}" cy="${cy + 9 * s}" r="${5 * s}" fill="${cheek}" opacity="0.85"/>` +
+    `<path d="M${cx - 9 * s} ${cy + 8 * s}Q${cx} ${cy + 10 * s} ${cx + 9 * s} ${cy + 8 * s}Q${cx + 8 * s} ${cy + 18 * s} ${cx} ${cy + 18 * s}Q${cx - 8 * s} ${cy + 18 * s} ${cx - 9 * s} ${cy + 8 * s}Z" fill="${INK}" stroke="${INK}" stroke-width="${2 * s}" stroke-linejoin="round"/>` +
+    `<path d="M${cx - 4.5 * s} ${cy + 16 * s}Q${cx} ${cy + 12 * s} ${cx + 4.5 * s} ${cy + 16 * s}Q${cx} ${cy + 18 * s} ${cx - 4.5 * s} ${cy + 16 * s}Z" fill="#ff8fb1"/>`
+  );
+}
+
+/**
  * The friends' pictures: { box: [x0, y0, x1, y1], svg }, each standing or sitting on the bottom of its box.
  * punt: sitting (its feet in front of it, its hands at its sides); blokje: standing with a red toy spade; bol: Bol's
- * head and hands only, for peeking over a sill (the sill at y 80).
+ * head and hands only, for peeking over a sill (the sill at y 80); bol-slaap: Bol asleep. `mood` 'blij': the same
+ * friend laughing, in the same box (a finger passed over it): its hands up (Blokje waves), Bol awake for a moment.
  */
-export function friendArt(kind) {
+export function friendArt(kind, mood = '') {
+  const blij = mood === 'blij';
   if (kind === 'punt') {
     const c = FRIENDS.punt;
     return {
@@ -221,12 +237,15 @@ export function friendArt(kind) {
         // short legs over the bank's edge, ink shoes; short arms at its sides (Disco's limbs, sitting)
         `<path d="M36 94L34 114M64 94L66 114" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
         `<ellipse cx="30" cy="118.500" rx="10" ry="5.500" fill="${INK}"/><ellipse cx="70" cy="118.500" rx="10" ry="5.500" fill="${INK}"/>` +
-        `<path d="M29 68L15 84M71 68L85 84" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
-        `<circle cx="13.500" cy="86" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="86.500" cy="86" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>` +
+        (blij
+          ? `<path d="M33 66L17 52M67 66L83 52" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+            `<circle cx="15.500" cy="50" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="84.500" cy="50" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`
+          : `<path d="M29 68L15 84M71 68L85 84" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+            `<circle cx="13.500" cy="86" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="86.500" cy="86" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`) +
         `<path d="M50 20L86 96H14Z" fill="${c.body}" stroke="${c.edge}" stroke-width="4" stroke-linejoin="round"/>` +
         `<path d="M41 47L47 34" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>` +
         `<circle cx="50" cy="20" r="6" fill="#ffd166" stroke="${c.edge}" stroke-width="3"/>` +
-        faceSvg(50, 68, c.cheek, 0.85),
+        (blij ? laughSvg(50, 68, c.cheek, 0.85) : faceSvg(50, 68, c.cheek, 0.85)),
     };
   }
   if (kind === 'bol-slaap') {
@@ -237,13 +256,18 @@ export function friendArt(kind) {
       svg:
         `<path d="M37 92L33 108M63 92L67 108" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
         `<ellipse cx="28" cy="112" rx="10" ry="5.500" fill="${INK}"/><ellipse cx="72" cy="112" rx="10" ry="5.500" fill="${INK}"/>` +
-        `<path d="M20 60L11 78M80 60L89 78" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
-        `<circle cx="10" cy="80" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="90" cy="80" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>` +
+        (blij
+          ? `<path d="M22 56L9 40M78 56L91 40" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+            `<circle cx="8" cy="38" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="92" cy="38" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`
+          : `<path d="M20 60L11 78M80 60L89 78" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+            `<circle cx="10" cy="80" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="90" cy="80" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`) +
         `<circle cx="50" cy="62" r="34" fill="${c.body}" stroke="${c.edge}" stroke-width="4"/>` +
         `<path d="M28 46Q36 34 50 32" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>` +
-        `<path d="M33 61Q39 66.500 45 61M55 61Q61 66.500 67 61" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>` +
-        `<circle cx="31" cy="71" r="4.500" fill="${c.cheek}" opacity="0.7"/><circle cx="69" cy="71" r="4.500" fill="${c.cheek}" opacity="0.7"/>` +
-        `<path d="M45 72Q50 76.500 55 72" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`,
+        (blij
+          ? laughSvg(50, 58, c.cheek, 1)
+          : `<path d="M33 61Q39 66.500 45 61M55 61Q61 66.500 67 61" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>` +
+            `<circle cx="31" cy="71" r="4.500" fill="${c.cheek}" opacity="0.7"/><circle cx="69" cy="71" r="4.500" fill="${c.cheek}" opacity="0.7"/>` +
+            `<path d="M45 72Q50 76.500 55 72" fill="none" stroke="${INK}" stroke-width="3.500" stroke-linecap="round"/>`),
     };
   }
   if (kind === 'bol') {
@@ -253,8 +277,11 @@ export function friendArt(kind) {
       svg:
         `<circle cx="50" cy="62" r="34" fill="${c.body}" stroke="${c.edge}" stroke-width="4"/>` +
         `<path d="M28 46Q36 34 50 32" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.6"/>` +
-        faceSvg(50, 56, c.cheek, 1, false) +
-        `<circle cx="24" cy="80" r="7" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="76" cy="80" r="7" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`,
+        (blij
+          ? laughSvg(50, 52, c.cheek, 0.95) +
+            `<circle cx="20" cy="64" r="7" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="80" cy="64" r="7" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`
+          : faceSvg(50, 56, c.cheek, 1, false) +
+            `<circle cx="24" cy="80" r="7" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/><circle cx="76" cy="80" r="7" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`),
     };
   }
   const c = FRIENDS.blokje;
@@ -264,12 +291,15 @@ export function friendArt(kind) {
       // legs and shoes
       `<path d="M35 94L33 128M65 94L67 128" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
       `<ellipse cx="29" cy="131" rx="10" ry="5.500" fill="${INK}"/><ellipse cx="71" cy="131" rx="10" ry="5.500" fill="${INK}"/>` +
-      // the arms: one down, one out to the spade
-      `<path d="M20 58L5 76M80 60L98 74" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
-      `<circle cx="4" cy="78" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>` +
+      // the arms: one down (laughing: up, waving), one out to the spade
+      (blij
+        ? `<path d="M20 54L6 32M80 60L98 74" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+          `<circle cx="5" cy="30" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`
+        : `<path d="M20 58L5 76M80 60L98 74" fill="none" stroke="${c.edge}" stroke-width="7" stroke-linecap="round"/>` +
+          `<circle cx="4" cy="78" r="6" fill="${c.body}" stroke="${c.edge}" stroke-width="3"/>`) +
       `<rect x="17" y="28" width="66" height="66" rx="12" fill="${c.body}" stroke="${c.edge}" stroke-width="4"/>` +
       `<path d="M17 40Q17 28 29 28H71" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" opacity="0.55"/>` +
-      faceSvg(50, 58, c.cheek, 1) +
+      (blij ? laughSvg(50, 58, c.cheek, 1) : faceSvg(50, 58, c.cheek, 1)) +
       // a red toy spade standing beside it (a thing: ink round it)
       `<g stroke="${INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round">` +
       `<rect x="97" y="50" width="6" height="62" rx="2" fill="#ffd166"/>` +
