@@ -118,6 +118,35 @@ the brand files in `design/brand/` (`icon/icon.svg`, `adaptive/*.svg`, `logo/mar
 feature graphics alone (the brand's own SVGs in `design/brand/store/`):
 `timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=1500M -p MemorySwapMax=0 uv run -q --with playwright==1.65.2 --with pillow python tools/store_shots.py --feature`.
 
+### App previews (App Store videos)
+
+Since 26 Dec 2026 there are App Store app previews (Mark: "App Store heeft voor [een ander kinderapp] in plaats van een
+afbeelding een short clip. Kunnen wij dat ook?"): one video per language for the iPhone 6.9" set (`IPHONE_67`,
+886x1920) and the iPad 13" set (`IPAD_PRO_3GEN_129`, 1200x1600), nl-NL, en-GB and en-US. `tools/store_previews.mjs`
+films the store build (a copy of `origin/production`, as the screenshots) by real touches in Chrome's screencast at
+Apple's exact size, in the full version, without Kerstsfeer: the home screen, Glijhockey together, Flipperkast's garden
+table, the Rusttafel's pond, Tekenen with the mirror; a caption per part, the last line "Geen reclame. Nooit." with the
+purchase line (App Review 2.3.2), no price, no "gratis", nothing seasonal; the game's own sound over a calm bed of the
+app's own instruments (js/music.js). About 25 s, H.264 High L4.0 30 fps ~11 Mbps, AAC 256 kbps 48 kHz stereo:
+
+```sh
+timeout -s KILL 900 systemd-run --user --scope -q -p MemoryMax=2000M -p MemorySwapMax=0 \
+  node tools/store_previews.mjs --device iphone --lang nl --web ~/.worktrees/<production worktree>/web --out <dir>
+# --device iphone|ipad, --lang nl|en-GB|en-US; --peek: only each part's first frame (the captions' place)
+```
+
+Each run writes `<name>.mp4`, `<name>.json` (parts, captions, the poster frame's time code) and `<name>-poster.png`.
+Apple's rules for previews: 15-30 s, only footage of the app (no hands, no device), touch dots allowed, captions
+allowed, no prices, at most three per device and language, a 4+ rating; a preview counts as metadata, so **with every
+store release** (the store listing check) look whether the previews still show the app as it is: a game they show
+that changed or went, or a caption that no longer holds, means new ones in that release. They go up through the App
+Store Connect API (`appPreviewSets`, `appPreviews`: reserve, PUT the parts, commit with MD5 and
+`previewFrameTimeCode`) on the version that is being prepared, never on one in review; Apple processes them for up to
+24 h. The upload script and the first set are on the agent host in `~/.local/state/experiments/bazibo-app-previews/`
+(`asc_previews.py DIR [--version x.y.z] [--commit] [--replace]`; without `--commit` it only reads). Google Play takes
+no file: its preview video is a YouTube link (public or unlisted, ads off, not age-restricted, embeddable) on a
+channel Mark controls, set in the listing.
+
 ## 2. Google Play (organisation account)
 
 1. **Account.** Use an organisation developer account with a D-U-N-S number. The name and
@@ -226,7 +255,8 @@ feature graphics alone (the brand's own SVGs in `design/brand/store/`):
    for Play.
 8. **Forms and listing.** Fill in App Privacy ("Data Not Collected"), the age rating, Kids
    category and export compliance from `store/forms.md`, and the listing from
-   `store/listing-*.md`. Upload the screenshots for iPhone 6.9" and iPad 13" per language. Put
+   `store/listing-*.md`. Upload the screenshots for iPhone 6.9" and iPad 13" per language, and the app previews
+   (section 1, "App previews"). Put
    the parental-gate hint from `store/forms.md` in the review notes.
 9. **Submit.** Send the version together with the in-app purchase for review.
 
