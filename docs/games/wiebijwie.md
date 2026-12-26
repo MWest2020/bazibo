@@ -15,7 +15,7 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   own young (koe and kalf, kip and kuiken, schaap and lammetje, varken and biggetje, paard and veulen, eend and
   eendje) belong together: they stay up and the line says so ("Ja! De koe en het kalf horen bij elkaar."). Any other
   two stay up for 1.5 s (or until the next tap) and turn back, with a kind line.
-- The young are drawn with a baby's proportions (a bigger head and eye, a short body; the calf and the foal long legs)
+- The young are drawn with a baby's proportions (a bigger head and eye, a short body, shorter legs than their mother)
   and smaller on their card than their mother, so a child tells them apart by shape and size, not only colour
   (`farm-art.js`; reviewed side by side for the farm place).
 - Three pairs at 3 (two cards across, three down), four at 4 (two by four), six at 5 (three by four), as big as the
@@ -23,16 +23,18 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   places from the round's seed. The dots count the pairs found. Stars count the turns, never time: three in at most
   twice the pairs, two in three times, else one. The end card offers the next round, again and the rounds.
 
-- After the review of #604: mother and young share their colours (the lamb's dark face, the calf's black spots, the foal
-  a lighter brown, farm-art.js); a card's animal is sized by the average of its width and height (the tall foal keeps its
-  weight); the faces have the navy frame of the menu's cards, the backs a softer straw.
+- After the review of #604: mother and young share their colours (the lamb's dark face, the calf's black spots,
+  farm-art.js); a card's animal is sized by the average of its width and height (the tall foal keeps its
+  weight); the faces have the navy frame of the menu's cards, the backs a softer straw. A miss names the second card in
+  the live line ("Kalf. Die horen niet bij elkaar…"), and the line clears when the cards turn back.
 - After Mark's mail of 26 Dec 2026 ("Niet helemaal zeker of ik de art consistent vind"), a strict consistency pass: one
   line weight on screen (`faceSvg` multiplies a drawing's stroke widths by its card scale over `LINE_REF`, so a chick's
-  outline is as thick as a cow's; before, outlines ran from about 3.5 to 9 px on one board), one eye, cheek and light
-  rule for every animal, no mouths, the duckling with its mother's beak and feet, the foal with a bigger head, the cat in
-  profile, every animal's feet on the card's grass line, and frames measured with the outline (the hen's comb was cut
-  off). The rules are at the top of `farm-art.js`; the before/after sheets and the scores are in the PR. A miss names the second card in
-  the live line ("Kalf. Die horen niet bij elkaar…"), and the line clears when the cards turn back.
+  outline is as thick as a cow's, and as thick as the barn on the card backs; before, outlines ran from about 3.5 to 9
+  px on one board), one face (`face()`: one eye and one cheek, the ducks the eye only), no shine and no mouths on any
+  animal, mother and young in exactly the same colours (only the chick and the duckling yellow), the young with shorter
+  legs and bigger heads, the duckling with its mother's beak and feet, the cat in profile, every animal's feet on the
+  card's grass line, and frames measured with the outline (the hen's comb and the pig's snout were cut off).
+  The rules are at the top of `farm-art.js`; the before/after sheets and the scores are in the PR.
 
 ## Screen readers and keyboard
 
