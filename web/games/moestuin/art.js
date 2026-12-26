@@ -78,7 +78,11 @@ export function skySvg() {
 export function farmerSvg() {
   // a question mark over the head, shown only with the puzzled tilt (moestuin.css): curious, never cross
   const q = `<g class="ms-farmer-q"><path d="M94 0q0-8 7-8t7 7q0 5-6 7v4" fill="none" ${Lw(4)}/><circle cx="102" cy="17" r="2.6" fill="${INK}"/></g>`;
-  return friendSvg('blokje', ['zonnehoed', 'laarzen'], {}, { viewBox: { x: -8, y: -10, w: 116, h: 146 } }).replace(/<\/svg>$/, `${q}</svg>`);
+  // the smile in a group of its own, and a small round 'oh' for the puzzled tilt (moestuin.css shows one of the two)
+  const oh = `<ellipse class="ms-farmer-oh" cx="50" cy="70" rx="3.6" ry="4.4" fill="${INK}"/>`;
+  return friendSvg('blokje', ['zonnehoed', 'laarzen'], {}, { viewBox: { x: -8, y: -10, w: 116, h: 146 } })
+    .replace(/<path d="M41 67Q50 76 59 67"[^>]*\/>/, (smile) => `<g class="ms-farmer-smile">${smile}</g>${oh}`)
+    .replace(/<\/svg>$/, `${q}</svg>`);
 }
 
 /** The round's harvest in the basket (the end card): each vegetable harvested, side by side over the rim. */

@@ -30,8 +30,8 @@ harvests it (`TOOL_FOR`).
   motion: nothing moves, the basket is full at once. `harvestOf(step)` (rules.js) says which step harvests what.
 - **The happy farmer** (Mark: "Ook een blije boer kan mooi werken."): Blokje in a sun hat and boots, as on Speelplek's
   tractor (Aankleden's `friendSvg`, so the friends look the same everywhere), stands in the garden's bottom corner. A
-  right step: both arms up with a little hop; a choice that does not fit: a puzzled tilt with a hand at the hat and a
-  question mark (never sad or cross); the end card: arms up and a happy hop beside the round's harvest in its basket (`endBasket`: what was
+  right step: both arms up with a little hop; a choice that does not fit: a puzzled tilt with a hand at the hat, a
+  small round mouth and a question mark (never sad or cross); the end card: arms up and a happy hop beside the round's harvest in its basket (`endBasket`: what was
   harvested, at most five, or the round's vegetables when nothing was; with the growing plant on an upright phone up to
   700 px high both smaller, beside the stars, so the card never scrolls). A picture only (`aria-hidden`,
   `pointer-events: none`); the line says what happened. The garden keeps room for him below the beds (beside them on

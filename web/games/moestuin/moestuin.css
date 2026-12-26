@@ -133,8 +133,9 @@
    tap: pointer-events none, and the garden keeps room for it below the beds, beside them on short screens). cheer: both arms up (and a hop); puzzled: a
    tilt with a hand at the hat; on the end card (ms-ov-farmer) both arms up and a happy hop. */
 .ms-farmer { position: absolute; left: 14px; bottom: 10px; z-index: 2; width: clamp(56px, 24%, 116px); aspect-ratio: 116 / 146; pointer-events: none; }
-.ms-farmer-q { opacity: 0; }
-.ms-farmer.puzzled .ms-farmer-q { opacity: 1; }
+.ms-farmer-q, .ms-farmer-oh { opacity: 0; }
+.ms-farmer.puzzled .ms-farmer-q, .ms-farmer.puzzled .ms-farmer-oh { opacity: 1; }
+.ms-farmer.puzzled .ms-farmer-smile { opacity: 0; }
 .ms-farmer svg, .ms-ov-farmer svg { width: 100%; height: 100%; display: block; overflow: visible; transform-origin: 50% 100%; }
 /* each arm turns round its shoulder: the inner top corner of its own box (fill-box: the farmer's drawing window does not
    start at 0 0) */

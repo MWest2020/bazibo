@@ -161,6 +161,8 @@ test('the farmer (Mark: "Ook een blije boer kan mooi werken."): Blokje in a sun 
   assert.match(svg, /aria-hidden="true"/);
   assert.match(svg, /data-item="zonnehoed"/);
   assert.match(svg, /class="dn-arm-l"/);
+  assert.match(svg, /<g class="ms-farmer-smile"><path/, 'the smile, hidden only for the puzzled tilt');
+  assert.match(svg, /class="ms-farmer-oh"/);
   const src = readFileSync(new URL('../web/games/moestuin/moestuin.js', import.meta.url), 'utf8');
   assert.match(src, /farmer\.setAttribute\('aria-hidden', 'true'\)/);
   assert.match(src, /react\('puzzled'\)/);
