@@ -18885,6 +18885,21 @@ def spellen_flow(browser, base, problems):
         problems.append(f"{label}: no calm line for the last game ({page.inner_text('#screen-sections .sections-say')!r})")
     page.locator("#btn-sections-games-reset").evaluate("(b) => b.click()")
     page.wait_for_timeout(100)
+    # the review of #603: every game of Puzzels off, then every other section off: the home screen is never empty
+    for g in page.evaluate("[...document.querySelectorAll('#sections-games-puzzles [data-game]')].map((r) => r.dataset.game)"):
+        page.locator(f"#sections-games-puzzles [data-game='{g}'] [data-game-on='false']").evaluate("(b) => b.click()")
+        page.wait_for_timeout(20)
+    for sec in page.evaluate("[...document.querySelectorAll('#screen-sections [data-section]')].map((r) => r.dataset.section)"):
+        if sec != "puzzles":
+            page.locator(f"#screen-sections [data-section='{sec}'] [data-section-on='false']").evaluate("(b) => b.click()")
+            page.wait_for_timeout(20)
+    if not tiles():
+        problems.append(f"{label}: Puzzels' games all off and every other section off left an empty home screen")
+    for sec in page.evaluate("[...document.querySelectorAll('#screen-sections [data-section]')].map((r) => r.dataset.section)"):
+        page.locator(f"#screen-sections [data-section='{sec}'] [data-section-on='true']").evaluate("(b) => b.click()")
+        page.wait_for_timeout(20)
+    page.locator("#btn-sections-games-reset").evaluate("(b) => b.click()")
+    page.wait_for_timeout(100)
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 

@@ -164,7 +164,9 @@ row each (Verhalen's three books are one game) with Aan / Uit (48 px); Alles ton
 is off). A switch works at once and is said in the live region; a game switched off has no tile (`gameOff` in main.js, in
 `showTilesForLang` and `inSectionOff`), never makes a section fold, and stays off when its section is switched off and on
 again (its own list, `settings.gamesOff`, apart from `hiddenSections` and the migration's `hiddenGames`); nothing it
-saved is touched. The last game that shows on the home screen cannot be switched off (`canHideGame`, a calm line). Kept on
+saved is touched. The last game that shows on the home screen cannot be switched off (its Uit quiet with a line under
+it, `canHideGame`); a game that does not show now (its section off) can always be; and should games switched off ever
+leave nothing on the home screen (the ages, the language, every other section off), they show for now (`gamesOffIgnored`). Kept on
 this device only, never in a transfer ([save data](save-data.md)). Papegaai's microphone and Lachspiegel's camera keep
 their own gates as before. With the flag off nothing of it is built and a stored list does nothing (smoke `spellen_flow`).
 Numbers and drag and drop (Mark's mail of 24 Dec 2026, 19:30: "Ik denk voor de ouders een drag en drop, of in elk geval een

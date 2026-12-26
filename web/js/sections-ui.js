@@ -308,6 +308,13 @@ export function setupSections(deps) {
         seg.className = 'seg sections-game-seg';
         seg.setAttribute('role', 'group');
         seg.setAttribute('aria-labelledby', name.id);
+        const isLast = !g.off && games.last?.() === g.id;
+        const why = isLast ? document.createElement('p') : null;
+        if (why) {
+          why.className = 'sections-note';
+          why.id = `sections-game-last-${g.id}`;
+          why.textContent = t('sections.games.last');
+        }
         for (const [key, value] of [['settings.on', true], ['settings.off', false]]) {
           const b = document.createElement('button');
           b.type = 'button';
@@ -315,9 +322,14 @@ export function setupSections(deps) {
           b.dataset.gameOn = String(value);
           b.textContent = t(key);
           b.setAttribute('aria-pressed', String(!g.off === value));
+          // the last game that shows: its Uit cannot be pressed, and the line under it says why
+          if (!value && why) {
+            b.setAttribute('aria-disabled', 'true');
+            b.setAttribute('aria-describedby', why.id);
+          }
           seg.append(b);
         }
-        item.append(name, seg);
+        item.append(name, seg, ...(why ? [why] : []));
         box.append(item);
       }
     }
@@ -341,6 +353,10 @@ export function setupSections(deps) {
     const game = b.closest('[data-game]').dataset.game;
     const on = b.dataset.gameOn === 'true';
     if (b.getAttribute('aria-pressed') === 'true') return;
+    if (b.getAttribute('aria-disabled') === 'true') {
+      announce(t('sections.games.last'));
+      return;
+    }
     const name = b.closest('[data-game]').querySelector('.sections-game-name').textContent;
     if (games.set(game, on) === false) {
       announce(t('sections.games.last'));

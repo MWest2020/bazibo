@@ -833,6 +833,7 @@ new ResizeObserver(layoutTiles).observe($('#screen-home'));
 function showTilesForLang() {
   const lang = getLang();
   let changed = false;
+  gamesOffIgnored = false;
   if (agesOn()) useAges(store.loadAges()); // read from the save every time (a save read late is the truth at once)
   for (const tile of document.querySelectorAll('#tile-groups .tile')) {
     const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game) || keptOff(tile.dataset.game) || gameOff(tile.dataset.game);
@@ -848,6 +849,17 @@ function showTilesForLang() {
     const off = !!on && GROUP_IDS.has(section.dataset.group) && !on.includes(section.dataset.group);
     if (section.hidden !== (off || !section.querySelector('.tile:not([hidden])'))) changed = true;
     section.hidden = off || !section.querySelector('.tile:not([hidden])');
+  }
+  // never an empty home screen because of single games switched off (the review of #603: the last section's games all
+  // off, or the ages or the language leaving only games that are off): then they show for now, like shownSections
+  if (!gamesOffIgnored && GAMES_FLAG_ON() && !document.querySelector('#tile-groups .tile-group:not(.fav-group):not([hidden]) .tile:not([hidden])') && readGamesOff(store.loadGamesOff()).length) {
+    gamesOffIgnored = true;
+    for (const tile of document.querySelectorAll('#tile-groups .tile')) tile.hidden = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game) || keptOff(tile.dataset.game);
+    for (const section of document.querySelectorAll('#tile-groups .tile-group')) {
+      const off = !!on && GROUP_IDS.has(section.dataset.group) && !on.includes(section.dataset.group);
+      section.hidden = off || !section.querySelector('.tile:not([hidden])');
+    }
+    changed = true;
   }
   if (orderHome()) changed = true;
   if (favorites) favorites.render(); // Mijn spelletjes again: its copies follow the tiles on the home screen (not those of a section that is off)
@@ -961,10 +973,20 @@ let pendingKnown = null;
 /** Once the save is read (after its migration, meetNewSections): the parent's switches of meanwhile, on the save as read,
  *  as if the parent had made them now (sectionsStore: kept in step, games of a section switched on again shown). */
 function applyPendingSwitches() {
+  applyPendingGameSwitches();
   if (!pendingSwitches.size || store.readFailed()) return;
   const next = applySwitches(effectiveHidden(store.loadHiddenSections(), isOn), pendingSwitches);
   pendingSwitches.clear();
   sectionsStore.saveHiddenSections(next, pendingKnown || ALL_SECTION_IDS);
+}
+// single games switched on Onderdelen while the save could not be read yet (flag 'ouders-spellen'; the review of #603):
+// id -> true (off) / false (on), applied to the list as read, so a game a parent hid before stays hidden
+const pendingGameSwitches = new Map();
+function applyPendingGameSwitches() {
+  if (!pendingGameSwitches.size || store.readFailed()) return;
+  const next = applySwitches(readGamesOff(store.loadGamesOff()), pendingGameSwitches);
+  pendingGameSwitches.clear();
+  store.saveGamesOff(next);
 }
 /** The games kept hidden (migrateSections hiddenGames), by the section they came from, for Onderdelen's note:
  *  [{ from, title, games: their names }] (only games this page shows). */
@@ -1037,7 +1059,14 @@ const testOff = (id) => TESTING && Array.isArray(window.__baziboTileOff) && wind
  *  ouders."): whether a parent switched game `id` off in Onderdelen (settings.gamesOff, this device only). Its tile is
  *  gone and no other game opens it; it never makes a section fold (a parent's choice, like keptOff). */
 function gameOff(id) {
-  return !!sectionsUi && isOn(GAMES_FLAG) && readGamesOff(store.loadGamesOff()).includes(id);
+  return GAMES_FLAG_ON() && !gamesOffIgnored && readGamesOff(store.loadGamesOff()).includes(id);
+}
+const GAMES_FLAG_ON = () => !!sectionsUi && isOn(GAMES_FLAG);
+// true while showTilesForLang shows the games switched off because otherwise nothing would be left on the home screen
+let gamesOffIgnored = false;
+/** The games whose tiles show on the home screen now (not Mijn spelletjes' copies), once each. */
+function shownGames() {
+  return [...new Set([...document.querySelectorAll('#tile-groups .tile-group:not(.fav-group):not([hidden]) .tile[data-game]:not([hidden])')].map((tile) => tile.dataset.game))];
 }
 /** Whether game `id` sits in a section a parent switched off (then no other game opens it either). */
 function inSectionOff(id) {
@@ -1976,6 +2005,7 @@ async function boot() {
         flag: GAMES_FLAG,
         // one row per game (Verhalen's three books are one game: their names together)
         list(id) {
+          // (each game's tiles, with its name and whether it is off)
           const out = [];
           for (const tile of tilesOfSection(id)) {
             const name = tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || '';
@@ -1986,15 +2016,26 @@ async function boot() {
           return out;
         },
         set(id, on) {
-          const shown = [...document.querySelectorAll('#tile-groups .tile-group:not(.fav-group):not([hidden]) .tile[data-game]:not([hidden])')].map((tile) => tile.dataset.game);
+          const shown = shownGames();
           const before = readGamesOff(store.loadGamesOff());
-          const next = setGame(before, id, on, shown);
+          // a game that does not show now (its section off, its ages) can always be switched off: it cannot empty the
+          // home screen, and it stays off when it comes back
+          const next = setGame(before, id, on, shown.includes(id) ? shown : null);
           if (next.join() === before.join()) return on ? true : false;
+          if (store.readFailed()) pendingGameSwitches.set(id, !on);
           store.saveGamesOff(next);
           return true;
         },
-        reset: () => store.saveGamesOff([]),
-        anyOff: () => readGamesOff(store.loadGamesOff()).some((id) => GAMES.some((g) => g.id === id)),
+        reset() {
+          if (store.readFailed()) for (const id of readGamesOff(store.loadGamesOff())) pendingGameSwitches.set(id, false);
+          store.saveGamesOff([]);
+        },
+        anyOff: () => readGamesOff(store.loadGamesOff()).some((id) => SHOWN.some((g) => g.id === id)),
+        // the one game that still shows on the home screen: its Uit is quiet, with a line why
+        last: () => {
+          const shown = shownGames();
+          return shown.length === 1 ? shown[0] : null;
+        },
       } : null,
       markOf: markOfSection,
       // Volgorde (flag 'ouders-volgorde', 'test'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?")

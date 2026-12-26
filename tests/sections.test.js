@@ -279,7 +279,11 @@ test("single games: main.js hides a game switched off on the home screen and kee
   const main = readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8');
   assert.match(main, /keptOff\(tile\.dataset\.game\) \|\| gameOff\(tile\.dataset\.game\)/);
   assert.match(main, /if \(ageOff\(id\) \|\| keptOff\(id\) \|\| gameOff\(id\)\) return true;/);
-  assert.match(main, /function gameOff\(id\) \{\n  return !!sectionsUi && isOn\(GAMES_FLAG\) && readGamesOff\(store\.loadGamesOff\(\)\)\.includes\(id\);/);
+  assert.match(main, /function gameOff\(id\) \{\n  return GAMES_FLAG_ON\(\) && !gamesOffIgnored && readGamesOff\(store\.loadGamesOff\(\)\)\.includes\(id\);/);
+  assert.match(main, /const GAMES_FLAG_ON = \(\) => !!sectionsUi && isOn\(GAMES_FLAG\);/);
+  // never an empty home screen because of games switched off; switches after a failed read go onto the list as read
+  assert.match(main, /gamesOffIgnored = true;/);
+  assert.match(main, /const next = applySwitches\(readGamesOff\(store\.loadGamesOff\(\)\), pendingGameSwitches\);/);
   // the sections' switches never touch the list of single games
   const block = main.slice(main.indexOf('const sectionsStore = {'), main.indexOf('const pendingSwitches'));
   assert.ok(!block.includes('GamesOff'), 'sectionsStore leaves settings.gamesOff alone');

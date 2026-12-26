@@ -206,7 +206,7 @@ let writeFailed = false;
 let settingsTouched = false; // the child changed a setting this session
 // a parent changed these on Onderdelen op het beginscherm this session (never set by section-map.js's migration): only
 // then does a session that could not read the save carry them over into the stored save (mergeSaves)
-let sectionsTouched = { sections: false, order: false, games: false, gamesOff: false };
+let sectionsTouched = { sections: false, order: false, games: false };
 let adopting = null;
 const adoptHooks = [];
 
@@ -348,8 +348,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged, touched = { 
   if (touched?.order && Array.isArray(session.settings?.sectionOrder)) out.settings = { ...out.settings, sectionOrder: cleanIds(session.settings.sectionOrder) };
   // games shown again by a parent meanwhile (the migration's list itself is never carried over: it runs again)
   if (touched?.games && Array.isArray(session.settings?.hiddenGames)) out.settings = { ...out.settings, hiddenGames: cleanGameIds(session.settings.hiddenGames) };
-  // single games hidden or shown by a parent meanwhile (flag 'ouders-spellen'; only a parent's choice is in the session)
-  if (touched?.gamesOff && Array.isArray(session.settings?.gamesOff)) out.settings = { ...out.settings, gamesOff: cleanGameIds(session.settings.gamesOff) };
+  // (single games switched by a parent meanwhile, flag 'ouders-spellen', are not carried over as a list: main.js notes
+  // each switch and applies it to the list as read, so a game hidden before stays hidden; the review of #603)
   // "Mijn spelletjes" starred in a session that could not read the save (it started without the list): on its
   // own like micGate, so a star never brings the session's default sound and language along; the stored list
   // first, then the session's new stars, so a failed read never loses a star
@@ -434,7 +434,7 @@ export async function init({
   adopting = null; // an attempt left over from an earlier init() belongs to its own backend
   writeFailed = false;
   settingsTouched = false;
-  sectionsTouched = { sections: false, order: false, games: false, gamesOff: false };
+  sectionsTouched = { sections: false, order: false, games: false };
   adoptHooks.length = 0;
   legacySource = legacyStorage;
   watchVisibility();
@@ -762,10 +762,9 @@ export function loadGamesOff() {
   return cleanGameIds(save.settings.gamesOff);
 }
 
-/** `parent`: always a parent's choice (carried over by mergeSaves when the save could not be read yet). */
-export function saveGamesOff(list, { parent = true } = {}) {
+/** Always a parent's choice; after a failed read main.js applies the switches of meanwhile to the list as read. */
+export function saveGamesOff(list) {
   if (!Array.isArray(list)) return;
-  if (parent) sectionsTouched.gamesOff = true;
   save.settings = { ...save.settings, gamesOff: cleanGameIds(list) };
   persist();
 }
