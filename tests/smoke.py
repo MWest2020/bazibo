@@ -38837,7 +38837,6 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
          "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
