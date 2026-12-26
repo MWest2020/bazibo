@@ -13,8 +13,9 @@ const num = (v) => +v.toFixed(2);
 
 // One line weight on every card: each card draws its animal at its own scale (its square is `s` units wide), so the
 // drawing's stroke widths are multiplied by s / LINE_REF; the 2-unit ink outline then shows at 2 / LINE_REF of the card's
-// width on every card, a cow's as thick as a chick's (the art consistency pass, Mark's mail of 26 Dec 2026).
-const LINE_REF = 80;
+// width on every card, a cow's as thick as a chick's (the art consistency pass, Mark's mail of 26 Dec 2026): as thick as
+// the barn on a card's back (a 1.8 outline on 60 units), so faces and backs share one line on the board.
+const LINE_REF = (2 / 1.8) * 60;
 const lineFor = (svg, f) => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${num(+w * f)}"`);
 
 /** An animal on a card face: centred on a square, standing on grass; a young one smaller (its square is bigger). */
