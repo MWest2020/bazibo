@@ -23,8 +23,8 @@ harvests it (`TOOL_FOR`).
 - A choice that does not fit changes nothing, with a kind line; it is quiet for that step, and after two tries the
   right one glows. Six steps a round; stars count mistakes only (once per step).
 - **Groeiend plantje of diertje** (`'ouders-groeien'`): Moestuin is in `GAMES` of `web/js/groeibeloning.js` and uses
-  only its handle: `grow.start(ROUND_LEN, dots)` when a round begins, `grow.step()` when a step is done (never on a
-  mistake), the end card through `grow.endCard`. Off (or the parent switched it off): nothing of it.
+  only its handle: `grow.start()` when a round begins and the end card through `grow.endCard`, where a finished round
+  grows the plant a step. Off (or the parent switched it off): nothing of it.
 
 ## Screen readers and keyboard
 
@@ -49,6 +49,5 @@ choices in turn.
 ## Smoke parts
 
 `moestuin` (`tests/smoke.py moestuin`): off no tile; the tile, the menu with the locked ages offering only OK, t1-1 with
-its how-to card (a wrong tool by a real tap, the right one by a real drag, the rest by taps, 2 stars) with the plant
-growing a step per step, t2-1 (a drag to a bed) and t3-1 (a card too early, then in order) in the full version, axe on
+its how-to card (a wrong tool by a real tap, the right one by a real drag, the rest by taps, 2 stars), t2-1 (a drag to a bed) and t3-1 (a card too early, then in order) in the full version, axe on
 each kind, 320x568.

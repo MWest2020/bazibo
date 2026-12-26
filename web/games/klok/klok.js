@@ -275,7 +275,7 @@ export function createKlok(shell) {
     game = { mode, tier, roundId, seed, qs, step, i: 0, cur: qs[0].start ?? 0, mistakes: 0, results: [], waiting: false, done: false, hint: false };
     shell.show('klok');
     render();
-    grow.start(qs.length, $('#klok-dots')); // a step per question done (after the explanation too: it is done then)
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     if (!seenHow()[mode]) {
       shell.showOverlay({
         art: `<span class="klok-ov">${modeSvg(mode)}</span>`,
@@ -662,7 +662,6 @@ export function createKlok(shell) {
 
   function nextQuestion() {
     if (!game) return;
-    if (game.waiting) grow.step(); // the question is done (answered, or explained after a miss): the plant grows
     game.waiting = false;
     game.hint = false;
     game.i++;

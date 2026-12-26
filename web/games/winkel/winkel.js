@@ -286,7 +286,7 @@ export function createWinkel(shell) {
     hello();
     shell.show('winkel');
     render();
-    grow.start(ROUND_LEN, $('#wk-dots')); // Groeiend plantje of diertje: a step per customer done
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: `<span class="wk-ov">${howSvg(c)}</span>`,
@@ -709,7 +709,6 @@ export function createWinkel(shell) {
 
   function nextQuestion() {
     if (!game) return;
-    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.shown = false;

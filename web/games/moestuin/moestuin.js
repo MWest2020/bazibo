@@ -5,8 +5,8 @@
 //   5-6  three beds at different stages and one tool: which bed needs it? Drag the tool there, or tap the bed.
 //   6-7  a vegetable's pictures from seed to harvest, shuffled: tap them in order.
 // A choice that does not fit changes nothing, with a kind line; after two tries the right one glows. Never "wrong", no
-// timers, nothing spoken (Voorlezen reads the line when a grown-up turned it on). Every step done is one step of
-// Groeiend plantje of diertje ('ouders-groeien', groeibeloning.js, through its own handle), a set of ROUND_LEN.
+// timers, nothing spoken (Voorlezen reads the line when a grown-up turned it on). A finished round grows Groeiend
+// plantje of diertje ('ouders-groeien', groeibeloning.js, through its own handle) a step on its end card.
 //
 // The rounds and a choice are pure (rules.js), the drawings in art.js. Saved (games.moestuin): stars per round (only
 // ever raised), the how-to cards seen and the last tier.
@@ -142,7 +142,7 @@ export function createMoestuin(shell) {
     setStage();
     shell.show('moestuin');
     build();
-    grow.start(ROUND_LEN, $('#ms-dots')); // Groeiend plantje of diertje: a step per step done
+    grow.start(); // Groeiend plantje of diertje: a finished round grows the plant a step on its end card
     if (!seenHow()[round.tier]) {
       shell.showOverlay({
         art: `<span class="ms-ov">${howSvg()}</span>`,
@@ -176,7 +176,6 @@ export function createMoestuin(shell) {
     shell.show('moestuin');
     if (game.waiting) next(); // left in the pause after a step: go on (the last one brings the end card)
     else build();
-    if (!game.done) grow.redraw();
   }
 
   function leave() {
@@ -393,7 +392,6 @@ export function createMoestuin(shell) {
     game.results[game.i] = !game.st.counted;
     game.waiting = true;
     game.line = () => (s.kind === 'order' ? t(`moestuin.yesOrder.${s.veg}`) : t(`moestuin.yes.${s.kind === 'tool' ? answerOf(s) : s.tool}`)); // a closure: a language change says it again in the new language
-    grow.step(); // the step is done: the plant grows (never on a mistake)
     render();
     keepFocus();
     later(NEXT_MS, next);

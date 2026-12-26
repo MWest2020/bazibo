@@ -72,16 +72,13 @@ test('a choice: right moves on, a mistake counted once per step, the same one ag
   assert.deepEqual([0, 1, 2, 3].map(starsFor), [3, 2, 2, 1]);
 });
 
-test("Groeiend plantje of diertje: Moestuin is in its list and uses only its handle (start, step, endCard)", () => {
+test("Groeiend plantje of diertje: Moestuin is in its list and uses only its handle (start, endCard)", () => {
   assert.ok(GROW_GAMES.includes('moestuin'));
   const src = readFileSync(new URL('../web/games/moestuin/moestuin.js', import.meta.url), 'utf8');
   assert.match(src, /const grow = growHandle\(shell, 'moestuin'\);/);
-  assert.match(src, /grow\.start\(ROUND_LEN, \$\('#ms-dots'\)\);/);
-  assert.match(src, /grow\.step\(\); \/\/ the step is done/);
-  assert.match(src, /shell\.showOverlay\(grow\.endCard\(\{/);
-  // a step only after a right choice that ends the step (never on a mistake)
-  const pickFn = src.slice(src.indexOf('function pick('), src.indexOf('function next('));
-  assert.ok(pickFn.indexOf('grow.step()') > pickFn.indexOf('if (!r.done)'), 'only when the step is done');
+  assert.match(src, /grow\.start\(\);/);
+  assert.match(src, /shell\.showOverlay\(grow\.endCard\(\{/, 'a finished round grows it on the end card');
+  assert.doesNotMatch(src, /grow\.step\(/);
 });
 
 test('the shell knows it: in GAMES, a loader, back to its menu, free 4-5, behind its release flag (test)', () => {
