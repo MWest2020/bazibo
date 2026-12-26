@@ -5,7 +5,9 @@ import { animalSvg } from '../voeren/art.js';
 import { FARM_ART } from '../speelplek/farm-art.js';
 
 const INK = '#28245c';
-const L = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
+/** The ink outline at width `w` (one stroke-width attribute only). */
+const Lw = (w = 2.4) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const L = Lw();
 
 export { animalSvg };
 
@@ -26,7 +28,7 @@ export function howSvg() {
   const put = (id, x) => `<g transform="translate(${x} 88) scale(0.9)">${FARM_ART[id]}</g>`;
   return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/>
 <g transform="translate(14 10) scale(1.6)" color="${INK}">${SPEAKER}</g>${waves(58, 30)}
-${put('koe', 112)}${put('varken', 176)}<path d="M96 24q0-10 9-10t9 9q0 6-7 8v5" fill="none" ${L} stroke-width="3.4"/><circle cx="107" cy="44" r="2.6" fill="${INK}"/></svg>`;
+${put('koe', 112)}${put('varken', 176)}<path d="M96 24q0-10 9-10t9 9q0 6-7 8v5" fill="none" ${Lw(3.4)}/><circle cx="107" cy="44" r="2.6" fill="${INK}"/></svg>`;
 }
 
 /** Every drawing this game makes, for the tests. */

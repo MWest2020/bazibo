@@ -36,7 +36,8 @@
 }
 .wb-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
-.wb-board { flex: 1; min-height: 0; width: min(100%, 520px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: center; }
+/* the board on the farm: sky over grass in Speelplek's colours, the cards on it */
+.wb-board { flex: none; margin: auto 0; width: min(100%, 520px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: center; padding: 12px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 30%, #a7dc92 30%); }
 .wb-board[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .wb-card { aspect-ratio: 1; min-width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; perspective: 600px; touch-action: manipulation; border-radius: var(--bz-radius-l); }
 .wb-card[aria-disabled="true"] { cursor: default; }
@@ -52,6 +53,6 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .wb-board { width: auto; height: 100%; aspect-ratio: auto; grid-template-columns: repeat(6, minmax(0, 72px)); }
+  .wb-board, .wb-board[data-cols="4"] { width: auto; height: auto; aspect-ratio: auto; grid-template-columns: repeat(6, minmax(0, 72px)); }
   .wb-board[data-n="8"] { grid-template-columns: repeat(4, minmax(0, 72px)); }
 }

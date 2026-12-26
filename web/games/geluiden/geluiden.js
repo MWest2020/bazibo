@@ -22,6 +22,8 @@ import { tagAges } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const NEXT_MS = 2200;
+/** An age as an exact range for Leeftijden ('3' is '3-3'). */
+const exact = (age) => (String(age).includes('-') ? age : `${age}-${age}`);
 
 export function createGeluiden(shell) {
   const { t, tap } = shell;
@@ -56,7 +58,11 @@ export function createGeluiden(shell) {
     if (game && onScreen('geluiden')) render(); // the speaker or the shadow
   });
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden) sound.suspend();
+    if (document.hidden) {
+      // in the background nothing goes on: no next question, no call (it would sound when the app comes back)
+      clearTimer();
+      sound.suspend();
+    } else if (game && !game.done && game.waiting && onScreen('geluiden')) next();
   });
 
   function clearTimer() {
@@ -68,7 +74,7 @@ export function createGeluiden(shell) {
     const token = plays;
     timer = setTimeout(() => {
       timer = null;
-      if (token === plays && game && onScreen('geluiden')) fn();
+      if (token === plays && game && onScreen('geluiden') && !document.hidden) fn();
     }, ms);
   }
 
@@ -99,7 +105,7 @@ export function createGeluiden(shell) {
     for (const tier of TIER_IDS) {
       const line = box.appendChild(menuLine(tierLine(tier)));
       const grid = document.createElement('div');
-      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js)
+      tagAges(exact(TIERS[tier].age), line, grid); // Leeftijden (ages.js): exactly this age (a bare '3' means 3 and up)
       grid.className = 'level-grid gl-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = tierLine(tier);
@@ -173,7 +179,7 @@ export function createGeluiden(shell) {
     if (!game || game.done) return;
     shell.show('geluiden');
     build();
-    if (game.waiting) next();
+    if (game.waiting) next(); // left in the pause after the last answer: the next question, or the end card
     else call();
   }
 
@@ -230,14 +236,14 @@ export function createGeluiden(shell) {
     const off = muted();
     $('#gl-sub').textContent = t('geluiden.age', { age: TIERS[game.tier].age });
     $('#gl-title').textContent = t('geluiden.title', { n: Number(game.roundId.split('-')[1]) });
-    $('#gl-say').textContent = game.line || (off ? t('geluiden.askShadow') : t('geluiden.ask'));
+    $('#gl-say').textContent = game.line ? game.line() : off ? t('geluiden.askShadow') : t('geluiden.ask'); // a closure: a language change says it again
     $('#gl-say').classList.toggle('why', !!game.line);
     // the question: the speaker (sound on) or the animal's shadow (sound off)
     const play = $('#gl-play');
     const shadow = $('#gl-shadow');
     play.hidden = off || game.done;
     shadow.hidden = !off || game.done;
-    play.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg><span class="gl-play-text"></span>`;
+    if (!play.firstElementChild) play.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${SPEAKER}</svg><span class="gl-play-text"></span>`;
     play.querySelector('.gl-play-text').textContent = t('geluiden.again');
     play.setAttribute('aria-label', t('geluiden.playAria'));
     if (x && off) {
@@ -288,7 +294,7 @@ export function createGeluiden(shell) {
     if (r.right) {
       game.results[game.i] = game.st.tried.length === 0;
       game.waiting = true;
-      game.line = t(`geluiden.yes.${a}`);
+      game.line = () => t(`geluiden.yes.${a}`);
       const el = $(`#gl-options .gl-animal[data-animal="${CSS.escape(a)}"] .gl-animal-art`);
       el?.classList.remove('hop');
       void el?.offsetWidth;
@@ -299,9 +305,10 @@ export function createGeluiden(shell) {
     } else {
       if (r.counted) game.mistakes++;
       game.st = r.st;
-      game.line = t(muted() ? 'geluiden.noShadow' : 'geluiden.no', { animal: t(`geluiden.the.${a}`) });
+      game.line = () => t(muted() ? 'geluiden.noShadow' : 'geluiden.no', { animal: t(`geluiden.the.${a}`) }); // heard or seen, as it is now
       sfx.boop();
       render();
+      keepFocus();
     }
   }
 
@@ -316,7 +323,16 @@ export function createGeluiden(shell) {
       return;
     }
     build();
+    keepFocus();
     call();
+  }
+
+  /** The focus was on an animal that is quiet now (or replaced): it goes to the first one that can be tapped. */
+  function keepFocus() {
+    const a = document.activeElement;
+    if (a && a !== document.body && !a.closest?.('#gl-options') && a.isConnected) return;
+    if (a && a.closest?.('#gl-options') && !a.disabled) return;
+    $('#gl-options .gl-animal:not(:disabled)')?.focus({ preventScroll: true });
   }
 
   function finish() {
@@ -376,7 +392,7 @@ export function createGeluiden(shell) {
             mistakes: game.mistakes,
             waiting: game.waiting,
             done: game.done,
-            line: game.line,
+            line: game.line ? game.line() : null,
             muted: muted(),
             calls,
           },

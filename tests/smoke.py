@@ -35501,8 +35501,9 @@ def wb_hook(page, js):
     return page.evaluate(f"window.__bubbels.wiebijwie.{js}")
 
 
-def wb_solve(page, label, problems, miss=True):
-    """Plays the board now by real taps: first one miss (when `miss`), then every pair, card by card."""
+def wb_solve(page, label, problems, miss=True, leave_last=False):
+    """Plays the board now by real taps: first one miss (when `miss`), then every pair, card by card. `leave_last`: right
+    after the last pair, back to the menu (the moment before the end card) and Verder spelen: the end card comes."""
     st = wb_hook(page, "state()")
     cards = st["cards"]
     fam = {}
@@ -35521,10 +35522,18 @@ def wb_solve(page, label, problems, miss=True):
         page.wait_for_timeout(1700)
         if wb_hook(page, "state()")["open"]:
             problems.append(f"{label}: a miss did not turn back by itself")
-    for a, b in pairs:
+    for k, (a, b) in enumerate(pairs):
         page.locator(f"#wb-board .wb-card[data-i='{a}']").tap()
         page.wait_for_timeout(100)
         page.locator(f"#wb-board .wb-card[data-i='{b}']").tap()
+        if leave_last and k == len(pairs) - 1:
+            page.locator("#wiebijwie-back").tap()
+            page.wait_for_timeout(900)
+            if where(page) != ["wiebijwie-menu", False]:
+                problems.append(f"{label}: leaving before the end card landed on {where(page)}")
+            page.locator("#wiebijwie-continue").tap()
+            page.wait_for_timeout(300)
+            return
         page.wait_for_timeout(200)
     page.wait_for_timeout(900)
 
@@ -35591,7 +35600,7 @@ def wiebijwie_flow(browser, base, problems):
         problems.append(f"{label}: a second tap on the same card changed {st}")
     cards = st["cards"]
     # finish from here: the first card's partner first
-    wb_solve(page, label + " t3", problems, miss=False)
+    wb_solve(page, label + " t3", problems, miss=False, leave_last=True)
     if not where(page)[1]:
         problems.append(f"{label}: no end card after t3-1 ({wb_hook(page, 'state()')})")
     bz_done(label + " full", page, errors, foreign, problems)
@@ -35699,10 +35708,17 @@ def geluiden_flow(browser, base, problems):
         problems.append(f"{label}: sound off: {st}, say {page.inner_text('#gl-say')!r}")
     page.screenshot(path=str(SHOTS / "geluiden-shadow-390x844.png"))
     vm_axe(page, "geluiden-shadow", problems)
-    for _ in range(6):
+    for _ in range(5):
         if not gl_answer(page, label + " off", problems):
             break
-    page.wait_for_timeout(250)
+    # the last one right, then back to the menu in its pause and Verder spelen: the end card comes (never a dead end)
+    st = gl_hook(page, "state()")
+    page.locator(f"#gl-options .gl-animal[data-animal='{st['q']['animal']}']").tap()
+    page.wait_for_timeout(120)
+    page.locator("#geluiden-back").tap()
+    page.wait_for_timeout(200)
+    page.locator("#geluiden-continue").tap()
+    page.wait_for_timeout(300)
     if not where(page)[1] or gl_hook(page, "state()")["calls"] != 0:
         problems.append(f"{label}: sound off: no end card or a call played")
     bz_done(label + " off", page, errors, foreign, problems)

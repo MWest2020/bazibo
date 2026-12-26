@@ -42,15 +42,17 @@ export function unlock() {
     if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
   } catch {
     ac = null;
+    master = null;
+    noise = null;
   }
 }
 
-/** Is there a context to play in (and the sound on)? */
-export const ready = () => !!ac && !sfx.isMuted();
+/** Is there a context to play in (and the sound on, and the app in view)? */
+export const ready = () => !!ac && !!master && !sfx.isMuted() && !globalThis.document?.hidden;
 
 /** The sound setting changed: what still sounds fades out (or the next sound plays again). */
 export function followMute() {
-  if (master) master.gain.setTargetAtTime(sfx.isMuted() ? 0 : VOLUME, ac.currentTime, 0.02);
+  if (ac && master) master.gain.setTargetAtTime(sfx.isMuted() ? 0 : VOLUME, ac.currentTime, 0.02);
   if (sfx.isMuted()) stop();
 }
 

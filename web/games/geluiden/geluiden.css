@@ -34,7 +34,8 @@
   text-wrap: balance;
 }
 .gl-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
-.gl-hear { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; }
+/* the question on the farm: sky over grass in Speelplek's colours */
+.gl-hear { flex: 1; min-height: 0; max-height: 300px; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 62%, #a7dc92 62%); }
 .gl-play { min-width: 160px; min-height: 140px; padding: 12px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; border-radius: var(--bz-radius-xl); }
 .gl-play[hidden] { display: none; }
 .gl-play svg { width: 84px; height: 84px; display: block; }
@@ -42,12 +43,15 @@
 .gl-shadow { display: block; width: min(60vw, 220px); height: min(40vh, 180px); }
 .gl-shadow[hidden] { display: none; }
 .gl-shadow svg { width: 100%; height: 100%; display: block; filter: brightness(0) opacity(0.72); }
+/* the big animal's outline about 3 px on screen, as the cards' and the farm's */
+.gl-shadow svg * { vector-effect: non-scaling-stroke; }
+.gl-shadow svg g[stroke="#28245c"] { stroke-width: 3px; }
 .gl-shadow.shown svg { filter: none; }
 
 .gl-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .gl-options[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gl-animal {
-  min-height: 104px;
+  min-height: 120px;
   padding: 8px 4px;
   display: flex;
   flex-direction: column;
@@ -63,7 +67,7 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.gl-animal-art { display: block; width: 88%; height: 64px; transform-origin: 50% 100%; }
+.gl-animal-art { display: block; width: 88%; height: 76px; transform-origin: 50% 100%; }
 .gl-animal-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .gl-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
 .gl-animal.tried { background: var(--bz-paper); box-shadow: none; }

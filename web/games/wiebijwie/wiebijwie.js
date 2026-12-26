@@ -19,6 +19,9 @@ import { tagAges } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const HIDE_MS = 1500; // two that do not belong together stay up this long (or until the next tap)
+const END_MS = 700; // the last pair a moment in view before the end card
+/** An age as an exact range for Leeftijden ('3' is '3-3'). */
+const exact = (age) => (String(age).includes('-') ? age : `${age}-${age}`);
 
 export function createWiebijwie(shell) {
   const { t, tap } = shell;
@@ -76,7 +79,7 @@ export function createWiebijwie(shell) {
     for (const tier of TIER_IDS) {
       const line = box.appendChild(menuLine(tierLine(tier)));
       const grid = document.createElement('div');
-      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js)
+      tagAges(exact(TIERS[tier].age), line, grid); // Leeftijden (ages.js): exactly this age (a bare '3' means 3 and up)
       grid.className = 'level-grid wb-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = tierLine(tier);
@@ -145,9 +148,13 @@ export function createWiebijwie(shell) {
 
   function resume() {
     if (!game || game.done) return;
-    if (mustHide(game.g)) game.g = hide(game.g);
+    if (mustHide(game.g)) {
+      game.g = hide(game.g);
+      game.line = null;
+    }
     shell.show('wiebijwie');
     build();
+    if (game.g.over) finish(); // left in the moment before the end card: it comes now (never a dead end)
   }
 
   function leave() {
@@ -186,7 +193,7 @@ export function createWiebijwie(shell) {
     const g = game.g;
     $('#wb-sub').textContent = t('wiebijwie.age', { age: TIERS[game.tier].age });
     $('#wb-title').textContent = t('wiebijwie.title', { n: Number(game.roundId.split('-')[1]) });
-    $('#wb-say').textContent = game.line || t('wiebijwie.ask');
+    $('#wb-say').textContent = game.line ? game.line() : t('wiebijwie.ask'); // a closure: a language change says it again in the new one
     $('#wb-say').classList.toggle('why', !!game.line);
     for (const b of document.querySelectorAll('#wb-board .wb-card')) {
       const i = Number(b.dataset.i);
@@ -228,14 +235,14 @@ export function createWiebijwie(shell) {
     game.g = r.game;
     const card = game.g.cards[i];
     if (r.result === 'first') {
-      game.line = t('wiebijwie.first', { animal: name(card.animal) });
+      game.line = () => t('wiebijwie.first', { animal: name(card.animal) });
       sfx.plink(2);
     } else if (r.result === 'pair' || r.result === 'over') {
       const fam = familyOf(card.animal);
-      game.line = t(`wiebijwie.pair.${fam.id}`);
+      game.line = () => t(`wiebijwie.pair.${fam.id}`);
       sfx.plink();
     } else if (r.result === 'miss') {
-      game.line = t('wiebijwie.miss');
+      game.line = () => t('wiebijwie.miss');
       sfx.boop();
       const token = plays;
       timer = setTimeout(() => {
@@ -247,10 +254,19 @@ export function createWiebijwie(shell) {
     }
     render();
     document.querySelector(`#wb-board .wb-card[data-i="${i}"]`)?.focus({ preventScroll: true });
-    if (r.result === 'over') setTimeout(() => game && !game.done && finish(), 700);
+    if (r.result === 'over') {
+      const token = plays;
+      clearTimer();
+      timer = setTimeout(() => {
+        timer = null;
+        if (token === plays && game && !game.done && onScreen('wiebijwie')) finish();
+      }, END_MS);
+    }
   }
 
   function finish() {
+    if (!game || game.done) return;
+    clearTimer();
     game.done = true;
     const pairs = game.round.cards.length / 2;
     const n = starsFor(game.g.turns, pairs);
@@ -305,7 +321,7 @@ export function createWiebijwie(shell) {
             turns: game.g.turns,
             over: game.g.over,
             done: game.done,
-            line: game.line,
+            line: game.line ? game.line() : null,
           },
         start: (id) => startRound(id),
         stars: () => stars(),

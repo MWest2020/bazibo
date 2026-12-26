@@ -47,7 +47,7 @@ test('a choice: a first mistake counted once, the same again nothing, the right 
 test('the calls are made on the device: no sound files, no speech, no microphone, and they follow the sound setting', () => {
   const src = read('sounds.js') + read('geluiden.js');
   for (const bad of ['getUserMedia', 'speechSynthesis', 'SpeechSynthesis', 'new Audio(', '.ogg', '.mp3', '.wav', 'fetch(', 'decodeAudioData', 'localStorage']) assert.ok(!src.replace(/^\s*\/\/.*$/gm, '').includes(bad), bad);
-  assert.match(read('sounds.js'), /export const ready = \(\) => !!ac && !sfx\.isMuted\(\);/);
+  assert.match(read('sounds.js'), /export const ready = \(\) => !!ac && !!master && !sfx\.isMuted\(\) && !globalThis\.document\?\.hidden;/);
   assert.match(read('geluiden.js'), /if \(!game \|\| game\.done \|\| !q\(\) \|\| muted\(\)\) return;/, 'no call while the sound is off');
   assert.match(read('geluiden.js'), /'geluiden\.askShadow'/, 'the shadow question with the sound off');
 });
