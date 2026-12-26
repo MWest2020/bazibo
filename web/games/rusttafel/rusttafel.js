@@ -721,6 +721,7 @@ export function createRusttafel(shell) {
     const f = fingers.get(e.pointerId);
     if (!f) return;
     fingers.delete(e.pointerId);
+    if (e.type === 'pointercancel') f.pend = null; // the system took the touch (a gesture, a palm): no scoop
     touchUp(f);
   };
   area.addEventListener('pointerup', up);
@@ -804,6 +805,8 @@ export function createRusttafel(shell) {
       else if (tools.dig === 'graven') {
         if (f.pend) {
           const p = f.pend;
+          // a tap's small wobble is no way yet: the way counts once the finger is half a blade from where it went down
+          if (Math.hypot(b.x - p.c.x, b.y - p.c.y) < scoopR() * 0.5) return;
           f.pend = null;
           f.sd = 0;
           f.sdx = b.x - p.c.x;
@@ -1082,7 +1085,7 @@ export function createRusttafel(shell) {
   }
 
   function touchUp(f) {
-    if (f.pend && act === 'graven' && tray) {
+    if (f.pend && act === 'graven' && tray && tools.dig === 'graven') {
       spadeScoop(f, f.pend.c, 0, -1); // a tap: one scoop, the blade straight up
       f.pend = null;
     }
@@ -1149,6 +1152,7 @@ export function createRusttafel(shell) {
     }
     if (act === 'graven' && tray) {
       for (const f of list) {
+        if (f.pend && tools.dig !== 'graven') f.pend = null; // the spade put down before it dug
         if (f.pend && now - f.pend.t > 250) {
           spadeScoop(f, f.pend.c, 0, -1); // held still: one scoop, the blade straight up
           f.pend = null;

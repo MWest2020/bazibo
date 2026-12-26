@@ -269,6 +269,7 @@ function heap(t, x, y, v) {
   for (const [j, g] of share) {
     h[j] += v * g;
     if (wet[j] < RAKE_HOLD) wet[j] = RAKE_HOLD;
+    t.dug[j] = 0; // a ridge between the rake's grooves: the rake's look too
   }
 }
 

@@ -453,9 +453,9 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
   // the light per cell (from the slope: central differences of the softened height, smooth across cells) and its grain,
   // only for the spade's sand; a pixel takes them bilinearly, so the light on a hole or a heap has no cell-sized steps
   if (dug) {
-    if (!t.gxs || t.gxs.length !== cols * rows) {
-      t.gxs = new Float32Array(cols * rows);
-      t.gys = new Float32Array(cols * rows);
+    if (!t.dugLit || t.dugLit.length !== cols * rows) {
+      t.dugLit = new Float32Array(cols * rows);
+      t.dugGrain = new Float32Array(cols * rows);
     }
     for (let y = Math.max(0, box[1] - 2); y <= Math.min(rows - 1, box[3] + 2); y++) {
       const u = y > 0 ? -cols : 0;
@@ -470,15 +470,15 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
         let lit = 1 + DUG_LIGHT * (gx + gy) * 0.7;
         lit = lit < 0.8 ? 0.8 : lit > 1.07 ? 1.07 : lit;
         if (wet[i] > 0.5) lit *= 0.93;
-        t.gxs[i] = lit;
+        t.dugLit[i] = lit;
         const dh = h[i] > BASE ? h[i] - BASE : BASE - h[i];
         const away = dh * 8.3 + (gx < 0 ? -gx : gx) * 4 + (gy < 0 ? -gy : gy) * 4;
-        t.gys[i] = away > 1 ? 1 : away;
+        t.dugGrain[i] = away > 1 ? 1 : away;
       }
     }
   }
-  const gxs = t.gxs;
-  const gys = t.gys;
+  const dugLit = t.dugLit;
+  const dugGrain = t.dugGrain;
   // a cell's band and wetness (band * 2 + wet, 8: water): a cell whose 3 x 3 is all one such look gives every pixel
   // round it that look without interpolating (most of the tray)
   const n = cols * rows;
@@ -570,7 +570,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
           // the height's colour (DUG), the cells' light and grain (worked out per cell above) blended
           let n = ((hv - LUT_LO) * H_SCALE) | 0;
           n = n < 0 ? 0 : n > LUT_N - 1 ? LUT_N - 1 : n;
-          const lit = (gxs[i] * g00 + gxs[i + 1] * g10 + gxs[j] * g01 + gxs[j + 1] * g11) * (1 + NOISE[(((oy0 + py) & 63) << 6) | ((ox0 + k) & 63)] * (gys[i] * g00 + gys[i + 1] * g10 + gys[j] * g01 + gys[j + 1] * g11));
+          const lit = (dugLit[i] * g00 + dugLit[i + 1] * g10 + dugLit[j] * g01 + dugLit[j + 1] * g11) * (1 + NOISE[(((oy0 + py) & 63) << 6) | ((ox0 + k) & 63)] * (dugGrain[i] * g00 + dugGrain[i + 1] * g10 + dugGrain[j] * g01 + dugGrain[j + 1] * g11));
           let q = ((lit - LIT_LO) * L_SCALE + 0.5) | 0;
           q = q < 0 ? 0 : q > LIT_N - 1 ? LIT_N - 1 : q;
           dugPix[o] = DUG[n * LIT_N + q];

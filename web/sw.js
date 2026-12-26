@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-cf80f1998c';
+const VERSION = 'bubbels-10fd34e77d';
 const ASSETS = [
   './',
   'index.html',
@@ -1023,14 +1023,14 @@ const HASHES = {
   'games/rusttafel/art.js': '14eac8f295e62e44',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
   'games/rusttafel/rusttafel.css': '85fb12de2e354eb4',
-  'games/rusttafel/rusttafel.js': 'd2da67ff1e5748d9',
-  'games/rusttafel/sand-draw.js': 'f962b606cbcaf18b',
+  'games/rusttafel/rusttafel.js': '731b8a6e1f1b84ed',
+  'games/rusttafel/sand-draw.js': 'd70536209f97dc06',
   'games/rusttafel/sand.js': '961707a1adbad9ec',
   'games/rusttafel/scene-art.js': 'd9c62f6f26148968',
   'games/rusttafel/scenes.js': '436828c56f7c37d8',
   'games/rusttafel/shapes.js': '2eedcee3d4ca790c',
   'games/rusttafel/strings.js': '3ef76e28be330644',
-  'games/rusttafel/tray.js': '23135fb1fec4b59f',
+  'games/rusttafel/tray.js': 'ce9973f4b7d79c25',
   'games/zweeds/art.js': '3827164726543c68',
   'games/zweeds/clues.js': '0ac10e0c887d1d3b',
   'games/zweeds/clues-de.js': '8b7333f9706c8e98',
