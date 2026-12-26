@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-d3c84fd303';
+const VERSION = 'bubbels-f9a51d37b8';
 const ASSETS = [
   './',
   'index.html',
@@ -656,7 +656,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '37ff4ee9a80d80f9',
-  'js/release.js': '0fb048822bd6af86',
+  'js/release.js': '40dc7f61d76a971c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1218,10 +1218,10 @@ const HASHES = {
   'games/moestuin/strings.js': '5c50d47590bd045f',
   'games/trekker/art.js': '0bdf1ac2755948f3',
   'games/trekker/meta.js': '994e13c65f42b3ad',
-  'games/trekker/rules.js': '6d024652799a3b4b',
-  'games/trekker/strings.js': '49b911599b068c44',
+  'games/trekker/rules.js': '377b579d2fc14f00',
+  'games/trekker/strings.js': 'ea4a9fa8c0827b43',
   'games/trekker/trekker.css': '7609058c526c2b68',
-  'games/trekker/trekker.js': '275d09120f851182',
+  'games/trekker/trekker.js': '73848daf91470a46',
   'games/wiebijwie/art.js': '7c622aef0cba25a5',
   'games/wiebijwie/meta.js': 'c8feeb7452277bca',
   'games/wiebijwie/rules.js': '9619b9e0dc140375',

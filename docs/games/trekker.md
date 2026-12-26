@@ -39,10 +39,17 @@ naar de fabriek/schuur om kaas te maken? Of ijs? En dan naar blij kindje?" So ev
   ("Breng de melk naar de kaasmakerij. Hekjes nog te gaan: 2.").
 - A tap on the track goes back to that square (the load goes back with it); Stap terug goes back one, Opnieuw starts
   again.
-- The bulb rings the next square of a way that works from here (`solve`, the stops in order), or makes Stap terug glow
-  when the route has to go back first. When the route can no longer be finished (`stillOpen`: the next stop cut off, or
-  only reachable past a later, closed stop; a gate or a stop cut off), Stap terug glows by itself and the line says so:
-  never a dead end. A search that stops at its limit is not sure: no hint, and no star for it.
+- After every move the game looks ahead (`ahead`): first the quick check (`stillOpen`: the next stop cut off, or only
+  reachable past a later, closed stop; a gate or a stop cut off), then a short search (`solve`, the stops in order, at most
+  `LOOK_LIMIT` = 20000 steps, a few tens of milliseconds on a phone; the quick check alone missed about a quarter of the
+  real dead ends, the review of #616). When either is sure the route can no longer be finished, Stap terug glows by
+  itself and the line says so: never a dead end. The bulb uses what was found: it rings the next square of a way that
+  works, or makes Stap terug glow when the route has to go back first. When the search stopped at its limit (not sure;
+  only on big fields, rarely) the bulb gives a calm "Lastig! Probeer eens een stapje terug." and makes Stap terug glow,
+  never counted as a hint (no star for it).
+- A square the tractor cannot reach yet snaps to the nearest square it can take only when it is too far away; a tap on a
+  thing, a closed stop or the child before the gates says why instead. A closed stop's name says so too ("de
+  kaasmakerij, stop 2, nog dicht").
 - Stars count hints only: three without, two with one, one with more.
 - Four sizes, harder each time: 4 by 4 with the three stops, no gates and 2 things (6-7), 5 by 5 with one gate and 4
   (7-8), 6 by 6 with two and 8 (8-9), 7 by 7 with three and 11 (9-10); six fields each, cheese in the odd rounds and
@@ -81,7 +88,9 @@ Under `games.trekker`: stars per field (`recordStars`, only up), `howSeen`, `las
 
 ## Completability
 
-`tests/trekker.solvable.test.js`: every menu field and 300 generated fields per size are solved, the solver's route
+`tests/trekker.test.js` checks `stillOpen` against a search of its own that never uses it (`solve` prunes with it, so it
+cannot check it): on 150 fields per tier for 6-9 with random routes, wherever `stillOpen` says no there is no way; and that
+`ahead` calls a route stuck exactly when that search finds no way. `tests/trekker.solvable.test.js`: every menu field and 300 generated fields per size are solved, the solver's route
 replayed with the game's own `move` (which keeps a stop closed until its turn) and ending `done`, the stops made one at a
 time in their order; the route each field was made from works too, and the hint at the start is its first step.
 

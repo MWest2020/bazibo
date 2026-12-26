@@ -305,19 +305,40 @@ export function solve(field, path, limit = 200000, info = null) {
     return false;
   };
   const found = go();
-  if (info) info.unsure = !found && steps > limit; // the search stopped at its limit: not sure there is no way
+  if (info) {
+    info.unsure = !found && steps > limit; // the search stopped at its limit: not sure there is no way
+    info.steps = steps;
+  }
   return found ? cur : null;
 }
 
-/** A hint: the next square of a way that works from here, or 'back' when the route has to go back first. */
-export function hint(field, path) {
-  if (done(field, path)) return null;
-  // on the route the field was made from: its next square at once
-  if (path.every((c, i) => c === field.route?.[i])) return field.route[path.length];
+/**
+ * How many steps the search after a move and for a hint may take: on the main thread, so it stays short (the review of
+ * #616: on 120 fields per tier with random routes, every search that came to an answer needed at most 477 steps at 6 by
+ * 6 and 45557 at 7 by 7, 99% of them at most 13090; 20000 is a few tens of milliseconds on a phone). Past it the search
+ * is not sure.
+ */
+export const LOOK_LIMIT = 20000;
+
+/**
+ * What lies ahead of the route, after a move: { next } (the next square of a way that works), { stuck: true } (sure:
+ * no way on from here, the route has to go back first), { unsure: true } (the search stopped at its limit), or {} when
+ * the route is finished. The quick check first, the route the field was made from at once, else a bounded search.
+ */
+export function ahead(field, path, limit = LOOK_LIMIT) {
+  if (done(field, path)) return {};
+  if (!stillOpen(field, path)) return { stuck: true };
+  if (path.every((c, i) => c === field.route?.[i])) return { next: field.route[path.length] };
   const info = {};
-  const full = solve(field, path, 200000, info);
-  if (full) return full[path.length];
-  return info.unsure ? null : 'back'; // not sure: no hint, never a wrong "go back"
+  const full = solve(field, path, limit, info);
+  if (full) return { next: full[path.length] };
+  return info.unsure ? { unsure: true } : { stuck: true };
+}
+
+/** A hint: the next square of a way that works from here, 'back' when the route has to go back first, null when not sure. */
+export function hint(field, path, limit = LOOK_LIMIT) {
+  const a = ahead(field, path, limit);
+  return a.next !== undefined ? a.next : a.stuck ? 'back' : null; // not sure: no square, never a wrong "go back"
 }
 
 /** Three stars without a hint, two with one, one with more. */

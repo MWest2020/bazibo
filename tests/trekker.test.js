@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, PRODUCTS, KIDS, fixedField, generate, move, done, stillOpen, solve, hint, starsFor, neighbours, adjacent, dragStep, cellsOnMove, viaCorner, stopsDone, load, childOf } from '../web/games/trekker/rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, PRODUCTS, KIDS, fixedField, generate, move, done, stillOpen, solve, hint, starsFor, neighbours, adjacent, dragStep, cellsOnMove, viaCorner, stopsDone, load, childOf, ahead } from '../web/games/trekker/rules.js';
 import { meta } from '../web/games/trekker/meta.js';
 import { allArt } from '../web/games/trekker/art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -87,7 +87,83 @@ test('the load: nothing, the milk after the cow, the product after the dairy, ha
   assert.equal(load(F, [6, 3]), 'melk', 'a step back takes the load back with it');
 });
 
-test('stillOpen never says no where a route can still be finished; solve and hint agree', () => {
+/**
+ * A reference search that never uses stillOpen (solve prunes with it, so solve cannot check it): every move the game
+ * allows, depth first, at most `budget` steps. true / false, or null when it ran out (not sure).
+ */
+function brute(f, p, budget = 3e6) {
+  let steps = 0;
+  const cur = p.slice();
+  const go = () => {
+    if (done(f, cur)) return true;
+    if (++steps > budget) throw new Error('budget');
+    for (const c of neighbours(f.size, cur[cur.length - 1])) {
+      if (move(f, cur, c).why !== 'ok') continue;
+      cur.push(c);
+      if (go()) return true;
+      cur.pop();
+    }
+    return false;
+  };
+  try {
+    return go();
+  } catch {
+    return null;
+  }
+}
+
+test('stillOpen never says no where a route can still be finished (checked by a search that does not use it)', () => {
+  let checked = 0;
+  for (const tier of ['s1', 's2', 's3']) for (let seed = 1; seed <= 150; seed++) {
+    const f = generate(TIERS[tier], seed);
+    let rs = seed * 7919;
+    const rnd = () => (rs = (rs * 1103515245 + 12345) >>> 0) / 4294967296;
+    for (let w = 0; w < 4; w++) {
+      let p = [f.start];
+      for (let k = 0; k < 30; k++) {
+        const opts = neighbours(f.size, p[p.length - 1]).filter((c) => move(f, p, c).why === 'ok');
+        if (!opts.length) break;
+        p = move(f, p, opts[Math.floor(rnd() * opts.length)]).path;
+        if (done(f, p)) break;
+        if (stillOpen(f, p)) continue;
+        checked++;
+        assert.notEqual(brute(f, p), true, `${tier} ${seed}: stillOpen said no at ${p}, but there is a way`);
+        break;
+      }
+    }
+  }
+  assert.ok(checked > 300, `enough dead ends checked (${checked})`);
+});
+
+test('ahead: a dead end the quick check misses is found by the short search; a hint is a step on a way, or back', () => {
+  let missed = 0;
+  for (const tier of ['s1', 's2']) for (let seed = 1; seed <= 60; seed++) {
+    const f = generate(TIERS[tier], seed);
+    let rs = seed * 31337;
+    const rnd = () => (rs = (rs * 1103515245 + 12345) >>> 0) / 4294967296;
+    for (let w = 0; w < 3; w++) {
+      let p = [f.start];
+      for (let k = 0; k < 30; k++) {
+        const opts = neighbours(f.size, p[p.length - 1]).filter((c) => move(f, p, c).why === 'ok');
+        if (!opts.length) break;
+        p = move(f, p, opts[Math.floor(rnd() * opts.length)]).path;
+        if (done(f, p)) break;
+        const truth = brute(f, p);
+        const a = ahead(f, p);
+        assert.ok(!a.unsure, `${tier} ${seed}: the short search is sure on small fields`);
+        assert.equal(!!a.stuck, truth === false, `${tier} ${seed}: stuck exactly when there is no way`);
+        if (a.stuck && stillOpen(f, p)) missed++;
+        const h = hint(f, p);
+        if (truth) assert.ok(move(f, p, h).why === 'ok' && brute(f, [...p, h]) === true, `${tier} ${seed}: the hint is a step a way goes on from`);
+        else assert.equal(h, 'back');
+        if (a.stuck) break;
+      }
+    }
+  }
+  assert.ok(missed > 0, 'the quick check alone misses some dead ends: the search catches them');
+});
+
+test('stillOpen and solve agree; a few fixed cases', () => {
   for (const tier of ['s1', 's2', 's3']) for (let seed = 1; seed <= 40; seed++) {
     const f = generate(TIERS[tier], seed);
     // walk a random route and compare the quick check with the full search

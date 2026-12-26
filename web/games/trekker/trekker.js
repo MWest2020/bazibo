@@ -12,7 +12,7 @@
 // The fields and a move are pure (rules.js, every field from `generate`, proved solvable in the tests), the drawings in
 // art.js. Saved (games.trekker): stars per field (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, STOPS, fixedField, move, done, stillOpen, hint, starsFor, neighbours, dragStep, cellsOnMove, viaCorner, stopsDone, load, childOf } from './rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, STOPS, fixedField, move, done, starsFor, neighbours, dragStep, cellsOnMove, viaCorner, stopsDone, load, childOf, ahead } from './rules.js';
 import { fieldSvg, howSvg, storySvg, ICON } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -117,7 +117,7 @@ export function createTrekker(shell) {
     }
     if (store.loadGameOption(meta.id, 'lastTier', 's1') !== field.tier) store.saveGameOption(meta.id, 'lastTier', field.tier);
     endPress();
-    game = { tier: field.tier, id, field, path: [field.start], hints: 0, glow: null, stuck: false, left: false, line: null, done: false, freeHint: false };
+    game = { tier: field.tier, id, field, path: [field.start], ahead: ahead(field, [field.start]), hints: 0, glow: null, stuck: false, left: false, line: null, done: false, freeHint: false };
     shell.show('trekker');
     build();
     if (!seenHow().seen) {
@@ -165,6 +165,8 @@ export function createTrekker(shell) {
     else if (c === f.stops[0]) what = t(made > 0 ? 'trekker.cell.koeDone' : 'trekker.cell.koe');
     else if (c === f.stops[1]) what = t(made > 1 ? `trekker.cell.zuivelDone.${f.product}` : `trekker.cell.zuivel.${f.product}`);
     else if (c === childOf(f)) what = t(game.done ? `trekker.cell.kindBlij.${f.product}` : 'trekker.cell.kind');
+    const s = f.stops.indexOf(c);
+    if (s > made && c !== game.path[game.path.length - 1]) what = `${what}, ${t('trekker.cell.closed', { n: s + 1 })}`; // a stop not yet its turn says so
     else if (f.gates.includes(c)) what = t(game.path.includes(c) ? 'trekker.cell.gateOpen' : 'trekker.cell.gate');
     else if (f.things[c]) what = t(`trekker.cell.${f.things[c]}`);
     else if (game.path.includes(c)) what = t('trekker.cell.route');
@@ -272,7 +274,9 @@ export function createTrekker(shell) {
       game.line = () => `${t(`trekker.at.zuivel.${game.field.product}`)} ${ask()}`;
       sfx.chime();
     }
-    game.stuck = !stillOpen(game.field, game.path);
+    // what lies ahead (the quick check, then a short search: a dead end the quick check misses glows too); kept for the hint
+    game.ahead = ahead(game.field, game.path);
+    game.stuck = !!game.ahead.stuck;
     if (game.stuck) game.line = () => t('trekker.stuck');
     if (done(game.field, game.path)) return finish();
     render();
@@ -287,6 +291,7 @@ export function createTrekker(shell) {
     if (!game || game.done || game.path.length < 2) return;
     tap();
     game.path = [game.field.start];
+    game.ahead = ahead(game.field, game.path);
     game.glow = null;
     game.stuck = false;
     game.left = false;
@@ -299,12 +304,20 @@ export function createTrekker(shell) {
     // a hint already showing, or Stap terug already glowing at a dead end: shown again, never counted twice
     if (game.glow !== null || game.stuck) {
       if (game.stuck) game.glow = 'back';
-      game.line = game.glow === 'back' ? () => t('trekker.hintBack') : () => t('trekker.hintHere');
+      const unsure = game.glow === 'back' && !game.stuck && game.ahead?.unsure;
+      game.line = unsure ? () => t('trekker.hintUnsure') : game.glow === 'back' ? () => t('trekker.hintBack') : () => t('trekker.hintHere');
       render();
       return;
     }
-    const h = hint(game.field, game.path);
-    if (h === null) return render(); // the search was not sure: no hint, and no star for it
+    const a = game.ahead || ahead(game.field, game.path); // found after the last move: no second search
+    if (a.unsure) {
+      // the search was not sure: a calm word and Stap terug glows, never counted as a hint (no star for it)
+      game.glow = 'back';
+      game.line = () => t('trekker.hintUnsure');
+      render();
+      return;
+    }
+    const h = a.next !== undefined ? a.next : 'back';
     if (game.freeHint) game.freeHint = false;
     else game.hints += 1;
     game.glow = h;
@@ -367,10 +380,11 @@ export function createTrekker(shell) {
   }
   /**
    * A tap on a square the tractor cannot go to, close to one it can (the small squares of a 7 by 7 field on a phone):
-   * the nearest square next to the tractor that the route can take, within 0.85 of a square of the finger.
+   * the nearest square next to the tractor that the route can take, within 0.85 of a square of the finger. Only for a
+   * square too far away: a thing, a closed stop or the child before the gates says why instead (the review of #616).
    */
   function snap(c, u) {
-    if (!game || !u || move(game.field, game.path, c).why === 'ok' || game.path.includes(c)) return c;
+    if (!game || !u || move(game.field, game.path, c).why !== 'far') return c;
     const end = game.path[game.path.length - 1];
     let best = c;
     let bd = 0.85;

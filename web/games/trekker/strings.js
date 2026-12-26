@@ -76,6 +76,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'de trekker, met ijs',
     'trekker.winText.kaas': 'Melk van de koe, kaas uit de kaasmakerij, en een blij kind.',
     'trekker.winText.ijs': 'Melk van de koe, ijs uit de ijsmakerij, en een blij kind.',
+    'trekker.hintUnsure': 'Lastig! Probeer eens een stapje terug.',
+    'trekker.cell.closed': 'stop {n}, nog dicht',
   },
   en: {
     'games.trekker': 'Tractor Route',
@@ -149,6 +151,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'the tractor, with ice cream',
     'trekker.winText.kaas': 'Milk from the cow, cheese from the cheese dairy, and a happy child.',
     'trekker.winText.ijs': 'Milk from the cow, ice cream from the ice cream dairy, and a happy child.',
+    'trekker.hintUnsure': 'Tricky! Try a step back.',
+    'trekker.cell.closed': 'stop {n}, not open yet',
   },
   de: {
     'games.trekker': 'Traktorweg',
@@ -222,6 +226,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'der Traktor, mit Eis',
     'trekker.winText.kaas': 'Milch von der Kuh, Käse aus der Käserei und ein fröhliches Kind.',
     'trekker.winText.ijs': 'Milch von der Kuh, Eis aus der Eismacherei und ein fröhliches Kind.',
+    'trekker.hintUnsure': 'Knifflig! Versuch mal einen Schritt zurück.',
+    'trekker.cell.closed': 'Halt {n}, noch zu',
   },
   fr: {
     'games.trekker': 'Chemin du tracteur',
@@ -295,6 +301,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'le tracteur, avec de la glace',
     'trekker.winText.kaas': 'Du lait de la vache, du fromage de la fromagerie, et un enfant content.',
     'trekker.winText.ijs': 'Du lait de la vache, de la glace de la fabrique de glaces, et un enfant content.',
+    'trekker.hintUnsure': 'Pas facile\u00a0! Essaie de revenir d’un pas.',
+    'trekker.cell.closed': 'arrêt {n}, pas encore ouvert',
   },
   es: {
     'games.trekker': 'Ruta del tractor',
@@ -368,6 +376,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'el tractor, con helado',
     'trekker.winText.kaas': 'Leche de la vaca, queso de la quesería y un niño contento.',
     'trekker.winText.ijs': 'Leche de la vaca, helado de la heladería y un niño contento.',
+    'trekker.hintUnsure': '¡Qué difícil! Prueba a dar un paso atrás.',
+    'trekker.cell.closed': 'parada {n}, todavía cerrada',
   },
   cs: {
     'games.trekker': 'Cesta traktoru',
@@ -441,6 +451,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'traktor, se zmrzlinou',
     'trekker.winText.kaas': 'Mléko od krávy, sýr ze sýrárny a\u00a0šťastné dítě.',
     'trekker.winText.ijs': 'Mléko od krávy, zmrzlina ze zmrzlinárny a\u00a0šťastné dítě.',
+    'trekker.hintUnsure': 'Je to těžké! Zkus se vrátit o\u00a0krok zpět.',
+    'trekker.cell.closed': 'zastávka {n}, ještě zavřená',
   },
   sv: {
     'games.trekker': 'Traktorväg',
@@ -514,6 +526,8 @@ addStrings({
     'trekker.cell.tractor.ijs': 'traktorn, med glass',
     'trekker.winText.kaas': 'Mjölk från kon, ost från ostmejeriet och ett glatt barn.',
     'trekker.winText.ijs': 'Mjölk från kon, glass från glassfabriken och ett glatt barn.',
+    'trekker.hintUnsure': 'Knepigt! Prova att backa ett steg.',
+    'trekker.cell.closed': 'stopp {n}, inte öppet än',
   },
   tr: {
     'games.trekker': 'Traktör Yolu',
@@ -587,5 +601,7 @@ addStrings({
     'trekker.cell.tractor.ijs': 'traktör, dondurma taşıyor',
     'trekker.winText.kaas': 'İnekten süt, peynir mandırasından peynir ve mutlu bir çocuk.',
     'trekker.winText.ijs': 'İnekten süt, dondurma atölyesinden dondurma ve mutlu bir çocuk.',
+    'trekker.hintUnsure': 'Zor! Bir adım geri gitmeyi dene.',
+    'trekker.cell.closed': 'durak {n}, henüz kapalı',
   },
 });
