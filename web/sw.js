@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ebc6b26f95';
+const VERSION = 'bubbels-65ed719506';
 const ASSETS = [
   './',
   'index.html',
@@ -1004,7 +1004,7 @@ const HASHES = {
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
   'games/woordzoeker/woordzoeker.js': '8b5caeaa986ddb56',
   'games/aankleden/aankleden.css': '66b9da27019a9b26',
-  'games/aankleden/aankleden.js': '6d79ef7a528cfc58',
+  'games/aankleden/aankleden.js': '9f9daf41e972a0f4',
   'games/aankleden/art.js': 'e1ac63ee583f3d4e',
   'games/aankleden/catalog.js': '138b0e31fb06e172',
   'games/aankleden/fit.js': '03bb3f4ace78f332',

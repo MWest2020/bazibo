@@ -732,7 +732,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
-| `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line |
+| `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line; Aankleden's grown pieces in the catalog |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
 | `en-us` | on an en-US device only: Settings › English (the language button) |

@@ -77,6 +77,16 @@ no timers, nothing spoken.
   Never a care mechanic: no needs, hunger, moods, reminders, streaks or anything that waits for the
   child; nobody dressed means no cameo. `wardrobe.js` only reads the save (tested: no writes, no
   clock, no words or buttons of its own). Smoke part `friend`.
+- **Grown in the learning games** (flag `'ouders-groeien'`, [Groeiend plantje of diertje](../reference/shell-ui.md#groeiend-plantje-of-diertje);
+  Mark, 26 Dec 2026: "En die weer vrijspelen op de kleding of zo."): what a child fully grew on this device
+  (`settings.growDone`) becomes a piece in the accessories tab, deterministically and free (never bought, never
+  random, never a count or a collection screen): the sunflower and the tulip as a hair clip (slot `clip`, where the
+  hair flower goes), the cactus, the chick and the dragon as a little friend on the floor beside the friend (slot
+  `buddy`, one at a time, drawn from the same pictures as the games' plant, `groeibeloning-art.js`). Until grown,
+  or with the flag off, such a piece is not in the catalog at all (no padlock, no hint; `meta.isLocked`, `tabItems`) and,
+  if an outfit holds it, it is kept but not drawn. The little friend stays in the dressing room (not on Disco's dancers);
+  a clip dances along. The live line says it stands next to the friend ("Bol heeft nu het kuikentje naast zich."). Not
+  counted in the pieces to buy (`meta.total`). Smoke part `groeien_aankleden`.
 - **Voortgang overzetten:** the outfits, own colours and prints travel as they are (small options and
   colouring pages, `sanitizePayload`), Mijn tuintje's garden too; the drawings themselves travel
   with Tekenen, up to `DRAWINGS_BUDGET` characters per code, newest first. When the drawings do not

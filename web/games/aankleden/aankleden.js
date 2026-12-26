@@ -786,7 +786,8 @@ export function createAankleden(shell) {
         print: (did) => choosePrint(did || '', 1),
         printDone: () => leavePrint(true),
         state: () => ({ friend, tab, worn: worn(), outfits: JSON.parse(JSON.stringify(outfits)), own: JSON.parse(JSON.stringify(own)), colourItem, colour, undo: undo.length, prints: { ...prints }, printItem }),
-        items: () => ITEMS.map((i) => ({ id: i.id, tab: tabOf(i.id), locked: locked(i.id), own: i.own })),
+        // the pieces in the catalog (a grown piece only once grown here)
+        items: () => ITEMS.filter((i) => !i.grow || grownHere(i.id)).map((i) => ({ id: i.id, tab: tabOf(i.id), locked: locked(i.id), own: i.own })),
       };
     },
   };
