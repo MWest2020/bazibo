@@ -28,6 +28,12 @@ wins in the merge.
 opened the app again) are Rustig stoppen's (flag `'ouders-speeltijd'`, `speeltijd.js`), and so is `settings.playGlass`
 (false when a parent switched the zandlopertje off; none = on): this device only, never in a transfer, like the theme; a
 choice made after a failed read wins in the merge.
+`settings.growOn` (false when a parent switched it off; none = on), `settings.growSkin` (`'zonnebloem'`, `'tulp'`,
+`'cactus'`, `'kuiken'` or `'draak'`; none = zonnebloem), `settings.growPlants` (per game the step of an unfinished set's
+plant, `{ tafels: { s: 3, n: 10 } }`, `0 <= s < n <= 64`; it never gets smaller, and is 0 again once grown) and
+`settings.growDone` (the skins grown at least once, never a count) are Groeiend plantje of diertje's (flag
+`'ouders-groeien'`, `groeibeloning.js`): this device only, never in a transfer; a choice made after a failed read wins in
+the merge, a plant keeps its furthest step and a skin grown in either stays grown.
 `settings.readAloud` (`'uit'`, `'aan'` or `'auto'`; none = off) is Voorlezen's (flag `'voorlezen'`, `voorlezen.js`):
 this device only, never in a transfer, like the theme; a choice made after a failed read wins in the merge.
 

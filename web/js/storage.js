@@ -37,6 +37,12 @@
 //                 playTime: 20,           // Rustig stoppen: minutes a parent chose (speeltijd.js, flag 'ouders-speeltijd'; 0/none = off)
 //                 playEnded: 1797…,       // when the closing card came (ms; 0 = a grown-up opened the app again); both this device only
 //                 playGlass: false,       // Rustig stoppen's hourglass switched off by a parent (none/true = it shows); this device only
+//                 growOn: false,          // Groeiend plantje of diertje switched off by a parent (groeibeloning.js, flag
+//                                         // 'ouders-groeien'; none/true = on); this device only, never transferred
+//                 growSkin: 'tulp',       // what grows (groeibeloning.js SKINS; none = zonnebloem); this device only
+//                 growPlants: { tafels: { s: 3, n: 10 } },  // per game the step of the plant of an unfinished set (never
+//                                         // smaller; 0 again once grown); this device only, never transferred
+//                 growDone: ['tulp'],     // the skins grown at least once here (Aankleden; never a count); this device only
 //                 readAloud: 'aan' | 'auto',  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
 //                 readAloudVoice: { nl: 'nathalie' } }, // Voorlezen's voice per language (voorlezen-clips.js CLIP_VOICES; none = the default, Pim); this device only, never transferred
 //     purchase: { owned: false,            // last store answer, only a cache (see unlock.js)
@@ -60,6 +66,7 @@
 
 import { DRAWING_MAX, DRAWING_RE, isDrawingText } from '../games/tekenen/drawing.js';
 import { readFavorites, mergeFavorites } from './favorites.js';
+import { cleanPlants, cleanDone, furthest, SKINS, MAX_SET } from './groeibeloning.js';
 
 export { DRAWING_MAX, DRAWING_RE };
 export const SAVE_KEY = 'bubbels.save';
@@ -305,6 +312,21 @@ export function mergeSaves(stored, session, sessionSettingsChanged, touched = { 
   if (typeof session.settings?.playTime === 'number') out.settings = { ...out.settings, playTime: session.settings.playTime };
   if (typeof session.settings?.playEnded === 'number') out.settings = { ...out.settings, playEnded: session.settings.playEnded };
   if (typeof session.settings?.playGlass === 'boolean') out.settings = { ...out.settings, playGlass: session.settings.playGlass };
+  // Groeiend plantje of diertje: a parent's choice made meanwhile wins; a plant grown meanwhile keeps the furthest step
+  // (a plant never gets smaller); a skin grown in either stays grown
+  if (typeof session.settings?.growOn === 'boolean') out.settings = { ...out.settings, growOn: session.settings.growOn };
+  if (SKINS.includes(session.settings?.growSkin)) out.settings = { ...out.settings, growSkin: session.settings.growSkin };
+  if (session.settings?.growPlants && typeof session.settings.growPlants === 'object') {
+    // the stored object as it is (entries this version does not understand stay), the session's games on top
+    const stored = out.settings?.growPlants;
+    const mine = stored && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {};
+    const known = cleanPlants(mine);
+    for (const [k, e] of Object.entries(cleanPlants(session.settings.growPlants))) mine[k] = furthest(known[k], e);
+    out.settings = { ...out.settings, growPlants: mine };
+  }
+  if (Array.isArray(session.settings?.growDone)) {
+    out.settings = { ...out.settings, growDone: cleanDone([...cleanDone(out.settings?.growDone), ...cleanDone(session.settings.growDone)]) };
+  }
   // Voorlezen chosen meanwhile (only a parent's choice is in the session)
   if (typeof session.settings?.readAloud === 'string') out.settings = { ...out.settings, readAloud: session.settings.readAloud };
   // Voorlezen's voice chosen meanwhile (only a parent's choice is in the session)
@@ -567,6 +589,57 @@ export function loadPlayEnded() {
 export function savePlayEnded(ms) {
   if (!Number.isFinite(ms) || ms < 0) return;
   save.settings = { ...save.settings, playEnded: ms };
+  persist();
+}
+
+/** Groeiend plantje of diertje (groeibeloning.js, flag 'ouders-groeien'): false only when a parent switched it off
+ *  (groeibeloning.js readOn), the skin a parent chose (readSkin), the step of each game's unfinished plant and the skins
+ *  grown here once. This device only, never in a transfer, like the theme. */
+export function loadGrowOn() {
+  return save.settings.growOn;
+}
+
+export function saveGrowOn(on) {
+  if (typeof on !== 'boolean') return;
+  save.settings = { ...save.settings, growOn: on };
+  persist();
+}
+
+export function loadGrowSkin() {
+  return save.settings.growSkin;
+}
+
+export function saveGrowSkin(skin) {
+  if (!SKINS.includes(skin)) return;
+  save.settings = { ...save.settings, growSkin: skin };
+  persist();
+}
+
+export function loadGrowPlants() {
+  return cleanPlants(save.settings.growPlants);
+}
+
+/** The step of game `key`'s plant: { s, n } (0 <= s < n <= MAX_SET); anything else is not stored. Other games' entries,
+ *  and any this version does not understand, stay as they are. */
+export function saveGrowPlant(key, entry) {
+  if (typeof key !== 'string' || !/^[a-z][a-z0-9-]{0,23}$/.test(key)) return;
+  const e = entry && { s: entry.s, n: entry.n };
+  if (!e || !Number.isInteger(e.n) || e.n < 1 || e.n > MAX_SET || !Number.isInteger(e.s) || e.s < 0 || e.s >= e.n) return;
+  const plants = save.settings.growPlants && typeof save.settings.growPlants === 'object' && !Array.isArray(save.settings.growPlants) ? save.settings.growPlants : {};
+  if (!(key in plants) && Object.keys(cleanPlants(plants)).length >= 32) return;
+  save.settings = { ...save.settings, growPlants: { ...plants, [key]: e } };
+  persist();
+}
+
+export function loadGrowDone() {
+  return cleanDone(save.settings.growDone);
+}
+
+export function saveGrowDone(skin) {
+  if (!SKINS.includes(skin)) return;
+  const list = Array.isArray(save.settings.growDone) ? save.settings.growDone : [];
+  if (list.includes(skin)) return;
+  save.settings = { ...save.settings, growDone: [...list, skin] };
   persist();
 }
 

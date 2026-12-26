@@ -26,6 +26,7 @@ import { TIERS, TIER_IDS, MODES, PLAYER_COUNTS, cleanPlayers, PLAYER_IDS, SLOTS,
 import { INKS } from './colours.js';
 import { thingSvg, hostSvg, turtleSvg, playerSvg, swatchSvg, YES_SVG, NO_SVG, flagSvg, playersSvg, stallSvg } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -38,6 +39,8 @@ const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-
 const TURTLE = 'turtle';
 
 export function createKermis(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'kermis');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -271,6 +274,9 @@ export function createKermis(shell) {
     shell.show('kermis');
     buildPads();
     render();
+    // Groeiend plantje of diertje: only Rustig with one child (never in a race, never shared by two)
+    if (m !== 'race' && n === 1) grow.start(ROUND_LEN, $('#kk-dots'));
+    else grow.off();
     const cards = [];
     if (!seenHow()[tier]) cards.push(['kermis.howTitle', `kermis.how.${tier}`, tier]);
     if (m === 'race') cards.push(['kermis.raceTitle', raceHow(), 'race']);
@@ -663,6 +669,7 @@ export function createKermis(shell) {
 
   function nextQuestion() {
     if (!game) return;
+    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.help = false;
@@ -710,12 +717,12 @@ export function createKermis(shell) {
       buttons.push([t('kermis.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('kermis.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('kermis-menu')]);
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
       title: t(`kermis.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   /** The end of a race: everyone placed, cheerfully (a shared place for the same points). */

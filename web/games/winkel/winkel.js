@@ -43,6 +43,7 @@ import {
 } from './rules.js';
 import { moneySvg, itemSvg, howSvg, keeperSvg, tillSvg, bagSvg } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { getLang, usEnglish } from '../../js/i18n.js';
@@ -57,6 +58,8 @@ const MINUS = '−';
 const DRAG_START = 10; // px a finger moves before a tap becomes a drag
 
 export function createWinkel(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'winkel');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -283,6 +286,7 @@ export function createWinkel(shell) {
     hello();
     shell.show('winkel');
     render();
+    grow.start(ROUND_LEN, $('#wk-dots')); // Groeiend plantje of diertje: a step per customer done
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: `<span class="wk-ov">${howSvg(c)}</span>`,
@@ -705,6 +709,7 @@ export function createWinkel(shell) {
 
   function nextQuestion() {
     if (!game) return;
+    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.shown = false;
@@ -747,12 +752,12 @@ export function createWinkel(shell) {
       buttons.push([t('winkel.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('winkel.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('winkel-menu')]);
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
       title: t(`winkel.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   /** The next round: the next one of this tier, then the first of the next tier. */

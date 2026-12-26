@@ -60,6 +60,7 @@ import { clockSvg, setHands, modeSvg, activitySvg, digitalSvg, dayStripSvg, alar
 import { getLang, usEnglish } from '../../js/i18n.js';
 import { isOn } from '../../js/release.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -74,6 +75,8 @@ const ARROW_DOWN = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 8.5 
 const BULB = '<path d="M12 2a7 7 0 0 0-4 12.7V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.3A7 7 0 0 0 12 2zm-3 18h6v1a1 1 0 0 1-1 1h-4a1 1 0 0 1-1-1z"/>';
 
 export function createKlok(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'klok');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -272,6 +275,7 @@ export function createKlok(shell) {
     game = { mode, tier, roundId, seed, qs, step, i: 0, cur: qs[0].start ?? 0, mistakes: 0, results: [], waiting: false, done: false, hint: false };
     shell.show('klok');
     render();
+    grow.start(qs.length, $('#klok-dots')); // a step per question done (after the explanation too: it is done then)
     if (!seenHow()[mode]) {
       shell.showOverlay({
         art: `<span class="klok-ov">${modeSvg(mode)}</span>`,
@@ -658,6 +662,7 @@ export function createKlok(shell) {
 
   function nextQuestion() {
     if (!game) return;
+    if (game.waiting) grow.step(); // the question is done (answered, or explained after a miss): the plant grows
     game.waiting = false;
     game.hint = false;
     game.i++;
@@ -693,12 +698,14 @@ export function createKlok(shell) {
       buttons.push([t('klok.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('klok.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('klok-menu')]);
-    shell.showOverlay({
-      art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
-      title: t(`klok.win${n}`),
-      text,
-      buttons,
-    });
+    shell.showOverlay(
+      grow.endCard({
+        art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
+        title: t(`klok.win${n}`),
+        text,
+        buttons,
+      }),
+    );
   }
 
   /** The next round of the same kind: the next round of this tier, then the first of the next tier. */

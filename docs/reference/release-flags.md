@@ -174,6 +174,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the same flag also shows the zandlopertje while a play time is set: a small hourglass in a free corner of every
   screen whose sand runs down slowly, the minutes only for a parent through the gate, switched off on the Speeltijd
   screen; smoke part `speeltijd_glas` (also alone as `zandloper`). `instellingen_tegels` forces it off (it counts the tiles).
+  `'test'` since 26 Dec 2026 (Mark's brief of 26 Dec 2026 and his answers, mails 09:17-09:51 CET: "Ja, werk maar uit met
+  preview." / "Ja, voor ouders bedoel ik." / "Gevoelens niet. Groei enkel de leeropgaven. Kuikentje en plantje. Kan ook een
+  draakje uit een ei en verschillende plantjes."): `'ouders-groeien'`, Settings › Voor ouders › Plantje of diertje behind
+  the parental gate: in the learning games with a set a little plant grows (or an egg hatches) one step per exercise
+  done, grown at the last one, never smaller, kept on this device; on by default, a parent picks a sunflower, tulip,
+  cactus, chick or dragon ([shell UI](shell-ui.md#groeiend-plantje-of-diertje)); off: nothing of it is built, the games
+  exactly as before, a stored choice stays and does nothing. Smoke part `groeien`.
   `true` since 23 Dec 2026 as an option, off by default (Mark's mail of 23 Dec 2026, ~22:10, on the voices, Pim the
   default and Nathalie as a choice: "top. dan een post en het optioneel maken"; Nathalie's CC BY credit on the
   Voorlezen screen and the privacy pages, #536); before that `'test'` (a request of Ipse de Bruggen's day care Mark forwarded on 15 Dec 2026, "cliënten
@@ -725,6 +732,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
+| `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
 | `en-us` | on an en-US device only: Settings › English (the language button) |

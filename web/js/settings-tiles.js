@@ -17,8 +17,8 @@
 //
 // The drawings: line icons in currentColor, aria-hidden, no ids, url(#), <use>, styles or text.
 //
-// On the acceptance site a tile takes the red mark of what it presses (release.js copyMark): Voorlezen, Mijn code and
-// Apparaten while their flags are 'test'.
+// On the acceptance site a tile takes the red mark of what it presses (release.js copyMark): Voorlezen, Mijn code,
+// Apparaten and Plantje of diertje while their flags are 'test'.
 
 import { copyMark } from './release.js';
 
@@ -35,6 +35,8 @@ export const ICONS = Object.freeze({
   sections: icon('<rect x="7" y="8" width="14" height="14" rx="3"/><rect x="27" y="8" width="14" height="14" rx="3"/><rect x="7" y="28" width="14" height="14" rx="3"/><path d="M28 35h12"/>'),
   speeltijd: icon('<path d="M33 9a15 15 0 1 0 6 24a12 12 0 1 1 -6 -24z"/>'),
   voorlezen: icon('<path d="M7 19h7l10-8v26l-10-8H7z"/><path d="M31 17a10 10 0 0 1 0 14M36 12a17 17 0 0 1 0 24"/>'),
+  // a sprout in a pot (Groeiend plantje of diertje)
+  groeien: icon('<path d="M14 30h20l-3 12H17z"/><path d="M24 30V18"/><path d="M24 22c-1-6-6-9-12-8c0 6 5 9 12 8z"/><path d="M24 18c1-6 6-9 12-8c0 6-5 9-12 8z"/>'),
   mycode: icon('<rect x="7" y="12" width="34" height="24" rx="4"/><path d="M14 21h8M14 27h20M30 21h4"/>'),
   devices: icon('<rect x="6" y="10" width="20" height="28" rx="3"/><rect x="30" y="16" width="12" height="22" rx="3"/><path d="M14 33h4M34 33h4"/>'),
   codeapps: icon('<rect x="6" y="8" width="15" height="15" rx="3"/><rect x="27" y="8" width="15" height="15" rx="3"/><rect x="6" y="27" width="15" height="15" rx="3"/><circle cx="34.5" cy="34.5" r="5"/><path d="M38 38l4 4"/>'),
@@ -63,6 +65,8 @@ export const GROUPS = Object.freeze([
     { id: 'speeltijd', name: 'settings.tile.speeltijd', sub: 'settings.tile.speeltijdSub', press: '#btn-speeltijd', gate: true },
     // Voorlezen (flag 'voorlezen'; its button exists only with the flag on, voorlezen-ui.js)
     { id: 'voorlezen', name: 'settings.tile.voorlezen', sub: 'settings.tile.voorlezenSub', press: '#btn-voorlezen', gate: true },
+    // Groeiend plantje of diertje (flag 'ouders-groeien'; its button exists only with the flag on, groeibeloning-ui.js)
+    { id: 'groeien', name: 'settings.tile.groeien', sub: 'settings.tile.groeienSub', press: '#btn-groeien', gate: true },
     // One code for all our apps (code-devices-ui.js): the store purchase's code ('app-code-ophalen', the apps) and the
     // devices of a code ('apparaten-vergeten'); their buttons exist only with a flag on
     { id: 'mycode', name: 'myCode.tile', sub: 'myCode.tileSub', press: '#btn-my-code', gate: true },

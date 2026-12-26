@@ -20,6 +20,7 @@ import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, makeRound, star
 import { HOT, RECIPES } from './dishes.js';
 import { ingredientSvg, dishSvg, sourceSvg, actSvg, howSvg, wallSvg, clocheSvg, cookSvg, DISH_TOP } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -38,6 +39,8 @@ const stepAct = (id) => {
 };
 
 export function createKeuken(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'keuken');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -196,6 +199,7 @@ export function createKeuken(shell) {
     game = { tier, roundId, seed, qs, i: 0, st: startState(), tried: new Set(), mistakes: 0, results: [], tries: 0, help: false, line: null, mood: '', waiting: false, done: false };
     shell.show('keuken');
     render();
+    grow.start(ROUND_LEN, $('#ke-dots')); // Groeiend plantje of diertje: a step per question done
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: `<span class="ke-ov">${howSvg()}</span>`,
@@ -463,6 +467,7 @@ export function createKeuken(shell) {
 
   function nextQuestion() {
     if (!game) return;
+    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.help = false;
@@ -503,12 +508,12 @@ export function createKeuken(shell) {
       buttons.push([t('keuken.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('keuken.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('keuken-menu')]);
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
       title: t(`keuken.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   /** The next round: the next one of this tier, then the first of the next tier. */

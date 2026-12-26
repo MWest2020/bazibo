@@ -11,6 +11,7 @@
 // open ("keep playing"). The rules are pure (rules.js), the pictures in art.js; the shell
 // (web/js/main.js) owns the card, the sound setting and the purchase, passed in as `shell`.
 import { meta } from './meta.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { TABLES, ROUND_LEN, GLOW_AFTER, cleanChoice, toggleChoice, makeRound, isRight, starsFor, tableStars, support, supportValue, gridOf, hashSeed } from './rules.js';
 import { gridSvg, menuArt, boardArt, blikMenuArt } from './art.js';
 import { BOARDS, cellsOf } from './bord.js';
@@ -45,6 +46,8 @@ export function createTafels(shell) {
   const blik = createBlik(shell, { tables: () => chosen(), listOf: (list) => listOf(list), offer: () => offer() });
   const q = () => game.qs[game.i];
   const x = () => t('tafels.times');
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'tafels');
 
   shell.unlock.onChange(() => {
     // the full version gone (a refund) while a round of its tables waits: that round is not kept
@@ -266,6 +269,7 @@ export function createTafels(shell) {
     game = { tables: clean, seed, qs, i: 0, misses: 0, tried: [], helped: false, slips: 0, shown: false, turned: false, results: [], waiting: false, done: false };
     shell.show('tafels');
     renderAll();
+    grow.start(ROUND_LEN, $('#tf-dots')); // Groeiend plantje of diertje: a step per sum done (groeibeloning.js)
     if (!seenHow()) {
       shell.showOverlay({
         art: `<span class="tf-ov">${menuArt()}</span>`,
@@ -427,6 +431,7 @@ export function createTafels(shell) {
       renderSum();
       renderDots();
       setStatus(t('tafels.good', { a: it.a, b: it.b, x: x(), n: it.answer }));
+      grow.step(); // after the game's own words, so a screen reader hears the sum first
       sfx.chime();
       later(GOOD_MS, next);
       return;
@@ -505,12 +510,14 @@ export function createTafels(shell) {
       buttons.push([t('tafels.more'), 'big secondary', () => (shell.show('tafels-menu'), offer())]);
     }
     buttons.push([t('tafels.other'), 'big secondary', () => shell.show('tafels-menu')]);
-    shell.showOverlay({
-      art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
-      title: t(`tafels.win${n}`),
-      text,
-      buttons,
-    });
+    shell.showOverlay(
+      grow.endCard({
+        art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
+        title: t(`tafels.win${n}`),
+        text,
+        buttons,
+      }),
+    );
   }
 
   return {

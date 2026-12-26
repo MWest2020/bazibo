@@ -37,6 +37,7 @@ import {
 } from './hops.js';
 import { kangaroo, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -53,6 +54,8 @@ const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 const signed = (n) => (n < 0 ? `${MINUS}${-n}` : `+${n}`);
 
 export function createKangoeroe(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'kangoeroe');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -216,6 +219,7 @@ export function createKangoeroe(shell) {
     game = { tier, roundId, seed, qs, i: 0, st: startHops(qs[0]), mistakes: 0, results: [], tries: 0, hint: false, shown: false, waiting: false, done: false };
     shell.show('kangoeroe');
     render();
+    grow.start(ROUND_LEN, $('#kg-dots')); // Groeiend plantje of diertje: a step per question done
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: `<span class="kg-ov">${howSvg()}</span>`,
@@ -776,6 +780,7 @@ export function createKangoeroe(shell) {
 
   function nextQuestion() {
     if (!game) return;
+    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.hint = false;
@@ -815,12 +820,12 @@ export function createKangoeroe(shell) {
       buttons.push([t('kangoeroe.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('kangoeroe.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('kangoeroe-menu')]);
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
       title: t(`kangoeroe.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   /** The next round: the next one of this tier, then the first of the next tier. */
