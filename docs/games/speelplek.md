@@ -51,6 +51,26 @@ goed voor nu … Mag live." (mail of 16 Dec 2026, 18:01); `'test'` (acceptance o
 - **Calm motion:** a picked friend or animal hops once, a picked thing wiggles once, running water flows. All are CSS
   and still with reduced motion.
 
+## The farm
+
+Behind the release flag `'speelplek-boerderij'`, `'test'` (acceptance only) since 26 Dec 2026, on Mark's mail of 26 Dec 2026
+("Vrije speelplek: boerderij. Verder boerderij spelletjes." and, after the proposal, "Bouw alle spellen, achter preview
+per spel."). A fourth place, in the full version like the garden and the street; its button carries the red mark on
+acceptance. Off: the three places exactly as before; a farm saved while it was on stays in the save.
+
+- **What is there:** a red barn (its doors open; inside, hay on the floor and a loft with the pig and a hay bale), the
+  meadow behind the fence with the cow and Punt, the tractor with Blokje in a sun hat at the wheel, a vegetable patch
+  (its soil is a surface) with a carrot, a cabbage and a pumpkin, a watering can, a basket, a sheep, Bol, a hen and the
+  henhouse on its legs with a chick and two eggs in its nests. A small mill on the hills far off (its sails still).
+- **What a child does:** opens the barn and the henhouse (a closed one hides what is in it), lets the watering can pour
+  over the patch, puts the animals, the hay or a friend in the barn, a hen, a chick or an egg in the henhouse, eggs and
+  vegetables in the basket, a friend on the tractor, and taps the tractor: it drives to the other side of the meadow
+  (`moves` in `rules.js`, `boxOf`: the box and what it holds stand that far over while it is "open") and back with
+  the next tap, whoever sits in it riding along. With motion allowed it rolls there in 1.4 s (a FLIP animation of its
+  drawing and its riders, one drive per tap); with reduced motion it is simply there. Nothing moves by itself.
+- **The animals** are drawn in `farm-art.js` in Mijn tuintje's style (side view, facing right, an eye with a light, a
+  pink cheek, the ink outline at 2 units); the farm games draw them too. A picked animal hops like a friend.
+
 ## Screen readers and keyboard
 
 Every thing is a real button named after it ("Appel, op het bord"), `aria-pressed` while picked; every fixed thing is a
@@ -75,21 +95,21 @@ tap; `step` the arrow keys; `toggle` opens and closes; `drawOrder` draws lower t
 just in front of its holder. The car's body is drawn in a layer in front of the things (`frontArt`), so a friend in it
 shows only through the windows.
 
-The drawings are in `art.js`: the three places by day and by night (`sceneSvg`), what opens (`fixedArt`, one svg over
+The drawings are in `art.js` (and the farm's animals and things in `farm-art.js`): the places by day and by night (`sceneSvg`), what opens (`fixedArt`, one svg over
 the whole place, under clear buttons of at least 44 px), the things (`thingSvg`: the food is Keukentje's
 `ingredientSvg`, the flowers and animals Mijn tuintje's `GARDEN_ART`, the hats Aankleden's `pieceSvg` and, on a friend,
 `accessoryOn` at the friend's head), the home tile and the how-to card. No ids, `url(#)`, styles or text (tested).
 
 ## Free part
 
-The house, with everything in it. The full version adds the garden and the street (`meta.isLocked`). A place locked
+The house, with everything in it. The full version adds the garden and the street, and the farm (`meta.isLocked`). A place locked
 after a refund keeps its save; the game opens on the house.
 
 ## Saved
 
-Under `games.speelplek`, through `saveGameOption`: per place its things (`huis`, `tuin`, `straat`: `{ id: 'x:y' }` or
+Under `games.speelplek`, through `saveGameOption`: per place its things (`huis`, `tuin`, `straat`, `boerderij`: `{ id: 'x:y' }` or
 `'x:y:holder:slot'`, one option of at most 32 small values, so it travels through Voortgang overzetten as it is),
-what is open or on (`open-huis`, `open-tuin`, `open-straat`: `{ id: true }`), `scene` (the place played last), `night`,
+what is open or on (`open-huis`, `open-tuin`, `open-straat`, `open-boerderij`: `{ id: true }`), `scene` (the place played last), `night`,
 `howSeen`. A save is read with `decode`: every thing of the place, where it was kept when that is sound (a holder that
 is unknown, takes another kind, has no such slot or whose slot is taken leaves it on the surface under its kept spot),
 else where it starts. What a newer version saved that this one does not know (another thing, another fixed thing) is
@@ -113,4 +133,8 @@ kept after a reload (`'speelplek-zon'`; shots `speelplek-tuin-sun-*`). `speelple
 button as before; on, the 60 px button and its 40 px icon, the closed fridge darker by night and the open fridge's inside
 as light by night as by day and not sky blue (pixels), a lamp's light in `#sp-light`, the car's doors open and closed
 with Bol and Punt staying in it (open doors only while open, the seat or a friend showing through, a door at the front hinge),
-axe, and the HUD at 320x568, 568x320 and 1920x1080 (shots `speelplek-fijn-*`).
+axe, and the HUD at 320x568, 568x320 and 1920x1080 (shots `speelplek-fijn-*`). `speelplek_boerderij`
+(`tests/smoke.py speelplek-boerderij`): off, three places; on without the full version a padlock and the offer with only
+OK; on with it the farm by day (axe), every fixed thing opened by a real tap, the tractor driven over and back with
+Blokje and the hat riding along, the cow dragged into the barn and an egg into the basket by a real finger, by night, and
+kept after a reload (shots `speelplek-boerderij-*`).

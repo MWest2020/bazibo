@@ -11,7 +11,7 @@
 // { id: true }), `scene` (the place last played), `night`, `howSeen`. What a newer version saved that this one
 // does not know is written back as it was.
 import { meta } from './meta.js';
-import { SCENES, SCENE_IDS, W, H, sceneById, thingOf, fixedOf, holderOf, startState, resolve, dropAt, putInto, step, toggle, drawOrder, targetAt, encode, decode, encodeOpen, unknownEntries, unknownOpen } from './rules.js';
+import { SCENES, W, H, sceneById, thingOf, fixedOf, holderOf, startState, resolve, dropAt, putInto, step, toggle, drawOrder, targetAt, encode, decode, encodeOpen, unknownEntries, unknownOpen, boxOf } from './rules.js';
 import { sceneSvg, fixedArt, lightArt, frontArt, thingSvg, hatOnSvg, drawnSize, placeIcon, howSvg, SUN_ICON, MOON_ICON, RESET_ICON, HAT_VB, FRIEND_VB, SUN_AT, SUN_R } from './art.js';
 import { isOn, markTest } from '../../js/release.js';
 import * as store from '../../js/storage.js';
@@ -23,6 +23,12 @@ const SUN_FLAG = 'speelplek-zon'; // the sun (or moon) in the sky turns day into
 // it while the open fridge, a lamp and a street lamp keep their light; the car's doors swing open on their hinges
 const FIJN_FLAG = 'speelplek-fijn';
 const fijn = () => isOn(FIJN_FLAG);
+// Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij.": a fourth place, the farm, shown only with its flag
+const FARM_FLAG = 'speelplek-boerderij';
+/** The places shown now: every place without a flag, and the farm only with 'speelplek-boerderij'. */
+const shownScenes = () => SCENES.filter((s) => !s.flag || isOn(s.flag)).map((s) => s.id);
+const DRIVE_MS = 1400; // the tractor's drive to the other side of the meadow (still with reduced motion)
+const ANIMALS = ['friend', 'animal', 'beast', 'bird']; // a picked one hops (the rest wiggles)
 
 const $ = (sel) => document.querySelector(sel);
 const LOCK = '<path d="M7 10V8a5 5 0 0 1 10 0v2h1a1 1 0 0 1 1 1v9a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1v-9a1 1 0 0 1 1-1zm2 0h6V8a3 3 0 0 0-6 0z"/>';
@@ -64,7 +70,7 @@ export function createSpeelplek(shell) {
   function load() {
     night = store.loadGameOption(meta.id, 'night', false) === true;
     const want = store.loadGameOption(meta.id, 'scene', 'huis');
-    loadScene(SCENE_IDS.includes(want) && !locked(want) ? want : 'huis');
+    loadScene(shownScenes().includes(want) && !locked(want) ? want : 'huis');
   }
 
   function save() {
@@ -90,7 +96,7 @@ export function createSpeelplek(shell) {
   shell.unlock.onChange(() => {
     if (!onScreen()) return;
     endPress(false);
-    if (locked(sceneId)) loadScene('huis');
+    if (locked(sceneId) || !shownScenes().includes(sceneId)) loadScene('huis');
     renderAll();
   });
   shell.onShow((name) => {
@@ -183,7 +189,7 @@ export function createSpeelplek(shell) {
     const focused = document.activeElement?.closest?.('#sp-places .sp-place')?.dataset.place;
     box.textContent = '';
     box.setAttribute('aria-label', t('speelplek.places'));
-    for (const id of SCENE_IDS) {
+    for (const id of shownScenes()) {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'sp-place';
@@ -194,6 +200,7 @@ export function createSpeelplek(shell) {
       b.classList.toggle('locked', isLocked);
       b.setAttribute('aria-pressed', String(id === sceneId));
       if (isLocked) b.setAttribute('aria-label', t('speelplek.placeLocked', { place: t(`speelplek.place.${id}`) }));
+      markTest(b, sceneById(id).flag); // acceptance only: the farm's button carries the red mark while its flag is 'test'
       onTap(b, () => {
         tap();
         goTo(id);
@@ -205,10 +212,10 @@ export function createSpeelplek(shell) {
 
   function goTo(id) {
     if (locked(id)) {
-      shell.offerUnlock(t('speelplek.lockedLead'));
+      shell.offerUnlock(t(isOn(FARM_FLAG) ? 'speelplek.lockedLeadFarm' : 'speelplek.lockedLead'));
       return;
     }
-    if (id === sceneId) return;
+    if (id === sceneId || !shownScenes().includes(id)) return;
     endPress(false);
     picked = null;
     loadScene(id);
@@ -282,7 +289,7 @@ export function createSpeelplek(shell) {
       b.dataset.id = f.id;
       b.setAttribute('aria-pressed', String(!!st.open[f.id]));
       b.setAttribute('aria-label', nameOf(f.id));
-      const [x, y, w, h] = f.box;
+      const [x, y, w, h] = boxOf(f, !!st.open[f.id]); // the tractor stands where it drove to
       place(b, boxFor(x + w / 2, y + h - FIX_PAD / 2, w + FIX_PAD, h + FIX_PAD));
       const act = () => {
         tap();
@@ -402,7 +409,7 @@ export function createSpeelplek(shell) {
     for (const b of document.querySelectorAll('#sp-things .sp-thing')) b.setAttribute('aria-pressed', String(b.dataset.id === picked));
     $('#sp-scene').classList.add('picking');
     say(t('speelplek.picked', { item: nameOf(id) }));
-    if (['friend', 'animal'].includes(kindOf(id))) sfx.bounce();
+    if (ANIMALS.includes(kindOf(id))) sfx.bounce();
     else sfx.plink(3);
     bounce(id);
   }
@@ -462,12 +469,33 @@ export function createSpeelplek(shell) {
     }
     st = toggle(scene, st, id);
     save();
-    if (fixedOf(scene, id).kind === 'lamp' || fixedOf(scene, id).kind === 'streetlamp') sfx.click();
+    const f = fixedOf(scene, id);
+    if (f.kind === 'lamp' || f.kind === 'streetlamp') sfx.click();
+    else if (f.kind === 'tractor') sfx.thud(0.6);
     else sfx.lid();
     const focusIt = document.activeElement?.dataset?.id === id;
     renderScene();
+    if (f.moves) drive(f, st.open[id]);
     say(t(`speelplek.${st.open[id] ? 'on' : 'off'}.${id}`));
     if (focusIt) $(`#sp-fixed .sp-fix[data-id="${CSS.escape(id)}"]`)?.focus();
+  }
+
+  /**
+   * The tractor drove to the other side (or back): it is drawn where it is now, and with motion allowed it rolls there
+   * from where it stood, with whoever sits in it (a FLIP: drawn at the end, moved back, then let go). One drive, only on
+   * a tap; nothing moves by itself. Reduced motion: it is simply there.
+   */
+  function drive(f, open) {
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const dx = (open ? -1 : 1) * f.moves[0];
+    const dy = (open ? -1 : 1) * f.moves[1];
+    const opts = { duration: DRIVE_MS, easing: 'ease-in-out' };
+    const svgEls = [...document.querySelectorAll(`#sp-fixed-art g[data-fixed="${f.kind}"], #sp-things .sp-front g[data-front="${f.kind}"]`)];
+    for (const el of svgEls) el.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], opts); // svg units
+    for (const id of [f.id, ...carried(f.id)]) {
+      const el = $(`#sp-things .sp-thing[data-id="${CSS.escape(id)}"], #sp-fixed .sp-fix[data-id="${CSS.escape(id)}"]`);
+      el?.animate?.([{ transform: `translate(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px)` }, { transform: 'none' }], opts);
+    }
   }
 
   /** A tap on the place itself (not on a thing or a fixed thing): the picked thing goes there. */
@@ -726,6 +754,7 @@ export function createSpeelplek(shell) {
           const r = $('#sp-scene').getBoundingClientRect();
           return [r.left + x * k, r.top + y * k];
         },
+        places: () => shownScenes(),
         state: () => {
           const r = resolve(scene, st);
           return { scene: sceneId, night, picked, k, things: JSON.parse(JSON.stringify(st.things)), open: { ...st.open }, at: JSON.parse(JSON.stringify(r)) };

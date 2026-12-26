@@ -51,6 +51,8 @@ const SITES = {
   'secties-v2': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'ouders-volgorde': ['web/js/sections-ui.js', /markTest\(moves, order\.flag\)/],
   'speelplek-fijn': ['web/games/speelplek/speelplek.js', /markTest\(\$\('#sp-night'\), FIJN_FLAG\)/],
+  // Speelplek's farm (Mark's mail of 26 Dec 2026): its place button
+  'speelplek-boerderij': ['web/games/speelplek/speelplek.js', /markTest\(b, sceneById\(id\)\.flag\)/],
   'picturedoku-4plus': ['web/games/picturedoku/picturedoku.js', /if \(p\.starter\) markTest\(b, FOUR_PLUS\)/],
   // Glijhockey's speeds by age (Mark's chat of 24 Dec 2026): each speed card of the menu
   'glijhockey-snel': ['web/games/glijhockey/glijhockey.js', /markTest\(card, SNEL\)/],
