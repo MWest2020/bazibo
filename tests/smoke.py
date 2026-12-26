@@ -19778,6 +19778,59 @@ def groeien_flow(browser, base, problems):
     ctx.close()
 
 
+def groeien_aankleden(browser, base, problems):
+    """Groeiend plantje of diertje in Aankleden (flag 'ouders-groeien'), 390x844 under the real CSP: with nothing grown
+    the extras tab shows none of the grown pieces (not even with a padlock); with the chick and the sunflower grown
+    (settings.growDone) the tab shows exactly Kuikentje and Zonnebloemspeldje, free and without a padlock; a tap puts
+    clip in the hair and the chick beside Bol (drawn in the window, the live line says it stands next to Bol).
+    Screenshots `shots/groeien-aankleden-*`."""
+    label = "groeien aankleden"
+    for grown in ([], ["kuiken", "zonnebloem"]):
+        lab = f"{label} {grown or 'nothing'}"
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(release_on({"ouders-groeien": True}))
+        ctx.add_init_script(seeded({"version": 1, "games": {"aankleden": {"howSeen": {"play": True}}}, "settings": {"muted": True, "lang": "nl", "growDone": grown}, "purchase": {"owned": False}}))
+        ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+        page = ctx.new_page()
+        errors, foreign = [], []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+        start_page(page, base + "/index.html?test", lab)
+        page.locator("#tile-aankleden").scroll_into_view_if_needed()
+        page.locator("#tile-aankleden").tap()
+        page.wait_for_timeout(300)
+        page.locator("#aankleden-menu .ak-friend[data-friend='bol']").tap()
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        ak_tab(page, "extras")
+        ids = page.eval_on_selector_all("#ak-items .ak-item", "els => els.map((e) => e.dataset.item)")
+        grow_ids = [i for i in ids if i in ("zonnebloemclip", "tulpclip", "cactusmaatje", "kuikenmaatje", "draakmaatje")]
+        want = ["zonnebloemclip", "kuikenmaatje"] if grown else []
+        if sorted(grow_ids) != sorted(want):
+            problems.append(f"{lab}: the extras tab shows {grow_ids}, want {want}")
+        if grown:
+            for iid in want:
+                b = ak_item(page, iid)
+                if "locked" in (b.get_attribute("class") or "") or b.locator(".ak-lock").count():
+                    problems.append(f"{lab}: {iid} has a padlock")
+                b.scroll_into_view_if_needed()
+                b.tap()
+                page.wait_for_timeout(150)
+                if b.get_attribute("aria-pressed") != "true":
+                    problems.append(f"{lab}: {iid} is not on after a tap")
+            stage = page.evaluate("(() => { const s = document.querySelector('#ak-friend svg'); return !!s && s.innerHTML.includes('data-item=\"kuikenmaatje\"'); })()")
+            if not stage:
+                problems.append(f"{lab}: the chick is not drawn beside Bol")
+            if page.inner_text("#ak-say").strip() != "Bol heeft nu het kuikentje naast zich.":
+                problems.append(f"{lab}: the live line says {page.inner_text('#ak-say')!r}")
+            page.screenshot(path=str(SHOTS / "groeien-aankleden-390x844.png"))
+            vm_axe(page, "groeien-aankleden", problems)
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 def voorlezen_flow(browser, base, problems):
     """Voorlezen (flag 'voorlezen'), 390x844 under the real CSP with Settings as tiles and a stand-in voice. Flag off:
     nothing of it in the page, also with a stored choice. On: Uit by default (no button anywhere); the tile Voorlezen
@@ -38010,7 +38063,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "speeltijd": (speeltijd_flow, speeltijd_glas),
          "zandloper": (speeltijd_glas,),
          "voorlezen": (voorlezen_flow, voorlezen_headers, voorlezen_own_voice),
-         "groeien": (groeien_flow,),
+         "groeien": (groeien_flow, groeien_aankleden),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -38312,6 +38365,7 @@ FULL_RUN = [
     ("voorlezen_headers", voorlezen_headers),
     ("voorlezen_own_voice", voorlezen_own_voice),
     ("groeien_flow", groeien_flow),
+    ("groeien_aankleden", groeien_aankleden),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),
