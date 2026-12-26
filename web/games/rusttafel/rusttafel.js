@@ -41,7 +41,7 @@ const PLANK = 14; // CSS px: the wooden plank the sand stands on (rusttafel.css)
 const TRAY_CELLS = 24000; // the Zandbak's grid: finer than v2's 16,000, so contours follow a groove, not the cells
 const BOTTLE_CYCLE = [null, ...S.BOTTLES];
 /** A little twinkling star (a friend laughs): sunny yellow, ink round it. */
-const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1.5l2.3 6.2 6.2 2.3-6.2 2.3L10 18.5l-2.3-6.2L1.5 10l6.2-2.3z" fill="#ffd166" stroke="#28245c" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+const STAR = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 1l2.6 6.4L19 10l-6.4 2.6L10 19l-2.6-6.4L1 10l6.4-2.6z" fill="#ffc93c" stroke="#28245c" stroke-width="1.4" stroke-linejoin="round"/><path d="M8.2 6.8L10 4" fill="none" stroke="#fff" stroke-width="1.3" stroke-linecap="round" opacity="0.8"/></svg>';
 const WIG_MS = 700; // a sand shape's little wiggle
 
 export function createRusttafel(shell) {
@@ -210,6 +210,10 @@ export function createRusttafel(shell) {
     stopLoop();
     letGo();
     removeFriend();
+    if (grain) {
+      grain.c.remove();
+      grain = null;
+    }
     act = id;
     // a fresh scene each time: nothing of a scene is kept
     sand = null;
@@ -597,7 +601,43 @@ export function createRusttafel(shell) {
       wind.hadRibbons = undefined; // the canvas was just cleared: draw the backdrop once
     }
     placeFriend(r, dpr);
+    placeGrain(r);
     draw();
+  }
+
+  /**
+   * The Zandbak's fine grain: a still layer of sparse darker and lighter specks over the flat tray (drawn once per
+   * size, one pixel a CSS px), so the moulded shapes and the spade's holes stand in sand of the same kind, not on a flat
+   * colour (the reviews of 26 Dec 2026). Under the shapes and Blokje; none in the other activities.
+   */
+  let grain = null;
+  function placeGrain(r) {
+    const want = act === 'graven';
+    const key = `${Math.round(r.width)}|${Math.round(r.height)}`;
+    if (grain && (!want || grain.key !== key)) {
+      grain.c.remove();
+      grain = null;
+    }
+    if (!want || grain) return;
+    const c = document.createElement('canvas');
+    c.className = 'rt-grain';
+    c.setAttribute('aria-hidden', 'true');
+    c.width = Math.max(1, Math.round(r.width));
+    c.height = Math.max(1, Math.round(r.height));
+    Object.assign(c.style, { width: `${r.width}px`, height: `${r.height}px` });
+    const g = c.getContext('2d');
+    const img = g.createImageData(c.width, c.height);
+    const px = new Uint32Array(img.data.buffer);
+    let v = 0x5eed1234;
+    for (let i = 0; i < px.length; i++) {
+      v = (Math.imul(v, 1664525) + 1013904223) >>> 0;
+      const n = v >>> 22; // 0-1023
+      if (n < 34) px[i] = 0x1f2b5a8a; // a darker speck: #8a5a2b at 12%
+      else if (n > 1000) px[i] = 0x38ffffff; // a lighter one: white at 22%
+    }
+    g.putImageData(img, 0, 0);
+    fx.after(c);
+    grain = { key, c };
   }
 
   // ---------- fingers ----------
@@ -694,6 +734,8 @@ export function createRusttafel(shell) {
       play(() => sfx.shh(0.6));
     } else if (act === 'graven' && tray) {
       const c = toCell(f, tray.cols, tray.rows);
+      f.greet = onFriend(f); // a finger on Blokje greets it: no tool until it leaves Blokje
+      if (f.greet) return;
       if (T.SHAPES.includes(tools.dig)) {
         T.shape(tray, c.x, c.y, tools.dig, Math.max(4, Math.max(SHAPE_CSS, Math.min(size.w, size.h) * 0.055) / (size.w / tray.cols)));
         play(() => sfx.calmNote(SHAPE_NOTE[tools.dig], 0.8));
@@ -723,6 +765,17 @@ export function createRusttafel(shell) {
   function touchMove(f) {
     const now = performance.now();
     if (act === 'graven' && tray) {
+      if (f.greet) {
+        if (onFriend(f)) return;
+        // off Blokje: the tool starts here
+        f.greet = false;
+        f.dir = null;
+        f.rx = undefined;
+        f.ry = undefined;
+        f.sd = 0;
+        if (tools.dig === 'graven') spadeScoop(f, toCell(f, tray.cols, tray.rows), f.x - f.px, f.y - f.py);
+        return;
+      }
       const a = toCell({ x: f.px, y: f.py }, tray.cols, tray.rows);
       const b = toCell(f, tray.cols, tray.rows);
       const dist = Math.hypot(b.x - a.x, b.y - a.y);
@@ -954,7 +1007,7 @@ export function createRusttafel(shell) {
   function twinkle(still) {
     const { place } = pal;
     const top = Math.max(pal.hit[1], place.y) + 4;
-    [[0.12, 0.2, 18], [0.5, -0.05, 22], [0.88, 0.2, 16]].forEach(([fx, fy, px], k) => {
+    [[0.1, 0.18, 24], [0.5, -0.08, 30], [0.9, 0.18, 22]].forEach(([fx, fy, px], k) => {
       const el = document.createElement('span');
       el.className = 'rt-twinkle';
       el.setAttribute('aria-hidden', 'true');
@@ -972,6 +1025,9 @@ export function createRusttafel(shell) {
       setTimeout(() => el.remove(), 1300 + k * 140 + 50);
     });
   }
+
+  /** Whether a finger is on the scene's friend. */
+  const onFriend = (f) => !!pal && f.x >= pal.hit[0] && f.x <= pal.hit[2] && f.y >= pal.hit[1] && f.y <= pal.hit[3];
 
   /** A finger (or a mouse) at (x, y) CSS px: the friend laughs, a sand shape under it wiggles. */
   function hover(x, y) {
@@ -1032,6 +1088,7 @@ export function createRusttafel(shell) {
     const list = [...fingers.values()];
     if (act === 'strooien' && sand) {
       for (const f of list) {
+        if (onFriend(f)) continue; // a finger on Bol at the window greets it: no sand over its face
         const c = toSandCell(f);
         if (tools.tool === 'lepel') {
           if (sand.frame % 2 === 0) {
@@ -1052,7 +1109,7 @@ export function createRusttafel(shell) {
     }
     if (act === 'graven' && tray) {
       for (const f of list) {
-        if (tools.dig === 'water') {
+        if (tools.dig === 'water' && !f.greet) {
           const c = toCell(f, tray.cols, tray.rows);
           T.pourWater(tray, c.x, c.y, 0.05);
         }
@@ -1065,7 +1122,10 @@ export function createRusttafel(shell) {
       return !reduced() || pond.rings.length > 0;
     }
     if (act === 'lichtjes' && lights) {
-      SC.lightsStep(lights, dt, list, reduced());
+      // a finger on Bol: the lights gather round Bol's head as a halo, its laughing face kept clear
+      const head = pal && pal.place.kind === 'bol-slaap' ? pal.place : null;
+      const at = head ? list.map((f) => (onFriend(f) ? { id: f.id, x: head.x + head.w * 0.5, y: head.y + head.h * 0.39, hole: head.w * 0.4 } : f)) : list;
+      SC.lightsStep(lights, dt, at, reduced());
       return !reduced() || lights.lights.some((p) => p.glow > 0);
     }
     if (act === 'kleurenwind' && wind) {

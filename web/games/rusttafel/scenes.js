@@ -894,7 +894,9 @@ export function lightsStep(l, dt, fingers, reduced = false) {
       if (reduced) continue;
       // a place on a sunflower spiral round the finger
       const a = n * 2.39996 + l.t * 0.25;
-      const d = 18 + Math.sqrt(n) * 15; // 15 px and more between two lights: a bunch of little lamps, never a blot
+      // 15 px and more between two lights: a bunch of little lamps, never a blot; round a friend (`hole`) a halo that
+      // keeps its face clear
+      const d = (near.hole || 0) + 18 + Math.sqrt(n) * 15;
       const tx = near.x + Math.cos(a) * d;
       const ty = near.y + Math.sin(a) * d;
       const k = clamp(dt * 2.2, 0, 1);

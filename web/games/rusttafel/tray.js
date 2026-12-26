@@ -47,6 +47,7 @@ export function createTray(cols, rows) {
     h: new Float32Array(n).fill(BASE),
     w: new Float32Array(n), // water depth
     wet: new Float32Array(n), // 0 dry - 1 soaked
+    dug: new Uint8Array(n), // 1: the spade's hole or heap: drawn shaded, as moulded sand (sand-draw.js drawTray)
     active: 1, // something still moving (sand sliding, water running): the loop keeps going
     smoothing: 0, // Weer rustig: steps left of the slow wave
     box: null, // [x0, y0, x1, y1]: where the next step looks (null: nothing moves)
@@ -117,16 +118,19 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
   const a = r; // half its width, across
   const b = r * 0.82; // half its length, along
   let taken = 0;
-  const R = r + 1;
+  const R = r * 1.3 + 1;
   for (let gy = Math.max(0, Math.floor(y - R)); gy <= Math.min(rows - 1, Math.ceil(y + R)); gy++) {
     for (let gx = Math.max(0, Math.floor(x - R)); gx <= Math.min(cols - 1, Math.ceil(x + R)); gx++) {
       const ox = gx - x;
       const oy = gy - y;
       const u = (ox * ay - oy * ax) / a; // across
       const v = (ox * ax + oy * ay) / b; // along
-      const d = Math.cbrt(Math.abs(u) ** 3 + Math.abs(v) ** 3); // a rounded oblong, not an ellipse: a blade's hole
-      if (d >= 1) continue;
+      // a blade's hole: square at the handle's end, narrowing to a rounded point ahead (a shield, not an ellipse)
+      const fw = v > 0 ? 1 - 0.42 * v * v : 1;
+      const d = Math.cbrt(Math.abs(u / fw) ** 3 + Math.abs(v) ** 3);
       const i = gy * cols + gx;
+      if (d < 1.25) t.dug[i] = 1;
+      if (d >= 1) continue;
       const want = depth * (1 - d ** 4); // steep walls, a flat bottom
       const take = Math.min(want, Math.max(0, h[i] - FLOOR));
       h[i] -= take;
@@ -150,11 +154,8 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
     // the heap: three lumps round its middle and a few crumbs further out, each spot's own small share; the lumps take
     // most. Their places follow the count of scoops (no clock, no random: the same in the tests)
     const n = (t.scoops = (t.scoops || 0) + 1);
-    const lumps = [[0, 0, 0.5], [0.45, -0.4, 0.2], [-0.35, 0.45, 0.18]];
-    for (let k = 0; k < 3; k++) {
-      const ang = n * 2.4 + k * 2.1;
-      lumps.push([Math.cos(ang) * 1.7, Math.sin(ang) * 1.7, 0.04]);
-    }
+    const j = ((n * 7) % 5) / 5 - 0.4; // each heap a little different
+    const lumps = [[0, 0, 0.52], [0.45 + j * 0.2, -0.4, 0.26], [-0.35, 0.45 + j * 0.25, 0.22]];
     let left = taken;
     lumps.forEach(([lx, ly, share], k) => {
       const v = k === lumps.length - 1 ? left : taken * share;
@@ -162,7 +163,7 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
       // across and along the throw, in units of the blade's half width
       const px = hx + (nx * side * lx + ax * ly) * r * 0.6;
       const py = hy + (ny * side * lx + ay * ly) * r * 0.6;
-      mound(t, px, py, share < 0.1 ? 1.3 : r * (k ? 0.5 : 0.7), v);
+      mound(t, px, py, r * (k ? 0.5 : 0.7), v);
     });
     const M = reach + r * 2;
     touchBox(t, x - M, y - M, x + M, y + M);
@@ -177,9 +178,11 @@ function mound(t, x, y, r, v) {
   const { cols, rows, h, wet } = t;
   const cells = [];
   let sum = 0;
-  for (let gy = Math.max(0, Math.floor(y - r)); gy <= Math.min(rows - 1, Math.ceil(y + r)); gy++) {
-    for (let gx = Math.max(0, Math.floor(x - r)); gx <= Math.min(cols - 1, Math.ceil(x + r)); gx++) {
+  const R = r * 1.7;
+  for (let gy = Math.max(0, Math.floor(y - R)); gy <= Math.min(rows - 1, Math.ceil(y + R)); gy++) {
+    for (let gx = Math.max(0, Math.floor(x - R)); gx <= Math.min(cols - 1, Math.ceil(x + R)); gx++) {
       const d = Math.hypot(gx - x, gy - y) / r;
+      if (d < 1.7) t.dug[gy * cols + gx] = 1; // with room for the heap to slide a little
       if (d >= 1) continue;
       const g = 1 - d * d;
       cells.push([gy * cols + gx, g]);
@@ -446,6 +449,7 @@ export function step(t) {
           h[i] = BASE;
           w[i] = 0;
           wet[i] = 0;
+          t.dug[i] = 0;
         } else {
           h[i] += d * k * 0.35;
           w[i] *= 1 - k * 0.5;
@@ -470,6 +474,7 @@ export function step(t) {
     if (!t.smoothing) {
       t.shapes = [];
       h.fill(BASE);
+      t.dug.fill(0);
       w.fill(0);
       wet.fill(0);
       t.wetBox = false;

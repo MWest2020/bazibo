@@ -368,6 +368,30 @@ const LINE_LOW = ['#a87840', '#94683a'].map((h) => abgr(...hexRgb(h))); // furro
 const LINE_HIGH = ['#e0b46e', '#cfa262'].map((h) => abgr(...hexRgb(h))); // flat sand against a ridge
 const WATERS = ['#9ed8f5', '#56b6e8', '#3f9ad6'].map((h) => abgr(...hexRgb(h)));
 const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2);
+// The spade's holes and heaps (tray.js `dug`) are drawn as moulded sand, as the sand shapes (Mark, 25 Dec 2026: "een
+// schepje moet echt een schepje zijn"): no bands and no contour line, but one colour along the height (the deep sand,
+// a furrow, flat sand, a ridge: the bands' own colours, so the edge of a hole meets the flat sand without a seam), lit
+// from the upper left by the slope (the hole's upper left wall in shade, a heap's upper left side in the light) and a
+// fine grain where it is not flat.
+const RAMP_H = [[0.3, '#c08f50'], [DEEP, '#cf9d5a'], [0.8, '#e3b874'], [BASE, '#f2cf8f'], [1.3, '#f5d89f'], [1.8, '#f7deae']].map(([v, h]) => [v, hexRgb(h)]);
+const DUG_LIGHT = 0.6; // how strongly a slope (height per cell) lights or shades
+function dugColour(hv, gx, gy, wetv, px, py) {
+  let k = 1;
+  while (k < RAMP_H.length - 1 && hv > RAMP_H[k][0]) k++;
+  const [v0, c0] = RAMP_H[k - 1];
+  const [v1, c1] = RAMP_H[k];
+  const f = Math.min(1, Math.max(0, (hv - v0) / (v1 - v0)));
+  // light from the upper left: a slope rising to the right or down faces it
+  let lit = 1 + DUG_LIGHT * (gx + gy) * 0.7;
+  lit = lit < 0.8 ? 0.8 : lit > 1.1 ? 1.1 : lit;
+  if (wetv > 0.5) lit *= 0.93;
+  // grain, only where the sand is not flat (so the edge of a hole or a heap never shows a seam on the flat sand)
+  const away = Math.min(1, Math.abs(hv - BASE) / 0.12 + Math.abs(gx) * 4 + Math.abs(gy) * 4);
+  let n = (Math.imul(px, 73856093) ^ Math.imul(py, 19349663)) >>> 0;
+  n = (Math.imul(n ^ (n >>> 13), 1274126177) >>> 0) & 1023;
+  lit *= 1 + (n / 1023 - 0.5) * 0.09 * away;
+  return abgr((c0[0] + (c1[0] - c0[0]) * f) * lit, (c0[1] + (c1[1] - c0[1]) * f) * lit, (c0[2] + (c1[2] - c0[2]) * f) * lit);
+}
 
 /**
  * Draw the tray seen from above into `pix` (Uint32, cols*sc x rows*sc), only `box` ([x0, y0, x1, y1] in cells). Each
@@ -377,7 +401,7 @@ const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND
  * drawn shapes, cut paper), and the same, lighter, round a ridge. Water has no line.
  */
 export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, out = null, line = 2) {
-  const { cols, rows, wet } = t;
+  const { cols, rows, wet, dug } = t;
   // the height and the water softened a little (half the cell itself, an eighth each of its four neighbours) before
   // the bands are taken: the cells' grid no longer shows in a contour, and a rake's grooves keep most of their depth
   if (!t.hs || t.hs.length !== cols * rows) {
@@ -401,6 +425,27 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       }
     }
   }
+  // the slope per cell (central differences of the softened height: smooth across cells), only for the spade's sand;
+  // a pixel takes it bilinearly, so the light on a hole or a heap has no cell-sized steps
+  if (dug) {
+    if (!t.gxs || t.gxs.length !== cols * rows) {
+      t.gxs = new Float32Array(cols * rows);
+      t.gys = new Float32Array(cols * rows);
+    }
+    for (let y = Math.max(0, box[1] - 2); y <= Math.min(rows - 1, box[3] + 2); y++) {
+      const u = y > 0 ? -cols : 0;
+      const d = y < rows - 1 ? cols : 0;
+      for (let x = Math.max(0, box[0] - 2); x <= Math.min(cols - 1, box[2] + 2); x++) {
+        const i = y * cols + x;
+        const l = x > 0 ? -1 : 0;
+        const r = x < cols - 1 ? 1 : 0;
+        t.gxs[i] = (h[i + r] - h[i + l]) / Math.max(1, r - l);
+        t.gys[i] = (h[i + d] - h[i + u]) / Math.max(1, (d - u) / cols);
+      }
+    }
+  }
+  const gxs = t.gxs;
+  const gys = t.gys;
   // a cell's band and wetness (band * 2 + wet, 8: water): a cell whose 3 x 3 is all one such look gives every pixel
   // round it that look without interpolating (most of the tray)
   const n = cols * rows;
@@ -413,7 +458,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
   for (let y = by0; y <= by1; y++) {
     for (let x = bx0; x <= bx1; x++) {
       const i = y * cols + x;
-      bs[i] = w[i] > 0.004 ? 8 : bandOf(h[i]) * 2 + (wet[i] > 0.5 ? 1 : 0);
+      bs[i] = w[i] > 0.004 ? 8 : dug && dug[i] ? 9 : bandOf(h[i]) * 2 + (wet[i] > 0.5 ? 1 : 0);
     }
   }
   const W = cols * sc;
@@ -430,7 +475,11 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
     t.cxBuf = new Int32Array(nx);
     t.axBuf = new Float32Array(nx);
   }
-  if (!t.lookBuf || t.lookBuf.length < nx * ny) t.lookBuf = new Uint8Array(nx * ny);
+  if (!t.lookBuf || t.lookBuf.length < nx * ny) {
+    t.lookBuf = new Uint8Array(nx * ny);
+    t.dugBuf = new Uint32Array(nx * ny);
+  }
+  const dugPix = t.dugBuf; // per pixel: its colour when the spade dug there (0: not)
   const cx = t.cxBuf;
   const ax = t.axBuf;
   const look = t.lookBuf; // per pixel: band * 2 + wet, or 8 + water tone
@@ -462,6 +511,7 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
         lastUni = ix > 0 && iy > 0 && bs[i] < 8 && uniform(i);
       }
       const o = py * nx + k;
+      dugPix[o] = 0;
       if (lastUni) {
         look[o] = bs[i];
         continue;
@@ -480,6 +530,12 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       const hv = h[i] * g00 + h[i + 1] * g10 + h[j] * g01 + h[j + 1] * g11;
       const wv = wet[i] * g00 + wet[i + 1] * g10 + wet[j] * g01 + wet[j + 1] * g11;
       look[o] = bandOf(hv) * 2 + (wv > 0.5 ? 1 : 0);
+      if (dug && (dug[i] | dug[i + 1] | dug[j] | dug[j + 1])) {
+        // the slope here, across and down (height per cell), from the four cells round the pixel
+        const gx = gxs[i] * g00 + gxs[i + 1] * g10 + gxs[j] * g01 + gxs[j + 1] * g11;
+        const gy = gys[i] * g00 + gys[i + 1] * g10 + gys[j] * g01 + gys[j + 1] * g11;
+        dugPix[o] = dugColour(hv, gx, gy, wv, ox0 + k, oy0 + py);
+      }
     }
   }
   // the colours, with the contours (only inside the box, the margin was for looking)
@@ -492,6 +548,10 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       const c = look[o];
       if (c >= 8) {
         pix[d] = WATERS[c - 8];
+        continue;
+      }
+      if (dugPix[o]) {
+        pix[d] = dugPix[o];
         continue;
       }
       const band = c >> 1;
