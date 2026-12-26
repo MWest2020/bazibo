@@ -1,0 +1,126 @@
+/* Moestuin: home tile, the menu picture, the line, the beds (a big one at 4-5, three buttons at 5-6), the tools (drag
+   or tap), the life cards and their numbered row at 6-7. Shared look in css/style.css; the dots are Klok kijken's. */
+
+#tile-moestuin .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-moestuin .tile-art svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.ms-menu-art { display: flex; justify-content: center; margin: 4px auto 8px; }
+.ms-menu-art svg { width: min(100%, 300px); height: auto; display: block; }
+.ms-ov { display: inline-flex; width: 220px; height: 100px; }
+.ms-ov svg { width: 100%; height: 100%; }
+.ms-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.ov-art .ms-ov-end { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ov-art .ms-ov-veg { display: flex; gap: 6px; }
+.ov-art .ms-ov-veg span { display: block; width: 56px; height: 56px; }
+.ov-art .ms-ov-veg svg { width: 100%; height: 100%; }
+.ov-art .ms-ov-stars { display: flex; gap: 6px; }
+
+#ms-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 14px; }
+.ms-say {
+  margin: 0;
+  width: min(100%, 560px);
+  min-height: 3.2em;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-s);
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.3;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.ms-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+
+.ms-beds { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 10px 8px 8px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 45%, #a7dc92 45%); }
+.ms-beds { position: relative; overflow: hidden; }
+.ms-sky { position: absolute; left: 0; right: 0; top: 0; height: 45%; pointer-events: none; }
+.ms-sky svg { width: 100%; height: 100%; display: block; }
+.ms-bed { z-index: 1; }
+/* the garden: sky over grass in the farm's colours (Speelplek's); the beds stand on the grass */
+.ms-beds.ms-k-order { align-items: center; background: #e9f7df; }
+.ms-bed {
+  position: relative;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 112px;
+  padding: 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--bz-radius-l);
+  background: rgba(255, 255, 255, 0.55);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
+  font: inherit;
+  color: var(--bz-ink);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.ms-bed.big { flex: none; width: 100%; max-width: 440px; min-height: 200px; cursor: default; box-shadow: none; background: transparent; }
+.ms-bed-art { display: block; width: 100%; aspect-ratio: 100 / 56; }
+.ms-bed-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* the big bed: its outline as thick as the tools' (3 px), not scaled up with the drawing */
+.ms-bed.big svg * { vector-effect: non-scaling-stroke; }
+.ms-bed.big svg [stroke="#28245c"] { stroke-width: 3px; }
+.ms-k-bed .ms-bed { min-height: 150px; }
+.ms-bed.over, .ms-bed.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
+.ms-bed.tried { background: var(--bz-paper); box-shadow: none; }
+.ms-bed:disabled { cursor: default; }
+
+.ms-options { flex: none; width: min(100%, 560px); display: flex; justify-content: center; gap: 10px; }
+.ms-tool, .ms-card, .ms-life {
+  flex: 1 1 0;
+  max-width: 160px;
+  min-height: 104px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
+  font: inherit;
+  color: var(--bz-ink);
+  cursor: pointer;
+  touch-action: none;
+  position: relative;
+}
+.ms-card { flex: none; width: clamp(120px, 34vmin, 170px); cursor: grab; z-index: 3; }
+.ms-card.given { visibility: hidden; }
+.ms-life { touch-action: manipulation; }
+.ms-life[hidden] { display: none; }
+.ms-tool-art, .ms-life-art { display: block; width: min(100%, 72px); aspect-ratio: 1; }
+.ms-tool-art svg, .ms-life-art svg { width: 100%; height: 100%; display: block; }
+.ms-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
+.ms-tool.tried, .ms-life.tried { background: var(--bz-paper); box-shadow: none; }
+.ms-tool.tried .ms-tool-art, .ms-life.tried .ms-life-art { opacity: 0.45; }
+.ms-tool.help, .ms-life.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
+.ms-drag.held { cursor: grabbing; z-index: 5; box-shadow: 0 10px 0 var(--bz-brand-edge), var(--bz-shadow); }
+
+/* 6-7: the row of numbered places the cards go into */
+.ms-row { width: 100%; display: flex; justify-content: center; gap: 8px; }
+.ms-slot { flex: 1 1 0; max-width: 110px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-l); border: 3px dashed var(--bz-ink-quiet); background: rgba(255, 255, 255, 0.6); }
+.ms-slot.filled { border-style: solid; border-color: var(--bz-group-acc); background: var(--bz-surface); }
+.ms-slot .ms-life-art { width: 86%; }
+.ms-slot-num { font-size: var(--bz-text-l, 1.6rem); font-weight: var(--bz-weight-head); color: var(--bz-ink-quiet); }
+
+@media (prefers-reduced-motion: no-preference) {
+  .ms-tool.help, .ms-life.help, .ms-bed.help { animation: ms-glow 1.4s ease-in-out infinite; }
+}
+@keyframes ms-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #ms-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; align-items: center; }
+  .ms-say, #ms-dots { grid-column: 1 / -1; }
+  .ms-beds { grid-row: 3; grid-column: 1; height: 100%; }
+  .ms-options { grid-row: 3; grid-column: 2; flex-wrap: wrap; }
+}

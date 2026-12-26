@@ -357,7 +357,7 @@ with the flag on and only then gives the games below `shell.grow`.
 
 - **Which games:** those with a clear set (`GAMES` in `web/js/groeibeloning.js`): Tafels and its Blikjes spuiten (a
   plant of its own), Klok kijken, Kangoeroe, Letters, Kleurenkermis (only Rustig with one child: never in a race or
-  shared by two), Kralenketting, Winkeltje, Keukentje, Verf mengen (not the Atelier) and Kaartpuzzel. Not Gevoelens
+  shared by two), Kralenketting, Winkeltje, Keukentje, Verf mengen (not the Atelier), Kaartpuzzel and the farm game Moestuin (flag `moestuin`). Not Gevoelens
   (Mark), not Afval sorteren (its guide Bloempje already grows a flower with each right answer), not Planeten (a round
   has two parts), and none of the board, free, reading, single-puzzle or action games (no set).
 - **The rules** (pure, `createGrowth`, `stepOf`): a game calls `grow.start()` when a set begins and passes its end card

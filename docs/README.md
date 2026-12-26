@@ -71,6 +71,8 @@ row in the README's games table.
 - [Eieren rapen / Collect the Eggs](games/eieren.md) (`eieren`)
 - [Wie hoort bij wie? / Who Belongs to Whom?](games/wiebijwie.md) (`wiebijwie`)
 - [Boerderijgeluiden / Farm Sounds](games/geluiden.md) (`geluiden`)
+- [Moestuin / Vegetable Garden](games/moestuin.md) (`moestuin`)
+- [Trekkerroute / Tractor Route](games/trekker.md) (`trekker`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
 - [Zweedse puzzel / Picture Crossword](games/zweeds.md) (`zweeds`)

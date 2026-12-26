@@ -175,6 +175,8 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | eieren | Eieren rapen | Eier sammeln |
 | wiebijwie | Wie hoort bij wie? | Wer gehört zu wem? |
 | geluiden | Boerderijgeluiden | Bauernhofgeräusche |
+| moestuin | Moestuin | Gemüsegarten |
+| trekker | Trekkerroute | Traktorweg |
 | winkel | Winkeltje | Kaufladen |
 | kermis | Kleurenkermis | Farbenkirmes* |
 | kaart | Kaartpuzzel | Kartenpuzzle |
