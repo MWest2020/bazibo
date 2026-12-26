@@ -4734,6 +4734,11 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-say, :where(html.groot-scherm) #ms-dots { grid-column: 1 / -1; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-beds { grid-row: 3; grid-column: 1; height: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options { grid-row: 3; grid-column: 2; flex-wrap: wrap; } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-beds { padding: calc(6px * var(--bz-ui)) calc(8px * var(--bz-ui)); } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big { min-height: 0; height: auto; } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big .ms-bed-art { height: 100%; width: auto; max-width: 100%; margin: 0 auto; } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-k-bed .ms-bed { min-height: 0; padding: calc(4px * var(--bz-ui)); } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; height: auto; width: auto; max-width: 100%; } }
 /* games/trekker/trekker.css */
 :where(html.groot-scherm) #tile-trekker .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
 :where(html.groot-scherm) .tw-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }
@@ -4751,13 +4756,13 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) #tw-cells { inset: 0; }
 :where(html.groot-scherm) .tw-cell { min-width: 0; min-height: 0; border-radius: calc(6px * var(--bz-ui)); }
 :where(html.groot-scherm) .tw-cell:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(-3px * var(--bz-ui)); }
-:where(html.groot-scherm) .tw-tools { flex: none; gap: calc(12px * var(--bz-ui)); margin-top: auto; }
+:where(html.groot-scherm) .tw-tools { flex: none; gap: calc(12px * var(--bz-ui)); }
 :where(html.groot-scherm) .tw-tool { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); padding: 0; }
 :where(html.groot-scherm) .tw-tool svg { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); }
 :where(html.groot-scherm) .tw-tool.help { outline: calc(4px * var(--bz-ui)) solid #ff8a3d; outline-offset: calc(2px * var(--bz-ui)); }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #tw-stage { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-say { grid-column: 1 / -1; } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-boardbox { grid-row: 2; grid-column: 1; height: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-boardbox { grid-row: 2; grid-column: 1; height: 100%; padding-top: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-tools { grid-row: 2; grid-column: 2; flex-direction: column; } }
 /* games/wiebijwie/wiebijwie.css */
 :where(html.groot-scherm) #tile-wiebijwie .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
