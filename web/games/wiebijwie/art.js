@@ -26,7 +26,7 @@ export function faceSvg(id) {
   // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card; never
   // closer than a twentieth of the card to its sides
   const big = ((x1 - x0) + (y1 - y0)) / 2;
-  const s = Math.max(big * (YOUNG.has(id) ? 1.75 : 1.2), (x1 - x0) * 1.1, (y1 - y0) * 1.1);
+  const s = Math.max(big * (YOUNG.has(id) ? 1.75 : 1.2), (x1 - x0) / 0.9, (y1 - y0 + 1) / 0.83);
   const cx = (x0 + x1) / 2;
   // every drawing's feet stand on y = -1 (the outline reaches 0): the grass starts there, at the same height on every card
   const ground = y1 - 1;

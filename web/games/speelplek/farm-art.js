@@ -78,7 +78,7 @@ ${leg(-11, -17, 5, '#e9e4ef', '#3d354b')}${leg(4, -17, 5, '#e9e4ef', '#3d354b')}
 <path d="M-11,-29 C-7,-30.6 -2,-29.4 -2,-25.4 C-2,-21.8 -7,-21 -9.6,-23.4 C-11.6,-25.4 -13,-28 -11,-29 Z" fill="#3d354b" stroke="none"/>
 <path d="M9,-36 C3.5,-39 0.5,-35 3.5,-32.4 C5.2,-31 8.4,-32.4 9,-34 Z" fill="#ffffff"/>
 <path d="M7,-34 C7,-41 13,-44.5 19,-43.5 C25.5,-42.5 28.5,-37 28,-30.5 C27.5,-24.5 23,-21 17.5,-21.6 C11.5,-22.2 7,-27.5 7,-34 Z" fill="#ffffff"/>
-<ellipse cx="23.5" cy="-26" rx="5.2" ry="4" fill="#ffc8da"/><circle cx="22" cy="-26.1" r="0.8" fill="${INK}" stroke="none"/><circle cx="25.1" cy="-26.1" r="0.8" fill="${INK}" stroke="none"/>
+<ellipse cx="23.5" cy="-26" rx="5.2" ry="4" fill="#ffb3c6"/><circle cx="22" cy="-26.1" r="0.8" fill="${INK}" stroke="none"/><circle cx="25.1" cy="-26.1" r="0.8" fill="${INK}" stroke="none"/>
 ${face(17.4, -35, 2.8)}`);
 
 const fleece = (cx, cy, rx, ry, n, r, fill) => {
@@ -103,7 +103,7 @@ const lam = () =>
 ${fleece(-0.5, -21, 10, 6.5, 10, 4.4, '#fff6e0')}
 <path d="M9,-27 C9,-32.5 13,-35 17,-34.3 C21,-33.6 22.8,-30 22.4,-26 C22,-21.6 19,-19 15.6,-19.4 C12,-19.8 9,-23 9,-27 Z" fill="#857a9b"/>
 <circle cx="12" cy="-33.6" r="3" fill="#fff6e0"/><circle cx="15.6" cy="-35" r="2.8" fill="#fff6e0"/>
-<path d="M10.6,-29 C7,-29 5,-26 6.4,-23.4 C8,-22.4 10,-24.4 10.8,-26.6 Z" fill="#776c8e"/>
+<path d="M10.6,-29 C7,-29 5,-26 6.4,-23.4 C8,-22.4 10,-24.4 10.8,-26.6 Z" fill="#857a9b"/>
 ${face(16.6, -27.6, 2)}<ellipse cx="21.2" cy="-23.6" rx="1.2" ry="0.9" fill="#c9607f" stroke="none"/>`);
 
 const varken = () =>
@@ -293,5 +293,5 @@ export const FARM_ART = Object.freeze({
 export function farmSvg(id, cls = '') {
   const fr = FARM_FRAMES[id];
   if (!fr || !FARM_ART[id]) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
-  return `<svg${cls ? ` class="${cls}"` : ''} viewBox="${fr[0] - 1} ${fr[1] - 1} ${fr[2] - fr[0] + 2} ${fr[3] - fr[1] + 2}" aria-hidden="true">${FARM_ART[id]}</svg>`;
+  return `<svg${cls ? ` class="${cls}"` : ''} viewBox="${[fr[0] - 1, fr[1] - 1, fr[2] - fr[0] + 2, fr[3] - fr[1] + 2].map((v) => +v.toFixed(2)).join(' ')}" aria-hidden="true">${FARM_ART[id]}</svg>`;
 }
