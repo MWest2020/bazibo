@@ -145,7 +145,7 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
   // where the sand goes: across the blade, a blade and a half away; the other side when that is off the tray
   const nx = -ay;
   const ny = ax;
-  const reach = r * 2.3;
+  const reach = r * 1.75; // the heap right against the hole's edge
   const off = (s) => {
     const hx = x + nx * reach * s;
     const hy = y + ny * reach * s;
@@ -159,7 +159,8 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
     // most. Their places follow the count of scoops (no clock, no random: the same in the tests)
     const n = (t.scoops = (t.scoops || 0) + 1);
     const j = ((n * 7) % 5) / 5 - 0.4; // each heap a little different
-    const lumps = [[0, 0, 0.52], [0.45 + j * 0.2, -0.4, 0.26], [-0.35, 0.45 + j * 0.25, 0.22]];
+    const q = ((n * 3) % 4) / 4 - 0.375;
+    const lumps = [[0.1, 0, 0.4], [0.55 + j * 0.3, -0.55 + q * 0.4, 0.22], [-0.2 + q * 0.3, 0.6 + j * 0.3, 0.2], [0.75, 0.2 + j * 0.5, 0.18]];
     let left = taken;
     lumps.forEach(([lx, ly, share], k) => {
       const v = k === lumps.length - 1 ? left : taken * share;

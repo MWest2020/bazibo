@@ -753,7 +753,12 @@ export function createRusttafel(shell) {
       } else if (tools.dig === 'water') {
         T.pourWater(tray, c.x, c.y);
         play(() => sfx.calmNote(7, 0.5));
-      } else if (tools.dig === 'graven') spadeScoop(f, c, 0, -1);
+      } else if (tools.dig === 'graven') {
+        // the first scoop waits for the way the finger goes (its heap then never lands in its own trench): on the first
+        // move, on a short hold, or when the finger lifts (a tap)
+        f.pend = { c, t: now };
+        spadeFollow(f);
+      }
       f.shh = now;
       if (tools.dig === 'harken') play(() => sfx.shh(0.5));
     } else if (act === 'vijver' && pond) {
@@ -797,13 +802,23 @@ export function createRusttafel(shell) {
       if (dist < 1e-3) return;
       if (tools.dig === 'harken') rakeTo(f, a, b);
       else if (tools.dig === 'graven') {
+        if (f.pend) {
+          const p = f.pend;
+          f.pend = null;
+          f.sd = 0;
+          f.sdx = b.x - p.c.x;
+          f.sdy = b.y - p.c.y;
+          spadeScoop(f, p.c, f.sdx, f.sdy);
+          return;
+        }
         // the spade: a new scoop each blade's width the finger goes (they run into a trench), the blade along the way
         spadeFollow(f);
         f.sd = (f.sd || 0) + dist;
         f.sdx = (f.sdx || 0) * 0.5 + (b.x - a.x);
         f.sdy = (f.sdy || 0) * 0.5 + (b.y - a.y);
         // a fast finger: every blade's width along the way, so the trench has no gaps
-        const stepC = scoopR() * 1.1;
+        // a blade's width, give or take a quarter (by the count of scoops), so a trench is no row of stamps
+        const stepC = scoopR() * (0.9 + (((tray.scoops || 0) * 5) % 4) * 0.12);
         let left = f.sd - stepC;
         while (left >= 0) {
           const u = Math.max(0, Math.min(1, 1 - left / dist));
@@ -1067,6 +1082,10 @@ export function createRusttafel(shell) {
   }
 
   function touchUp(f) {
+    if (f.pend && act === 'graven' && tray) {
+      spadeScoop(f, f.pend.c, 0, -1); // a tap: one scoop, the blade straight up
+      f.pend = null;
+    }
     spadeOff(f.id);
     if (act === 'lichtjes') play(() => sfx.calmChord(Math.round((f.x / Math.max(1, size.w)) * 4), 0.8));
     else if (act === 'kleurenwind' && wind) SC.windEnd(wind, f.id);
@@ -1130,6 +1149,10 @@ export function createRusttafel(shell) {
     }
     if (act === 'graven' && tray) {
       for (const f of list) {
+        if (f.pend && now - f.pend.t > 250) {
+          spadeScoop(f, f.pend.c, 0, -1); // held still: one scoop, the blade straight up
+          f.pend = null;
+        }
         if (tools.dig === 'water' && !f.greet) {
           const c = toCell(f, tray.cols, tray.rows);
           T.pourWater(tray, c.x, c.y, 0.05);
@@ -1260,7 +1283,8 @@ export function createRusttafel(shell) {
     } else if (act === 'lichtjes' && lights && glow) {
       const ctx = fx.getContext('2d');
       ctx.setTransform(size.k, 0, 0, size.k, 0, 0);
-      SC.drawLights(ctx, lights, glow, [...fingers.values()]);
+      // no finger ring over Bol's laughing face
+      SC.drawLights(ctx, lights, glow, [...fingers.values()].filter((f) => !onFriend(f)));
     } else if (act === 'kleurenwind' && wind) {
       const ctx = fx.getContext('2d');
       // the ribbons' paper only while there are ribbons, and once more after the last one went

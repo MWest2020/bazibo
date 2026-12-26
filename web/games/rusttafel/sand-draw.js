@@ -373,7 +373,7 @@ const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND
 // a furrow, flat sand, a ridge: the bands' own colours, so the edge of a hole meets the flat sand without a seam), lit
 // from the upper left by the slope (the hole's upper left wall in shade, a heap's upper left side in the light) and a
 // fine grain where it is not flat.
-const RAMP_H = [[0.3, '#c08f50'], [DEEP, '#cf9d5a'], [0.8, '#e3b874'], [BASE, '#f2cf8f'], [1.3, '#f5d89f'], [1.8, '#f7deae']].map(([v, h]) => [v, hexRgb(h)]);
+const RAMP_H = [[0.3, '#c08f50'], [DEEP, '#cf9d5a'], [0.8, '#e3b874'], [BASE, '#f2cf8f'], [1.3, '#f2d498'], [1.8, '#f4d9a4']].map(([v, h]) => [v, hexRgb(h)]);
 const DUG_LIGHT = 0.6; // how strongly a slope (height per cell) lights or shades
 // the height's colour, looked up (LUT_N steps from RAMP_H's lowest to its highest height), and a fixed grain table
 const LUT_N = 256;
@@ -423,7 +423,7 @@ export function dugColour(hv, gx, gy, wetv, px, py) {
   n = n < 0 ? 0 : n > LUT_N - 1 ? LUT_N - 1 : n;
   // light from the upper left: a slope rising to the right or down faces it
   let lit = 1 + DUG_LIGHT * (gx + gy) * 0.7;
-  lit = lit < 0.8 ? 0.8 : lit > 1.1 ? 1.1 : lit;
+  lit = lit < 0.8 ? 0.8 : lit > 1.07 ? 1.07 : lit;
   if (wetv > 0.5) lit *= 0.93;
   // grain, only where the sand is not flat (so the edge of a hole or a heap never shows a seam on the flat sand)
   const dh = hv > BASE ? hv - BASE : BASE - hv;

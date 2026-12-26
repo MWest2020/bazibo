@@ -21375,7 +21375,7 @@ def rusttafel_full(browser, base, problems):
     # the finger, gone when it lifts; a drag scoops on along its way; sand moved, never made or lost
     x, y = rt_at(page, 0.3, 0.2)
     rt_touch(cdp, "touchStart", [(1, x, y)])
-    page.wait_for_timeout(200)
+    page.wait_for_timeout(450)  # held still: the scoop after 250 ms (a tap scoops when it lifts, a drag on its first move)
     st = rt_state(page)
     if st["scoops"] != 1 or st["spades"] != 1 or page.locator("#rt-area .rt-spade").count() != 1:
         problems.append(f"{label}: a tap with the spade: {st['scoops']} scoops, {st['spades']} spades")

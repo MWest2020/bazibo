@@ -121,10 +121,10 @@ const RAMP = [[128, 84, 42], [176, 124, 66], [206, 156, 90], [226, 186, 122], [2
 const MOULD = {
   // the silhouette's sand paths (the tower without its pole and pennant), grooves pressed in, bumps, the form, the
   // pie's flat top, the edge blur (box units), the dome's blur, and crumbs round the foot [x, y, r]
-  toren: { sand: [2], grooves: SHAPES.toren.lines.map(([d]) => d).concat(['M14.7 20.2H33.3', 'M15.2 15.6H32.8']), bumps: [], form: 'cylinder', top: null, dome: 2.2, crumbs: [[10.5, 42.6, 1.3], [37.6, 42.2, 1.1], [35.2, 43.6, 0.8], [13.4, 43.8, 0.7]] },
-  taart: { sand: [0], grooves: ['M17.52 23.2L15.48 42.5', 'M21.84 23.2L21.16 42.5', 'M26.16 23.2L26.84 42.5', 'M30.48 23.2L32.52 42.5'], bumps: [], form: 'cylinder', top: 'M13.2 23.2A10.8 3.6 0 0 1 34.8 23.2A10.8 3.6 0 0 1 13.2 23.2z', dome: 2.2, crumbs: [[7.8, 42.2, 1.2], [40.4, 42, 1.1], [38, 43.6, 0.7], [10.6, 43.8, 0.8]] },
-  schelp: { sand: [0, 1], grooves: SHAPES.schelp.lines.map(([d]) => d).concat(['M19.4 38.2h9.2']), bumps: [], form: 'dome', top: null, dome: 5, crumbs: [[13.2, 41.8, 1.1], [34.6, 42.2, 1.2], [31.6, 43.6, 0.7]] },
-  zeester: { sand: [0], grooves: [], bumps: SHAPES.zeester.dots.map(([x, y, r]) => [x, y, r * 1.25]), form: 'dome', top: null, dome: 4.4, crumbs: [[6.4, 26.4, 1], [41.4, 27.2, 1.1], [24, 41.6, 0.9]] },
+  toren: { sand: [2], grooves: SHAPES.toren.lines.map(([d]) => d).concat(['M14.7 20.2H33.3', 'M15.2 15.6H32.8']), bumps: [], form: 'cylinder', top: null, dome: 2.2, crumbs: [[10.5, 42.6, 1.8], [37.6, 42.2, 1.6], [35.2, 43.6, 1.3], [13.4, 43.8, 1.2]] },
+  taart: { sand: [0], grooves: ['M17.52 23.2L15.48 42.5', 'M21.84 23.2L21.16 42.5', 'M26.16 23.2L26.84 42.5', 'M30.48 23.2L32.52 42.5'], bumps: [], form: 'cylinder', top: 'M13.2 23.2A10.8 3.6 0 0 1 34.8 23.2A10.8 3.6 0 0 1 13.2 23.2z', dome: 2.2, crumbs: [[7.8, 42.2, 1.7], [40.4, 42, 1.6], [38, 43.6, 1.2], [10.6, 43.8, 1.3]] },
+  schelp: { sand: [0, 1], grooves: SHAPES.schelp.lines.map(([d]) => d).concat(['M19.4 38.2h9.2']), bumps: [], form: 'dome', top: null, dome: 5, crumbs: [[13.2, 41.8, 1.6], [34.6, 42.2, 1.7], [31.6, 43.6, 1.2]] },
+  zeester: { sand: [0], grooves: [], bumps: SHAPES.zeester.dots.map(([x, y, r]) => [x, y, r * 1.25]), form: 'dome', top: null, dome: 4.4, crumbs: [[6.4, 26.4, 1.5], [41.4, 27.2, 1.6], [24, 41.6, 1.4]] },
 };
 
 // grain: a table of fixed random values (a small seeded generator, the same every time), tiled; much cheaper than a
@@ -338,7 +338,7 @@ function sandBody(doc, kind, W) {
       let lit = Math.max(0, nx * lx + ny * ly + nz * lz);
       if (top && top[i] > 0.5) lit = Math.min(1, lit + 0.12);
       // a soft darker rim where the sand turns away (no ink), and the foot in its own shadow
-      lit *= 0.72 + 0.28 * smooth(0.5, 0.92, soft[i]);
+      lit *= 0.8 + 0.2 * smooth(0.5, 0.92, soft[i]);
       lit -= 0.1 * smooth((sh.foot - 5) * k, sh.foot * k, y);
       // grain: a soft mottling and fine specks, darker and lighter
       lit += (vnoise(x, y, 2.6 * k, seed + 7) - 0.5) * 0.12 + (hash(x, y, seed + 3) - 0.5) * 0.1;

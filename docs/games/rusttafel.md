@@ -106,12 +106,13 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
 - **Zandbak** (full version; v2 "Graven en bouwen"), Mark's top-down tray: a height field seen from above, drawn as
   four flat bands (a ridge, flat sand, a furrow and the deep, darker second sand) with a contour line where a furrow
   meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven** is a real spade (Mark, 25 Dec 2026: "een schepje moet echt een
-  schepje zijn. Nu is het meer een vinger"): a tap is one scoop, a hole the shape of the blade (a shield, square at the handle's end and narrowing to a
+  schepje zijn. Nu is het meer een vinger"): a tap is one scoop (it waits for the way the finger goes: the first move, a short hold or the lift, so its heap never
+  lands in its own trench), a hole the shape of the blade (a shield, square at the handle's end and narrowing to a
   rounded point ahead, steep damp walls, down into the darker deep sand at its middle; scooped again it goes deeper, down to the floor) with all its
-  sand thrown a blade and a half to the side as three lumps of a heap (to the right; near the edge to the left). The
+  sand thrown right against its edge as four lumps of a heap (to the right; near the edge to the left). The
   spade's holes and heaps are drawn as moulded sand like the shapes, not as bands with a contour: one colour along the
   height, lit from the upper left by the slope (smooth across cells), with fine grain (`dug` in tray.js, `dugColour` in
-  sand-draw.js); the rake's grooves and the old furrows keep their look. A finger that goes on scoops again every blade's width along its way, so the holes run into a trench with the
+  sand-draw.js); the rake's grooves and the old furrows keep their look. A finger that goes on scoops again every blade's width (give or take a quarter) along its way, so the holes run into a trench with the
   heaps along one side. A toy spade (the tool's picture) stands over the finger: each scoop it goes in, levers and throws
   towards the heap (quicker than the calm fades: it is the finger's own motion, as a ribbon follows it), and it fades
   slowly when the finger lifts (with reduced motion it only stands there). Each scoop a soft

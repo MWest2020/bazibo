@@ -436,7 +436,7 @@ test('the spade is a real spade: a scoop digs a hole the blade\'s shape and thro
   assert.equal(r.side, 1);
   assert.ok(Math.abs(T.totals(t).sand - before) < 1e-6, 'none made or lost');
   assert.ok(t.h[35 * 90 + 30] < T.DEEP, 'a hole, down into the darker deep sand at its middle');
-  assert.ok(r.hx > 30 + T.SCOOP_R * 1.8 && Math.abs(r.hy - 35) < 1e-9, 'the heap lies beside it, to the right of a blade going up');
+  assert.ok(r.hx > 30 + T.SCOOP_R * 1.5 && Math.abs(r.hy - 35) < 1e-9, 'the heap lies beside it, against its edge, to the right of a blade going up');
   const hx = Math.round(r.hx);
   assert.ok(t.h[35 * 90 + hx] > T.BASE + T.BAND_STEP, 'a heap beside the hole');
   // the heap is beside the hole, not round it as a finger's furrow: nothing heaped on its other side
