@@ -77,6 +77,9 @@ export function createRusttafel(shell) {
   let wind = null;
   let glow = null;
   let traySc = 1; // tray pixels per cell, each way
+  // the play area's place on the page, measured when a finger goes down (not on every move: a move also moves the
+  // spade, and measuring after that would make the browser work out the page again each time)
+  let areaRect = null;
   // the tray's contour lines: about 2 CSS px wide, in tray pixels
   const trayLine = () => (tray ? Math.max(2, Math.round((2 * traySc * tray.cols) / Math.max(1, size.w))) : 2);
   let tileImg = null; // one tile's pixels on their way to the canvas
@@ -499,6 +502,7 @@ export function createRusttafel(shell) {
     const dpr = Math.min(2, globalThis.devicePixelRatio || 1);
     const same = Math.abs(r.width - size.w) < 1 && Math.abs(r.height - size.h) < 1 && dpr === size.dpr;
     size = { w: r.width, h: r.height, dpr };
+    areaRect = null;
     if (!same) letGo(); // a new scene for the new size: no finger holds a ribbon or a light of the old one
     for (const c of [fx, base, top]) {
       c.style.width = `${r.width}px`;
@@ -558,7 +562,8 @@ export function createRusttafel(shell) {
     } else if (act === 'graven') {
       if (!same || !tray) {
         const g = T.gridFor(r.width, r.height, TRAY_CELLS);
-        tray = T.createTray(g.cols, g.rows);
+        // a new size (the screen turned): the same holes, heaps, water and shapes, scaled, never wiped
+        tray = tray ? T.resizeTray(tray, g.cols, g.rows) : T.createTray(g.cols, g.rows);
         // a few pixels per cell (each about 1.6 device pixels), so the bands' edges and contours are smooth lines (drawTray)
         traySc = Math.max(3, Math.min(4, Math.round(((r.width / g.cols) * dpr) / 1.6)));
         fx.width = g.cols * traySc;
@@ -648,9 +653,6 @@ export function createRusttafel(shell) {
 
   // ---------- fingers ----------
 
-  // the play area's place on the page, measured when a finger goes down (not on every move: a move also moves the
-  // spade, and measuring after that would make the browser work out the page again each time)
-  let areaRect = null;
   function pointOf(e) {
     const r = (areaRect = area.getBoundingClientRect());
     return { x: e.clientX - r.left, y: e.clientY - r.top };
@@ -740,7 +742,7 @@ export function createRusttafel(shell) {
     const now = performance.now();
     if (act === 'strooien') {
       f.shh = now;
-      play(() => sfx.shh(0.6));
+      if (!onFriend(f)) play(() => sfx.shh(0.6));
     } else if (act === 'graven' && tray) {
       const c = toCell(f, tray.cols, tray.rows);
       f.greet = onFriend(f); // a finger on Blokje greets it: no tool until it leaves Blokje
@@ -774,6 +776,10 @@ export function createRusttafel(shell) {
   function touchMove(f) {
     const now = performance.now();
     if (act === 'graven' && tray) {
+      if (!f.greet && onFriend(f)) {
+        f.greet = true; // slid onto Blokje: it greets, the tool rests there
+        return;
+      }
       if (f.greet) {
         if (onFriend(f)) return;
         // off Blokje: the tool starts here
@@ -886,8 +892,9 @@ export function createRusttafel(shell) {
     const el = spadeFollow(f);
     // which way the sand flies on the screen: towards the heap
     const way = res.hx - c.x < -0.5 ? -1 : 1;
-    if (!reduced() && el.firstChild.animate) {
-      el.firstChild.animate(
+    // a new swing only once the last one is done (a fast drag scoops more often than the spade swings)
+    if (!reduced() && el.firstChild.animate && !(el.swing && el.swing.playState === 'running')) {
+      el.swing = el.firstChild.animate(
         [
           { transform: `translateY(-14px) rotate(${-8 * way}deg)` },
           { transform: 'translateY(3px) rotate(0deg) scale(0.96)', offset: 0.3 },

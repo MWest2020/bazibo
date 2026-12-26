@@ -410,7 +410,7 @@ export function friendPlace(act, w, h) {
     // Bol outside the window, peeking over the sill (its head and hands; the sill hides the rest)
     const { gx, gy, gw, gh, u } = sandWindow(w, h);
     const bol = A.friendArt('bol');
-    const bk = (gh * 0.6) / (bol.box[3] - bol.box[1]);
+    const bk = (gh * 0.6) / 56; // its head and hands 60% of the glass's height (its box reaches lower: the sill hides that)
     const X = gx + gw * 0.56 - 50 * bk;
     const Y = gy + gh - 77 * bk;
     const [x0, y0, x1, y1] = bol.box;

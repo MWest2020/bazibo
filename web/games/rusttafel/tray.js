@@ -130,7 +130,7 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
       const u = (ox * ay - oy * ax) / a; // across
       const v = (ox * ax + oy * ay) / b; // along
       // a blade's hole: square at the handle's end, narrowing to a rounded point ahead (a shield, not an ellipse)
-      const fw = v > 0 ? 1 - 0.42 * v * v : 1;
+      const fw = v > 0 ? Math.max(0.3, 1 - 0.42 * v * v) : 1;
       const d = Math.cbrt(Math.abs(u / fw) ** 3 + Math.abs(v) ** 3);
       const i = gy * cols + gx;
       if (d < 1.25) t.dug[i] = 1;
@@ -169,8 +169,10 @@ export function scoop(t, x, y, dx = 0, dy = -1, r = SCOOP_R, side = 1, depth = S
       const py = hy + (ny * side * lx + ay * ly) * r * 0.6;
       mound(t, px, py, r * (k ? 0.5 : 0.7), v);
     });
-    const M = reach + r * 2;
-    touchBox(t, x - M, y - M, x + M, y + M);
+    // drawn again: the hole and the heap (not the whole square round both)
+    touchBox(t, x - R, y - R, x + R, y + R);
+    const M = r * 1.8;
+    touchBox(t, hx - M, hy - M, hx + M, hy + M);
   } else touchBox(t, x - R, y - R, x + R, y + R);
   t.active = 1;
   t.dirty = true;
@@ -306,6 +308,35 @@ function knock(t, x, y) {
     for (let gx = Math.max(0, Math.floor(hit.x - hit.r - 1)); gx <= Math.min(cols - 1, Math.ceil(hit.x + hit.r + 1)); gx++) wet[idx(t, gx, gy)] *= 0.25;
   }
   touchBox(t, hit.x - hit.r - 1, hit.y - hit.r - 1, hit.x + hit.r + 1, hit.y + hit.r + 1);
+}
+
+/**
+ * The same tray in another size (the screen turned or resized): every cell takes the nearest old cell's sand, water,
+ * wetness and spade marks, and the shapes keep their places (scaled), so nothing a child made is wiped.
+ */
+export function resizeTray(from, cols, rows) {
+  const t = createTray(cols, rows);
+  const sx = from.cols / cols;
+  const sy = from.rows / rows;
+  for (let y = 0; y < rows; y++) {
+    const o = Math.min(from.rows - 1, Math.floor((y + 0.5) * sy)) * from.cols;
+    for (let x = 0; x < cols; x++) {
+      const j = o + Math.min(from.cols - 1, Math.floor((x + 0.5) * sx));
+      const i = y * cols + x;
+      t.h[i] = from.h[j];
+      t.w[i] = from.w[j];
+      t.wet[i] = from.wet[j];
+      t.dug[i] = from.dug[j];
+    }
+  }
+  const k = Math.sqrt(sx * sy);
+  t.shapes = from.shapes.map((c) => ({ ...c, x: c.x / sx, y: c.y / sy, r: c.r / k }));
+  t.shapeId = from.shapeId;
+  t.scoops = from.scoops;
+  t.wetBox = t.w.some((v) => v > 0);
+  t.shapesChanged = true;
+  touchBox(t, 0, 0, cols - 1, rows - 1);
+  return t;
 }
 
 /** The bucket: water poured at (x, y). */
@@ -489,12 +520,14 @@ export function step(t) {
     }
   }
   // what each cell looks like (its water's tone, wet or dry, its sand's band): a cell that looks different is drawn again
-  if (!t.look || t.look.length !== h.length) t.look = new Uint8Array(h.length).fill(FLAT_LOOK);
+  if (!t.look || t.look.length !== h.length) t.look = new Uint16Array(h.length).fill(FLAT_LOOK);
+  const dug = t.dug;
   for (let y = ly0; y <= ly1; y++) {
     for (let x = lx0; x <= lx1; x++) {
       const i = y * cols + x;
       const v = h[i];
-      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3);
+      // the spade's sand is shaded by its exact height: its look counts the height in steps of 0.05 as well (a finer change is less than a shade)
+      const c = waterClass(w[i]) | (wet[i] > 0.5 ? 4 : 0) | ((v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND_STEP ? 3 : 2) << 3) | (dug[i] ? 32 | (Math.min(1023, (v * 20) | 0) << 6) : 0);
       if (c !== t.look[i]) {
         t.look[i] = c;
         shown(x, y);

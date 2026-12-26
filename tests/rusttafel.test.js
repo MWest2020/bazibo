@@ -460,6 +460,51 @@ test('the spade is a real spade: a scoop digs a hole the blade\'s shape and thro
   const rg = T.scoop(g, 50, 30, 1, 0);
   assert.ok(rg.hy > 30 + T.SCOOP_R && Math.abs(rg.hx - 50) < 1e-9, 'thrown across the blade');
   assert.equal(g.shapes.length, 0, 'the spade through a shape knocks it down');
+  // the screen turned: the same holes, heaps and shapes, scaled
+  const tt = T.createTray(90, 70);
+  T.scoop(tt, 30, 35);
+  T.shape(tt, 60, 30, 'zeester');
+  const turned = T.resizeTray(tt, 70, 90);
+  assert.ok(Math.abs(T.totals(turned).sand / (70 * 90) - T.totals(tt).sand / (90 * 70)) < 0.01, 'the same sand per cell');
+  assert.ok(turned.h[Math.round(35 * 90 / 70) * 70 + Math.round(30 * 70 / 90)] < T.DEEP, 'the hole is there');
+  assert.equal(turned.shapes.length, 1);
+  assert.ok(Math.abs(turned.shapes[0].x - 60 * 70 / 90) < 1e-9, 'the starfish in its place');
+});
+
+test('the spade\'s shaded sand is drawn again wherever it changes: drawn tile by tile it equals a whole drawing, also after Weer rustig', () => {
+  const t = T.createTray(70, 60);
+  const sc = 3;
+  const W = 70 * sc;
+  const pix = new Uint32Array(W * 60 * sc);
+  drawTray(t, pix, undefined, sc, null, 2);
+  T.takeTiles(t);
+  const byTiles = () => {
+    for (const b of T.takeTiles(t)) drawTray(t, pix, b, sc, null, 2);
+  };
+  const whole = () => {
+    const p = new Uint32Array(pix.length);
+    drawTray(t, p, undefined, sc, null, 2);
+    return p;
+  };
+  // a pixel off by more than a shade (a few levels in a channel); a light step of a slope change too small to count is fine
+  const ch = (v, k) => (v >>> (k * 8)) & 255;
+  const diff = (a, b, tol = 6) => a.reduce((n, v, i) => n + ([0, 1, 2].some((k) => Math.abs(ch(v, k) - ch(b[i], k)) > tol) ? 1 : 0), 0);
+  for (let x = 10; x < 60; x += 4) {
+    T.scoop(t, x, 30, 1, 0);
+    T.step(t);
+    byTiles();
+  }
+  for (let k = 0; k < 300 && t.active; k++) {
+    T.step(t);
+    byTiles();
+  }
+  assert.equal(diff(pix, whole()), 0, 'dug and settled');
+  T.calm(t);
+  for (let k = 0; k < 200 && t.active; k++) {
+    T.step(t);
+    byTiles();
+  }
+  assert.equal(diff(pix, whole(), 0), 0, 'after Weer rustig: no old shading left, not one pixel');
 });
 
 test('every scene but Kleurenwind has its friend inside the scene; laughing it keeps its box and its kind face', () => {

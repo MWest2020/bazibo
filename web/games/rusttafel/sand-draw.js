@@ -375,22 +375,63 @@ const bandOf = (v) => (v < DEEP ? 0 : v < BASE - BAND_STEP ? 1 : v > BASE + BAND
 // fine grain where it is not flat.
 const RAMP_H = [[0.3, '#c08f50'], [DEEP, '#cf9d5a'], [0.8, '#e3b874'], [BASE, '#f2cf8f'], [1.3, '#f5d89f'], [1.8, '#f7deae']].map(([v, h]) => [v, hexRgb(h)]);
 const DUG_LIGHT = 0.6; // how strongly a slope (height per cell) lights or shades
-function dugColour(hv, gx, gy, wetv, px, py) {
-  let k = 1;
-  while (k < RAMP_H.length - 1 && hv > RAMP_H[k][0]) k++;
-  const [v0, c0] = RAMP_H[k - 1];
-  const [v1, c1] = RAMP_H[k];
-  const f = Math.min(1, Math.max(0, (hv - v0) / (v1 - v0)));
+// the height's colour, looked up (LUT_N steps from RAMP_H's lowest to its highest height), and a fixed grain table
+const LUT_N = 256;
+const LUT_LO = RAMP_H[0][0];
+const LUT_HI = RAMP_H[RAMP_H.length - 1][0];
+const LUT = (() => {
+  const out = new Float32Array(LUT_N * 3);
+  for (let n = 0; n < LUT_N; n++) {
+    const hv = LUT_LO + ((LUT_HI - LUT_LO) * n) / (LUT_N - 1);
+    let k = 1;
+    while (k < RAMP_H.length - 1 && hv > RAMP_H[k][0]) k++;
+    const [v0, c0] = RAMP_H[k - 1];
+    const [v1, c1] = RAMP_H[k];
+    const f = Math.min(1, Math.max(0, (hv - v0) / (v1 - v0)));
+    for (let j = 0; j < 3; j++) out[n * 3 + j] = c0[j] + (c1[j] - c0[j]) * f;
+  }
+  return out;
+})();
+const NOISE = (() => {
+  const g = new Float32Array(64 * 64);
+  let v = 0x1234abcd;
+  for (let i = 0; i < g.length; i++) {
+    v = (Math.imul(v, 1664525) + 1013904223) >>> 0;
+    g[i] = (v / 4294967296 - 0.5) * 0.09;
+  }
+  return g;
+})();
+// the colour per height step and light step, packed: one look-up per pixel
+const LIT_N = 32;
+const LIT_LO = 0.72;
+const LIT_HI = 1.18;
+const DUG = (() => {
+  const out = new Uint32Array(LUT_N * LIT_N);
+  for (let n = 0; n < LUT_N; n++) {
+    for (let q = 0; q < LIT_N; q++) {
+      const lit = LIT_LO + ((LIT_HI - LIT_LO) * q) / (LIT_N - 1);
+      out[n * LIT_N + q] = abgr(LUT[n * 3] * lit, LUT[n * 3 + 1] * lit, LUT[n * 3 + 2] * lit);
+    }
+  }
+  return out;
+})();
+const H_SCALE = (LUT_N - 1) / (LUT_HI - LUT_LO);
+const L_SCALE = (LIT_N - 1) / (LIT_HI - LIT_LO);
+/** The spade's sand at a pixel: its height's colour, lit by its slope (gx, gy), darker wet, with grain where not flat. */
+export function dugColour(hv, gx, gy, wetv, px, py) {
+  let n = ((hv - LUT_LO) * H_SCALE) | 0;
+  n = n < 0 ? 0 : n > LUT_N - 1 ? LUT_N - 1 : n;
   // light from the upper left: a slope rising to the right or down faces it
   let lit = 1 + DUG_LIGHT * (gx + gy) * 0.7;
   lit = lit < 0.8 ? 0.8 : lit > 1.1 ? 1.1 : lit;
   if (wetv > 0.5) lit *= 0.93;
   // grain, only where the sand is not flat (so the edge of a hole or a heap never shows a seam on the flat sand)
-  const away = Math.min(1, Math.abs(hv - BASE) / 0.12 + Math.abs(gx) * 4 + Math.abs(gy) * 4);
-  let n = (Math.imul(px, 73856093) ^ Math.imul(py, 19349663)) >>> 0;
-  n = (Math.imul(n ^ (n >>> 13), 1274126177) >>> 0) & 1023;
-  lit *= 1 + (n / 1023 - 0.5) * 0.09 * away;
-  return abgr((c0[0] + (c1[0] - c0[0]) * f) * lit, (c0[1] + (c1[1] - c0[1]) * f) * lit, (c0[2] + (c1[2] - c0[2]) * f) * lit);
+  const dh = hv > BASE ? hv - BASE : BASE - hv;
+  const away = dh * 8.3 + (gx < 0 ? -gx : gx) * 4 + (gy < 0 ? -gy : gy) * 4;
+  lit *= 1 + NOISE[((py & 63) << 6) | (px & 63)] * (away > 1 ? 1 : away);
+  let q = ((lit - LIT_LO) * L_SCALE + 0.5) | 0;
+  q = q < 0 ? 0 : q > LIT_N - 1 ? LIT_N - 1 : q;
+  return DUG[n * LIT_N + q];
 }
 
 /**
@@ -458,7 +499,8 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
   for (let y = by0; y <= by1; y++) {
     for (let x = bx0; x <= bx1; x++) {
       const i = y * cols + x;
-      bs[i] = w[i] > 0.004 ? 8 : dug && dug[i] ? 9 : bandOf(h[i]) * 2 + (wet[i] > 0.5 ? 1 : 0);
+      // the spade's sand where it is not flat (flat sand there looks as flat sand anywhere: the quick way below)
+      bs[i] = w[i] > 0.004 ? 8 : dug && dug[i] && (h[i] > BASE + 0.02 || h[i] < BASE - 0.02) ? 9 : bandOf(h[i]) * 2 + (wet[i] > 0.5 ? 1 : 0);
     }
   }
   const W = cols * sc;
@@ -531,10 +573,12 @@ export function drawTray(t, pix, box = [0, 0, t.cols - 1, t.rows - 1], sc = 1, o
       const wv = wet[i] * g00 + wet[i + 1] * g10 + wet[j] * g01 + wet[j + 1] * g11;
       look[o] = bandOf(hv) * 2 + (wv > 0.5 ? 1 : 0);
       if (dug && (dug[i] | dug[i + 1] | dug[j] | dug[j + 1])) {
-        // the slope here, across and down (height per cell), from the four cells round the pixel
-        const gx = gxs[i] * g00 + gxs[i + 1] * g10 + gxs[j] * g01 + gxs[j + 1] * g11;
-        const gy = gys[i] * g00 + gys[i + 1] * g10 + gys[j] * g01 + gys[j + 1] * g11;
-        dugPix[o] = dugColour(hv, gx, gy, wv, ox0 + k, oy0 + py);
+        if (bs[i] === 9 || bs[i + 1] === 9 || bs[j] === 9 || bs[j + 1] === 9) {
+          // the slope here, across and down (height per cell), from the four cells round the pixel
+          const gx = gxs[i] * g00 + gxs[i + 1] * g10 + gxs[j] * g01 + gxs[j + 1] * g11;
+          const gy = gys[i] * g00 + gys[i + 1] * g10 + gys[j] * g01 + gys[j + 1] * g11;
+          dugPix[o] = dugColour(hv, gx, gy, wv, ox0 + k, oy0 + py);
+        } else dugPix[o] = BANDS[look[o] >> 1][look[o] & 1]; // flat sand the spade touched: no contour line round a heap
       }
     }
   }
