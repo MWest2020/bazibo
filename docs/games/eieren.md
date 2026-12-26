@@ -25,6 +25,9 @@ Behind the release flag `eieren`: `'test'` (acceptance only) since 26 Dec 2026, 
   front eggs; never above the rim or the handle (tested in `tests/eieren.test.js`). The fewer eggs, the bigger they are
   drawn. The home tile's basket is the same drawing. On a short phone (320x568) the counting basket is as big as the yard
   leaves room for, so its eggs and sign are never cut off at the yard's top.
+- The yard stands in a farm (`yardSvg`, Dieren voeren's `farmBackdropSvg` with `yard`, on the same "empty background"
+  complaint): sky, hills, the henhouse's side behind the fence and the hen on the grass in front of it, the meadow's edge
+  in the middle so the baskets stand on the grass. Nothing in it moves; it is drawn once.
 - The kinds of egg (`KINDS`): yellow with dots, blue with stripes, pink with a zigzag, green with hearts. Each differs
   by colour and by an ink pattern, so colour is never the only cue (tested).
 - Six rounds per age: six eggs, or six baskets to count. Stars count mistakes only (once per egg, or per basket). The

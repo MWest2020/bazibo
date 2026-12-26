@@ -17,9 +17,12 @@
 
 #eg-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 22px; }
 /* the yard: sky over grass in the farm's colours (Speelplek's); the baskets stand on the grass, the nest in front */
-.eg-yard { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 55%, #a7dc92 55%); padding: 10px 8px 8px; position: relative; overflow: hidden; }
-.eg-hen { position: absolute; left: 10px; top: 10px; width: 72px; height: 70px; pointer-events: none; }
-.eg-hen svg { width: 100%; height: 100%; display: block; }
+/* the yard: Dieren voeren's farm behind it (yardSvg: sky, hills, the henhouse's side, the fence, the hen on the grass),
+   the baskets standing on the meadow, the nest in front */
+.eg-yard { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 50%, #a7dc92 50%); padding: 10px 8px 8px; position: relative; overflow: hidden; }
+.eg-bg { position: absolute; inset: 0; pointer-events: none; }
+.eg-bg svg { width: 100%; height: 100%; display: block; }
+.eg-baskets, .eg-nestbox { position: relative; }
 .eg-say {
   margin: 0;
   width: min(100%, 560px);

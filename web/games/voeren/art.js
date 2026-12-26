@@ -53,12 +53,26 @@ export const troughBackSvg = () => svg(TROUGH_VB, G(`<path d="M-26,-4 V-1 M26,-4
 export const troughFrontSvg = () => svg(TROUGH_VB, G(`<path d="${FACE}" fill="#c98a5a"/><path d="M-25,-15 H25 M-23,-9 H23" fill="none" stroke="#a06e48" stroke-width="1.8"/><path d="M-29,-20 H29" fill="none" stroke="#e2b07a" stroke-width="2"/><path d="${FACE}" fill="none"/>`));
 
 const LS = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+/** The henhouse's side (Speelplek's henhouse: planks, a blue roof, a door with its round hole, a ramp), on `ground`. */
+function henhouse(ground) {
+  const x = 232;
+  const w = 100;
+  const top = ground - 84;
+  return `<path d="M${x + 10} ${ground - 26}V${ground}M${x + w - 10} ${ground - 26}V${ground}" ${LS} stroke-width="5"/><path d="M${x + 10} ${ground - 26}V${ground}M${x + w - 10} ${ground - 26}V${ground}" stroke="#a06e48" stroke-width="2.4"/>
+<path d="M${x - 26} ${ground}L${x + 6} ${ground - 30}" ${LS} stroke-width="7"/><path d="M${x - 26} ${ground}L${x + 6} ${ground - 30}" stroke="#e9c38a" stroke-width="3.6"/>
+<rect x="${x}" y="${top + 24}" width="${w}" height="${58}" rx="3" fill="#f4c27a" ${LS}/>${[1, 2, 3].map((k) => `<path d="M${x + 2} ${top + 24 + k * 14.5}H${x + w - 2}" stroke="#d9a05a" stroke-width="2"/>`).join('')}
+<path d="M${x - 8} ${top + 28}L${x + w / 2} ${top - 4}L${x + w + 8} ${top + 28}Z" fill="#7f9ccf" ${LS}/>
+<rect x="${x + 14}" y="${top + 34}" width="${w - 28}" height="40" rx="4" fill="#e9a85a" ${LS}/><path d="M${x + w / 2 - 9} ${top + 74}v-14a9 9 0 0 1 18 0v14z" fill="#5a3d28" ${LT}/><circle cx="${x + w - 24}" cy="${top + 52}" r="2.8" fill="#ffd166" ${LT}/>`;
+}
+
 /** The farm behind the animal and its food (Mark's mail of 26 Dec 2026: "de achtergrond bij het eten of dier echt
  *  leeg"), in Speelplek's farm style and colours (speelplek/art.js farmScene): sky with the sun and clouds, hills far
  *  off, the red barn's side on the right, a tree, the meadow's fence low behind the animal's body (its head against
  *  the sky and the hills), tufts of grass. 400 x 360, cut evenly at the sides or at the top and bottom, so a low wide
- *  pen still shows the fence and the barn. Nothing in it moves. */
-export function farmBackdropSvg() {
+ *  pen still shows the fence and the barn. Nothing in it moves.
+ *  Eieren rapen's yard draws the same farm (`yard`): taller (400 x 600, the meadow's edge in the middle, so its baskets
+ *  stand on the grass), the henhouse's side in place of the barn and the hen on the grass beside its ramp. */
+export function farmBackdropSvg({ yard = false } = {}) {
   const bx = 262;
   const bw = 104;
   const by = 128;
@@ -73,12 +87,16 @@ export function farmBackdropSvg() {
   const tufts = [[34, 298], [150, 272], [214, 330], [296, 280], [372, 326], [92, 350], [250, 352]].map(([x, y]) => `<path d="M${x} ${y}l3-8 3 8M${x + 8} ${y}l2-6 2 6" fill="none" stroke="#5fa84c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
   // a tree on the far left of the meadow (no hay bale here: hay is one of the foods to give)
   const tree = `<rect x="58" y="174" width="14" height="72" rx="3" fill="#8c5d3c" ${LS}/><circle cx="65" cy="160" r="34" fill="#7cc47a" ${LS}/><circle cx="40" cy="182" r="19" fill="#7cc47a" ${LS}/><circle cx="90" cy="180" r="20" fill="#7cc47a" ${LS}/><path d="M52 148q8-8 18-6" fill="none" stroke="#a7dc92" stroke-width="3" stroke-linecap="round"/>`;
-  return `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="360" fill="#cdeefc"/>
-<circle cx="104" cy="74" r="16" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/><path d="M166 48q10-13 23-5q10-10 23 0q10 0 10 10H140q-5-5 6-5z" fill="#ffffff" opacity="0.92"/><path d="M196 104q7-9 16-4q8-7 16 0q8 0 8 7H192q-4-3 4-3z" fill="#ffffff" opacity="0.85"/>
+  const inner = `<circle cx="104" cy="74" r="16" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/><path d="M166 48q10-13 23-5q10-10 23 0q10 0 10 10H140q-5-5 6-5z" fill="#ffffff" opacity="0.92"/><path d="M196 104q7-9 16-4q8-7 16 0q8 0 8 7H192q-4-3 4-3z" fill="#ffffff" opacity="0.85"/>
 <path d="M0 222Q80 186 170 208T330 200T400 208V286H0Z" fill="#c6ecb4"/>
-${barn}${tree}
+${yard ? henhouse(ground) : barn}${tree}
 <path d="M0 250Q120 238 220 248T400 244V360H0Z" fill="#a7dc92"/>${posts}${rails}
-<path d="M0 258Q200 248 400 256" fill="none" stroke="#86c56f" stroke-width="4"/>${tufts}</svg>`;
+<path d="M0 258Q200 248 400 256" fill="none" stroke="#86c56f" stroke-width="4"/>${tufts}${yard ? `<g transform="translate(168 286) scale(1.7)">${FARM_ART.kip}</g>` : ''}`;
+  if (!yard) return `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="360" fill="#cdeefc"/>
+${inner}</svg>`;
+  // the yard: 50 more sky above, the meadow on down to 600
+  return `<svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="600" fill="#cdeefc"/><rect y="400" width="400" height="200" fill="#a7dc92"/>
+<g transform="translate(0 50)">${inner}</g></svg>`;
 }
 
 /** The sign by the trough at 5-7: the number to give as a numeral's dots (a die's), so a child who cannot read sees it too. */
@@ -107,5 +125,5 @@ ${put('koe', 140, 90, 1.1)}${put('bak', 182, 94, 0.7)}${put('hooi', 40, 70, 0.9)
 
 /** Every drawing this game makes, for the tests. */
 export function allArt(animals, foods, units) {
-  return [tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), farmBackdropSvg(), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
+  return [tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), farmBackdropSvg(), farmBackdropSvg({ yard: true }), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
 }

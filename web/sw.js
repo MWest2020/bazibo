@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-43558f5383';
+const VERSION = 'bubbels-1b4b67d8c9';
 const ASSETS = [
   './',
   'index.html',
@@ -642,10 +642,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '7bc2c0ba423f87c7',
-  'index.html': '7bc2c0ba423f87c7',
+  './': '7907ef70fcd86d87',
+  'index.html': '7907ef70fcd86d87',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '639d3cc30fcdb017',
+  'css/groot.css': '5dcf6f942a2a6c0d',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1197,16 +1197,16 @@ const HASHES = {
   'games/afval/meta.js': '90ee9e122d5ea1d7',
   'games/afval/rules.js': '6a98648ff3142df9',
   'games/afval/strings.js': '5bec475bb2e1335e',
-  'games/voeren/art.js': '99f882dec777f680',
+  'games/voeren/art.js': '09c109cd9f6cf2ed',
   'games/voeren/data.js': '6a285a02152ba3e7',
   'games/voeren/meta.js': '8d67dc4ccefdbb16',
   'games/voeren/rules.js': '54c1e0af2c0605c7',
   'games/voeren/strings.js': '89bc8f0994795201',
   'games/voeren/voeren.css': '8e38bde15d12bc22',
   'games/voeren/voeren.js': '5902c62857c0dbc6',
-  'games/eieren/art.js': 'ae8d0991fabe778e',
-  'games/eieren/eieren.css': '81e2ba9ed8c2a694',
-  'games/eieren/eieren.js': 'c4e668a5a3a74cde',
+  'games/eieren/art.js': 'ad22530c05742df2',
+  'games/eieren/eieren.css': '3a4b5c0edeb69675',
+  'games/eieren/eieren.js': '9b979e2cc4f77331',
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': 'c38d153ef55cdba5',
   'games/eieren/strings.js': '782660e42ec4cd69',

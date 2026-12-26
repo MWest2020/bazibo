@@ -4666,9 +4666,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ov-art .eg-ov-basket svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .ov-art .eg-ov-stars { gap: calc(6px * var(--bz-ui)); }
 :where(html.groot-scherm) #eg-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(22px * var(--bz-ui)); }
-:where(html.groot-scherm) .eg-yard { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); flex-direction: column; gap: calc(6px * var(--bz-ui)); border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 55%, #a7dc92 55%); padding: calc(10px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)); }
-:where(html.groot-scherm) .eg-hen { left: calc(10px * var(--bz-ui)); top: calc(10px * var(--bz-ui)); width: calc(72px * var(--bz-ui)); height: calc(70px * var(--bz-ui)); }
-:where(html.groot-scherm) .eg-hen svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .eg-yard { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); flex-direction: column; gap: calc(6px * var(--bz-ui)); border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 50%, #a7dc92 50%); padding: calc(10px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .eg-bg { inset: 0; }
+:where(html.groot-scherm) .eg-bg svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .eg-say { margin: 0; width: min(100%, calc(560px * var(--bz-ui))); min-height: 3.2em; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.3; }
 :where(html.groot-scherm) .eg-say.why { background: var(--bz-group-tint); }
 :where(html.groot-scherm) .eg-baskets { flex: none; width: 100%; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: calc(10px * var(--bz-ui)); }

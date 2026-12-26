@@ -1,8 +1,8 @@
 // Eieren rapen's drawings, all ours, in code (no ids, url(#), styles or text; tested): the eggs (Speelplek's farm
 // art, each kind a colour and an ink pattern), the baskets with their kind's band and egg, the nest, the counting sign,
 // the hen, the home tile and the how-to card.
-import { FARM_ART, eggArt, farmSvg } from '../speelplek/farm-art.js';
-import { countSignSvg as voerenSign } from '../voeren/art.js';
+import { FARM_ART, eggArt } from '../speelplek/farm-art.js';
+import { countSignSvg as voerenSign, farmBackdropSvg } from '../voeren/art.js';
 import { KINDS } from './rules.js';
 
 const INK = '#28245c';
@@ -66,8 +66,9 @@ export function basketSvg(kind = null, eggs = 0) {
   return `<svg viewBox="0 0 80 72" aria-hidden="true">${basketInner(k ? k.fill : '#f4c27a', label, Array.from({ length: Math.max(0, Math.min(eggs, 6)) }, () => egg))}</svg>`;
 }
 
-/** The hen, by the yard's corner (decoration). */
-export const henSvg = () => farmSvg('kip'); // its box from FARM_FRAMES, so the comb and the feet are never cut off
+/** The yard behind the baskets and the nest (Mark's mail of 26 Dec 2026 about the empty backgrounds): Dieren voeren's
+ *  farm, with the henhouse's side and the hen standing on the grass beside its ramp. */
+export const yardSvg = () => farmBackdropSvg({ yard: true });
 
 /** The nest the eggs lie in (straw). */
 export function nestSvg() {
@@ -92,7 +93,7 @@ export function howSvg() {
 
 /** Every drawing this game makes, for the tests. */
 export function allArt() {
-  const out = [tileSvg(), howSvg(), nestSvg(), eggSvg(), basketSvg(), basketSvg(null, 5)];
+  const out = [tileSvg(), howSvg(), yardSvg(), nestSvg(), eggSvg(), basketSvg(), basketSvg(null, 5)];
   for (const k of Object.keys(KINDS)) for (let n = 0; n <= 6; n++) out.push(basketSvg(k, n));
   for (const k of Object.keys(KINDS)) out.push(eggSvg(k));
   for (let n = 1; n <= 6; n++) out.push(basketSvg(null, n));
