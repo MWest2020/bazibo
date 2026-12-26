@@ -7,6 +7,7 @@ import { KINDS } from './rules.js';
 
 const INK = '#28245c';
 const L = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
+const LW = (w) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
 const LT = `stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
 const PLAIN = '#fff3dc';
 
@@ -22,7 +23,7 @@ export function basketSvg(kind = null, eggs = 0) {
   const band = k ? k.fill : '#f4c27a';
   const label = k ? `<circle cx="40" cy="46" r="13" fill="#ffffff" ${LT}/><g transform="translate(40 56) scale(1.25)">${eggArt(k.fill, k.mark)}</g>` : '';
   const inside = Array.from({ length: Math.min(eggs, 6) }, (_, i) => `<g transform="translate(${20 + (i % 3) * 20 - (i >= 3 ? -10 : 0)} ${i >= 3 ? 22 : 28}) scale(0.95)">${eggArt(k ? k.fill : PLAIN, k ? k.mark : null)}</g>`).join('');
-  return `<svg viewBox="0 0 80 72" aria-hidden="true"><path d="M12 26Q40 -6 68 26" fill="none" ${L} stroke-width="4"/><path d="M12 26Q40 -6 68 26" fill="none" stroke="#c98a5a" stroke-width="2"/>
+  return `<svg viewBox="0 0 80 72" aria-hidden="true"><path d="M12 26Q40 -6 68 26" fill="none" ${LW(4)}/><path d="M12 26Q40 -6 68 26" fill="none" stroke="#c98a5a" stroke-width="2"/>
 ${inside}<path d="M4 26H76L68 68H12Z" fill="#e9c38a" ${L}/><path d="M8 38H72M10 52H70" stroke="#c98a5a" stroke-width="2"/><path d="M22 26L24 68M40 26V68M58 26L56 68" stroke="#c98a5a" stroke-width="2"/>
 <rect x="4" y="24" width="72" height="9" rx="3" fill="${band}" ${LT}/>${label}</svg>`;
 }
@@ -40,7 +41,7 @@ export const countSignSvg = voerenSign;
 /** The home tile: the hen beside a basket with eggs of three kinds. */
 export function tileSvg() {
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><path d="M0 86H120V102Q120 120 102 120H18Q0 120 0 102Z" fill="#a7dc92"/>
-<g transform="translate(36 104) scale(1.5)">${FARM_ART.kip}</g><g transform="translate(58 46) scale(0.72)"><path d="M12 26Q40 -6 68 26" fill="none" ${L} stroke-width="4"/>${[['stip', 26, 30], ['streep', 40, 26], ['zigzag', 54, 30]].map(([kind, x, y]) => `<g transform="translate(${x} ${y}) scale(1.3)">${eggArt(KINDS[kind].fill, KINDS[kind].mark)}</g>`).join('')}<path d="M4 26H76L68 68H12Z" fill="#e9c38a" ${L}/><path d="M8 40H72M10 54H70" stroke="#c98a5a" stroke-width="2"/></g></svg>`;
+<g transform="translate(36 104) scale(1.5)">${FARM_ART.kip}</g><g transform="translate(58 46) scale(0.72)"><path d="M12 26Q40 -6 68 26" fill="none" ${LW(4)}/>${[['stip', 26, 30], ['streep', 40, 26], ['zigzag', 54, 30]].map(([kind, x, y]) => `<g transform="translate(${x} ${y}) scale(1.3)">${eggArt(KINDS[kind].fill, KINDS[kind].mark)}</g>`).join('')}<path d="M4 26H76L68 68H12Z" fill="#e9c38a" ${L}/><path d="M8 40H72M10 54H70" stroke="#c98a5a" stroke-width="2"/></g></svg>`;
 }
 
 /** The how-to card: a finger takes a striped egg to the basket with the stripes. */

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-29212778c2';
+const VERSION = 'bubbels-e3295cdbc8';
 const ASSETS = [
   './',
   'index.html',
@@ -620,7 +620,7 @@ const HASHES = {
   './': 'e129fd6f2daf74e6',
   'index.html': 'e129fd6f2daf74e6',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': '4db28c4825357dde',
+  'css/groot.css': '310c23ea712a35e6',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -682,7 +682,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '5ab0513a84c41d2e',
+  'js/tile-art.js': '835a0e4b28411dd8',
   'js/game-loaders.js': '344d963b6772d1e5',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1177,13 +1177,13 @@ const HASHES = {
   'games/voeren/meta.js': '8d67dc4ccefdbb16',
   'games/voeren/rules.js': '54c1e0af2c0605c7',
   'games/voeren/strings.js': '89bc8f0994795201',
-  'games/voeren/voeren.css': 'd9c4e027a74d9a08',
-  'games/voeren/voeren.js': '48aff0fd0a211920',
-  'games/eieren/art.js': '02b853854aead077',
-  'games/eieren/eieren.css': 'a186f618ceabd5d3',
-  'games/eieren/eieren.js': '1c6a3572f24af1e2',
+  'games/voeren/voeren.css': 'dd1eeaf5bf226f0a',
+  'games/voeren/voeren.js': '0e8ba3653622912c',
+  'games/eieren/art.js': '3a1f58dae794cd7f',
+  'games/eieren/eieren.css': '212869bfac161a66',
+  'games/eieren/eieren.js': 'c4e668a5a3a74cde',
   'games/eieren/meta.js': '939b65969db1115a',
-  'games/eieren/rules.js': '32258bfbc9aabacb',
+  'games/eieren/rules.js': 'c38d153ef55cdba5',
   'games/eieren/strings.js': '782660e42ec4cd69',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',

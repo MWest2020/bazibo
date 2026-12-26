@@ -264,6 +264,15 @@ export function createVoeren(shell) {
       }
     }
     render();
+    keepFocus();
+  }
+
+  /** Keyboard and screen readers: when the focus was in the game (or nowhere), it goes to the first option that can be
+   *  pressed now, never to the page's start (a disabled or replaced button loses it). */
+  function keepFocus(sel = '#vo-options button:not(:disabled), #vo-done:not([hidden]):not(:disabled)') {
+    const a = document.activeElement;
+    if (!onScreen('voeren') || (a && a !== document.body && (!a.closest('#screen-voeren') || !a.disabled && a.isConnected))) return;
+    $(sel)?.focus({ preventScroll: true });
   }
 
   /** The words, states and dots of the question now. */
@@ -272,7 +281,7 @@ export function createVoeren(shell) {
     const x = q();
     $('#vo-sub').textContent = t('voeren.age', { age: TIERS[game.tier].age });
     $('#vo-title').textContent = t('voeren.title', { n: Number(game.roundId.split('-')[1]) });
-    $('#vo-say').textContent = game.line || ask();
+    $('#vo-say').textContent = (game.line ? game.line() : ask());
     $('#vo-say').classList.toggle('why', !!game.line);
     renderDots();
     if (!x || game.done) return;
@@ -355,7 +364,7 @@ export function createVoeren(shell) {
       game.results[game.i] = game.st.tried.length === 0;
       game.waiting = true;
       const animal = x.kind === 'food' ? x.animal : choice;
-      game.line = t(`voeren.yes.${animal}`);
+      game.line = () => t(`voeren.yes.${animal}`);
       sfx.plink();
       hop(x.kind === 'food' ? $('#vo-scene .vo-animal-art') : $(`#vo-options [data-zone="${CSS.escape(choice)}"] .vo-animal-art`));
       if (x.kind === 'animal') $(`#vo-options [data-zone="${CSS.escape(choice)}"]`)?.classList.add('fed');
@@ -365,9 +374,10 @@ export function createVoeren(shell) {
     } else {
       if (r.counted) game.mistakes++;
       game.st = r.st;
-      game.line = x.kind === 'food' ? t('voeren.noFood', { food: foodName(choice) }) : t('voeren.noAnimal', { animal: animalName(choice) });
+      game.line = () => x.kind === 'food' ? t('voeren.noFood', { food: foodName(choice) }) : t('voeren.noAnimal', { animal: animalName(choice) });
       sfx.boop();
       render();
+      keepFocus();
     }
     return true;
   }
@@ -384,7 +394,8 @@ export function createVoeren(shell) {
     game.line = null;
     if (!inside) sfx.plink(2);
     render();
-    const el = document.querySelector(`.vo-unit[data-k="${k}"]`);
+    // put in: the focus on the next one in the pile (or Klaar); taken out: on it, back in the pile
+    const el = inside ? document.querySelector(`.vo-unit[data-k="${k}"]`) : $('#vo-options .vo-unit:not(:disabled)') || $('#vo-done');
     el?.focus({ preventScroll: true });
   }
 
@@ -397,7 +408,7 @@ export function createVoeren(shell) {
     if (r.right) {
       game.results[game.i] = !game.counted;
       game.waiting = true;
-      game.line = t(`voeren.countYes.${x.animal}`, { n: x.n });
+      game.line = () => t(`voeren.countYes.${x.animal}`, { n: x.n });
       sfx.plink();
       hop($('#vo-scene .vo-animal-art'));
       render();
@@ -406,7 +417,7 @@ export function createVoeren(shell) {
     }
     if (!game.counted) game.mistakes++;
     game.counted = true;
-    game.line = r.other ? t('voeren.countOther', { food: t(`voeren.u.${x.other}`) }) : t(r.have < r.want ? 'voeren.countLess' : 'voeren.countMore', { have: r.have, want: r.want });
+    game.line = () => r.other ? t('voeren.countOther', { food: t(`voeren.u.${x.other}`) }) : t(r.have < r.want ? 'voeren.countLess' : 'voeren.countMore', { have: r.have, want: r.want });
     sfx.boop();
     render();
   }
@@ -549,7 +560,7 @@ export function createVoeren(shell) {
             mistakes: game.mistakes,
             waiting: game.waiting,
             done: game.done,
-            line: game.line,
+            line: game.line ? game.line() : null,
           };
         },
         start: (id) => startRound(id),
