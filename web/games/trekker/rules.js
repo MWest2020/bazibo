@@ -183,8 +183,11 @@ export function solve(field, path, limit = 200000) {
     if (done(field, cur)) return true;
     if (++steps > limit || !stillOpen(field, cur)) return false;
     const end = cur[cur.length - 1];
-    // squares nearer the next gate first
-    const opts = neighbours(field.size, end).filter((c) => canStep(field, cur, c) && (c !== field.barn || allGates(field, cur)));
+    // squares nearer the nearest gate still to pass (or the barn, when every gate is done) first
+    const goals = field.gates.filter((g) => !cur.includes(g));
+    const aims = goals.length ? goals : [field.barn];
+    const far = (c) => Math.min(...aims.map((g) => Math.abs((g % field.size) - (c % field.size)) + Math.abs(Math.floor(g / field.size) - Math.floor(c / field.size))));
+    const opts = neighbours(field.size, end).filter((c) => canStep(field, cur, c) && (c !== field.barn || allGates(field, cur))).sort((a, b) => far(a) - far(b));
     for (const c of opts) {
       cur.push(c);
       if (go()) return true;
@@ -197,6 +200,9 @@ export function solve(field, path, limit = 200000) {
 
 /** A hint: the next square of a way that works from here, or 'back' when the route has to go back first. */
 export function hint(field, path) {
+  if (done(field, path)) return null;
+  // on the route the field was made from: its next square at once
+  if (path.every((c, i) => c === field.route?.[i])) return field.route[path.length];
   const full = solve(field, path);
   if (full) return full[path.length];
   return 'back';

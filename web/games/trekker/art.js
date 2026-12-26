@@ -47,7 +47,7 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
   let out = '';
   for (let c = 0; c < n * n; c++) {
     const [x, y] = xy(c);
-    out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="${(Math.floor(c / n) + c) % 2 ? '#a7dc92' : '#b6e3a1'}"/>`;
+    out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="${(Math.floor(c / n) + (c % n)) % 2 ? '#a7dc92' : '#b6e3a1'}"/>`;
   }
   // the grid's thin lines under the track, so the track runs over them
   for (let k = 1; k < n; k++) out += `<path d="M${k * U} 0V${n * U}M0 ${k * U}H${n * U}" stroke="#86c56f" stroke-width="1"/>`;

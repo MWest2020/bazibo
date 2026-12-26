@@ -113,6 +113,7 @@ export function createTrekker(shell) {
       return;
     }
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== field.tier) store.saveGameOption(meta.id, 'lastTier', field.tier);
+    endPress();
     game = { tier: field.tier, id, field, path: [field.start], hints: 0, glow: null, stuck: false, left: false, line: null, done: false };
     shell.show('trekker');
     build();
@@ -255,6 +256,13 @@ export function createTrekker(shell) {
   function giveHint() {
     if (!game || game.done) return;
     tap();
+    // a hint already showing, or Stap terug already glowing at a dead end: shown again, never counted twice
+    if (game.glow !== null || game.stuck) {
+      if (game.stuck) game.glow = 'back';
+      game.line = game.glow === 'back' ? () => t('trekker.hintBack') : () => t('trekker.hintHere');
+      render();
+      return;
+    }
     game.hints += 1;
     game.glow = hint(game.field, game.path);
     game.line = game.glow === 'back' ? () => t('trekker.hintBack') : () => t('trekker.hintHere');
@@ -268,6 +276,7 @@ export function createTrekker(shell) {
   $('#tw-hint').addEventListener('click', giveHint);
 
   function finish() {
+    endPress();
     game.done = true;
     game.glow = null;
     game.line = () => t('trekker.home');
@@ -276,18 +285,18 @@ export function createTrekker(shell) {
     store.recordStars(meta.id, game.id, nStars);
     sfx.chime();
     const g = game;
-    const buttons = [];
-    let text = t('trekker.winText');
-    const nx = nextId(g.id);
-    if (nx && !locked(nx.split('-')[0])) buttons.push([t('trekker.next'), 'big primary', () => (shell.hideOverlay(), start(nx))]);
-    else if (nx) {
-      text = `${text} ${t('trekker.lastFree')}`;
-      buttons.push([t('trekker.more'), 'big primary', () => (shell.show('trekker-menu'), offer())]);
-    }
-    buttons.push([t('trekker.again2'), 'big secondary', () => (shell.hideOverlay(), start(g.id))]);
-    buttons.push([t('trekker.rounds'), 'big secondary', () => shell.show('trekker-menu')]);
     setTimeout(() => {
       if (game !== g || !onScreen('trekker')) return;
+      const buttons = [];
+      let text = t('trekker.winText');
+      const nx = nextId(g.id);
+      if (nx && !locked(nx.split('-')[0])) buttons.push([t('trekker.next'), 'big primary', () => (shell.hideOverlay(), start(nx))]);
+      else if (nx) {
+        text = `${text} ${t('trekker.lastFree')}`;
+        buttons.push([t('trekker.more'), 'big primary', () => (shell.show('trekker-menu'), offer())]);
+      }
+      buttons.push([t('trekker.again2'), 'big secondary', () => (shell.hideOverlay(), start(g.id))]);
+      buttons.push([t('trekker.rounds'), 'big secondary', () => shell.show('trekker-menu')]);
       shell.showOverlay({
         art: [0, 1, 2].map((k) => `<svg class="star ${k < nStars ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
         title: t(`trekker.win${nStars}`),
@@ -308,7 +317,7 @@ export function createTrekker(shell) {
 
   function cellAt(x, y) {
     const r = $('#tw-cells').getBoundingClientRect();
-    if (x < r.left || y < r.top || x > r.right || y > r.bottom) return null;
+    if (!r.width || !r.height || x < r.left || y < r.top || x > r.right || y > r.bottom) return null;
     const k = Math.min(n() - 1, Math.floor(((x - r.left) / r.width) * n()));
     const row = Math.min(n() - 1, Math.floor(((y - r.top) / r.height) * n()));
     return row * n() + k;
@@ -317,7 +326,7 @@ export function createTrekker(shell) {
     press = null;
     window.removeEventListener('pointermove', onMove);
     window.removeEventListener('pointerup', onUp);
-    window.removeEventListener('pointercancel', onUp);
+    window.removeEventListener('pointercancel', onCancel);
   }
   function onMove(e) {
     if (!press || e.pointerId !== press.id || !game) return;
@@ -330,6 +339,10 @@ export function createTrekker(shell) {
     // a finger moves the route on to the square next to its end, or back over it
     if (neighbours(n(), end).includes(c) || game.path.includes(c)) go(c, true);
   }
+  /** A finger the system took away (an edge swipe, a palm): nothing, never a tap. */
+  function onCancel(e) {
+    if (press && e.pointerId === press.id) endPress();
+  }
   function onUp(e) {
     if (!press || e.pointerId !== press.id) return;
     const p = press;
@@ -341,10 +354,18 @@ export function createTrekker(shell) {
     const c = cellAt(e.clientX, e.clientY);
     if (c === null) return;
     e.preventDefault();
-    press = { id: e.pointerId, last: c, first: c, moved: false };
+    // a finger put down on the square in front of the tractor drives there at once, and can slide on from it
+    const end = game.path[game.path.length - 1];
+    let stepped = false;
+    if (neighbours(n(), end).includes(c) && move(game.field, game.path, c).why === 'ok') {
+      go(c);
+      stepped = true;
+      if (!game || game.done) return;
+    }
+    press = { id: e.pointerId, last: c, first: c, moved: stepped };
     window.addEventListener('pointermove', onMove, { passive: false });
     window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    window.addEventListener('pointercancel', onCancel);
   });
   // the keyboard: Enter or Space on a square is a tap (a click with no pointer before it); the arrows drive the tractor
   $('#tw-cells').addEventListener('click', (e) => {
@@ -354,8 +375,9 @@ export function createTrekker(shell) {
     $(`#tw-cells .tw-cell[data-cell="${game.path[game.path.length - 1]}"]`)?.focus();
   });
   $('#tw-cells').addEventListener('keydown', (e) => {
+    if (!game || game.done) return;
     const d = { ArrowUp: -n(), ArrowDown: n(), ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!d || !game || game.done) return;
+    if (!d) return;
     e.preventDefault();
     const end = game.path[game.path.length - 1];
     const c = end + d;

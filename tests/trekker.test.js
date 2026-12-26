@@ -58,12 +58,19 @@ test('stillOpen never says no where a route can still be finished; solve and hin
       const opts = neighbours(f.size, end).filter((c) => move(f, p, c).why === 'ok');
       if (!opts.length) break;
       p = move(f, p, opts[(seed + k) % opts.length]).path;
+      if (done(f, p)) break;
       const full = solve(f, p);
       if (full) assert.equal(stillOpen(f, p), true, `${tier} ${seed}`);
-      assert.equal(hint(f, p), full ? full[p.length] : 'back');
+      const h = hint(f, p);
+      if (!full) assert.equal(h, 'back');
+      else assert.ok(move(f, p, h).why === 'ok' && solve(f, [...p, h]), `${tier} ${seed}: the hint is a step a way goes on from`);
     }
   }
   assert.deepEqual([0, 1, 2, 5].map(starsFor), [3, 2, 1, 1]);
+  // at the start the hint is the field's own route at once; a finished route has none
+  const f = fixedField('t4-2');
+  assert.equal(hint(f, [f.start]), f.route[1]);
+  assert.equal(hint(f, f.route), null);
 });
 
 test('the shell knows it: in GAMES, a loader, back to its menu, free 6-7, behind its release flag (test)', () => {

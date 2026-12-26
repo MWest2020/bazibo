@@ -174,9 +174,9 @@ export function createMoestuin(shell) {
   function resume() {
     if (!game || game.done) return;
     shell.show('moestuin');
-    build();
-    grow.redraw();
-    if (game.waiting) next();
+    if (game.waiting) next(); // left in the pause after a step: go on (the last one brings the end card)
+    else build();
+    if (!game.done) grow.redraw();
   }
 
   function leave() {
