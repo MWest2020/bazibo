@@ -196,7 +196,7 @@ export function createKralen(shell) {
     newQuestion();
     shell.show('kralen');
     render();
-    grow.start(ROUND_LEN, $('#kr-dots')); // Groeiend plantje of diertje: a step per bead placed
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: howSvg(),
@@ -349,7 +349,6 @@ export function createKralen(shell) {
       game.mood = 'cheer';
       sfx.chime();
       render();
-      grow.step(); // after the game's own words, so a screen reader hears them first
       birdMoves('hop');
       const token = plays;
       clearTimeout(timer);

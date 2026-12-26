@@ -1,13 +1,16 @@
 // Groeiend plantje of diertje (release flag 'ouders-groeien'; Mark's brief of 26 Dec 2026, the plan and how it works
-// in docs/reference/shell-ui.md#groeiend-plantje-of-diertje, and his answers of 26 Dec 2026: "Ja, voor ouders bedoel ik." / "Gevoelens niet.
-// Groei enkel de leeropgaven. Kuikentje en plantje. Kan ook een draakje uit een ei en verschillende plantjes.").
+// in docs/reference/shell-ui.md#groeiend-plantje-of-diertje, his answers of 26 Dec 2026: "Ja, voor ouders bedoel ik." /
+// "Gevoelens niet. Groei enkel de leeropgaven. Kuikentje en plantje. Kan ook een draakje uit een ei en verschillende
+// plantjes.", and his mail of 26 Dec 2026, 18:14, after trying it: "I love the plant, but it is too small. I thought more
+// above the stars after a full exercise. Then, after a full row of exercises have a plant.").
 //
-// The rules, pure: while a child does a set of exercises in a learning game, a little plant grows (or an egg hatches),
-// one step for every exercise done. The number of steps is the length of the set; at its last exercise it is grown
-// (the flower opens, the chick or the dragon is out). A mistake changes nothing. It never wilts, shrinks or goes
-// away: the step of an unfinished set is kept on this device (settings.growPlants, per game), and the next set in that
-// game starts where it stood. No coins, points, streaks, timers, random rewards or notifications: only a picture that
-// grows, and one calm line on the end card.
+// The rules, pure: every set of exercises a child finishes in a learning game makes a plant grow one step (or an egg
+// hatch a step further), shown big above the stars on the set's end card. After SETS finished sets in that game it is
+// grown (the flower open, the chick or the dragon out). Mistakes do not matter: a finished set always counts, a set left
+// halfway does not. It never wilts, shrinks or goes away: the step is kept on this device (settings.growPlants, per
+// game); grown, the next finished set starts a new seed of the same kind (the grown one is kept as growDone, for
+// Aankleden). No coins, points, streaks, timers, random rewards or notifications: only a picture that grows, and one
+// calm line on the end card. Nothing shows while the child plays.
 //
 // A parent switches it on or off (on by default) and picks what grows, in Settings › Voor ouders behind the parental
 // gate (groeibeloning-ui.js). Everything stays on this device; nothing travels in Voortgang overzetten.
@@ -26,7 +29,11 @@ export const kindOf = (skin) => (PLANTS.has(skin) ? 'plant' : skin === 'draak' ?
  *  spuiten is its own plant (key 'tafels-blik'). */
 export const GAMES = Object.freeze(['tafels', 'klok', 'kangoeroe', 'letters', 'kermis', 'kralen', 'winkel', 'keuken', 'verf', 'kaart']);
 
-/** The longest set a plant counts (a longer one is a mistake in a game, never stored). */
+/** How many finished sets grow a plant from a seed to grown (one step each; the same in every game). */
+export const SETS = 5;
+
+/** The largest `n` a stored entry may have: SETS now; up to 64 in entries kept before 27 Dec 2026, when a step was one
+ *  exercise of a set (`n` its length), read as the same share of the way (stepOf). */
 export const MAX_SET = 64;
 const MAX_KEYS = 32;
 const KEY_RE = /^[a-z][a-z0-9-]{0,23}$/;
@@ -61,29 +68,19 @@ export const shareOf = (e) => (isEntry(e) ? e.s / e.n : 0);
 export const furthest = (a, b) => (!isEntry(a) ? (isEntry(b) ? b : undefined) : !isEntry(b) || shareOf(a) >= shareOf(b) ? a : b);
 
 /**
- * The step a new set of `total` exercises starts at: where the stored plant stood (the same share of its own set, never
- * less), at most one step before grown, so it is only ever grown by the last exercise of a set.
+ * The step (0..SETS-1) a stored entry stands at: its `s` when it counts sets (n = SETS); an older entry (n = the length
+ * of a set) the same share of the way or a little more, never less, and never grown.
  */
-export function carry(saved, total) {
-  if (!Number.isInteger(total) || total < 1) return 0;
+export function stepOf(saved) {
   if (!isEntry(saved)) return 0;
-  return Math.min(total - 1, Math.ceil(saved.s * total / saved.n - 1e-9));
-}
-
-/** The step after `done` exercises of a set that started at `base`: one more per exercise from a seed; from a plant
- *  that had grown already the steps left are spread over the set (never back, never grown before the last one). */
-export function stageAfter(base, done, total) {
-  if (done >= total) return total;
-  if (total <= 1) return base;
-  return Math.min(total - 1, base + Math.ceil((done * (total - 1 - base)) / (total - 1)));
+  if (saved.n === SETS) return saved.s;
+  return Math.min(SETS - 1, Math.ceil((saved.s * SETS) / saved.n - 1e-9));
 }
 
 /** A handle that does nothing: a game without the shell's growth (the flag off, a test). */
 export const NOOP = Object.freeze({
   start() {},
-  step() {},
   off() {},
-  redraw() {},
   endCard: (opts) => opts,
   state: () => null,
 });
@@ -95,85 +92,50 @@ export const growHandle = (shell, key) => (typeof shell?.grow === 'function' && 
  * The plants of one app. deps:
  *   store: { loadGrowPlants(), saveGrowPlant(key, entry), saveGrowDone(skin) }
  *   on(): switched on now; skin(): the skin now
- *   view: { show(key, anchor, { skin, stage, total, grew }), hide(key), say(text) } (the page; tests pass their own)
- *   words: { step(kind, n, total), end(kind) } (the strings)
+ *   view: { card(skin, from, to) (the end card's picture: grows from step `from` to `to`), say(text) } (the page; tests
+ *     pass their own)
+ *   words: { step(kind, n, total), card(kind), end(kind) } (the strings)
  * Returns handle(key): the same handle for the same key.
  *
- * A handle: start(total, anchor) when a set begins (anchor: the element the plant stands in, the set's dots);
- * step() when an exercise is done (never on a mistake); endCard(opts) on the end card's showOverlay options (adds the
- * line and the grown picture); off() for a set without a plant (Kleurenkermis's race, two players).
+ * A handle: start() when a set begins; endCard(opts) on the end card's showOverlay options when the set is finished (one
+ * step, counted once per set; adds the big picture and the line); off() for a set without a plant (Kleurenkermis's race,
+ * two players, Verf mengen's Atelier).
  */
 export function createGrowth({ store, on, skin, view, words }) {
   const handles = new Map();
 
   function make(key) {
-    let set = null; // { total, base, done, stage, anchor } of the set now
-
-    function draw(grew) {
-      if (!set) return;
-      view.show(key, set.anchor, { skin: skin(), stage: set.stage, total: set.total, grew });
-    }
-
-    function keep() {
-      // a grown plant is done: the next set starts with a new seed (the grown one is kept as growDone)
-      store.saveGrowPlant(key, { s: set.stage >= set.total ? 0 : set.stage, n: set.total });
-    }
-
-    function grown() {
-      if (set.bloomed) return;
-      set.bloomed = true;
-      set.stage = set.total;
-      keep();
-      store.saveGrowDone(skin());
-    }
+    let set = null; // the set now: { grew: { from, to } once its end card counted it }
 
     return {
-      start(total, anchor) {
-        if (!on() || !Number.isInteger(total) || total < 1 || total > MAX_SET) {
-          set = null;
-          view.hide(key);
-          return;
-        }
-        const base = carry(store.loadGrowPlants()[key], total);
-        set = { total, base, done: 0, stage: base, anchor, bloomed: false };
-        view.ready?.(); // the live region there before anything is said in it
-        draw(false);
-      },
-      step() {
-        if (!set || set.bloomed || !on()) return;
-        set.done += 1;
-        const before = set.stage;
-        set.stage = stageAfter(set.base, set.done, set.total);
-        if (set.stage === before) return; // a plant that had grown in an earlier set waits a step: nothing to show or say
-        if (set.stage >= set.total) grown();
-        else keep();
-        draw(true);
-        // the screen reader hears each step; the last one is the end card's line
-        if (!set.bloomed) view.say(words.step(kindOf(skin()), set.stage, set.total));
+      start() {
+        set = on() ? { grew: null } : null;
       },
       endCard(opts) {
         if (!set || !on()) return opts;
-        if (!set.bloomed) {
-          grown(); // the set is over: grown, also when a game counted one exercise less
-          draw(true);
+        if (!set.grew) {
+          // the set is finished: one step, kept at once (a grown plant: the next set starts a new seed)
+          const from = stepOf(store.loadGrowPlants()[key]);
+          const to = Math.min(SETS, from + 1);
+          store.saveGrowPlant(key, { s: to >= SETS ? 0 : to, n: SETS });
+          if (to >= SETS) store.saveGrowDone(skin());
+          set.grew = { from, to };
         }
-        const line = words.end(kindOf(skin()));
+        const { from, to } = set.grew;
+        const kind = kindOf(skin());
+        const line = to >= SETS ? words.end(kind) : words.card(kind);
+        view.say(to >= SETS ? words.end(kind) : words.step(kind, to, SETS));
         return {
           ...opts,
           note: opts.note ? `${opts.note} ${line}` : line,
-          noteArt: view.art ? view.art(skin()) : '',
+          grow: view.card(skin(), from, to),
           marks: { ...(opts.marks || {}), note: FLAG },
         };
       },
       off() {
         set = null;
-        view.hide(key);
       },
-      /** Drawn again as it stands (switched back on, another skin chosen). */
-      redraw() {
-        if (set && on()) draw(false);
-      },
-      state: () => set && { total: set.total, stage: set.stage, done: set.done, base: set.base, bloomed: set.bloomed },
+      state: () => set && { grew: set.grew && { ...set.grew } },
     };
   }
 
@@ -182,6 +144,5 @@ export function createGrowth({ store, on, skin, view, words }) {
     if (!handles.has(key)) handles.set(key, make(key));
     return handles.get(key);
   }
-  handle.redrawAll = () => handles.forEach((h) => h.redraw());
   return handle;
 }
