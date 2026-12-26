@@ -14,7 +14,7 @@ const put = (id, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${
 const soil = `<path d="M6 70Q8 52 24 50H76Q92 52 94 70Z" fill="#8c5d3c" ${L}/><path d="M18 62h14M43 60h14M68 62h14" stroke="#6b4228" stroke-width="2.4"/>`;
 const sprout = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0V-10" fill="none" ${Lw(1.8, '#4f9a55')}/><path d="M0 0V-10" fill="none" ${LT}/><path d="M0 -8C-6 -10 -9 -15 -6 -17C-3 -16 -1 -12 0 -8Z" fill="#7cc47a" ${LT}/><path d="M0 -9C6 -11 9 -16 6 -18C3 -17 1 -13 0 -9Z" fill="#7cc47a" ${LT}/></g>`;
 const leaves = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-12 -4 -16 -16 -10 -22C-4 -18 -1 -10 0 0Z" fill="#7cc47a" ${LT}/><path d="M0 0C12 -4 16 -16 10 -22C4 -18 1 -10 0 0Z" fill="#7cc47a" ${LT}/><path d="M0 0C-3 -10 -2 -22 0 -28C2 -22 3 -10 0 0Z" fill="#63ad66" ${LT}/></g>`;
-const seeds = `${[30, 44, 58, 72].map((x) => `<ellipse cx="${x}" cy="53" rx="2.6" ry="1.8" fill="#e8b84a" ${LT}/>`).join('')}`;
+const seeds = `${[30, 44, 58, 72].map((x) => `<ellipse cx="${x}" cy="55" rx="4.5" ry="1.8" fill="#5a3d28"/><path d="M${x - 2} 55.5C${x - 2} 52 ${x} 51 ${x + 2.4} 52.5C${x + 2.4} 55 ${x} 56 ${x - 2} 55.5Z" fill="#e8b84a" ${Lw(1.2)}/>`).join('')}`;
 
 /** What a grown vegetable looks like in its bed (the carrot's top, the cabbage, the pumpkin on its vine). */
 function grownIn(veg) {
@@ -26,7 +26,7 @@ function grownIn(veg) {
 /** A bed at a stage. */
 export function bedSvg(veg, stage) {
   let top = '';
-  if (stage === 'sown') top = `${seeds}<path d="M84 52V36" ${L}/><rect x="76" y="30" width="16" height="10" rx="2" fill="#fff6e0" ${LT}/><g transform="translate(84 39) scale(0.32)">${FARM_ART[veg]}</g>`;
+  if (stage === 'sown') top = `${seeds}<path d="M86 54V34" ${L}/><rect x="74" y="22" width="24" height="16" rx="3" fill="#fff6e0" ${LT}/><g transform="translate(86 36.5) scale(${veg === 'wortel' ? 0.36 : 0.5})">${FARM_ART[veg]}</g>`;
   if (stage === 'grown') top = grownIn(veg);
   if (stage === 'harvested') top = `${[34, 50, 66].map((x) => `<ellipse cx="${x}" cy="54" rx="5" ry="2" fill="#5a3d28"/>`).join('')}`;
   return `<svg viewBox="0 18 100 56" aria-hidden="true">${soil}${top}</svg>`;
@@ -35,9 +35,9 @@ export function bedSvg(veg, stage) {
 /** Behind the beds: the sun, two clouds, a fence along the grass and a little tree (a picture only, aria-hidden). */
 export function skySvg() {
   const cloud = (x, y, k) => `<path d="M${x} ${y}q${2 * k} -${10 * k} ${12 * k} -${7 * k}q${6 * k} -${8 * k} ${16 * k} -${2 * k}q${10 * k} 0 ${10 * k} ${9 * k}z" fill="#ffffff" opacity="0.92"/>`;
-  const posts = [8, 40, 72, 104, 136, 168, 200, 232, 264, 296, 328, 360, 392].map((x) => `<rect x="${x}" y="98" width="7" height="26" rx="2" fill="#c98a5a" ${LT}/>`).join('');
+  const posts = [8, 48, 88, 128, 168, 208, 248, 288, 328, 368].map((x) => `<rect x="${x}" y="114" width="6" height="26" rx="2" fill="#c98a5a" ${LT}/>`).join('');
   return `<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="350" cy="34" r="17" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/>${cloud(40, 40, 2.2)}${cloud(200, 26, 1.6)}
-${posts}<path d="M4 106H400M4 117H400" ${Lw(3)}/><path d="M4 106H400M4 117H400" ${Lw(1.6, '#e2b07a')}/></svg>`;
+<path d="M0 124Q80 98 170 116T330 108T400 112V140H0Z" fill="#c6ecb4"/>${posts}<path d="M2 121H400M2 131H400" ${Lw(2.6)}/><path d="M2 121H400M2 131H400" ${Lw(1.4, '#e2b07a')}/></svg>`;
 }
 
 /** The tools. */
@@ -55,10 +55,10 @@ export function toolSvg(tool) {
 export function lifeSvg(veg, card) {
   const ground = '<path d="M4 50Q30 44 56 50V58H4Z" fill="#8c5d3c"/><path d="M4 50Q30 44 56 50" fill="none" stroke="#28245c" stroke-width="2" stroke-linecap="round"/>';
   let top = '';
-  if (card === 'zaad') top = `<ellipse cx="30" cy="51" rx="4" ry="2.6" fill="#e8b84a" ${LT}/><path d="M26 40l-3 -4M34 40l3 -4M30 38v-5" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" opacity="0.5"/>`;
+  if (card === 'zaad') top = `<ellipse cx="30" cy="51" rx="9" ry="3" fill="#5a3d28"/><path d="M25 51C25 44 29 41 34 43.5C35 48 31 52 25 51Z" fill="#e8b84a" ${LT}/><path d="M27.5 47.5q2.5 -2 5 -2.6" fill="none" stroke="#ffffff" stroke-width="1.2" opacity="0.7"/>`;
   if (card === 'kiem') top = sprout(30, 48, 1.2);
   if (card === 'plant') top = leaves(30, 48, 1.1);
-  if (card === 'oogst') return `<svg viewBox="0 0 60 60" aria-hidden="true">${put(veg, 30, 54, veg === 'wortel' ? 1.25 : 1.55)}</svg>`;
+  if (card === 'oogst') return `<svg viewBox="0 0 60 60" aria-hidden="true">${ground}${veg === 'wortel' ? `${put('wortel', 30, 51, 1.05)}` : put(veg, 30, 50, 1.35)}</svg>`;
   return `<svg viewBox="0 0 60 60" aria-hidden="true">${ground}${top}</svg>`;
 }
 
@@ -75,7 +75,7 @@ export function howSvg() {
   const inner = (s) => s.replace(/^<svg[^>]*>|<\/svg>$/g, '');
   return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/>
 ${['bare', 'sown', 'grown'].map((st, i) => `<g transform="translate(${10 + i * 70} 46) scale(0.6)">${inner(bedSvg('kool', st))}</g><g transform="translate(${26 + i * 70} 8) scale(0.55)">${inner(toolSvg(['zaadje', 'gieter', 'mand'][i]))}</g>`).join('')}
-<path d="M66 70h10M136 70h10" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M72 65l5 5-5 5M142 65l5 5-5 5" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+<path d="M64 84h8M134 84h8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M69 80l4 4-4 4M139 80l4 4-4 4" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 /** Every drawing this game makes, for the tests. */

@@ -10,16 +10,17 @@ const Lw = (w, c = INK) => `stroke="${c}" stroke-width="${w}" stroke-linejoin="r
 export const U = 40;
 
 const THING = {
-  steen: (x, y) => `<path d="M${x + 8} ${y + 30}Q${x + 6} ${y + 16} ${x + 18} ${y + 11}Q${x + 30} ${y + 8} ${x + 33} ${y + 20}Q${x + 35} ${y + 31} ${x + 24} ${y + 32}Z" fill="#b6b2c4" ${L}/><path d="M${x + 14} ${y + 18}q5 -4 10 -3" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7"/>`,
-  vijver: (x, y) => `<ellipse cx="${x + 20}" cy="${y + 21}" rx="16" ry="12" fill="#7cc6fe" ${L}/><path d="M${x + 11} ${y + 20}q5 -3 10 0M${x + 19} ${y + 26}q5 -3 10 0" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.8"/><ellipse cx="${x + 27}" cy="${y + 16}" rx="4" ry="2.6" fill="#7cc47a" ${LT}/>`,
-  boom: (x, y) => `<circle cx="${x + 20}" cy="${y + 20}" r="15" fill="#4f9a55" ${L}/><circle cx="${x + 15}" cy="${y + 16}" r="6" fill="#7cc47a"/><circle cx="${x + 25}" cy="${y + 23}" r="5" fill="#63ad66"/><circle cx="${x + 22}" cy="${y + 12}" r="2" fill="#e8412f" ${LT}/><circle cx="${x + 12}" cy="${y + 25}" r="2" fill="#e8412f" ${LT}/>`,
+  // seen from the side, like the tractor and the barn: a boulder, a pond with reeds, a tree with apples
+  steen: (x, y) => `<path d="M${x + 6} ${y + 33}Q${x + 5} ${y + 18} ${x + 16} ${y + 13}Q${x + 27} ${y + 9} ${x + 33} ${y + 19}Q${x + 37} ${y + 27} ${x + 34} ${y + 33}Z" fill="#b6b2c4" ${L}/><path d="M${x + 13} ${y + 33}Q${x + 14} ${y + 24} ${x + 22} ${y + 21}" fill="none" stroke="#8f89a3" stroke-width="2"/><path d="M${x + 13} ${y + 19}q4 -3 8 -3" fill="none" stroke="#ffffff" stroke-width="2" opacity="0.7"/>`,
+  vijver: (x, y) => `<path d="M${x + 10} ${y + 22}V${y + 8}M${x + 14} ${y + 22}V${y + 12}" ${Lw(2.4)}/><rect x="${x + 8}" y="${y + 6}" width="4" height="8" rx="2" fill="#a06e48" ${Lw(1.4)}/><ellipse cx="${x + 21}" cy="${y + 27}" rx="16" ry="8" fill="#7cc6fe" ${L}/><path d="M${x + 13} ${y + 26}h7M${x + 22} ${y + 30}h7" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`,
+  boom: (x, y) => `<rect x="${x + 17}" y="${y + 22}" width="6" height="13" rx="2" fill="#8c5d3c" ${LT}/><circle cx="${x + 20}" cy="${y + 15}" r="12" fill="#7cc47a" ${L}/><circle cx="${x + 15}" cy="${y + 12}" r="1.9" fill="#e8412f" ${LT}/><circle cx="${x + 24}" cy="${y + 18}" r="1.9" fill="#e8412f" ${LT}/><path d="M${x + 12} ${y + 9}q3 -4 7 -4" fill="none" stroke="#ffffff" stroke-width="1.6" opacity="0.6"/>`,
 };
 
 /** A gate on a square: closed (the bar across), or open once the route went through (`open`, its bar swung). */
 function gate(x, y, open) {
-  const posts = `<rect x="${x + 5}" y="${y + 12}" width="5" height="18" rx="1.5" fill="#a06e48" ${LT}/><rect x="${x + 30}" y="${y + 12}" width="5" height="18" rx="1.5" fill="#a06e48" ${LT}/>`;
-  if (open) return `${posts}<path d="M${x + 10} ${y + 15}L${x + 16} ${y + 5}M${x + 10} ${y + 25}L${x + 16} ${y + 15}" fill="none" ${Lw(6)}/><path d="M${x + 10} ${y + 15}L${x + 16} ${y + 5}M${x + 10} ${y + 25}L${x + 16} ${y + 15}" fill="none" ${Lw(3, '#e2b07a')}/><circle cx="${x + 33}" cy="${y + 7}" r="5" fill="#a7dc92" ${LT}/><path d="M${x + 30.6} ${y + 7}l1.8 1.8 3.2 -3.4" fill="none" ${LT}/>`;
-  return `${posts}<rect x="${x + 8}" y="${y + 14}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><rect x="${x + 8}" y="${y + 22}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><path d="M${x + 10} ${y + 26}L${x + 30} ${y + 14}" ${Lw(2.2, '#c98a5a')}/>`;
+  const posts = `<rect x="${x + 4}" y="${y + 12}" width="5" height="22" rx="1.5" fill="#a06e48" ${LT}/><rect x="${x + 31}" y="${y + 12}" width="5" height="22" rx="1.5" fill="#a06e48" ${LT}/>`;
+  if (open) return `${posts}<path d="M${x + 9} ${y + 15}L${x + 15} ${y + 11}V${y + 27}L${x + 9} ${y + 31}Z" fill="#e2b07a" ${LT}/><path d="M${x + 31} ${y + 15}L${x + 25} ${y + 11}V${y + 27}L${x + 31} ${y + 31}Z" fill="#e2b07a" ${LT}/><circle cx="${x + 20}" cy="${y + 7}" r="6" fill="#7cc47a" ${LT}/><path d="M${x + 17} ${y + 7}l2 2 4 -4" fill="none" ${Lw(2, '#ffffff')}/>`;
+  return `${posts}<path d="M${x + 33.5} ${y + 12}V${y + 2}" ${Lw(1.6)}/><path d="M${x + 33.5} ${y + 2}l7 3 -7 3z" fill="#ffd166" ${Lw(1.4)}/><rect x="${x + 8}" y="${y + 15}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><rect x="${x + 8}" y="${y + 24}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><path d="M${x + 10} ${y + 28}L${x + 30} ${y + 15}" ${Lw(2.2, '#c98a5a')}/>`;
 }
 
 /** The barn on its square. */
@@ -48,6 +49,13 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
     const [x, y] = xy(c);
     out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="${(Math.floor(c / n) + c) % 2 ? '#a7dc92' : '#b6e3a1'}"/>`;
   }
+  // the grid's thin lines under the track, so the track runs over them
+  for (let k = 1; k < n; k++) out += `<path d="M${k * U} 0V${n * U}M0 ${k * U}H${n * U}" stroke="#86c56f" stroke-width="1"/>`;
+  // where the route begins: a patch of straw
+  {
+    const [sx, sy] = xy(field.start);
+    out += `<ellipse cx="${sx + U / 2}" cy="${sy + U / 2 + 6}" rx="15" ry="9" fill="#f2cf6b" ${LT}/>`;
+  }
   // the track: under the gates, the barn and the tractor
   if (path.length > 1) {
     const pts = path.map((c) => xy(c).map((v) => v + U / 2).join(' ')).join(' ');
@@ -64,9 +72,7 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
     out += `<rect x="${x + 3}" y="${y + 3}" width="${U - 6}" height="${U - 6}" rx="8" fill="none" stroke="#ff8a3d" stroke-width="4"/>`;
   }
   if (end !== field.barn) out += tractorArt(...xy(end), left);
-  // the grid's thin lines last, so every square shows
-  for (let k = 1; k < n; k++) out += `<path d="M${k * U} 0V${n * U}M0 ${k * U}H${n * U}" stroke="#86c56f" stroke-width="1"/>`;
-  return `<svg viewBox="0 0 ${n * U} ${n * U}" aria-hidden="true">${out}<rect x="1" y="1" width="${n * U - 2}" height="${n * U - 2}" rx="6" fill="none" ${L}/></svg>`;
+  return `<svg viewBox="0 0 ${n * U} ${n * U}" aria-hidden="true">${out}</svg>`; // its frame is the field's own (trekker.css)
 }
 
 export const ICON = {
@@ -79,15 +85,14 @@ export const ICON = {
 export function tileSvg() {
   const field = { size: 3, start: 6, barn: 2, gates: [4], things: { 0: 'boom', 8: 'steen' } };
   const inner = fieldSvg(field, [6, 7, 4, 1, 2]).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><g transform="translate(6 6) scale(0.9)">${inner}</g></svg>`;
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><g transform="translate(6 6) scale(0.9)">${inner}<rect x="0" y="0" width="120" height="120" rx="8" fill="none" ${L}/></g></svg>`;
 }
 
 /** The how-to card: a finger lays a track from the tractor through a gate to the barn. */
 export function howSvg() {
   const field = { size: 4, start: 12, barn: 3, gates: [9], things: { 5: 'vijver', 14: 'boom' } };
   const inner = fieldSvg(field, [12, 13, 9, 10, 6, 7]).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/><g transform="translate(62 6) scale(0.55)">${inner}</g>
-<path d="M30 70q10-24 30-30M52 34l8 6-9 5" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/><g transform="translate(70 10) scale(0.5)">${inner}<rect x="0" y="0" width="160" height="160" rx="8" fill="none" ${L}/></g></svg>`;
 }
 
 /** Every drawing this game makes, for the tests. */

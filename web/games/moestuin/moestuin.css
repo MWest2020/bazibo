@@ -35,9 +35,9 @@
 }
 .ms-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
-.ms-beds { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 10px 8px 8px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 55%, #a7dc92 55%); }
+.ms-beds { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; gap: 8px; padding: 10px 8px 8px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 45%, #a7dc92 45%); }
 .ms-beds { position: relative; overflow: hidden; }
-.ms-sky { position: absolute; left: 0; right: 0; top: 0; height: 55%; pointer-events: none; }
+.ms-sky { position: absolute; left: 0; right: 0; top: 0; height: 45%; pointer-events: none; }
 .ms-sky svg { width: 100%; height: 100%; display: block; }
 .ms-bed { z-index: 1; }
 /* the garden: sky over grass in the farm's colours (Speelplek's); the beds stand on the grass */
@@ -65,6 +65,10 @@
 .ms-bed.big { flex: none; width: 100%; max-width: 440px; min-height: 200px; cursor: default; box-shadow: none; background: transparent; }
 .ms-bed-art { display: block; width: 100%; aspect-ratio: 100 / 56; }
 .ms-bed-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* the big bed: its outline as thick as the tools' (3 px), not scaled up with the drawing */
+.ms-bed.big svg * { vector-effect: non-scaling-stroke; }
+.ms-bed.big svg [stroke="#28245c"] { stroke-width: 3px; }
+.ms-k-bed .ms-bed { min-height: 150px; }
 .ms-bed.over, .ms-bed.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .ms-bed.tried { background: var(--bz-paper); box-shadow: none; }
 .ms-bed:disabled { cursor: default; }
@@ -104,8 +108,8 @@
 
 /* 6-7: the row of numbered places the cards go into */
 .ms-row { width: 100%; display: flex; justify-content: center; gap: 8px; }
-.ms-slot { flex: 1 1 0; max-width: 110px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-l); border: 3px dashed var(--bz-ink-quiet); background: var(--bz-surface); }
-.ms-slot.filled { border-style: solid; border-color: var(--bz-group-acc); background: var(--bz-group-tint); }
+.ms-slot { flex: 1 1 0; max-width: 110px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-l); border: 3px dashed var(--bz-ink-quiet); background: rgba(255, 255, 255, 0.6); }
+.ms-slot.filled { border-style: solid; border-color: var(--bz-group-acc); background: var(--bz-surface); }
 .ms-slot .ms-life-art { width: 86%; }
 .ms-slot-num { font-size: var(--bz-text-l, 1.6rem); font-weight: var(--bz-weight-head); color: var(--bz-ink-quiet); }
 

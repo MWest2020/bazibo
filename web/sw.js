@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a83411f95c';
+const VERSION = 'bubbels-20335e0dbc';
 const ASSETS = [
   './',
   'index.html',
@@ -632,7 +632,7 @@ const HASHES = {
   './': 'f790826ad774d20d',
   'index.html': 'f790826ad774d20d',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': 'fcdbf1a3f55bb3b8',
+  'css/groot.css': '83dcddb5101b627a',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -662,7 +662,7 @@ const HASHES = {
   'js/groeibeloning.js': 'e970b3e3a3713ca8',
   'js/groeibeloning-ui.js': '3dd1e4e27cd67648',
   'js/groeibeloning-art.js': '6d34ef08fb2d9bae',
-  'js/voorlezen.js': '4030beb2d8cbbbf8',
+  'js/voorlezen.js': 'adba47f3cc3b9848',
   'js/voorlezen-clips.js': '45edbea6d691d4f9',
   'js/voorlezen-ui.js': '8da31b4d673b6054',
   'js/code-devices.js': 'b61c092be1625fe7',
@@ -694,7 +694,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '69f52d4e3f233fa2',
+  'js/tile-art.js': 'e90f2f3ef5668815',
   'js/game-loaders.js': 'd32aacc7702fd3b0',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1197,17 +1197,17 @@ const HASHES = {
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': '32258bfbc9aabacb',
   'games/eieren/strings.js': '664d6949bd810fef',
-  'games/moestuin/art.js': 'b7485df0893eeae9',
+  'games/moestuin/art.js': 'ea15f2128b0a20cf',
   'games/moestuin/meta.js': 'd7b957155a22f765',
-  'games/moestuin/moestuin.css': '3719341b3505f8ed',
+  'games/moestuin/moestuin.css': '31954b3efe5756ac',
   'games/moestuin/moestuin.js': 'e623605f9c335c87',
   'games/moestuin/rules.js': '10ef1b0de934de26',
   'games/moestuin/strings.js': '5c50d47590bd045f',
-  'games/trekker/art.js': 'd9323c1c94cc2467',
+  'games/trekker/art.js': '715d43a9735f6290',
   'games/trekker/meta.js': '266038aec54d3590',
   'games/trekker/rules.js': '6af3dfcf9e5637e1',
   'games/trekker/strings.js': '3c14e4a6c465553d',
-  'games/trekker/trekker.css': '03f471fcbf6cad64',
+  'games/trekker/trekker.css': 'e9582bb7928d6306',
   'games/trekker/trekker.js': 'cd9997e38c47bd74',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
