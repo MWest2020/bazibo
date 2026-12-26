@@ -197,16 +197,16 @@ function onSegment(a, p, b) {
  * A tap on a pin (a finger that did not move, the keyboard, a screen reader): as `touchPin`, and a tap on a pin in the
  * middle of the open band, or on a corner of a band that did not fit the round (`loose`: those bands' indexes), lets
  * the band go there (Mark, 26 Dec 2026: "Misschien waar hij vastloopt ook los kunnen maken?"): the band goes straight
- * from the pin before to the pin after (`releasePin`), also on the pin before the last (a finger going back onto
- * it still takes the last pin off, `touchPin`: Mark, 19 Dec 2026). The open band's first pin still closes it (with two
- * pins, the first is the pin before the last: a tap there takes the last off as before); while a band is open, a tap is
- * always for that band (a band that did not fit lets go only when none is open). Returns { board, event } as touchPin, or event 'release' with `band` (its index).
+ * from the pin before to the pin after (`releasePin`); only at a bend (`bendAt`: a pin on a straight side changes
+ * nothing to see). The open band's first pin still closes it and the pin before the last still takes the last off
+ * (Mark, 19 Dec 2026); while a band is open, a tap is always for that band (a band that did not fit lets go only when
+ * none is open). Returns { board, event } as touchPin, or event 'release' with `band` (its index).
  */
 export function tapPin(board, pin, colour = COLOURS[0], { loose = [] } = {}) {
   const open = openBand(board);
   if (open) {
     const i = open.pins.findIndex((p) => samePin(p, pin));
-    if (i > 0 && i < open.pins.length - 1) {
+    if (bendAt(open.pins, i)) {
       const bi = board.bands.indexOf(open);
       return { board: releasePin(board, bi, i), event: 'release', band: bi };
     }
@@ -248,6 +248,12 @@ function dropRuns(pins, pi, closed) {
     out.push([p[0], p[1]]);
   });
   return { pins: out, at: where };
+}
+
+/** Whether the open band's pin `i` is one a tap lets go of: in its middle, not the pin before the last (a tap there
+ *  takes the last off: Mark, 19 Dec 2026), and a bend (on a straight side letting go would change nothing to see). */
+export function bendAt(pins, i) {
+  return i > 0 && i < pins.length - 2 && !onSegment(pins[i - 1], pins[i], pins[i + 1]);
 }
 
 /** Band `bi` let go of its pin `pi`: it goes straight from the pin before to the pin after and stays round every other
@@ -658,7 +664,8 @@ export function nextHint(board, round, n) {
     if (f) return { pin: f.next, place };
   }
   const bi = board.bands.indexOf(open);
-  for (let i = 1; i < open.pins.length - 1; i++) {
+  for (let i = 1; i < open.pins.length - 2; i++) {
+    if (!bendAt(open.pins, i)) continue;
     const without = openBand(releasePin(board, bi, i)).pins;
     const place = places.find((pl) => follow(without, pl));
     if (place) return { pin: open.pins[i], release: true, place };

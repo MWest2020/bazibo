@@ -14,7 +14,7 @@
 // Saved (games.elastiek): stars per round (only ever raised), the how-to cards seen and the last age. Free play is
 // kept while the app stays open ("Verder spelen"), never saved.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, tapPin, dropLast, sameBoard, samePin, removeBand, releasePin, movePin, reverseOpen, looseBands, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent, placements, hookAt, hookFor, SNAP_MORE, newTrail, stretchStep, trailLetGo, trailTouched } from './rules.js';
+import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, tapPin, dropLast, sameBoard, samePin, removeBand, releasePin, movePin, reverseOpen, looseBands, bendAt, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent, placements, hookAt, hookFor, SNAP_MORE, newTrail, stretchStep, trailLetGo, trailTouched } from './rules.js';
 import { ROUNDS, ROUNDS_PER_TIER } from './rounds.js';
 import { boardSvg, shapeSvg, swatchSvg, tierSvg, freeSvg, howSvg, icon, UNDO_PATH, TAKE_PATH, BULB_PATH } from './art.js';
 import * as store from '../../js/storage.js';
@@ -286,7 +286,7 @@ export function createElastiek(shell) {
     for (let i = 0; i < buttons.length; i++) {
       const [x, y] = pinOf(i);
       const start = open && open.pins[0][0] === x && open.pins[0][1] === y;
-      const round = open && !start && open.pins.some((p) => p[0] === x && p[1] === y); // a tap there lets go
+      const round = open && bendAt(open.pins, open.pins.findIndex((p) => p[0] === x && p[1] === y)); // a tap there lets go
       buttons[i].setAttribute('aria-label', t(start ? 'elastiek.pinStart' : round ? 'elastiek.pinOn' : 'elastiek.pin', { r: y + 1, c: x + 1 }));
       buttons[i].disabled = g.done;
       buttons[i].classList.toggle('ek-next', !!h && !h.undo && h.pin[0] === x && h.pin[1] === y);

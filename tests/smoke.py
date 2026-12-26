@@ -30722,7 +30722,7 @@ def elastiek_losmaken(browser, base, problems):
     Getest vorm 9, leeftijd 6-7."). By real touch at 390x844 and 768x1024 in the full version: a tap on a wrong pin in
     the middle of a band lets the band go there ("Los!"); a pin pulled to another pin moves there, and pulled off
     the board lets go; a band stretched on from its first pin; a side laid by taps reeled back in by a finger; a tap on
-    the pin before the last lets go of it; a tap that slips 10 px on the first pin still closes; after Terug twice the tip about letting go
+    a bend lets go of it; a tap that slips 10 px on the first pin still closes; after Terug twice the tip about letting go
     shows once; a finger lifted 0.4 from a pin shows the ring and lays the band there; 6-7 #4 (the trapezium), #6, #7
     and #9 (the kite) by one drag bowed 0.15 of a step, and #9 lifted halfway and carried on, to their win cards; a
     closed shape with a corner too many: the line asks to tap the orange pin, one tap and the win card."""
@@ -30778,13 +30778,13 @@ def elastiek_losmaken(browser, base, problems):
         finger([(7, 4), (5.5, 4), (4, 4)], steps=8)
         if band()["pins"] != [[1, 4], [4, 4]]:
             problems.append(f"{lab}: a tapped side reeled back in to (4,4): {band()['pins']}")
-        # a tap on the pin before the last lets go of it (a finger going back onto it takes the last off, elastiek_flow)
+        # a tap on a bend further back lets go of it
         ek_tap(page, 6, 6)
         ek_tap(page, 7, 6)
         page.wait_for_timeout(700)
-        ek_tap(page, 6, 6)
-        if band()["pins"] != [[1, 4], [4, 4], [7, 6]]:
-            problems.append(f"{lab}: a tap on the pin before the last: {band()['pins']}")
+        ek_tap(page, 4, 4)
+        if band()["pins"] != [[1, 4], [6, 6], [7, 6]]:
+            problems.append(f"{lab}: a tap on the bend (4,4): {band()['pins']}")
         page.locator("#ek-undo").tap()
         page.locator("#ek-undo").tap()
         page.wait_for_timeout(100)
