@@ -344,7 +344,7 @@ the own voice named, Probeer de stem, Treintje's card and header played as clips
 
 A little plant grows, or an egg hatches, as a child finishes sets of exercises in a learning game (Mark's brief of 26 Dec
 2026, and his answers of the same day: "Ja, voor ouders bedoel ik." / "Gevoelens niet. Groei enkel de leeropgaven.
-Kuikentje en plantje. Kan ook een draakje uit een ei en verschillende plantjes."; flag `'ouders-groeien'`, `'test'`).
+Kuikentje en plantje. Kan ook een draakje uit een ei en verschillende plantjes."; flag `'ouders-groeien'`, `true` since 26 Dec 2026 on Mark's "Mag dus live.").
 Since his mail of 26 Dec 2026, 18:14, after trying the first version (a 36 px plant beside the dots that grew with each
 exercise): "I love the plant, but it is too small. I thought more above the stars after a full exercise. Then, after a
 full row of exercises have a plant." So now: one step per finished set, big on its end card above the stars, grown after
