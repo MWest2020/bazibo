@@ -5,7 +5,8 @@
 // 'speelplek-boerderij') and the farm games draw them.
 //
 // The grown-ups and their young (the farm's memory game pairs them): koe and kalf, kip and kuiken, schaap and lam,
-// varken and big, paard and veulen, eend (Mijn tuintje's, garden-art.js) and eendje. Each young one has a baby's
+// varken and big, paard and veulen, eend (Mijn tuintje's, garden-art.js) and eendje. Mother and young share their
+// colours (the art review of #604: the lamb's dark face, the calf's black spots, the foal a lighter brown). Each young one has a baby's
 // proportions (a bigger head and eye, a shorter body, the calf and the foal longer legs) and no horns, comb or long
 // mane, so a child tells them apart by shape, not only by size or colour (the pairs game scales each to its card).
 
@@ -61,13 +62,13 @@ ${leg(-24, -22, 7, '#e9e4ef', '#3d354b')}${leg(8, -22, 7, '#e9e4ef', '#3d354b')}
 ${eye(27, -43)}${cheek(24, -37)}`);
 
 const kalf = () =>
-  G(`<path d="M-13,-27 C-17,-25 -17.5,-21 -16,-18" fill="none"/><path d="M-17.4,-19.6 C-18.8,-17.6 -17.4,-15.2 -15.2,-16 C-14,-17.2 -14.4,-19.2 -16,-20 Z" fill="#a0643b"/>
-${leg(-11, -20, 5, '#f1e7dc', '#5a3d28')}${leg(4, -20, 5, '#f1e7dc', '#5a3d28')}${leg(-6, -20, 5.5, '#ffffff', '#5a3d28')}${leg(8.5, -20, 5.5, '#ffffff', '#5a3d28')}
+  G(`<path d="M-13,-27 C-17,-25 -17.5,-21 -16,-18" fill="none"/><path d="M-17.4,-19.6 C-18.8,-17.6 -17.4,-15.2 -15.2,-16 C-14,-17.2 -14.4,-19.2 -16,-20 Z" fill="#3d354b"/>
+${leg(-11, -20, 5, '#f1e7dc', '#3d354b')}${leg(4, -20, 5, '#f1e7dc', '#3d354b')}${leg(-6, -20, 5.5, '#ffffff', '#3d354b')}${leg(8.5, -20, 5.5, '#ffffff', '#3d354b')}
 <path d="M-15,-26 C-15,-32 -10,-33.5 -3,-33.5 L4,-33.5 C11,-33.5 13,-30 13,-26 C13,-21 10,-19 4,-19 L-9,-19 C-13,-19 -15,-22 -15,-26 Z" fill="#ffffff"/>
-<path d="M-11,-32 C-7,-33.6 -2,-32.4 -2,-28.4 C-2,-24.8 -7,-24 -9.6,-26.4 C-11.6,-28.4 -13,-31 -11,-32 Z" fill="#a0643b" stroke="none"/>${shine('M-11,-31 C-8,-32.4 -4,-32.6 0,-32.4')}
-<path d="M9,-39 C3.5,-42 0.5,-38 3.5,-35.4 C5.2,-34 8.4,-35.4 9,-37 Z" fill="#a0643b"/>
+<path d="M-11,-32 C-7,-33.6 -2,-32.4 -2,-28.4 C-2,-24.8 -7,-24 -9.6,-26.4 C-11.6,-28.4 -13,-31 -11,-32 Z" fill="#3d354b" stroke="none"/>${shine('M-11,-31 C-8,-32.4 -4,-32.6 0,-32.4')}
+<path d="M9,-39 C3.5,-42 0.5,-38 3.5,-35.4 C5.2,-34 8.4,-35.4 9,-37 Z" fill="#3d354b"/>
 <path d="M7,-37 C7,-44 13,-47.5 19,-46.5 C25.5,-45.5 28.5,-40 28,-33.5 C27.5,-27.5 23,-24 17.5,-24.6 C11.5,-25.2 7,-30.5 7,-37 Z" fill="#ffffff"/>
-<path d="M10,-44 C13.5,-47.5 20,-47.5 23,-44.6 C20,-42.6 13.5,-42.4 10,-44 Z" fill="#a0643b" stroke="none"/>
+<path d="M10,-44 C13.5,-47.5 20,-47.5 23,-44.6 C20,-42.6 13.5,-42.4 10,-44 Z" fill="#3d354b" stroke="none"/>
 <ellipse cx="23.5" cy="-29" rx="5.2" ry="4" fill="#ffc8da"/><circle cx="22" cy="-29.1" r="0.8" fill="${INK}" stroke="none"/><circle cx="25.1" cy="-29.1" r="0.8" fill="${INK}" stroke="none"/>
 ${eye(18.6, -37.4, 2.3)}${cheek(14.2, -31.6, 1.9)}`);
 
@@ -91,10 +92,10 @@ ${fleece(-1, -26, 19, 10, 14, 6.4, '#fff6e0')}<path d="M-14,-31 C-11,-35 -5,-36 
 const lam = () =>
   G(`${leg(-8, -14, 4, '#7d7392')}${leg(5, -14, 4, '#7d7392')}${leg(-4, -14, 4.5, '#9488a8')}${leg(8.5, -14, 4.5, '#9488a8')}
 ${fleece(-0.5, -21, 10, 6.5, 10, 4.4, '#ffffff')}<path d="M-7,-24.5 C-5,-27 -2,-27.5 1,-27" fill="none" stroke="#ffffff" opacity="0.8"/>
-<path d="M9,-27 C9,-32.5 13,-35 17,-34.3 C21,-33.6 22.8,-30 22.4,-26 C22,-21.6 19,-19 15.6,-19.4 C12,-19.8 9,-23 9,-27 Z" fill="#f3e3d3"/>
+<path d="M9,-27 C9,-32.5 13,-35 17,-34.3 C21,-33.6 22.8,-30 22.4,-26 C22,-21.6 19,-19 15.6,-19.4 C12,-19.8 9,-23 9,-27 Z" fill="#5e5474"/>
 <circle cx="12" cy="-33.6" r="3" fill="#ffffff"/><circle cx="15.6" cy="-35" r="2.8" fill="#ffffff"/>
-<path d="M10.6,-29 C7,-29 5,-26 6.4,-23.4 C8,-22.4 10,-24.4 10.8,-26.6 Z" fill="#e8cdb8"/>
-${eye(16.6, -27.6, 2)}${cheek(13.8, -23.4, 1.6)}<ellipse cx="21.2" cy="-23.6" rx="1.2" ry="0.9" fill="#c9607f" stroke="none"/>`, 1.9);
+<path d="M10.6,-29 C7,-29 5,-26 6.4,-23.4 C8,-22.4 10,-24.4 10.8,-26.6 Z" fill="#524863"/>
+<circle cx="16.6" cy="-27.6" r="2.3" fill="#ffffff" stroke="none"/><circle cx="16.9" cy="-27.6" r="1.4" fill="${INK}" stroke="none"/>${cheek(13.8, -23.4, 1.6)}<ellipse cx="21.2" cy="-23.6" rx="1.2" ry="0.9" fill="#c9607f" stroke="none"/>`, 1.9);
 
 const varken = () =>
   G(`<path d="M-26,-24 c-4,-1 -5,-5 -2,-6 c3,-0.5 2.5,3.5 -0.5,3" fill="none"/>
@@ -142,14 +143,14 @@ ${leg(-23, -26, 6.5, '#8c5d3c', '#3d354b')}${leg(9, -26, 6.5, '#8c5d3c', '#3d354
 ${eye(28.4, -58, 1.6)}${cheek(30.5, -52.5, 1.6)}`);
 
 const veulen = () =>
-  G(`<path d="M-13,-38 C-17,-37 -18,-33 -17,-30 C-15.5,-32 -14,-34.5 -12.5,-35.5 Z" fill="#7a5838"/>
-${leg(-10.5, -31, 4.8, '#c49a72', '#5a3d28')}${leg(4.5, -31, 4.8, '#c49a72', '#5a3d28')}${leg(-6, -31, 4.8, '#d4ac84', '#5a3d28')}${leg(8.5, -31, 4.8, '#d4ac84', '#5a3d28')}
-<path d="M6,-43 C7.5,-49 10.5,-53 14,-55 L20,-50 C18.5,-46 17,-41.5 15.5,-37 Z" fill="#d4ac84"/>
-<path d="M-14,-38 C-14,-43 -10,-44.5 -4,-44.5 L5,-44.5 C11,-44.5 13,-41.5 13,-37.5 C13,-33 10.5,-30.5 5,-30.5 L-9,-30.5 C-12.5,-30.5 -14,-33.5 -14,-38 Z" fill="#d4ac84"/>${shine('M-9.5,-42.5 C-6,-43.5 -2,-43.6 2,-43.5')}
-<path d="M14.6,-55 L15.2,-58.6 L17.4,-54.8 Z" fill="#d4ac84"/>
-<path d="M13,-54 C15.8,-56.8 20,-56.1 22.2,-53.3 L25.4,-46 C26,-44 25,-42.2 22.8,-42.2 C21,-42.2 19.6,-43.2 18.6,-45 L13.6,-50.3 Z" fill="#d4ac84"/>
-<ellipse cx="23.1" cy="-43.8" rx="2.3" ry="1.9" fill="#e8cfb2"/><circle cx="23.7" cy="-44.2" r="0.7" fill="${INK}" stroke="none"/>
-<path d="M6.6,-44.4 L4.6,-47.4 L8.4,-46.8 L7.4,-50 L11,-48.8 L10.6,-52.4 L13.8,-51 L14.4,-54.6 L15.6,-50.5 Z" fill="#7a5838" stroke-width="1.6"/>
+  G(`<path d="M-13,-38 C-17,-37 -18,-33 -17,-30 C-15.5,-32 -14,-34.5 -12.5,-35.5 Z" fill="#5a3d28"/>
+${leg(-10.5, -31, 4.8, '#a87650', '#5a3d28')}${leg(4.5, -31, 4.8, '#a87650', '#5a3d28')}${leg(-6, -31, 4.8, '#b98760', '#5a3d28')}${leg(8.5, -31, 4.8, '#b98760', '#5a3d28')}
+<path d="M6,-43 C7.5,-49 10.5,-53 14,-55 L20,-50 C18.5,-46 17,-41.5 15.5,-37 Z" fill="#b98760"/>
+<path d="M-14,-38 C-14,-43 -10,-44.5 -4,-44.5 L5,-44.5 C11,-44.5 13,-41.5 13,-37.5 C13,-33 10.5,-30.5 5,-30.5 L-9,-30.5 C-12.5,-30.5 -14,-33.5 -14,-38 Z" fill="#b98760"/>${shine('M-9.5,-42.5 C-6,-43.5 -2,-43.6 2,-43.5')}
+<path d="M14.6,-55 L15.2,-58.6 L17.4,-54.8 Z" fill="#b98760"/>
+<path d="M13,-54 C15.8,-56.8 20,-56.1 22.2,-53.3 L25.4,-46 C26,-44 25,-42.2 22.8,-42.2 C21,-42.2 19.6,-43.2 18.6,-45 L13.6,-50.3 Z" fill="#b98760"/>
+<ellipse cx="23.1" cy="-43.8" rx="2.3" ry="1.9" fill="#d9b08c"/><circle cx="23.7" cy="-44.2" r="0.7" fill="${INK}" stroke="none"/>
+<path d="M6.6,-44.4 L4.6,-47.4 L8.4,-46.8 L7.4,-50 L11,-48.8 L10.6,-52.4 L13.8,-51 L14.4,-54.6 L15.6,-50.5 Z" fill="#5a3d28" stroke-width="1.6"/>
 ${eye(18.4, -50.6, 2.1)}${cheek(20, -46.4, 1.4)}`, 1.9);
 
 const eendje = () =>
