@@ -31,7 +31,8 @@
     "planeten",
     "afval",
     "keuken",
-    "voeren"
+    "voeren",
+    "geluiden"
    ]
   ],
   [
@@ -59,6 +60,7 @@
    [
     "legpuzzel",
     "memory",
+    "wiebijwie",
     "verstop",
     "verschillen",
     "schuif",

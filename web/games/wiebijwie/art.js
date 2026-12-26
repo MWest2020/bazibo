@@ -1,0 +1,51 @@
+// Wie hoort bij wie?'s drawings, all ours, in code (no ids, url(#), styles or text; tested): the animals (Speelplek's
+// farm art, Mijn tuintje's duck), a card's back, the home tile and the how-to card. A young one is drawn smaller on its
+// card than a grown-up one, so size helps as well as shape.
+import { FARM_ART, FARM_FRAMES } from '../speelplek/farm-art.js';
+import { GARDEN_ART, GARDEN_FRAMES } from '../tuintje/garden-art.js';
+import { FAMILIES } from './rules.js';
+
+const INK = '#28245c';
+const LT = `stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
+const YOUNG = new Set(FAMILIES.map((f) => f.young));
+const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART[id] ? [GARDEN_ART[id], GARDEN_FRAMES[id]] : null);
+const num = (v) => +v.toFixed(2);
+
+/** An animal on a card face: centred on a square, standing on grass; a young one smaller (its square is bigger). */
+export function faceSvg(id) {
+  const a = art(id);
+  if (!a) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
+  const [x0, y0, x1, y1] = a[1];
+  const big = Math.max(x1 - x0, y1 - y0);
+  const s = big * (YOUNG.has(id) ? 1.75 : 1.2);
+  const cx = (x0 + x1) / 2;
+  const bottom = y1 + s * 0.12;
+  const top = bottom - s;
+  return `<svg viewBox="${num(cx - s / 2)} ${num(top)} ${num(s)} ${num(s)}" aria-hidden="true"><path d="M${num(cx - s / 2)} ${num(y1 + 1)}H${num(cx + s / 2)}V${num(bottom)}H${num(cx - s / 2)}Z" fill="#c6ecb4"/>${a[0]}</svg>`;
+}
+
+/** A card's back: straw-yellow with a small barn. */
+export function backSvg() {
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="10" fill="#f2cf6b"/>${[12, 24, 36, 48].map((y) => `<path d="M8 ${y}l10 6M26 ${y - 2}l10 6M42 ${y}l10 6" stroke="#d9a93c" stroke-width="1.6"/>`).join('')}
+<path d="M18 30L30 18L42 30Z" fill="#a8483f" ${LT}/><rect x="20" y="29" width="20" height="15" fill="#e5604d" ${LT}/><rect x="25" y="34" width="10" height="10" fill="#e5604d" ${LT}/><path d="M25 34l10 10M35 34l-10 10" stroke="#fff6e0" stroke-width="1.6"/></svg>`;
+}
+
+const put = (id, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${art(id)[0]}</g>`;
+
+/** The home tile: a cow and her calf, a hen and her chick. */
+export function tileSvg() {
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><path d="M0 86H120V102Q120 120 102 120H18Q0 120 0 102Z" fill="#a7dc92"/>
+${put('koe', 40, 100, 0.95)}${put('kalf', 92, 100, 0.85)}<path d="M70 40q8-8 16 0q-8 8-16 0" fill="#ff8fb1" opacity="0.8"/></svg>`;
+}
+
+/** The how-to card: two cards turned over, the cow and her calf, a heart between them. */
+export function howSvg() {
+  const card = (x, id) => `<rect x="${x}" y="12" width="62" height="76" rx="10" fill="#ffffff" ${LT}/><g transform="translate(${x + 3} 15)"><svg width="56" height="70" viewBox="${faceSvg(id).match(/viewBox="([^"]+)"/)[1]}">${faceSvg(id).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</svg></g>`;
+  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#fff6e0"/>
+${card(24, 'koe')}${card(134, 'kalf')}<path d="M110 52c-6-8-18 0-8 10l8 6l8-6c10-10-2-18-8-10z" fill="#ff8fb1" ${LT}/></svg>`;
+}
+
+/** Every drawing this game makes, for the tests. */
+export function allArt(animals) {
+  return [tileSvg(), howSvg(), backSvg(), ...animals.map(faceSvg)];
+}
