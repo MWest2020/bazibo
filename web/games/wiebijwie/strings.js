@@ -126,7 +126,7 @@ addStrings({
     'wiebijwie.how': 'Dreh zwei Karten um. Ist es eine Mutter mit ihrem eigenen Kind, wie die Kuh und das Kalb? Dann bleiben sie liegen. Sonst drehen sie sich wieder um. Merk dir gut, wer wo liegt!',
     'wiebijwie.ask': 'Dreh zwei Karten um. Such eine Mutter und ihr Kind.',
     'wiebijwie.first': '{animal}. Wer gehört dazu?',
-    'wiebijwie.miss': 'Die gehören nicht zusammen. Sie drehen sich gleich wieder um.',
+    'wiebijwie.miss': 'Die gehören nicht zusammen. Gleich drehen sich die Karten wieder um.',
     'wiebijwie.pair.koe': 'Ja! Die Kuh und das Kalb gehören zusammen.',
     'wiebijwie.pair.kip': 'Ja! Das Huhn und das Küken gehören zusammen.',
     'wiebijwie.pair.schaap': 'Ja! Das Schaf und das Lamm gehören zusammen.',
