@@ -1717,7 +1717,12 @@ test("Mark's playtest (25 Dec 2026): space's moon never sends the ball straight 
   assert.ok(!ev.some((e) => e.kind === 'hole'), 'not straight back in');
   st.ball = { x: hx, y: hy + HOLE_REARM + 20, vx: 0, vy: 0 };
   step(st, {}, TR);
-  assert.equal(st.holeArmed, true, 'armed again once it came down below the moon');
+  assert.equal(st.holeArmed, false, 'not yet on the middle planet: a kick from there would send it straight back in');
+  st.ball = { x: hx + 120, y: hy + TABLES.ruimte.rearm + 20, vx: 0, vy: 0 };
+  step(st, {}, TR);
+  assert.equal(st.holeArmed, true, 'armed again once it came down below the middle planet');
+  assert.ok(TABLES.ruimte.rearm > TABLES.ruimte.bumpers[2][1] + TABLES.ruimte.bumpers[2][2] - TABLES.ruimte.hole[1], 'space re-arms below its middle planet');
+  assert.equal(TABLES.tuin.rearm, undefined, 'the garden and the sea as before');
 });
 
 test("Mark's playtest (25 Dec 2026): a little more to do for 6-7 and 8-10 (the garden as gentle as before)", () => {

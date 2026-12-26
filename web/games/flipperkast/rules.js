@@ -139,6 +139,9 @@ export const TABLES = Object.freeze({
   ruimte: Object.freeze({
     bumpers: Object.freeze([[160, 370, 30], [344, 370, 30], [252, 460, 28]]),
     hole: Object.freeze([252, 318, 26]), // under the middle lane: it pops the ball up through it
+    // the popped ball must come down below the middle planet (252, 460) before the moon takes it again: a ball that only
+    // dropped onto that planet was kicked straight back in (the review of 26 Dec 2026: 6.6% of pops within 2 s)
+    rearm: 190,
     layouts: Object.freeze([
       Object.freeze([[100, 520, 24], [404, 520, 24], [252, 650, 24]].map(Object.freeze)),
       Object.freeze([[100, 440, 24], [404, 440, 24], [252, 600, 24]].map(Object.freeze)),
@@ -1139,6 +1142,12 @@ function subMove(st, ev, rand, dt, c) {
   b.vy += cfg.g * dt;
   b.vx *= 1 - 0.04 * dt;
   b.vy *= 1 - 0.04 * dt;
+  // never faster than the age's top speed, also from gravity alone in a substep (collide caps what a hit adds)
+  const v = Math.hypot(b.vx, b.vy);
+  if (v > cfg.vmax) {
+    b.vx *= cfg.vmax / v;
+    b.vy *= cfg.vmax / v;
+  }
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   collide(st, ev, rand);
@@ -1150,7 +1159,7 @@ function subMove(st, ev, rand, dt, c) {
   // and while the jackpot waits for a ball with two in play
   const worth = (helping && (helpTarget(st) !== null || st.lit.lanes.some((x) => !x))) || (jackpotDark(st) && st.extra.length > 0);
   const busy = st.phase === 'hole' || st.extra.some((e) => e.hold > 0);
-  if (!st.holeArmed && b.y > hy + HOLE_REARM) st.holeArmed = true;
+  if (!st.holeArmed && b.y > hy + (tb.rearm ?? HOLE_REARM)) st.holeArmed = true;
   const armed = st.holeArmed !== false; // (a ball never popped is armed)
   // (a long last shot: the glowing hole reaches further too, up to half as far again)
   // (the garden's last shot starts with a shorter reach, growing to the full one: a few flips, never a long hunt)
