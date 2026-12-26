@@ -31,73 +31,91 @@ function gate(x, y, open) {
 /** A green tick badge (a stop made, a gate passed) centred at (cx, cy). */
 const tick = (cx, cy, r = 6) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#7cc47a" ${LT}/><path d="M${cx - 3} ${cy}l2 2 4 -4" fill="none" ${Lw(2, '#ffffff')}/>`;
 
-/** The cow (Speelplek's farm cow, farm-art.js) standing in its square; with a tick once the milk is fetched. */
-function cow(x, y, made) {
-  return `<g transform="translate(${x + 20} ${y + 36}) scale(0.5)">${FARM_ART.koe}</g>${made ? tick(x + 8, y + 8) : ''}`;
+/** The digits 1, 2 and 3 as ink strokes in a box of about 4 by 6 round (0, 0) (drawings carry no text). */
+const DIGIT = ['M-0.8 -2.4l1.2 -0.8v6.4', 'M-1.8 -1.8q0.4 -1.6 1.9 -1.6q1.8 0 1.8 1.6q0 1.2 -3.7 4.8h3.8', 'M-1.8 -2.6q0.6 -0.9 1.8 -0.9q1.8 0 1.8 1.5q0 1.4 -1.9 1.4q2.1 0 2.1 1.6q0 1.7 -2.1 1.7q-1.3 0 -1.9 -0.9'];
+/** The badge of a stop in a corner: its number (1, 2, 3) on white, or the green tick once made. */
+const badge = (i, made, cx, cy, r = 5.6) => (made ? tick(cx, cy, r) : `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" ${LT}/><g transform="translate(${cx} ${cy}) scale(${r / 5.6})"><path d="${DIGIT[i]}" fill="none" ${Lw(1.6)}/></g>`);
+
+/** The cow (Speelplek's farm cow, farm-art.js) standing in its square, with its badge (1, or a tick once milked). */
+function cow(x, y, made, withBadge = true) {
+  return `<g transform="translate(${x + 19.6} ${y + 35.5}) scale(0.44)">${FARM_ART.koe}</g>${withBadge ? badge(0, made, x + 7, y + 7) : ''}`;
 }
 
 /** What the dairy makes or the cart carries, standing on its foot point (cx, cy), about 14 wide (scale `k`). */
 export function loadArt(kind, cx, cy, k = 1) {
   const g = (inner) => `<g transform="translate(${cx} ${cy}) scale(${k})">${inner}</g>`;
   if (kind === 'melk')
-    // a milk can: a body, a neck, a lid with a knob, a blue band
-    return g(`<path d="M-6 0V-9Q-6 -12 -3.5 -13.5V-15H3.5V-13.5Q6 -12 6 -9V0Z" fill="#eef3f8" ${LT}/><rect x="-4.6" y="-17.6" width="9.2" height="2.8" rx="1.2" fill="#b9c7d6" ${LT}/><path d="M-6 -6H6" ${Lw(2.2, '#7cc6fe')}/><path d="M-3.4 -11q0 4 0 8" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>`);
+    // a milk churn: a body with a blue band, side handles, a flared collar and a lid
+    return g(`<path d="M-9 -9.5q-2.4 0 -2.4 2.6t2.4 2.6M9 -9.5q2.4 0 2.4 2.6t-2.4 2.6" fill="none" ${Lw(1.6)}/><path d="M-7 0V-10Q-7 -12.5 -4 -13.6V-15.4H4V-13.6Q7 -12.5 7 -10V0Z" fill="#eef4fa" ${LT}/><path d="M-5.6 -17.6H5.6L4 -15.2H-4Z" fill="#cfdbe8" ${LT}/><rect x="-3" y="-19.4" width="6" height="2" rx="1" fill="#b9c7d6" ${Lw(1.2)}/><path d="M-7 -6.2H7" ${Lw(2.4, '#5aa9e6')}/><path d="M-4 -11.4v6.6" fill="none" stroke="#ffffff" stroke-width="1.4" stroke-linecap="round"/>`);
   if (kind === 'kaas')
-    // a wedge of cheese with big holes
-    return g(`<path d="M-9 0V-6L8 -13V0Z" fill="#ffd166" ${LT}/><path d="M-9 -6L8 -13L9 -11L-7.4 -4.6Z" fill="#ffe7a0" ${LT}/><circle cx="-4.2" cy="-2.6" r="1.9" fill="#d98f1f"/><circle cx="2.4" cy="-4.6" r="2.4" fill="#d98f1f"/><circle cx="5.6" cy="-1.6" r="1.2" fill="#d98f1f"/>`);
+    // a chunky wedge of cheese: a light top, a golden front with three holes, no dark bar along its top
+    return g(`<path d="M-9 0V-7L8 -12V0Z" fill="#f6be3b" ${LT}/><path d="M-9 -7L8 -12L10 -10L-6.6 -5.4Z" fill="#ffe580" ${Lw(1.2)}/><path d="M10 -10V-1.6L8 0" fill="#e9a93a" ${Lw(1.2)}/><circle cx="-4.2" cy="-2.8" r="2" fill="#d9871c"/><circle cx="2.6" cy="-5" r="2.4" fill="#d9871c"/><circle cx="5.2" cy="-1.6" r="1.2" fill="#d9871c"/>`);
   if (kind === 'ijs')
-    // a cone with two scoops (pink and cream)
-    return g(`<path d="M-4.6 -9L0 1L4.6 -9Z" fill="#e2b07a" ${LT}/><path d="M-2.4 -7l3.6 5M1.6 -8.4l-2.8 5" stroke="#c98a5a" stroke-width="1"/><circle cx="-2.4" cy="-11" r="3.6" fill="#ff9fbf" ${LT}/><circle cx="2.6" cy="-11.4" r="3.6" fill="#fff3dc" ${LT}/><circle cx="0" cy="-15.2" r="3.2" fill="#ff9fbf" ${LT}/>`);
+    // a cone with two scoops (pink and cream) and a third on top
+    return g(`<path d="M-5 -9L0 1.4L5 -9Z" fill="#e8a84a" ${LT}/><path d="M-2.6 -7l3.8 5.4M1.8 -8.6l-3 5.4" stroke="#c98a5a" stroke-width="1"/><circle cx="-2.6" cy="-11" r="3.8" fill="#f47c9c" ${LT}/><circle cx="2.8" cy="-11.4" r="3.8" fill="#fff3d1" ${LT}/><circle cx="0" cy="-15.6" r="3.4" fill="#f47c9c" ${LT}/>`);
   return '';
 }
 
-/** The little dairy: a white building with a blue roof and a chimney, a square sign of what it makes (never a round one:
- * a circle with a slanted thing in it reads as "not allowed"); a tick once made. */
-function dairy(x, y, product, made) {
-  return `<path d="M${x + 29} ${y + 10}V${y + 3}H${x + 34}V${y + 14}" fill="#c9cfe0" ${LT}/><path d="M${x + 3} ${y + 18}L${x + 20} ${y + 5}L${x + 37} ${y + 18}Z" fill="#6f8fe0" ${L}/><rect x="${x + 6}" y="${y + 17}" width="28" height="19" rx="1.5" fill="#fff6e0" ${L}/><rect x="${x + 22}" y="${y + 24}" width="8" height="12" rx="1" fill="#a06e48" ${LT}/><rect x="${x + 7.5}" y="${y + 20}" width="13" height="13" rx="3" fill="#ffffff" ${LT}/>${loadArt(product, x + 14, y + 31.4, 0.6)}${made ? tick(x + 33, y + 8, 5.4) : ''}`;
+/**
+ * The little dairy: a white building with a blue roof, a big square signboard across its front with what it makes (never
+ * a round sign: a circle with a slanted thing in it reads as "not allowed"), a small door; its badge (2, or a tick).
+ */
+function dairy(x, y, product, made, withBadge = true) {
+  return `<path d="M${x + 3} ${y + 15}L${x + 20} ${y + 4}L${x + 37} ${y + 15}Z" fill="#6f8fe0" ${L}/><rect x="${x + 6}" y="${y + 14}" width="28" height="22" rx="1.5" fill="#fff6e0" ${L}/><rect x="${x + 17}" y="${y + 30}" width="6" height="6" rx="1" fill="#a06e48" ${Lw(1.4)}/><rect x="${x + 8.5}" y="${y + 15.5}" width="23" height="14" rx="3" fill="#fffdf5" ${LT}/>${loadArt(product, x + 20, y + (product === 'ijs' ? 28.2 : 27.4), product === 'ijs' ? 0.62 : 0.78)}${withBadge ? badge(1, made, x + 7, y + 7) : ''}`;
 }
 
-const SKIN = ['#f6d3b3', '#e0a67a', '#b07650', '#6e4630'];
-const HAIR = ['#4a3226', '#f2c14e', '#23202e', '#9a4f2e'];
+const SKIN = ['#f6d3b3', '#e0a67a', '#b07650', '#8a5a3c'];
+const HAIR = ['#4a3226', '#e0a530', '#23202e', '#2b1d18'];
 const SHIRT = ['#ff8a3d', '#7cc6fe', '#b58cf0', '#3fae5e'];
 
 /**
  * A child in Bazibo's style, standing in a square (foot at y+37): a round head, a friendly face, a T-shirt; waiting it
- * smiles with its arms down, `happy` it cheers with both arms up and holds up the cheese or the ice cream. Four looks
- * (`kid`: skin, hair, shirt), never a franchise.
+ * smiles and waves, `happy` it cheers with both arms up and holds up the cheese or the ice cream (inside its square).
+ * Four looks (`kid`: skin, hair, shirt), each an everyday hairstyle (the art review: never two round puffs at ear
+ * height, they read as animal ears), never a franchise. On the field its badge (3, or a tick) sits top left.
  */
 export function childArt(x, y, kid = 0, happy = false, product = 'kaas') {
   const k = ((kid % 4) + 4) % 4;
   const skin = SKIN[k];
+  const hc = HAIR[k];
   const cx = x + 20;
   const arm = (x0, y0, x1, y1) => `<path d="M${x0} ${y0}L${x1} ${y1}" ${Lw(5.4)}/><path d="M${x0} ${y0}L${x1} ${y1}" ${Lw(3, skin)}/>`;
-  const arms = happy ? arm(cx - 6, y + 22, cx - 11, y + 12) + arm(cx + 6, y + 22, cx + 11, y + 12) : arm(cx - 6, y + 22, cx - 9, y + 30) + arm(cx + 6, y + 22, cx + 9, y + 30);
+  const arms = happy ? arm(cx - 6, y + 22, cx - 11, y + 12) + arm(cx + 6, y + 22, cx + 10, y + 13) : arm(cx - 6, y + 22, cx - 9, y + 30) + arm(cx + 6, y + 22, cx + 11, y + 14);
   const legs = `<rect x="${cx - 5.4}" y="${y + 29}" width="4.4" height="8" rx="1.6" fill="#4b5a99" ${LT}/><rect x="${cx + 1}" y="${y + 29}" width="4.4" height="8" rx="1.6" fill="#4b5a99" ${LT}/>`;
   const body = `<path d="M${cx - 7} ${y + 31}V${y + 23}Q${cx - 7} ${y + 19.5} ${cx - 3.5} ${y + 19.5}H${cx + 3.5}Q${cx + 7} ${y + 19.5} ${cx + 7} ${y + 23}V${y + 31}Z" fill="${SHIRT[k]}" ${LT}/>`;
   const hy = y + 12.5; // the head's middle
+  const cap = (d = 4.4) => `<path d="M${cx - 7.4} ${hy - 0.5}Q${cx - 7.6} ${hy - 8.6} ${cx} ${hy - 8.4}Q${cx + 7.6} ${hy - 8.6} ${cx + 7.4} ${hy - 0.5}Q${cx + 4} ${hy - d - 0.2} ${cx} ${hy - d}Q${cx - 4.4} ${hy - d} ${cx - 7.4} ${hy - 0.5}Z" fill="${hc}" ${LT}/>`;
+  const behind = [
+    '',
+    // long hair falling behind the shoulders
+    `<path d="M${cx - 7.6} ${hy}Q${cx - 9} ${hy + 8} ${cx - 6.6} ${hy + 10}H${cx + 6.6}Q${cx + 9} ${hy + 8} ${cx + 7.6} ${hy}Z" fill="${hc}" ${LT}/>`,
+    '',
+    // one high puff on the crown
+    `<circle cx="${cx + 1}" cy="${hy - 8}" r="4.2" fill="${hc}" ${LT}/>`,
+  ][k];
   const hair = [
     // short hair over the top
-    `<path d="M${cx - 7.4} ${hy - 0.5}Q${cx - 7.6} ${hy - 8.6} ${cx} ${hy - 8.4}Q${cx + 7.6} ${hy - 8.6} ${cx + 7.4} ${hy - 0.5}Q${cx + 4} ${hy - 4.6} ${cx} ${hy - 4.4}Q${cx - 4.4} ${hy - 4.4} ${cx - 7.4} ${hy - 0.5}Z" fill="${HAIR[k]}" ${LT}/>`,
-    // a bun on top
-    `<circle cx="${cx}" cy="${hy - 9.4}" r="3.2" fill="${HAIR[k]}" ${LT}/><path d="M${cx - 7.4} ${hy - 0.5}Q${cx - 7.6} ${hy - 8.6} ${cx} ${hy - 8.4}Q${cx + 7.6} ${hy - 8.6} ${cx + 7.4} ${hy - 0.5}Q${cx + 3} ${hy - 5.6} ${cx - 7.4} ${hy - 0.5}Z" fill="${HAIR[k]}" ${LT}/>`,
+    cap(),
+    // a fringe over the long hair
+    cap(3.6),
     // curls all round the top
-    `${[-6, -3, 0, 3, 6].map((d, i) => `<circle cx="${cx + d}" cy="${hy - 6.6 + Math.abs(d) * 0.55 - (i % 2) * 0.8}" r="3" fill="${HAIR[k]}" ${LT}/>`).join('')}`,
-    // two puffs at the sides and a fringe
-    `<circle cx="${cx - 8}" cy="${hy - 2.4}" r="3" fill="${HAIR[k]}" ${LT}/><circle cx="${cx + 8}" cy="${hy - 2.4}" r="3" fill="${HAIR[k]}" ${LT}/><path d="M${cx - 7.2} ${hy - 1}Q${cx - 6.8} ${hy - 8.4} ${cx} ${hy - 8.2}Q${cx + 6.8} ${hy - 8.4} ${cx + 7.2} ${hy - 1}Q${cx} ${hy - 6} ${cx - 7.2} ${hy - 1}Z" fill="${HAIR[k]}" ${LT}/>`,
+    `${[-6, -3, 0, 3, 6].map((d, i) => `<circle cx="${cx + d}" cy="${hy - 6.6 + Math.abs(d) * 0.55 - (i % 2) * 0.8}" r="3" fill="${hc}" ${LT}/>`).join('')}`,
+    // close-cropped under the puff, a coral hairband
+    `${cap(5.2)}<path d="M${cx - 6.6} ${hy - 3.4}Q${cx} ${hy - 9} ${cx + 6.6} ${hy - 3.4}" fill="none" ${Lw(2, '#f06c5b')}/>`,
   ][k];
   const head = `<circle cx="${cx}" cy="${hy}" r="7.4" fill="${skin}" ${LT}/>`;
   const eyes = [-2.7, 2.7].map((d) => `<circle cx="${cx + d}" cy="${hy + 0.3}" r="1.1" fill="${INK}"/><circle cx="${cx + d + 0.4}" cy="${hy - 0.1}" r="0.42" fill="#ffffff"/>`).join('');
   const cheeks = `<circle cx="${cx - 4.6}" cy="${hy + 2.8}" r="1.4" fill="#ff8fb1" opacity="0.6"/><circle cx="${cx + 4.6}" cy="${hy + 2.8}" r="1.4" fill="#ff8fb1" opacity="0.6"/>`;
   const mouth = happy ? `<path d="M${cx - 2.8} ${hy + 2.6}Q${cx} ${hy + 6.6} ${cx + 2.8} ${hy + 2.6}Z" fill="#e5604d" ${Lw(1.2)}/>` : `<path d="M${cx - 2.4} ${hy + 3}Q${cx} ${hy + 5} ${cx + 2.4} ${hy + 3}" fill="none" ${Lw(1.3)}/>`;
   const extra = happy
-    ? `${loadArt(product, cx + 12, y + 11, 0.62)}<path d="M${x + 4} ${y + 6}l3 2M${x + 3} ${y + 13}h3.4M${x + 36} ${y + 22}l-3 1" ${Lw(1.6, '#f0b43c')}/>` // held up, and a little cheer round it
+    ? `${loadArt(product, cx + 10.5, y + (product === 'ijs' ? 11 : 12), 0.55)}<path d="M${x + 4} ${y + 15}l3 1.6M${x + 3.6} ${y + 21}h3.4M${x + 35} ${y + 24}l-3 1" ${Lw(1.6, '#f0b43c')}/>` // held up, and a little cheer round it
     : '';
-  return `${legs}${arms}${body}${head}${hair}${eyes}${cheeks}${mouth}${extra}`;
+  return `${behind}${legs}${arms}${body}${head}${hair}${eyes}${cheeks}${mouth}${extra}`;
 }
 
-/** The cart behind the tractor in square (x, y): a wooden box on one wheel, what it carries on top. */
+/** The cart behind the tractor in square (x, y): a red box with cream rails on one wheel, what it carries on top. */
 function cart(x, y, what) {
-  return `${loadArt(what, x + 20, y + 21, 1)}<rect x="${x + 8}" y="${y + 20}" width="24" height="9" rx="2" fill="#e2b07a" ${L}/><path d="M${x + 12} ${y + 24.5}H${x + 28}" ${Lw(1.4, '#c98a5a')}/><circle cx="${x + 20}" cy="${y + 31}" r="4.6" fill="#3a3f55" ${L}/><circle cx="${x + 20}" cy="${y + 31}" r="1.8" fill="#ffd166"/>`;
+  return `${loadArt(what, x + 20, y + 21, 1)}<rect x="${x + 8}" y="${y + 20}" width="24" height="9" rx="2" fill="#e5604d" ${L}/><path d="M${x + 10.5} ${y + 23.4}H${x + 29.5}" ${Lw(1.8, '#fff6e0')}/><circle cx="${x + 20}" cy="${y + 31}" r="4.6" fill="#3a3f55" ${L}/><circle cx="${x + 20}" cy="${y + 31}" r="1.8" fill="#ffd166"/>`;
 }
 
 /** The tractor, seen from the side, facing right (left when `left`), standing in a square at (x, y). */
@@ -134,7 +152,7 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
   if (k < field.stops.length) aims.push(field.stops[k]);
   for (const g of aims) {
     const [x, y] = xy(g);
-    out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="#ffe8a3"/><rect x="${x + 3}" y="${y + 3}" width="${U - 6}" height="${U - 6}" rx="8" fill="none" stroke="#f0b43c" stroke-width="2" stroke-dasharray="4 4"/>`;
+    out += `<rect x="${x + 1.5}" y="${y + 1.5}" width="${U - 3}" height="${U - 3}" rx="9" fill="#ffe8a3"/><rect x="${x + 3}" y="${y + 3}" width="${U - 6}" height="${U - 6}" rx="8" fill="none" stroke="#f0b43c" stroke-width="2" stroke-dasharray="4 4"/>`;
   }
   // the grid's thin lines under the track, so the track runs over them
   for (let j = 1; j < n; j++) out += `<path d="M${j * U} 0V${n * U}M0 ${j * U}H${n * U}" stroke="#86c56f" stroke-width="1"/>`;
@@ -160,7 +178,7 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
   if (cow0 !== path[at] && cow0 !== cartAt) out += cow(...xy(cow0), k > 0);
   if (dairy0 !== path[at] && dairy0 !== cartAt) out += dairy(...xy(dairy0), field.product, k > 1);
   if (finished) out += `<rect x="${xy(child)[0] + 2}" y="${xy(child)[1] + 2}" width="${U - 4}" height="${U - 4}" rx="9" fill="#ffe8a3"/>`;
-  out += childArt(...xy(child), field.kid, finished, field.product);
+  out += childArt(...xy(child), field.kid, finished, field.product) + badge(2, finished, xy(child)[0] + 7, xy(child)[1] + 7);
   if (glow !== null && glow !== 'back') {
     const [x, y] = xy(glow);
     out += `<rect x="${x + 3}" y="${y + 3}" width="${U - 6}" height="${U - 6}" rx="8" fill="none" stroke="#ff8a3d" stroke-width="4"/>`;
@@ -175,24 +193,28 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
 }
 
 /**
- * The strip of stops over the field (220 by 44): the cow, the dairy (with what it makes), the child, arrows between;
- * a made stop with a tick, the next one on gold with a dashed ring, a later one plain. `made`: stops made (0 to 3).
+ * The strip of stops over the field (220 by 44): the cow, the dairy (with what it makes), the child, arrows between, each
+ * with its number top left (the same badges as on the field); a made stop with a tick on soft green, the next one on gold
+ * with a dashed ring, a later one waiting on soft grey with a quieter frame. `made`: stops made (0 to 3).
  */
 export function storySvg(product, kid, made) {
+  return `<svg viewBox="0 0 220 44" aria-hidden="true">${stopsStrip(product, kid, made)}</svg>`;
+}
+function stopsStrip(product, kid, made) {
   let out = '';
-  const box = (i) => {
-    const x = 4 + i * 76;
+  for (let i = 0; i < 3; i++) {
+    const x = 4 + i * 80;
     const now = i === made;
-    const bg = i < made ? '#e3f4d8' : now ? '#ffe8a3' : '#ffffff';
-    return `<rect x="${x}" y="2" width="60" height="40" rx="12" fill="${bg}" ${LT}/>${now ? `<rect x="${x + 3}" y="5" width="54" height="34" rx="9" fill="none" stroke="#f0b43c" stroke-width="2" stroke-dasharray="4 4"/>` : ''}`;
-  };
-  for (let i = 0; i < 3; i++) out += box(i);
-  for (let i = 0; i < 2; i++) out += `<path d="M${68 + i * 76} 22h8m-4 -4l4 4 -4 4" fill="none" ${Lw(2.4)}/>`;
-  out += `<g transform="translate(34 40) scale(0.56)">${FARM_ART.koe}</g>`;
-  out += `<g transform="translate(94 2) scale(0.95)">${dairy(0, 0, product, false)}</g>`;
-  out += `<g transform="translate(170 2) scale(0.95)">${childArt(0, 0, kid, made >= 3, product)}</g>`;
-  for (let i = 0; i < Math.min(made, 3); i++) out += tick(4 + i * 76 + 56, 6, 5.4);
-  return `<svg viewBox="0 0 220 44" aria-hidden="true">${out}</svg>`;
+    const bg = i < made ? '#e3f4d8' : now ? '#ffe8a3' : '#f1eff7';
+    out += `<rect x="${x}" y="2" width="56" height="40" rx="12" fill="${bg}" ${i > made ? Lw(1.8, '#8a86a8') : LT}/>`;
+    if (now) out += `<rect x="${x + 3}" y="5" width="50" height="34" rx="9" fill="none" stroke="#f0b43c" stroke-width="2" stroke-dasharray="4 4"/>`;
+  }
+  for (let i = 0; i < 2; i++) out += `<path d="M${63 + i * 80} 22h14m-5 -5l5 5 -5 5" fill="none" ${Lw(2.6)}/>`;
+  out += `<g transform="translate(${4 + 29} 40.5) scale(0.5)">${FARM_ART.koe}</g>`;
+  out += `<g transform="translate(${84 + 9} 2.6) scale(0.95)">${dairy(0, 0, product, false, false)}</g>`;
+  out += `<g transform="translate(${164 + 9} 2.6) scale(0.95)">${childArt(0, 0, kid, made >= 3, product)}</g>`;
+  for (let i = 0; i < 3; i++) out += badge(i, i < made, 4 + i * 80 + 7, 9, 5.4);
+  return out;
 }
 
 export const ICON = {
@@ -201,18 +223,15 @@ export const ICON = {
   hint: '<path d="M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z" fill="#ffd166" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9.5 19h5M10.5 21.5h3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
 };
 
-/** The home tile: a small field with the cow, the dairy and the child, the tractor on its way with the milk. */
+/** The home tile (the art review: one bold picture, not a whole field): the tractor pulling its red cart with the milk churn along a track. */
 export function tileSvg() {
-  const field = { size: 3, start: 6, stops: [3, 2, 8], gates: [], things: { 4: 'boom' }, product: 'ijs', kid: 0 };
-  const inner = fieldSvg(field, [6, 3, 0, 1]).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><g transform="translate(6 6) scale(0.9)">${inner}<rect x="0" y="0" width="120" height="120" rx="8" fill="none" ${L}/></g></svg>`;
+  const track = 'M-6 106Q46 90 126 100';
+  return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><path d="M0 74Q58 58 120 70V102Q120 120 102 120H18Q0 120 0 102Z" fill="#b6e3a1"/><path d="M26 30q4 -8 13 -6q4 -7 12 -3q8 0 8 7q-2 4 -8 4H30q-6 0 -4 -2z" fill="#ffffff"/><circle cx="96" cy="26" r="10" fill="#ffd166"/><path d="${track}" fill="none" stroke="${INK}" stroke-width="16" stroke-linecap="round"/><path d="${track}" fill="none" stroke="#c98a5a" stroke-width="11" stroke-linecap="round"/><path d="M40 91L72 88" ${Lw(3.6)}/><g transform="translate(-2 48) scale(1.45)">${cart(0, 0, 'melk')}</g><g transform="translate(52 40) scale(1.65)">${tractorArt(0, 0)}</g></svg>`;
 }
 
-/** The how-to card: the tractor has the milk from the cow and drives on to the dairy; the child waits at the end. */
+/** The how-to card: the three stops in order, numbered, with what the cart carries between them (the milk, then the cheese). */
 export function howSvg() {
-  const field = { size: 4, start: 12, stops: [4, 3, 15], gates: [], things: { 9: 'vijver', 6: 'boom' }, product: 'kaas', kid: 2 };
-  const inner = fieldSvg(field, [12, 8, 4, 0, 1]).replace(/^<svg[^>]*>|<\/svg>$/g, '');
-  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/><g transform="translate(70 10) scale(0.5)">${inner}<rect x="0" y="0" width="160" height="160" rx="8" fill="none" ${L}/></g></svg>`;
+  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/><g transform="translate(0 8)">${stopsStrip('kaas', 2, 0)}</g>${loadArt('melk', 70, 90, 0.95)}${loadArt('kaas', 150, 89, 1.05)}</svg>`;
 }
 
 /** Every drawing this game makes, for the tests. */

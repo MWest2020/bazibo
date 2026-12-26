@@ -3,9 +3,11 @@
 A farm game in `web/games/trekker/` (id `trekker`, in Puzzels, ages 6 to 10): the fields and a move pure in `rules.js`
 (tested, every field proved solvable), the drawings in `art.js`, the screens in `trekker.js`. Mark's mail of 26 Dec
 2026: "Verder boerderij spelletjes.", and after the proposal "Bouw alle spellen, achter preview per spel." No timers,
-nothing spoken, never wrong. All art is ours: the cow is Speelplek's farm cow (`speelplek/farm-art.js`); the dairy,
-the child (four looks, no franchise, never "boys" or "girls" words), the cart and its loads (a milk can, a wedge of
-cheese, an ice cream cone) are drawn in `art.js` in the same style (the #28245c outline, the farm palette).
+nothing spoken, never wrong. All art is ours: the cow is Speelplek's farm cow (`speelplek/farm-art.js`); the dairy
+(a big square sign of what it makes, never a round one: a circle with a slanted thing in it reads as "not allowed"),
+the child (four looks with everyday hairstyles, waving, then cheering; no franchise, never "boys" or "girls" words),
+the red cart and its loads (a milk churn, a wedge of cheese, an ice cream cone) are drawn in `art.js` in the same style
+(the #28245c outline, the farm palette); an agy art review of the new art was applied.
 
 Behind the release flag `trekker`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
@@ -30,8 +32,10 @@ naar de fabriek/schuur om kaas te maken? Of ijs? En dan naar blij kindje?" So ev
   see. Closed, every square a child can step on keeps the field finishable as far as the order goes, and the rule is one
   sentence on the how-to card ("de volgende stop gaat pas open als de vorige klaar is").
 - Where to go now sits on a soft gold square with a dashed ring: the gates not passed yet and the next stop; a later
-  stop has none. A strip over the field shows the three stops in order (made ones with a tick, the next on gold); on a
-  screen lower than 700 px only the line says it. The line always names the next stop and, with gates left, how many
+  stop has none. Every stop carries its number (1, 2, 3) top left, a green tick once made. A strip over the field shows
+  the three stops in order with the same numbers (made ones with a tick on soft green, the next on gold, later ones
+  waiting on soft grey); on a screen lower than 700 px only the line says it. The how-to card shows that strip with the
+  milk and the cheese between the stops; the home tile is the tractor pulling its cart with the milk churn. The line always names the next stop and, with gates left, how many
   ("Breng de melk naar de kaasmakerij. Hekjes nog te gaan: 2.").
 - A tap on the track goes back to that square (the load goes back with it); Stap terug goes back one, Opnieuw starts
   again.
