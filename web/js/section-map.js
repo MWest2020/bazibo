@@ -64,11 +64,11 @@ export const LAYOUTS = freeze([
     ]),
     games: freeze({
     // rekenen
-    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', codeer: 'rekenen',
+    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', eieren: 'rekenen', codeer: 'rekenen',
     // taal
     letters: 'taal', doolhof: 'taal', woordzoeker: 'taal', zweeds: 'taal',
     // wereld
-    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld',
+    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld', voeren: 'wereld',
     // ik
     gevoelens: 'ik', beweeg: 'ik', papegaai: 'ik', lachspiegel: 'ik',
     // books

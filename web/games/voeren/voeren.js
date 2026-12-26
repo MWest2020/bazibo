@@ -1,0 +1,566 @@
+// Dieren voeren (Feeding the Animals; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen,
+// achter preview per spel."; release flag 'voeren'). Three kinds of question, by age:
+//   3-4  Wat eet de koe graag? Three foods: the child drags one into the animal's trough (or taps it).
+//   4-5  Wie eet graag hooi? One food and three animals: the child drags the food to an animal (or taps the animal).
+//   5-7  Geef de kip 3 korrels. A pile of the animal's food with another food in it: the child puts the asked number
+//        into the trough (a tap or a drag; a tap on one in the trough takes it out again), then Klaar.
+// Right: the food goes into the trough, the animal hops and a short line says what it likes. Not right: it goes back
+// with a kind line; that choice is quiet for this question and after two the right one glows. Never "wrong", no
+// timers, nothing spoken (Voorlezen reads the line when a grown-up turned it on). Nobody is hungry and nothing is eaten
+// on screen: the food stays in the trough.
+//
+// The animals and their food are data (data.js), the rounds and a choice pure (rules.js), the drawings in art.js.
+// Saved (games.voeren): stars per round (only ever raised), the how-to cards seen and the last tier.
+import { meta } from './meta.js';
+import { TIERS, TIER_IDS } from './data.js';
+import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight } from './rules.js';
+import { animalSvg, foodSvg, troughSvg, countSignSvg, howSvg } from './art.js';
+import * as store from '../../js/storage.js';
+import * as sfx from '../../js/audio.js';
+import { foldLocked } from '../../js/fold.js';
+import { menuLine, levelCell } from '../../js/menu.js';
+import { tagAges } from '../../js/ages.js';
+
+const $ = (sel) => document.querySelector(sel);
+const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
+const NEXT_MS = 2200; // the line stays a moment before the next question
+const MOVE_START = 6; // px before a press becomes a drag
+
+export function createVoeren(shell) {
+  const { t, tap } = shell;
+  const stars = () => store.loadProgress(meta.id).stars;
+  const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
+  const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
+  const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+
+  // { tier, roundId, qs, i, st, mistakes, results, line, waiting, done, trough: [index into pile], counted }
+  let game = null;
+  let plays = 0;
+  let timer = null;
+  let drag = null;
+
+  shell.unlock.onChange(() => {
+    if (onScreen('voeren-menu')) renderMenu();
+  });
+  shell.onShow((name) => {
+    if (name === 'voeren-menu') renderMenu();
+    if (name !== 'voeren') {
+      clearTimer();
+      endDrag(false);
+    }
+  });
+  shell.onLangChange(() => {
+    if (onScreen('voeren-menu')) renderMenu();
+    if (game && onScreen('voeren')) render();
+  });
+
+  function clearTimer() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  }
+  function later(ms, fn) {
+    clearTimer();
+    const token = plays;
+    timer = setTimeout(() => {
+      timer = null;
+      if (token === plays && game && onScreen('voeren')) fn();
+    }, ms);
+  }
+
+  // ---------- menu ----------
+
+  const tierLine = (tier) => t('voeren.tierLine', { age: TIERS[tier].age, what: t(`voeren.tier.${tier}`) });
+
+  function renderMenu() {
+    const box = $('#voeren-menu');
+    box.textContent = '';
+    if (game && !game.done) {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'voeren-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('voeren.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        resume();
+      });
+      box.appendChild(cont);
+    }
+    const head = document.createElement('div');
+    head.className = 'vo-menu-art';
+    head.innerHTML = howSvg();
+    box.appendChild(head);
+    const got = stars();
+    for (const tier of TIER_IDS) {
+      const line = box.appendChild(menuLine(tierLine(tier)));
+      const grid = document.createElement('div');
+      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js): a level outside a parent's ages hides
+      grid.className = 'level-grid vo-grid';
+      grid.dataset.tier = tier;
+      grid.dataset.foldHead = tierLine(tier);
+      for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+        const id = `${tier}-${r}`;
+        const isLocked = locked(tier);
+        const n = isLocked ? 0 : got[id] || 0;
+        const b = levelCell({ num: r, stars: n, locked: isLocked });
+        b.dataset.round = id;
+        b.setAttribute('aria-label', isLocked ? t('voeren.roundLocked', { n: r }) : n ? t('voeren.roundStars', { n: r, stars: n }) : t('voeren.roundOpen', { n: r }));
+        b.addEventListener('click', () => {
+          tap();
+          if (locked(tier)) offer();
+          else startRound(id);
+        });
+        grid.appendChild(b);
+      }
+      box.appendChild(grid);
+    }
+    foldLocked(box);
+  }
+
+  $('#voeren-menu-back').addEventListener('click', () => {
+    tap();
+    shell.show('home');
+  });
+
+  function offer() {
+    shell.offerUnlock(t('voeren.lockedLead'));
+  }
+
+  // ---------- a round ----------
+
+  function startRound(id) {
+    const round = fixedRound(id);
+    if (!round) return;
+    if (locked(round.tier)) {
+      offer();
+      return;
+    }
+    plays++;
+    clearTimer();
+    if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
+    game = { tier: round.tier, roundId: id, qs: round.questions, i: 0, st: startQuestion(), mistakes: 0, results: [], line: null, waiting: false, done: false, trough: [], counted: false };
+    shell.show('voeren');
+    build();
+    if (!seenHow()[round.tier]) {
+      shell.showOverlay({
+        art: `<span class="vo-ov">${howSvg()}</span>`,
+        title: t('voeren.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
+        text: t(`voeren.how.${round.tier}`),
+        buttons: [
+          [
+            t('common.ok'),
+            'big primary',
+            () => {
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [round.tier]: true });
+              shell.hideOverlay();
+            },
+          ],
+        ],
+      });
+    }
+  }
+
+  function resume() {
+    if (!game || game.done) return;
+    shell.show('voeren');
+    build();
+    if (game.waiting) next();
+  }
+
+  function leave() {
+    clearTimer();
+    endDrag(false);
+    shell.hideOverlay();
+    shell.show('voeren-menu');
+  }
+  $('#voeren-back').addEventListener('click', () => {
+    tap();
+    leave();
+  });
+
+  // ---------- drawing ----------
+
+  const q = () => game.qs[game.i];
+  const animalName = (a) => t(`voeren.n.${a}`);
+  const foodName = (f) => t(`voeren.f.${f}`);
+
+  /** The question line: what to do now (or the line after a choice). */
+  function ask() {
+    const x = q();
+    if (!x) return '';
+    if (x.kind === 'food') return t(`voeren.q.food.${x.animal}`);
+    if (x.kind === 'animal') return t(`voeren.q.animal.${x.food}`);
+    return t(`voeren.q.count.${x.animal}`, { n: x.n });
+  }
+
+  /** Everything of the question now, drawn again (a new question, a resume, the language). */
+  function build() {
+    const x = q();
+    const scene = $('#vo-scene');
+    const opts = $('#vo-options');
+    scene.textContent = '';
+    opts.textContent = '';
+    scene.className = `vo-scene vo-k-${x?.kind || 'none'}`;
+    opts.className = `vo-options vo-k-${x?.kind || 'none'}`;
+    $('#vo-done').hidden = !x || x.kind !== 'count';
+    if (!x || game.done) return render();
+    if (x.kind === 'animal') {
+      // the food in the middle (it can be dragged); the animals below, each a button with its trough
+      const food = document.createElement('div');
+      food.className = 'vo-card vo-drag';
+      food.dataset.food = x.food;
+      food.setAttribute('role', 'img');
+      food.innerHTML = `<span class="vo-card-art">${foodSvg(x.food)}</span><span class="vo-card-name"></span>`;
+      scene.appendChild(food);
+      for (const a of x.options) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'vo-animal-btn';
+        b.dataset.zone = a;
+        b.innerHTML = `<span class="vo-animal-art">${animalSvg(a)}</span><span class="vo-trough-art">${troughSvg()}</span><span class="vo-name"></span>`;
+        b.addEventListener('click', () => {
+          if (wasDrag(b)) return;
+          choose(a);
+        });
+        opts.appendChild(b);
+      }
+    } else {
+      // the animal and its trough (where the food goes)
+      const pen = document.createElement('div');
+      pen.className = 'vo-pen';
+      pen.dataset.zone = 'trough';
+      pen.setAttribute('role', 'group');
+      pen.innerHTML = `<span class="vo-animal-art big">${animalSvg(x.animal)}</span><span class="vo-trough"><span class="vo-trough-art">${troughSvg()}</span><span class="vo-in" role="group"></span></span>${x.kind === 'count' ? `<span class="vo-sign" role="img"></span>` : ''}`;
+      scene.appendChild(pen);
+      if (x.kind === 'food') {
+        for (const f of x.options) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'vo-food vo-drag';
+          b.dataset.food = f;
+          b.innerHTML = `<span class="vo-card-art">${foodSvg(f)}</span><span class="vo-name"></span>`;
+          b.addEventListener('click', () => {
+            if (wasDrag(b)) return;
+            choose(f);
+          });
+          opts.appendChild(b);
+        }
+      } else {
+        pen.querySelector('.vo-sign').innerHTML = countSignSvg(x.n);
+        x.pile.forEach((u, k) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'vo-unit vo-drag';
+          b.dataset.k = String(k);
+          b.dataset.food = u;
+          b.innerHTML = `<span class="vo-unit-art">${foodSvg(u)}</span>`;
+          b.addEventListener('click', () => {
+            if (wasDrag(b)) return;
+            toggleUnit(k);
+          });
+          opts.appendChild(b);
+        });
+      }
+    }
+    render();
+  }
+
+  /** The words, states and dots of the question now. */
+  function render() {
+    if (!game) return;
+    const x = q();
+    $('#vo-sub').textContent = t('voeren.age', { age: TIERS[game.tier].age });
+    $('#vo-title').textContent = t('voeren.title', { n: Number(game.roundId.split('-')[1]) });
+    $('#vo-say').textContent = game.line || ask();
+    $('#vo-say').classList.toggle('why', !!game.line);
+    renderDots();
+    if (!x || game.done) return;
+    const pen = $('#vo-scene .vo-pen');
+    if (pen) pen.setAttribute('aria-label', t('voeren.pen', { animal: animalName(x.animal) }));
+    if (x.kind === 'food' || x.kind === 'animal') {
+      const right = x.kind === 'food' ? x.food : x.animal;
+      for (const b of document.querySelectorAll('#vo-options button')) {
+        const id = b.dataset.food || b.dataset.zone;
+        const name = x.kind === 'food' ? foodName(id) : animalName(id);
+        b.querySelector('.vo-name').textContent = name;
+        b.setAttribute('aria-label', x.kind === 'food' ? t('voeren.giveAria', { food: name }) : t('voeren.toAria', { animal: name }));
+        const tried = game.st.tried.includes(id);
+        b.classList.toggle('tried', tried && !game.waiting);
+        b.disabled = (tried && !game.waiting) || game.waiting;
+        b.classList.toggle('help', game.st.help && !game.waiting && id === right);
+      }
+      const card = $('#vo-scene .vo-card');
+      if (card) {
+        card.querySelector('.vo-card-name').textContent = foodName(x.food);
+        card.setAttribute('aria-label', foodName(x.food));
+      }
+      if (game.waiting && x.kind === 'food') {
+        const inBox = $('#vo-scene .vo-in');
+        if (inBox && !inBox.childElementCount) inBox.innerHTML = `<span class="vo-unit-art">${foodSvg(x.food)}</span>`;
+      }
+    } else {
+      // the pile and the trough
+      const inBox = $('#vo-scene .vo-in');
+      const pile = $('#vo-options');
+      for (const b of document.querySelectorAll('#vo-options .vo-unit, #vo-scene .vo-in .vo-unit')) {
+        const k = Number(b.dataset.k);
+        const inside = game.trough.includes(k);
+        if (inside && b.parentElement !== inBox) inBox.appendChild(b);
+        if (!inside && b.parentElement !== pile) pile.appendChild(b);
+        b.setAttribute('aria-label', inside ? t('voeren.outAria', { food: t(`voeren.u.${b.dataset.food}`) }) : t('voeren.inAria', { food: t(`voeren.u.${b.dataset.food}`) }));
+        b.disabled = game.waiting;
+      }
+      // the pile keeps its order (a thing taken out goes back to its own place)
+      [...pile.children].sort((a, b) => Number(a.dataset.k) - Number(b.dataset.k)).forEach((el) => pile.appendChild(el));
+      inBox.setAttribute('aria-label', t('voeren.troughAria', { n: game.trough.length }));
+      const sign = $('#vo-scene .vo-sign');
+      if (sign) sign.setAttribute('aria-label', t('voeren.signAria', { n: x.n }));
+      $('#vo-done').textContent = t('voeren.done');
+      $('#vo-done').disabled = game.waiting;
+    }
+  }
+
+  function renderDots() {
+    const box = $('#vo-dots');
+    box.textContent = '';
+    for (let k = 0; k < ROUND_LEN; k++) {
+      const d = document.createElement('span');
+      const r = game.results[k];
+      d.className = `klok-dot${r === true ? ' good' : r === false ? ' bad' : ''}${k === game.i && !game.done ? ' now' : ''}`;
+      box.appendChild(d);
+    }
+    box.setAttribute('aria-label', t('voeren.dots', { done: Math.min(game.i, ROUND_LEN), total: ROUND_LEN }));
+  }
+
+  /** The animal glad (a hop; still with reduced motion, the line says it). */
+  function hop(el) {
+    if (!el) return;
+    el.classList.remove('hop');
+    void el.offsetWidth;
+    el.classList.add('hop');
+  }
+
+  // ---------- a choice ----------
+
+  function choose(choice, fromDrag = false) {
+    if (!game || game.done || game.waiting) return false;
+    const x = q();
+    if (x.kind === 'count') return false;
+    const r = tryChoice(game.st, x, choice);
+    if (r.again) return false;
+    if (!fromDrag) tap();
+    sfx.unlock();
+    if (r.right) {
+      game.results[game.i] = game.st.tried.length === 0;
+      game.waiting = true;
+      const animal = x.kind === 'food' ? x.animal : choice;
+      game.line = t(`voeren.yes.${animal}`);
+      sfx.plink();
+      hop(x.kind === 'food' ? $('#vo-scene .vo-animal-art') : $(`#vo-options [data-zone="${CSS.escape(choice)}"] .vo-animal-art`));
+      if (x.kind === 'animal') $(`#vo-options [data-zone="${CSS.escape(choice)}"]`)?.classList.add('fed');
+      if (x.kind === 'animal') $('#vo-scene .vo-card')?.classList.add('given');
+      render();
+      later(NEXT_MS, next);
+    } else {
+      if (r.counted) game.mistakes++;
+      game.st = r.st;
+      game.line = x.kind === 'food' ? t('voeren.noFood', { food: foodName(choice) }) : t('voeren.noAnimal', { animal: animalName(choice) });
+      sfx.boop();
+      render();
+    }
+    return true;
+  }
+
+  /** At 5-7: a thing from the pile into the trough, or out of it again. */
+  function toggleUnit(k, into = null) {
+    if (!game || game.done || game.waiting || q().kind !== 'count') return;
+    const inside = game.trough.includes(k);
+    if (into === true && inside) return;
+    if (into === false && !inside) return;
+    tap();
+    sfx.unlock();
+    game.trough = inside ? game.trough.filter((x) => x !== k) : [...game.trough, k];
+    game.line = null;
+    if (!inside) sfx.plink(2);
+    render();
+    const el = document.querySelector(`.vo-unit[data-k="${k}"]`);
+    el?.focus({ preventScroll: true });
+  }
+
+  function done() {
+    if (!game || game.done || game.waiting || q().kind !== 'count') return;
+    tap();
+    sfx.unlock();
+    const x = q();
+    const r = judgeCount(x, game.trough.map((k) => x.pile[k]));
+    if (r.right) {
+      game.results[game.i] = !game.counted;
+      game.waiting = true;
+      game.line = t(`voeren.countYes.${x.animal}`, { n: x.n });
+      sfx.plink();
+      hop($('#vo-scene .vo-animal-art'));
+      render();
+      later(NEXT_MS, next);
+      return;
+    }
+    if (!game.counted) game.mistakes++;
+    game.counted = true;
+    game.line = r.other ? t('voeren.countOther', { food: t(`voeren.u.${x.other}`) }) : t(r.have < r.want ? 'voeren.countLess' : 'voeren.countMore', { have: r.have, want: r.want });
+    sfx.boop();
+    render();
+  }
+  $('#vo-done').addEventListener('click', done);
+
+  function next() {
+    clearTimer();
+    game.waiting = false;
+    game.i++;
+    game.st = startQuestion();
+    game.line = null;
+    game.trough = [];
+    game.counted = false;
+    if (game.i >= ROUND_LEN) {
+      finish();
+      return;
+    }
+    build();
+  }
+
+  function finish() {
+    game.done = true;
+    const n = starsFor(game.mistakes);
+    store.recordStars(meta.id, game.roundId, n);
+    build();
+    sfx.chime();
+    const g = game;
+    const buttons = [];
+    let text = t('voeren.winText');
+    const nx = nextRoundId(g.roundId);
+    if (nx && !locked(nx.split('-')[0])) buttons.push([t('voeren.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
+    else if (nx) {
+      text = `${text} ${t('voeren.lastFree')}`;
+      buttons.push([t('voeren.more'), 'big primary', () => (shell.show('voeren-menu'), offer())]);
+    }
+    buttons.push([t('voeren.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+    buttons.push([t('voeren.rounds'), 'big secondary', () => shell.show('voeren-menu')]);
+    shell.showOverlay({
+      art: `<span class="vo-ov-end"><span class="vo-ov-animal">${animalSvg(g.qs[ROUND_LEN - 1].animal)}</span><span class="vo-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
+      title: t(`voeren.win${n}`),
+      text,
+      buttons,
+    });
+  }
+
+  function nextRoundId(id) {
+    const [tier, r] = id.split('-');
+    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
+    const k = TIER_IDS.indexOf(tier);
+    return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
+  }
+
+  // ---------- dragging ----------
+  // A finger (or a mouse) takes a food (or, at 4-5, the food card) and lets it go over a drop place: the trough, or an
+  // animal. A tap without moving is the button's own click. Pointer Events; the click a drag may bring is ignored.
+
+  let dragEnded = 0;
+  let dragged = null; // the element a drag just let go: its own click that may follow is not a tap
+  const wasDrag = (el = null) => performance.now() - dragEnded < 400 && (!el || el === dragged);
+
+  function zoneUnder(x, y) {
+    for (const z of document.querySelectorAll('#screen-voeren [data-zone]')) {
+      const r = z.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return z;
+    }
+    return null;
+  }
+
+  function endDrag(drop, e = null) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    for (const z of document.querySelectorAll('#screen-voeren [data-zone].over')) z.classList.remove('over');
+    d.el.classList.remove('held');
+    if (!d.moved) return;
+    dragEnded = performance.now();
+    dragged = d.el;
+    d.el.style.removeProperty('transform');
+    if (!drop || !e || !game) return;
+    const z = zoneUnder(e.clientX, e.clientY);
+    const x = q();
+    if (!z || !x) return;
+    if (x.kind === 'food' && z.dataset.zone === 'trough') choose(d.el.dataset.food, true);
+    else if (x.kind === 'animal' && z.dataset.zone !== 'trough') choose(z.dataset.zone, true);
+    else if (x.kind === 'count' && z.dataset.zone === 'trough') toggleUnit(Number(d.el.dataset.k), true);
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    if (!drag.moved && Math.hypot(dx, dy) < MOVE_START) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      drag.el.classList.add('held');
+    }
+    e.preventDefault();
+    drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
+    const over = zoneUnder(e.clientX, e.clientY);
+    for (const z of document.querySelectorAll('#screen-voeren [data-zone]')) z.classList.toggle('over', z === over && !z.disabled);
+  }
+  const onUp = (e) => e.pointerId === drag?.id && endDrag(true, e);
+  const onCancel = (e) => e.pointerId === drag?.id && endDrag(false);
+  $('#screen-voeren').addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.vo-drag');
+    if (!el || drag || !game || game.waiting || game.done || el.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    if (el.classList.contains('vo-unit') && game.trough.includes(Number(el.dataset.k))) return; // one in the trough: a tap takes it out
+    drag = { id: e.pointerId, el, x0: e.clientX, y0: e.clientY, moved: false };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+  $('#vo-scene').addEventListener('animationend', (e) => e.target.classList?.remove('hop'));
+  $('#vo-options').addEventListener('animationend', (e) => e.target.classList?.remove('hop'));
+
+  return {
+    async init() {
+      return true;
+    },
+    open() {
+      shell.show('voeren-menu');
+    },
+    leave,
+    testHook() {
+      return {
+        state: () => {
+          if (!game) return null;
+          const x = q();
+          return {
+            tier: game.tier,
+            roundId: game.roundId,
+            i: game.i,
+            q: x ? JSON.parse(JSON.stringify(x)) : null,
+            right: x && x.kind !== 'count' ? (x.kind === 'food' ? x.food : x.animal) : null,
+            trough: game.trough.slice(),
+            tried: game.st.tried.slice(),
+            help: game.st.help,
+            mistakes: game.mistakes,
+            waiting: game.waiting,
+            done: game.done,
+            line: game.line,
+          };
+        },
+        start: (id) => startRound(id),
+        choose: (c) => choose(c),
+        isRight: (c) => !!q() && isRight(q(), c),
+        unit: (k) => toggleUnit(k),
+        done: () => done(),
+        next: () => game?.waiting && next(),
+        food: (u) => foodOf(u),
+        stars: () => stars(),
+      };
+    },
+  };
+}

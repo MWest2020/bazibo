@@ -67,6 +67,8 @@ row in the README's games table.
 - [Dierenweetjes / Animal facts](games/weetjes.md) (`weetjes`)
 - [Zo zit dat / That's How](games/uitleg.md) (`uitleg`)
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
+- [Dieren voeren / Feed the Animals](games/voeren.md) (`voeren`)
+- [Eieren rapen / Collect the Eggs](games/eieren.md) (`eieren`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
 - [Zweedse puzzel / Picture Crossword](games/zweeds.md) (`zweeds`)

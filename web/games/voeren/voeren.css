@@ -1,0 +1,108 @@
+/* Dieren voeren: home tile, the menu picture, the line, the animal at its trough (the drop place), the food cards
+   (drag or tap), the animals to choose from at 4-5, the pile and the Klaar button at 5-7. Shared look in css/style.css;
+   the progress dots are Klok kijken's (.klok-dot). */
+
+#tile-voeren .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-voeren .tile-art svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.vo-menu-art { display: flex; justify-content: center; margin: 4px auto 8px; }
+.vo-menu-art svg { width: min(100%, 300px); height: auto; display: block; }
+.vo-ov { display: inline-flex; width: 220px; height: 100px; }
+.vo-ov svg { width: 100%; height: 100%; }
+.vo-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.ov-art .vo-ov-end { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ov-art .vo-ov-animal { display: block; width: 110px; height: 90px; }
+.ov-art .vo-ov-animal svg { width: 100%; height: 100%; }
+.ov-art .vo-ov-stars { display: flex; gap: 6px; }
+
+#vo-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 14px; }
+.vo-say {
+  margin: 0;
+  width: min(100%, 560px);
+  min-height: 3.2em;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-s);
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.3;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.vo-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+
+.vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; }
+.vo-pen { position: relative; width: min(100%, 360px); height: 100%; max-height: 280px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: #e9f7df; padding: 8px; }
+.vo-pen.over { outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
+.vo-animal-art { display: block; transform-origin: 50% 100%; }
+.vo-animal-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.vo-animal-art.big { width: 58%; height: 86%; }
+.vo-trough { position: relative; width: 40%; display: flex; flex-direction: column; align-items: center; margin-left: -4%; }
+.vo-trough-art { display: block; width: 100%; aspect-ratio: 62 / 24; }
+.vo-trough-art svg { width: 100%; height: 100%; display: block; }
+/* what is in the trough: on top of it, small, wrapping */
+.vo-in { position: absolute; left: 6%; right: 6%; bottom: 52%; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 2px; min-height: 24px; }
+.vo-in .vo-unit-art { width: 32px; height: 32px; }
+.vo-sign { position: absolute; top: 10px; right: 10px; width: 64px; height: 64px; }
+.vo-sign svg { width: 100%; height: 100%; display: block; }
+
+.vo-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+.vo-food, .vo-animal-btn {
+  min-height: 112px;
+  padding: 8px 4px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 0;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
+  font: inherit;
+  color: var(--bz-ink);
+  cursor: pointer;
+  touch-action: none;
+  position: relative;
+}
+.vo-card-art { display: block; width: min(100%, 76px); aspect-ratio: 1; }
+.vo-card-art svg, .vo-unit-art svg { width: 100%; height: 100%; display: block; }
+.vo-name, .vo-card-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
+.vo-animal-btn .vo-animal-art { width: 88%; height: 70px; }
+.vo-animal-btn .vo-trough-art { width: 60%; }
+.vo-card { width: clamp(120px, 34vmin, 180px); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--bz-radius-l); background: #fff; box-shadow: 0 5px 0 var(--bz-brand-edge), var(--bz-shadow-s); touch-action: none; cursor: grab; position: relative; z-index: 3; }
+.vo-card .vo-card-art { width: 100%; }
+.vo-drag.held { cursor: grabbing; z-index: 5; box-shadow: 0 10px 0 var(--bz-brand-edge), var(--bz-shadow); }
+.vo-food.tried, .vo-animal-btn.tried { background: var(--bz-paper); box-shadow: none; }
+.vo-food.tried .vo-card-art, .vo-animal-btn.tried .vo-animal-art { opacity: 0.45; }
+.vo-food:disabled, .vo-animal-btn:disabled { cursor: default; }
+.vo-food.help, .vo-animal-btn.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
+.vo-animal-btn.over { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
+.vo-animal-btn.fed { background: var(--bz-group-tint); }
+.vo-card.given { visibility: hidden; }
+
+/* the pile at 5-7: small round buttons, 48 px */
+.vo-options.vo-k-count { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.vo-unit { width: 52px; height: 52px; padding: 6px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
+.vo-in .vo-unit { width: 48px; height: 48px; padding: 6px; background: transparent; box-shadow: none; }
+.vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
+.vo-done { flex: none; min-width: 200px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .vo-animal-art.hop { animation: vo-hop 0.6s ease-out 1; }
+  .vo-food.help, .vo-animal-btn.help { animation: vo-glow 1.4s ease-in-out infinite; }
+}
+@keyframes vo-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-10%); } 60% { transform: translateY(0); } 78% { transform: translateY(-3%); } }
+@keyframes vo-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
+
+@media (orientation: landscape) and (max-height: 520px) {
+  #vo-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; align-items: center; }
+  .vo-say, #vo-dots { grid-column: 1 / -1; }
+  .vo-scene { grid-row: 3; grid-column: 1; height: 100%; }
+  .vo-options { grid-row: 3; grid-column: 2; }
+  .vo-done { grid-row: 4; grid-column: 1 / -1; justify-self: center; }
+}
