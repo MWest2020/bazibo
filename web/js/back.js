@@ -155,6 +155,7 @@ export function backAction({ screen, overlay = 'none' }) {
   if (screen === 'sections') return 'settings'; // Onderdelen op het beginscherm (flag 'ouders-secties')
   if (screen === 'speeltijd') return 'settings'; // Rustig stoppen (flag 'ouders-speeltijd')
   if (screen === 'voorlezen') return 'settings'; // Voorlezen (flag 'voorlezen')
+  if (screen === 'groeien') return 'settings'; // Groeiend plantje of diertje (flag 'ouders-groeien')
   if (screen === 'home') return 'exit';
   return 'home';
 }

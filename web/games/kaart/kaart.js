@@ -24,6 +24,7 @@ import { isOn } from '../../js/release.js';
 import { addStrings, getLang, LANGS } from '../../js/i18n.js';
 import { nameIn } from './names-de.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuLine, levelCell } from '../../js/menu.js';
@@ -49,6 +50,8 @@ function packSvg(pack) {
 }
 
 export function createKaart(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'kaart');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -280,6 +283,7 @@ export function createKaart(shell) {
     shell.show('kaart');
     buildMap();
     render();
+    grow.start(game.items.length, $('#km-dots')); // Groeiend plantje of diertje: a step per piece or question done
     // pieces too small to drop well at this size (Europe, the US on a phone): the magnifier is on
     // from the start (with the borders; a zoomed map without them
     // would be one plain colour, so there the child zooms when they want)
@@ -710,6 +714,7 @@ export function createKaart(shell) {
     paintRegions();
     setStatus(`${t('kaart.goodPlace', { name: nameOf('r', id) })}${factOf(id)}`);
     renderDots();
+    grow.step();
     renderTray();
     drawOver();
     if (game.placed.length === game.items.length) {
@@ -847,6 +852,7 @@ export function createKaart(shell) {
     const name = game.kind === 'where' ? nameOf('r', id) : nameOf('p', id);
     setStatus(t('kaart.goodName', { name }));
     renderDots();
+    grow.step();
     drawOver();
     later(1100, () => nextQuestion());
   }
@@ -890,12 +896,12 @@ export function createKaart(shell) {
     }
     buttons.push([t('kaart.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     buttons.push([t('kaart.rounds'), 'big secondary', () => shell.show('kaart-menu')]);
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
       title: t(`kaart.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   return {

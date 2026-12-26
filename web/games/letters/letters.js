@@ -22,6 +22,7 @@ import { modeSvg } from './art.js';
 import { wordPictureSvg } from './pictures.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -40,6 +41,8 @@ const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)'
 const EXAMPLE_MS = 2400; // tap: how long the drawn example of a right letter stays before the next one
 
 export function createLetters(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'letters');
   const { t, tap } = shell;
   const stars = () => store.loadProgress(meta.id).stars;
   const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
@@ -292,6 +295,7 @@ export function createLetters(shell) {
     game = { mode, tier, roundId, seed, fresh, lang, upper: caps, qs, i: 0, mistakes: 0, results: [], tries: 0, placed: [], waiting: false, done: false };
     shell.show('letters');
     render();
+    grow.start(qs.length, $('#letters-dots')); // Groeiend plantje of diertje: a step per word done
     const seenKey = howSeenKey(mode, caps);
     if (!seenHow()[seenKey]) {
       shell.showOverlay({
@@ -726,6 +730,7 @@ export function createLetters(shell) {
     clearHops();
     $('#letters-stage').classList.remove('built');
     if (!game) return;
+    if (game.waiting) grow.step(); // the word is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.placed = [];
@@ -764,12 +769,12 @@ export function createLetters(shell) {
       buttons.push([t(anew ? 'random.new' : 'letters.again2'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     }
     buttons.push([t('letters.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('letters-menu')]);
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: [0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
       title: t(`letters.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   /** The next round of the same kind: the next round of this tier, then the first of the next tier. */

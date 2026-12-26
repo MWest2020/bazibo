@@ -18,6 +18,7 @@ import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, starsFor, makeRound, hashSeed, judge } from './rules.js';
 import { stringSvg, trayBeadSvg, tierArt, howSvg, birdSvg } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -34,6 +35,8 @@ const NEXT_MS = 1400;
 const DRAG_PX = 8;
 
 export function createKralen(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'kralen');
   const { t, tap } = shell;
   const owned = () => shell.unlock.owned;
   const stars = () => store.loadProgress(meta.id).stars;
@@ -193,6 +196,7 @@ export function createKralen(shell) {
     newQuestion();
     shell.show('kralen');
     render();
+    grow.start(ROUND_LEN, $('#kr-dots')); // Groeiend plantje of diertje: a step per bead placed
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: howSvg(),
@@ -341,6 +345,7 @@ export function createKralen(shell) {
     if (judge(q(), b) === 'right') {
       game.filled = true;
       game.results.push(game.tries === 0);
+      grow.step();
       game.said = 'kralen.right';
       game.mood = 'cheer';
       sfx.chime();
@@ -494,12 +499,12 @@ export function createKralen(shell) {
     }
     buttons.push([t('kralen.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('kralen-menu')]);
     sfx.win();
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: `<div class="kr-ov-end"><div class="kr-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div><div class="kr-ov-bird kr-bird party">${birdSvg(ROUND_LEN, 'party')}</div></div>`,
       title: t(`kralen.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   return {

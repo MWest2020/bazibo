@@ -19569,6 +19569,215 @@ def vl_said(page):
     return page.evaluate("window.__said.map((s) => s.text).join(' ')")
 
 
+GROW_ON = {"ouders-groeien": True, "instellingen-tegels": True, "tafels": True}
+GROW_PLANT_JS = """((sel) => { const p = document.querySelector(sel + ' .grow-plant'); if (!p) return null; const r = p.getBoundingClientRect(); const svg = p.querySelector('svg');
+  return { x: r.x, y: r.y, width: r.width, height: r.height, kind: p.dataset.kind, svg: p.innerHTML, pe: getComputedStyle(p).pointerEvents, anim: svg ? getComputedStyle(svg).animationName : '', hidden: p.getAttribute('aria-hidden') }; })"""
+
+
+def grow_row(page, sel="#tf-dots"):
+    """The dots' row: its box and how many dots it holds."""
+    return page.evaluate(f"(() => {{ const b = document.querySelector('{sel}'); const r = b.getBoundingClientRect(); return {{ height: Math.round(r.height), dots: b.querySelectorAll('.tf-dot, .klok-dot').length, top: Math.round(r.top) }}; }})()")
+
+
+def grow_round(page, label):
+    """A Tafels round from the 2 and the 5 with a fixed seed, its how-to card closed."""
+    page.evaluate("window.__bubbels.tafels.start([2, 5])")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if where(page) != ["tafels", False]:
+        raise AssertionError(f"{label}: the round opened {where(page)}")
+
+
+def grow_right(page, i):
+    """Answer sum i right by a real tap and wait for the next one."""
+    tf_tap_option(page, tf_state(page)["q"]["answer"])
+    tf_next(page, i)
+
+
+def groeien_flow(browser, base, problems):
+    """Groeiend plantje of diertje (flag 'ouders-groeien'), 390x844 under the real CSP with Settings as tiles. Flag off:
+    nothing of it in Settings or a Tafels round (no plant, no live region), also with a stored choice; the dots' row's
+    height noted. On: the tile Plantje of diertje is a grown-up's and asks the gate; the screen has Aan (pressed) and Uit
+    and the five choices (Zonnebloem pressed), every button 48 px or more; Kuikentje chosen. A Tafels round: an egg at the
+    end of the dots' row, aria-hidden, pointer-events none, over no button, the row at most 14 px higher; a wrong answer
+    changes nothing (same drawing, nothing said); each right answer grows it a step and the live region says "Je
+    kuikentje komt uit het ei, stap k van 10."; reduced motion: no animation. A reload halfway: the next round starts with
+    the same drawing. The last sum: the end card says "Je kuikentje is uit het ei!" with the grown chick, keeps its own
+    buttons and starts nothing. Uit: no plant and no live region, the row exactly as with the flag off. Axe on the
+    screen and the end card. Screenshots `shots/groeien-*`."""
+    label = "groeien"
+    stored = {"version": 1, "games": {"tafels": {"howSeen": {"play": True}}}, "settings": {"muted": True, "lang": "nl", "growOn": True, "growSkin": "draak", "growPlants": {"tafels": {"s": 3, "n": 10}}}, "purchase": {"owned": False}}
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on({**GROW_ON, "ouders-groeien": False}))
+    ctx.add_init_script(seeded(stored))
+    ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    start_page(page, base + "/index.html?test", label)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    if page.locator("#btn-groeien, #screen-groeien, .stile[data-tile='groeien']:not([hidden])").count():
+        problems.append(f"{label}: something of it is in Settings with the flag off")
+    grow_round(page, label)
+    off_row = grow_row(page)
+    if page.locator(".grow-plant, #grow-live").count():
+        problems.append(f"{label}: a plant or its live region with the flag off")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+    lab = f"{label} on"
+    ctx = browser.new_context(locale="nl-NL", **PHONE)
+    ctx.add_init_script(release_on(GROW_ON))
+    ctx.add_init_script(seeded({"version": 1, "games": {"tafels": {"howSeen": {"play": True}}}, "settings": {"muted": True, "lang": "nl"}, "purchase": {"owned": False}}))
+    ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    start_page(page, base + "/index.html?test", lab)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    tile = page.locator(".stile[data-tile='groeien']")
+    if not tile.is_visible():
+        problems.append(f"{lab}: no tile Plantje of diertje in Settings")
+        ctx.close()
+        return
+    if "ouder" not in tile.inner_text() or "Plantje of diertje" not in tile.inner_text():
+        problems.append(f"{lab}: the tile says {tile.inner_text()!r}")
+    page.screenshot(path=str(SHOTS / "groeien-tegel-390x844.png"), full_page=True)
+    tile.tap()
+    page.wait_for_timeout(250)
+    if not page.locator(".gate-input").count():
+        problems.append(f"{lab}: the tile did not ask the gate first")
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-groeien.active")
+    if page.inner_text("#groeien-title") != "Groeiend plantje of diertje":
+        problems.append(f"{lab}: the screen's title is {page.inner_text('#groeien-title')!r}")
+    if "Zonder plantje of diertje werken alle spelletjes hetzelfde." not in page.inner_text("#screen-groeien"):
+        problems.append(f"{lab}: the explanation is missing")
+    if page.get_attribute("#screen-groeien [data-grow='aan']", "aria-pressed") != "true":
+        problems.append(f"{lab}: Aan is not the default")
+    names = page.locator("#screen-groeien .groeien-skin-name").all_inner_texts()
+    if names != ["Zonnebloem", "Tulp", "Cactus", "Kuikentje", "Draakje"]:
+        problems.append(f"{lab}: the choices are {names}")
+    if page.get_attribute("#screen-groeien [data-skin='zonnebloem']", "aria-pressed") != "true":
+        problems.append(f"{lab}: Zonnebloem is not the default")
+    for b in page.locator("#screen-groeien .seg-btn, #screen-groeien .groeien-skin").all():
+        bb = b.bounding_box()
+        if not bb or bb["height"] < 48 or bb["width"] < 48 or bb["x"] < 0 or bb["x"] + bb["width"] > 390.5:
+            problems.append(f"{lab}: a button on the screen is {bb}")
+    if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+        problems.append(f"{lab}: the screen scrolls sideways")
+    page.screenshot(path=str(SHOTS / "groeien-instellen-390x844.png"), full_page=True)
+    vm_axe(page, "groeien-instellen", problems)
+    page.locator("#screen-groeien [data-skin='kuiken']").tap()
+    page.wait_for_timeout(120)
+    if page.get_attribute("#screen-groeien [data-skin='kuiken']", "aria-pressed") != "true":
+        problems.append(f"{lab}: Kuikentje is not pressed after a tap")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(200)
+    if where(page)[0] != "settings":
+        problems.append(f"{lab}: back from the screen went to {where(page)}")
+
+    grow_round(page, lab)
+    plant = page.evaluate(GROW_PLANT_JS, "#tf-dots")
+    if not plant or plant["kind"] != "egg" or plant["pe"] != "none" or plant["hidden"] != "true":
+        problems.append(f"{lab}: the plant at the start is {plant and {k: plant[k] for k in ('kind', 'pe', 'hidden')}}")
+        ctx.close()
+        return
+    row = grow_row(page)
+    if row["height"] > off_row["height"] + 14 or row["dots"] != 10:
+        problems.append(f"{lab}: the dots' row is {row}, without the plant {off_row}")
+    for b in page.locator("#screen-tafels button:visible").all():
+        bb = b.bounding_box()
+        if bb and bz_overlap(bb, plant):
+            problems.append(f"{lab}: the plant lies over the button {b.get_attribute('id') or b.inner_text()!r}")
+    page.screenshot(path=str(SHOTS / "groeien-tafels-start-390x844.png"))
+    # a wrong answer: nothing changes
+    st = tf_state(page)
+    wrong = [n for n in st["q"]["options"] if n != st["q"]["answer"]][0]
+    tf_tap_option(page, wrong)
+    after = page.evaluate(GROW_PLANT_JS, "#tf-dots")
+    if after["svg"] != plant["svg"] or page.evaluate("document.querySelector('#grow-live')?.textContent || ''"):
+        problems.append(f"{lab}: a wrong answer changed the plant or said something")
+    drawn = [plant["svg"]]
+    for i in range(3):
+        grow_right(page, i)
+        now = page.evaluate(GROW_PLANT_JS, "#tf-dots")
+        said = page.evaluate("document.querySelector('#grow-live')?.textContent || ''")
+        if now["svg"] in drawn:
+            problems.append(f"{lab}: sum {i + 1} right, the plant did not change")
+        if said != f"Je kuikentje komt uit het ei, stap {i + 1} van 10.":
+            problems.append(f"{lab}: sum {i + 1} right, the live region says {said!r}")
+        drawn.append(now["svg"])
+    page.screenshot(path=str(SHOTS / "groeien-tafels-stap3-390x844.png"))
+    # reduced motion: the next step shows at once
+    page.emulate_media(reduced_motion="reduce")
+    tf_tap_option(page, tf_state(page)["q"]["answer"])
+    if page.evaluate(GROW_PLANT_JS, "#tf-dots")["anim"] != "none":
+        problems.append(f"{lab}: an animation with reduced motion")
+    tf_next(page, 3)
+    page.emulate_media(reduced_motion="no-preference")
+    four = page.evaluate(GROW_PLANT_JS, "#tf-dots")["svg"]
+    # stopped halfway: after a reload the next round starts with the same drawing
+    start_page(page, base + "/index.html?test", lab)
+    grow_round(page, lab)
+    again = page.evaluate(GROW_PLANT_JS, "#tf-dots")
+    if not again or again["svg"] != four:
+        problems.append(f"{lab}: after a reload the plant does not stand where it was")
+    for i in range(10):
+        st = tf_state(page)
+        if st["done"]:
+            break
+        tf_tap_option(page, st["q"]["answer"])
+        if i < 9:
+            tf_next(page, i)
+    page.wait_for_timeout(1500)
+    if where(page) != ["tafels", True]:
+        problems.append(f"{lab}: after the last sum {where(page)}, not the end card over the round")
+    note = page.inner_text("#ov-note") if page.locator("#ov-note").count() else ""
+    if note.strip() != "Je kuikentje is uit het ei!" or not page.locator("#ov-note .grow-note-art svg").count():
+        problems.append(f"{lab}: the end card's line is {note!r}")
+    buttons = card_buttons(page)
+    if not buttons or not buttons[0].startswith("Nog"):
+        problems.append(f"{lab}: the end card's buttons are {buttons}")
+    page.screenshot(path=str(SHOTS / "groeien-eind-390x844.png"))
+    vm_axe(page, "groeien-eind", problems)
+    page.wait_for_timeout(1500)
+    if where(page) != ["tafels", True] or tf_state(page)["done"] is not True:
+        problems.append(f"{lab}: something started by itself after the end card: {where(page)}")
+    # Uit: no plant and no live region; the row exactly as with the flag off; nothing erased
+    page.click("#ov-buttons button:last-child")
+    page.wait_for_timeout(150)
+    start_page(page, base + "/index.html?test", lab)
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.locator(".stile[data-tile='groeien']").tap()
+    page.wait_for_timeout(250)
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-groeien.active")
+    page.locator("#screen-groeien [data-grow='uit']").tap()
+    page.wait_for_timeout(150)
+    if page.locator("#screen-groeien .groeien-pick").is_visible():
+        problems.append(f"{lab}: the choices still show with Uit")
+    page.screenshot(path=str(SHOTS / "groeien-uit-390x844.png"), full_page=True)
+    grow_round(page, f"{lab} uit")
+    if page.locator(".grow-plant, #grow-live").count():
+        problems.append(f"{lab}: Uit, but a plant or its live region")
+    if grow_row(page) != off_row:
+        problems.append(f"{lab}: Uit, the dots' row is {grow_row(page)}, with the flag off {off_row}")
+    grow_right(page, 0)
+    kept = page.evaluate("JSON.parse(localStorage.getItem('bubbels.save')).settings")
+    if kept.get("growOn") is not False or kept.get("growSkin") != "kuiken" or "growPlants" not in kept:
+        problems.append(f"{lab}: after Uit the save holds {kept}")
+    bz_done(lab, page, errors, foreign, problems)
+    ctx.close()
+
+
 def voorlezen_flow(browser, base, problems):
     """Voorlezen (flag 'voorlezen'), 390x844 under the real CSP with Settings as tiles and a stand-in voice. Flag off:
     nothing of it in the page, also with a stored choice. On: Uit by default (no button anywhere); the tile Voorlezen
@@ -37613,6 +37822,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "speeltijd": (speeltijd_flow, speeltijd_glas),
          "zandloper": (speeltijd_glas,),
          "voorlezen": (voorlezen_flow, voorlezen_headers, voorlezen_own_voice),
+         "groeien": (groeien_flow,),
          "home": (home_grid, fav_hidden, fav_grid),
          "favorites": (fav_hidden, fav_flow, fav_grid),
          "fastload": (fastload,),
@@ -37912,6 +38122,7 @@ FULL_RUN = [
     ("voorlezen_flow", voorlezen_flow),
     ("voorlezen_headers", voorlezen_headers),
     ("voorlezen_own_voice", voorlezen_own_voice),
+    ("groeien_flow", groeien_flow),
     ("fav_hidden", fav_hidden),
     ("fav_flow", fav_flow),
     ("fav_grid", fav_grid),

@@ -130,6 +130,8 @@ sums in that round (`tableStars`; a fact of two chosen tables, 10 × 5 with the 
 
 German writes the times sign as a dot ("7 · 8"), as German primary schools do (`tafels.times`).
 
+**Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per sum done, its own plant in Blikjes spuiten (a step per can hit); grown at the last one, with one line on the end card. A mistake changes nothing.
+
 ## Free and full
 
 Free: the tables of 1, 2, 5 and 10 (`meta.freeTables`), the ones a child learns first. The tables of 3, 4, 6,

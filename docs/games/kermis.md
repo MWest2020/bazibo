@@ -45,6 +45,7 @@ every line in a speech bubble. Harder by what must be told apart, never by speed
 words, four (six with `kermis-meer`), on purpose: the game is about a colour word in another ink, so
 it gets no more words. Its things are pictures, and `kermis-meer` (#251) already gave 3-5 nine more
 and other things every play.
+- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per question done, only in Rustig with one child (never in a race, never shared by two); grown at the last one, with one line on the end card. A mistake changes nothing.
 
 ## Rules and internals (from AGENTS.md)
 

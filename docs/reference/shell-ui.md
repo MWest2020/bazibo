@@ -328,6 +328,52 @@ Treintje's card and header, Woordzoeker read at once, Schaken's menu in English,
 (the page says it has no Ogg Opus). `voorlezen_own_voice`: a phone without voices, in Dutch, English and German:
 the own voice named, Probeer de stem, Treintje's card and header played as clips, only the index and packs fetched.
 
+## Groeiend plantje of diertje
+
+A little plant grows, or an egg hatches, while a child does a set of exercises in a learning game (Mark's brief of 26 Dec
+2026, and his answers of the same day: "Ja, voor ouders bedoel ik." / "Gevoelens niet. Groei enkel de leeropgaven.
+Kuikentje en plantje. Kan ook een draakje uit een ei en verschillende plantjes."; flag `'ouders-groeien'`, `'test'`).
+Nothing of it is in `index.html`: `web/js/groeibeloning-ui.js` builds the block in Settings (with the tiles: Plantje of
+diertje in Voor ouders, marked "ouder"), the screen `screen-groeien` behind the parental gate (Aan, the default, or Uit;
+under it the choice of what grows: Zonnebloem, Tulp, Cactus, Kuikentje, Draakje, each with its grown picture, and the
+chosen one step by step), the plant in a game and its screen-reader line; main.js calls it only with the flag on and
+only then gives the games below `shell.grow`.
+
+- **Which games:** those with a clear set of known length (`GAMES` in `web/js/groeibeloning.js`): Tafels (10) and its
+  Blikjes spuiten (10, a plant of its own), Klok kijken (5, 7 or 10), Kangoeroe (8), Letters (8; Bouwen 5), Kleurenkermis
+  (8, only Rustig with one child: never in a race or shared by two), Kralenketting (6), Winkeltje (6), Keukentje (6), Verf
+  mengen (5; not the Atelier) and Kaartpuzzel (a round's pieces or questions). Not Gevoelens (Mark), not Afval sorteren
+  (its guide Bloempje already grows a flower with each right answer), not Planeten (a round has two parts with dots of
+  their own), and none of the board, free, reading, single-puzzle or action games (no set).
+- **The rules** (pure, `createGrowth`, `carry`, `stageAfter`): a set of n exercises has n steps; a seed (or a whole egg) at
+  the start, one step for each exercise done, grown (the flower open, the chick or the dragon out) at the last one. A
+  game calls `grow.start(n, dots)` when a set begins, `grow.step()` when an exercise is done (right; or, in the games
+  that move on after their tries or explain a miss, once the answer was shown) and never on a mistake, and passes its
+  end card through `grow.endCard(...)`. It never wilts, shrinks or goes away: the step of an unfinished set is kept per
+  game in `settings.growPlants`, and the next set in that game starts there (the same share of the new set's length or
+  a little more, at most one step before grown, so it is only ever grown by a set's last exercise). Grown, the next set
+  starts with a new seed; the skin is noted once in `settings.growDone` (never a count). No coins, points, streaks,
+  timers, random rewards, notifications or link to the purchase: free and full work the same.
+- **On the screen:** 36 px at the end of the set's row of dots (inside `#<x>-dots`; a game that redraws its dots gets it
+  back at the end by a MutationObserver); the row centres it and grows by 12 px (24 px of the plant count), so it never
+  reaches over the buttons above; `pointer-events: none`, so it never takes a tap. It makes no sound. Each step a short soft grow (420 ms, scale and
+  fade; an egg rocks); with reduced motion the next step simply shows. The drawing is `aria-hidden`; one polite live
+  region (`#grow-live`) says "Je plantje groeit, stap 3 van 5" after the exercise, never in the middle of it. The end
+  card gets one line under its text with the grown picture before it ("Je plantje is klaar!", "Je kuikentje is uit het
+  ei!", "Je draakje is uit het ei!"; `showOverlay`'s `note` and `noteArt`) and keeps its own buttons: no new set starts
+  by itself.
+- **The pictures** (`web/js/groeibeloning-art.js`): drawn in code for the step they stand at (the stem a bit longer and
+  a new leaf, the cactus a bit taller with its arms, the crack in the egg a bit further), in the house style of Mijn
+  tuintje (whose sunflower and tulip heads the flowers follow): flat fills, the ink outline, dot eyes; no ids, `url(#)`,
+  styles, classes or text (`tests/groeibeloning.test.js` also checks that every step differs from the one before).
+- **Off** (Uit): no plant, no animation, no sound, no empty place in the row, no live region; the games exactly as
+  before. Switching off erases nothing (stars and the stored steps stay). Everything is kept on this device only
+  (`settings.growOn`, `growSkin`, `growPlants`, `growDone`; [save data](save-data.md)), never in a transfer, never sent.
+- **On acceptance:** the block and the tile, the plant ("test") and the end card's line carry the red mark.
+- **Tests:** `tests/groeibeloning.test.js` (growth per exercise, a wrong answer, stopping and going on, after a restart,
+  grown at the end, the switch, kept on this device only, the pictures); smoke part `groeien` (the tile behind the gate,
+  a Tafels round with a wrong answer, a reload halfway, the end card, Uit leaves the dots' row exactly as wide).
+
 ## Settings as tiles
 
 Behind the release flag `instellingen-tegels` (`true` since Mark's "Alles goed zo. Mag live allemaal." (mail of 11 Dec 2026, 11:04); `'test'` before; Mark's mail of 10 Dec 2026, "ik denk wel dat in settings

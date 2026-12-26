@@ -12,6 +12,8 @@ import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
+import { setupGroei } from './groeibeloning-ui.js';
+import { GAMES as GROW_GAMES } from './groeibeloning.js';
 import { shownSections, orderedSections, noteSwitches, applySwitches } from './sections.js';
 import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, effectiveHidden, storeHidden, oldSections, offInLayoutOff, ALL_SECTION_IDS } from './section-map.js';
 import { V2_MARKS, V2_MARKS_DARK } from './section-marks.js';
@@ -994,6 +996,8 @@ let sectionsUi = null;
 let speeltijd = null;
 // Voorlezen (voorlezen-ui.js), set up in boot() only with its flag on
 let voorlezen = null;
+// Groeiend plantje of diertje (groeibeloning-ui.js), set up in boot() only with its flag on
+let groei = null;
 // One code for all our apps (code-devices-ui.js), set up in boot() only with 'apparaten-vergeten' or 'app-code-ophalen' on;
 // the app's store adapter and the code adapter it reads
 let codeDevices = null;
@@ -1265,6 +1269,9 @@ function shellFor(gameId) {
   if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
   }
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): the learning games with a set get a plant that grows with each
+  // exercise done (groeibeloning.js); with the flag off there is no groei and the game's handle does nothing
+  if (GROW_GAMES.includes(gameId)) shell.grow = (key = gameId) => groei?.grow(key) || null;
   if (gameId === 'kleuren') shell.askParent = askParent; // Van een foto: the gate before the camera (foto.js)
   if (gameId === 'lachspiegel') shell.askParent = askParent; // Lachspiegel: the gate before the camera, every visit (lachspiegel.js)
   if (gameId === 'rusttafel') shell.askParent = askParent; // Rusttafel: the gate before "Voor begeleiders" (sound, softer light)
@@ -1774,11 +1781,14 @@ function askParent(onPass) {
 
 // ---------- overlay ----------
 
-function showOverlay({ art = '', title = '', text = '', steps = null, note = '', buttons = [], field = null, parents = null, marks = {}, speak = false }) {
+function showOverlay({ art = '', title = '', text = '', steps = null, note = '', noteArt = '', buttons = [], field = null, parents = null, marks = {}, speak = false }) {
   $('#ov-art').innerHTML = art;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;
   $('#ov-note').textContent = note; // a line under the steps (empty: not shown)
+  // a small picture before the line (Groeiend plantje of diertje's grown plant on an end card, groeibeloning.js endCard)
+  $('#ov-note').classList.toggle('with-art', !!(note && noteArt));
+  if (note && noteArt) $('#ov-note').insertAdjacentHTML('afterbegin', noteArt);
   // acceptance only: a line that says what it says because of a 'test' flag (`marks`: { text, note } flag names)
   markTest($('#ov-text'), text && marks.text);
   markTest($('#ov-note'), note && marks.note);
@@ -2013,6 +2023,23 @@ async function boot() {
       lang: getLang,
     });
     onLangChange(() => voorlezen.render());
+  }
+  // Groeiend plantje of diertje (release flag 'ouders-groeien', 'test' until Mark's "live"; his brief and answers of 26 Dec
+  // 2026): only with the flag on is any of it built (the block in Settings, its screen behind the gate, the plants in
+  // the learning games), and only then does a stored choice count
+  if (isOn('ouders-groeien')) {
+    groei = setupGroei({
+      $,
+      t,
+      store,
+      askParent,
+      hideOverlay,
+      show,
+      tap,
+      starting,
+      onShow: (fn) => showHooks.push(fn),
+    });
+    onLangChange(() => groei.render());
   }
   // One code for all our apps (Mark, 16 Dec 2026; code-devices-ui.js): the store purchase's code (flag 'app-code-ophalen',
   // the apps only) and the devices of a code (flag 'apparaten-vergeten'); only with a flag on is any of it built

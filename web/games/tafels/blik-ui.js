@@ -15,6 +15,7 @@ import { meta } from './meta.js';
 import { ROUND_LEN, newBlik, sumOf, squirt, nextSum, glowing, looksOf } from './blik.js';
 import { canSvg, squirterSvg, fenceSvg, splashSvg, blikMenuArt } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 
@@ -29,6 +30,8 @@ const SPLASH_MS = 900;
 const AIM_MAX = 62; // degrees the squirter turns at most
 
 export function createBlik(shell, { tables, listOf, offer }) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): its own plant, a step per can hit (groeibeloning.js)
+  const grow = growHandle(shell, 'tafels-blik');
   const { t, tap } = shell;
   const x = () => t('tafels.times');
   /** A line with the sum kept whole on one line ("5 × 7" never broken after the sign on a narrow phone). */
@@ -66,6 +69,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
     s = newBlik({ tables: tables(), seed });
     shell.show(SCREEN);
     renderAll();
+    grow.start(ROUND_LEN, $('#tk-dots'));
     const seen = store.loadGameOption(meta.id, 'howSeen', {}) || {};
     if (!seen.blik) {
       shell.showOverlay({
@@ -310,6 +314,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
       can.setAttribute('aria-disabled', 'true');
       renderSum();
       renderDots();
+      grow.step();
       later(JET_MS, () => {
         fallPath(can);
         can.classList.remove('arrive', 'wobble'); // the new cans' arrive (kept on them) would win over the fall
@@ -363,7 +368,7 @@ export function createBlik(shell, { tables, listOf, offer }) {
       buttons.push([t('tafels.more'), 'big secondary', () => (shell.show('tafels-menu'), offer())]);
     }
     buttons.push([t('tafels.other'), 'big secondary', () => shell.show('tafels-menu')]);
-    shell.showOverlay({ art: `<span class="tk-ov">${blikMenuArt()}</span>`, title: t('tafels.blik.winTitle'), text, buttons });
+    shell.showOverlay(grow.endCard({ art: `<span class="tk-ov">${blikMenuArt()}</span>`, title: t('tafels.blik.winTitle'), text, buttons }));
   }
 
   return {

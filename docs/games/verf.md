@@ -84,6 +84,7 @@ means the live line read by a screen reader.
 
 Saved under `games.verf`: stars per round, random rounds per tier, the how-to cards seen (per tier
 and `studio`), the last tier and `patterns`.
+- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per colour made (not in the Atelier); grown at the last one, with one line on the end card. A mistake changes nothing.
 
 ## Rules and internals (from AGENTS.md)
 

@@ -18,6 +18,7 @@ hops the way itself. Nothing is spoken.
   version.
 - Saved under `games.kangoeroe`: stars per round, random rounds per tier, the how-to cards seen
   and the last tier.
+- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per question done (right, or after the kangaroo showed the way); grown at the last one, with one line on the end card. A mistake changes nothing.
 
 ## Rules and internals (from AGENTS.md)
 

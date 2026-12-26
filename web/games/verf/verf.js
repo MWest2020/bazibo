@@ -20,6 +20,7 @@ import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, TIP_AFTER, STUD
 import { mix, nameOf, meterLevel, potFits, wheelPos, cleanDrops, totalDrops, WHEEL, hueOf } from './mix.js';
 import { potSvg, paletteSvg, swatchSvg, dropSvg, wheelSvg, thingSvg, tierArt, howSvg, studioArt, patternsArt, blobSvg } from './art.js';
 import * as store from '../../js/storage.js';
+import { growHandle } from '../../js/groeibeloning.js';
 import { newSeed, randomCard } from '../../js/random.js';
 import * as sfx from '../../js/audio.js';
 import { getLang } from '../../js/i18n.js';
@@ -38,6 +39,8 @@ const upper = (ch) => (UPPER_LOCALE[getLang()] ? ch.toLocaleUpperCase(UPPER_LOCA
 const cap = (s) => (s ? upper(s[0]) + s.slice(1) : s);
 
 export function createVerf(shell) {
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): does nothing unless the shell gives it (groeibeloning.js)
+  const grow = growHandle(shell, 'verf');
   const { t, tap } = shell;
   const owned = () => shell.unlock.owned;
   const stars = () => store.loadProgress(meta.id).stars;
@@ -218,6 +221,7 @@ export function createVerf(shell) {
     plays++;
     clearTimeout(timer);
     endDrag();
+    grow.off(); // the studio is free mixing, no set: no plant
     game = { studio: true, tier: null, roundId: null, qs: [{ kind: 'studio', pots: STUDIO_POTS.slice() }], i: 0, mistakes: 0, done: false };
     newQuestion();
     shell.show('verf');
@@ -234,6 +238,7 @@ export function createVerf(shell) {
     newQuestion();
     shell.show('verf');
     render();
+    grow.start(ROUND_LEN, $('#vm-dots')); // Groeiend plantje of diertje: a step per colour made
     howCard(tier);
   }
 
@@ -691,6 +696,7 @@ export function createVerf(shell) {
   }
 
   function afterRight() {
+    grow.step(); // the question is done (every right answer comes here once): the plant grows
     const token = plays;
     clearTimeout(timer);
     timer = setTimeout(() => {
@@ -827,12 +833,12 @@ export function createVerf(shell) {
     buttons.push([t('verf.rounds'), buttons.length ? 'big secondary' : 'big primary', () => shell.show('verf-menu')]);
     sfx.win();
     const blobs = [{ rood: 1, geel: 1 }, { geel: 1, blauw: 1 }, { rood: 1, blauw: 1 }].map((d, k) => blobSvg(30 + k * 50, 28, 20, d, { patterns: patterns() })).join('');
-    shell.showOverlay({
+    shell.showOverlay(grow.endCard({
       art: `<div class="vm-ov-end"><div class="vm-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</div><svg class="vm-ov-blobs" viewBox="0 0 160 56" aria-hidden="true">${blobs}</svg></div>`,
       title: t(`verf.win${n}`),
       text,
       buttons,
-    });
+    }));
   }
 
   return {

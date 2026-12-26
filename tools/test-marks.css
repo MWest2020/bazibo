@@ -96,6 +96,10 @@ li[data-test-flag]::after {
   right: -3px;
   border-radius: 6px 6px 0 0;
 }
+/* Groeiend plantje of diertje's plant beside a set's dots is narrower than the flag's name: "test" there */
+.grow-plant[data-test-flag]::after {
+  content: "test";
+}
 /* Settings' tiles carry their "ouder" label top right: the flag's name goes top left there */
 .stile[data-test-flag]::after {
   right: auto;
