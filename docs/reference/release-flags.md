@@ -181,7 +181,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the same flag also shows the zandlopertje while a play time is set: a small hourglass in a free corner of every
   screen whose sand runs down slowly, the minutes only for a parent through the gate, switched off on the Speeltijd
   screen; smoke part `speeltijd_glas` (also alone as `zandloper`). `instellingen_tegels` forces it off (it counts the tiles).
-  `'test'` since 26 Dec 2026 (Mark's brief of 26 Dec 2026 and his answers, mails 09:17-09:51 CET: "Ja, werk maar uit met
+  `true` since 26 Dec 2026 (Mark's mails of 26 Dec 2026, 21:22 and 21:24 CET, on the v2 accept mail: "Groeibeloning live.
+  Zijn leuke dingen zo" / "Mag dus live."), `'test'` from 26 Dec 2026 (Mark's brief of 26 Dec 2026 and his answers, mails 09:17-09:51 CET: "Ja, werk maar uit met
   preview." / "Ja, voor ouders bedoel ik." / "Gevoelens niet. Groei enkel de leeropgaven. Kuikentje en plantje. Kan ook een
   draakje uit een ei en verschillende plantjes."): `'ouders-groeien'`, Settings › Voor ouders › Plantje of diertje behind
   the parental gate: in the learning games with a set a plant grows (or an egg hatches) one step per finished set,
@@ -777,7 +778,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `ouders-spellen` | Onderdelen op het beginscherm: each section's Spelletjes kiezen and its list of games, the line under the lead, Alles tonen |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
-| `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the end card's line under the big plant; Aankleden's grown pieces in the catalog |
+| `ouders-groeien` (until it went live on 26 Dec 2026) | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the end card's line under the big plant; Aankleden's grown pieces in the catalog |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `speelplek-boerderij` | Speelplek's place button Boerderij (the farm itself is a drawing: not marked) |
 | `elastiek-losmaken` | Elastiekjesbord's board (`#ek-board`) while it plays by round 2's rules |
