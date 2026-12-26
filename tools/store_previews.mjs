@@ -8,7 +8,8 @@
 // Web Audio graph (tools/social/reel.mjs AUDIO_TAP), a calm bed of the app's own instruments (js/music.js, the pad
 // and the bell, rendered offline) goes under it, a caption per part in the store language, the purchase line on
 // the last part (App Review 2.3.2), no price, no link, no store name.
-// Encoded to Apple's app preview specification (H.264 High, level 4.0, 30 fps, ~11 Mbps, AAC 256 kbps 48 kHz
+// Encoded to Apple's app preview specification (H.264 High, level 4.0, 30 fps, 11 Mbps CBR (flat UI would land under
+// Apple's 10-12 Mbps target otherwise), AAC 256 kbps 48 kHz
 // stereo, 15-30 s), plus a poster frame PNG and the part timings in <out>/<name>.json.
 //
 //   node tools/store_previews.mjs --device iphone|ipad --lang nl|en-GB|en-US [--web DIR | --ref REF] [--out DIR] [--peek]
@@ -511,7 +512,7 @@ export async function main(argv = process.argv.slice(2)) {
     f.push(`${parts.map((_, k) => `[g${k}]`).join('')}[m]amix=inputs=${n + 1}:normalize=0:duration=longest,atrim=0:${total.toFixed(3)},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=48000[a]`);
     const out = join(outDir, `${name}.mp4`);
     execFileSync(ffmpeg, [...args, '-filter_complex', f.join(';'), '-map', '[v]', '-map', '[a]',
-      '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-preset', 'slow', '-b:v', '11M', '-maxrate', '12M', '-bufsize', '24M',
+      '-c:v', 'libx264', '-profile:v', 'high', '-level:v', '4.0', '-preset', 'slow', '-b:v', '11M', '-minrate', '11M', '-maxrate', '11M', '-bufsize', '22M', '-x264-params', 'nal-hrd=cbr',
       '-r', String(FPS), '-g', String(FPS), '-pix_fmt', 'yuv420p', '-colorspace', 'bt709', '-color_primaries', 'bt709', '-color_trc', 'bt709', '-color_range', 'tv',
       '-c:a', 'aac', '-b:a', '256k', '-ar', '48000', '-ac', '2', '-t', total.toFixed(3), '-movflags', '+faststart', out]);
     const meta = { name, device: o.device, lang: o.lang, previewType: dev.previewType, size: dev.out, seconds: Number(total.toFixed(3)),
