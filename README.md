@@ -11,9 +11,7 @@ part; one €1 purchase opens every game. More in [About Bazibo](docs/explanatio
   outside the app's own origin (a Content Security Policy enforces it).
 - **Offline:** everything works without internet (service worker).
 - **PEGI 3.**
-- **Dutch, English, German, French and Spanish:** it follows the device; Dutch is the fallback. German is live
-  since 8 Dec 2026 without the word games yet, which follow in steps ([Deutsch](docs/reference/i18n-de.md));
-  French and Spanish since 15 Dec 2026, the same way ([Français and Español](docs/reference/i18n-fr-es.md)).
+- **Eight languages:** it follows the device; Dutch is the fallback ([Deutsch](docs/reference/i18n-de.md), [Français and Español](docs/reference/i18n-fr-es.md), [Čeština, Svenska, Türkçe](docs/reference/i18n-cs-sv-tr.md)).
 
 Play it: https://bazibo.nl/.
 
@@ -33,6 +31,8 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Tafels / Times Tables](docs/games/tafels.md) | Learning | 6-10 | The tables 1 to 10 without a clock; dots and a helping sum after a miss; Tafelbord, a board game with the tables against Bol or together; Blikjes spuiten, squirt the can with the answer. |
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |
 | [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
+| [Dieren voeren / Feed the Animals](docs/games/voeren.md) | Learning | 3-7 | Which food for this animal, who eats this, then count the food into the trough (on acceptance first). |
+| [Eieren rapen / Collect the Eggs](docs/games/eieren.md) | Learning | 3-5 | Eggs into the basket with the same colour and pattern, then count eggs into a basket (on acceptance first). |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |
 | [Kaartpuzzel / Map Puzzle](docs/games/kaart.md) | Learning | 3-12 | Topography: continents, Europe and countries as a puzzle and as "where is...?". |
@@ -84,11 +84,6 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Glijhockey / Glide Hockey](docs/games/glijhockey.md) | Action | - | Air hockey for two on one screen, a finger per half, or against gentle Bol; calm by default (on acceptance first). |
 | [Flipperkast / Pinball](docs/games/flipperkast.md) | Action | 3-10 | An upright pinball table per age: tap left or right for the flippers, make every star shine, then shoot the ball into the glowing hole; a ball that runs out is just the next ball (on acceptance first). |
 | [Beweegdisco / Move Disco](docs/games/beweeg.md) | Action | 3-10 | Blokje shows a move to the music and the child joins in; warm-up, cool-down, a calm mode. |
-
-## Foto → kleurplaat
-
-Kleurplaten › Van een foto (release flag `kleuren-foto`, `'test'`): a photo turned into a simple colouring page on the
-device, nothing stored or sent; details in [Van een foto](docs/games/kleuren.md#van-een-foto).
 
 ## Run and test
 

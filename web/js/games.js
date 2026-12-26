@@ -63,6 +63,8 @@ import { meta as lachspiegel } from '../games/lachspiegel/meta.js';
 import { meta as disco } from '../games/disco/meta.js';
 import { meta as dj } from '../games/dj/meta.js';
 import { meta as afval } from '../games/afval/meta.js';
+import { meta as voeren } from '../games/voeren/meta.js';
+import { meta as eieren } from '../games/eieren/meta.js';
 import { meta as schenken } from '../games/schenken/meta.js';
 import { meta as beweeg } from '../games/beweeg/meta.js';
 
@@ -168,6 +170,8 @@ export const GAMES = [
   { ...tafels, status: 'ready' },
   { ...keuken, status: 'ready' },
   { ...afval, status: 'ready' },
+  { ...voeren, status: 'ready' },
+  { ...eieren, status: 'ready' },
   { ...winkel, status: 'ready' },
   { ...kermis, status: 'ready' },
   { ...kaart, status: 'ready' },

@@ -38,6 +38,12 @@ export const FARM_FRAMES = Object.freeze({
   graan: [-12, -34, 12, 0],
   appel: [-9, -21, 9, 0],
   gras: [-14, -22, 14, 0],
+  hond: [-26, -42, 28, 0],
+  kat: [-24, -38, 22, 0],
+  koekje: [-11, -10, 11, 0],
+  vis: [-12, -12, 12, 0],
+  korrel: [-5, -9, 5, 0],
+  bak: [-30, -22, 30, 0],
 });
 
 // ---------- the animals ----------
@@ -205,6 +211,44 @@ const gras = () =>
   G(`<path d="M-12,-1 C-12,-4 -10,-6 -6,-6 H6 C10,-6 12,-4 12,-1 Z" fill="#5fa84c"/>
 <path d="M-10,-4 C-12,-10 -11,-16 -8,-20 C-7,-14 -6,-9 -5,-5 M-5,-5 C-6,-12 -4,-18 0,-21.5 C0,-15 0,-10 0,-5 M0,-5 C1,-12 4,-17 8,-20 C6.5,-14 5.5,-9 5,-5 M5,-5 C6,-10 9,-14 12,-15.5 C11,-11 10,-7 9.5,-4" fill="#7cc47a"/>`);
 
+// the dog and the cat of the farm (Dieren voeren): the dog with floppy ears, the cat with pointy ones (AGENTS.md: dogs
+// never look like cats)
+const hond = () =>
+  G(`<path d="M-20,-24 C-26,-28 -27,-35 -24,-38" fill="none" stroke-width="3.4"/><path d="M-20,-24 C-26,-28 -27,-35 -24,-38" fill="none" stroke="#c98a5a" stroke-width="1.4"/>
+${leg(-17, -16, 5.5, '#b77a4e', '#5a3d28')}${leg(5, -16, 5.5, '#b77a4e', '#5a3d28')}${leg(-11, -16, 6, '#c98a5a', '#5a3d28')}${leg(11, -16, 6, '#c98a5a', '#5a3d28')}
+<path d="M-21,-22 C-21,-29 -15,-31 -6,-31 L6,-31 C14,-31 18,-27 18,-21 C18,-15 14,-13 6,-13 L-14,-13 C-19,-13 -21,-17 -21,-22 Z" fill="#c98a5a"/>
+<path d="M-4,-31 C-1,-27 4,-26 8,-28 C9,-24 6,-20 1,-20 C-3,-20 -6,-24 -4,-31 Z" fill="#f1dcc4" stroke="none"/>${shine('M-15,-29 C-11,-30 -6,-30.4 -2,-30.4')}
+<path d="M10,-30 C10,-37 15,-41 20,-40 C25,-39 28,-35 28,-30 C28,-25 25,-22 20,-22 C15,-22 10,-25 10,-30 Z" fill="#c98a5a"/>
+<path d="M21,-29 C24,-29 27.5,-28 27.5,-25.5 C27.5,-23 24,-22 21,-23 Z" fill="#f1dcc4"/><circle cx="27" cy="-28.8" r="1.6" fill="${INK}" stroke="none"/>
+<path d="M12,-38 C8,-38 6,-32 8,-27 C10,-25 13,-27 13.6,-31 Z" fill="#8c5d3c"/>
+${eye(19.6, -33.4, 1.7)}${cheek(17.6, -27.6, 1.6)}<path d="M22.4,-23.6 q2,1.6 4,0" fill="none" stroke-width="1.5"/>`);
+
+const kat = () =>
+  G(`<path d="M-18,-16 C-26,-18 -26,-30 -20,-34 C-19,-30 -20,-24 -15,-21" fill="#a7a1b8"/>
+${leg(-15, -12, 5, '#8f89a3')}${leg(4, -12, 5, '#8f89a3')}${leg(-10, -12, 5.5, '#a7a1b8')}${leg(9, -12, 5.5, '#a7a1b8')}
+<path d="M-18,-17 C-18,-24 -12,-26 -4,-26 L5,-26 C12,-26 15,-22 15,-17 C15,-12 12,-10 5,-10 L-12,-10 C-16,-10 -18,-13 -18,-17 Z" fill="#a7a1b8"/>
+<path d="M-12,-25 l2,4 M-6,-26 l1.6,4 M0,-26 l1.4,4" fill="none" stroke="#7d7792" stroke-width="1.8"/>${shine('M-13,-24 C-9,-25 -5,-25.4 -1,-25.4')}
+<path d="M6,-31 L7,-38 L12,-33 Z M16,-33 L20,-38 L20.6,-31 Z" fill="#a7a1b8"/><path d="M8,-33.4 L8.4,-36 L10.4,-34 Z M17.4,-33.6 L19.4,-36 L19.6,-33.2 Z" fill="#ffc8da" stroke="none"/>
+<path d="M5,-25 C5,-31 9,-34 13.5,-34 C18,-34 21.5,-31 21.5,-25.5 C21.5,-20.5 18,-18 13.5,-18 C9,-18 5,-20.5 5,-25 Z" fill="#a7a1b8"/>
+${eye(10.6, -26.4, 1.6)}${eye(16.6, -26.4, 1.6)}<path d="M13.6,-23.4 l-1.2,-1.2 h2.4 Z" fill="#ff8fb1" stroke-width="1"/><path d="M11.6,-21.2 q2,1.4 4,0" fill="none" stroke-width="1.4"/>
+<path d="M21,-23 h5 M21,-21 l4.6,1.4 M6,-23 h-5 M6,-21 l-4.6,1.4" fill="none" stroke-width="1"/>`);
+
+/** A dog biscuit shaped like a bone. */
+const koekje = () =>
+  G(`<path d="M-7,-6.5 C-8,-9.6 -11.6,-9.6 -11,-6.4 C-12,-5.8 -12,-2.2 -10,-2.4 C-9.4,0.2 -5.6,-0.2 -6.6,-3 H6.6 C5.6,-0.2 9.4,0.2 10,-2.4 C12,-2.2 12,-5.8 11,-6.4 C11.6,-9.6 8,-9.6 7,-6.5 Z" fill="#e2b07a"/><circle cx="-2" cy="-4.8" r="0.7" fill="#a06e48" stroke="none"/><circle cx="2" cy="-4.8" r="0.7" fill="#a06e48" stroke="none"/>`, 1.6);
+
+/** A little fish (for the cat). */
+const vis = () =>
+  G(`<path d="M-11,-10 L-6,-6 L-11,-2 Z" fill="#7cc6fe"/><path d="M-7,-6 C-4,-11 4,-12 9,-8 C11,-6.6 11,-5.4 9,-4 C4,0 -4,-1 -7,-6 Z" fill="#9fd6ff"/>
+<path d="M-1,-9.4 C0,-7.6 0,-4.4 -1,-2.6" fill="none" stroke="#5fb4f0" stroke-width="1.4"/>${eye(5.4, -7, 1.1)}`, 1.6);
+
+/** One grain (the hen's and the duck's, to count). */
+const korrel = () => G(`<path d="M0,-8.6 C3.4,-8.6 4.4,-4 4.2,-2.6 C4,-0.6 2,0 0,0 C-2,0 -4,-0.6 -4.2,-2.6 C-4.4,-4 -3.4,-8.6 0,-8.6 Z" fill="#e8b84a"/><path d="M0,-7 V-1.6" fill="none" stroke="#b8862b" stroke-width="1.2"/>`, 1.6);
+
+/** A wooden feeding trough. */
+const bak = () =>
+  G(`<path d="M-26,-4 V-1 M26,-4 V-1" fill="none" stroke-width="4"/><path d="M-29,-20 H29 L24,-4 H-24 Z" fill="#c98a5a"/><path d="M-25,-15 H25 M-23,-9 H23" fill="none" stroke="#a06e48" stroke-width="1.8"/><path d="M-29,-20 H29" fill="none" stroke="#e2b07a" stroke-width="2"/><path d="M-29,-20 H29 L24,-4 H-24 Z" fill="none"/>`);
+
 export const FARM_ART = Object.freeze({
   koe: koe(),
   kalf: kalf(),
@@ -225,6 +269,12 @@ export const FARM_ART = Object.freeze({
   graan: graan(),
   appel: appel(),
   gras: gras(),
+  hond: hond(),
+  kat: kat(),
+  koekje: koekje(),
+  vis: vis(),
+  korrel: korrel(),
+  bak: bak(),
 });
 
 /** One farm drawing as its own svg, its box round its foot point (a little margin for the outline). */

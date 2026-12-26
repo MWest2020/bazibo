@@ -120,6 +120,12 @@ export const US_LINES = Object.freeze({
     "Kids' games with no ads and no tracking, from age 3, for kids of all ages: puzzles, letters, maths, telling time and board games. Everything unlocked for €1.",
     "Kids' games with no ads and no tracking, from age 3, for kids of all ages: puzzles, letters, math, telling time and board games. Everything unlocked for €1.",
   ],
+  // Dieren voeren / Feed the Animals: the dog's biscuit is a dog treat in the US
+  'voeren.f.koekje': ['Dog biscuit', 'Dog treat'],
+  'voeren.u.koekje': ['Dog biscuit', 'Dog treat'],
+  'voeren.q.animal.koekje': ['Who likes a dog biscuit?', 'Who likes a dog treat?'],
+  'voeren.q.count.hond': ['Give the dog {n} dog biscuits.', 'Give the dog {n} dog treats.'],
+  'voeren.yes.hond': ['Yes! A dog likes a dog biscuit.', 'Yes! A dog likes a dog treat.'],
   // Aankleden / Dress Up
   'aankleden.tab.bottoms': ['Trousers and skirts', 'Pants and skirts'],
   'aankleden.item.trui': ['Jumper', 'Sweater'],
