@@ -145,6 +145,13 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   on this device in `settings.sectionOrder`, the home screen follows it, Mijn spelletjes stays on top
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
   does nothing. Smoke part `volgorde_flow` (part `volgorde`).
+  `'test'` since 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Ik denk dat we de mogelijkheid willen geven een spelletje wel of
+  niet te tonen? Dan maximale grip ouders."): `'ouders-spellen'`, single games on the screen of `'ouders-secties'` (shows
+  only with it): each section's Spelletjes kiezen opens its games with Aan / Uit, Alles tonen under the blocks; a game
+  switched off has no tile, no way in from another game, and stays off when its section goes off and on again; nothing it
+  saved is touched; kept on this device in `settings.gamesOff`, never in a transfer; the last game that shows cannot be
+  switched off ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)). Off: nothing of it is built, a stored list does
+  nothing. Smoke part `spellen_flow` (part `spellen`).
   `true` since 25 Dec 2026 (Mark's mail of 25 Dec 2026, 10:31 CET, on "secties live": "Top. Mag live"; `'test'` from 24 Dec
   2026, on his mail of 24 Dec 2026, 17:03, on the second round of the sections plan: "Akkoord. Top!"): `'secties-v2'`, the home screen in the plan's eleven sections, in Mark's default order (mail of 25 Dec 2026,
   00:05): Tekenen, Puzzels, Rekenen, Taal, Boekenplank, Dit ben ik, Wereld, Muziek, Vrij spelen, Bordspellen, Actie ([home sections plan](../plans/home-sections-2026-12.md), the
@@ -759,6 +766,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |
 | `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
+| `ouders-spellen` | Onderdelen op het beginscherm: each section's Spelletjes kiezen and its list of games, the line under the lead, Alles tonen |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line; Aankleden's grown pieces in the catalog |

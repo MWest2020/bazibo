@@ -37,7 +37,7 @@
 
 .vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; }
 /* the pen: sky over grass in the farm's colours (Speelplek's), the animal and its trough standing on the grass */
-.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 340px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: 8px 8px 14px; }
+.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 420px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: 8px 8px 14px; }
 /* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger */
 .vo-animal-art.big svg * { vector-effect: non-scaling-stroke; }
 .vo-animal-art.big svg g[stroke="#28245c"] { stroke-width: 3px; }
@@ -90,6 +90,8 @@
 .vo-animal-btn.over { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .vo-animal-btn.fed { background: var(--bz-group-tint); }
 .vo-card.given { visibility: hidden; }
+/* 4-5: the food stands in the same scene as the pens of 3-4 and 5-7 */
+.vo-scene.vo-k-animal { align-self: center; max-height: 420px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); align-items: center; padding: 12px; }
 
 /* the pile at 5-7: small round buttons, 48 px */
 .vo-options.vo-k-count { display: grid; grid-template-columns: repeat(4, 56px); justify-content: center; gap: 8px; }

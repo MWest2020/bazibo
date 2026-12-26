@@ -92,7 +92,7 @@ export function createEieren(shell) {
     for (const tier of TIER_IDS) {
       const line = box.appendChild(menuLine(tierLine(tier)));
       const grid = document.createElement('div');
-      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js)
+      tagAges(TIERS[tier].range || TIERS[tier].age, line, grid); // Leeftijden (ages.js): '3' is exactly 3, not 3 and up
       grid.className = 'level-grid eg-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = tierLine(tier);
@@ -137,7 +137,7 @@ export function createEieren(shell) {
     clearTimer();
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
     game = round.kind === 'sort'
-      ? { tier: round.tier, roundId: id, round, st: startSort(round), picked: null, results: [], line: null, done: false }
+      ? { tier: round.tier, roundId: id, round, st: startSort(round), picked: null, results: [], line: null, waiting: false, done: false }
       : { tier: round.tier, roundId: id, round, i: 0, inBasket: [], mistakes: 0, counted: false, results: [], line: null, waiting: false, done: false };
     shell.show('eieren');
     build();
@@ -165,7 +165,7 @@ export function createEieren(shell) {
     if (!game || game.done) return;
     shell.show('eieren');
     build();
-    if (game.waiting) next();
+    if (game.waiting) (isSort() ? finish() : next());
   }
 
   function leave() {
@@ -247,6 +247,15 @@ export function createEieren(shell) {
       }
     }
     render();
+    keepFocus();
+  }
+
+  /** Keyboard and screen readers: when the focus was in the game (or nowhere), it goes to the first egg (or Klaar) that
+   *  can be pressed now, never to the page's start (a disabled or replaced button loses it). */
+  function keepFocus() {
+    const a = document.activeElement;
+    if (!onScreen('eieren') || (a && a !== document.body && (!a.closest('#screen-eieren') || !a.disabled && a.isConnected && !a.hidden))) return;
+    ($('#eg-nest .eg-egg:not([hidden]):not(:disabled)') || $('#eg-done:not([hidden]):not(:disabled)'))?.focus({ preventScroll: true });
   }
 
   function render() {
@@ -260,7 +269,7 @@ export function createEieren(shell) {
 
   function renderSort() {
     const g = game;
-    $('#eg-say').textContent = g.line || (g.picked !== null ? t('eieren.askBasket') : t('eieren.askSort'));
+    $('#eg-say').textContent = (g.line ? g.line() : null) || (g.picked !== null ? t('eieren.askBasket') : t('eieren.askSort'));
     $('#eg-say').classList.toggle('why', !!g.line);
     for (const b of document.querySelectorAll('#eg-baskets .eg-basket')) {
       const k = b.dataset.zone;
@@ -285,7 +294,7 @@ export function createEieren(shell) {
   function renderCount() {
     const g = game;
     const n = g.round.counts[g.i];
-    $('#eg-say').textContent = g.line || t('eieren.askCount', { n });
+    $('#eg-say').textContent = (g.line ? g.line() : t('eieren.askCount', { n }));
     $('#eg-say').classList.toggle('why', !!g.line);
     const b = $('#eg-baskets .eg-count');
     if (!b) return;
@@ -321,7 +330,7 @@ export function createEieren(shell) {
   // ---------- sorting ----------
 
   function pick(k) {
-    if (!game || game.done || !isSort() || game.st.at[k] !== null) return;
+    if (!game || game.done || game.waiting || !isSort() || game.st.at[k] !== null) return;
     tap();
     sfx.unlock();
     game.picked = game.picked === k ? null : k;
@@ -331,10 +340,10 @@ export function createEieren(shell) {
   }
 
   function tapBasket(kind) {
-    if (!game || game.done || !isSort()) return;
+    if (!game || game.done || game.waiting || !isSort()) return;
     if (game.picked === null) {
       tap();
-      game.line = t('eieren.pickFirst');
+      game.line = () => t('eieren.pickFirst');
       render();
       return;
     }
@@ -343,6 +352,7 @@ export function createEieren(shell) {
 
   function putEgg(k, kind, fromDrag) {
     const g = game;
+    if (!g || g.done || g.waiting) return false;
     const r = dropEgg(g.round, g.st, k, kind);
     if (r.again && !r.right) {
       if (!fromDrag) tap();
@@ -354,14 +364,17 @@ export function createEieren(shell) {
     if (r.right) {
       g.results.push(g.st.tries[k].length === 0);
       g.picked = null;
-      g.line = t('eieren.yes', { kind: kindName(kind) });
+      g.line = () => t('eieren.yes', { kind: kindName(kind) });
       sfx.plink();
       render();
-      if (sorted(g.st)) later(900, finish);
+      if (sorted(g.st)) {
+        g.waiting = true; // the end card comes; leaving meanwhile, Verder spelen brings it (resume)
+        later(900, finish);
+      }
       else $(`#eg-nest .eg-egg:not([hidden])`)?.focus({ preventScroll: true });
     } else {
       g.picked = k;
-      g.line = r.help ? t('eieren.lookGlow') : t('eieren.no');
+      g.line = () => r.help ? t('eieren.lookGlow') : t('eieren.no');
       sfx.boop();
       render();
     }
@@ -393,7 +406,7 @@ export function createEieren(shell) {
     if (countRight(n, have)) {
       game.results[game.i] = !game.counted;
       game.waiting = true;
-      game.line = t('eieren.countYes', { n });
+      game.line = () => t('eieren.countYes', { n });
       sfx.plink();
       render();
       later(NEXT_MS, next);
@@ -401,7 +414,7 @@ export function createEieren(shell) {
     }
     if (!game.counted) game.mistakes++;
     game.counted = true;
-    game.line = t(have < n ? 'eieren.countLess' : 'eieren.countMore', { have, want: n });
+    game.line = () => t(have < n ? 'eieren.countLess' : 'eieren.countMore', { have, want: n });
     sfx.boop();
     render();
   }
@@ -542,7 +555,7 @@ export function createEieren(shell) {
             inBasket: isSort() ? null : game.inBasket.slice(),
             waiting: !!game.waiting,
             done: game.done,
-            line: game.line,
+            line: game.line ? game.line() : null,
           },
         start: (id) => startRound(id),
         next: () => game?.waiting && next(),

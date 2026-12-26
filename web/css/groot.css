@@ -192,6 +192,13 @@ html:lang(cs):where(.groot-scherm), html:lang(sv):where(.groot-scherm), html:lan
 :where(html.groot-scherm) .sections-order-reset { margin: calc(4px * var(--bz-ui)) 0 calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .sections-kept-row { flex-direction: column; gap: var(--bz-space-2, calc(8px * var(--bz-ui))); }
 :where(html.groot-scherm) .sections-kept-row .btn { min-height: calc(48px * var(--bz-ui)); }
+:where(html.groot-scherm) .sections-games-btn { width: 100%; min-height: calc(48px * var(--bz-ui)); margin-top: var(--bz-space-2, calc(8px * var(--bz-ui))); }
+:where(html.groot-scherm) .sections-games { flex-direction: column; gap: calc(6px * var(--bz-ui)); margin-top: var(--bz-space-2, calc(8px * var(--bz-ui))); }
+:where(html.groot-scherm) .sections-game { gap: calc(8px * var(--bz-ui)); flex-wrap: wrap; padding: calc(4px * var(--bz-ui)) 0; border-top: calc(1px * var(--bz-ui)) solid var(--bz-line, rgba(40, 36, 92, 0.12)); }
+:where(html.groot-scherm) .sections-game-name { flex: 1 1 calc(140px * var(--bz-ui)); min-width: 0; font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .sections-game-seg { flex: none; }
+:where(html.groot-scherm) .sections-games-reset { margin: calc(4px * var(--bz-ui)) 0 calc(16px * var(--bz-ui)); }
+:where(html.groot-scherm) .sections-games-reset .btn[aria-disabled="true"] { box-shadow: inset 0 0 0 calc(2px * var(--bz-ui)) var(--bz-ink-quiet); }
 :where(html.groot-scherm) .sections-say { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); margin: calc(-1px * var(--bz-ui)); clip-path: inset(50%); }
 :where(html.groot-scherm) .settings-scroll.tiles-on { flex-direction: column; gap: calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .tiles-on .set-quick { grid-template-columns: 1fr; gap: calc(12px * var(--bz-ui)); width: 100%; max-width: calc(1040px * var(--bz-ui)); margin: 0 auto; }
@@ -4572,7 +4579,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .vo-say { margin: 0; width: min(100%, calc(560px * var(--bz-ui))); min-height: 3.2em; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.3; }
 :where(html.groot-scherm) .vo-say.why { background: var(--bz-group-tint); }
 :where(html.groot-scherm) .vo-scene { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); }
-:where(html.groot-scherm) .vo-pen { width: min(100%, calc(380px * var(--bz-ui))); height: 100%; max-height: calc(340px * var(--bz-ui)); gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .vo-pen { width: min(100%, calc(380px * var(--bz-ui))); height: 100%; max-height: calc(420px * var(--bz-ui)); gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-animal-art.big svg g[stroke="#28245c"] { stroke-width: 3px; }
 :where(html.groot-scherm) .vo-pen.over { outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-animal-art { transform-origin: 50% 100%; }
@@ -4600,6 +4607,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .vo-food.help, :where(html.groot-scherm) .vo-animal-btn.help { background: var(--bz-group-tint); outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-animal-btn.over { background: var(--bz-group-tint); outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-animal-btn.fed { background: var(--bz-group-tint); }
+:where(html.groot-scherm) .vo-scene.vo-k-animal { max-height: calc(420px * var(--bz-ui)); border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: calc(12px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-options.vo-k-count { grid-template-columns: repeat(4, calc(56px * var(--bz-ui))); gap: calc(8px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-unit { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)); border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
 :where(html.groot-scherm) .vo-in .vo-unit { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)); background: transparent; box-shadow: none; }
@@ -4644,8 +4652,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .eg-nestbox { flex: none; width: 100%; min-height: calc(92px * var(--bz-ui)); }
 :where(html.groot-scherm) .eg-nest-art { left: 0; right: 0; bottom: 0; height: calc(40px * var(--bz-ui)); }
 :where(html.groot-scherm) .eg-nest-art svg { width: 100%; height: 100%; }
-:where(html.groot-scherm) .eg-nest { flex-wrap: wrap; gap: calc(6px * var(--bz-ui)); padding: 0 calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
-:where(html.groot-scherm) .eg-egg { width: calc(52px * var(--bz-ui)); height: calc(64px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)); border: 0; border-radius: calc(26px * var(--bz-ui)); background: transparent; }
+:where(html.groot-scherm) .eg-nest { flex-wrap: wrap; gap: calc(4px * var(--bz-ui)); padding: 0 calc(4px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .eg-egg { width: calc(48px * var(--bz-ui)); height: calc(62px * var(--bz-ui)); padding: calc(3px * var(--bz-ui)); border: 0; border-radius: calc(26px * var(--bz-ui)); background: transparent; }
 :where(html.groot-scherm) .eg-egg-art { width: 100%; height: 100%; }
 :where(html.groot-scherm) .eg-egg-art svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .eg-egg[aria-pressed="true"] { outline: calc(3px * var(--bz-ui)) dashed var(--bz-group-acc); outline-offset: calc(2px * var(--bz-ui)); background: rgba(255, 255, 255, 0.5); }
