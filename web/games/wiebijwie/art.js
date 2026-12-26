@@ -11,18 +11,27 @@ const YOUNG = new Set(FAMILIES.map((f) => f.young));
 const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART[id] ? [GARDEN_ART[id], GARDEN_FRAMES[id]] : null);
 const num = (v) => +v.toFixed(2);
 
+// One line weight on every card: each card draws its animal at its own scale (its square is `s` units wide), so the
+// drawing's stroke widths are multiplied by s / LINE_REF; the 2-unit ink outline then shows at 2 / LINE_REF of the card's
+// width on every card, a cow's as thick as a chick's (the art consistency pass, Mark's mail of 26 Dec 2026).
+const LINE_REF = 80;
+const lineFor = (svg, f) => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${num(+w * f)}"`);
+
 /** An animal on a card face: centred on a square, standing on grass; a young one smaller (its square is bigger). */
 export function faceSvg(id) {
   const a = art(id);
   if (!a) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
   const [x0, y0, x1, y1] = a[1];
-  // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card
+  // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card; never
+  // closer than a twentieth of the card to its sides
   const big = ((x1 - x0) + (y1 - y0)) / 2;
-  const s = big * (YOUNG.has(id) ? 1.75 : 1.2);
+  const s = Math.max(big * (YOUNG.has(id) ? 1.75 : 1.2), (x1 - x0) * 1.1, (y1 - y0) * 1.1);
   const cx = (x0 + x1) / 2;
-  const bottom = y1 + s * 0.12;
+  // every drawing's feet stand on y = -1 (the outline reaches 0): the grass starts there, at the same height on every card
+  const ground = y1 - 1;
+  const bottom = ground + s * 0.12;
   const top = bottom - s;
-  return `<svg viewBox="${num(cx - s / 2)} ${num(top)} ${num(s)} ${num(s)}" aria-hidden="true"><path d="M${num(cx - s / 2)} ${num(y1 + 1)}H${num(cx + s / 2)}V${num(bottom)}H${num(cx - s / 2)}Z" fill="#c6ecb4"/>${a[0]}</svg>`;
+  return `<svg viewBox="${num(cx - s / 2)} ${num(top)} ${num(s)} ${num(s)}" aria-hidden="true"><path d="M${num(cx - s / 2)} ${num(ground)}H${num(cx + s / 2)}V${num(bottom)}H${num(cx - s / 2)}Z" fill="#c6ecb4"/>${lineFor(a[0], s / LINE_REF)}</svg>`;
 }
 
 /** A card's back: straw-yellow with a small barn. */

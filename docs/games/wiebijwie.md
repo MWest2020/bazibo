@@ -25,7 +25,13 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
 
 - After the review of #604: mother and young share their colours (the lamb's dark face, the calf's black spots, the foal
   a lighter brown, farm-art.js); a card's animal is sized by the average of its width and height (the tall foal keeps its
-  weight); the faces have the navy frame of the menu's cards, the backs a softer straw. A miss names the second card in
+  weight); the faces have the navy frame of the menu's cards, the backs a softer straw.
+- After Mark's mail of 26 Dec 2026 ("Niet helemaal zeker of ik de art consistent vind"), a strict consistency pass: one
+  line weight on screen (`faceSvg` multiplies a drawing's stroke widths by its card scale over `LINE_REF`, so a chick's
+  outline is as thick as a cow's; before, outlines ran from about 3.5 to 9 px on one board), one eye, cheek and light
+  rule for every animal, no mouths, the duckling with its mother's beak and feet, the foal with a bigger head, the cat in
+  profile, every animal's feet on the card's grass line, and frames measured with the outline (the hen's comb was cut
+  off). The rules are at the top of `farm-art.js`; the before/after sheets and the scores are in the PR. A miss names the second card in
   the live line ("Kalf. Die horen niet bij elkaar…"), and the line clears when the cards turn back.
 
 ## Screen readers and keyboard
