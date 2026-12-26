@@ -1,16 +1,19 @@
 // Trekkerroute (Tractor Route; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen,
-// achter preview per spel."; release flag 'trekker'). A field seen from above: the tractor, the barn, gates and things
-// in the way (a stone, a pond, a tree). The child lays the tractor's route square by square, by a finger over the
-// squares or a tap on the next one (or the arrow keys): through every gate, never through a thing or over its own
-// route, and into the barn. A tap on the route goes back to there; Stap terug and Opnieuw too. The bulb rings the next
-// square of a way that works (or makes Stap terug glow when the route must go back first); when the route can no longer
-// be finished Stap terug glows by itself (AGENTS.md: never a dead end). Stars count hints only, never time.
+// achter preview per spel."; release flag 'trekker'). A field seen from above: the tractor, three stops in order (the
+// cow for milk, the dairy where it becomes cheese or ice cream, the child it is brought to; Mark's feedback of the same
+// day: "Boer rijdt langs koe om te melken naar de fabriek/schuur om kaas te maken? Of ijs? En dan naar blij kindje?"),
+// gates and things in the way (a stone, a pond, a tree). The child lays the tractor's route square by square, by a finger
+// over the squares or a tap on the next one (or the arrow keys): the stops in their order (one not yet its turn is
+// closed, and the line says which comes first), through every gate, never through a thing or over its own route, to the
+// child. The cart behind the tractor shows what it carries. A tap on the route goes back to there; Stap terug and
+// Opnieuw too. The bulb rings the next square of a way that works (or makes Stap terug glow when the route must go back
+// first); when the route can no longer be finished Stap terug glows by itself (AGENTS.md: never a dead end). Stars count hints only, never time.
 //
 // The fields and a move are pure (rules.js, every field from `generate`, proved solvable in the tests), the drawings in
 // art.js. Saved (games.trekker): stars per field (only ever raised), the how-to card seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedField, move, done, stillOpen, hint, starsFor, neighbours, dragStep, cellsOnMove, viaCorner } from './rules.js';
-import { fieldSvg, howSvg, ICON } from './art.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, STOPS, fixedField, move, done, stillOpen, hint, starsFor, neighbours, dragStep, cellsOnMove, viaCorner, stopsDone, load, childOf } from './rules.js';
+import { fieldSvg, howSvg, storySvg, ICON } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -45,7 +48,7 @@ export function createTrekker(shell) {
 
   // ---------- menu ----------
 
-  const tierLine = (tier) => t('trekker.tierLine', { age: TIERS[tier].age, n: TIERS[tier].size, gates: TIERS[tier].gates });
+  const tierLine = (tier) => (TIERS[tier].gates ? t('trekker.tierLine', { age: TIERS[tier].age, n: TIERS[tier].size, gates: TIERS[tier].gates }) : t('trekker.tierLine0', { age: TIERS[tier].age, n: TIERS[tier].size }));
 
   function renderMenu() {
     const box = $('#trekker-menu');
@@ -112,7 +115,7 @@ export function createTrekker(shell) {
       offer();
       return;
     }
-    if (store.loadGameOption(meta.id, 'lastTier', 't1') !== field.tier) store.saveGameOption(meta.id, 'lastTier', field.tier);
+    if (store.loadGameOption(meta.id, 'lastTier', 's1') !== field.tier) store.saveGameOption(meta.id, 'lastTier', field.tier);
     endPress();
     game = { tier: field.tier, id, field, path: [field.start], hints: 0, glow: null, stuck: false, left: false, line: null, done: false, freeHint: false };
     shell.show('trekker');
@@ -156,8 +159,12 @@ export function createTrekker(shell) {
     const f = game.field;
     const [r, k] = rowCol(c);
     let what = t('trekker.cell.grass');
-    if (c === game.path[game.path.length - 1]) what = t('trekker.cell.tractor');
-    else if (c === f.barn) what = t('trekker.cell.barn');
+    const made = stopsDone(f, game.path);
+    const carry = load(f, game.path);
+    if (c === game.path[game.path.length - 1] && !(game.done && c === childOf(f))) what = t(carry && carry !== 'blij' ? `trekker.cell.tractor.${carry}` : 'trekker.cell.tractor');
+    else if (c === f.stops[0]) what = t(made > 0 ? 'trekker.cell.koeDone' : 'trekker.cell.koe');
+    else if (c === f.stops[1]) what = t(made > 1 ? `trekker.cell.zuivelDone.${f.product}` : `trekker.cell.zuivel.${f.product}`);
+    else if (c === childOf(f)) what = t(game.done ? `trekker.cell.kindBlij.${f.product}` : 'trekker.cell.kind');
     else if (f.gates.includes(c)) what = t(game.path.includes(c) ? 'trekker.cell.gateOpen' : 'trekker.cell.gate');
     else if (f.things[c]) what = t(`trekker.cell.${f.things[c]}`);
     else if (game.path.includes(c)) what = t('trekker.cell.route');
@@ -194,8 +201,13 @@ export function createTrekker(shell) {
       b.tabIndex = c === end ? 0 : -1; // one stop in the tab order: the tractor; the arrow keys drive it
       b.setAttribute('aria-current', c === end ? 'true' : 'false');
     }
-    const left = f.gates.filter((g) => !game.path.includes(g)).length;
-    const say = game.line ? game.line() : left ? t('trekker.ask', { left }) : t('trekker.askBarn'); // a closure: said again in a new language
+    const made = stopsDone(f, game.path);
+    const story = `${f.product} ${f.kid} ${made}`;
+    if ($('#tw-story').dataset.made !== story) {
+      $('#tw-story').innerHTML = storySvg(f.product, f.kid, made);
+      $('#tw-story').dataset.made = story;
+    }
+    const say = game.line ? game.line() : ask(); // a closure: said again in a new language
     if ($('#tw-say').textContent !== say) $('#tw-say').textContent = say; // a live region: only a new line is said
     $('#tw-say').classList.toggle('why', !!game.line);
     $('#tw-undo').setAttribute('aria-label', t('trekker.undo'));
@@ -208,6 +220,22 @@ export function createTrekker(shell) {
     $('#tw-board').setAttribute('aria-label', t('trekker.boardAria', { n: f.size }));
   }
 
+  /** Where to go now: the next stop (and the gates still to pass). */
+  function ask() {
+    const f = game.field;
+    const next = STOPS[stopsDone(f, game.path)];
+    if (!next) return t(`trekker.home.${f.product}`);
+    let line = next === 'koe' ? t('trekker.go.koe') : t(`trekker.go.${next}.${f.product}`);
+    const left = f.gates.filter((g) => !game.path.includes(g)).length;
+    if (left) line = `${line} ${t('trekker.gatesLeft', { left })}`;
+    return line;
+  }
+  /** Why a move changed nothing: a thing, too far, a stop that is not its turn yet, the child before every gate. */
+  function why(r) {
+    if (r === 'order') return stopsDone(game.field, game.path) === 0 ? t('trekker.no.order0') : t(`trekker.no.order1.${game.field.product}`);
+    return t(`trekker.no.${r}`);
+  }
+
   // ---------- a move ----------
 
   function go(c, quiet = false, dragging = false) {
@@ -216,9 +244,9 @@ export function createTrekker(shell) {
     const r = dragging ? dragStep(game.field, before, c) : move(game.field, before, c);
     if (r.why === 'drag') return;
     if (r.why === 'same') return;
-    if (r.why === 'thing' || r.why === 'far' || r.why === 'gates') {
+    if (r.why === 'thing' || r.why === 'far' || r.why === 'gates' || r.why === 'order') {
       if (quiet && r.why === 'far') return; // a finger sliding past: nothing to say
-      game.line = () => t(`trekker.no.${r.why}`);
+      game.line = () => why(r.why);
       sfx.boop();
       render();
       return;
@@ -235,6 +263,14 @@ export function createTrekker(shell) {
     if (r.why === 'ok' && game.field.gates.includes(end)) {
       game.line = () => t('trekker.gate');
       sfx.lid();
+    }
+    // a stop made: what the cart carries changes (the milk can, then the cheese or the ice cream), and where to go next
+    if (r.why === 'ok' && end === game.field.stops[0]) {
+      game.line = () => `${t('trekker.at.koe')} ${ask()}`;
+      sfx.chime();
+    } else if (r.why === 'ok' && end === game.field.stops[1]) {
+      game.line = () => `${t(`trekker.at.zuivel.${game.field.product}`)} ${ask()}`;
+      sfx.chime();
     }
     game.stuck = !stillOpen(game.field, game.path);
     if (game.stuck) game.line = () => t('trekker.stuck');
@@ -286,7 +322,7 @@ export function createTrekker(shell) {
     endPress();
     game.done = true;
     game.glow = null;
-    game.line = () => t('trekker.home');
+    game.line = () => t(`trekker.home.${game.field.product}`);
     render();
     const nStars = starsFor(game.hints);
     store.recordStars(meta.id, game.id, nStars);
@@ -295,7 +331,7 @@ export function createTrekker(shell) {
     setTimeout(() => {
       if (game !== g || !onScreen('trekker')) return;
       const buttons = [];
-      let text = t('trekker.winText');
+      let text = t(`trekker.winText.${g.field.product}`);
       const nx = nextId(g.id);
       if (nx && !locked(nx.split('-')[0])) buttons.push([t('trekker.next'), 'big primary', () => (shell.hideOverlay(), start(nx))]);
       else if (nx) {
@@ -444,6 +480,8 @@ export function createTrekker(shell) {
             stuck: game.stuck,
             done: game.done,
             line: game.line && game.line(),
+            load: load(game.field, game.path),
+            made: stopsDone(game.field, game.path),
           },
         start: (id) => start(id),
         go: (c) => go(c),

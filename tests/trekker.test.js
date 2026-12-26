@@ -1,9 +1,10 @@
-// Trekkerroute (flag 'trekker'; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes."): the generator, a move, the
-// dead-end check, a hint, the stars, the shell, the art, the strings.
+// Trekkerroute (flag 'trekker'; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", and his feedback: the cow, the
+// dairy, the happy child): the generator, a move (the stops in their order), the load, the dead-end check, a hint, the
+// stars, the shell, the art, the strings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedField, generate, move, done, stillOpen, solve, hint, starsFor, neighbours, adjacent, dragStep, cellsOnMove, viaCorner } from '../web/games/trekker/rules.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, PRODUCTS, KIDS, fixedField, generate, move, done, stillOpen, solve, hint, starsFor, neighbours, adjacent, dragStep, cellsOnMove, viaCorner, stopsDone, load, childOf } from '../web/games/trekker/rules.js';
 import { meta } from '../web/games/trekker/meta.js';
 import { allArt } from '../web/games/trekker/art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -13,7 +14,12 @@ import { backAction } from '../web/js/back.js';
 import { allStrings } from '../web/js/i18n.js';
 import '../web/games/trekker/strings.js';
 
-test('every field: its size, its gates on its route, the things beside it, start and barn apart', () => {
+test('every field: its size, the three stops on its route in order (the child at the end), its gates on it, the things beside it', () => {
+  assert.deepEqual(TIER_IDS, ['s1', 's2', 's3', 's4'], 'the story fields have their own ids (the first t1-1…t4-6 keep their meaning in old saves)');
+  for (let k = 1; k < TIER_IDS.length; k++) {
+    const [a, b] = [TIERS[TIER_IDS[k - 1]], TIERS[TIER_IDS[k]]];
+    assert.ok(b.size > a.size && b.gates > a.gates && b.things > a.things, 'each tier harder than the one before');
+  }
   for (const tier of TIER_IDS) for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
     const f = fixedField(`${tier}-${r}`);
     const t = TIERS[tier];
@@ -21,54 +27,93 @@ test('every field: its size, its gates on its route, the things beside it, start
     assert.equal(f.gates.length, t.gates);
     assert.equal(new Set(f.gates).size, t.gates);
     assert.equal(Object.keys(f.things).length, t.things);
-    assert.notEqual(f.start, f.barn);
-    for (const g of f.gates) assert.ok(f.route.includes(g) && g !== f.start && g !== f.barn);
+    assert.equal(f.stops.length, 3);
+    assert.equal(new Set([f.start, ...f.stops]).size, 4, 'start and stops apart');
+    const at = f.stops.map((c) => f.route.indexOf(c));
+    assert.ok(at[0] >= 2 && at[1] >= at[0] + 2 && at[2] === f.route.length - 1 && at[1] <= at[2] - 2, `${tier}-${r}: the stops in order along its route ${at}`);
+    assert.equal(childOf(f), f.route[f.route.length - 1]);
+    for (const g of f.gates) assert.ok(f.route.includes(g) && g !== f.start && !f.stops.includes(g));
     for (const c of Object.keys(f.things)) assert.ok(!f.route.includes(Number(c)), 'nothing in the way on the route it was made from');
     f.route.forEach((c, k) => k && assert.ok(adjacent(f.size, f.route[k - 1], c)));
     assert.equal(new Set(f.route).size, f.route.length, 'the route never crosses itself');
+    assert.equal(f.product, r % 2 ? 'kaas' : 'ijs', 'cheese in the odd rounds, ice cream in the even ones');
+    assert.ok(Number.isInteger(f.kid) && f.kid >= 0 && f.kid < KIDS);
     assert.deepEqual(fixedField(`${tier}-${r}`), f);
   }
+  assert.equal(fixedField('t1-1'), null, 'the first fields are gone from the menu');
+  for (let seed = 1; seed <= 60; seed++) assert.ok(PRODUCTS.includes(generate(TIERS.s2, seed).product));
 });
 
-test('a move: one square on, back over the route, never through a thing, never far, the barn only after every gate', () => {
-  const f = { size: 3, start: 6, barn: 2, gates: [4], things: { 0: 'boom' }, route: [6, 7, 4, 1, 2] };
+// a 3 by 3 field: start 6, the cow 3, the dairy 1, the child 5, a gate at 2, a tree at 4: the way is 6 3 0 1 2 5
+const F = { size: 3, start: 6, stops: [3, 1, 5], gates: [2], things: { 4: 'boom' }, product: 'ijs', kid: 0, route: [6, 3, 0, 1, 2, 5] };
+
+test('a move: one square on, back over the route, never through a thing, never far, the stops in order, the child last', () => {
+  const f = F;
   let p = [6];
+  assert.equal(move(f, p, 4).why, 'thing', 'a thing says so');
   assert.equal(move(f, p, 1).why, 'far');
-  assert.equal(move(f, p, 0).why, 'thing', 'a thing says so, wherever it is');
-  assert.equal(move(f, p, 8).why, 'far');
-  assert.equal(move(f, [6, 3], 0).why, 'thing');
-  p = move(f, p, 7).path;
-  p = move(f, p, 8).path;
-  p = move(f, p, 5).path;
-  assert.equal(move(f, p, 2).why, 'gates', 'not into the barn before the gate');
-  assert.deepEqual(move(f, p, 7), { path: [6, 7], why: 'back' });
-  p = [6, 7, 4, 1];
-  p = move(f, p, 2).path;
+  assert.equal(move(f, p, 7).why, 'ok');
+  assert.equal(move(f, [6, 7, 8], 5).why, 'order', 'the child is closed before the cow');
+  assert.equal(move(f, [6, 7, 8], 5).path.length, 3, 'a closed stop changes nothing');
+  p = move(f, p, 3).path;
+  assert.deepEqual(p, [6, 3]);
+  assert.equal(stopsDone(f, p), 1);
+  p = move(f, p, 0).path;
+  p = move(f, p, 1).path;
+  assert.equal(stopsDone(f, p), 2);
+  assert.equal(move(f, [6, 3, 0, 1], 2).why, 'ok');
+  assert.equal(move(f, [6, 7, 8], 5).why, 'order');
+  // the dairy is closed before the cow, the child before the dairy
+  const g = { ...F, stops: [3, 8, 2], gates: [], things: {} };
+  assert.equal(move(g, [6, 7], 8).why, 'order', 'the dairy before the cow');
+  assert.equal(move(g, [6, 3, 4, 5], 2).why, 'order', 'the child before the dairy');
+  assert.equal(move(g, [6, 3, 4, 5], 8).why, 'ok');
+  // every gate before the child
+  const h = { ...F, stops: [3, 0, 2], gates: [8], things: {} };
+  assert.equal(move(h, [6, 3, 0, 1], 2).why, 'gates', 'not to the child before the gate');
+  assert.deepEqual(move(f, [6, 3, 0, 1, 2], 0), { path: [6, 3, 0], why: 'back' });
+  p = move(f, [6, 3, 0, 1, 2], 5).path;
   assert.equal(done(f, p), true);
-  assert.equal(move(f, p, 5).why, 'far', 'nothing past the barn');
+  assert.equal(move(f, p, 8).why, 'far', 'nothing past the child');
+});
+
+test('the load: nothing, the milk after the cow, the product after the dairy, happy at the child', () => {
+  assert.equal(load(F, [6]), null);
+  assert.equal(load(F, [6, 3]), 'melk');
+  assert.equal(load(F, [6, 3, 0]), 'melk');
+  assert.equal(load(F, [6, 3, 0, 1]), 'ijs');
+  assert.equal(load({ ...F, product: 'kaas' }, [6, 3, 0, 1, 2]), 'kaas');
+  assert.equal(load(F, [6, 3, 0, 1, 2, 5]), 'blij');
+  assert.equal(load(F, [6, 3]), 'melk', 'a step back takes the load back with it');
 });
 
 test('stillOpen never says no where a route can still be finished; solve and hint agree', () => {
-  for (const tier of ['t1', 't2']) for (let seed = 1; seed <= 40; seed++) {
+  for (const tier of ['s1', 's2', 's3']) for (let seed = 1; seed <= 40; seed++) {
     const f = generate(TIERS[tier], seed);
     // walk a random route and compare the quick check with the full search
     let p = [f.start];
-    for (let k = 0; k < 8; k++) {
+    for (let k = 0; k < 10; k++) {
       const end = p[p.length - 1];
       const opts = neighbours(f.size, end).filter((c) => move(f, p, c).why === 'ok');
       if (!opts.length) break;
       p = move(f, p, opts[(seed + k) % opts.length]).path;
       if (done(f, p)) break;
-      const full = solve(f, p);
+      const info = {};
+      const full = solve(f, p, 200000, info);
       if (full) assert.equal(stillOpen(f, p), true, `${tier} ${seed}`);
+      if (!stillOpen(f, p)) assert.equal(full, null, `${tier} ${seed}: stillOpen said no, but there is a way`);
       const h = hint(f, p);
-      if (!full) assert.equal(h, 'back');
-      else assert.ok(move(f, p, h).why === 'ok' && solve(f, [...p, h]), `${tier} ${seed}: the hint is a step a way goes on from`);
+      if (!full && !info.unsure) assert.equal(h, 'back');
+      else if (full) assert.ok(move(f, p, h).why === 'ok' && solve(f, [...p, h]), `${tier} ${seed}: the hint is a step a way goes on from`);
     }
   }
+  // a stop cut off: the cow behind the route's own track, or the dairy reachable only through the closed child
+  assert.equal(stillOpen(F, [6, 7, 8, 5]), false, 'at the child before the stops');
+  const g = { size: 3, start: 0, stops: [8, 6, 2], gates: [], things: { 4: 'steen' }, product: 'kaas', kid: 0, route: [0, 1, 2] };
+  assert.equal(stillOpen(g, [0, 1]), false, 'the cow only past the closed child: no way');
   assert.deepEqual([0, 1, 2, 5].map(starsFor), [3, 2, 1, 1]);
   // at the start the hint is the field's own route at once; a finished route has none
-  const f = fixedField('t4-2');
+  const f = fixedField('s4-2');
   assert.equal(hint(f, [f.start]), f.route[1]);
   assert.equal(hint(f, f.route), null);
 });
@@ -78,8 +123,8 @@ test('the shell knows it: in GAMES, a loader, back to its menu, free 6-7, behind
   assert.equal(typeof LOADERS.trekker, 'function');
   assert.equal(backAction({ screen: 'trekker' }), 'trekker-menu');
   assert.equal(backAction({ screen: 'trekker', overlay: 'card' }), 'trekker-menu');
-  assert.equal(meta.isLocked({ tier: 't1' }, false), false);
-  assert.equal(meta.isLocked({ tier: 't4' }, false), true);
+  assert.equal(meta.isLocked({ tier: 's1' }, false), false);
+  assert.equal(meta.isLocked({ tier: 's4' }, false), true);
   assert.ok(['test', true, false].includes(RELEASE.trekker));
   for (const f of ['trekker.js', 'rules.js', 'art.js', 'meta.js']) {
     const src = readFileSync(new URL(`../web/games/trekker/${f}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
@@ -103,7 +148,7 @@ test('every string in the eight languages, the same placeholders', () => {
 });
 
 test('a sliding finger: on to the next square, one back to the square before the end, never cut back further (only a tap)', () => {
-  const f = { size: 4, start: 0, barn: 15, gates: [], things: {}, route: [0, 1, 2, 3, 7, 11, 15] };
+  const f = { size: 4, start: 0, stops: [2, 11, 15], gates: [], things: {}, product: 'kaas', kid: 0, route: [0, 1, 2, 3, 7, 11, 15] };
   const p = [0, 1, 2, 3, 7];
   assert.deepEqual(dragStep(f, p, 11), { path: [...p, 11], why: 'ok' });
   assert.deepEqual(dragStep(f, p, 3), { path: [0, 1, 2, 3], why: 'back' });

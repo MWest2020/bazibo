@@ -1,20 +1,35 @@
 // Trekkerroute's fields and what a move means, pure (tested in tests/trekker.test.js and tests/trekker.solvable.test.js).
-// A field is N by N squares: the tractor's start, the barn, gates (hekjes) and things in the way (a stone, a pond, a
-// tree). The child lays the tractor's route square by square (up, down, left, right): never through a thing in the way,
-// never over its own route, through every gate, and it ends in the barn. Every field comes from `generate`: a random
-// route that never crosses itself is laid first (so the field always has a way), the gates go on that route and the
-// things in the way only beside it; the solver in the tests proves every field of every tier can be finished.
+// A field is N by N squares: the tractor's start, three stops in order (the cow, where the milk is fetched; the dairy,
+// where it becomes cheese or ice cream; the child it is brought to, the end), gates (hekjes) from 5 by 5 up, and things in
+// the way (a stone, a pond, a tree). Mark's mail of 26 Dec 2026: "Boer rijdt langs koe om te melken naar de
+// fabriek/schuur om kaas te maken? Of ijs? En dan naar blij kindje?" The child lays the tractor's route square by square
+// (up, down, left, right): never through a thing in the way, never over its own route, through every gate, the stops in
+// their order. A stop that is not its turn yet is closed (a move there changes nothing and the line says which comes
+// first): the route never crosses itself, so a stop driven over too early could never be visited again; closed, it can
+// never become such a silent dead end. Every field comes from `generate`: a random route that never crosses itself is
+// laid first (so the field always has a way), the stops go on it in order (the child at its end), the gates on it between
+// them and the things in the way only beside it; the solver in the tests proves every field of every tier can be finished
+// with the stops in order.
 
 export const ROUNDS_PER_TIER = 6;
 
+// The story fields (26 Dec 2026, after Mark's mail) have new ids, s1-1 to s4-6: the first fields (t1-1 to t4-6, a route
+// through gates to a barn, acceptance only on the same day) keep their stars in a save untouched, never shown again
+// (AGENTS.md: ids that saves are keyed by never change meaning).
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '6-7', size: 4, gates: 1, things: 2 }),
-  t2: Object.freeze({ age: '7-8', size: 5, gates: 2, things: 4 }),
-  t3: Object.freeze({ age: '8-9', size: 6, gates: 3, things: 8 }),
-  t4: Object.freeze({ age: '9-10', size: 7, gates: 4, things: 11 }),
+  s1: Object.freeze({ age: '6-7', size: 4, gates: 0, things: 2 }),
+  s2: Object.freeze({ age: '7-8', size: 5, gates: 1, things: 4 }),
+  s3: Object.freeze({ age: '8-9', size: 6, gates: 2, things: 8 }),
+  s4: Object.freeze({ age: '9-10', size: 7, gates: 3, things: 11 }),
 });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 export const THINGS = Object.freeze(['steen', 'vijver', 'boom']);
+/** The stops in their order: the cow (milk), the dairy (cheese or ice cream is made), the child (the end). */
+export const STOPS = Object.freeze(['koe', 'zuivel', 'kind']);
+/** What the dairy makes: one per field (the menu: cheese in the odd rounds, ice cream in the even ones). */
+export const PRODUCTS = Object.freeze(['kaas', 'ijs']);
+/** How many looks the child has (art.js draws them; one per field). */
+export const KIDS = 4;
 
 export function rng(seed) {
   let a = seed >>> 0 || 1;
@@ -83,17 +98,25 @@ function randomWalk(n, rand, min, max) {
 }
 
 /**
- * A field: { size, start, barn, gates: [square], things: { square: kind }, route: [square] (the route it was made
- * from: one way through, not the only one) }.
+ * A field: { size, start, stops: [cow, dairy, child] (squares, in their order), gates: [square], things: { square: kind },
+ * product ('kaas' or 'ijs'), kid (the child's look), route: [square] (the route it was made from: one way through, the
+ * stops on it in order, not the only one) }.
  */
-export function generate({ size, gates, things }, seed) {
+export function generate({ size, gates, things }, seed, product = null) {
   const rand = rng(seed);
   const n = size;
   const route = randomWalk(n, rand, Math.ceil(n * n * 0.5), Math.ceil(n * n * 0.75));
+  const L = route.length; // at least 8 (half of 4 by 4)
   const start = route[0];
-  const barn = route[route.length - 1];
-  // the gates: spread along the route, never right next to the start or the barn
-  const inner = route.slice(2, -2);
+  // the stops: the cow in the first part (never the first step), the dairy past the middle (at least two squares after
+  // the cow, at least two before the end), the child at the end
+  const cowAt = 2 + Math.floor(rand() * (Math.max(2, Math.floor(L * 0.35)) - 1));
+  const lo = Math.max(cowAt + 2, Math.floor(L * 0.5));
+  const hi = Math.max(lo, Math.min(L - 3, Math.floor(L * 0.75)));
+  const dairyAt = Math.min(L - 3, lo + Math.floor(rand() * (hi - lo + 1)));
+  const stops = [route[cowAt], route[dairyAt], route[L - 1]];
+  // the gates: spread along the route, never right next to the start or the child, never on a stop
+  const inner = route.slice(2, -2).filter((c) => !stops.includes(c));
   const picked = [];
   for (let g = 0; g < gates; g++) {
     const at = Math.floor(((g + 0.5 + (rand() - 0.5) * 0.6) / gates) * inner.length);
@@ -108,24 +131,41 @@ export function generate({ size, gates, things }, seed) {
   const thingMap = {};
   const first = Math.floor(rand() * THINGS.length);
   off.slice(0, things).forEach((c, i) => (thingMap[c] = THINGS[(first + i) % THINGS.length])); // a stone, a pond, a tree in turn
-  return { size: n, start, barn, gates: route.filter((c) => picked.includes(c)), things: thingMap, route };
+  const made = PRODUCTS[Math.floor(rand() * PRODUCTS.length)];
+  const kid = Math.floor(rand() * KIDS);
+  return { size: n, start, stops, gates: route.filter((c) => picked.includes(c)), things: thingMap, product: product || made, kid, route };
 }
 
 const fixed = new Map();
-/** The field with this id ("t2-4"): always the same, or null. */
+/** The field with this id ("s2-4"): always the same, or null. */
 export function fixedField(id) {
   if (fixed.has(id)) return fixed.get(id);
   const [tier, k] = String(id).split('-');
   if (!TIER_IDS.includes(tier) || !(Number(k) >= 1 && Number(k) <= ROUNDS_PER_TIER)) return null;
-  const f = { tier, ...generate(TIERS[tier], hashSeed(`trekker:${id}`)) };
+  const f = { tier, ...generate(TIERS[tier], hashSeed(`trekker:${id}`), PRODUCTS[(Number(k) + 1) % 2]) };
   fixed.set(id, f);
   return f;
 }
 
-/** Can the route go on to square `c` (next to its end, free, not on the route, not past the barn)? */
+/** The child's square: the last stop, where every route ends. */
+export const childOf = (field) => field.stops[field.stops.length - 1];
+
+/** How many stops the route has made, in their order (0 to 3). */
+export function stopsDone(field, path) {
+  let k = 0;
+  while (k < field.stops.length && path.includes(field.stops[k])) k++;
+  return k;
+}
+
+/** What the tractor carries now: null (nothing yet), 'melk', the field's product, or 'blij' (brought to the child). */
+export function load(field, path) {
+  return [null, 'melk', field.product, 'blij'][stopsDone(field, path)];
+}
+
+/** Can the route go on to square `c` (next to its end, free, not on the route, not past the child)? */
 export function canStep(field, path, c) {
   const end = path[path.length - 1];
-  if (end === field.barn) return false;
+  if (end === childOf(field)) return false;
   if (!adjacent(field.size, end, c)) return false;
   if (field.things[c] !== undefined) return false;
   return !path.includes(c);
@@ -136,14 +176,17 @@ export const allGates = (field, path) => field.gates.every((g) => path.includes(
 
 /**
  * A move to square `c`: { path, why } — the route one square longer, or back to `c` when `c` is on it already (a step
- * back), or as it was with a reason: 'thing', 'far' (not next to the end), 'gates' (the barn before every gate).
+ * back), or as it was with a reason: 'thing', 'far' (not next to the end), 'order' (a stop that is not its turn yet: it is
+ * closed), 'gates' (the child before every gate).
  */
 export function move(field, path, c) {
   const at = path.indexOf(c);
   if (at >= 0) return { path: path.slice(0, at + 1), why: at === path.length - 1 ? 'same' : 'back' };
   if (field.things[c] !== undefined) return { path, why: 'thing' };
   if (!canStep(field, path, c)) return { path, why: 'far' };
-  if (c === field.barn && !allGates(field, path)) return { path, why: 'gates' };
+  const s = field.stops.indexOf(c);
+  if (s > stopsDone(field, path)) return { path, why: 'order' };
+  if (c === childOf(field) && !allGates(field, path)) return { path, why: 'gates' };
   return { path: [...path, c], why: 'ok' };
 }
 
@@ -197,18 +240,13 @@ export function viaCorner(field, path, c) {
   return [];
 }
 
-/** Finished: the route ends in the barn through every gate. */
-export const done = (field, path) => path[path.length - 1] === field.barn && allGates(field, path);
+/** Finished: the route ends at the child, every stop made in order and every gate passed. */
+export const done = (field, path) => path[path.length - 1] === childOf(field) && stopsDone(field, path) === field.stops.length && allGates(field, path);
 
-/**
- * Could the route still be finished from here? A quick check, never wrong when it says no: every gate not yet passed and
- * the barn can be reached from the route's end through free squares not on the route.
- */
-export function stillOpen(field, path) {
-  if (done(field, path)) return true;
-  const end = path[path.length - 1];
-  if (end === field.barn) return false;
+/** The squares reachable from the route's end over free squares not on the route, never through a square of `closed`. */
+function reach(field, path, closed) {
   const used = new Set(path);
+  const end = path[path.length - 1];
   const seen = new Set([end]);
   const queue = [end];
   while (queue.length) {
@@ -216,28 +254,49 @@ export function stillOpen(field, path) {
     for (const x of neighbours(field.size, c)) {
       if (seen.has(x) || used.has(x) || field.things[x] !== undefined) continue;
       seen.add(x);
-      if (x !== field.barn) queue.push(x); // the barn ends a route: nothing goes on past it
+      if (!closed.has(x)) queue.push(x); // a closed square can be reached but nothing goes on past it
     }
   }
-  return seen.has(field.barn) && field.gates.every((g) => used.has(g) || seen.has(g));
+  return seen;
 }
 
 /**
- * The rest of a route from `path` (a full route through every gate into the barn), or null when there is none; a depth-
- * first search pruned by stillOpen, at most `limit` steps (then null, "not sure").
+ * Could the route still be finished from here? A quick check, never wrong when it says no: the next stop can be reached
+ * from the route's end without passing a later stop (those are closed until then), and every gate not yet passed and every
+ * stop still to make can be reached at all (nothing goes on past the child: it ends a route).
+ */
+export function stillOpen(field, path) {
+  if (done(field, path)) return true;
+  const end = path[path.length - 1];
+  const child = childOf(field);
+  if (end === child) return false;
+  const k = stopsDone(field, path);
+  const later = new Set(field.stops.slice(k + 1));
+  if (!reach(field, path, later).has(field.stops[k])) return false;
+  const all = reach(field, path, new Set([child]));
+  const used = new Set(path);
+  return field.stops.slice(k).every((s) => all.has(s)) && field.gates.every((g) => used.has(g) || all.has(g));
+}
+
+/**
+ * The rest of a route from `path` (a full route through every gate, the stops in order, to the child), or null when there
+ * is none; a depth-first search pruned by stillOpen, at most `limit` steps (then null, "not sure").
  */
 export function solve(field, path, limit = 200000, info = null) {
   let steps = 0;
   const cur = path.slice();
+  const n = field.size;
+  const dist = (a, b) => Math.abs((a % n) - (b % n)) + Math.abs(Math.floor(a / n) - Math.floor(b / n));
   const go = () => {
     if (done(field, cur)) return true;
     if (++steps > limit || !stillOpen(field, cur)) return false;
     const end = cur[cur.length - 1];
-    // squares nearer the nearest gate still to pass (or the barn, when every gate is done) first
-    const goals = field.gates.filter((g) => !cur.includes(g));
-    const aims = goals.length ? goals : [field.barn];
-    const far = (c) => Math.min(...aims.map((g) => Math.abs((g % field.size) - (c % field.size)) + Math.abs(Math.floor(g / field.size) - Math.floor(c / field.size))));
-    const opts = neighbours(field.size, end).filter((c) => canStep(field, cur, c) && (c !== field.barn || allGates(field, cur))).sort((a, b) => far(a) - far(b));
+    // squares nearer the next stop or a gate still to pass first (the child only once nothing else is left)
+    const k = stopsDone(field, cur);
+    const gatesLeft = field.gates.filter((g) => !cur.includes(g));
+    const aims = k < field.stops.length - 1 ? [field.stops[k], ...gatesLeft] : gatesLeft.length ? gatesLeft : [childOf(field)];
+    const far = (c) => Math.min(...aims.map((g) => dist(g, c)));
+    const opts = neighbours(n, end).filter((c) => move(field, cur, c).why === 'ok').sort((a, b) => far(a) - far(b));
     for (const c of opts) {
       cur.push(c);
       if (go()) return true;
