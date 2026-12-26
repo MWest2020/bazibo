@@ -396,7 +396,9 @@ with the flag on and only then gives the games below `shell.grow`.
 - **Off** (Uit): no plant, no animation, no sound, no empty place on the end card, no live region; the games and the
   cards exactly as before. Switching off erases nothing (stars and the stored steps stay). Everything is kept on this
   device only (`settings.growOn`, `growSkin`, `growPlants`, `growDone`; [save data](save-data.md)), never in a transfer,
-  never sent.
+  never sent. A session that could not read the save yet (`storage.js` `readFailed`: it plays in memory and writes
+  nothing until a read succeeds) shows no plant and counts no set, so it never shows a seed, the default kind or a plant
+  a parent switched off (the review before live, 26 Dec 2026).
 - **On acceptance:** the block and the tile, and the end card's line, carry the red mark.
 - **Tests:** `tests/groeibeloning.test.js` (a step per finished set, a wrong answer, stopping and going on, after a
   restart, grown at the end and then a new seed, the switch, reduced motion in the CSS, kept on this device only, the

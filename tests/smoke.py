@@ -36324,6 +36324,21 @@ def moestuin_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"moestuin-{rid}-320x568.png"))
     ctx.close()
+    # short screens (the review of #609): every bed whole inside the garden, which clips what sticks out
+    for w, h in ((568, 320), (844, 390), (320, 480)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"moestuin": True})
+        for rid in ("t1-2", "t2-2"):
+            page.evaluate(f"window.__bubbels.moestuin.start('{rid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            cut = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
+              return [...document.querySelectorAll('#ms-beds .ms-bed')].map((e) => e.getBoundingClientRect()).filter((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1).length; }""")
+            if cut:
+                problems.append(f"{label} {w}x{h} {rid}: {cut} bed(s) cut off by the garden")
+            page.screenshot(path=str(SHOTS / f"moestuin-{rid}-{w}x{h}.png"))
+        ctx.close()
 
 
 def tw_hook(page, js):

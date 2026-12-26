@@ -163,6 +163,13 @@
 .ov-art .vm-ov-stars { display: flex; gap: 6px; }
 .ov-art .vm-ov-blobs { width: 150px; height: 52px; display: block; }
 
+/* the end card with the growing plant above the stars (Groeiend plantje, 'ouders-groeien') on short upright phones
+   (320x568): the paint blobs beside the stars, so the card never has to scroll (the review before live, 26 Dec 2026) */
+@media (orientation: portrait) and (max-height: 600px) {
+  .card.with-grow .ov-art .vm-ov-end { flex-direction: row; gap: 8px; }
+  .card.with-grow .ov-art .vm-ov-blobs { width: 84px; height: 30px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   #vm-palette.swirling .vm-swirl { animation: none; display: none; }
   #vm-palette.swirling .vm-mix-blob, .vm-pot.glow, .vm-opt.glow, .vm-wheel-gap { animation: none; }
