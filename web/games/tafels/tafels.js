@@ -430,8 +430,8 @@ export function createTafels(shell) {
       for (const b of document.querySelectorAll('#tf-answer .tf-option')) b.classList.remove('glow');
       renderSum();
       renderDots();
-      grow.step();
       setStatus(t('tafels.good', { a: it.a, b: it.b, x: x(), n: it.answer }));
+      grow.step(); // after the game's own words, so a screen reader hears the sum first
       sfx.chime();
       later(GOOD_MS, next);
       return;

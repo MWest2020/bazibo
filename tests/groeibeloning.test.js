@@ -152,6 +152,15 @@ test('KLAAR ALS: stopped halfway, the plant stands the same next time (also afte
   assert.equal(stageAfter(0, 3, 5), 3);
   assert.equal(stageAfter(4, 3, 5), 4);
   assert.equal(stageAfter(4, 5, 5), 5);
+  assert.equal(stageAfter(4, 5, 10), 7, 'the steps left are spread over the set');
+  assert.equal(stageAfter(4, 1, 10), 5, 'and it grows at once');
+  // a step that shows no change is neither drawn nor said
+  const quiet = rig({ plants: { klok: { s: 9, n: 10 } } });
+  const qh = quiet.grow('klok');
+  qh.start(10, 'dots');
+  qh.step();
+  assert.deepEqual(quiet.said, []);
+  assert.equal(quiet.shown.length, 1, 'only the start');
   // a merge of two saves keeps the plant that had grown further
   assert.deepEqual(furthest({ s: 2, n: 10 }, { s: 3, n: 8 }), { s: 3, n: 8 });
   assert.deepEqual(furthest({ s: 5, n: 10 }, undefined), { s: 5, n: 10 });
@@ -271,6 +280,8 @@ test('KLAAR ALS: kept after a restart, on this device only (never in Voortgang o
   assert.deepEqual(merged.settings.growPlants, { tafels: { s: 6, n: 10 }, klok: { s: 3, n: 5 } });
   assert.deepEqual(merged.settings.growDone, ['tulp', 'draak']);
   assert.deepEqual(cleanDone(['draak', 'x', 'tulp']), ['tulp', 'draak']);
+  const future = { version: 1, games: {}, settings: { growPlants: { 'a-much-longer-game-key-of-later': { s: 1, n: 99 }, tafels: { s: 1, n: 10 } } }, purchase: {} };
+  assert.deepEqual(store.mergeSaves(future, { games: {}, settings: { growPlants: { tafels: { s: 5, n: 10 } } } }, false).settings.growPlants, { 'a-much-longer-game-key-of-later': { s: 1, n: 99 }, tafels: { s: 5, n: 10 } }, 'what this version does not know stays');
   assert.deepEqual(cleanPlants({ a: { s: 1, n: 3 }, B: { s: 1, n: 3 }, c: { s: 3, n: 3 }, d: 'x' }), { a: { s: 1, n: 3 } });
   // the save module keeps what it does not know
   const doc = read('../docs/reference/save-data.md');
@@ -279,7 +290,7 @@ test('KLAAR ALS: kept after a restart, on this device only (never in Voortgang o
 
 test('the pictures: house style, no ids, url(#), styles, classes or text; every step shows a little more', () => {
   for (const skin of SKINS) {
-    for (const total of [3, 5, 6, 8, 10]) {
+    for (const total of [3, 5, 6, 8, 10, 41, 50, 64]) {
       let prev = null;
       for (let k = 0; k <= total; k++) {
         const svg = growSvg(skin, k, total);

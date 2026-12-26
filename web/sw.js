@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ccfe22dad5';
+const VERSION = 'bubbels-56a6cdb004';
 const ASSETS = [
   './',
   'index.html',
@@ -633,9 +633,9 @@ const HASHES = {
   'js/ages.js': 'ba8ceba64a125f51',
   'js/speeltijd.js': '7d332c235edd86a9',
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
-  'js/groeibeloning.js': '73f3f2bcd2c46728',
-  'js/groeibeloning-ui.js': '8e91ce8a34f43bac',
-  'js/groeibeloning-art.js': 'c23c658a4c1950c2',
+  'js/groeibeloning.js': 'a9ebba19787d9b98',
+  'js/groeibeloning-ui.js': '3dd1e4e27cd67648',
+  'js/groeibeloning-art.js': 'f1f2b2a88245610f',
   'js/voorlezen.js': '5795720cc2132265',
   'js/voorlezen-clips.js': '45edbea6d691d4f9',
   'js/voorlezen-ui.js': '8da31b4d673b6054',
@@ -649,7 +649,7 @@ const HASHES = {
   'js/audio.js': 'bacddd9023c381e4',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': 'd54b15cbe83448e1',
+  'js/storage.js': '5555f2cf01d3a0d8',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
@@ -946,7 +946,7 @@ const HASHES = {
   'games/sps/strings.js': 'c751079ed291efa3',
   'games/kralen/art.js': '7aaa0f33940ff723',
   'games/kralen/kralen.css': 'aaf850544530a777',
-  'games/kralen/kralen.js': 'a69144ae0019af53',
+  'games/kralen/kralen.js': 'cd0cf8ab1b473ca7',
   'games/kralen/meta.js': '60c3d58889cbf08e',
   'games/kralen/rules.js': '1d31828cef47b1d7',
   'games/kralen/strings.js': '5ad505a02595af90',
@@ -1075,7 +1075,7 @@ const HASHES = {
   'games/tafels/rules.js': 'b8c77c1272791fcc',
   'games/tafels/strings.js': 'c925833db483a280',
   'games/tafels/tafels.css': '80d708d80a81c744',
-  'games/tafels/tafels.js': 'e36f8fdc670c3bb2',
+  'games/tafels/tafels.js': '605a8496406e22f1',
   'games/winkel/art.js': '3009d3a4ce198fe2',
   'games/winkel/meta.js': '737bab8f2dda38ae',
   'games/winkel/rules.js': '038ef636151e19db',

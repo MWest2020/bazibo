@@ -104,7 +104,7 @@ function tulip(p) {
   // the tulip: two long narrow leaves from the soil, a straight stem, a red bud, then the flower
   const top = SOIL - (2 + p * (SOIL - 22 - 2));
   const len = SOIL - top;
-  out.push(blade(-1, Math.max(4, len * (p < 0.3 ? 1.1 : 0.78))));
+  out.push(blade(-1, 2.5 + len * 0.72));
   if (p >= 0.25) out.push(blade(1, len * 0.62));
   if (p >= 0.18) out.push(stem(top));
   if (p >= 1) out.push(tulipHead(24, 16.6));

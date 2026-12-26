@@ -345,11 +345,11 @@ export function createKralen(shell) {
     if (judge(q(), b) === 'right') {
       game.filled = true;
       game.results.push(game.tries === 0);
-      grow.step();
       game.said = 'kralen.right';
       game.mood = 'cheer';
       sfx.chime();
       render();
+      grow.step(); // after the game's own words, so a screen reader hears them first
       birdMoves('hop');
       const token = plays;
       clearTimeout(timer);
