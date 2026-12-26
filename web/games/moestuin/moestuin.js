@@ -213,7 +213,8 @@ export function createMoestuin(shell) {
     beds.className = `ms-beds ms-k-${s?.kind || 'none'}`;
     opts.className = `ms-options ms-k-${s?.kind || 'none'}`;
     if (!s || game.done) return render();
-    if (s.kind !== 'order') {
+    {
+      // the garden's sky behind every kind, the order of 6-7 too (the review of #609)
       const sky = document.createElement('div');
       sky.className = 'ms-sky';
       sky.setAttribute('aria-hidden', 'true');
