@@ -28,6 +28,8 @@ Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, 
   48 px in the trough. What lies in the trough lies inside it: the trough is drawn in two layers (`troughBackSvg` under
   the food, `troughFrontSvg` over its foot, taps go through). At 5-7 the animal is a little smaller and the trough wider,
   so three things lie side by side; the die sign hangs on the trough's front wall, where it never covers the food.
+  Every animal's outline is as heavy as every other's on the buttons (`animalSvg` multiplies an animal's stroke widths by
+  its box height over the cow's, `LINE_REF`; Boerderijgeluiden draws its animals with it too).
 - Six rounds of six questions per age; the dots under the line count them. Stars count mistakes only (once per
   question): three without, two with one or two, one with more. The end card offers the next round, again and the
   rounds; never a new round by itself.

@@ -11,10 +11,20 @@ const svg = (vb, inner, cls = '') => `<svg${cls ? ` class="${cls}"` : ''} viewBo
 /** Where an animal's drawing comes from: the farm's, else Mijn tuintje's (the rabbit, the duck). */
 const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART[id] ? [GARDEN_ART[id], GARDEN_FRAMES[id]] : null);
 
-/** An animal, standing on the bottom of its svg. */
+// One line weight on every animal button (the art consistency pass of 26 Dec 2026, as Wie hoort bij wie?'s faces): each
+// animal is drawn at its own scale, so its stroke widths are multiplied by s / LINE_REF, `s` the box's height (the buttons
+// are wider than any of these animals, so the height sets the scale; a very wide box by its width / 1.4); a duck's
+// outline then shows as thick as a horse's. LINE_REF: the cow's box height, whose lines stay as drawn.
+const LINE_REF = 61;
+const lineFor = (inner, f) => inner.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${+(+w * f).toFixed(2)}"`);
+
+/** An animal, standing on the bottom of its svg, its outline as heavy as every other animal's at the same size. */
 export function animalSvg(id, cls = '') {
   const a = art(id);
-  return a ? svg(box(a[1], 2), a[0], cls) : svg([0, 0, 10, 10], '', cls);
+  if (!a) return svg([0, 0, 10, 10], '', cls);
+  const b = box(a[1], 2);
+  const s = Math.max(b[3], b[2] / 1.4);
+  return svg(b, lineFor(a[0], s / LINE_REF), cls);
 }
 
 /** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle,
