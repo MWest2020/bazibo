@@ -18779,6 +18779,131 @@ def secties_hidden(browser, base, problems):
         ctx.close()
 
 
+def spellen_flow(browser, base, problems):
+    """Single games on or off ('ouders-spellen', Mark's mail of 26 Dec 2026: "een spelletje wel of niet te tonen? Dan
+    maximale grip ouders."), at 390x844 under the real CSP, with the sections plan as shipped. Off: no Spelletjes kiezen
+    button on Onderdelen. On, after the gate: a section's button opens its games, each with Aan / Uit (48 px); Paartjes
+    and Legpuzzel off take their tiles off the home screen at once (kept after a reload, not in Mijn spelletjes' way); the
+    section Puzzels off and on again keeps them off; Alles tonen shows them again; switching off every game of every
+    section stops at the last one with a calm line; a game's stars stay. Axe on the open list. Screenshots `spellen-*`."""
+    label = "spellen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**SECTIES_ON, "ouders-spellen": False})
+    page.evaluate("window.__bubbels && 0")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.evaluate("document.querySelector('#btn-sections').click()")
+    page.wait_for_timeout(250)
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    if page.locator("[data-games-open]").count() or page.locator("#btn-sections-games-reset").count():
+        problems.append(f"{label}: off, the games' buttons are there")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**SECTIES_ON, "ouders-spellen": True})
+    # a star in Paartjes first, to check nothing of a hidden game is erased
+    page.evaluate("async () => { const s = await import('./js/storage.js'); s.recordStars('memory', 'solo-6', 2); }")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.evaluate("document.querySelector('#btn-sections').click()")
+    page.wait_for_timeout(250)
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    page.wait_for_timeout(150)
+    btn = page.locator("[data-games-open='puzzles']")
+    if not btn.count():
+        problems.append(f"{label}: no Spelletjes kiezen for Puzzels")
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+        return
+    btn.scroll_into_view_if_needed()
+    btn.tap()
+    page.wait_for_timeout(150)
+    if btn.get_attribute("aria-expanded") != "true" or not page.locator("#sections-games-puzzles [data-game='memory']").count():
+        problems.append(f"{label}: the list did not open ({btn.get_attribute('aria-expanded')})")
+    page.screenshot(path=str(SHOTS / "spellen-open-390x844.png"))
+    vm_axe(page, "spellen-open", problems)
+    small = page.eval_on_selector_all("#sections-games-puzzles .seg-btn", "els => els.filter((e) => e.getBoundingClientRect().height < 48).length")
+    if small:
+        problems.append(f"{label}: {small} switches under 48 px")
+    for g in ("memory", "legpuzzel"):
+        b = page.locator(f"#sections-games-puzzles [data-game='{g}'] [data-game-on='false']")
+        b.scroll_into_view_if_needed()
+        b.tap()
+        page.wait_for_timeout(150)
+        if b.get_attribute("aria-pressed") != "true":
+            problems.append(f"{label}: {g} Uit not pressed")
+    if "2" not in page.inner_text("[data-games-open='puzzles']"):
+        problems.append(f"{label}: the button does not say two are off ({page.inner_text('[data-games-open=puzzles]')!r})")
+    page.screenshot(path=str(SHOTS / "spellen-off-390x844.png"))
+    tiles = lambda: page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group:not(.fav-group) .tile')].filter((t) => !t.hidden && !t.closest('.tile-group').hidden).map((t) => t.dataset.game)")
+    shown = tiles()
+    if "memory" in shown or "legpuzzel" in shown or "schuif" not in shown:
+        problems.append(f"{label}: after Uit the home screen shows {shown}")
+    # the section off and on again: the two stay off
+    for on in ("false", "true"):
+        page.locator("#screen-sections [data-section='puzzles'] [data-section-on='%s']" % on).tap()
+        page.wait_for_timeout(150)
+    shown = tiles()
+    if "memory" in shown or "schuif" not in shown:
+        problems.append(f"{label}: Puzzels off and on again shows {shown}")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(250)
+    shown = tiles()
+    if "memory" in shown or "legpuzzel" in shown:
+        problems.append(f"{label}: after a reload the home screen shows {shown}")
+    page.screenshot(path=str(SHOTS / "spellen-home-390x844.png"), full_page=True)
+    stars = page.evaluate("async () => (await import('./js/storage.js')).loadProgress('memory').stars")
+    if stars.get("solo-6") != 2:
+        problems.append(f"{label}: the hidden game's stars are {stars}")
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.evaluate("document.querySelector('#btn-sections').click()")
+    page.wait_for_timeout(250)
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    reset = page.locator("#btn-sections-games-reset")
+    reset.scroll_into_view_if_needed()
+    reset.tap()
+    page.wait_for_timeout(150)
+    shown = tiles()
+    if "memory" not in shown or "legpuzzel" not in shown or reset.get_attribute("aria-disabled") != "true":
+        problems.append(f"{label}: Alles tonen left {shown}, reset {reset.get_attribute('aria-disabled')}")
+    # every game of every section off: the last one stays, with a calm line
+    for sec in page.evaluate("[...document.querySelectorAll('#screen-sections [data-games-open]')].map((b) => b.dataset.gamesOpen)"):
+        opener = page.locator(f"[data-games-open='{sec}']")
+        if opener.get_attribute("aria-expanded") != "true":
+            opener.evaluate("(b) => b.click()")
+            page.wait_for_timeout(60)
+        for g in page.evaluate(f"[...document.querySelectorAll('#sections-games-{sec} [data-game]')].map((r) => r.dataset.game)"):
+            page.locator(f"#sections-games-{sec} [data-game='{g}'] [data-game-on='false']").evaluate("(b) => b.click()")
+            page.wait_for_timeout(30)
+    shown = tiles()
+    if len(shown) != 1:
+        problems.append(f"{label}: switching every game off left {len(shown)} tiles")
+    page.wait_for_timeout(100)
+    if "minstens" not in page.inner_text("#screen-sections .sections-say"):
+        problems.append(f"{label}: no calm line for the last game ({page.inner_text('#screen-sections .sections-say')!r})")
+    page.locator("#btn-sections-games-reset").evaluate("(b) => b.click()")
+    page.wait_for_timeout(100)
+    # the review of #603: every game of Puzzels off, then every other section off: the home screen is never empty
+    for g in page.evaluate("[...document.querySelectorAll('#sections-games-puzzles [data-game]')].map((r) => r.dataset.game)"):
+        page.locator(f"#sections-games-puzzles [data-game='{g}'] [data-game-on='false']").evaluate("(b) => b.click()")
+        page.wait_for_timeout(20)
+    for sec in page.evaluate("[...document.querySelectorAll('#screen-sections [data-section]')].map((r) => r.dataset.section)"):
+        if sec != "puzzles":
+            page.locator(f"#screen-sections [data-section='{sec}'] [data-section-on='false']").evaluate("(b) => b.click()")
+            page.wait_for_timeout(20)
+    if not tiles():
+        problems.append(f"{label}: Puzzels' games all off and every other section off left an empty home screen")
+    for sec in page.evaluate("[...document.querySelectorAll('#screen-sections [data-section]')].map((r) => r.dataset.section)"):
+        page.locator(f"#screen-sections [data-section='{sec}'] [data-section-on='true']").evaluate("(b) => b.click()")
+        page.wait_for_timeout(20)
+    page.locator("#btn-sections-games-reset").evaluate("(b) => b.click()")
+    page.wait_for_timeout(100)
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def secties_flow(browser, base, problems):
     """Onderdelen op het beginscherm with its flag on, by real taps at 390x844 under the real CSP, with Settings as
     tiles as shipped: the tile Beginscherm in Voor ouders opens only the parental gate, a cancel opens nothing;
@@ -38480,7 +38605,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
-         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow, leeftijd_flow),
+         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow, leeftijd_flow, spellen_flow), "spellen": (spellen_flow,),
          "sectie-tekenen": (tekenen_sectie_off, tekenen_sectie),
          "volgorde": (volgorde_flow,),
          "secties-v2": (secties_v2_off, secties_v2, secties_v2_review),
@@ -38778,6 +38903,7 @@ FULL_RUN = [
     ("home_grid", home_grid),
     ("secties_hidden", secties_hidden),
     ("secties_flow", secties_flow),
+    ("spellen_flow", spellen_flow),
     ("secties_fav", secties_fav),
     ("gratis_flow", gratis_flow),
     ("leeftijd_flow", leeftijd_flow),
