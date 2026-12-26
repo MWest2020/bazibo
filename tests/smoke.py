@@ -35661,10 +35661,10 @@ def eieren_flow(browser, base, problems):
     st = eg_hook(page, "state()")
     if st["mistakes"] != 1 or st["waiting"]:
         problems.append(f"{label}: Klaar too early gave {st}")
-    page.locator("#eg-baskets .eg-in .eg-egg[data-k='0']").tap()
+    page.locator("#eg-baskets .eg-count").tap()
     page.wait_for_timeout(80)
     if eg_hook(page, "state()")["inBasket"]:
-        problems.append(f"{label}: a tap in the basket did not take the egg out")
+        problems.append(f"{label}: a tap on the basket did not take the egg out")
     for i, n in enumerate(counts):
         for k in range(n):
             page.locator(f"#eg-nest .eg-egg[data-k='{k}']").tap()

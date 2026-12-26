@@ -27,6 +27,9 @@ ${inside}<path d="M4 26H76L68 68H12Z" fill="#e9c38a" ${L}/><path d="M8 38H72M10 
 <rect x="4" y="24" width="72" height="9" rx="3" fill="${band}" ${LT}/>${label}</svg>`;
 }
 
+/** The hen, by the yard's corner (decoration). */
+export const henSvg = () => `<svg viewBox="-18 -35 37 37" aria-hidden="true">${FARM_ART.kip}</svg>`;
+
 /** The nest the eggs lie in (straw). */
 export function nestSvg() {
   return `<svg viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden="true"><path d="M4 30Q20 8 100 10T196 30Q190 38 100 38T4 30Z" fill="#f2cf6b" ${LT}/>${[20, 44, 70, 96, 122, 148, 174].map((x) => `<path d="M${x} 20l8 10M${x + 10} 18l-6 12" stroke="#d9a93c" stroke-width="1.6"/>`).join('')}</svg>`;
