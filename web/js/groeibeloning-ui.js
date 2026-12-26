@@ -128,7 +128,10 @@ export function setupGroei(deps) {
     if (!b || starting()) return;
     tap();
     store.saveGrowOn(b.dataset.grow === 'aan');
-    if (on()) handle.redrawAll();
+    if (on()) {
+      view.ready();
+      handle.redrawAll();
+    }
     else hideAll();
     render();
     seg.querySelector(`[data-grow="${b.dataset.grow}"]`)?.focus({ preventScroll: true });
@@ -202,15 +205,19 @@ export function setupGroei(deps) {
       p.anchor?.classList.remove('grow-host');
       p.el.remove();
     },
+    /** The live region, empty, made as soon as the plant is on (a screen reader skips words put in a region that was
+     *  only just added). */
+    ready() {
+      if (live || !on()) return;
+      live = document.createElement('p');
+      live.className = 'sr-only';
+      live.id = 'grow-live';
+      live.setAttribute('aria-live', 'polite');
+      $('#overlay').before(live);
+    },
     say(words) {
-      if (!live) {
-        live = document.createElement('p');
-        live.className = 'sr-only';
-        live.id = 'grow-live';
-        live.setAttribute('aria-live', 'polite');
-        $('#overlay').before(live);
-      }
-      live.textContent = words;
+      view.ready();
+      if (live) live.textContent = words;
     },
     art: (s) => `<span class="grow-note-art" aria-hidden="true">${grownSvg(s)}</span>`,
   };

@@ -70,10 +70,12 @@ export function carry(saved, total) {
   return Math.min(total - 1, Math.ceil(saved.s * total / saved.n - 1e-9));
 }
 
-/** The step after `done` exercises of a set that started at `base`: one more per exercise, grown at the last one. */
+/** The step after `done` exercises of a set that started at `base`: one more per exercise from a seed; from a plant
+ *  that had grown already the steps left are spread over the set (never back, never grown before the last one). */
 export function stageAfter(base, done, total) {
   if (done >= total) return total;
-  return Math.min(total - 1, base + done);
+  if (total <= 1) return base;
+  return Math.min(total - 1, base + Math.ceil((done * (total - 1 - base)) / (total - 1)));
 }
 
 /** A handle that does nothing: a game without the shell's growth (the flag off, a test). */
@@ -134,12 +136,15 @@ export function createGrowth({ store, on, skin, view, words }) {
         }
         const base = carry(store.loadGrowPlants()[key], total);
         set = { total, base, done: 0, stage: base, anchor, bloomed: false };
+        view.ready?.(); // the live region there before anything is said in it
         draw(false);
       },
       step() {
         if (!set || set.bloomed || !on()) return;
         set.done += 1;
+        const before = set.stage;
         set.stage = stageAfter(set.base, set.done, set.total);
+        if (set.stage === before) return; // a plant that had grown in an earlier set waits a step: nothing to show or say
         if (set.stage >= set.total) grown();
         else keep();
         draw(true);

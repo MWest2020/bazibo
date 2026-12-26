@@ -351,7 +351,8 @@ only then gives the games below `shell.grow`.
   that move on after their tries or explain a miss, once the answer was shown) and never on a mistake, and passes its
   end card through `grow.endCard(...)`. It never wilts, shrinks or goes away: the step of an unfinished set is kept per
   game in `settings.growPlants`, and the next set in that game starts there (the same share of the new set's length or
-  a little more, at most one step before grown, so it is only ever grown by a set's last exercise). Grown, the next set
+  a little more, at most one step before grown, so it is only ever grown by a set's last exercise; the steps left are
+  spread over the set, and an exercise that shows no change is neither drawn nor said). Grown, the next set
   starts with a new seed; the skin is noted once in `settings.growDone` (never a count). No coins, points, streaks,
   timers, random rewards, notifications or link to the purchase: free and full work the same.
 - **On the screen:** 36 px at the end of the set's row of dots (inside `#<x>-dots`; a game that redraws its dots gets it

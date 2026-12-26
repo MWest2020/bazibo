@@ -317,10 +317,12 @@ export function mergeSaves(stored, session, sessionSettingsChanged, touched = { 
   if (typeof session.settings?.growOn === 'boolean') out.settings = { ...out.settings, growOn: session.settings.growOn };
   if (SKINS.includes(session.settings?.growSkin)) out.settings = { ...out.settings, growSkin: session.settings.growSkin };
   if (session.settings?.growPlants && typeof session.settings.growPlants === 'object') {
-    const mine = cleanPlants(out.settings?.growPlants);
-    const theirs = cleanPlants(session.settings.growPlants);
-    for (const [k, e] of Object.entries(theirs)) mine[k] = furthest(mine[k], e);
-    out.settings = { ...out.settings, growPlants: cleanPlants(mine) };
+    // the stored object as it is (entries this version does not understand stay), the session's games on top
+    const stored = out.settings?.growPlants;
+    const mine = stored && typeof stored === 'object' && !Array.isArray(stored) ? { ...stored } : {};
+    const known = cleanPlants(mine);
+    for (const [k, e] of Object.entries(cleanPlants(session.settings.growPlants))) mine[k] = furthest(known[k], e);
+    out.settings = { ...out.settings, growPlants: mine };
   }
   if (Array.isArray(session.settings?.growDone)) {
     out.settings = { ...out.settings, growDone: cleanDone([...cleanDone(out.settings?.growDone), ...cleanDone(session.settings.growDone)]) };
