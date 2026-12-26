@@ -33,6 +33,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
 | [Dieren voeren / Feed the Animals](docs/games/voeren.md) | Learning | 3-7 | Which food for this animal, who eats this, then count the food into the trough (on acceptance first). |
 | [Eieren rapen / Collect the Eggs](docs/games/eieren.md) | Learning | 3-5 | Eggs into the basket with the same colour and pattern, then count eggs into a basket (on acceptance first). |
+| [Moestuin / Vegetable Garden](docs/games/moestuin.md) | Learning | 4-7 | Sow, water and harvest in the right order; then a vegetable's pictures from seed to harvest (on acceptance first). |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |
 | [Kaartpuzzel / Map Puzzle](docs/games/kaart.md) | Learning | 3-12 | Topography: continents, Europe and countries as a puzzle and as "where is...?". |
@@ -50,6 +51,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Zoek de verschillen / Spot the Difference](docs/games/verschillen.md) | Puzzles | 3-10 | Two of our story pictures, 3, 5 or 7 things different; tap them, the bulb helps (on acceptance first). |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
+| [Trekkerroute / Tractor Route](docs/games/trekker.md) | Puzzles | 6-10 | Lay the tractor's route through every gate to the barn, around stones, ponds and trees (on acceptance first). |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
 | [Groeitegels / Grow Tiles](docs/games/groei.md) | Puzzles | 3-10 | Slide the board; two the same grow into one: dots up to a flower for 3-5, numbers up to 64 and 256 (on acceptance first). |
 | [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |

@@ -31,7 +31,8 @@
     "planeten",
     "afval",
     "keuken",
-    "voeren"
+    "voeren",
+    "moestuin"
    ]
   ],
   [
@@ -66,6 +67,7 @@
     "kermis",
     "picturedoku",
     "treintje",
+    "trekker",
     "mollen",
     "schenken",
     "groei",

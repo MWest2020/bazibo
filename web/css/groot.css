@@ -4651,6 +4651,73 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .eg-baskets { grid-row: 3; grid-column: 1; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .eg-nestbox { grid-row: 3; grid-column: 2; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .eg-done { grid-row: 4; grid-column: 1 / -1; } }
+/* games/moestuin/moestuin.css */
+:where(html.groot-scherm) #tile-moestuin .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-menu-art svg { width: min(100%, calc(300px * var(--bz-ui))); height: auto; }
+:where(html.groot-scherm) .ms-ov { width: calc(220px * var(--bz-ui)); height: calc(100px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-ov svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ms-grid { grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--bz-ui)), 1fr)); }
+:where(html.groot-scherm) .ov-art .ms-ov-end { flex-direction: column; gap: calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .ms-ov-veg { gap: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .ms-ov-veg span { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .ms-ov-veg svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ov-art .ms-ov-stars { gap: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) #ms-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-say { margin: 0; width: min(100%, calc(560px * var(--bz-ui))); min-height: 3.2em; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.3; }
+:where(html.groot-scherm) .ms-say.why { background: var(--bz-group-tint); }
+:where(html.groot-scherm) .ms-beds { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); gap: calc(8px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)); border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 55%, #a7dc92 55%); }
+:where(html.groot-scherm) .ms-sky { left: 0; right: 0; top: 0; height: 55%; }
+:where(html.groot-scherm) .ms-sky svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ms-beds.ms-k-order { background: #e9f7df; }
+:where(html.groot-scherm) .ms-bed { flex: 1 1 0; min-width: 0; min-height: calc(112px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)); flex-direction: column; gap: calc(4px * var(--bz-ui)); border: 0; border-radius: var(--bz-radius-l); background: rgba(255, 255, 255, 0.55); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); font: inherit; }
+:where(html.groot-scherm) .ms-bed.big { flex: none; width: 100%; max-width: calc(440px * var(--bz-ui)); min-height: calc(200px * var(--bz-ui)); box-shadow: none; background: transparent; }
+:where(html.groot-scherm) .ms-bed-art { width: 100%; }
+:where(html.groot-scherm) .ms-bed-art svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ms-bed.over, :where(html.groot-scherm) .ms-bed.help { background: var(--bz-group-tint); outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-bed.tried { background: var(--bz-paper); box-shadow: none; }
+:where(html.groot-scherm) .ms-options { flex: none; width: min(100%, calc(560px * var(--bz-ui))); gap: calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-tool, :where(html.groot-scherm) .ms-card, :where(html.groot-scherm) .ms-life { flex: 1 1 0; max-width: calc(160px * var(--bz-ui)); min-height: calc(104px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)) calc(4px * var(--bz-ui)); flex-direction: column; gap: calc(4px * var(--bz-ui)); border: 0; border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); font: inherit; }
+:where(html.groot-scherm) .ms-card { flex: none; width: clamp(calc(120px * var(--bz-ui)), 34vmin, calc(170px * var(--bz-ui))); }
+:where(html.groot-scherm) .ms-tool-art, :where(html.groot-scherm) .ms-life-art { width: min(100%, calc(72px * var(--bz-ui))); }
+:where(html.groot-scherm) .ms-tool-art svg, :where(html.groot-scherm) .ms-life-art svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .ms-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; }
+:where(html.groot-scherm) .ms-tool.tried, :where(html.groot-scherm) .ms-life.tried { background: var(--bz-paper); box-shadow: none; }
+:where(html.groot-scherm) .ms-tool.help, :where(html.groot-scherm) .ms-life.help { background: var(--bz-group-tint); outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-drag.held { box-shadow: 0 calc(10px * var(--bz-ui)) 0 var(--bz-brand-edge), var(--bz-shadow); }
+:where(html.groot-scherm) .ms-row { width: 100%; gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-slot { flex: 1 1 0; max-width: calc(110px * var(--bz-ui)); border-radius: var(--bz-radius-l); border: calc(3px * var(--bz-ui)) dashed var(--bz-ink-quiet); background: var(--bz-surface); }
+:where(html.groot-scherm) .ms-slot.filled { border-style: solid; border-color: var(--bz-group-acc); background: var(--bz-group-tint); }
+:where(html.groot-scherm) .ms-slot .ms-life-art { width: 86%; }
+:where(html.groot-scherm) .ms-slot-num { font-size: var(--bz-text-l, 1.6rem); font-weight: var(--bz-weight-head); }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #ms-stage { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-say, :where(html.groot-scherm) #ms-dots { grid-column: 1 / -1; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-beds { grid-row: 3; grid-column: 1; height: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options { grid-row: 3; grid-column: 2; flex-wrap: wrap; } }
+/* games/trekker/trekker.css */
+:where(html.groot-scherm) #tile-trekker .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-menu-art svg { width: min(100%, calc(300px * var(--bz-ui))); height: auto; }
+:where(html.groot-scherm) .tw-ov { width: calc(220px * var(--bz-ui)); height: calc(100px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-ov svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .tw-grid { grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--bz-ui)), 1fr)); }
+:where(html.groot-scherm) #tw-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-say { margin: 0; width: min(100%, calc(560px * var(--bz-ui))); min-height: 3.2em; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.3; }
+:where(html.groot-scherm) .tw-say.why { background: var(--bz-group-tint); }
+:where(html.groot-scherm) .tw-boardbox { flex: 1; min-height: 0; width: 100%; }
+:where(html.groot-scherm) #tw-board { width: min(100cqw, 100cqh, calc(520px * var(--bz-ui))); }
+:where(html.groot-scherm) #tw-art, :where(html.groot-scherm) #tw-art svg { inset: 0; width: 100%; height: 100%; }
+:where(html.groot-scherm) #tw-cells { inset: 0; }
+:where(html.groot-scherm) .tw-cell { min-width: 0; min-height: 0; border-radius: calc(6px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-cell:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(-3px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-tools { flex: none; gap: calc(12px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-tool { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); padding: 0; }
+:where(html.groot-scherm) .tw-tool svg { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); }
+:where(html.groot-scherm) .tw-tool.help { outline: calc(4px * var(--bz-ui)) solid #ff8a3d; outline-offset: calc(2px * var(--bz-ui)); }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #tw-stage { grid-template-columns: 1fr auto; grid-template-rows: auto 1fr; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-say { grid-column: 1 / -1; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-boardbox { grid-row: 2; grid-column: 1; height: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .tw-tools { grid-row: 2; grid-column: 2; flex-direction: column; } }
 /* games/schenken/schenken.css */
 :where(html.groot-scherm) .sk-tile-svg { width: 100%; height: 100%; max-width: calc(108px * var(--bz-ui)); }
 :where(html.groot-scherm) .sk-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }

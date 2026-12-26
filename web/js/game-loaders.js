@@ -65,6 +65,8 @@ export const LOADERS = Object.freeze({
   afval: () => import('../games/afval/afval.js').then((m) => m.createAfval),
   voeren: () => import('../games/voeren/voeren.js').then((m) => m.createVoeren),
   eieren: () => import('../games/eieren/eieren.js').then((m) => m.createEieren),
+  moestuin: () => import('../games/moestuin/moestuin.js').then((m) => m.createMoestuin),
+  trekker: () => import('../games/trekker/trekker.js').then((m) => m.createTrekker),
   gevoelens: () => import('../games/gevoelens/gevoelens.js').then((m) => m.createGevoelens),
   schenken: () => import('../games/schenken/schenken.js').then((m) => m.createSchenken),
   beweeg: () => import('../games/beweeg/beweeg.js').then((m) => m.createBeweeg),

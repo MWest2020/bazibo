@@ -24,7 +24,7 @@ export const kindOf = (skin) => (PLANTS.has(skin) ? 'plant' : skin === 'draak' ?
 
 /** The games with a clear set of known length (the plan's list; Gevoelens never, Mark 26 Dec 2026). Tafels' Blikjes
  *  spuiten is its own plant (key 'tafels-blik'). */
-export const GAMES = Object.freeze(['tafels', 'klok', 'kangoeroe', 'letters', 'kermis', 'kralen', 'winkel', 'keuken', 'verf', 'kaart']);
+export const GAMES = Object.freeze(['tafels', 'klok', 'kangoeroe', 'letters', 'kermis', 'kralen', 'winkel', 'keuken', 'verf', 'kaart', 'moestuin']); // Moestuin: the farm game with a set (release flag 'moestuin')
 
 /** The longest set a plant counts (a longer one is a mistake in a game, never stored). */
 export const MAX_SET = 64;

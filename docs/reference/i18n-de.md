@@ -173,6 +173,8 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | afval | Afval sorteren | Müll trennen |
 | voeren | Dieren voeren | Tiere füttern |
 | eieren | Eieren rapen | Eier sammeln |
+| moestuin | Moestuin | Gemüsegarten |
+| trekker | Trekkerroute | Traktorweg |
 | winkel | Winkeltje | Kaufladen |
 | kermis | Kleurenkermis | Farbenkirmes* |
 | kaart | Kaartpuzzel | Kartenpuzzle |

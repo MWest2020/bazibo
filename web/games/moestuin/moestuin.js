@@ -1,0 +1,541 @@
+// Moestuin (Vegetable Garden; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen, achter
+// preview per spel."; release flag 'moestuin'). Sow, water, harvest, in that order:
+//   4-5  one bed at a time and three tools (a seed packet, the watering can, the basket): which does the bed need now?
+//        Drag the tool to the bed, or tap it. A seed sows, water makes the vegetable grow, the basket harvests it.
+//   5-6  three beds at different stages and one tool: which bed needs it? Drag the tool there, or tap the bed.
+//   6-7  a vegetable's pictures from seed to harvest, shuffled: tap them in order.
+// A choice that does not fit changes nothing, with a kind line; after two tries the right one glows. Never "wrong", no
+// timers, nothing spoken (Voorlezen reads the line when a grown-up turned it on). Every step done is one step of
+// Groeiend plantje of diertje ('ouders-groeien', groeibeloning.js, through its own handle), a set of ROUND_LEN.
+//
+// The rounds and a choice are pure (rules.js), the drawings in art.js. Saved (games.moestuin): stars per round (only
+// ever raised), the how-to cards seen and the last tier.
+import { meta } from './meta.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, TOOLS, fixedRound, startStep, choose as decide, answerOf, after, starsFor } from './rules.js';
+import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg } from './art.js';
+import * as store from '../../js/storage.js';
+import * as sfx from '../../js/audio.js';
+import { foldLocked } from '../../js/fold.js';
+import { menuLine, levelCell } from '../../js/menu.js';
+import { tagAges } from '../../js/ages.js';
+import { growHandle } from '../../js/groeibeloning.js';
+
+const $ = (sel) => document.querySelector(sel);
+const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
+const NEXT_MS = 1800;
+const MOVE_START = 6;
+
+export function createMoestuin(shell) {
+  const { t, tap } = shell;
+  const grow = growHandle(shell, 'moestuin'); // Groeiend plantje of diertje: a step per step done (does nothing with the flag off)
+  const stars = () => store.loadProgress(meta.id).stars;
+  const seenHow = () => store.loadGameOption(meta.id, 'howSeen', {}) || {};
+  const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
+  const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
+
+  // { tier, roundId, steps, i, st, stage (t1: the bed now; t2: the beds' stages), mistakes, results, line, waiting, done }
+  let game = null;
+  let plays = 0;
+  let timer = null;
+  let drag = null;
+
+  shell.unlock.onChange(() => {
+    if (onScreen('moestuin-menu')) renderMenu();
+  });
+  shell.onShow((name) => {
+    if (name === 'moestuin-menu') renderMenu();
+    if (name !== 'moestuin') {
+      clearTimer();
+      endDrag(false);
+    }
+  });
+  shell.onLangChange(() => {
+    if (onScreen('moestuin-menu')) renderMenu();
+    if (game && onScreen('moestuin')) render();
+  });
+
+  function clearTimer() {
+    if (timer) clearTimeout(timer);
+    timer = null;
+  }
+  function later(ms, fn) {
+    clearTimer();
+    const token = plays;
+    timer = setTimeout(() => {
+      timer = null;
+      if (token === plays && game && onScreen('moestuin')) fn();
+    }, ms);
+  }
+
+  // ---------- menu ----------
+
+  const tierLine = (tier) => t('moestuin.tierLine', { age: TIERS[tier].age, what: t(`moestuin.tier.${tier}`) });
+
+  function renderMenu() {
+    const box = $('#moestuin-menu');
+    box.textContent = '';
+    if (game && !game.done) {
+      const cont = document.createElement('button');
+      cont.type = 'button';
+      cont.id = 'moestuin-continue';
+      cont.className = 'btn big secondary menu-continue';
+      cont.textContent = t('moestuin.continue');
+      cont.addEventListener('click', () => {
+        tap();
+        resume();
+      });
+      box.appendChild(cont);
+    }
+    const head = document.createElement('div');
+    head.className = 'ms-menu-art';
+    head.innerHTML = howSvg();
+    box.appendChild(head);
+    const got = stars();
+    for (const tier of TIER_IDS) {
+      const line = box.appendChild(menuLine(tierLine(tier)));
+      const grid = document.createElement('div');
+      tagAges(TIERS[tier].age, line, grid); // Leeftijden (ages.js)
+      grid.className = 'level-grid ms-grid';
+      grid.dataset.tier = tier;
+      grid.dataset.foldHead = tierLine(tier);
+      for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+        const id = `${tier}-${r}`;
+        const isLocked = locked(tier);
+        const n = isLocked ? 0 : got[id] || 0;
+        const b = levelCell({ num: r, stars: n, locked: isLocked });
+        b.dataset.round = id;
+        b.setAttribute('aria-label', isLocked ? t('moestuin.roundLocked', { n: r }) : n ? t('moestuin.roundStars', { n: r, stars: n }) : t('moestuin.roundOpen', { n: r }));
+        b.addEventListener('click', () => {
+          tap();
+          if (locked(tier)) offer();
+          else startRound(id);
+        });
+        grid.appendChild(b);
+      }
+      box.appendChild(grid);
+    }
+    foldLocked(box);
+  }
+
+  $('#moestuin-menu-back').addEventListener('click', () => {
+    tap();
+    shell.show('home');
+  });
+
+  function offer() {
+    shell.offerUnlock(t('moestuin.lockedLead'));
+  }
+
+  // ---------- a round ----------
+
+  function startRound(id) {
+    const round = fixedRound(id);
+    if (!round) return;
+    if (locked(round.tier)) {
+      offer();
+      return;
+    }
+    plays++;
+    clearTimer();
+    if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
+    game = { tier: round.tier, roundId: id, steps: round.steps, i: 0, st: startStep(), mistakes: 0, results: [], line: null, waiting: false, done: false };
+    setStage();
+    shell.show('moestuin');
+    build();
+    grow.start(ROUND_LEN, $('#ms-dots')); // Groeiend plantje of diertje: a step per step done
+    if (!seenHow()[round.tier]) {
+      shell.showOverlay({
+        art: `<span class="ms-ov">${howSvg()}</span>`,
+        title: t('moestuin.howTitle'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
+        text: t(`moestuin.how.${round.tier}`),
+        buttons: [
+          [
+            t('common.ok'),
+            'big primary',
+            () => {
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [round.tier]: true });
+              shell.hideOverlay();
+            },
+          ],
+        ],
+      });
+    }
+  }
+
+  /** The beds as the step now shows them (they change when a tool is used). */
+  function setStage() {
+    const s = game.steps[game.i];
+    if (!s) return;
+    if (s.kind === 'tool') game.stage = s.stage;
+    if (s.kind === 'bed') game.stages = s.beds.map((b) => b.stage);
+  }
+
+  function resume() {
+    if (!game || game.done) return;
+    shell.show('moestuin');
+    build();
+    grow.redraw();
+    if (game.waiting) next();
+  }
+
+  function leave() {
+    clearTimer();
+    endDrag(false);
+    shell.hideOverlay();
+    shell.show('moestuin-menu');
+  }
+  $('#moestuin-back').addEventListener('click', () => {
+    tap();
+    leave();
+  });
+
+  // ---------- drawing ----------
+
+  const step = () => game.steps[game.i];
+  const vegName = (v) => t(`moestuin.veg.${v}`);
+  const stageName = (st) => t(`moestuin.stage.${st}`);
+  const toolName = (tool) => t(`moestuin.tool.${tool}`);
+
+  function ask() {
+    const s = step();
+    if (!s) return '';
+    if (s.kind === 'tool') return t(`moestuin.askTool.${s.veg}`);
+    if (s.kind === 'bed') return t(`moestuin.askBed.${s.tool}`);
+    return t(`moestuin.askOrder.${s.veg}`);
+  }
+
+  function build() {
+    const beds = $('#ms-beds');
+    const opts = $('#ms-options');
+    beds.textContent = '';
+    opts.textContent = '';
+    const s = step();
+    beds.className = `ms-beds ms-k-${s?.kind || 'none'}`;
+    opts.className = `ms-options ms-k-${s?.kind || 'none'}`;
+    if (!s || game.done) return render();
+    if (s.kind !== 'order') {
+      const sky = document.createElement('div');
+      sky.className = 'ms-sky';
+      sky.setAttribute('aria-hidden', 'true');
+      sky.innerHTML = skySvg();
+      beds.appendChild(sky);
+    }
+    if (s.kind === 'tool') {
+      const bed = document.createElement('div');
+      bed.className = 'ms-bed big';
+      bed.dataset.zone = 'bed';
+      bed.setAttribute('role', 'img');
+      beds.appendChild(bed);
+      for (const tool of TOOLS) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ms-tool ms-drag';
+        b.dataset.choice = tool;
+        b.innerHTML = `<span class="ms-tool-art">${toolSvg(tool)}</span><span class="ms-name"></span>`;
+        b.addEventListener('click', () => {
+          if (wasDrag(b)) return;
+          pick(tool);
+        });
+        opts.appendChild(b);
+      }
+    } else if (s.kind === 'bed') {
+      const card = document.createElement('div');
+      card.className = 'ms-card ms-drag';
+      card.setAttribute('role', 'img');
+      card.innerHTML = `<span class="ms-tool-art">${toolSvg(s.tool)}</span><span class="ms-name"></span>`;
+      opts.appendChild(card);
+      s.beds.forEach((bd, k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ms-bed';
+        b.dataset.zone = String(k);
+        b.dataset.choice = String(k);
+        b.innerHTML = '<span class="ms-bed-art"></span><span class="ms-name"></span>';
+        b.addEventListener('click', () => {
+          if (wasDrag(b)) return;
+          pick(k);
+        });
+        beds.appendChild(b);
+      });
+    } else {
+      const row = document.createElement('div');
+      row.className = 'ms-row';
+      row.setAttribute('role', 'list');
+      s.cards.forEach(() => {
+        const slot = document.createElement('div');
+        slot.className = 'ms-slot';
+        slot.setAttribute('role', 'listitem');
+        row.appendChild(slot);
+      });
+      beds.appendChild(row);
+      for (const c of s.shown) {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'ms-life';
+        b.dataset.choice = c;
+        b.innerHTML = `<span class="ms-life-art">${lifeSvg(s.veg, c)}</span>`;
+        b.addEventListener('click', () => pick(c));
+        opts.appendChild(b);
+      }
+    }
+    render();
+    keepFocus();
+  }
+
+  /** Keyboard and screen readers: when the focus was in the game (or nowhere) and its button went (replaced, disabled,
+   *  hidden), it goes to the first choice that can be pressed now, never back to the page's start. */
+  function keepFocus() {
+    const a = document.activeElement;
+    if (!onScreen('moestuin') || (a && a !== document.body && (!a.closest('#screen-moestuin') || (!a.disabled && !a.hidden && a.isConnected)))) return;
+    $('#ms-options button:not(:disabled):not([hidden]), #ms-beds button:not(:disabled)')?.focus({ preventScroll: true });
+  }
+
+  function render() {
+    if (!game) return;
+    $('#ms-sub').textContent = t('moestuin.age', { age: TIERS[game.tier].age });
+    $('#ms-title').textContent = t('moestuin.title', { n: Number(game.roundId.split('-')[1]) });
+    $('#ms-say').textContent = game.line ? game.line() : ask();
+    $('#ms-say').classList.toggle('why', !!game.line);
+    renderDots();
+    const s = step();
+    if (!s || game.done) return;
+    const right = answerOf(s, game.st.placed);
+    if (s.kind === 'tool') {
+      const bed = $('#ms-beds .ms-bed');
+      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage)}</span>`;
+      bed.setAttribute('aria-label', t('moestuin.bedAria', { veg: vegName(s.veg), stage: stageName(game.stage) }));
+      for (const b of document.querySelectorAll('#ms-options .ms-tool')) {
+        const tool = b.dataset.choice;
+        b.querySelector('.ms-name').textContent = toolName(tool);
+        b.setAttribute('aria-label', toolName(tool));
+        mark(b, tool, right);
+      }
+    } else if (s.kind === 'bed') {
+      const card = $('#ms-options .ms-card');
+      card.querySelector('.ms-name').textContent = toolName(s.tool);
+      card.setAttribute('aria-label', toolName(s.tool));
+      card.classList.toggle('given', game.waiting);
+      for (const b of document.querySelectorAll('#ms-beds .ms-bed')) {
+        const k = Number(b.dataset.choice);
+        const bd = s.beds[k];
+        b.querySelector('.ms-bed-art').innerHTML = bedSvg(bd.veg, game.stages[k]);
+        b.querySelector('.ms-name').textContent = vegName(bd.veg);
+        b.setAttribute('aria-label', t('moestuin.bedAria', { veg: vegName(bd.veg), stage: stageName(game.stages[k]) }));
+        mark(b, k, right);
+      }
+    } else {
+      const slots = document.querySelectorAll('#ms-beds .ms-slot');
+      slots.forEach((slot, k) => {
+        const c = k < game.st.placed ? s.cards[k] : null;
+        slot.innerHTML = c ? `<span class="ms-life-art">${lifeSvg(s.veg, c)}</span>` : `<span class="ms-slot-num" aria-hidden="true">${k + 1}</span>`;
+        slot.classList.toggle('filled', !!c);
+        slot.setAttribute('aria-label', c ? t('moestuin.slotAria', { n: k + 1, card: t(`moestuin.life.${c}`) }) : t('moestuin.slotEmpty', { n: k + 1 }));
+      });
+      for (const b of document.querySelectorAll('#ms-options .ms-life')) {
+        const c = b.dataset.choice;
+        const placed = s.cards.indexOf(c) < game.st.placed;
+        b.hidden = placed;
+        b.setAttribute('aria-label', t(`moestuin.life.${c}`));
+        mark(b, c, right);
+      }
+    }
+  }
+
+  /** A choice's button: quiet once tried for this step, glowing when it is the right one after two tries. */
+  function mark(b, choice, right) {
+    const tried = game.st.tried.includes(choice);
+    b.classList.toggle('tried', tried && !game.waiting);
+    b.disabled = (tried && !game.waiting) || game.waiting;
+    b.classList.toggle('help', game.st.help && !game.waiting && choice === right);
+  }
+
+  function renderDots() {
+    const box = $('#ms-dots');
+    box.textContent = ''; // Groeiend plantje of diertje puts its plant back itself (groeibeloning-ui.js)
+    for (let k = 0; k < ROUND_LEN; k++) {
+      const d = document.createElement('span');
+      const r = game.results[k];
+      d.className = `klok-dot${r === true ? ' good' : r === false ? ' bad' : ''}${k === game.i && !game.done ? ' now' : ''}`;
+      box.appendChild(d);
+    }
+    box.setAttribute('aria-label', t('moestuin.dots', { done: Math.min(game.i, ROUND_LEN), total: ROUND_LEN }));
+  }
+
+  // ---------- a choice ----------
+
+  function pick(choice, fromDrag = false) {
+    if (!game || game.done || game.waiting) return false;
+    const s = step();
+    const r = decide(s, game.st, choice);
+    if (r.again) return false;
+    if (!fromDrag) tap();
+    sfx.unlock();
+    if (r.counted) game.mistakes++;
+    game.st = r.st;
+    if (!r.right) {
+      game.line = () => (s.kind === 'tool' ? t('moestuin.noTool', { tool: toolName(choice) }) : s.kind === 'bed' ? t('moestuin.noBed') : t('moestuin.noCard'));
+      sfx.boop();
+      render();
+      keepFocus();
+      return true;
+    }
+    sfx.plink();
+    if (s.kind === 'tool') game.stage = after(game.stage);
+    if (s.kind === 'bed') game.stages[choice] = after(game.stages[choice]);
+    if (!r.done) {
+      game.line = null;
+      render();
+      keepFocus();
+      return true;
+    }
+    game.results[game.i] = !game.st.counted;
+    game.waiting = true;
+    game.line = () => (s.kind === 'order' ? t(`moestuin.yesOrder.${s.veg}`) : t(`moestuin.yes.${s.kind === 'tool' ? answerOf(s) : s.tool}`)); // a closure: a language change says it again in the new language
+    grow.step(); // the step is done: the plant grows (never on a mistake)
+    render();
+    keepFocus();
+    later(NEXT_MS, next);
+    return true;
+  }
+
+  function next() {
+    clearTimer();
+    game.waiting = false;
+    game.i++;
+    game.st = startStep();
+    game.line = null;
+    if (game.i >= ROUND_LEN) {
+      finish();
+      return;
+    }
+    setStage();
+    build();
+  }
+
+  function finish() {
+    game.done = true;
+    const n = starsFor(game.mistakes);
+    store.recordStars(meta.id, game.roundId, n);
+    build();
+    sfx.chime();
+    const g = game;
+    const buttons = [];
+    let text = t('moestuin.winText');
+    const nx = nextRoundId(g.roundId);
+    if (nx && !locked(nx.split('-')[0])) buttons.push([t('moestuin.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
+    else if (nx) {
+      text = `${text} ${t('moestuin.lastFree')}`;
+      buttons.push([t('moestuin.more'), 'big primary', () => (shell.show('moestuin-menu'), offer())]);
+    }
+    buttons.push([t('moestuin.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+    buttons.push([t('moestuin.rounds'), 'big secondary', () => shell.show('moestuin-menu')]);
+    shell.showOverlay(grow.endCard({
+      art: `<span class="ms-ov-end"><span class="ms-ov-veg">${['wortel', 'kool', 'pompoen'].map((v) => `<span>${lifeSvg(v, 'oogst')}</span>`).join('')}</span><span class="ms-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
+      title: t(`moestuin.win${n}`),
+      text,
+      buttons,
+    }));
+  }
+
+  function nextRoundId(id) {
+    const [tier, r] = id.split('-');
+    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
+    const k = TIER_IDS.indexOf(tier);
+    return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
+  }
+
+  // ---------- dragging (a tool to the bed at 4-5, the tool to a bed at 5-6) ----------
+
+  let dragEnded = 0;
+  let dragged = null;
+  const wasDrag = (el = null) => performance.now() - dragEnded < 400 && (!el || el === dragged);
+  function zoneUnder(x, y) {
+    for (const z of document.querySelectorAll('#screen-moestuin [data-zone]')) {
+      const r = z.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return z;
+    }
+    return null;
+  }
+  function endDrag(drop, e = null) {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', onUp);
+    window.removeEventListener('pointercancel', onCancel);
+    for (const z of document.querySelectorAll('#screen-moestuin [data-zone].over')) z.classList.remove('over');
+    d.el.classList.remove('held');
+    if (!d.moved) return;
+    dragEnded = performance.now();
+    dragged = d.el;
+    d.el.style.removeProperty('transform');
+    if (!drop || !e || !game) return;
+    const z = zoneUnder(e.clientX, e.clientY);
+    const s = step();
+    if (!z || !s) return;
+    if (s.kind === 'tool' && z.dataset.zone === 'bed') pick(d.el.dataset.choice, true);
+    else if (s.kind === 'bed' && z.dataset.zone !== 'bed') pick(Number(z.dataset.zone), true);
+  }
+  function onMove(e) {
+    if (!drag || e.pointerId !== drag.id) return;
+    const dx = e.clientX - drag.x0;
+    const dy = e.clientY - drag.y0;
+    if (!drag.moved && Math.hypot(dx, dy) < MOVE_START) return;
+    if (!drag.moved) {
+      drag.moved = true;
+      drag.el.classList.add('held');
+    }
+    e.preventDefault();
+    drag.el.style.transform = `translate(${dx}px, ${dy}px)`;
+    const over = zoneUnder(e.clientX, e.clientY);
+    for (const z of document.querySelectorAll('#screen-moestuin [data-zone]')) z.classList.toggle('over', z === over && !z.disabled);
+  }
+  const onUp = (e) => e.pointerId === drag?.id && endDrag(true, e);
+  const onCancel = (e) => e.pointerId === drag?.id && endDrag(false);
+  $('#screen-moestuin').addEventListener('pointerdown', (e) => {
+    const el = e.target.closest('.ms-drag');
+    if (!el || drag || !game || game.waiting || game.done || el.disabled || (e.pointerType === 'mouse' && e.button !== 0)) return;
+    drag = { id: e.pointerId, el, x0: e.clientX, y0: e.clientY, moved: false };
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onCancel);
+  });
+
+  return {
+    async init() {
+      return true;
+    },
+    open() {
+      shell.show('moestuin-menu');
+    },
+    leave,
+    testHook() {
+      return {
+        state: () => {
+          if (!game) return null;
+          const s = step();
+          return {
+            tier: game.tier,
+            roundId: game.roundId,
+            i: game.i,
+            step: s ? JSON.parse(JSON.stringify(s)) : null,
+            right: s ? answerOf(s, game.st.placed) : null,
+            placed: game.st.placed,
+            tried: game.st.tried.slice(),
+            help: game.st.help,
+            mistakes: game.mistakes,
+            waiting: game.waiting,
+            done: game.done,
+            line: game.line && game.line(),
+            grow: grow.state(),
+          };
+        },
+        start: (id) => startRound(id),
+        pick: (c) => pick(c),
+        next: () => game?.waiting && next(),
+        stars: () => stars(),
+      };
+    },
+  };
+}

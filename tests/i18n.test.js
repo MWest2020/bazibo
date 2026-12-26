@@ -95,6 +95,10 @@ import { TRACK_IDS as DJ_TRACKS } from '../web/games/dj/mix.js';
 import '../web/games/afval/strings.js';
 import '../web/games/voeren/strings.js';
 import '../web/games/eieren/strings.js';
+import '../web/games/moestuin/strings.js';
+import '../web/games/trekker/strings.js';
+import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS } from '../web/games/moestuin/rules.js';
+import { THINGS as TK_THINGS } from '../web/games/trekker/rules.js';
 import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
 import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
 import { askableFoods as voAskable } from '../web/games/voeren/rules.js';
@@ -387,6 +391,15 @@ test('every key used in index.html and in the code exists', () => {
   for (const n of [1, 2, 3]) used.add(`voeren.win${n}`).add(`eieren.win${n}`);
   for (const id of EG_TIERS) used.add(`eieren.tier.${id}`).add(`eieren.how.${id}`);
   for (const k of EG_KINDS) used.add(`eieren.kind.${k}`);
+  // Moestuin and Trekkerroute: built as t(`${game}.${kind}.${id}`)
+  for (const id of MS_TIERS) used.add(`moestuin.tier.${id}`).add(`moestuin.how.${id}`);
+  for (const v of MS_VEG) used.add(`moestuin.veg.${v}`).add(`moestuin.askTool.${v}`).add(`moestuin.askOrder.${v}`).add(`moestuin.yesOrder.${v}`);
+  for (const st of MS_STAGES) used.add(`moestuin.stage.${st}`);
+  for (const tool of MS_TOOLS) used.add(`moestuin.tool.${tool}`).add(`moestuin.yes.${tool}`).add(`moestuin.askBed.${tool}`);
+  for (const c of MS_LIFE) used.add(`moestuin.life.${c}`);
+  for (const n of [1, 2, 3]) used.add(`moestuin.win${n}`).add(`trekker.win${n}`);
+  for (const k of [...TK_THINGS, 'grass', 'tractor', 'barn', 'gate', 'gateOpen', 'route']) used.add(`trekker.cell.${k}`);
+  for (const k of ['thing', 'far', 'gates']) used.add(`trekker.no.${k}`);
   for (const id of AFVAL_BINS) used.add(`afval.bin.${id}`).add(`afval.not.${id}`);
   for (const n of [1, 2, 3]) used.add(`afval.win${n}`).add(`schenken.win${n}`);
   for (const id of SCHENKEN_TIERS) used.add(`schenken.tier.${id}`);

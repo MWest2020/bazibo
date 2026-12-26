@@ -68,6 +68,8 @@ import { tileSvg as dj } from '../web/games/dj/art.js';
 import { tileSvg as afval } from '../web/games/afval/art.js';
 import { tileSvg as voeren } from '../web/games/voeren/art.js';
 import { tileSvg as eieren } from '../web/games/eieren/art.js';
+import { tileSvg as moestuin } from '../web/games/moestuin/art.js';
+import { tileSvg as trekker } from '../web/games/trekker/art.js';
 import { tileSvg as gevoelens } from '../web/games/gevoelens/art.js';
 import { tileSvg as schenken } from '../web/games/schenken/art.js';
 import { tileSvg as beweeg } from '../web/games/beweeg/art.js';
@@ -163,6 +165,8 @@ function drawTilePictures() {
     afval: afval(),
     voeren: voeren(),
     eieren: eieren(),
+    moestuin: moestuin(),
+    trekker: trekker(),
     gevoelens: gevoelens(),
     schenken: schenken(),
     beweeg: beweeg(),

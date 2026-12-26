@@ -22,7 +22,7 @@ const IDS = BANDS.map((b) => b.id);
 /** Each game's ages (README.md's table, checked by tests/ages.test.js); null: no age levels of its own, for all of
  *  Bazibo (always shown). A game not listed here is shown too. */
 export const GAME_AGES = Object.freeze({
-  klok: [5, 10], letters: [4, 7], doolhof: [4, 8], kangoeroe: [5, 8], tafels: [6, 10], keuken: [3, 10], afval: [3, 10], voeren: [3, 7], eieren: [3, 5],
+  klok: [5, 10], letters: [4, 7], doolhof: [4, 8], kangoeroe: [5, 8], tafels: [6, 10], keuken: [3, 10], afval: [3, 10], voeren: [3, 7], eieren: [3, 5], moestuin: [4, 7], trekker: [6, 10],
   winkel: [3, 10], kermis: [3, 10], kaart: [3, 12], kralen: [3, 10], gevoelens: [3, 10], planeten: [3, 10], verhalen: [3, 8],
   weetjes: [3, 10], uitleg: [3, 10], dogudoku: [5, 10], picturedoku: [3, 10], memory: [3, 10], legpuzzel: [3, 10], schuif: [3, 10], verschillen: [3, 10], verstop: [3, 7],
   treintje: [3, 10], codeer: [3, 10], puntjes: [3, 10], elastiek: [3, 10], mollen: [3, 10], groei: [3, 10], schenken: [3, 10], woordzoeker: [4, 10], zweeds: [4, 10], vier: [3, 10], dammen: null,

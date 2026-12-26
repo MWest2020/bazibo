@@ -69,6 +69,8 @@ row in the README's games table.
 - [Afval sorteren / Sort the Rubbish](games/afval.md) (`afval`)
 - [Dieren voeren / Feed the Animals](games/voeren.md) (`voeren`)
 - [Eieren rapen / Collect the Eggs](games/eieren.md) (`eieren`)
+- [Moestuin / Vegetable Garden](games/moestuin.md) (`moestuin`)
+- [Trekkerroute / Tractor Route](games/trekker.md) (`trekker`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
 - [Zweedse puzzel / Picture Crossword](games/zweeds.md) (`zweeds`)
