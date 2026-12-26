@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6268c3c4ca';
+const VERSION = 'bubbels-456de4328d';
 const ASSETS = [
   './',
   'index.html',
@@ -617,7 +617,7 @@ const HASHES = {
   'js/i18n.js': 'e061148dfd400f4a',
   'js/en-us.js': 'c191c4ced92971ef',
   'js/games.js': 'e1debf2e4b322e85',
-  'js/release.js': 'eef46167d18a2dbc',
+  'js/release.js': '12d79c5501b16ee4',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -902,10 +902,10 @@ const HASHES = {
   'games/puntjes/strings.js': 'f9da61e663448679',
   'games/elastiek/art.js': '935faf9ff5e22e31',
   'games/elastiek/elastiek.css': '3b1c4da134c1e9a8',
-  'games/elastiek/elastiek.js': 'e4b38d007c4c6bfb',
+  'games/elastiek/elastiek.js': '9b736363239ff966',
   'games/elastiek/meta.js': '2da90ea74d9b82d4',
   'games/elastiek/rounds.js': '1056166e5589bffd',
-  'games/elastiek/rules.js': '950307f47f62b359',
+  'games/elastiek/rules.js': 'a1722cf1ed4bed98',
   'games/elastiek/strings.js': 'a75cc0f29a7a6087',
   'games/blokken/art.js': '866130fe772cf4f6',
   'games/blokken/blokken.css': '6ef12f6699d4a856',

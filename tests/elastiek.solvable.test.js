@@ -104,6 +104,45 @@ function followHelp(round, n, pins = [], board = newBoard()) {
   return { ok: false, why: 'lost' };
 }
 
+/** As before round 2 (the flag 'elastiek-losmaken' off): taps only lay pins, the help never asks to let go. */
+function followHelpBefore(round, n, pins = []) {
+  let board = newBoard();
+  const history = [];
+  for (const p of pins) {
+    history.push(board);
+    board = touchPin(board, p, 'red').board;
+  }
+  for (let step = 0; step < 200; step++) {
+    const h = nextHint(board, round, n, { letGo: false });
+    assert.ok(!h.release);
+    if (h.undo) {
+      board = history.pop();
+      continue;
+    }
+    const r = touchPin(board, h.pin, 'blue', { shorten: false });
+    history.push(board);
+    board = r.board;
+    if (r.event === 'close') return check(board.bands[board.bands.length - 1].pins, round);
+  }
+  return { ok: false, why: 'lost' };
+}
+
+test("with the flag 'elastiek-losmaken' off the help leads to every shape as before", () => {
+  let starts = 0;
+  for (const tier of TIER_IDS) {
+    const n = TIERS[tier].size;
+    ROUNDS[tier].forEach((round, i) => {
+      assert.deepEqual(followHelpBefore(round, n), { ok: true });
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const astray = [x + 1 < n ? x + 1 : x - 1, y];
+        assert.deepEqual(followHelpBefore(round, n, [[x, y], astray]), { ok: true }, `${tier}-${i + 1} from ${x},${y}`);
+        starts++;
+      }
+    });
+  }
+  console.log(`elastiek: with the flag off the help led ${starts} started bands to their shape`);
+});
+
 test('the help leads to the shape from an empty board and from a band that went astray', () => {
   let starts = 0;
   for (const tier of TIER_IDS) {

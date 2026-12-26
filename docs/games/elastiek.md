@@ -16,7 +16,8 @@ Band Board, DE Gummibandbrett, FR Planche à élastiques, ES Tablero de gomas.
 - **Stretching a band.** A finger on a pin and a drag: the band follows the finger and hooks onto every pin it comes
   close to (`hookAt` in `rules.js`; the reach per age, `HOOKS`: 0.42 of a step for 3-5 and the small free board, 0.40
   for 6-7, 0.36 (`HOOK`) for 8-10 and the big free board, where the pins are close). Or tap the pins one by one.
-- **Round 2 of the stretch** (Mark, mail of 26 Dec 2026, 11:05: "Elastiekjes beter maar niet helemaal. Misschien waar
+- **Round 2 of the stretch** (behind the flag `'elastiek-losmaken'`, `'test'`: on acceptance only; off, the game plays
+  exactly as before, with `HOOK` for every age and `PASS_GAP_BEFORE`; this and the next point) (Mark, mail of 26 Dec 2026, 11:05: "Elastiekjes beter maar niet helemaal. Misschien waar
   hij vastloopt ook los kunnen maken? Maar zeker ruimte voor verbetering in standaardfunctionaliteit. Getest vorm 9,
   leeftijd 6-7."). Measured on acceptance with a finger as imprecise as a young child's (by real touch at 390 x 844, a
   side bowed by about a tenth of a step, corners rounded a little): 6-7 #4, #6, #7 and #9 closed with a corner too many

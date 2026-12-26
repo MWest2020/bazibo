@@ -159,7 +159,7 @@ const copyBoard = (b) => ({ bands: b.bands.map((x) => ({ ...x, pins: x.pins.map(
  * Returns { board, event }: 'start', 'add', 'close', 'back' (the last pin taken off: back on the pin before it),
  * 'shorten', or nothing changed: 'same' (the pin it is on now), 'used' (a pin the band already goes round).
  */
-export function touchPin(board, pin, colour = COLOURS[0]) {
+export function touchPin(board, pin, colour = COLOURS[0], { shorten = true } = {}) {
   const open = openBand(board);
   if (!open) {
     const next = copyBoard(board);
@@ -175,7 +175,7 @@ export function touchPin(board, pin, colour = COLOURS[0]) {
     return { board: next, event: 'close' };
   }
   if (pins.some((p) => samePin(p, pin))) return { board, event: 'used' };
-  if (pins.length >= 2 && onSegment(pins[pins.length - 2], pin, pins[pins.length - 1])) {
+  if (shorten && pins.length >= 2 && onSegment(pins[pins.length - 2], pin, pins[pins.length - 1])) {
     const next = copyBoard(board);
     const o = openBand(next);
     o.pins[o.pins.length - 1] = [pin[0], pin[1]];
@@ -391,7 +391,9 @@ function passGeom(a, p, b, path) {
   for (const q of path) if (Math.hypot(q[0] - p[0], q[1] - p[1]) < PASS_NEAR) dev = Math.max(dev, (cross(a, b, q) / len) * Math.sign(side));
   return { gap, dev };
 }
-const passedPlain = (g) => g.gap < PASS_GAP && g.dev < g.gap / 2;
+const passedPlain = (g, gapMax = PASS_GAP) => g.gap < gapMax && g.dev < g.gap / 2;
+/** Until round 2 (and with the flag 'elastiek-losmaken' off): only pins closer than HOOK could be ones passed. */
+export const PASS_GAP_BEFORE = HOOK;
 
 /**
  * Whether pin p, hooked by a stretching finger between band pin a and the pin b it hooks next, was only passed (Mark,
@@ -425,7 +427,7 @@ function fitsPlaces(board, bi, places) {
  * it does not, pins up to PASS_WIDE beside the line go unless the finger came onto them (PASS_ON); when only the band
  * with them follows, they stay; otherwise as without a round.
  */
-export function passedRun(board, p, hooked, path, colour = COLOURS[0], places = null) {
+export function passedRun(board, p, hooked, path, colour = COLOURS[0], places = null, passGap = PASS_GAP) {
   const open = openBand(board);
   if (!open) return 0;
   const bi = board.bands.indexOf(open);
@@ -445,7 +447,7 @@ export function passedRun(board, p, hooked, path, colour = COLOURS[0], places = 
     for (let j = 0; j < k; j++) without = dropLast(without);
     const next = touchPin(without, p, colour);
     if (next.event !== 'add' && next.event !== 'close') continue;
-    let ok = geos.every(passedPlain);
+    let ok = geos.every((g) => passedPlain(g, passGap));
     if (places?.length) {
       const kept = touchPin(board, p, colour);
       const fw = fitsPlaces(next.board, bi, places);
@@ -465,12 +467,12 @@ export const newTrail = (q, last) => ({ last, path: [q], hooked: new Map() });
 
 /** One point of a stretching finger: null, or { pin, letGo } when it hooks `pin` now after letting go of `letGo` pins
  *  it only passed (`passedRun`). `snap`: the finger is lifted here, so a pin a little further than its reach counts. */
-export function stretchStep(board, trail, q, n, { colour = COLOURS[0], hook = HOOK, places = null, snap = false } = {}) {
+export function stretchStep(board, trail, q, n, { colour = COLOURS[0], hook = HOOK, places = null, snap = false, passGap = PASS_GAP } = {}) {
   trail.path.push(q);
   const p = hookAt(q, n, trail.last, snap ? hook + SNAP_MORE : hook);
   if (!p) return null;
   trail.last = p;
-  return { pin: p, letGo: passedRun(board, p, trail.hooked, trail.path, colour, places) };
+  return { pin: p, letGo: passedRun(board, p, trail.hooked, trail.path, colour, places, passGap) };
 }
 
 /** The trail after a pin was let go (`before`: the open band's last pin then). */
@@ -493,7 +495,7 @@ export function trailTouched(trail, pin, event, before) {
  * band on a pin a little further off too. With `trail` (the result of a stretch before) the finger carries on from
  * the band's end where it was lifted. For the tests; returns { board, event, events, trail }.
  */
-export function stretch(board, points, n, { colour = COLOURS[0], grab = 0.7, hook = HOOK, places = null, snap = false, trail = null } = {}) {
+export function stretch(board, points, n, { colour = COLOURS[0], grab = 0.7, hook = HOOK, places = null, snap = false, trail = null, passGap = PASS_GAP, shorten = true } = {}) {
   const q0 = points[0];
   let r = { board, event: 'same' };
   const events = [];
@@ -503,7 +505,7 @@ export function stretch(board, points, n, { colour = COLOURS[0], grab = 0.7, hoo
     const lastPin = open?.pins[open.pins.length - 1];
     const near = [Math.max(0, Math.min(n - 1, Math.round(q0[0]))), Math.max(0, Math.min(n - 1, Math.round(q0[1])))];
     const last = lastPin && Math.hypot(q0[0] - lastPin[0], q0[1] - lastPin[1]) < grab ? lastPin : near;
-    r = touchPin(board, last, colour);
+    r = touchPin(board, last, colour, { shorten });
     events.push(r.event);
     board = r.board;
     trail = newTrail(q0, last);
@@ -512,7 +514,7 @@ export function stretch(board, points, n, { colour = COLOURS[0], grab = 0.7, hoo
   const rest = points.slice(1);
   rest.forEach((q, j) => {
     if (r.event === 'close') return;
-    const step = stretchStep(board, trail, q, n, { colour, hook, places, snap: snap && j === rest.length - 1 });
+    const step = stretchStep(board, trail, q, n, { colour, hook, places, snap: snap && j === rest.length - 1, passGap });
     if (!step) return;
     for (let k = step.letGo; k > 0; k--) {
       const pins = openBand(board).pins;
@@ -521,7 +523,7 @@ export function stretch(board, points, n, { colour = COLOURS[0], grab = 0.7, hoo
       events.push('passed');
     }
     const before = openBand(board)?.pins;
-    r = touchPin(board, step.pin, colour);
+    r = touchPin(board, step.pin, colour, { shorten });
     board = r.board;
     events.push(r.event);
     trailTouched(trail, step.pin, r.event, before);
@@ -641,9 +643,18 @@ function follow(pins, place) {
  * place), or { undo: true, place } when nothing else helps (take the last bit off with the undo button). A new band's
  * first pin is never a corner of a band that did not fit (a tap there lets that band go).
  */
-export function nextHint(board, round, n) {
+export function nextHint(board, round, n, { letGo = true } = {}) {
   const places = placements(round, n);
   const open = openBand(board);
+  if (!letGo) {
+    // as until round 2 (the flag 'elastiek-losmaken' off): no band lets go by a tap
+    if (!open) return { pin: corners(places[0])[0], place: places[0] };
+    for (const place of places) {
+      const f = follow(open.pins, place);
+      if (f) return { pin: f.next, place };
+    }
+    return { undo: true, place: places[0] };
+  }
   if (!open) {
     const loose = looseBands(board, round);
     for (let k = loose.length - 1; k >= 0; k--) {

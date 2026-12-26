@@ -30782,7 +30782,7 @@ def elastiek_losmaken(browser, base, problems):
     label = "elastiek losmaken"
     for w, h in ((390, 844), (768, 1024)):
         lab = f"{label} {w}x{h}"
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, touch=True, release=ELASTIEK_ON)
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, touch=True, release={**ELASTIEK_ON, "elastiek-losmaken": True})
 
         def fresh(size="s9"):
             page.evaluate(f"window.__bubbels.elastiek.startFree('{size}')")

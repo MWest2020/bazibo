@@ -2,7 +2,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { corners, canon, toOrigin, sameShape, turnedShape, check, touchPin, tapPin, releasePin, movePin, reverseOpen, looseBands, dropLast, sameBoard, newBoard, openBand, removeBand, recolour, bandAt, bandWithPin, starsFor, helpAfter, nextHint, placements, mirror, COLOURS, FREE, TIERS, HOOK, HOOKS, hookFor, SNAP_MORE, PASS_GAP, PASS_WIDE, hookAt, passedBy, stretch } from '../web/games/elastiek/rules.js';
+import { corners, canon, toOrigin, sameShape, turnedShape, check, touchPin, tapPin, releasePin, movePin, reverseOpen, looseBands, dropLast, sameBoard, newBoard, openBand, removeBand, recolour, bandAt, bandWithPin, starsFor, helpAfter, nextHint, placements, mirror, COLOURS, FREE, TIERS, HOOK, HOOKS, hookFor, SNAP_MORE, PASS_GAP, PASS_WIDE, hookAt, passedBy, stretch, PASS_GAP_BEFORE } from '../web/games/elastiek/rules.js';
 import { ROUNDS } from '../web/games/elastiek/rounds.js';
 import { BAND } from '../web/games/elastiek/art.js';
 import { meta } from '../web/games/elastiek/meta.js';
@@ -440,4 +440,26 @@ test('kind words in every language: never wrong or lost', () => {
       assert.doesNotMatch(T[lang][k], re, `${lang} ${k}`);
     }
   }
+});
+
+test("with the flag 'elastiek-losmaken' off the board plays as before round 2 (the kill switch)", () => {
+  const before = { hook: HOOK, passGap: PASS_GAP_BEFORE, shorten: false };
+  assert.equal(PASS_GAP_BEFORE, HOOK);
+  // one across and two down bowed 0.1 hooked the pin beside it, as on 26 Dec 2026 (round 1); round 2 lays one band
+  const bowed = finger([[1, 1], [2, 3]], 0.1);
+  assert.notDeepEqual(bends(openBand(stretch(newBoard(), bowed, 7, before).board).pins), [[1, 1], [2, 3]]);
+  assert.deepEqual(bends(openBand(stretch(newBoard(), bowed, 7).board).pins), [[1, 1], [2, 3]]);
+  // the steep side as in round 1
+  assert.deepEqual(bends(openBand(stretch(newBoard(), finger([[1, 1], [3, 4]]), 7, before).board).pins), [[1, 1], [3, 4]]);
+  // a tapped side folds back as before
+  const t = touchPin(touchPin(newBoard(), [0, 2]).board, [4, 2]).board;
+  assert.equal(touchPin(t, [3, 2], 'red', { shorten: false }).event, 'add');
+  // the help never asks to let go
+  const round = ROUNDS.t1[0];
+  let b = newBoard();
+  for (const p of [[1, 1], [1, 0], [2, 1], [2, 2]]) b = touchPin(b, p).board;
+  assert.ok(nextHint(b, round, 5, { letGo: false }).undo);
+  assert.ok(nextHint(b, round, 5).release);
+  const wrong = lay([[1, 1], [3, 1], [3, 3], [1, 3]]);
+  assert.deepEqual(nextHint(wrong, round, 5, { letGo: false }).pin, corners(placements(round, 5)[0])[0]);
 });
