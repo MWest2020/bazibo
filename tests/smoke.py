@@ -35401,6 +35401,118 @@ def speelplek_fijn(browser, base, problems):
         ctx.close()
 
 
+def speelplek_boerderij(browser, base, problems):
+    """Speelplek's farm ('speelplek-boerderij', Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij."), at 390x844.
+    Off: three places, no farm button. On, without the full version: the farm's button has a padlock and offers only OK.
+    On, with the full version: the farm by day (shot, axe), every fixed thing opens by a real tap and says so, the tractor
+    drives over with Punt in it (and back), a real finger drags the cow into the open barn and an egg into the basket,
+    nothing under 44 px, by night (shot), and the farm is kept after a reload."""
+    label = "speelplek boerderij"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**SP_ON, "speelplek-boerderij": False})
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(200)
+    if page.evaluate("window.__bubbels.speelplek.places()") != ["huis", "tuin", "straat"] or page.locator("#sp-places .sp-place[data-place='boerderij']").count():
+        problems.append(f"{label}: off, the places are {page.evaluate('window.__bubbels.speelplek.places()')}")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**SP_ON, "speelplek-boerderij": True})
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    farm = page.locator("#sp-places .sp-place[data-place='boerderij']")
+    if not farm.count() or not farm.locator(".sp-lock").count():
+        problems.append(f"{label}: without the full version the farm has no padlock")
+    else:
+        farm.tap()
+        page.wait_for_timeout(200)
+        if sp_state(page)["scene"] != "huis" or not where(page)[1]:
+            problems.append(f"{label}: a locked farm opens {sp_state(page)['scene']} or offers nothing")
+        else:
+            page.screenshot(path=str(SHOTS / "speelplek-boerderij-locked-390x844.png"))
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+    bz_done(label + " locked", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={**SP_ON, "speelplek-zon": True, "speelplek-fijn": True, "speelplek-boerderij": True})
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    page.locator("#sp-places .sp-place[data-place='boerderij']").tap()
+    page.wait_for_timeout(250)
+    st = sp_state(page)
+    if st["scene"] != "boerderij":
+        problems.append(f"{label}: the farm button opens {st['scene']}")
+        ctx.close()
+        return
+    page.screenshot(path=str(SHOTS / "speelplek-boerderij-day-390x844.png"))
+    vm_axe(page, "speelplek-boerderij", problems)
+    small = page.eval_on_selector_all("#sp-things .sp-thing, #sp-fixed .sp-fix", "els => els.map((e) => [e.dataset.id, Math.round(e.getBoundingClientRect().width), Math.round(e.getBoundingClientRect().height)]).filter(([, a, b]) => a < 44 || b < 44)")
+    if small:
+        problems.append(f"{label}: under 44 px {small}")
+    punt0 = st["at"]["blokje"]["x"]
+    for fid in ("stal", "kippenhok", "moestuin", "trekker"):
+        sp_tap_free(page, sp_fix(fid), f"{label} {fid}", problems)
+        page.wait_for_timeout(250)
+        if not sp_state(page)["open"].get(fid) or not page.inner_text("#sp-say").strip():
+            problems.append(f"{label}: a tap on {fid} does not open it")
+    page.wait_for_timeout(1500)  # the tractor's drive
+    st = sp_state(page)
+    if st["at"]["blokje"]["x"] != punt0 + 64 or st["things"]["blokje"]["on"] != "trekker" or st["at"]["zonnehoed"]["x"] != punt0 + 64:
+        problems.append(f"{label}: Blokje (and the hat) did not ride along: {st['at']['blokje']} (was x {punt0})")
+    if st["things"]["varken"]["on"] != "stal" or st["at"]["varken"]["hidden"] or st["at"]["punt"]["hidden"]:
+        problems.append(f"{label}: the pig and Punt are not seen in the open barn: {st['at']['varken']}, {st['at']['punt']}")
+    page.screenshot(path=str(SHOTS / "speelplek-boerderij-open-390x844.png"))
+    vm_axe(page, "speelplek-boerderij-open", problems)
+    # a real finger: the cow into the barn, an egg into the basket
+    for tid, holder, at in (("koe", "stal", (70, 360)), ("ei2", "mandje", None)):
+        a = sp_center(page, sp_thing(tid))
+        if at is None:
+            m = sp_state(page)["at"]["mandje"]
+            at = (m["x"], m["y"] - 30)
+        b = sp_xy(page, *at)
+        page.mouse.move(a[0], a[1])
+        page.mouse.down()
+        for k in range(1, 13):
+            page.mouse.move(a[0] + (b[0] - a[0]) * k / 12, a[1] + (b[1] - a[1]) * k / 12)
+            page.wait_for_timeout(16)
+        page.mouse.up()
+        page.wait_for_timeout(200)
+        if sp_state(page)["things"][tid]["on"] != holder:
+            problems.append(f"{label}: {tid} dragged into {holder}: {sp_state(page)['things'][tid]}")
+    sp_tap_free(page, sp_fix("trekker"), f"{label} trekker back", problems)
+    page.wait_for_timeout(1600)
+    if sp_state(page)["at"]["blokje"]["x"] != punt0:
+        problems.append(f"{label}: the tractor did not drive back: {sp_state(page)['at']['blokje']}")
+    page.locator("#sp-night").tap()
+    page.wait_for_timeout(200)
+    page.screenshot(path=str(SHOTS / "speelplek-boerderij-night-390x844.png"))
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.evaluate("window.__bubbels.speelplek.open()")
+    page.wait_for_timeout(250)
+    st = sp_state(page)
+    if st["scene"] != "boerderij" or st["things"]["koe"]["on"] != "stal" or st["things"]["ei2"]["on"] != "mandje":
+        problems.append(f"{label}: after a reload: {st['scene']}, {st['things'].get('koe')}, {st['things'].get('ei2')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # four place buttons: no name runs out of its button (de at 430x932 and 480x900, nl at 430x932; the review of #602)
+    for lang, w, h in (("de", 430, 932), ("de", 480, 900), ("nl", 430, 932), ("nl", 600, 900)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, release={**SP_ON, "speelplek-boerderij": True})
+        page.evaluate("window.__bubbels.speelplek.open()")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        over = page.evaluate("""[...document.querySelectorAll('#sp-places .sp-place')].map((b) => { const r = b.getBoundingClientRect(); const n = b.querySelector('.sp-place-name').getBoundingClientRect();
+          return [b.dataset.place, n.width > 2 && (n.right > r.right + 0.5 || n.left < r.left - 0.5), r.right > innerWidth + 0.5]; }).filter(([, a, c]) => a || c)""")
+        if over:
+            problems.append(f"{label} {lang} {w}x{h}: place names out of their buttons {over}")
+        ctx.close()
+
+
 def speelplek_layouts(browser, base, problems):
     """Every size, the full version, reduced motion: the place whole on screen and as big as the room allows, every
     thing inside it, the HUD, the places and every thing 44 px or more, no sideways scroll, nothing moving; the
@@ -38169,7 +38281,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn), "speelplek-fijn": (speelplek_fijn,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -38442,6 +38554,7 @@ FULL_RUN = [
     ("speelplek_full", speelplek_full),
     ("speelplek_layouts", speelplek_layouts),
     ("speelplek_fijn", speelplek_fijn),
+    ("speelplek_boerderij", speelplek_boerderij),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),
     ("fold_heads", fold_heads),
