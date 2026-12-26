@@ -132,6 +132,14 @@
   .ov-art .kr-ov-bird { width: 64px; height: 64px; }
 }
 
+/* the end card with the growing plant above the stars (Groeiend plantje, 'ouders-groeien') on upright phones up to 700
+   px high (360x640, 375x667, 320x568): Pip beside the stars, so the card never has to scroll (the review before live,
+   26 Dec 2026: Kralen's stars with Pip under them are about 90 px taller than Tafels' stars) */
+@media (orientation: portrait) and (max-height: 700px) {
+  .card.with-grow .ov-art .kr-ov-end { flex-direction: row; gap: 8px; }
+  .card.with-grow .ov-art .kr-ov-bird { width: 56px; height: 56px; }
+}
+
 /* very short sideways phones (568x320): Pip on the end card no taller than the stars, so the card
    needs no more room than without it */
 @media (orientation: landscape) and (max-height: 360px) {
