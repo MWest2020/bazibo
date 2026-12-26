@@ -174,8 +174,11 @@ export function createWiebijwie(shell) {
   function build() {
     const board = $('#wb-board');
     board.textContent = '';
-    board.dataset.cols = String(TIERS[game.tier].cols);
+    const cols = TIERS[game.tier].cols;
+    board.dataset.cols = String(cols);
     board.dataset.n = String(game.round.cards.length);
+    board.style.setProperty('--cols', String(cols));
+    board.style.setProperty('--rows', String(Math.ceil(game.round.cards.length / cols)));
     game.round.cards.forEach((animal, i) => {
       const b = document.createElement('button');
       b.type = 'button';

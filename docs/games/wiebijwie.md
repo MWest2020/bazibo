@@ -18,7 +18,8 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
 - The young are drawn with a baby's proportions (a bigger head and eye, a short body; the calf and the foal long legs)
   and smaller on their card than their mother, so a child tells them apart by shape and size, not only colour
   (`farm-art.js`; reviewed side by side for the farm place).
-- Three pairs at 3 (a 3 by 2 grid), four at 4 (4 by 2), six at 5 (4 by 3); six fixed rounds per age, the families and
+- Three pairs at 3 (two cards across, three down), four at 4 (two by four), six at 5 (three by four), as big as the
+  screen allows, on sky over grass; six fixed rounds per age, the families and
   places from the round's seed. The dots count the pairs found. Stars count the turns, never time: three in at most
   twice the pairs, two in three times, else one. The end card offers the next round, again and the rounds.
 

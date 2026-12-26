@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-6adf0dd16b';
+const VERSION = 'bubbels-7d1cbbb5f4';
 const ASSETS = [
   './',
   'index.html',
@@ -633,7 +633,7 @@ const HASHES = {
   './': 'd68beac02520baac',
   'index.html': 'd68beac02520baac',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': '17fa414223a57a98',
+  'css/groot.css': 'fa6d27e1dc62a92c',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1200,12 +1200,12 @@ const HASHES = {
   'games/eieren/strings.js': '782660e42ec4cd69',
   'games/wiebijwie/art.js': '31370af2d3f94060',
   'games/wiebijwie/meta.js': 'c8feeb7452277bca',
-  'games/wiebijwie/rules.js': 'c173866a07073087',
+  'games/wiebijwie/rules.js': '9619b9e0dc140375',
   'games/wiebijwie/strings.js': '3e10d9a00f449a6f',
-  'games/wiebijwie/wiebijwie.css': 'ff1a0b4ae085e66b',
-  'games/wiebijwie/wiebijwie.js': 'f0490f818996315d',
+  'games/wiebijwie/wiebijwie.css': 'a3c6efa36cb8a38b',
+  'games/wiebijwie/wiebijwie.js': 'f1c3a4e799374c77',
   'games/geluiden/art.js': '3952cab91e9d5dd7',
-  'games/geluiden/geluiden.css': '5332d820eaee2c26',
+  'games/geluiden/geluiden.css': 'aac1633fc5d0675e',
   'games/geluiden/geluiden.js': 'fd33fb98ea030a11',
   'games/geluiden/meta.js': '4af7d0e71081cc3a',
   'games/geluiden/rules.js': '5dedb3ed56585ba1',

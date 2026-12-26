@@ -37,13 +37,26 @@
 .wb-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
 /* the board on the farm: sky over grass in Speelplek's colours, the cards on it */
-.wb-board { flex: none; margin: auto 0; width: min(100%, 520px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: center; padding: 12px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 30%, #a7dc92 30%); }
-.wb-board[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wb-board {
+  --cols: 2;
+  --rows: 3;
+  flex: none;
+  margin: auto 0;
+  /* as big as the stage allows: the rows fit the height left under the line and the dots, upright */
+  width: min(100%, 460px, calc((100dvh - 250px) * var(--cols) / var(--rows) + 24px));
+  display: grid;
+  grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+  gap: 10px;
+  align-content: center;
+  padding: 12px;
+  border-radius: var(--bz-radius-xl);
+  background: linear-gradient(#cdeefc 0 22%, #a7dc92 22%);
+}
 .wb-card { aspect-ratio: 1; min-width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; perspective: 600px; touch-action: manipulation; border-radius: var(--bz-radius-l); }
 .wb-card[aria-disabled="true"] { cursor: default; }
 .wb-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
 .wb-back, .wb-face { position: absolute; inset: 0; display: block; border-radius: var(--bz-radius-l); overflow: hidden; backface-visibility: hidden; box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
-.wb-back { background: #f2cf6b; }
+.wb-back { background: #f2cf6b; box-shadow: var(--bz-edge-s) #d9a93c; }
 .wb-face { background: #ffffff; transform: rotateY(180deg); }
 .wb-back svg, .wb-face svg { width: 100%; height: 100%; display: block; }
 .wb-card.up .wb-inner { transform: rotateY(180deg); }
@@ -53,6 +66,6 @@
 }
 
 @media (orientation: landscape) and (max-height: 520px) {
-  .wb-board, .wb-board[data-cols="4"] { width: auto; height: auto; aspect-ratio: auto; grid-template-columns: repeat(6, minmax(0, 72px)); }
+  .wb-board, .wb-board[data-cols] { width: auto; grid-template-columns: repeat(6, minmax(0, 72px)); }
   .wb-board[data-n="8"] { grid-template-columns: repeat(4, minmax(0, 72px)); }
 }

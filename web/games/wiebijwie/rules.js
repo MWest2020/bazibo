@@ -17,11 +17,11 @@ export const familyOf = (animal) => FAMILIES.find((f) => f.mother === animal || 
 export const ANIMALS = Object.freeze(FAMILIES.flatMap((f) => [f.mother, f.young]));
 
 export const ROUNDS_PER_TIER = 6;
-/** The ages: how many pairs, and the grid on an upright phone (cols x rows). */
+/** The ages: how many pairs, and the grid on an upright phone (cols x rows: upright, so the cards are big). */
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '3', pairs: 3, cols: 3 }),
-  t2: Object.freeze({ age: '4', pairs: 4, cols: 4 }),
-  t3: Object.freeze({ age: '5', pairs: 6, cols: 4 }),
+  t1: Object.freeze({ age: '3', pairs: 3, cols: 2 }),
+  t2: Object.freeze({ age: '4', pairs: 4, cols: 2 }),
+  t3: Object.freeze({ age: '5', pairs: 6, cols: 3 }),
 });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
 
