@@ -65,6 +65,8 @@ import { meta as dj } from '../games/dj/meta.js';
 import { meta as afval } from '../games/afval/meta.js';
 import { meta as voeren } from '../games/voeren/meta.js';
 import { meta as eieren } from '../games/eieren/meta.js';
+import { meta as moestuin } from '../games/moestuin/meta.js';
+import { meta as trekker } from '../games/trekker/meta.js';
 import { meta as wiebijwie } from '../games/wiebijwie/meta.js';
 import { meta as geluiden } from '../games/geluiden/meta.js';
 import { meta as schenken } from '../games/schenken/meta.js';
@@ -174,6 +176,8 @@ export const GAMES = [
   { ...afval, status: 'ready' },
   { ...voeren, status: 'ready' },
   { ...eieren, status: 'ready' },
+  { ...moestuin, status: 'ready' },
+  { ...trekker, status: 'ready' },
   { ...wiebijwie, status: 'ready' },
   { ...geluiden, status: 'ready' },
   { ...winkel, status: 'ready' },
