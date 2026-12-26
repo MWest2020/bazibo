@@ -107,16 +107,17 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
   // 21 Dec 2026: Cortibo is er (beta) (Mark's mail of 21 Dec, 23-24 Dec) right behind it, in front of the reels too
   assert.equal(ids.indexOf('dec-23-cortibo-beta'), ids.indexOf('recap-2026-12-20') + 1, 'the Cortibo carousel after the Sunday recap');
   // 22 Dec 2026: the four new games (live 21 Dec, from 24 Dec) right behind it, in front of the reels too
-  assert.equal(ids.indexOf('dec-24-vier-spellen'), ids.indexOf('dec-23-cortibo-beta') + 1, 'the four-games carousel after the Cortibo carousel');
+  // 26 Dec 2026: the Sunday recap of 27 Dec (Mark's mail of 26 Dec, 09:53) right behind Cortibo, in front of the four games
+  assert.equal(ids.indexOf('recap-2026-12-27'), ids.indexOf('dec-23-cortibo-beta') + 1, 'the Sunday recap of 27 Dec after the Cortibo carousel');
+  assert.equal(ids.indexOf('dec-24-vier-spellen'), ids.indexOf('recap-2026-12-27') + 1, 'the four-games carousel after the recap');
   // 22 Dec 2026: Schuifpuzzel and the random word puzzles (live 22 Dec, from 25 Dec) right behind it, in front of the reels too
   assert.equal(ids.indexOf('dec-25-schuif-willekeurig'), ids.indexOf('dec-24-vier-spellen') + 1, 'the Schuifpuzzel carousel after the four-games carousel');
   assert.equal(ids.indexOf('dec-26-boekenplank-gratis'), ids.indexOf('dec-25-schuif-willekeurig') + 1, 'the Boekenplank carousel after the Schuifpuzzel carousel (23 Dec 2026)');
   assert.equal(ids.indexOf('dec-27-glijhockey-willekeurig'), ids.indexOf('dec-26-boekenplank-gratis') + 1, 'the Glijhockey carousel after the Boekenplank carousel (23 Dec 2026)');
   assert.equal(ids.indexOf('dec-28-voorlezen-verschillen'), ids.indexOf('dec-27-glijhockey-willekeurig') + 1, 'the Voorlezen carousel after the Glijhockey carousel (24 Dec 2026)');
-  assert.equal(ids.indexOf('dec-29-glijhockey-snel'), ids.indexOf('dec-28-voorlezen-verschillen') + 1, 'the Glijhockey Snel post after the Voorlezen carousel (25 Dec 2026)');
-  assert.equal(ids.indexOf('dec-30-secties'), ids.indexOf('dec-29-glijhockey-snel') + 1, 'the sections post after Glijhockey Snel (25 Dec 2026)');
-  assert.equal(ids.indexOf('dec-31-rusttafel-flipperkast'), ids.indexOf('dec-30-secties') + 1, 'the Rusttafel and Flipperkast carousel after the sections post (26 Dec 2026)');
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-31-rusttafel-flipperkast') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  // 26 Dec 2026: the recap of 27 Dec has Glijhockey Snel, the sections and the Rusttafel and Flipperkast: their own posts left the queue
+  for (const id of ['dec-29-glijhockey-snel', 'dec-30-secties', 'dec-31-rusttafel-flipperkast']) assert.ok(!ids.includes(id), `${id} is in the recap of 27 Dec`);
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-28-voorlezen-verschillen') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');
