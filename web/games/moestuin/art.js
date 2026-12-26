@@ -3,6 +3,7 @@
 // vegetable's life (seed, sprout, plant, harvest), the home tile and the how-to card. The vegetables are Speelplek's farm
 // art (speelplek/farm-art.js), in Mijn tuintje's style.
 import { FARM_ART } from '../speelplek/farm-art.js';
+import { friendSvg } from '../aankleden/art.js';
 
 const INK = '#28245c';
 const L = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
@@ -16,20 +17,48 @@ const sprout = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"
 const leaves = (x, y, s = 1) => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M0 0C-12 -4 -16 -16 -10 -22C-4 -18 -1 -10 0 0Z" fill="#7cc47a" ${LT}/><path d="M0 0C12 -4 16 -16 10 -22C4 -18 1 -10 0 0Z" fill="#7cc47a" ${LT}/><path d="M0 0C-3 -10 -2 -22 0 -28C2 -22 3 -10 0 0Z" fill="#63ad66" ${LT}/></g>`;
 const seeds = `${[30, 44, 58, 72].map((x) => `<ellipse cx="${x}" cy="55" rx="4.5" ry="1.8" fill="#5a3d28"/><path d="M${x - 2} 55.5C${x - 2} 52 ${x} 51 ${x + 2.4} 52.5C${x + 2.4} 55 ${x} 56 ${x - 2} 55.5Z" fill="#e8b84a" ${Lw(1.2)}/>`).join('')}`;
 
-/** What a grown vegetable looks like in its bed (the carrot's top, the cabbage, the pumpkin on its vine). */
-function grownIn(veg) {
-  if (veg === 'wortel') return `${[34, 50, 66].map((x) => `<path d="M${x - 5} 52Q${x} 60 ${x + 5} 52Z" fill="#ff8a3d" ${LT}/>${leaves(x, 50, 0.95)}`).join('')}`;
-  if (veg === 'kool') return put('kool', 50, 56, 1.3);
-  return `<path d="M20 52Q34 44 48 50" fill="none" stroke="#5fa84c" stroke-width="3"/>${leaves(26, 52, 0.6)}${put('pompoen', 56, 58, 1.25)}`;
+// The carrots stand in the soil (drawn before it, so only a little orange shoulder and their fronds show: the art review
+// said a taller orange top read as a flower pot); the harvest pulls them out, whole
+const CARROTS = [[30, 0], [46, 1], [62, 2]];
+const CARROT_S = 0.95;
+const CARROT_FOOT = 69.9; // the tip, inside the soil (its bottom edge is at 70): the top 5 units of orange show
+/** A carrot with full fronds (leaves() behind the farm carrot's own), standing on its tip. */
+const carrotAt = (x, y = CARROT_FOOT, s = CARROT_S) => `<g transform="translate(${x} ${y}) scale(${s})">${leaves(0, -25, 0.62)}${FARM_ART.wortel}</g>`;
+const vine = `<path d="M20 52Q34 44 48 50" fill="none" stroke="#5fa84c" stroke-width="3"/>${leaves(26, 52, 0.6)}`;
+
+/** Where the harvest basket stands (in front of the bed's right end) and where a vegetable sits in it. */
+export const BASKET = Object.freeze({ x: 73, y: 45, s: 0.5, veg: Object.freeze([88, 63]) });
+const basketBack = () => `<g transform="translate(${BASKET.x} ${BASKET.y}) scale(${BASKET.s})"><path d="M10 26Q30 0 50 26" fill="none" ${Lw(4)}/><path d="M10 26Q30 0 50 26" fill="none" stroke="#c98a5a" stroke-width="2"/></g>`;
+const basketFront = () => `<g transform="translate(${BASKET.x} ${BASKET.y}) scale(${BASKET.s})"><path d="M4 26H56L50 54H10Z" fill="#e9c38a" ${L}/><path d="M8 36H52M10 46H50M20 26L22 54M30 26V54M40 26L38 54" stroke="#c98a5a" stroke-width="2"/></g>`;
+/** The harvest in the basket: three carrots leaning, the cabbage or the pumpkin sticking out over the rim. */
+function inBasket(veg) {
+  const [x, y] = BASKET.veg;
+  if (veg === 'wortel') return [[-4, -14], [0, 0], [4, 14]].map(([dx, r]) => `<g transform="translate(${x + dx} ${y + 2}) rotate(${r}) scale(0.6)">${FARM_ART.wortel}</g>`).join('');
+  return put(veg, x, y, veg === 'kool' ? 0.62 : 0.6);
 }
 
-/** A bed at a stage. */
-export function bedSvg(veg, stage) {
+/**
+ * A bed at a stage. Grown: the vegetable shows (the carrots' orange tops, the cabbage, the pumpkin on its vine).
+ * Harvested: the holes it left and the basket with the vegetable in it; with `pull` (the moment the basket was used)
+ * the vegetable is pulled up out of the soil and goes into the basket (CSS on `ms-pull`, moestuin.css; with reduced
+ * motion nothing moves: the basket is full at once).
+ */
+export function bedSvg(veg, stage, { pull = false } = {}) {
+  let behind = '';
   let top = '';
   if (stage === 'sown') top = `${seeds}<path d="M86 54V34" ${L}/><rect x="74" y="22" width="24" height="16" rx="3" fill="#fff6e0" ${LT}/><g transform="translate(86 36.5) scale(${veg === 'wortel' ? 0.36 : 0.5})">${FARM_ART[veg]}</g>`;
-  if (stage === 'grown') top = grownIn(veg);
-  if (stage === 'harvested') top = `${[34, 50, 66].map((x) => `<ellipse cx="${x}" cy="54" rx="5" ry="2" fill="#5a3d28"/>`).join('')}`;
-  return `<svg viewBox="0 18 100 56" aria-hidden="true">${soil}${top}</svg>`;
+  if (stage === 'grown') {
+    if (veg === 'wortel') behind = CARROTS.map(([x]) => carrotAt(x)).join('');
+    else top = veg === 'kool' ? put('kool', 50, 56, 1.3) : `${vine}${put('pompoen', 56, 58, 1.25)}`;
+  }
+  if (stage === 'harvested') {
+    const holes = (veg === 'wortel' ? CARROTS.map(([x]) => x) : [50]).map((x) => `<ellipse cx="${x}" cy="53" rx="${veg === 'wortel' ? 5 : 9}" ry="2" fill="#5a3d28"/>`).join('');
+    // the pulled vegetable: the carrots from inside the soil (behind it), the cabbage and the pumpkin from on top
+    const pulled = !pull ? '' : veg === 'wortel' ? CARROTS.map(([x, k]) => `<g class="ms-pull ms-pull-wortel${k}">${carrotAt(x)}</g>`).join('') : `<g class="ms-pull ms-pull-${veg}0">${veg === 'kool' ? put('kool', 50, 56, 1.3) : put('pompoen', 56, 58, 1.25)}</g>`;
+    if (veg === 'wortel') behind = pulled;
+    top = `${holes}${veg === 'pompoen' ? vine : ''}${basketBack()}${veg === 'wortel' ? '' : pulled}<g class="ms-basket-veg">${inBasket(veg)}</g>${basketFront()}`;
+  }
+  return `<svg${pull ? ' class="ms-harvest"' : ''} viewBox="0 18 100 56" aria-hidden="true">${behind}${soil}${top}</svg>`;
 }
 
 /** Behind the beds: the sun, two clouds, a far hill, a fence along the grass, a hen and a hay bale (a picture only,
@@ -41,6 +70,28 @@ export function skySvg() {
   // by the fence
   return `<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="350" cy="34" r="17" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/>${cloud(40, 40, 2.2)}${cloud(200, 26, 1.6)}
 <path d="M-400 120Q-200 100 0 124Q80 98 170 116T330 108T400 112Q600 104 800 118V140H-400Z" fill="#c6ecb4"/>${posts}<path d="M-400 121H800M-400 131H800" ${Lw(2.6)}/><path d="M-400 121H800M-400 131H800" ${Lw(1.4, '#e2b07a')}/>${put('kip', 46, 140, 0.9)}${put('hooi', 350, 140, 0.8)}</svg>`;
+}
+
+/** The farmer: Blokje in a sun hat and boots, as on Speelplek's tractor (Aankleden's friend and clothes, so the friends
+ *  look the same everywhere). Decoration only; the reactions are CSS on the whole figure and on its arms (`dn-arm-l`,
+ *  `dn-arm-r`, Disco's groups): a hop, a puzzled tilt, both arms up. */
+export function farmerSvg() {
+  // a question mark over the head, shown only with the puzzled tilt (moestuin.css): curious, never cross
+  const q = `<g class="ms-farmer-q"><path d="M94 0q0-8 7-8t7 7q0 5-6 7v4" fill="none" ${Lw(4)}/><circle cx="102" cy="17" r="2.6" fill="${INK}"/></g>`;
+  return friendSvg('blokje', ['zonnehoed', 'laarzen'], {}, { viewBox: { x: -8, y: -10, w: 116, h: 146 } }).replace(/<\/svg>$/, `${q}</svg>`);
+}
+
+/** The round's harvest in the basket (the end card): each vegetable harvested, side by side over the rim. */
+export function harvestSvg(vegs) {
+  const list = vegs.length ? vegs : ['wortel', 'kool', 'pompoen'];
+  const n = list.length;
+  const sc = n <= 2 ? 0.9 : n === 3 ? 0.8 : 0.7; // smaller when there are more, so all stay over the basket
+  const gap = n > 1 ? Math.min(18, 30 / (n - 1)) : 0;
+  const veg = list.map((v, k) => {
+    const x = 30 + (k - (n - 1) / 2) * gap;
+    return v === 'wortel' ? `<g transform="translate(${x} 34) rotate(${(k - (n - 1) / 2) * 8}) scale(${sc})">${FARM_ART.wortel}</g>` : put(v, x, 32, sc);
+  }).join('');
+  return `<svg viewBox="-2 -6 64 62" aria-hidden="true"><path d="M10 26Q30 0 50 26" fill="none" ${Lw(4)}/><path d="M10 26Q30 0 50 26" fill="none" stroke="#c98a5a" stroke-width="2"/>${veg}<path d="M4 26H56L50 54H10Z" fill="#e9c38a" ${L}/><path d="M8 36H52M10 46H50M20 26L22 54M30 26V54M40 26L38 54" stroke="#c98a5a" stroke-width="2"/></svg>`;
 }
 
 /** The tools. */
@@ -83,9 +134,9 @@ ${['bare', 'sown', 'grown'].map((st, i) => `<g transform="translate(${10 + i * 7
 
 /** Every drawing this game makes, for the tests. */
 export function allArt(veggies, stages, tools, life) {
-  const out = [tileSvg(), howSvg(), skySvg()];
+  const out = [tileSvg(), howSvg(), skySvg(), farmerSvg(), harvestSvg([]), harvestSvg(['wortel', 'kool'])];
   for (const v of veggies) {
-    for (const s of stages) out.push(bedSvg(v, s));
+    for (const s of stages) out.push(bedSvg(v, s), bedSvg(v, s, { pull: true }));
     for (const c of life) out.push(lifeSvg(v, c));
   }
   for (const t of tools) out.push(toolSvg(t));

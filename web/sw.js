@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-2826deeb4e';
+const VERSION = 'bubbels-bbc7c44acc';
 const ASSETS = [
   './',
   'index.html',
@@ -645,7 +645,7 @@ const HASHES = {
   './': '7bc2c0ba423f87c7',
   'index.html': '7bc2c0ba423f87c7',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '2374c590785a026a',
+  'css/groot.css': 'd9607d18349a163d',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -707,7 +707,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '888935a0f2c77b1f',
+  'js/tile-art.js': '92a3c9ebcc34ce7b',
   'js/game-loaders.js': '81f969efce77a53e',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1210,12 +1210,12 @@ const HASHES = {
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': 'c38d153ef55cdba5',
   'games/eieren/strings.js': '782660e42ec4cd69',
-  'games/moestuin/art.js': 'ea4492e63eef60a9',
+  'games/moestuin/art.js': 'b8cac0fdf90dc5aa',
   'games/moestuin/meta.js': 'd7b957155a22f765',
-  'games/moestuin/moestuin.css': '19afa5ec36541d06',
-  'games/moestuin/moestuin.js': '5215482dec567f4c',
-  'games/moestuin/rules.js': '10ef1b0de934de26',
-  'games/moestuin/strings.js': '5c50d47590bd045f',
+  'games/moestuin/moestuin.css': 'afdff8443c895951',
+  'games/moestuin/moestuin.js': 'ebc394e470bc2bca',
+  'games/moestuin/rules.js': 'cc15458667238f7f',
+  'games/moestuin/strings.js': '142c59a006c679b1',
   'games/trekker/art.js': '596e0597fa05ad34',
   'games/trekker/meta.js': '266038aec54d3590',
   'games/trekker/rules.js': '4cbb5a43d35a7c09',

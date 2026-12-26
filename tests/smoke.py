@@ -36201,6 +36201,34 @@ def ms_answer(page, label, problems, drag=False, advance=True):
     return True
 
 
+def ms_harvest_seen(page, label, problems, shot=None):
+    """Right after the basket on a grown bed (Mark's mail of 26 Dec 2026: "Oogsten kan duidelijker en de groente laten
+    zien."): the vegetable is pulled up (`ms-pull` in a `ms-harvest` drawing), the basket shows it (`ms-basket-veg`), the
+    line names it, and the farmer cheers."""
+    st = ms_hook(page, "state()")
+    got = page.evaluate("""() => ({ pull: document.querySelectorAll('#ms-beds svg.ms-harvest .ms-pull').length,
+      basket: document.querySelectorAll('#ms-beds svg.ms-harvest .ms-basket-veg').length,
+      farmer: document.querySelector('#ms-beds .ms-farmer')?.className || '' })""")
+    if got["pull"] < 1 or got["basket"] != 1 or "cheer" not in got["farmer"] or not st["harvest"] or st["farmer"] != "cheer":
+        problems.append(f"{label}: the harvest did not show the vegetable or the farmer's cheer: {got} {st['harvest']} {st['farmer']}")
+    if shot:
+        page.wait_for_timeout(250)  # the vegetable held up out of the soil
+        page.screenshot(path=str(SHOTS / shot))
+
+
+def ms_farmer_clear(page, label, problems):
+    """The farmer is a picture only and never over a target: aria-hidden, no taps, his box apart from every choice."""
+    got = page.evaluate("""() => { const f = document.querySelector('#ms-beds .ms-farmer');
+      if (!f) return 'no farmer';
+      if (f.getAttribute('aria-hidden') !== 'true' || getComputedStyle(f).pointerEvents !== 'none') return 'not a picture only';
+      const a = f.getBoundingClientRect();
+      const hit = [...document.querySelectorAll('#ms-options button, #ms-beds button, #ms-beds .ms-bed .ms-bed-art, #ms-beds .ms-slot')].filter((e) => !e.hidden).filter((e) => {
+        const r = e.getBoundingClientRect(); return r.width && a.left < r.right - 2 && a.right > r.left + 2 && a.top < r.bottom - 2 && a.bottom > r.top + 2; });
+      return hit.map((e) => e.className).join(', '); }""")
+    if got:
+        problems.append(f"{label}: the farmer {got}")
+
+
 def moestuin_flow(browser, base, problems):
     """Moestuin ('moestuin', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
     Wereld, 5-6 and 6-7 in the fold offering only OK; t1-1 after its how-to card: a wrong tool by a real tap (greyed, one
@@ -36245,14 +36273,31 @@ def moestuin_flow(browser, base, problems):
     st2 = ms_hook(page, "state()")
     if st2["mistakes"] != 1 or st2["tried"] != [wrong] or not page.locator(f"#ms-options .ms-tool[data-choice='{wrong}']").is_disabled():
         problems.append(f"{label}: a wrong tool gave {st2}")
+    if st2["farmer"] != "puzzled" or "puzzled" not in (page.get_attribute("#ms-beds .ms-farmer", "class") or ""):
+        problems.append(f"{label}: the farmer did not tilt his head at a tool that does not fit: {st2['farmer']}")
+    page.screenshot(path=str(SHOTS / "moestuin-t1-puzzled-390x844.png"))
+    ms_farmer_clear(page, label, problems)
     ms_answer(page, label, problems, drag=True)
     page.screenshot(path=str(SHOTS / "moestuin-t1-sown-390x844.png"))
     for _ in range(5):
-        if not ms_answer(page, label, problems):
+        st = ms_hook(page, "state()")
+        harvest = st["step"]["kind"] == "tool" and st["step"]["stage"] == "grown"
+        if harvest and not st["harvest"]:
+            page.screenshot(path=str(SHOTS / "moestuin-t1-grown-390x844.png"))  # the vegetable shows before it is harvested
+            ms_farmer_clear(page, label + " grown", problems)
+        if not ms_answer(page, label, problems, advance=not harvest):
             break
+        if harvest:
+            ms_harvest_seen(page, label, problems, shot=None if len(ms_hook(page, "state()")["harvest"]) > 1 else "moestuin-t1-harvest-390x844.png")
+            ms_hook(page, "next()")
+            page.wait_for_timeout(120)
     page.wait_for_timeout(250)
     if not where(page)[1]:
         problems.append(f"{label}: no end card after t1-1")
+    if len(ms_hook(page, "state()")["harvest"]) != 2:
+        problems.append(f"{label}: t1-1 harvested {ms_hook(page, 'state()')['harvest']}")
+    if not page.locator("#ov-art .ms-ov-farmer svg").count() or page.locator("#ov-art .ms-ov-basket svg").count() != 1:
+        problems.append(f"{label}: the end card has no happy farmer with the harvest in its basket")
     page.screenshot(path=str(SHOTS / "moestuin-end-390x844.png"))
     if ms_hook(page, "stars()").get("t1-1") != 2:
         problems.append(f"{label}: t1-1 saved {ms_hook(page, 'stars()')}")
@@ -36266,10 +36311,17 @@ def moestuin_flow(browser, base, problems):
         page.wait_for_timeout(150)
     page.screenshot(path=str(SHOTS / "moestuin-t2-390x844.png"))
     vm_axe(page, "moestuin-t2", problems)
-    ms_answer(page, label + " t2", problems, drag=True)
-    for _ in range(4):
-        if not ms_answer(page, label + " t2", problems):
+    ms_farmer_clear(page, label + " t2", problems)
+    t2_harvests = 0
+    for k in range(5):
+        harvest = ms_hook(page, "state()")["step"]["tool"] == "mand"
+        if not ms_answer(page, label + " t2", problems, drag=k == 0, advance=not harvest):
             break
+        if harvest:
+            t2_harvests += 1
+            ms_harvest_seen(page, label + " t2", problems, shot="moestuin-t2-harvest-390x844.png" if t2_harvests == 1 else None)
+            ms_hook(page, "next()")
+            page.wait_for_timeout(120)
     # the last step done, and the menu tapped in the moment before the end card: Verder spelen brings the end card
     ms_answer(page, label + " t2", problems, advance=False)
     page.locator("#moestuin-back").tap()
@@ -36297,6 +36349,7 @@ def moestuin_flow(browser, base, problems):
     page.wait_for_timeout(120)
     page.screenshot(path=str(SHOTS / "moestuin-t3-390x844.png"))
     vm_axe(page, "moestuin-t3", problems)
+    ms_farmer_clear(page, label + " t3", problems)
     for c in st["step"]["cards"][1:]:
         page.locator(f"#ms-options .ms-life[data-choice='{c}']").tap()
         page.wait_for_timeout(60)
@@ -36322,7 +36375,26 @@ def moestuin_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: {bad}")
         if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
+        ms_farmer_clear(page, f"{label} 320x568 {rid}", problems)
         page.screenshot(path=str(SHOTS / f"moestuin-{rid}-320x568.png"))
+    ctx.close()
+    # reduced motion: the harvest moves nothing, the basket is full at once; the farmer's cheer is a pose, not a hop
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"moestuin": True})
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("window.__bubbels.moestuin.start('t1-3')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    for _ in range(2):
+        ms_answer(page, label + " calm", problems)
+    ms_answer(page, label + " calm", problems, advance=False)
+    calm = page.evaluate("""() => ({ moving: document.getAnimations().filter((a) => a.effect?.target?.closest?.('#ms-beds')).length,
+      pulled: [...document.querySelectorAll('#ms-beds .ms-pull')].map((e) => getComputedStyle(e).opacity),
+      basket: [...document.querySelectorAll('#ms-beds .ms-basket-veg')].map((e) => getComputedStyle(e).opacity) })""")
+    if calm["moving"] or not calm["pulled"] or any(o != "0" for o in calm["pulled"]) or calm["basket"] != ["1"]:
+        problems.append(f"{label}: reduced motion: the harvest moved or the basket was not full at once: {calm}")
+    page.screenshot(path=str(SHOTS / "moestuin-t1-harvest-calm-390x844.png"))
     ctx.close()
     # short screens (the review of #609): every bed whole inside the garden, which clips what sticks out
     for w, h in ((568, 320), (844, 390), (320, 480)):
@@ -36337,6 +36409,7 @@ def moestuin_flow(browser, base, problems):
               return [...document.querySelectorAll('#ms-beds .ms-bed')].map((e) => e.getBoundingClientRect()).filter((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1).length; }""")
             if cut:
                 problems.append(f"{label} {w}x{h} {rid}: {cut} bed(s) cut off by the garden")
+            ms_farmer_clear(page, f"{label} {w}x{h} {rid}", problems)
             page.screenshot(path=str(SHOTS / f"moestuin-{rid}-{w}x{h}.png"))
         ctx.close()
 

@@ -4,6 +4,9 @@
 //        Drag the tool to the bed, or tap it. A seed sows, water makes the vegetable grow, the basket harvests it.
 //   5-6  three beds at different stages and one tool: which bed needs it? Drag the tool there, or tap the bed.
 //   6-7  a vegetable's pictures from seed to harvest, shuffled: tap them in order.
+// The basket on a grown bed pulls the vegetable up out of the soil and into the basket (Mark's mail of 26 Dec 2026:
+// "Oogsten kan duidelijker en de groente laten zien."); a happy farmer in the garden ("Ook een blije boer kan mooi
+// werken.") cheers at a right step, tilts his head at one that does not fit, and is happy on the end card (a picture only).
 // A choice that does not fit changes nothing, with a kind line; after two tries the right one glows. Never "wrong", no
 // timers, nothing spoken (Voorlezen reads the line when a grown-up turned it on). A finished round grows Groeiend
 // plantje of diertje ('ouders-groeien', groeibeloning.js, through its own handle) a step on its end card.
@@ -11,8 +14,8 @@
 // The rounds and a choice are pure (rules.js), the drawings in art.js. Saved (games.moestuin): stars per round (only
 // ever raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, TOOLS, fixedRound, startStep, choose as decide, answerOf, after, starsFor } from './rules.js';
-import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg } from './art.js';
+import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, TOOLS, fixedRound, startStep, choose as decide, answerOf, after, starsFor, harvestOf, endBasket } from './rules.js';
+import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg, farmerSvg, harvestSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -33,7 +36,9 @@ export function createMoestuin(shell) {
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
 
-  // { tier, roundId, steps, i, st, stage (t1: the bed now; t2: the beds' stages), mistakes, results, line, waiting, done }
+  // { tier, roundId, steps, i, st, stage (t1: the bed now; t2: the beds' stages), mistakes, results, line, waiting, done,
+  //   harvest (the vegetables harvested this round), pull (the bed being harvested now: 'bed' or its index, drawn once),
+  //   farmer (his reaction now: '', 'cheer' or 'puzzled') }
   let game = null;
   let plays = 0;
   let timer = null;
@@ -138,7 +143,7 @@ export function createMoestuin(shell) {
     plays++;
     clearTimer();
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
-    game = { tier: round.tier, roundId: id, steps: round.steps, i: 0, st: startStep(), mistakes: 0, results: [], line: null, waiting: false, done: false };
+    game = { tier: round.tier, roundId: id, steps: round.steps, i: 0, st: startStep(), mistakes: 0, results: [], line: null, waiting: false, done: false, harvest: [], pull: null, farmer: '' };
     setStage();
     shell.show('moestuin');
     build();
@@ -220,6 +225,12 @@ export function createMoestuin(shell) {
       sky.setAttribute('aria-hidden', 'true');
       sky.innerHTML = skySvg();
       beds.appendChild(sky);
+      // the farmer in the garden's corner (a picture only; his reactions are classes, react())
+      const farmer = document.createElement('div');
+      farmer.className = `ms-farmer${game.farmer ? ` ${game.farmer}` : ''}`;
+      farmer.setAttribute('aria-hidden', 'true');
+      farmer.innerHTML = farmerSvg();
+      beds.appendChild(farmer);
     }
     if (s.kind === 'tool') {
       const bed = document.createElement('div');
@@ -302,9 +313,11 @@ export function createMoestuin(shell) {
     const s = step();
     if (!s || game.done) return;
     const right = answerOf(s, game.st.placed);
+    const pull = game.pull; // the harvest is pulled up once; drawn again (a language change) the basket is simply full
+    game.pull = null;
     if (s.kind === 'tool') {
       const bed = $('#ms-beds .ms-bed');
-      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage)}</span>`;
+      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage, { pull: pull === 'bed' })}</span>`;
       bed.setAttribute('aria-label', t('moestuin.bedAria', { veg: vegName(s.veg), stage: stageName(game.stage) }));
       for (const b of document.querySelectorAll('#ms-options .ms-tool')) {
         const tool = b.dataset.choice;
@@ -320,7 +333,7 @@ export function createMoestuin(shell) {
       for (const b of document.querySelectorAll('#ms-beds .ms-bed')) {
         const k = Number(b.dataset.choice);
         const bd = s.beds[k];
-        b.querySelector('.ms-bed-art').innerHTML = bedSvg(bd.veg, game.stages[k]);
+        b.querySelector('.ms-bed-art').innerHTML = bedSvg(bd.veg, game.stages[k], { pull: pull === k });
         b.querySelector('.ms-name').textContent = vegName(bd.veg);
         b.setAttribute('aria-label', t('moestuin.bedAria', { veg: vegName(bd.veg), stage: stageName(game.stages[k]) }));
         mark(b, k, right);
@@ -351,6 +364,16 @@ export function createMoestuin(shell) {
     b.classList.toggle('help', game.st.help && !game.waiting && choice === right);
   }
 
+  /** The farmer's reaction (a picture only): the class again from the start, so a second puzzled tilt or cheer shows. */
+  function react(kind) {
+    game.farmer = kind;
+    const f = $('#ms-beds .ms-farmer');
+    if (!f) return;
+    f.classList.remove('cheer', 'puzzled');
+    void f.offsetWidth; // the animation starts again
+    f.classList.add(kind);
+  }
+
   function renderDots() {
     const box = $('#ms-dots');
     box.textContent = ''; // Groeiend plantje of diertje puts its plant back itself (groeibeloning-ui.js)
@@ -377,11 +400,18 @@ export function createMoestuin(shell) {
     if (!r.right) {
       game.line = () => (s.kind === 'tool' ? t('moestuin.noTool', { tool: toolName(choice) }) : s.kind === 'bed' ? t('moestuin.noBed') : t('moestuin.noCard'));
       sfx.boop();
+      react('puzzled');
       render();
       keepFocus();
       return true;
     }
     sfx.plink();
+    react('cheer');
+    const veg = harvestOf(s);
+    if (veg) {
+      game.harvest.push(veg); // the end card's basket
+      game.pull = s.kind === 'tool' ? 'bed' : choice; // render() draws it pulled up out of the soil and into the basket
+    }
     if (s.kind === 'tool') game.stage = after(game.stage);
     if (s.kind === 'bed') game.stages[choice] = after(game.stages[choice]);
     if (!r.done) {
@@ -392,7 +422,7 @@ export function createMoestuin(shell) {
     }
     game.results[game.i] = !game.st.counted;
     game.waiting = true;
-    game.line = () => (s.kind === 'order' ? t(`moestuin.yesOrder.${s.veg}`) : t(`moestuin.yes.${s.kind === 'tool' ? answerOf(s) : s.tool}`)); // a closure: a language change says it again in the new language
+    game.line = () => (s.kind === 'order' ? t(`moestuin.yesOrder.${s.veg}`) : veg ? t(`moestuin.yesHarvest.${veg}`) : t(`moestuin.yes.${s.kind === 'tool' ? answerOf(s) : s.tool}`)); // a closure: a language change says it again in the new language
     render();
     keepFocus();
     later(NEXT_MS, next);
@@ -405,6 +435,7 @@ export function createMoestuin(shell) {
     game.i++;
     game.st = startStep();
     game.line = null;
+    game.farmer = '';
     if (game.i >= ROUND_LEN) {
       finish();
       return;
@@ -431,7 +462,8 @@ export function createMoestuin(shell) {
     buttons.push([t('moestuin.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     buttons.push([t('moestuin.rounds'), 'big secondary', () => shell.show('moestuin-menu')]);
     shell.showOverlay(grow.endCard({
-      art: `<span class="ms-ov-end"><span class="ms-ov-veg">${['wortel', 'kool', 'pompoen'].map((v) => `<span>${lifeSvg(v, 'oogst')}</span>`).join('')}</span><span class="ms-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
+      // the happy farmer beside the round's harvest in its basket
+      art: `<span class="ms-ov-end"><span class="ms-ov-top"><span class="ms-ov-farmer">${farmerSvg()}</span><span class="ms-ov-basket">${harvestSvg(endBasket(g.steps, g.harvest))}</span></span><span class="ms-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
       title: t(`moestuin.win${n}`),
       text,
       buttons,
@@ -528,6 +560,8 @@ export function createMoestuin(shell) {
             waiting: game.waiting,
             done: game.done,
             line: game.line && game.line(),
+            harvest: game.harvest.slice(),
+            farmer: game.farmer,
             grow: grow.state(),
           };
         },
