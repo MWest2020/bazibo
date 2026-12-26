@@ -2,10 +2,12 @@
 // every round of every age: the shape fits its board, never crosses itself, is never flat and has no pin that is
 // not a corner; laid by tapping its pins one by one (rules.js touchPin, as the screen does) at every place it fits
 // on the board, from every corner and both ways round, the band closes and the check says it fits; and a child who
-// only follows the help (the orange pin, and Terug when the help asks for it) from any start makes it too.
+// only follows the help (the orange pin, and Terug when the help asks for it) from any start makes it too; one stretch
+// of a finger round it (on the lines, cutting the corners, wobbling) makes it (Mark, 26 Dec 2026: "vorm 9 bij
+// elastiekjes is niet te doen" and "Diagonaal gaat heel moeilijk"); and each age's rounds go up in difficulty.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, newBoard, touchPin, check, placements, corners, simple, area2, nextHint, openBand, inBoard, sameShape, mirror } from '../web/games/elastiek/rules.js';
+import { TIERS, TIER_IDS, newBoard, touchPin, check, placements, corners, simple, area2, nextHint, openBand, inBoard, sameShape, mirror, targetOf, stretch, hookAt, HOOK, PASS_GAP } from '../web/games/elastiek/rules.js';
 import { ROUNDS, ROUNDS_PER_TIER } from '../web/games/elastiek/rounds.js';
 
 const lay = (pins, start = 0, dir = 1) => {
@@ -126,4 +128,226 @@ test('the help is there for a band left open on the board next to closed ones', 
   for (const p of [[0, 0], [2, 0], [2, 2], [0, 2], [0, 0]]) b = touchPin(b, p).board; // a big square that did not fit
   assert.equal(openBand(b), null);
   assert.deepEqual(followHelp(round, 5, [], b), { ok: true });
+});
+
+/**
+ * A straight finger along a side hooks every pin beside it closer than HOOK. Each round's sides either keep the pins
+ * beside them at least HOOK + 0.08 away (one across and two down is the steepest of those: 0.447), or bring them so
+ * close that the stretch lets them go again (`passedBy`: closer than PASS_GAP), with 0.08 to spare either way: two
+ * across and three down (0.277: 6-7 #9, 8-10 #2 and #8, which only taps could make until 26 Dec 2026).
+ */
+const SPARE = 0.08;
+
+/** How close the pins beside a side (not on it) come to it, for every side of the shape. */
+function clearances(shape, n) {
+  const out = [];
+  const pts = corners(shape);
+  pts.forEach((a, i) => {
+    const b = pts[(i + 1) % pts.length];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    let best = Infinity;
+    for (let y = 0; y < n; y++) {
+      for (let x = 0; x < n; x++) {
+        const t = ((x - a[0]) * (b[0] - a[0]) + (y - a[1]) * (b[1] - a[1])) / (len * len);
+        if (t <= 0 || t >= 1) continue;
+        const d = Math.abs((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / len;
+        if (d > 1e-9) best = Math.min(best, d);
+      }
+    }
+    out.push(best);
+  });
+  return out;
+}
+
+test('every side of a round keeps the pins beside it out of reach, or so close that a stretch lets them go', () => {
+  for (const tier of TIER_IDS) {
+    const n = TIERS[tier].size;
+    ROUNDS[tier].forEach((round, i) => {
+      for (const c of clearances(placements(round, n)[0], n)) {
+        assert.ok(c >= HOOK + SPARE || c <= PASS_GAP - SPARE, `${tier}-${i + 1}: a side passes ${c.toFixed(3)} from a pin`);
+      }
+    });
+  }
+});
+
+/** A finger round these corners and back to the first: every 0.02 of a step, each corner cut by `cut` (straight
+ *  across), each side bowed up to `wobble` to one side, the next side to the other (`s`: an S along each side). */
+function fingerRound(order, cut, wobble, s = false) {
+  const pts = [order[0]];
+  const towards = (c, p, d) => {
+    const len = Math.hypot(p[0] - c[0], p[1] - c[1]);
+    return [c[0] + ((p[0] - c[0]) * d) / len, c[1] + ((p[1] - c[1]) * d) / len];
+  };
+  const way = [order[0]];
+  for (let i = 1; i < order.length; i++) {
+    if (i < order.length - 1 && cut) way.push(towards(order[i], order[i - 1], cut), towards(order[i], order[i + 1], cut));
+    else way.push(order[i]);
+  }
+  for (let i = 1; i < way.length; i++) {
+    const [a, b] = [way[i - 1], way[i]];
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const m = Math.max(1, Math.ceil(len / 0.02));
+    for (let k = 1; k <= m; k++) {
+      const t = k / m;
+      const w = wobble * (i % 2 ? 1 : -1) * Math.sin(t * Math.PI * (s ? 2 : 1));
+      pts.push([a[0] + (b[0] - a[0]) * t - ((b[1] - a[1]) / len) * w, a[1] + (b[1] - a[1]) * t + ((b[0] - a[0]) / len) * w]);
+    }
+  }
+  return pts;
+}
+
+/** A finger round these corners that rounds each one, passing it `d` of a step away on the inside (review, 26 Dec). */
+function roundedRound(order, d) {
+  const way = [order[0]];
+  for (let i = 1; i < order.length; i++) {
+    const c = order[i];
+    if (i === order.length - 1) {
+      way.push(c);
+      continue;
+    }
+    const unit = (p) => [(p[0] - c[0]) / Math.hypot(p[0] - c[0], p[1] - c[1]), (p[1] - c[1]) / Math.hypot(p[0] - c[0], p[1] - c[1])];
+    const [u, v] = [unit(order[i - 1]), unit(order[i + 1])];
+    const along = d / Math.cos(Math.acos(u[0] * v[0] + u[1] * v[1]) / 2);
+    way.push([c[0] + u[0] * along, c[1] + u[1] * along], [c[0] + v[0] * along, c[1] + v[1] * along]);
+  }
+  return fingerRound(way, 0, 0);
+}
+
+test('every round is made by one stretch of a finger round it: on its lines, cutting the corners, wobbling', () => {
+  let made = 0;
+  for (const tier of TIER_IDS) {
+    const n = TIERS[tier].size;
+    ROUNDS[tier].forEach((round, i) => {
+      const id = `${tier}-${i + 1}`;
+      for (const place of placements(round, n)) {
+        for (let s = 0; s < place.length; s++) {
+          for (const dir of [1, -1]) {
+            const k = place.length;
+            const order = [];
+            for (let j = 0; j <= k; j++) order.push(place[(s + dir * j + k * k) % k]);
+            for (const [cut, wobble, sway] of [[0, 0], [0.3, 0], [0, 0.08], [0, -0.08], [0.2, 0.07, true], [0.2, -0.07, true], ['d', 0.25], ['d', 0.3], ['d', 0.34]]) {
+              const pts = cut === 'd' ? roundedRound(order, wobble) : fingerRound(order, cut, wobble, sway);
+              const r = stretch(newBoard(), pts, n);
+              assert.equal(r.event, 'close', `${id} from corner ${s}, cut ${cut}, wobble ${wobble}: the band closes`);
+              assert.deepEqual(check(r.board.bands[0].pins, round), { ok: true }, `${id} from corner ${s}, cut ${cut}, wobble ${wobble}`);
+              made++;
+            }
+          }
+        }
+      }
+    });
+  }
+  console.log(`elastiek: ${made} stretches round the 30 shapes, every one accepted`);
+});
+
+/** The stretch as it was until 26 Dec 2026: every pin within HOOK hooked, none let go. */
+function plainStretch(points, n) {
+  let last = [Math.round(points[0][0]), Math.round(points[0][1])];
+  let r = touchPin(newBoard(), last);
+  for (const q of points.slice(1)) {
+    const p = hookAt(q, n, last);
+    if (!p) continue;
+    last = p;
+    r = touchPin(r.board, p);
+    if (r.event === 'close') break;
+  }
+  return r;
+}
+
+test('a shaky finger (review of 26 Dec 2026): whatever the plain stretch made, the stretch makes too, and the steep rounds', () => {
+  let seed = 11;
+  const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  let both = 0;
+  let onlyNew = 0;
+  for (const amp of [0.05, 0.1]) {
+    for (const tier of TIER_IDS) {
+      const n = TIERS[tier].size;
+      ROUNDS[tier].forEach((round, i) => {
+        const id = `${tier}-${i + 1}`;
+        for (const place of placements(round, n).slice(0, 3)) {
+          const k = place.length;
+          for (let s = 0; s < k; s++) {
+            for (const dir of [1, -1]) {
+              for (const d of [0, 0.2, 0.3]) {
+                const order = [];
+                for (let j = 0; j <= k; j++) order.push(place[(s + dir * j + k * k) % k]);
+                // a smooth shake of the finger, up to `amp` of a step each way, sampled unevenly
+                const [f1, f2, p1, p2] = [0.5 + rnd() * 2, 0.5 + rnd() * 2, rnd() * 6.3, rnd() * 6.3];
+                const clean = d ? roundedRound(order, d) : fingerRound(order, 0, 0);
+                let walked = 0;
+                const pts = clean.map((q, j) => {
+                  if (j) walked += Math.hypot(q[0] - clean[j - 1][0], q[1] - clean[j - 1][1]);
+                  const end = j === clean.length - 1 ? 0 : 1;
+                  return [q[0] + end * amp * Math.sin(f1 * walked + p1), q[1] + end * amp * Math.sin(f2 * walked + p2)];
+                }).filter((q, j, all) => j === 0 || j === all.length - 1 || rnd() < 0.4);
+                const r = stretch(newBoard(), pts, n);
+                const ok = r.event === 'close' && check(r.board.bands[0].pins, round).ok;
+                const o = plainStretch(pts, n);
+                const wasOk = o.event === 'close' && check(o.board.bands[0].pins, round).ok;
+                assert.ok(ok || !wasOk, `${id} from corner ${s}, rounded ${d}, shaking ${amp}: the plain stretch made it, the stretch did not`);
+                // the steep rounds by a slightly shaky finger (rounding by 0.3 and shaking can miss a pin's HOOK altogether)
+                if (['t2-9', 't3-2', 't3-8'].includes(id) && amp === 0.05 && d < 0.3) assert.ok(ok, `${id} from corner ${s}, rounded ${d}, shaking ${amp}`);
+                if (ok && wasOk) both++;
+                if (ok && !wasOk) onlyNew++;
+              }
+            }
+          }
+        }
+      });
+    }
+  }
+  console.log(`elastiek: shaky fingers: ${both} made both ways, ${onlyNew} only by the new stretch, none only by the old`);
+});
+
+/**
+ * How hard a round is, to keep each age's rounds going up (Mark, 26 Dec 2026): a point per corner (a pin to find and
+ * count to), per slanted side, per steep slanted side (not 45 degrees: one across and two down), per corner that
+ * points inwards, and three for a mirror round (the child makes the shape the other way round).
+ */
+function difficulty(round) {
+  const pts = corners(targetOf(round));
+  const k = pts.length;
+  let turn = 0;
+  for (let i = 0; i < k; i++) {
+    const [a, b] = [pts[i], pts[(i + 1) % k]];
+    turn += a[0] * b[1] - b[0] * a[1];
+  }
+  let d = k + (round.kind === 'mirror' ? 3 : 0);
+  for (let i = 0; i < k; i++) {
+    const [a, b, c] = [pts[(i + k - 1) % k], pts[i], pts[(i + 1) % k]];
+    const [dx, dy] = [Math.abs(c[0] - b[0]), Math.abs(c[1] - b[1])];
+    if (dx && dy) d += dx === dy ? 1 : 2;
+    const cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (cr && Math.sign(cr) !== Math.sign(turn)) d += 1;
+  }
+  return d;
+}
+
+/**
+ * Rounds that break the rising curve today. A round id keeps its number and content (AGENTS.md, save data: stars stay
+ * with it), so these stay where they are until Mark decides on moving them (waiting-on-mark issue #593, "Elastiekjesbord:
+ * put the 6-7 and 8-10 rounds in order of difficulty?"). Never add to this list: a new round goes where it fits.
+ */
+const OUT_OF_ORDER = Object.freeze(['t2-5', 't3-1', 't3-7', 't3-10']);
+
+test("each age's rounds go up in difficulty: never more than a point below a round before, never a jump of more than three", () => {
+  const table = {};
+  for (const tier of TIER_IDS) {
+    const ds = ROUNDS[tier].map(difficulty);
+    table[tier] = ds.join(' ');
+    let max = 0;
+    let prev = null;
+    ds.forEach((d, i) => {
+      const id = `${tier}-${i + 1}`;
+      if (OUT_OF_ORDER.includes(id)) return; // the curve is judged without it
+      assert.ok(d >= max - 1, `${id}: ${d}, easier than a round before it (${max})`);
+      if (prev !== null) assert.ok(d - prev <= 3, `${id}: ${d}, a jump from ${prev}`);
+      max = Math.max(max, d);
+      prev = d;
+    });
+  }
+  assert.ok(OUT_OF_ORDER.every((id) => ROUNDS[id.split('-')[0]][id.split('-')[1] - 1]), 'only rounds that exist');
+  // without the list the curve breaks: the list is still needed (when Mark's decision moves them, it goes)
+  assert.ok(TIER_IDS.some((tier) => ROUNDS[tier].map(difficulty).some((d, i, ds) => i && (d < Math.max(...ds.slice(0, i)) - 1 || d - ds[i - 1] > 3))));
+  console.log(`elastiek difficulty: ${JSON.stringify(table)}`);
 });

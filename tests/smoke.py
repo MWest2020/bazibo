@@ -30390,6 +30390,107 @@ def elastiek_rounds(browser, base, problems):
         ctx.close()
 
 
+def ek_bends(pins):
+    """An open or closed band's pins without the ones on a straight run."""
+    out = []
+    for i, p in enumerate(pins):
+        if 0 < i < len(pins) - 1:
+            a, c = pins[i - 1], pins[i + 1]
+            if (c[0] - p[0]) * (p[1] - a[1]) == (c[1] - p[1]) * (p[0] - a[0]):
+                continue
+        out.append(p)
+    return out
+
+
+def ek_mouse(page, pins, steps=24):
+    """One mouse drag from pin to pin, then up."""
+    pts = [tuple(ek_at(page, x, y)) for x, y in pins]
+    page.mouse.move(*pts[0])
+    page.mouse.down()
+    for x, y in pts[1:]:
+        page.mouse.move(x, y, steps=steps)
+    page.mouse.up()
+    page.wait_for_timeout(300)
+
+
+def elastiek_diagonals(browser, base, problems):
+    """Diagonals (Mark, 26 Dec 2026: "vorm 9 bij elastiekjes is niet te doen. leeftijd 6-7" and "dezelfde fout zit in
+    vorm 2, leeftijd 8-10. Diagonaal gaat heel moeilijk"): a straight stretch along a steep side (two across, three
+    down) passed within reach of the pins beside it and hooked them. By real touch at 390x844 and 768x1024 and by mouse
+    at 390x844: on Vrij spelen's big board one straight band down and one up along two across and three down (bowed
+    0.08 of a step either way too, by touch at 390x844), one across and three down, and 45 degrees, each a band with
+    only its two ends and one step of Terug per pin on it; the 6-7 kite stretched round in one go closes with four
+    corners; 6-7 #9 (the kite) and 8-10 #2 (the mirror triangle) and #8 (the leaning four-corner), the three rounds
+    with such a side, by one drag round each, both ways, to their win cards."""
+    label = "elastiek diagonals"
+    for w, h, mode in ((390, 844, "touch"), (768, 1024, "touch"), (390, 844, "mouse")):
+        lab = f"{label} {w}x{h} {mode}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, touch=mode == "touch", release=ELASTIEK_ON)
+
+        def drag(pins, bow=0.0):
+            if mode == "mouse":
+                ek_mouse(page, pins)
+                return
+            if not bow:
+                ek_drag(cdp, page, pins, steps=24)
+                return
+            # a finger bowed `bow` of a step to one side between the two pins
+            (ax, ay), (bx, by) = pins
+            pa, pb = ek_at(page, ax, ay), ek_at(page, bx, by)
+            step = abs(ek_at(page, 1, 0)[0] - ek_at(page, 0, 0)[0])
+            ln = math.hypot(pb[0] - pa[0], pb[1] - pa[1])
+            pts = []
+            for k in range(41):
+                t = k / 40
+                off = math.sin(t * math.pi) * bow * step
+                pts.append((pa[0] + (pb[0] - pa[0]) * t - (pb[1] - pa[1]) / ln * off, pa[1] + (pb[1] - pa[1]) * t + (pb[0] - pa[0]) / ln * off))
+            bz_finger(cdp, page, pts, steps=1)
+            page.wait_for_timeout(700)
+
+        lines = [((2, 1), (4, 4)), ((6, 6), (4, 3)), ((1, 5), (2, 8)), ((7, 2), (5, 0)), ((0, 0), (3, 3)), ((8, 2), (5, 5))]
+        bows = (0.0, 0.08, -0.08) if mode == "touch" and w == 390 else (0.0,)
+        for a, b in lines:
+            for bow in bows:
+                page.evaluate("window.__bubbels.elastiek.startFree('s9')")  # a fresh big board
+                page.wait_for_timeout(200)
+                ek_how_ok(page)
+                drag([a, b], bow)
+                st = ek_state(page)
+                band = st["bands"][-1]["pins"] if st["bands"] else []
+                if ek_bends(band) != [list(a), list(b)]:
+                    problems.append(f"{lab}: {a} to {b} bowed {bow}: the band is {band}")
+                elif st["history"] != len(band):  # a pin let go is no step of Terug's
+                    problems.append(f"{lab}: {a} to {b} bowed {bow}: {st['history']} steps of Terug for {len(band)} pins")
+        page.screenshot(path=str(SHOTS / f"elastiek-diagonal-{w}x{h}-{mode}.png"))
+        # the old 6-7 kite (sides two across, three down) in one stretch round, closed on its first pin
+        page.evaluate("window.__bubbels.elastiek.startFree('s9')")
+        page.wait_for_timeout(200)
+        drag([(4, 1), (6, 3), (4, 6), (2, 3), (4, 1)])
+        st = ek_state(page)
+        kite = st["bands"][-1] if st["bands"] else {"pins": [], "closed": False}
+        if not kite["closed"] or len(ek_bends(kite["pins"] + kite["pins"][:1])) != 5:
+            problems.append(f"{lab}: the old kite in one stretch: {kite}")
+        page.screenshot(path=str(SHOTS / f"elastiek-oldkite-{w}x{h}-{mode}.png"))
+        for rid in ("t2-9", "t3-2", "t3-8"):
+            for rev in (False, True):
+                page.evaluate(f"window.__bubbels.elastiek.startRound('{rid}')")
+                page.wait_for_timeout(250)
+                ek_how_ok(page)
+                st = ek_state(page)
+                place = st["target"]  # a copy round's shape as written fits the board where it is
+                order = list(reversed(place)) if rev else place
+                drag([tuple(p) for p in order + [order[0]]])
+                if not bz_wait(page, "window.__bubbels.elastiek.state().done", 3000):
+                    problems.append(f"{lab}: {rid} {'backwards ' if rev else ''}by one drag: {ek_state(page)['bands'][-1:]}")
+                page.screenshot(path=str(SHOTS / f"elastiek-{rid}-drag-{w}x{h}-{mode}{'-back' if rev else ''}.png"))
+                page.wait_for_timeout(800)
+                if where(page)[1]:
+                    page.locator("#ov-buttons button", has_text="Vormen").click()
+                    page.wait_for_timeout(150)
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 def schenken_lost(browser, base, problems):
     """Always finishable (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te spelen"):
     in the full version at 390x844, level 8-10 #8, three pours by real taps leave nothing to pour; the
@@ -37443,8 +37544,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "codeer": (codeer_hidden, codeer_flow, codeer_sets, codeer_hulp),
          "codeer-hulp": (codeer_hulp,),
          "puntjes": (puntjes_hidden, puntjes_flow, puntjes_sets),
-         "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds),
+         "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds, elastiek_diagonals),
          "elastiek-rounds": (elastiek_rounds,),
+         "elastiek-diagonals": (elastiek_diagonals,),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "fold-heads": (fold_heads,),
@@ -37655,6 +37757,7 @@ FULL_RUN = [
     ("elastiek_hidden", elastiek_hidden),
     ("elastiek_flow", elastiek_flow),
     ("elastiek_rounds", elastiek_rounds),
+    ("elastiek_diagonals", elastiek_diagonals),
     ("blokken_flow", blokken_flow),
     ("blokken_layouts", blokken_layouts),
     ("mollen_flow", mollen_flow),

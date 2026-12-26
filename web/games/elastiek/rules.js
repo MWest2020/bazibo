@@ -220,6 +220,115 @@ function segDist(q, a, b) {
   return Math.hypot(q[0] - (a[0] + t * dx), q[1] - (a[1] + t * dy));
 }
 
+// ---------- a stretching finger ----------
+
+/** A stretching finger hooks a pin this close (board units: one step between pins is 1). */
+export const HOOK = 0.36;
+/** A pin hooked on the way that lies closer than this to the straight line from the corner before it to the pin the
+ *  finger hooks next can be one only passed (`passedBy`): a straight finger hooks only pins this close, and a corner
+ *  (one with a side of a step after it, too) lies further from that line: 0.447 or more for 45 degrees. */
+export const PASS_GAP = HOOK;
+/** The finger's points this close to such a pin tell whether it went to the pin or only past it. */
+export const PASS_NEAR = 0.6;
+/** At most this many pins in a row are let go at once (a steep side passes two, one on either side). */
+export const PASS_RUN = 3;
+
+/** The pin a stretching finger at point q (board units) hooks: the nearest pin when within HOOK and not `last`. */
+export function hookAt(q, n, last = null) {
+  const p = [Math.max(0, Math.min(n - 1, Math.round(q[0]))), Math.max(0, Math.min(n - 1, Math.round(q[1])))];
+  if (Math.hypot(q[0] - p[0], q[1] - p[1]) >= HOOK || samePin(p, last)) return null;
+  return p;
+}
+
+/**
+ * Whether pin p, hooked by a stretching finger between band pin a and the pin b it hooks next, was only passed (Mark,
+ * 26 Dec 2026: "Diagonaal gaat heel moeilijk"): a straight stretch along a steep side (two across, three down) comes
+ * within HOOK of the pins beside it. p was passed when it lies close beside the straight line a-b (closer than
+ * PASS_GAP, not on it: a pin on a straight side changes nothing) and the finger's points near p (`path`, board units)
+ * kept on the line's half of the gap: the finger went along the line, not to the pin. Pins only for the line, so a
+ * shaky finger cannot make a corner look like a pin passed (the Opus review of 26 Dec 2026).
+ */
+export function passedBy(a, p, b, path) {
+  const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+  if (!len) return false;
+  const side = cross(a, b, p) / len;
+  const gap = Math.abs(side);
+  if (gap < 1e-9 || gap >= PASS_GAP) return false;
+  const along = ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (len * len);
+  if (along <= 0 || along >= 1) return false;
+  return path.filter((q) => Math.hypot(q[0] - p[0], q[1] - p[1]) < PASS_NEAR).every((q) => (cross(a, b, q) / len) * Math.sign(side) < gap / 2);
+}
+
+const pinKey = (p) => `${p[0]},${p[1]}`;
+
+/**
+ * How many of the open band's last pins to let go before the stretching finger hooks pin p (0: none): the longest run
+ * of at most PASS_RUN pins at the end, all hooked in this stretch (`hooked`: pin key -> index in `path` when it was
+ * hooked; the pin the stretch started on is not in it), that the finger only passed on its way from the corner before
+ * them to p (`passedBy`), with p still hooking on without them ('add' or 'close'). A steep side passes two pins, the
+ * second hooked before the line to the side's end is known: both go when the finger gets there.
+ */
+export function passedRun(board, p, hooked, path, colour = COLOURS[0]) {
+  const open = openBand(board);
+  if (!open) return 0;
+  const pins = open.pins;
+  for (let k = Math.min(PASS_RUN, pins.length - 1); k >= 1; k--) {
+    const run = pins.slice(pins.length - k);
+    if (!run.every((x) => hooked.has(pinKey(x)))) continue;
+    // judged from the corner before the run: back over the pins on the straight run that leads to it
+    let i = pins.length - k - 1;
+    const first = run[0];
+    while (i > 0 && cross(pins[i - 1], pins[i], first) === 0 && (pins[i][0] - pins[i - 1][0]) * (first[0] - pins[i][0]) + (pins[i][1] - pins[i - 1][1]) * (first[1] - pins[i][1]) > 0) i--;
+    const a = pins[i];
+    const since = path.slice(hooked.get(pinKey(a)) ?? 0);
+    if (!run.every((x) => passedBy(a, x, p, since))) continue;
+    let without = board;
+    for (let j = 0; j < k; j++) without = dropLast(without);
+    const next = touchPin(without, p, colour).event;
+    if (next === 'add' || next === 'close') return k;
+  }
+  return 0;
+}
+
+/**
+ * One continuous stretch by a finger along these points (board units), as the screen does it (elastiek.js, the
+ * pointer moves): the first point starts the band or picks up the open band's last pin within `grab`, every later
+ * point hooks the pin it comes within HOOK of (`hookAt`), and a pin hooked on the way that the finger only passed is
+ * let go again when the next pin hooks (`passedRun`). For the tests; returns { board, event, events }.
+ */
+export function stretch(board, points, n, { colour = COLOURS[0], grab = 0.7 } = {}) {
+  const q0 = points[0];
+  const open = openBand(board);
+  const lastPin = open?.pins[open.pins.length - 1];
+  const near = [Math.max(0, Math.min(n - 1, Math.round(q0[0]))), Math.max(0, Math.min(n - 1, Math.round(q0[1])))];
+  let last = lastPin && Math.hypot(q0[0] - lastPin[0], q0[1] - lastPin[1]) < grab ? lastPin : near;
+  let r = touchPin(board, last, colour);
+  const events = [r.event];
+  board = r.board;
+  const path = [q0];
+  const hooked = new Map();
+  if (r.event === 'close') return { board, event: r.event, events };
+  for (const q of points.slice(1)) {
+    path.push(q);
+    const p = hookAt(q, n, last);
+    if (!p) continue;
+    last = p;
+    for (let k = passedRun(board, p, hooked, path, colour); k > 0; k--) {
+      hooked.delete(pinKey(openBand(board).pins[openBand(board).pins.length - 1]));
+      board = dropLast(board);
+      events.push('passed');
+    }
+    const before = openBand(board)?.pins;
+    r = touchPin(board, p, colour);
+    board = r.board;
+    events.push(r.event);
+    if (r.event === 'add') hooked.set(pinKey(p), path.length - 1);
+    if (r.event === 'back') hooked.delete(pinKey(before[before.length - 1]));
+    if (r.event === 'close') break;
+  }
+  return { board, event: r.event, events };
+}
+
 /** The band nearest to point q (board units), the one on top first; -1 when none is within `reach`. */
 export function bandAt(board, q, reach = 0.6) {
   let best = -1;
