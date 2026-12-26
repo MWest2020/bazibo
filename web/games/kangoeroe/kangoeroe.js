@@ -219,7 +219,7 @@ export function createKangoeroe(shell) {
     game = { tier, roundId, seed, qs, i: 0, st: startHops(qs[0]), mistakes: 0, results: [], tries: 0, hint: false, shown: false, waiting: false, done: false };
     shell.show('kangoeroe');
     render();
-    grow.start(ROUND_LEN, $('#kg-dots')); // Groeiend plantje of diertje: a step per question done
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     if (!seenHow()[tier]) {
       shell.showOverlay({
         art: `<span class="kg-ov">${howSvg()}</span>`,
@@ -780,7 +780,6 @@ export function createKangoeroe(shell) {
 
   function nextQuestion() {
     if (!game) return;
-    if (game.waiting) grow.step(); // the exercise is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.hint = false;

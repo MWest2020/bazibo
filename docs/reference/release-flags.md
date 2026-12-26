@@ -184,8 +184,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` since 26 Dec 2026 (Mark's brief of 26 Dec 2026 and his answers, mails 09:17-09:51 CET: "Ja, werk maar uit met
   preview." / "Ja, voor ouders bedoel ik." / "Gevoelens niet. Groei enkel de leeropgaven. Kuikentje en plantje. Kan ook een
   draakje uit een ei en verschillende plantjes."): `'ouders-groeien'`, Settings › Voor ouders › Plantje of diertje behind
-  the parental gate: in the learning games with a set a little plant grows (or an egg hatches) one step per exercise
-  done, grown at the last one, never smaller, kept on this device; on by default, a parent picks a sunflower, tulip,
+  the parental gate: in the learning games with a set a plant grows (or an egg hatches) one step per finished set,
+  shown big above the stars on its end card, grown after 5 sets (Mark's mail of 26 Dec 2026, 18:14: "too small ... above
+  the stars after a full exercise"), never smaller, kept on this device; on by default, a parent picks a sunflower, tulip,
   cactus, chick or dragon ([shell UI](shell-ui.md#groeiend-plantje-of-diertje)); off: nothing of it is built, the games
   exactly as before, a stored choice stays and does nothing. Smoke part `groeien`.
   `true` since 23 Dec 2026 as an option, off by default (Mark's mail of 23 Dec 2026, ~22:10, on the voices, Pim the
@@ -763,7 +764,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `ouders-spellen` | Onderdelen op het beginscherm: each section's Spelletjes kiezen and its list of games, the line under the lead, Alles tonen |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
-| `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the plant beside a set's dots (label "test"); the end card's line; Aankleden's grown pieces in the catalog |
+| `ouders-groeien` | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the end card's line under the big plant; Aankleden's grown pieces in the catalog |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
 | `speelplek-boerderij` | Speelplek's place button Boerderij (the farm itself is a drawing: not marked) |
 | `elastiek-losmaken` | Elastiekjesbord's board (`#ek-board`) while it plays by round 2's rules |

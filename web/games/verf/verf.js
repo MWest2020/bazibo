@@ -238,7 +238,7 @@ export function createVerf(shell) {
     newQuestion();
     shell.show('verf');
     render();
-    grow.start(ROUND_LEN, $('#vm-dots')); // Groeiend plantje of diertje: a step per colour made
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     howCard(tier);
   }
 
@@ -696,7 +696,6 @@ export function createVerf(shell) {
   }
 
   function afterRight() {
-    grow.step(); // the question is done (every right answer comes here once): the plant grows
     const token = plays;
     clearTimeout(timer);
     timer = setTimeout(() => {

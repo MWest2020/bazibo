@@ -295,7 +295,7 @@ export function createLetters(shell) {
     game = { mode, tier, roundId, seed, fresh, lang, upper: caps, qs, i: 0, mistakes: 0, results: [], tries: 0, placed: [], waiting: false, done: false };
     shell.show('letters');
     render();
-    grow.start(qs.length, $('#letters-dots')); // Groeiend plantje of diertje: a step per word done
+    grow.start(); // Groeiend plantje of diertje: a finished set grows the plant a step on its end card
     const seenKey = howSeenKey(mode, caps);
     if (!seenHow()[seenKey]) {
       shell.showOverlay({
@@ -730,7 +730,6 @@ export function createLetters(shell) {
     clearHops();
     $('#letters-stage').classList.remove('built');
     if (!game) return;
-    if (game.waiting) grow.step(); // the word is done (right, or shown after the tries): the plant grows
     game.waiting = false;
     game.tries = 0;
     game.placed = [];

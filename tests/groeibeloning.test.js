@@ -1,8 +1,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FLAG, GAMES, SKINS, DEFAULT_SKIN, MAX_SET, NOOP, carry, cleanDone, cleanPlants, createGrowth, furthest, growHandle, kindOf, readOn, readSkin, stageAfter } from '../web/js/groeibeloning.js';
-import { growSvg, grownSvg } from '../web/js/groeibeloning-art.js';
+import { FLAG, GAMES, SKINS, DEFAULT_SKIN, MAX_SET, NOOP, SETS, cleanDone, cleanPlants, createGrowth, furthest, growHandle, kindOf, readOn, readSkin, stepOf } from '../web/js/groeibeloning.js';
+import { growSvg, grownSvg, grownBody, flowerHead } from '../web/js/groeibeloning-art.js';
 import { RELEASE } from '../web/js/release.js';
 import { GROUPS as TILE_GROUPS } from '../web/js/settings-tiles.js';
 import { allStrings } from '../web/js/i18n.js';
@@ -10,8 +10,10 @@ import * as store from '../web/js/storage.js';
 import { payloadOf, sanitizePayload, mergeTransfer, replaceTransfer } from '../web/js/transfer.js';
 import { backAction } from '../web/js/back.js';
 
-// Groeiend plantje of diertje (Mark's brief of 26 Dec 2026, "KLAAR ALS": growth per exercise, a wrong answer, stopping
-// and going on, grown at the end, the switch on and off, kept after a restart), behind the release flag 'ouders-groeien'.
+// Groeiend plantje of diertje (Mark's brief of 26 Dec 2026, "KLAAR ALS": growth, a wrong answer, stopping and going on,
+// grown at the end, the switch on and off, kept after a restart), behind the release flag 'ouders-groeien'. Since his
+// mail of 26 Dec 2026, 18:14 ("too small ... above the stars after a full exercise. Then, after a full row of exercises
+// have a plant"): one step per finished set, big on its end card above the stars, grown after SETS sets.
 
 const read = (p) => readFileSync(new URL(p, import.meta.url), 'utf8');
 
@@ -23,19 +25,21 @@ function fakePreferences(initial = {}) {
 /** A store, a view and the words for createGrowth, all in memory; `state` is what a parent chose. */
 function rig({ on = true, skin = 'zonnebloem', plants = {} } = {}) {
   const state = { on, skin, plants: { ...plants }, done: [] };
-  const shown = [];
+  const cards = [];
   const said = [];
-  const hidden = [];
   const fakeStore = {
     loadGrowPlants: () => cleanPlants(state.plants),
     saveGrowPlant: (k, e) => void (state.plants[k] = e),
     saveGrowDone: (s) => void (state.done.includes(s) || state.done.push(s)),
   };
-  const view = { show: (key, anchor, v) => shown.push({ key, anchor, ...v }), hide: (key) => hidden.push(key), say: (w) => said.push(w), art: (s) => `<art ${s}>` };
-  const words = { step: (kind, n, total) => `${kind} ${n}/${total}`, end: (kind) => `end ${kind}` };
+  const view = { card: (s, from, to) => (cards.push({ skin: s, from, to }), `<grow ${s} ${from}-${to}>`), say: (w) => said.push(w) };
+  const words = { step: (kind, n, total) => `${kind} ${n}/${total}`, card: (kind) => `card ${kind}`, end: (kind) => `end ${kind}` };
   const make = () => createGrowth({ store: fakeStore, on: () => state.on, skin: () => state.skin, view, words });
-  return { state, shown, said, hidden, make, grow: make() };
+  return { state, cards, said, make, grow: make() };
 }
+
+/** A set played to its end card: start, then the end card's options through endCard. */
+const finishSet = (h, opts = { title: 'Super!', buttons: [] }) => (h.start(), h.endCard(opts));
 
 test('the release flag: test; set up in one place, only with the flag on; nothing in the HTML; no network, timers or sound', () => {
   assert.ok(RELEASE[FLAG] === 'test' || RELEASE[FLAG] === true || RELEASE[FLAG] === false, "'test' until Mark's live");
@@ -64,7 +68,7 @@ test('Settings › Voor ouders: the tile asks the gate; its strings in all eight
   const tile = parents.tiles.find((x) => x.id === 'groeien');
   assert.ok(tile && tile.gate === true && tile.press === '#btn-groeien');
   const keys = ['grow.title', 'grow.lead', 'grow.textOn', 'grow.textOff', 'grow.open', 'grow.pick', 'grow.how', 'settings.tile.groeien', 'settings.tile.groeienSub',
-    ...SKINS.map((s) => `grow.skin.${s}`), ...['plant', 'kuiken', 'draak'].flatMap((k) => [`grow.live.${k}`, `grow.end.${k}`])];
+    'grow.card.plant', 'grow.card.egg', ...SKINS.map((s) => `grow.skin.${s}`), ...['plant', 'kuiken', 'draak'].flatMap((k) => [`grow.live.${k}`, `grow.end.${k}`])];
   for (const lang of ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr']) {
     const s = allStrings()[lang];
     for (const k of keys) assert.ok(typeof s[k] === 'string' && s[k].length, `${lang} ${k}`);
@@ -73,132 +77,130 @@ test('Settings › Voor ouders: the tile asks the gate; its strings in all eight
       assert.match(s[`grow.live.${k}`], /\{total\}/);
       assert.doesNotMatch(s[`grow.live.${k}`], /\{(n|total)\}[^\s.,:/!?)]/, `${lang}: never a suffix on a placeholder`);
     }
+    assert.match(s['grow.how'], /\{n\}\s/, `${lang}: how many sets, from SETS`);
   }
   const nl = allStrings().nl;
   assert.equal(nl['grow.end.plant'], 'Je plantje is klaar!', "Mark's own words");
   assert.equal(nl['grow.live.plant'], 'Je plantje groeit, stap {n} van {total}.');
   assert.equal(nl['grow.end.kuiken'], 'Je kuikentje is uit het ei!');
   assert.equal(nl['grow.end.draak'], 'Je draakje is uit het ei!');
+  assert.equal(nl['grow.card.plant'], 'Je plantje is gegroeid!');
 });
 
-test('KLAAR ALS: one step per exercise done, as many steps as the set is long, grown at the last one', () => {
-  for (const total of [3, 5, 6, 8, 10]) {
-    const r = rig();
+test('KLAAR ALS: one step per finished set, on its end card; grown after SETS sets; then a new seed', () => {
+  assert.equal(SETS, 5);
+  for (const [skin, kind] of [['zonnebloem', 'plant'], ['tulp', 'plant'], ['cactus', 'plant'], ['kuiken', 'kuiken'], ['draak', 'draak']]) {
+    const r = rig({ skin });
     const h = r.grow('tafels');
-    h.start(total, 'dots');
-    assert.deepEqual(h.state(), { total, stage: 0, done: 0, base: 0, bloomed: false }, 'a seed at the start');
-    assert.equal(r.shown.at(-1).anchor, 'dots');
-    for (let k = 1; k <= total; k++) {
-      h.step();
-      assert.equal(h.state().stage, k, `step ${k} of ${total}`);
-      assert.equal(r.shown.at(-1).stage, k);
-      assert.equal(r.shown.at(-1).grew, true, 'drawn growing');
+    for (let k = 1; k <= SETS; k++) {
+      h.start();
+      assert.equal(r.cards.length, k - 1, 'nothing while the child plays');
+      const out = h.endCard({ title: 'Super!', buttons: [] });
+      assert.deepEqual(r.cards.at(-1), { skin, from: k - 1, to: k }, `set ${k}: grows from ${k - 1} to ${k}`);
+      assert.equal(out.grow, `<grow ${skin} ${k - 1}-${k}>`, 'the big picture for the end card');
+      assert.equal(out.note, k < SETS ? `card ${kind}` : `end ${kind}`, 'one calm line; at full growth the existing one');
+      assert.equal(r.said.at(-1), k < SETS ? `${kind} ${k}/${SETS}` : `end ${kind}`, 'the screen reader hears the step');
+      assert.deepEqual(r.state.plants.tafels, { s: k < SETS ? k : 0, n: SETS }, 'kept at once');
     }
-    assert.equal(h.state().bloomed, true, 'grown at the last exercise');
-    assert.deepEqual(r.said, Array.from({ length: total - 1 }, (_, k) => `plant ${k + 1}/${total}`), 'the screen reader hears each step; the last is the end card');
-    h.step();
-    assert.equal(h.state().stage, total, 'nothing beyond grown');
-    assert.deepEqual(r.state.plants.tafels, { s: 0, n: total }, 'grown: the next set starts with a new seed');
-    assert.deepEqual(r.state.done, ['zonnebloem'], 'grown once (never a count)');
+    assert.deepEqual(r.state.done, [skin], 'grown once (never a count; Aankleden)');
+    // the next finished set starts a new seed of the same kind
+    finishSet(h);
+    assert.deepEqual(r.cards.at(-1), { skin, from: 0, to: 1 });
+    assert.deepEqual(r.state.done, [skin]);
   }
-});
-
-test('KLAAR ALS: a wrong answer changes nothing; after trying again it grows on', () => {
-  // the games call step() only when an exercise is done; a mistake calls nothing, so the plant stands still
+  // counted per game: another game has its own plant
   const r = rig();
-  const h = r.grow('klok');
-  h.start(5, 'dots');
-  h.step();
-  const before = { ...h.state() };
-  const drawn = r.shown.length;
-  // ... a wrong answer here: the game calls nothing ...
-  assert.deepEqual(h.state(), before);
-  assert.equal(r.shown.length, drawn, 'not drawn again: no animation on a mistake');
-  h.step(); // tried again, right
-  assert.equal(h.state().stage, 2);
-  // the games: a step only where an exercise is done (right, or shown after the tries), never in a wrong path
-  for (const [file, wrongFn] of [['tafels/tafels.js', /\/\/ not this one[\s\S]*?\n {2}\}\n/], ['kralen/kralen.js', /game\.tried\.add\(k\);[\s\S]*?\n {2}\}\n/]]) {
-    const src = read(`../web/games/${file}`);
-    const m = src.match(wrongFn);
-    assert.ok(m, file);
-    assert.doesNotMatch(m[0], /grow\./, `${file}: nothing grows on a mistake`);
-  }
+  finishSet(r.grow('tafels'));
+  finishSet(r.grow('tafels'));
+  finishSet(r.grow('klok'));
+  assert.deepEqual(r.state.plants, { tafels: { s: 2, n: SETS }, klok: { s: 1, n: SETS } });
+  // one end card counts once: shown again (the same set), it shows the same step and stores nothing more
+  const h = r.grow('kralen');
+  h.start();
+  const a = h.endCard({});
+  const b = h.endCard({});
+  assert.equal(a.grow, b.grow);
+  assert.deepEqual(r.state.plants.kralen, { s: 1, n: SETS });
 });
 
-test('KLAAR ALS: stopped halfway, the plant stands the same next time (also after a restart); never smaller', () => {
+test('KLAAR ALS: a wrong answer changes nothing: a finished set always counts, mistakes or not', () => {
+  // the games call nothing on a mistake, nor on a right answer: only start() and the end card
+  for (const file of ['tafels/tafels.js', 'tafels/blik-ui.js', 'klok/klok.js', 'kangoeroe/kangoeroe.js', 'letters/letters.js', 'kermis/kermis.js', 'kralen/kralen.js', 'winkel/winkel.js', 'keuken/keuken.js', 'verf/verf.js', 'kaart/kaart.js']) {
+    const src = read(`../web/games/${file}`);
+    const calls = [...src.matchAll(/\bgrow\.([a-zA-Z]+)\(/g)].map((m) => m[1]);
+    assert.ok(calls.every((c) => ['start', 'off', 'endCard'].includes(c)), `${file}: ${calls}`);
+  }
+  // one star or three: the same step
+  const r = rig();
+  finishSet(r.grow('klok'), { title: 'Goed geprobeerd', art: '1 star', buttons: [] });
+  finishSet(r.grow('klok'), { title: 'Super!', art: '3 stars', buttons: [] });
+  assert.deepEqual(r.cards.map((c) => c.to), [1, 2]);
+});
+
+test('KLAAR ALS: stopped halfway, nothing changes; the plant stands the same next time (also after a restart); never smaller', () => {
   const r = rig();
   const h = r.grow('kangoeroe');
-  h.start(8, 'dots');
-  for (let k = 0; k < 3; k++) h.step();
-  assert.deepEqual(r.state.plants.kangoeroe, { s: 3, n: 8 }, 'kept after every step');
+  finishSet(h);
+  finishSet(h);
+  h.start(); // ... and the child stops halfway: no end card
+  assert.deepEqual(r.state.plants.kangoeroe, { s: 2, n: SETS }, 'a set left halfway does not count');
+  assert.equal(r.cards.length, 2);
   // the app closed and opened again: a new createGrowth over the same save
   const again = r.make()('kangoeroe');
-  again.start(8, 'dots');
-  assert.equal(again.state().stage, 3, 'where it stood');
-  again.step();
-  assert.equal(again.state().stage, 4, 'and grows on');
-  // a set of another length starts at the same share or a little more, never less
-  for (const [s, n, total] of [[3, 8, 5], [1, 10, 8], [5, 6, 10], [2, 3, 3]]) assert.ok(carry({ s, n }, total) / total >= s / n - 1e-9, `${s}/${n} in ${total}`);
-  // but only ever grown by a set's last exercise: at most one step before
-  assert.equal(carry({ s: 9, n: 10 }, 5), 4);
-  const late = rig({ plants: { klok: { s: 9, n: 10 } } }).grow('klok');
-  late.start(10, 'dots');
-  for (let k = 1; k < 10; k++) {
-    late.step();
-    assert.equal(late.state().stage, 9, 'waits one step before grown');
+  finishSet(again);
+  assert.deepEqual(r.cards.at(-1), { skin: 'zonnebloem', from: 2, to: 3 }, 'where it stood, and it grows on');
+  // a plant kept before 27 Dec 2026 (a step per exercise, n = the set's length): the same share or a little more,
+  // never less, never grown
+  for (const [s, n] of [[3, 8], [1, 10], [5, 6], [2, 3], [9, 10], [0, 10]]) {
+    const k = stepOf({ s, n });
+    assert.ok((k / SETS >= s / n - 1e-9 || k === SETS - 1) && k < SETS, `${s}/${n} -> ${k}`);
   }
-  late.step();
-  assert.equal(late.state().stage, 10);
-  assert.equal(stageAfter(0, 3, 5), 3);
-  assert.equal(stageAfter(4, 3, 5), 4);
-  assert.equal(stageAfter(4, 5, 5), 5);
-  assert.equal(stageAfter(4, 5, 10), 7, 'the steps left are spread over the set');
-  assert.equal(stageAfter(4, 1, 10), 5, 'and it grows at once');
-  // a step that shows no change is neither drawn nor said
-  const quiet = rig({ plants: { klok: { s: 9, n: 10 } } });
-  const qh = quiet.grow('klok');
-  qh.start(10, 'dots');
-  qh.step();
-  assert.deepEqual(quiet.said, []);
-  assert.equal(quiet.shown.length, 1, 'only the start');
+  assert.equal(stepOf({ s: 3, n: SETS }), 3);
+  assert.equal(stepOf(undefined), 0);
+  assert.equal(stepOf({ s: 5, n: 5 }), 0, 'a broken entry: a seed');
+  const late = rig({ plants: { klok: { s: 9, n: 10 } } });
+  finishSet(late.grow('klok'));
+  assert.deepEqual(late.cards.at(-1), { skin: 'zonnebloem', from: 4, to: 5 }, 'nearly grown: grown at the next finished set');
   // a merge of two saves keeps the plant that had grown further
   assert.deepEqual(furthest({ s: 2, n: 10 }, { s: 3, n: 8 }), { s: 3, n: 8 });
+  assert.deepEqual(furthest({ s: 2, n: SETS }, { s: 3, n: 10 }), { s: 2, n: SETS });
   assert.deepEqual(furthest({ s: 5, n: 10 }, undefined), { s: 5, n: 10 });
 });
 
-test('KLAAR ALS: at the end the calm line and the grown picture on the end card; no new set starts by itself', () => {
-  for (const [skin, kind] of [['zonnebloem', 'plant'], ['tulp', 'plant'], ['cactus', 'plant'], ['kuiken', 'kuiken'], ['draak', 'draak']]) {
-    const r = rig({ skin });
-    const h = r.grow('kralen');
-    h.start(6, 'dots');
-    for (let k = 0; k < 6; k++) h.step();
-    const go = () => {};
-    const opts = { title: 'Goed gedaan', text: 'Alle kralen', buttons: [['Nog een keer', 'big primary', go]] };
-    const out = h.endCard(opts);
-    assert.equal(out.note, `end ${kind}`);
-    assert.equal(out.noteArt, `<art ${skin}>`);
-    assert.deepEqual(out.marks, { note: FLAG }, 'the red mark on acceptance');
-    assert.equal(out.buttons, opts.buttons, 'the same buttons: the child chooses, nothing starts');
-    assert.deepEqual([out.title, out.text], [opts.title, opts.text]);
-  }
-  // a game that counted one exercise less: the set is over, so it is grown
-  const r = rig();
-  const h = r.grow('verf');
-  h.start(5, 'dots');
-  for (let k = 0; k < 4; k++) h.step();
-  h.endCard({});
-  assert.equal(h.state().stage, 5);
-  assert.equal(r.shown.at(-1).stage, 5);
-  // a note already there keeps its place
-  assert.equal(r.grow('winkel').endCard({ note: 'x' }).note, 'x', 'no set: unchanged');
+test('KLAAR ALS: at the end of a set the line and the big picture on the end card; no new set starts by itself', () => {
+  const r = rig({ skin: 'kuiken' });
+  const h = r.grow('kralen');
+  h.start();
+  const go = () => {};
+  const opts = { title: 'Goed gedaan', text: 'Alle kralen', buttons: [['Nog een keer', 'big primary', go]] };
+  const out = h.endCard(opts);
+  assert.equal(out.note, 'card kuiken');
+  assert.deepEqual(out.marks, { note: FLAG }, 'the red mark on acceptance');
+  assert.equal(out.buttons, opts.buttons, 'the same buttons: the child chooses, nothing starts');
+  assert.deepEqual([out.title, out.text], [opts.title, opts.text]);
+  assert.equal(r.grow('winkel').endCard({ note: 'x' }).note, 'x', 'no set started: unchanged');
+  const w = r.grow('winkel');
+  w.start();
+  assert.equal(w.endCard({ note: 'x' }).note, 'x card kuiken', 'a note already there keeps its place');
   // every game ends its end card through endCard, and none starts a new set from it
   for (const file of ['tafels/tafels.js', 'tafels/blik-ui.js', 'klok/klok.js', 'kangoeroe/kangoeroe.js', 'letters/letters.js', 'kermis/kermis.js', 'kralen/kralen.js', 'winkel/winkel.js', 'keuken/keuken.js', 'verf/verf.js', 'kaart/kaart.js']) {
     const src = read(`../web/games/${file}`);
     assert.match(src, /const grow = growHandle\(shell, '[a-z-]+'\);/, file);
-    assert.match(src, /grow\.start\(/, file);
-    assert.match(src, /grow\.step\(\)/, file);
+    assert.match(src, /grow\.start\(\)/, file);
     assert.match(src, /shell\.showOverlay\(\s*grow\.endCard\(\{/, file);
   }
+  // the shell: the big picture in its own place above the stars, emptied and hidden for every other card
+  const main = read('../web/js/main.js');
+  assert.match(main, /const growSlot = \$\('#ov-grow'\);\n\s+if \(growSlot\) \{\n\s+growSlot\.innerHTML = grow;\n\s+growSlot\.hidden = !grow;/);
+  const ui = read('../web/js/groeibeloning-ui.js');
+  assert.match(ui, /slot\.id = 'ov-grow';[\s\S]*?slot\.hidden = true;\n\s+\$\('#ov-art'\)\.before\(slot\);/, 'made only with the flag on, before the stars');
+  assert.match(ui, /class="grow-pic" data-kind="\$\{kind\}" aria-hidden="true"/, 'the drawing is hidden from a screen reader');
+  assert.match(ui, /id="grow-live" aria-live="polite"/, 'which hears the step in a polite live region');
+  // reduced motion: only the new step, at once
+  const css = read('../web/css/style.css');
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\n\s+\.grow-from \{ display: none; \}\n\}/);
+  assert.match(css, /@media \(prefers-reduced-motion: no-preference\) \{\n\s+\.grow-from \{ animation:/, 'animated only without reduced motion');
+  assert.doesNotMatch(css, /\.grow-plant|\.grow-host/, 'nothing left of the little plant beside the dots');
 });
 
 test('KLAAR ALS: the switch: on by default; off means no plant, no line, no step stored and nothing erased', () => {
@@ -208,31 +210,31 @@ test('KLAAR ALS: the switch: on by default; off means no plant, no line, no step
   assert.equal(readSkin(undefined), DEFAULT_SKIN);
   assert.equal(readSkin('draak'), 'draak');
   assert.equal(readSkin('unicorn'), DEFAULT_SKIN);
-  const r = rig({ on: false, plants: { letters: { s: 2, n: 8 } } });
+  const r = rig({ on: false, plants: { letters: { s: 2, n: SETS } } });
   const h = r.grow('letters');
-  h.start(8, 'dots');
-  h.step();
+  h.start();
   const opts = { title: 'x', buttons: [] };
   assert.equal(h.endCard(opts), opts, 'the end card exactly as without');
-  assert.deepEqual(r.shown, [], 'never drawn');
+  assert.deepEqual(r.cards, [], 'never drawn');
   assert.deepEqual(r.said, [], 'never said');
-  assert.deepEqual(r.state.plants, { letters: { s: 2, n: 8 } }, 'off erases nothing and stores nothing');
-  assert.deepEqual(r.hidden, ['letters'], 'and takes away a plant that was there');
-  // switched off in the middle of a set: steps do nothing; back on, it stands where it was
-  const r2 = rig();
+  assert.deepEqual(r.state.plants, { letters: { s: 2, n: SETS } }, 'off erases nothing and stores nothing');
+  // switched off during a set: its end card has nothing; back on, the next set grows on from where it stood
+  const r2 = rig({ plants: { keuken: { s: 1, n: SETS } } });
   const h2 = r2.grow('keuken');
-  h2.start(6, 'dots');
-  h2.step();
+  h2.start();
   r2.state.on = false;
-  h2.step();
-  assert.equal(h2.state().stage, 1);
+  assert.equal(h2.endCard(opts), opts);
   r2.state.on = true;
-  r2.grow.redrawAll();
-  assert.equal(r2.shown.at(-1).stage, 1);
-  assert.equal(r2.shown.at(-1).grew, false, 'drawn as it stands, no animation');
-  // Kleurenkermis's race and two children: no plant
+  finishSet(h2);
+  assert.deepEqual(r2.cards, [{ skin: 'zonnebloem', from: 1, to: 2 }]);
+  // Kleurenkermis's race and two children, Verf mengen's Atelier: no plant
   const kermis = read('../web/games/kermis/kermis.js');
-  assert.match(kermis, /if \(m !== 'race' && n === 1\) grow\.start\(ROUND_LEN, \$\('#kk-dots'\)\);\n\s+else grow\.off\(\);/);
+  assert.match(kermis, /if \(m !== 'race' && n === 1\) grow\.start\(\);\n\s+else grow\.off\(\);/);
+  const k = rig();
+  const kh = k.grow('kermis');
+  kh.start();
+  kh.off();
+  assert.equal(kh.endCard(opts), opts);
   // the flag off: the shell gives no grow, and a game's handle does nothing
   assert.equal(growHandle({}, 'tafels'), NOOP);
   assert.equal(growHandle({ grow: () => null }, 'tafels'), NOOP);
@@ -288,29 +290,38 @@ test('KLAAR ALS: kept after a restart, on this device only (never in Voortgang o
   assert.match(doc, /growPlants/);
 });
 
-test('the pictures: house style, no ids, url(#), styles, classes or text; every step shows a little more', () => {
+test('the pictures: house style, no ids, url(#), styles, classes or text; every step differs and reads on its own', () => {
   for (const skin of SKINS) {
-    for (const total of [3, 5, 6, 8, 10, 41, 50, 64]) {
-      let prev = null;
-      for (let k = 0; k <= total; k++) {
-        const svg = growSvg(skin, k, total);
-        assert.match(svg, /^<svg viewBox="0 0 48 48" aria-hidden="true" focusable="false">/);
-        assert.doesNotMatch(svg, /\sid=|url\(#|<use|\sstyle=|\sclass=|<text|NaN|undefined/, `${skin} ${k}/${total}`);
+    let prev = null;
+    for (let k = 0; k <= SETS; k++) {
+      for (const sw of [3, 6]) {
+        const svg = growSvg(skin, k, sw);
+        assert.match(svg, /^<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">/);
+        assert.doesNotMatch(svg, /\sid=|url\(#|<use|\sstyle=|\sclass=|<text|NaN|undefined/, `${skin} ${k}`);
         assert.ok(svg.includes('#28245c'), 'the ink outline');
-        assert.notEqual(svg, prev, `${skin}: step ${k} of ${total} differs from the step before`);
-        prev = svg;
       }
+      const svg = growSvg(skin, k);
+      assert.notEqual(svg, prev, `${skin}: step ${k} differs from the step before`);
+      prev = svg;
     }
-    assert.equal(grownSvg(skin), growSvg(skin, 4, 4));
-    assert.notEqual(grownSvg(skin), growSvg(skin, 3, 4));
+    assert.equal(grownSvg(skin, 3), growSvg(skin, SETS));
+    assert.equal(growSvg(skin, 99), growSvg(skin, SETS), 'never past grown');
+    assert.equal(growSvg(skin, -1), growSvg(skin, 0));
+    // Aankleden: the grown drawing in its 48-unit frame with a 2-unit line
+    assert.match(grownBody(skin), /^<g transform="scale\(0\.4\)">[\s\S]*stroke-width="5"/);
+    assert.doesNotMatch(grownBody(skin), /<svg/);
   }
+  assert.match(flowerHead('tulp'), /^<g transform="scale\(0\.4\)">/);
+  assert.notEqual(flowerHead('tulp'), flowerHead('zonnebloem'));
   assert.equal(kindOf('tulp'), 'plant');
   assert.equal(kindOf('kuiken'), 'kuiken');
   assert.equal(kindOf('draak'), 'draak');
-  // the egg never looks cracked at the start, and the chick is only there once grown
-  assert.doesNotMatch(growSvg('kuiken', 0, 5), /stroke-width="1.8"/);
-  assert.doesNotMatch(growSvg('kuiken', 4, 5), /#ffd166/);
-  assert.match(growSvg('kuiken', 5, 5), /#ffd166/);
+  // the egg: whole and cracking at first, the chick looks out of a little hole at step 3 and is out at the end; the
+  // flower only when grown
+  for (let k = 0; k <= 2; k++) assert.doesNotMatch(growSvg('kuiken', k), /#ffd166/, `kuiken ${k}: no chick yet`);
+  assert.match(growSvg('kuiken', 3), /#ffd166/);
+  for (let k = 0; k < SETS; k++) assert.doesNotMatch(growSvg('zonnebloem', k), /#f5b841/, `zonnebloem ${k}: no petals yet`);
+  assert.match(growSvg('zonnebloem', SETS), /#f5b841/);
 });
 
 test('Aankleden: what a child grew becomes a piece there, deterministically, once grown and only with the flag on', async () => {

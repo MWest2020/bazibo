@@ -36,7 +36,7 @@ designs.
 - **Completability** (`tests/winkel.solvable.test.js`): every fixed round and 200 random rounds per
   tier, in euros and in dollars, with and without the notes: the right money laid piece by piece from
   the purse is right, and after too little or too much the help always leads to the right money.
-- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per customer done (right, or after the shop showed how); grown at the last one, with one line on the end card. A mistake changes nothing.
+- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): every finished round grows a plant (or hatches an egg) one step, shown big above the stars on the end card; grown after 5 rounds in this game. Nothing shows while the child plays; mistakes do not matter, a round left halfway does not count.
 
 ## Rules and internals (from AGENTS.md)
 

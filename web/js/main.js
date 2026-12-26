@@ -1310,8 +1310,8 @@ function shellFor(gameId) {
   if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
   }
-  // Groeiend plantje of diertje (flag 'ouders-groeien'): the learning games with a set get a plant that grows with each
-  // exercise done (groeibeloning.js); with the flag off there is no groei and the game's handle does nothing
+  // Groeiend plantje of diertje (flag 'ouders-groeien'): the learning games with a set get a plant that grows a step on
+  // the end card of each finished set (groeibeloning.js); with the flag off there is no groei and the handle does nothing
   if (GROW_GAMES.includes(gameId)) shell.grow = (key = gameId) => groei?.grow(key) || null;
   if (gameId === 'kleuren') shell.askParent = askParent; // Van een foto: the gate before the camera (foto.js)
   if (gameId === 'lachspiegel') shell.askParent = askParent; // Lachspiegel: the gate before the camera, every visit (lachspiegel.js)
@@ -1822,14 +1822,19 @@ function askParent(onPass) {
 
 // ---------- overlay ----------
 
-function showOverlay({ art = '', title = '', text = '', steps = null, note = '', noteArt = '', buttons = [], field = null, parents = null, marks = {}, speak = false }) {
+function showOverlay({ art = '', title = '', text = '', steps = null, note = '', grow = '', buttons = [], field = null, parents = null, marks = {}, speak = false }) {
+  // Groeiend plantje of diertje's big plant above the stars on a finished set's end card (groeibeloning.js endCard; the
+  // place exists only with the flag 'ouders-groeien' on, groeibeloning-ui.js); every other card empties and hides it
+  const growSlot = $('#ov-grow');
+  if (growSlot) {
+    growSlot.innerHTML = grow;
+    growSlot.hidden = !grow;
+  }
+  $('#overlay .card').classList.toggle('with-grow', !!(growSlot && grow));
   $('#ov-art').innerHTML = art;
   $('#ov-title').textContent = title;
   $('#ov-text').textContent = text;
   $('#ov-note').textContent = note; // a line under the steps (empty: not shown)
-  // a small picture before the line (Groeiend plantje of diertje's grown plant on an end card, groeibeloning.js endCard)
-  $('#ov-note').classList.toggle('with-art', !!(note && noteArt));
-  if (note && noteArt) $('#ov-note').insertAdjacentHTML('afterbegin', noteArt);
   // acceptance only: a line that says what it says because of a 'test' flag (`marks`: { text, note } flag names)
   markTest($('#ov-text'), text && marks.text);
   markTest($('#ov-note'), note && marks.note);
@@ -2103,8 +2108,8 @@ async function boot() {
     onLangChange(() => voorlezen.render());
   }
   // Groeiend plantje of diertje (release flag 'ouders-groeien', 'test' until Mark's "live"; his brief and answers of 26 Dec
-  // 2026): only with the flag on is any of it built (the block in Settings, its screen behind the gate, the plants in
-  // the learning games), and only then does a stored choice count
+  // 2026): only with the flag on is any of it built (the block in Settings, its screen behind the gate, the plant on the
+  // learning games' end cards), and only then does a stored choice count
   if (isOn('ouders-groeien')) {
     groei = setupGroei({
       $,

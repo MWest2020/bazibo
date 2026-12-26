@@ -162,7 +162,7 @@ the questions aloud; Mark dropped it because children did not like the robot voi
 - Completability: `tests/letters.solvable.test.js` plays every question of every menu round (both
   languages, small letters and capitals) and 300 random rounds per kind, tier and language by the
   game's own rules, and checks that together they ask every word of every list.
-- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per word done (right, or after the answer was shown); grown at the last one, with one line on the end card. A mistake changes nothing.
+- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): every finished round grows a plant (or hatches an egg) one step, shown big above the stars on the end card; grown after 5 rounds in this game. Nothing shows while the child plays; mistakes do not matter, a round left halfway does not count.
 
 ## Rules and internals (from AGENTS.md)
 

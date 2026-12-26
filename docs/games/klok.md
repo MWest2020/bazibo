@@ -74,7 +74,7 @@ blue minute hand that are easy to tell apart.
 - Saved under `games.klok`: stars per round (`dig-t1-1` and `alarm-t1-1` and so on for the digital
   and alarm rounds), random
   rounds done per mode and tier, the last tier per kind and which how-to cards were seen. A round in progress is kept while the app stays open ("keep playing").
-- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): a little plant or egg at the end of the round's dots, a step per question done (after the explanation card too: the question is done then); grown at the last one, with one line on the end card. A mistake changes nothing.
+- **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): every finished round grows a plant (or hatches an egg) one step, shown big above the stars on the end card; grown after 5 rounds in this game. Nothing shows while the child plays; mistakes do not matter, a round left halfway does not count.
 
 ## Rules and internals (from AGENTS.md)
 
