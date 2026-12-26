@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-eb3da66c11';
+const VERSION = 'bubbels-29212778c2';
 const ASSETS = [
   './',
   'index.html',
@@ -617,10 +617,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'db1b29d97f481e8d',
-  'index.html': 'db1b29d97f481e8d',
+  './': 'e129fd6f2daf74e6',
+  'index.html': 'e129fd6f2daf74e6',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': '604febb60006dca4',
+  'css/groot.css': '4db28c4825357dde',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1172,19 +1172,19 @@ const HASHES = {
   'games/afval/meta.js': '90ee9e122d5ea1d7',
   'games/afval/rules.js': '6a98648ff3142df9',
   'games/afval/strings.js': '5bec475bb2e1335e',
-  'games/voeren/art.js': 'ca61de7a5dec3828',
+  'games/voeren/art.js': 'd44a11e87530e24b',
   'games/voeren/data.js': '6a285a02152ba3e7',
   'games/voeren/meta.js': '8d67dc4ccefdbb16',
   'games/voeren/rules.js': '54c1e0af2c0605c7',
   'games/voeren/strings.js': '89bc8f0994795201',
-  'games/voeren/voeren.css': '1461ef8a841ec763',
-  'games/voeren/voeren.js': 'ec4d5cfb4b306a88',
-  'games/eieren/art.js': '59a800ab7fe21e9b',
-  'games/eieren/eieren.css': '175d04d0ee688d0e',
-  'games/eieren/eieren.js': '38126cbd7da00914',
+  'games/voeren/voeren.css': 'd9c4e027a74d9a08',
+  'games/voeren/voeren.js': '48aff0fd0a211920',
+  'games/eieren/art.js': '02b853854aead077',
+  'games/eieren/eieren.css': 'a186f618ceabd5d3',
+  'games/eieren/eieren.js': '1c6a3572f24af1e2',
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': '32258bfbc9aabacb',
-  'games/eieren/strings.js': '664d6949bd810fef',
+  'games/eieren/strings.js': '782660e42ec4cd69',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
   'games/schenken/meta.js': '0e498adab1f6a4b2',
