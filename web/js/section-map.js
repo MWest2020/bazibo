@@ -68,13 +68,13 @@ export const LAYOUTS = freeze([
     // taal
     letters: 'taal', doolhof: 'taal', woordzoeker: 'taal', zweeds: 'taal',
     // wereld
-    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld', voeren: 'wereld',
+    kaart: 'wereld', planeten: 'wereld', afval: 'wereld', keuken: 'wereld', voeren: 'wereld', geluiden: 'wereld',
     // ik
     gevoelens: 'ik', beweeg: 'ik', papegaai: 'ik', lachspiegel: 'ik',
     // books
     verhalen: 'books', weetjes: 'books', uitleg: 'books',
     // puzzles
-    legpuzzel: 'puzzles', memory: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
+    legpuzzel: 'puzzles', memory: 'puzzles', wiebijwie: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
     // board
     vier: 'board', dammen: 'board', baghchal: 'board', kamertje: 'board', schaak: 'board', ganzen: 'board', pachisi: 'board', kwartet: 'board', sps: 'board',
     // tekenen

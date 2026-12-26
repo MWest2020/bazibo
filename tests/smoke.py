@@ -35497,6 +35497,232 @@ def eieren_flow(browser, base, problems):
     ctx.close()
 
 
+def wb_hook(page, js):
+    return page.evaluate(f"window.__bubbels.wiebijwie.{js}")
+
+
+def wb_solve(page, label, problems, miss=True):
+    """Plays the board now by real taps: first one miss (when `miss`), then every pair, card by card."""
+    st = wb_hook(page, "state()")
+    cards = st["cards"]
+    fam = {}
+    for i, a in enumerate(cards):
+        fam.setdefault(page.evaluate(f"(async () => (await import('./games/wiebijwie/rules.js')).familyOf('{a}').id)()"), []).append(i)
+    pairs = list(fam.values())
+    if miss:
+        page.locator(f"#wb-board .wb-card[data-i='{pairs[0][0]}']").tap()
+        page.wait_for_timeout(120)
+        page.locator(f"#wb-board .wb-card[data-i='{pairs[1][0]}']").tap()
+        page.wait_for_timeout(200)
+        s2 = wb_hook(page, "state()")
+        if len(s2["open"]) != 2 or s2["turns"] != 1 or not page.inner_text("#wb-say").strip():
+            problems.append(f"{label}: a miss gave {s2}")
+        page.screenshot(path=str(SHOTS / f"wiebijwie-miss-390x844.png"))
+        page.wait_for_timeout(1700)
+        if wb_hook(page, "state()")["open"]:
+            problems.append(f"{label}: a miss did not turn back by itself")
+    for a, b in pairs:
+        page.locator(f"#wb-board .wb-card[data-i='{a}']").tap()
+        page.wait_for_timeout(100)
+        page.locator(f"#wb-board .wb-card[data-i='{b}']").tap()
+        page.wait_for_timeout(200)
+    page.wait_for_timeout(900)
+
+
+def wiebijwie_flow(browser, base, problems):
+    """Wie hoort bij wie? ('wiebijwie', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the
+    tile in Puzzels, the menu with 4 and 5 in the fold offering only OK; round t1-1 after its how-to card by real taps:
+    a miss (two up, turned back by itself), then every pair, to the end card (stars saved); the full version: t3-1
+    (six pairs) to its end card; axe on the board; 320x568 with every card on screen and 48 px."""
+    label = "wiebijwie"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"wiebijwie": False})
+    if page.locator("#tile-wiebijwie").count() and page.locator("#tile-wiebijwie").is_visible():
+        problems.append(f"{label}: a tile while the flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"wiebijwie": True})
+    group = page.evaluate("document.querySelector('#tile-wiebijwie')?.closest('.tile-group')?.dataset.group")
+    if group != "puzzles":
+        problems.append(f"{label}: the tile is in {group}")
+    page.locator("#tile-wiebijwie").scroll_into_view_if_needed()
+    page.locator("#tile-wiebijwie").screenshot(path=str(SHOTS / "wiebijwie-tile.png"))
+    page.locator("#tile-wiebijwie").tap()
+    page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / "wiebijwie-menu-390x844.png"), full_page=True)
+    locked = page.eval_on_selector_all("#wiebijwie-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 12 or not all(locked):
+        problems.append(f"{label}: the locked rounds {locked}")
+    choose(page, "#wiebijwie-menu .level-cell[data-round='t2-1']", tap=True)
+    page.wait_for_timeout(150)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"{label}: a locked round offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.locator("#wiebijwie-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(250)
+    if page.inner_text("#ov-title").strip() != "Wie hoort bij wie?":
+        problems.append(f"{label}: no how-to card")
+    page.screenshot(path=str(SHOTS / "wiebijwie-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.screenshot(path=str(SHOTS / "wiebijwie-t1-390x844.png"))
+    vm_axe(page, "wiebijwie-t1", problems)
+    wb_solve(page, label, problems)
+    if not where(page)[1] or not page.inner_text("#ov-title").strip():
+        problems.append(f"{label}: no end card after t1-1 ({wb_hook(page, 'state()')})")
+    page.screenshot(path=str(SHOTS / "wiebijwie-end-390x844.png"))
+    if wb_hook(page, "stars()").get("t1-1") != 3:
+        problems.append(f"{label}: t1-1 saved {wb_hook(page, 'stars()')} (4 turns for 3 pairs)")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"wiebijwie": True})
+    page.evaluate("window.__bubbels.wiebijwie.start('t3-1')")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    page.locator("#wb-board .wb-card[data-i='0']").tap()
+    page.wait_for_timeout(450)
+    page.screenshot(path=str(SHOTS / "wiebijwie-t3-390x844.png"))
+    vm_axe(page, "wiebijwie-t3", problems)
+    page.locator("#wb-board .wb-card[data-i='0']").tap()  # the same card again: nothing
+    page.wait_for_timeout(100)
+    st = wb_hook(page, "state()")
+    if st["open"] != [0] or st["turns"] != 0:
+        problems.append(f"{label}: a second tap on the same card changed {st}")
+    cards = st["cards"]
+    # finish from here: the first card's partner first
+    wb_solve(page, label + " t3", problems, miss=False)
+    if not where(page)[1]:
+        problems.append(f"{label}: no end card after t3-1 ({wb_hook(page, 'state()')})")
+    bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"wiebijwie": True})
+    for rid in ("t1-2", "t2-2", "t3-2"):
+        page.evaluate(f"window.__bubbels.wiebijwie.start('{rid}')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        bad = page.eval_on_selector_all("#wb-board .wb-card", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.i, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }).filter(([, l, t, r, b, w, h]) => l < -1 || t < -1 || r > 321 || b > 569 || w < 48 || h < 48)")
+        if bad:
+            problems.append(f"{label} 320x568 {rid}: {bad}")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} 320x568 {rid}: sideways scroll")
+        page.screenshot(path=str(SHOTS / f"wiebijwie-{rid}-320x568.png"))
+    ctx.close()
+
+
+def gl_hook(page, js):
+    return page.evaluate(f"window.__bubbels.geluiden.{js}")
+
+
+def gl_answer(page, label, problems):
+    st = gl_hook(page, "state()")
+    page.locator(f"#gl-options .gl-animal[data-animal='{st['q']['animal']}']").tap()
+    page.wait_for_timeout(150)
+    if not gl_hook(page, "state()")["waiting"]:
+        problems.append(f"{label}: the right animal was not taken: {gl_hook(page, 'state()')}")
+        return False
+    gl_hook(page, "next()")
+    page.wait_for_timeout(150)
+    return True
+
+
+def geluiden_flow(browser, base, problems):
+    """Boerderijgeluiden ('geluiden', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the
+    tile in Wereld, the menu with 4 and 5 in the fold offering only OK; round t1-1 after its how-to card: the call plays
+    (the speaker button plays it again), a wrong animal by a real tap (greyed, one mistake, the line), then the right
+    ones to the end card (2 stars); the sound off in Settings: t2-1 shows the animal's shadow instead of the speaker,
+    plays nothing, and is played to its end card; axe on both; 320x568 with every button on screen and 44 px."""
+    label = "geluiden"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"geluiden": False})
+    if page.locator("#tile-geluiden").count() and page.locator("#tile-geluiden").is_visible():
+        problems.append(f"{label}: a tile while the flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"geluiden": True})
+    group = page.evaluate("document.querySelector('#tile-geluiden')?.closest('.tile-group')?.dataset.group")
+    if group not in ("wereld", "learning"):
+        problems.append(f"{label}: the tile is in {group}")
+    page.locator("#tile-geluiden").scroll_into_view_if_needed()
+    page.locator("#tile-geluiden").screenshot(path=str(SHOTS / "geluiden-tile.png"))
+    page.locator("#tile-geluiden").tap()
+    page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / "geluiden-menu-390x844.png"), full_page=True)
+    locked = page.eval_on_selector_all("#geluiden-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 12 or not all(locked):
+        problems.append(f"{label}: the locked rounds {locked}")
+    page.locator("#geluiden-menu .level-cell[data-round='t1-1']").tap()
+    page.wait_for_timeout(250)
+    if page.inner_text("#ov-title").strip() != "Boerderijgeluiden":
+        problems.append(f"{label}: no how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(300)
+    st = gl_hook(page, "state()")
+    if st["calls"] < 1 or st["muted"] or not page.is_visible("#gl-play") or page.is_visible("#gl-shadow"):
+        problems.append(f"{label}: no call at the start ({st})")
+    page.screenshot(path=str(SHOTS / "geluiden-t1-390x844.png"))
+    vm_axe(page, "geluiden-t1", problems)
+    page.locator("#gl-play").tap()
+    page.wait_for_timeout(150)
+    if gl_hook(page, "state()")["calls"] != st["calls"] + 1:
+        problems.append(f"{label}: the speaker did not play the call again")
+    wrong = [a for a in st["q"]["options"] if a != st["q"]["animal"]][0]
+    page.locator(f"#gl-options .gl-animal[data-animal='{wrong}']").tap()
+    page.wait_for_timeout(150)
+    s2 = gl_hook(page, "state()")
+    if s2["mistakes"] != 1 or s2["tried"] != [wrong] or not page.locator(f"#gl-options .gl-animal[data-animal='{wrong}']").is_disabled():
+        problems.append(f"{label}: a wrong animal gave {s2}")
+    for _ in range(6):
+        if not gl_answer(page, label, problems):
+            break
+    page.wait_for_timeout(250)
+    if not where(page)[1]:
+        problems.append(f"{label}: no end card after t1-1")
+    page.screenshot(path=str(SHOTS / "geluiden-end-390x844.png"))
+    if gl_hook(page, "stars()").get("t1-1") != 2:
+        problems.append(f"{label}: t1-1 saved {gl_hook(page, 'stars()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    # the sound off: the shadow instead of the speaker, nothing plays
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"geluiden": True})
+    page.click("#btn-settings")
+    page.click("[data-sound='off']")
+    page.click("#screen-settings [data-go='home']")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.geluiden.start('t2-1')")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(200)
+    st = gl_hook(page, "state()")
+    if not st["muted"] or st["calls"] != 0 or page.is_visible("#gl-play") or not page.is_visible("#gl-shadow") or "schaduw" not in page.inner_text("#gl-say"):
+        problems.append(f"{label}: sound off: {st}, say {page.inner_text('#gl-say')!r}")
+    page.screenshot(path=str(SHOTS / "geluiden-shadow-390x844.png"))
+    vm_axe(page, "geluiden-shadow", problems)
+    for _ in range(6):
+        if not gl_answer(page, label + " off", problems):
+            break
+    page.wait_for_timeout(250)
+    if not where(page)[1] or gl_hook(page, "state()")["calls"] != 0:
+        problems.append(f"{label}: sound off: no end card or a call played")
+    bz_done(label + " off", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"geluiden": True})
+    for rid in ("t1-2", "t2-2", "t3-2"):
+        page.evaluate(f"window.__bubbels.geluiden.start('{rid}')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        bad = page.eval_on_selector_all("#gl-options button, #gl-play:not([hidden])", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }).filter(([, l, t, r, b, w, h]) => l < -1 || t < -1 || r > 321 || b > 569 || w < 44 || h < 44)")
+        if bad:
+            problems.append(f"{label} 320x568 {rid}: {bad}")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} 320x568 {rid}: sideways scroll")
+        page.screenshot(path=str(SHOTS / f"geluiden-{rid}-320x568.png"))
+    ctx.close()
+
+
 def speelplek_layouts(browser, base, problems):
     """Every size, the full version, reduced motion: the place whole on screen and as big as the room allows, every
     thing inside it, the HUD, the places and every thing 44 px or more, no sideways scroll, nothing moving; the
@@ -38264,7 +38490,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -38539,6 +38765,8 @@ FULL_RUN = [
     ("speelplek_boerderij", speelplek_boerderij),
     ("voeren_flow", voeren_flow),
     ("eieren_flow", eieren_flow),
+    ("wiebijwie_flow", wiebijwie_flow),
+    ("geluiden_flow", geluiden_flow),
     ("lsp_hidden", lsp_hidden),
     ("lsp_menu", lsp_menu),
     ("fold_heads", fold_heads),

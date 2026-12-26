@@ -1,0 +1,57 @@
+/* Wie hoort bij wie?: home tile, the menu picture, the line, the cards (a back of straw with a barn, a face with the
+   animal on grass; turned over by a short flip, none with reduced motion), the end card's pair. Shared look in
+   css/style.css; the dots are Klok kijken's (.klok-dot). */
+
+#tile-wiebijwie .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-wiebijwie .tile-art svg { width: 100%; height: 100%; max-width: 116px; display: block; }
+.wb-menu-art { display: flex; justify-content: center; margin: 4px auto 8px; }
+.wb-menu-art svg { width: min(100%, 300px); height: auto; display: block; }
+.wb-ov { display: inline-flex; width: 220px; height: 100px; }
+.wb-ov svg { width: 100%; height: 100%; }
+.wb-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); }
+.ov-art .wb-ov-end { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ov-art .wb-ov-pair { display: flex; gap: 6px; }
+.ov-art .wb-ov-pair > span { display: block; width: 72px; height: 72px; border-radius: 12px; overflow: hidden; background: #ffffff; }
+.ov-art .wb-ov-pair svg { width: 100%; height: 100%; display: block; }
+.ov-art .wb-ov-stars { display: flex; gap: 6px; }
+
+#wb-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 14px; }
+.wb-say {
+  margin: 0;
+  width: min(100%, 560px);
+  min-height: 3.2em;
+  padding: 8px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--bz-radius-l);
+  background: var(--bz-surface);
+  box-shadow: var(--bz-shadow-s);
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.3;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+.wb-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+
+.wb-board { flex: 1; min-height: 0; width: min(100%, 520px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; align-content: center; }
+.wb-board[data-cols="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.wb-card { aspect-ratio: 1; min-width: 48px; min-height: 48px; padding: 0; border: 0; background: transparent; cursor: pointer; perspective: 600px; touch-action: manipulation; border-radius: var(--bz-radius-l); }
+.wb-card[aria-disabled="true"] { cursor: default; }
+.wb-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
+.wb-back, .wb-face { position: absolute; inset: 0; display: block; border-radius: var(--bz-radius-l); overflow: hidden; backface-visibility: hidden; box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
+.wb-back { background: #f2cf6b; }
+.wb-face { background: #ffffff; transform: rotateY(180deg); }
+.wb-back svg, .wb-face svg { width: 100%; height: 100%; display: block; }
+.wb-card.up .wb-inner { transform: rotateY(180deg); }
+.wb-card.found .wb-face { box-shadow: 0 0 0 4px var(--bz-group-acc); }
+@media (prefers-reduced-motion: no-preference) {
+  .wb-inner { transition: transform 0.35s ease; }
+}
+
+@media (orientation: landscape) and (max-height: 520px) {
+  .wb-board { width: auto; height: 100%; aspect-ratio: auto; grid-template-columns: repeat(6, minmax(0, 72px)); }
+  .wb-board[data-n="8"] { grid-template-columns: repeat(4, minmax(0, 72px)); }
+}

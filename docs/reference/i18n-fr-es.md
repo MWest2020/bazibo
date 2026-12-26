@@ -112,6 +112,8 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | aankleden | Aankleden | Habillage | Vestir |
 | afval | Afval sorteren | Trier les déchets | Separar la basura |
 | voeren | Dieren voeren | Nourrir les animaux | Dar de comer a los animales |
+| wiebijwie | Wie hoort bij wie? | Qui va avec qui ? | ¿Quién va con quién? |
+| geluiden | Boerderijgeluiden | Les bruits de la ferme | Sonidos de la granja |
 | eieren | Eieren rapen | Ramasser les œufs | Recoger los huevos |
 | baghchal | Tijgers en geitjes | Tigres et chèvres | Tigres y cabras |
 | beweeg | Beweegdisco | Bouge et danse* | Muévete y baila* |
