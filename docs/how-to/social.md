@@ -242,6 +242,14 @@ screenshot of https://bazibo-prod.pages.dev as the full version, nothing bought 
 volgende update". A Collab like every Bazibo post (no `collab_skip`); an `x_caption`. Status `draft`: nothing approved,
 posted or mailed here.
 
+On 26 Dec the Rusttafel (version 5) and the Flipperkast went live on bazibo.nl in one promote (Mark's mail of 25 Dec 2026,
+23:37 CET: "Dat verwerken als het kan en mag live."; his mail of 26 Dec 2026, 01:09 CET: "Mag zeker live, met de rest.";
+`rusttafel` and `flipperkast` true, #590, production b42de36, promote run 51899810752). So `dec-31-rusttafel-flipperkast` (a
+carousel of 2 on cream, made with `npm run social` from https://bazibo-prod.pages.dev as the free web version, `not_before`
+31 Dec) goes right behind `dec-30-secties`, in front of the reels. No store build has them yet, so the caption says the
+apps get them "met de volgende update". A Collab like every Bazibo post (no `collab_skip`); an `x_caption`. Status `draft`:
+nothing approved, posted or mailed here.
+
 On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
 lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
 Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
