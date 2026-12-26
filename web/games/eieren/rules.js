@@ -20,8 +20,8 @@ export const KINDS = Object.freeze({
 export const KIND_IDS = Object.freeze(Object.keys(KINDS));
 
 export const TIERS = Object.freeze({
-  t1: Object.freeze({ age: '3', kind: 'sort', baskets: 2 }),
-  t2: Object.freeze({ age: '4', kind: 'sort', baskets: 3 }),
+  t1: Object.freeze({ age: '3', range: '3-3', kind: 'sort', baskets: 2 }),
+  t2: Object.freeze({ age: '4', range: '4-4', kind: 'sort', baskets: 3 }),
   t3: Object.freeze({ age: '4-5', kind: 'count', min: 2, max: 5 }),
 });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));

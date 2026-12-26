@@ -15,7 +15,11 @@
 .ov-art .eg-ov-basket svg { width: 100%; height: 100%; }
 .ov-art .eg-ov-stars { display: flex; gap: 6px; }
 
-#eg-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 14px; }
+#eg-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 22px; }
+/* the yard: sky over grass in the farm's colours (Speelplek's); the baskets stand on the grass, the nest in front */
+.eg-yard { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 55%, #a7dc92 55%); padding: 10px 8px 8px; position: relative; overflow: hidden; }
+.eg-hen { position: absolute; left: 10px; top: 10px; width: 72px; height: 70px; pointer-events: none; }
+.eg-hen svg { width: 100%; height: 100%; display: block; }
 .eg-say {
   margin: 0;
   width: min(100%, 560px);
@@ -36,7 +40,7 @@
 }
 .eg-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
-.eg-baskets { flex: 1; min-height: 0; width: min(100%, 560px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: center; }
+.eg-baskets { flex: none; width: 100%; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; align-items: end; }
 .eg-baskets[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .eg-baskets[data-n="1"] { grid-template-columns: minmax(0, 300px); justify-content: center; }
 .eg-basket {
@@ -50,36 +54,35 @@
   gap: 4px;
   border: 0;
   border-radius: var(--bz-radius-l);
-  background: var(--bz-surface);
+  background: rgba(255, 255, 255, 0.55);
   box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
   font: inherit;
   color: var(--bz-ink);
   cursor: pointer;
   touch-action: manipulation;
 }
-.eg-basket-art { display: block; width: min(100%, 120px); aspect-ratio: 80 / 72; }
+.eg-basket-art { display: block; width: min(100%, 150px); aspect-ratio: 80 / 72; }
 .eg-basket-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .eg-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
 .eg-basket.over, .eg-basket.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .eg-basket.tried { background: var(--bz-paper); box-shadow: none; }
-.eg-count { cursor: default; min-height: 200px; }
+.eg-count { min-height: 200px; }
 .eg-count .eg-basket-art { width: min(100%, 200px); }
-.eg-in { position: absolute; left: 14%; right: 14%; top: 18%; display: flex; flex-wrap: wrap; justify-content: center; gap: 2px; }
-.eg-sign { position: absolute; top: 8px; right: 8px; width: 60px; height: 60px; }
+/* the number's sign beside the basket's rim */
+.eg-sign { position: absolute; top: 8px; right: 6px; width: 56px; height: 56px; }
 .eg-sign svg { width: 100%; height: 100%; display: block; }
 
-.eg-nestbox { position: relative; flex: none; width: min(100%, 560px); min-height: 92px; display: flex; align-items: flex-end; justify-content: center; }
+.eg-nestbox { position: relative; flex: none; width: 100%; min-height: 92px; display: flex; align-items: flex-end; justify-content: center; }
 .eg-nest-art { position: absolute; left: 0; right: 0; bottom: 0; height: 40px; }
 .eg-nest-art svg { width: 100%; height: 100%; display: block; }
-.eg-nest { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 0 8px 14px; }
-.eg-egg { width: 52px; height: 64px; padding: 4px; border: 0; border-radius: 26px; background: transparent; cursor: grab; touch-action: none; position: relative; }
+.eg-nest { position: relative; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; padding: 0 4px 14px; }
+.eg-egg { width: 48px; height: 62px; padding: 3px; border: 0; border-radius: 26px; background: transparent; cursor: grab; touch-action: none; position: relative; }
 .eg-egg[hidden] { display: none; }
 .eg-egg-art { display: block; width: 100%; height: 100%; }
 .eg-egg-art svg { width: 100%; height: 100%; display: block; }
 .eg-egg[aria-pressed="true"] { outline: 3px dashed var(--bz-group-acc); outline-offset: 2px; background: rgba(255, 255, 255, 0.5); }
-.eg-in .eg-egg { width: 44px; height: 54px; }
 .eg-drag.held { cursor: grabbing; z-index: 5; filter: drop-shadow(0 6px 6px rgba(40, 36, 92, 0.25)); }
-.eg-done { flex: none; min-width: 200px; }
+.eg-done { flex: none; min-width: 200px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
   .eg-basket.help { animation: eg-glow 1.4s ease-in-out infinite; }
@@ -89,7 +92,8 @@
 @media (orientation: landscape) and (max-height: 520px) {
   #eg-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; align-items: center; }
   .eg-say, #eg-dots { grid-column: 1 / -1; }
-  .eg-baskets { grid-row: 3; grid-column: 1; }
-  .eg-nestbox { grid-row: 3; grid-column: 2; }
+  .eg-yard { grid-row: 3; grid-column: 1 / -1; flex-direction: row; align-items: flex-end; }
+  .eg-baskets { flex: 1; }
+  .eg-nestbox { flex: 1; }
   .eg-done { grid-row: 4; grid-column: 1 / -1; justify-self: center; }
 }

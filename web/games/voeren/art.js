@@ -51,8 +51,8 @@ ${put('koe', 52, 96, 1.05)}${put('bak', 72, 104, 0.8)}${put('hooi', 72, 92, 0.55
 export function howSvg() {
   const put = (id, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${art(id)[0]}</g>`;
   return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/>
-${put('koe', 150, 90, 1.1)}${put('bak', 176, 94, 0.7)}${put('hooi', 40, 70, 0.9)}
-<path d="M62 50Q110 20 160 60M150 52l10 8-12 4" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+${put('koe', 140, 90, 1.1)}${put('bak', 182, 94, 0.7)}${put('hooi', 40, 70, 0.9)}
+<path d="M62 52Q130 8 178 72M180 60l-2 12-10-6" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
 /** Every drawing this game makes, for the tests. */
