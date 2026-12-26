@@ -24,6 +24,7 @@ At 1920x1080, on `main` of 10 Dec 2026:
 | home tiles | 140 px | 210 px |
 | a menu's width | 560 px | 840 px |
 | canvases (Bubbels, Tekenen, Slangetje, Egeltje, Legpuzzel) | crisp | crisp, also the tile and stamp icons |
+| canvases soft by design (`data-soft`: the Rusttafel's sand and still picture, the Flipperkast's table) | capped | capped for speed (the sand at 3 pixels a cell, the still picture at `TOP_PIXELS`, the table at 1.2 million pixels), so a cheap tablet keeps 57-60 frames a second; the crisp check skips them |
 | raster pictures shown larger than their pixels | none | none |
 
 - **No overflow, no blur.** The layouts already fill or centre; every game picture is SVG; the few

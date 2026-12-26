@@ -2012,7 +2012,7 @@
     <section id="screen-flipperkast" class="screen" data-i18n-aria="games.flipperkast" aria-label="Flipperkast">
       <h2 class="sr-only" data-i18n="flipperkast.menu">Flipperkast</h2>
       <div id="fk-stage" class="fk-stage">
-        <canvas id="fk-table" class="fk-table" role="img" aria-label="De flipperkast"></canvas>
+        <canvas id="fk-table" class="fk-table" role="img" aria-label="De flipperkast" data-soft></canvas>
         <button id="fk-pause" class="btn icon fk-pause" type="button" data-i18n-aria="flipperkast.pauseBtn" aria-label="Pauze"></button>
         <p id="fk-hint" class="fk-hint" hidden></p>
         <div id="fk-cue" class="fk-cue" aria-hidden="true" hidden></div>
@@ -2397,8 +2397,8 @@
       </header>
       <div id="rt-stage" class="rt-stage">
         <div id="rt-area" class="rt-area" role="img" aria-label="De zandbak">
-          <canvas id="rt-base" class="rt-base" aria-hidden="true" hidden></canvas>
-          <canvas id="rt-fx" class="rt-fx" aria-hidden="true"></canvas>
+          <canvas id="rt-base" class="rt-base" aria-hidden="true" data-soft hidden></canvas>
+          <canvas id="rt-fx" class="rt-fx" aria-hidden="true" data-soft></canvas>
           <canvas id="rt-top" class="rt-top" aria-hidden="true" hidden></canvas>
           <div id="rt-dim" class="rt-dim" hidden></div>
           <p id="rt-bubble" class="rt-bubble" aria-hidden="true" hidden></p>
