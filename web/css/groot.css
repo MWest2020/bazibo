@@ -4005,6 +4005,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .sp-place .sp-lock { top: calc(-4px * var(--bz-ui)); right: 0; width: calc(20px * var(--bz-ui)); height: calc(20px * var(--bz-ui)); padding: calc(3px * var(--bz-ui)); border-radius: 50%; background: var(--bz-surface, #ffffff); box-shadow: 0 calc(1px * var(--bz-ui)) calc(2px * var(--bz-ui)) rgba(40, 36, 92, 0.3); }
 @media (max-width: 420px) { :where(html.groot-scherm) .sp-place { padding: calc(4px * var(--bz-ui)); } }
 @media (max-width: 420px) { :where(html.groot-scherm) .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
+@media (max-width: 560px) { :where(html.groot-scherm) .sp-places:has(> :nth-child(4)) .sp-place { padding: calc(4px * var(--bz-ui)); } }
+@media (max-width: 560px) { :where(html.groot-scherm) .sp-places:has(> :nth-child(4)) .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
 :where(html.groot-scherm) .sp-room.side .sp-place { padding: calc(4px * var(--bz-ui)); }
 :where(html.groot-scherm) .sp-room.side .sp-place-name { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); }
 :where(html.groot-scherm) .sp-stage { flex: 1; min-height: 0; min-width: 0; }

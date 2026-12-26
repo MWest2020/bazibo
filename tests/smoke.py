@@ -30753,6 +30753,193 @@ def elastiek_diagonals(browser, base, problems):
         ctx.close()
 
 
+def ek_units(page, pts):
+    """Board units (fractions too) to screen points."""
+    return [tuple(ek_at(page, x, y)) for x, y in pts]
+
+
+def ek_bowed(a, b, bow, k=30):
+    """A finger from pin a to pin b in board units, bowed `bow` of a step to one side."""
+    ln = math.hypot(b[0] - a[0], b[1] - a[1])
+    out = []
+    for j in range(k + 1):
+        t = j / k
+        off = math.sin(t * math.pi) * bow
+        out.append((a[0] + (b[0] - a[0]) * t - (b[1] - a[1]) / ln * off, a[1] + (b[1] - a[1]) * t + (b[0] - a[0]) / ln * off))
+    return out
+
+
+def elastiek_losmaken(browser, base, problems):
+    """Letting go and the basic stretch, round 2 (Mark, mail of 26 Dec 2026: "Elastiekjes beter maar niet helemaal.
+    Misschien waar hij vastloopt ook los kunnen maken? Maar zeker ruimte voor verbetering in standaardfunctionaliteit.
+    Getest vorm 9, leeftijd 6-7."). By real touch at 390x844 and 768x1024 in the full version: a tap on a wrong pin in
+    the middle of a band lets the band go there ("Los!"); a pin pulled to another pin moves there, and pulled off
+    the board lets go; a band stretched on from its first pin; a side laid by taps reeled back in by a finger; a tap on
+    a bend lets go of it; a tap that slips 10 px on the first pin still closes; after Terug twice the tip about letting go
+    shows once; a finger lifted 0.4 from a pin shows the ring and lays the band there; 6-7 #4 (the trapezium), #6, #7
+    and #9 (the kite) by one drag bowed 0.15 of a step, and #9 lifted halfway and carried on, to their win cards; a
+    closed shape with a corner too many: the line asks to tap the orange pin, one tap and the win card."""
+    label = "elastiek losmaken"
+    for w, h in ((390, 844), (768, 1024)):
+        lab = f"{label} {w}x{h}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, owned=True, touch=True, release={**ELASTIEK_ON, "elastiek-losmaken": True})
+
+        def fresh(size="s9"):
+            page.evaluate(f"window.__bubbels.elastiek.startFree('{size}')")
+            page.wait_for_timeout(200)
+            ek_how_ok(page)
+
+        def band():
+            st = ek_state(page)
+            return st["bands"][-1] if st["bands"] else {"pins": [], "closed": False}
+
+        def finger(pts, steps=1):
+            bz_finger(cdp, page, ek_units(page, pts), steps=steps)
+            page.wait_for_timeout(700)
+
+        # a wrong pin in the middle: a tap there lets the band go
+        fresh()
+        for p in ((1, 1), (3, 1), (4, 2), (5, 1), (7, 1)):
+            ek_tap(page, *p)
+        page.wait_for_timeout(700)
+        ek_tap(page, 4, 2)
+        b = band()
+        if b["pins"] != [[1, 1], [3, 1], [5, 1], [7, 1]] or "Los!" not in page.inner_text("#ek-status"):
+            problems.append(f"{lab}: a tap on the wrong pin: {b['pins']}, {page.inner_text('#ek-status')!r}")
+        page.screenshot(path=str(SHOTS / f"elastiek-los-tap-{w}x{h}.png"))
+        page.locator("#ek-undo").tap()
+        page.wait_for_timeout(100)
+        if band()["pins"] != [[1, 1], [3, 1], [4, 2], [5, 1], [7, 1]]:
+            problems.append(f"{lab}: Terug after letting go: {band()['pins']}")
+        # pulled to another pin, and pulled off the board
+        finger(ek_bowed((4, 2), (4, 4), 0.0, 12))
+        if band()["pins"] != [[1, 1], [3, 1], [4, 4], [5, 1], [7, 1]] or "Nieuwe plek" not in page.inner_text("#ek-status"):
+            problems.append(f"{lab}: a pin pulled to (4,4): {band()['pins']}")
+        page.screenshot(path=str(SHOTS / f"elastiek-los-move-{w}x{h}.png"))
+        finger([(4, 4), (4, 6), (4, 8), (4, 9.3)])
+        if band()["pins"] != [[1, 1], [3, 1], [5, 1], [7, 1]]:
+            problems.append(f"{lab}: a pin pulled off the board: {band()['pins']}")
+        # stretched on from its first pin
+        finger([(1, 1), (1, 2), (1, 3)])
+        if band()["pins"] != [[7, 1], [5, 1], [3, 1], [1, 1], [1, 2], [1, 3]]:
+            problems.append(f"{lab}: stretched on from the first pin: {band()['pins']}")
+        # a side laid by taps, reeled back in by a finger (never folded back)
+        fresh()
+        ek_tap(page, 1, 4)
+        ek_tap(page, 7, 4)
+        page.wait_for_timeout(700)
+        finger([(7, 4), (5.5, 4), (4, 4)], steps=8)
+        if band()["pins"] != [[1, 4], [4, 4]]:
+            problems.append(f"{lab}: a tapped side reeled back in to (4,4): {band()['pins']}")
+        # a tap on a bend further back lets go of it
+        ek_tap(page, 6, 6)
+        ek_tap(page, 7, 6)
+        page.wait_for_timeout(700)
+        ek_tap(page, 4, 4)
+        if band()["pins"] != [[1, 4], [6, 6], [7, 6]]:
+            problems.append(f"{lab}: a tap on the bend (4,4): {band()['pins']}")
+        page.locator("#ek-undo").tap()
+        page.locator("#ek-undo").tap()
+        page.wait_for_timeout(100)
+        # a tap that slips 10 px on the first pin still closes the band (a young finger's tap)
+        fresh()
+        for p in ((2, 2), (5, 2), (5, 5)):
+            ek_tap(page, *p)
+        page.wait_for_timeout(700)
+        (sx, sy) = ek_at(page, 2, 2)
+        bz_finger(cdp, page, [(sx, sy), (sx + 10, sy + 3)], steps=4)
+        page.wait_for_timeout(700)
+        if not band()["closed"]:
+            problems.append(f"{lab}: a slipping tap on the first pin: {band()}")
+        fresh()
+        ek_tap(page, 1, 4)
+        ek_tap(page, 4, 4)
+        # Terug twice on a band of pins: the tip, once
+        for p in ((6, 6), (7, 7), (8, 6)):
+            ek_tap(page, *p)
+        page.wait_for_timeout(100)
+        page.locator("#ek-undo").tap()
+        page.locator("#ek-undo").tap()
+        page.wait_for_timeout(100)
+        if "Tip: tik op een spijkertje" not in page.inner_text("#ek-status"):
+            problems.append(f"{lab}: no tip after Terug twice: {page.inner_text('#ek-status')!r}")
+        # lifted 0.4 from a pin: the ring shows it while the finger is there, and the band lands on it
+        fresh()
+        pts = ek_units(page, [(2, 2), (3, 2), (4, 2), (4.6, 2)])
+        pi_touch(cdp, "touchStart", [{"x": pts[0][0], "y": pts[0][1]}])
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            for k in range(1, 9):
+                pi_touch(cdp, "touchMove", [{"x": x0 + (x1 - x0) * k / 8, "y": y0 + (y1 - y0) * k / 8}])
+        page.wait_for_timeout(50)
+        ring = ek_state(page)["land"]
+        rings = page.locator("#ek-art .ek-land").count()
+        page.screenshot(path=str(SHOTS / f"elastiek-los-land-{w}x{h}.png"))
+        pi_touch(cdp, "touchEnd", [])
+        page.wait_for_timeout(700)
+        if ring != [5, 2] or rings != 1 or band()["pins"][-1] != [5, 2] or page.locator("#ek-art .ek-land").count():
+            problems.append(f"{lab}: lifted near (5,2): ring {ring} ({rings}), band {band()['pins']}")
+        # 6-7 rounds with one across and two down, and the kite, by one drag bowed 0.15 of a step
+        for rid, bow in (("t2-4", 0.15), ("t2-6", -0.15), ("t2-7", 0.15), ("t2-9", 0.15), ("t2-9", -0.15)):
+            page.evaluate(f"window.__bubbels.elastiek.startRound('{rid}')")
+            page.wait_for_timeout(250)
+            ek_how_ok(page)
+            place = ek_state(page)["target"]
+            way = []
+            for a, c in zip(place, place[1:] + place[:1]):
+                way += ek_bowed(a, c, bow, 24)[:-1]
+            way.append(tuple(place[0]))
+            finger(way)
+            if not bz_wait(page, "window.__bubbels.elastiek.state().done", 3000):
+                problems.append(f"{lab}: {rid} bowed {bow}: {ek_state(page)['bands'][-1:]}, {page.inner_text('#ek-status')!r}")
+            page.wait_for_timeout(800)
+            if where(page)[1]:
+                page.locator("#ov-buttons button", has_text="Vormen").click()
+                page.wait_for_timeout(150)
+        # the kite lifted halfway along its long side and carried on from where it was lifted
+        page.evaluate("window.__bubbels.elastiek.startRound('t2-9')")
+        page.wait_for_timeout(250)
+        place = ek_state(page)["target"]
+        way = []
+        for a, c in zip(place, place[1:] + place[:1]):
+            way += ek_bowed(a, c, 0.1, 24)[:-1]
+        way.append(tuple(place[0]))
+        half = len(way) * 3 // 8
+        finger(way[: half + 1])
+        if ek_state(page)["done"]:
+            problems.append(f"{lab}: the kite closed before the lift")
+        lx, ly = way[half]
+        finger([(lx + 0.12, ly - 0.1)] + way[half + 1:])
+        if not bz_wait(page, "window.__bubbels.elastiek.state().done", 3000):
+            problems.append(f"{lab}: the kite lifted and carried on: {ek_state(page)['bands'][-1:]}")
+        page.wait_for_timeout(800)
+        if where(page)[1]:
+            page.locator("#ov-buttons button", has_text="Vormen").click()
+            page.wait_for_timeout(150)
+        # a shape with a corner too many: the orange pin, one tap, the win card
+        page.evaluate("window.__bubbels.elastiek.startRound('t2-2')")  # the diamond
+        page.wait_for_timeout(250)
+        place = ek_state(page)["target"]  # (2,0) (4,2) (2,4) (0,2) moved to the middle
+        a, c = place[0], place[1]
+        extra = [a[0] + 1, a[1]]  # beside the first side
+        for p in [place[0], extra, *place[1:], place[0]]:
+            ek_tap(page, *p)
+            page.wait_for_timeout(40)
+        st = ek_state(page)
+        line = page.inner_text("#ek-status")
+        if st["done"] or not st["hint"] or not st["hint"].get("release") or st["hint"]["pin"] != extra or "oranje spijkertje. Dan laat" not in line:
+            problems.append(f"{lab}: a corner too many: hint {st['hint']}, line {line!r}")
+        page.screenshot(path=str(SHOTS / f"elastiek-los-corner-{w}x{h}.png"))
+        page.wait_for_timeout(700)
+        ek_tap(page, *extra)
+        if not bz_wait(page, "window.__bubbels.elastiek.state().done", 2000):
+            problems.append(f"{lab}: one tap on the corner too many: {ek_state(page)['bands']}")
+        page.wait_for_timeout(900)
+        if not where(page)[1]:
+            problems.append(f"{lab}: no win card after letting go of the corner")
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 def schenken_lost(browser, base, problems):
     """Always finishable (Mark, 3 Dec 2026: "limonade op latere leeftijden is ook niet uit te spelen"):
     in the full version at 390x844, level 8-10 #8, three pours by real taps leave nothing to pour; the
@@ -35186,6 +35373,19 @@ def speelplek_boerderij(browser, base, problems):
         problems.append(f"{label}: after a reload: {st['scene']}, {st['things'].get('koe')}, {st['things'].get('ei2')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
+    # four place buttons: no name runs out of its button (de at 430x932 and 480x900, nl at 430x932; the review of #602)
+    for lang, w, h in (("de", 430, 932), ("de", 480, 900), ("nl", 430, 932), ("nl", 600, 900)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, lang=lang, owned=True, release={**SP_ON, "speelplek-boerderij": True})
+        page.evaluate("window.__bubbels.speelplek.open()")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        over = page.evaluate("""[...document.querySelectorAll('#sp-places .sp-place')].map((b) => { const r = b.getBoundingClientRect(); const n = b.querySelector('.sp-place-name').getBoundingClientRect();
+          return [b.dataset.place, n.width > 2 && (n.right > r.right + 0.5 || n.left < r.left - 0.5), r.right > innerWidth + 0.5]; }).filter(([, a, c]) => a || c)""")
+        if over:
+            problems.append(f"{label} {lang} {w}x{h}: place names out of their buttons {over}")
+        ctx.close()
 
 
 def vo_hook(page, js):
@@ -38218,9 +38418,10 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "codeer": (codeer_hidden, codeer_flow, codeer_sets, codeer_hulp),
          "codeer-hulp": (codeer_hulp,),
          "puntjes": (puntjes_hidden, puntjes_flow, puntjes_sets),
-         "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds, elastiek_diagonals),
+         "elastiek": (elastiek_hidden, elastiek_flow, elastiek_rounds, elastiek_diagonals, elastiek_losmaken),
          "elastiek-rounds": (elastiek_rounds,),
          "elastiek-diagonals": (elastiek_diagonals,),
+         "elastiek-losmaken": (elastiek_losmaken,),
          "blokken": (blokken_flow, blokken_layouts),
          "mollen": (mollen_flow, mollen_layouts),
          "fold-heads": (fold_heads,),
@@ -38433,6 +38634,7 @@ FULL_RUN = [
     ("elastiek_flow", elastiek_flow),
     ("elastiek_rounds", elastiek_rounds),
     ("elastiek_diagonals", elastiek_diagonals),
+    ("elastiek_losmaken", elastiek_losmaken),
     ("blokken_flow", blokken_flow),
     ("blokken_layouts", blokken_layouts),
     ("mollen_flow", mollen_flow),

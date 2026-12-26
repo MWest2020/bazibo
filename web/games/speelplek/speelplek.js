@@ -54,6 +54,7 @@ export function createSpeelplek(shell) {
   let k = 1; // px per unit
   let kept = {}; // per place: what a newer version saved there (kept as it was)
   let keptOpen = {};
+  let driving = []; // the tractor's drive now (its animations): ended at once by a press or a drawing again
 
   // ---------- the save ----------
 
@@ -265,7 +266,14 @@ export function createSpeelplek(shell) {
     return { box: boxFor(p.x, p.y, s.w, s.h, holds ? HOLDER_STRIP * uiScale() : 0), artW: s.w * k, artH: s.h * k, worn: false };
   }
 
+  /** The tractor's drive ends where it is going (a finger on a thing, the place drawn again: nothing comes apart). */
+  function endDrive() {
+    for (const a of driving) a.finish?.();
+    driving = [];
+  }
+
   function renderScene() {
+    endDrive();
     const el = $('#sp-scene');
     el.classList.toggle('night', night);
     el.classList.toggle('fijn', fijn()); // by night what opens is darker too, what gives light not (#sp-light)
@@ -339,6 +347,7 @@ export function createSpeelplek(shell) {
   }
 
   function renderThings() {
+    endDrive();
     const r = resolve(scene, st);
     if (picked && (!r[picked] || r[picked].hidden)) picked = null;
     const box = $('#sp-things');
@@ -491,10 +500,10 @@ export function createSpeelplek(shell) {
     const dy = (open ? -1 : 1) * f.moves[1];
     const opts = { duration: DRIVE_MS, easing: 'ease-in-out' };
     const svgEls = [...document.querySelectorAll(`#sp-fixed-art g[data-fixed="${f.kind}"], #sp-things .sp-front g[data-front="${f.kind}"]`)];
-    for (const el of svgEls) el.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], opts); // svg units
+    for (const el of svgEls) driving.push(el.animate?.([{ transform: `translate(${dx}px, ${dy}px)` }, { transform: 'none' }], opts)); // svg units
     for (const id of [f.id, ...carried(f.id)]) {
       const el = $(`#sp-things .sp-thing[data-id="${CSS.escape(id)}"], #sp-fixed .sp-fix[data-id="${CSS.escape(id)}"]`);
-      el?.animate?.([{ transform: `translate(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px)` }, { transform: 'none' }], opts);
+      driving.push(el?.animate?.([{ transform: `translate(${(dx * k).toFixed(1)}px, ${(dy * k).toFixed(1)}px)` }, { transform: 'none' }], opts));
     }
   }
 
@@ -625,6 +634,7 @@ export function createSpeelplek(shell) {
 
   function startPress(e, id, act) {
     if (e.button > 0 || press) return;
+    endDrive();
     const r = resolve(scene, st);
     const [fx, fy] = unitPoint(e.clientX, e.clientY);
     press = { id, act, pointerId: e.pointerId, x0: e.clientX, y0: e.clientY, active: false, grab: id ? [r[id].x - fx, r[id].y - fy] : [0, 0], els: [], target: null };
