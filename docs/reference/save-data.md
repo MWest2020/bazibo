@@ -55,6 +55,10 @@ only, never in a transfer; an id this version does not know keeps its place in t
 session's order wins in the merge; `sectionsMet` is not carried over (the step runs again with the real list).
 The migration itself waits for the real save (`readFailed`, `whenSaveRead` in main.js `meetNewSections`).
 
+`settings.gamesOff` (flag `'ouders-spellen'`): the single games a parent switched off on Onderdelen; a list of its own,
+never touched by the sections' switches or the migration; this device only, never in a transfer; after a failed read the
+session's list is carried over only when a parent changed it (`sectionsTouched.gamesOff`).
+
 `settings.hiddenGames` (the review of #560): games kept hidden because they moved out of a section a parent had switched
 off into one that is on (Creatief off: Papegaai and Lachspiegel in Dit ben ik stay hidden); written by `migrateSections`,
 emptied per old section by Ook tonen on Onderdelen or for a section switched off and on again. `settings.sectionsBase`:

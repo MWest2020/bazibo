@@ -31,10 +31,13 @@ import { BANDS, bandOn, readAges, setBand } from './ages.js';
  * kept (optional): { groups(), show(from) }, the games kept hidden because a parent had switched their old section off
  * before they moved (section-map.js migrateSections hiddenGames; the review of #560): a note per old section with its
  * games and Ook tonen. Switching the section they are in now off and on again shows them too (main.js sectionsStore).
+ * games (optional, only with the flag 'ouders-spellen'; Mark's mail of 26 Dec 2026: "een spelletje wel of niet te tonen"):
+ *   { flag, list(id) -> [{ id, name, off }] (the games of section `id` now), set(id, on) -> false when refused (the last
+ *   game that shows), reset() (Alles tonen), anyOff() }: each section's block opens a list of its games with Aan / Uit.
  * Returns { hidden(): the list now, order(): the stored order (null without the flag), render }.
  */
 export function setupSections(deps) {
-  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null, order = null, kept = null } = deps;
+  const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null, order = null, kept = null, games = null } = deps;
   const known = deps.known || groups.map((g) => g.id);
   // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
   const current = () => readHidden(store.loadHiddenSections(), known);
@@ -120,7 +123,23 @@ export function setupSections(deps) {
     keptBox.className = 'sections-kept';
     keptBox.id = 'sections-kept';
   }
-  scroll.append(lead, ...(order ? [orderText] : []), ...(keptBox ? [keptBox] : []), list, ...(order ? [orderBox] : []), ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
+  // single games (flag 'ouders-spellen'): the sections whose list of games is open, a line under the lead, Alles tonen
+  const openGames = new Set();
+  const gamesText = games ? document.createElement('p') : null;
+  const gamesBox = games ? document.createElement('div') : null;
+  const gamesReset = games ? document.createElement('button') : null;
+  if (games) {
+    gamesText.className = 'sections-lead sections-games-text';
+    gamesText.id = 'sections-games-text';
+    gamesBox.className = 'sections-games-reset';
+    gamesReset.type = 'button';
+    gamesReset.id = 'btn-sections-games-reset';
+    gamesReset.className = 'btn secondary wide';
+    gamesBox.append(gamesReset);
+    markTest(gamesText, games.flag);
+    markTest(gamesBox, games.flag);
+  }
+  scroll.append(lead, ...(games ? [gamesText] : []), ...(order ? [orderText] : []), ...(keptBox ? [keptBox] : []), list, ...(order ? [orderBox] : []), ...(games ? [gamesBox] : []), ...(agesBox ? [agesBox] : []), ...(free ? [free] : []), say);
   screen.append(bar, scroll);
   $('#screen-settings').after(screen);
 
@@ -155,6 +174,12 @@ export function setupSections(deps) {
     const rows = order ? orderedSections(ids, stored) : ids;
     list.replaceChildren();
     note.remove();
+    if (games) {
+      gamesText.textContent = t('sections.games.text');
+      gamesReset.textContent = t('sections.games.reset');
+      if (games.anyOff()) gamesReset.removeAttribute('aria-disabled');
+      else gamesReset.setAttribute('aria-disabled', 'true'); // nothing switched off: quiet, still focusable
+    }
     if (order) {
       // the line about Mijn spelletjes only while it is there (flag 'home-mijn-spelletjes'; a kill takes the section away)
       orderText.textContent = order.mine ? `${t('sections.order.text')} ${t('sections.order.mine')}` : t('sections.order.text');
@@ -234,6 +259,7 @@ export function setupSections(deps) {
         seg.append(b);
       }
       row.append(top, count, seg);
+      if (games) row.append(...gamesOf(id, group));
       // the last section that shows: the line why its Uit is quiet stands right under it (and is its description)
       if (on && !canHide(ids, hidden, id)) {
         note.textContent = t('sections.last');
@@ -245,6 +271,96 @@ export function setupSections(deps) {
     if (free) renderFree();
     if (keptBox) renderKept();
   }
+
+  /** A section's games (flag 'ouders-spellen'): a button that opens or closes the list, and the list, each game with its
+   *  name and Aan / Uit. A game switched off says so in the button's line ("2 uit"). */
+  function gamesOf(id, group) {
+    const all = games.list(id);
+    const offN = all.filter((g) => g.off).length;
+    const open = openGames.has(id);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'btn secondary sections-games-btn';
+    btn.dataset.gamesOpen = id;
+    btn.id = `sections-games-btn-${id}`;
+    btn.setAttribute('aria-expanded', String(open));
+    btn.setAttribute('aria-controls', `sections-games-${id}`);
+    btn.textContent = offN ? t('sections.games.openOff', { n: offN }) : t('sections.games.open');
+    btn.setAttribute('aria-describedby', `sections-name-${id}`); // the section's name (its heading) says whose games
+    markTest(btn, games.flag);
+    const box = document.createElement('div');
+    box.className = 'sections-games';
+    box.id = `sections-games-${id}`;
+    box.setAttribute('role', 'list');
+    box.hidden = !open;
+    markTest(box, games.flag);
+    if (open) {
+      for (const g of all) {
+        const item = document.createElement('div');
+        item.className = 'sections-game';
+        item.setAttribute('role', 'listitem');
+        item.dataset.game = g.id;
+        const name = document.createElement('span');
+        name.className = 'sections-game-name';
+        name.id = `sections-game-name-${g.id}`;
+        name.textContent = g.name;
+        const seg = document.createElement('div');
+        seg.className = 'seg sections-game-seg';
+        seg.setAttribute('role', 'group');
+        seg.setAttribute('aria-labelledby', name.id);
+        for (const [key, value] of [['settings.on', true], ['settings.off', false]]) {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'seg-btn';
+          b.dataset.gameOn = String(value);
+          b.textContent = t(key);
+          b.setAttribute('aria-pressed', String(!g.off === value));
+          seg.append(b);
+        }
+        item.append(name, seg);
+        box.append(item);
+      }
+    }
+    return [btn, box];
+  }
+  list.addEventListener('click', (e) => {
+    if (!games || starting()) return;
+    const opener = e.target.closest('[data-games-open]');
+    if (opener) {
+      tap();
+      const id = opener.dataset.gamesOpen;
+      if (openGames.has(id)) openGames.delete(id);
+      else openGames.add(id);
+      render();
+      list.querySelector(`[data-games-open="${id}"]`)?.focus({ preventScroll: true });
+      return;
+    }
+    const b = e.target.closest('[data-game-on]');
+    if (!b) return;
+    tap();
+    const game = b.closest('[data-game]').dataset.game;
+    const on = b.dataset.gameOn === 'true';
+    if (b.getAttribute('aria-pressed') === 'true') return;
+    const name = b.closest('[data-game]').querySelector('.sections-game-name').textContent;
+    if (games.set(game, on) === false) {
+      announce(t('sections.games.last'));
+      return;
+    }
+    render();
+    list.querySelector(`[data-game="${game}"] [data-game-on="${on}"]`)?.focus({ preventScroll: true });
+    announce(t(on ? 'sections.games.shown' : 'sections.games.hidden', { name }));
+    onChange(current());
+  });
+  gamesReset?.addEventListener('click', () => {
+    if (starting()) return;
+    tap();
+    if (gamesReset.getAttribute('aria-disabled') === 'true') return;
+    games.reset();
+    render();
+    gamesReset.focus({ preventScroll: true });
+    announce(t('sections.games.resetDone'));
+    onChange(current());
+  });
 
   /** The games kept hidden: per old section a line with their names and Ook tonen (nothing when there are none). */
   function renderKept() {

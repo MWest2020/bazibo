@@ -14,7 +14,7 @@ import { setupSpeeltijd } from './speeltijd-ui.js';
 import { setupVoorlezen } from './voorlezen-ui.js';
 import { setupGroei } from './groeibeloning-ui.js';
 import { GAMES as GROW_GAMES } from './groeibeloning.js';
-import { shownSections, orderedSections, noteSwitches, applySwitches } from './sections.js';
+import { shownSections, orderedSections, noteSwitches, applySwitches, readGamesOff, setGame } from './sections.js';
 import { sectionsFor, groupOf, orderGames, flagOfSection, migrateSections, foldTargets, effectiveHidden, storeHidden, oldSections, offInLayoutOff, ALL_SECTION_IDS } from './section-map.js';
 import { V2_MARKS, V2_MARKS_DARK } from './section-marks.js';
 import { gameShown, useAges, agesNow } from './ages.js';
@@ -835,7 +835,7 @@ function showTilesForLang() {
   let changed = false;
   if (agesOn()) useAges(store.loadAges()); // read from the save every time (a save read late is the truth at once)
   for (const tile of document.querySelectorAll('#tile-groups .tile')) {
-    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game) || keptOff(tile.dataset.game);
+    const hide = hiddenForLang(tile.dataset.game, lang) || ageOff(tile.dataset.game) || testOff(tile.dataset.game) || keptOff(tile.dataset.game) || gameOff(tile.dataset.game);
     if (tile.hidden !== hide) changed = true;
     tile.hidden = hide;
     // acceptance only: the red mark of a tile that is there because of a 'test' flag (its game's, or a language's words)
@@ -988,6 +988,8 @@ function keptOff(id) {
   if (!sectionsUi) return false;
   return store.loadHiddenGames().includes(id) || offInLayoutOff(GAMES.find((g) => g.id === id), store.loadHiddenSections(), isOn);
 }
+// single games on or off in Onderdelen (sections-ui.js games; Mark's mail of 26 Dec 2026)
+const GAMES_FLAG = 'ouders-spellen';
 // Mijn spelletjes (home-favorites.js), set up in boot() after the tiles' drawings, only with its flag on
 let favorites = null;
 // Onderdelen op het beginscherm (sections-ui.js), set up in boot() only with its flag on
@@ -1031,10 +1033,16 @@ function tileGone(id, lang) {
 /** The smoke test only (?test, an init script; a link cannot set it): tiles taken off as a language would, to check
  *  the fold rule (section-map.js foldTargets) in a browser while no language or age makes a section that short yet. */
 const testOff = (id) => TESTING && Array.isArray(window.__baziboTileOff) && window.__baziboTileOff.includes(id);
+/** Single games (flag 'ouders-spellen'; Mark's mail of 26 Dec 2026: "een spelletje wel of niet te tonen? Dan maximale grip
+ *  ouders."): whether a parent switched game `id` off in Onderdelen (settings.gamesOff, this device only). Its tile is
+ *  gone and no other game opens it; it never makes a section fold (a parent's choice, like keptOff). */
+function gameOff(id) {
+  return !!sectionsUi && isOn(GAMES_FLAG) && readGamesOff(store.loadGamesOff()).includes(id);
+}
 /** Whether game `id` sits in a section a parent switched off (then no other game opens it either). */
 function inSectionOff(id) {
   if (!sectionsUi) return false;
-  if (ageOff(id) || keptOff(id)) return true;
+  if (ageOff(id) || keptOff(id) || gameOff(id)) return true;
   // where its tile stands now (a tile lent by the fold rule counts in the section it stands in)
   const group = document.querySelector(`#tile-groups .tile-group:not(.fav-group) .tile[data-game="${id}"]`)?.closest('.tile-group')?.dataset.group ?? sectionOf(GAMES.find((g) => g.id === id));
   return GROUP_IDS.has(group) && !shownSections(presentSections(), sectionsUi.hidden()).includes(group);
@@ -1962,7 +1970,32 @@ async function boot() {
       // the games kept hidden since a parent's "off" of before, with the way to show them again
       kept: { groups: keptGroups, show: (from) => store.saveHiddenGames(store.loadHiddenGames().filter((id) => firstSectionOf(GAMES.find((g) => g.id === id)) !== from), { parent: true }) },
       present: presentSections,
-      namesOf: (id) => tilesOfSection(id).map((tile) => tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || ''),
+      namesOf: (id) => tilesOfSection(id).filter((tile) => !gameOff(tile.dataset.game)).map((tile) => tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || ''),
+      // single games (flag 'ouders-spellen'): each section's games with Aan / Uit, Alles tonen
+      games: isOn(GAMES_FLAG) ? {
+        flag: GAMES_FLAG,
+        // one row per game (Verhalen's three books are one game: their names together)
+        list(id) {
+          const out = [];
+          for (const tile of tilesOfSection(id)) {
+            const name = tile.querySelector('.tile-name')?.textContent.replace(/\u00AD/g, '') || '';
+            const row = out.find((g) => g.id === tile.dataset.game);
+            if (row) row.name = `${row.name}, ${name}`;
+            else out.push({ id: tile.dataset.game, name, off: gameOff(tile.dataset.game) });
+          }
+          return out;
+        },
+        set(id, on) {
+          const shown = [...document.querySelectorAll('#tile-groups .tile-group:not(.fav-group):not([hidden]) .tile[data-game]:not([hidden])')].map((tile) => tile.dataset.game);
+          const before = readGamesOff(store.loadGamesOff());
+          const next = setGame(before, id, on, shown);
+          if (next.join() === before.join()) return on ? true : false;
+          store.saveGamesOff(next);
+          return true;
+        },
+        reset: () => store.saveGamesOff([]),
+        anyOff: () => readGamesOff(store.loadGamesOff()).some((id) => GAMES.some((g) => g.id === id)),
+      } : null,
       markOf: markOfSection,
       // Volgorde (flag 'ouders-volgorde', 'test'; Mark's chat of 24 Dec 2026: "en kan een ouder de sectie al ordenen?")
       order: isOn('ouders-volgorde') ? { get: () => store.loadSectionOrder(), set: (list) => store.saveSectionOrder(list, { parent: true }), flag: 'ouders-volgorde', mine: isOn('home-mijn-spelletjes') } : null,

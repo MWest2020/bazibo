@@ -26,6 +26,8 @@
 //                 kerst: false,           // Kerstsfeer switched off by a parent (kerst.js; none = on); this device only, never transferred
 //                 hiddenSections: ['action'],  // sections of the home screen a parent switched off (sections.js,
 //                                         // flag 'ouders-secties'); this device only, never transferred
+//                 gamesOff: ['papegaai'],  // single games a parent hid from the home screen (Onderdelen, flag
+//                                         // 'ouders-spellen'); this device only, never transferred; nothing of the game erased
 //                 sectionOrder: ['creative', 'learning'],  // the order a parent put the sections in (sections.js,
 //                                         // flag 'ouders-volgorde'; none/[] = the default); this device only, never transferred
 //                 sectionsMet: ['tekenen'],  // the new sections of section-map.js's layouts this device has started with
@@ -204,7 +206,7 @@ let writeFailed = false;
 let settingsTouched = false; // the child changed a setting this session
 // a parent changed these on Onderdelen op het beginscherm this session (never set by section-map.js's migration): only
 // then does a session that could not read the save carry them over into the stored save (mergeSaves)
-let sectionsTouched = { sections: false, order: false, games: false };
+let sectionsTouched = { sections: false, order: false, games: false, gamesOff: false };
 let adopting = null;
 const adoptHooks = [];
 
@@ -346,6 +348,8 @@ export function mergeSaves(stored, session, sessionSettingsChanged, touched = { 
   if (touched?.order && Array.isArray(session.settings?.sectionOrder)) out.settings = { ...out.settings, sectionOrder: cleanIds(session.settings.sectionOrder) };
   // games shown again by a parent meanwhile (the migration's list itself is never carried over: it runs again)
   if (touched?.games && Array.isArray(session.settings?.hiddenGames)) out.settings = { ...out.settings, hiddenGames: cleanGameIds(session.settings.hiddenGames) };
+  // single games hidden or shown by a parent meanwhile (flag 'ouders-spellen'; only a parent's choice is in the session)
+  if (touched?.gamesOff && Array.isArray(session.settings?.gamesOff)) out.settings = { ...out.settings, gamesOff: cleanGameIds(session.settings.gamesOff) };
   // "Mijn spelletjes" starred in a session that could not read the save (it started without the list): on its
   // own like micGate, so a star never brings the session's default sound and language along; the stored list
   // first, then the session's new stars, so a failed read never loses a star
@@ -430,7 +434,7 @@ export async function init({
   adopting = null; // an attempt left over from an earlier init() belongs to its own backend
   writeFailed = false;
   settingsTouched = false;
-  sectionsTouched = { sections: false, order: false, games: false };
+  sectionsTouched = { sections: false, order: false, games: false, gamesOff: false };
   adoptHooks.length = 0;
   legacySource = legacyStorage;
   watchVisibility();
@@ -749,6 +753,20 @@ export function saveHiddenGames(list, { parent = false } = {}) {
   if (!Array.isArray(list)) return;
   if (parent) sectionsTouched.games = true;
   save.settings = { ...save.settings, hiddenGames: cleanGameIds(list) };
+  persist();
+}
+
+/** The single games a parent hid from the home screen (Onderdelen op het beginscherm, flag 'ouders-spellen'): their
+ *  ids. This device only, never in a transfer; a game hidden keeps everything it saved. */
+export function loadGamesOff() {
+  return cleanGameIds(save.settings.gamesOff);
+}
+
+/** `parent`: always a parent's choice (carried over by mergeSaves when the save could not be read yet). */
+export function saveGamesOff(list, { parent = true } = {}) {
+  if (!Array.isArray(list)) return;
+  if (parent) sectionsTouched.gamesOff = true;
+  save.settings = { ...save.settings, gamesOff: cleanGameIds(list) };
   persist();
 }
 

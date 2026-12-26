@@ -157,6 +157,16 @@ home screen follows (`orderHome`): Mijn spelletjes stays on top, Overig last. Ke
 `settings.sectionOrder` ([save data](save-data.md)), never in a transfer; a section not there now keeps its place in the
 list (`moveSection`). With the flag off nothing of it is built, the default order, a stored order does nothing
 (smoke `volgorde_flow`).
+Single games (flag `'ouders-spellen'`, `'test'`; Mark's mail of 26 Dec 2026: "Ik denk dat we de mogelijkheid willen geven een
+spelletje wel of niet te tonen? Dan maximale grip ouders."; it shows with `'ouders-secties'`): every block gets a button
+Spelletjes kiezen (`aria-expanded`; "Spelletjes kiezen (2 uit)" while some are off) that opens the section's games, one
+row each (Verhalen's three books are one game) with Aan / Uit (48 px); Alles tonen under the blocks (quiet while nothing
+is off). A switch works at once and is said in the live region; a game switched off has no tile (`gameOff` in main.js, in
+`showTilesForLang` and `inSectionOff`), never makes a section fold, and stays off when its section is switched off and on
+again (its own list, `settings.gamesOff`, apart from `hiddenSections` and the migration's `hiddenGames`); nothing it
+saved is touched. The last game that shows on the home screen cannot be switched off (`canHideGame`, a calm line). Kept on
+this device only, never in a transfer ([save data](save-data.md)). Papegaai's microphone and Lachspiegel's camera keep
+their own gates as before. With the flag off nothing of it is built and a stored list does nothing (smoke `spellen_flow`).
 Numbers and drag and drop (Mark's mail of 24 Dec 2026, 19:30: "Ik denk voor de ouders een drag en drop, of in elk geval een
 nummering"): each block shows its place (1, 2, 3, ...; the list is a `role="list"`, so a screen reader says "1 of 11")
 and a grip (six dots, 32x48 px, `touch-action: none`) at its left. Dragging the grip (pointer events: finger, mouse, pen;
