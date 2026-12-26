@@ -35422,9 +35422,13 @@ def eieren_flow(browser, base, problems):
         problems.append(f"{label}: the right basket by a drag: {eg_hook(page, 'state()')}")
     for k in range(1, len(eggs)):
         eg_sort_one(page, k, eggs[k])
+    # back to the menu in the moment before the end card (the review of batch 1): Verder spelen brings the end card
+    page.locator("#eieren-back").tap()
     page.wait_for_timeout(1200)
+    page.locator("#eieren-continue").tap()
+    page.wait_for_timeout(400)
     if not where(page)[1]:
-        problems.append(f"{label}: no end card after t1-1 ({eg_hook(page, 'state()')})")
+        problems.append(f"{label}: no end card after t1-1 left in its last moment ({eg_hook(page, 'state()')})")
     page.screenshot(path=str(SHOTS / "eieren-end-390x844.png"))
     if eg_hook(page, "stars()").get("t1-1") != 2:
         problems.append(f"{label}: t1-1 saved {eg_hook(page, 'stars()')}")
