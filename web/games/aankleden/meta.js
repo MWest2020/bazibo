@@ -4,10 +4,12 @@
 // dresses, hats, wings, tails and shoes). Nothing to finish: every piece goes on and comes off.
 import { FREE_ITEMS, ITEM_IDS, GROW_PIECES } from './catalog.js';
 import { isOn } from '../../js/release.js';
-import { loadGrowDone } from '../../js/storage.js';
+import { loadGrowDone, loadGrowOn } from '../../js/storage.js';
+import { readOn } from '../../js/groeibeloning.js';
 
-/** A piece a child grows (Groeiend plantje of diertje) shows once it was grown on this device, while its flag is on. */
-export const grownHere = (itemId) => !!GROW_PIECES[itemId] && isOn('ouders-groeien') && loadGrowDone().includes(GROW_PIECES[itemId]);
+/** A piece a child grows (Groeiend plantje of diertje) shows once it was grown on this device, while its flag is on and
+ *  a parent has not switched it off (Uit: every game as before; kept in the save, back when switched on). */
+export const grownHere = (itemId) => !!GROW_PIECES[itemId] && isOn('ouders-groeien') && readOn(loadGrowOn()) && loadGrowDone().includes(GROW_PIECES[itemId]);
 
 export const meta = Object.freeze({
   id: 'aankleden',

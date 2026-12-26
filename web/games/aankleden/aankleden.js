@@ -167,7 +167,7 @@ export function createAankleden(shell) {
     grid.className = 'ak-friends';
     const fns = printFns();
     for (const f of FRIENDS) {
-      const n = worn(f).length;
+      const n = worn(f).filter((id) => itemById(id)?.slot !== 'buddy').length; // a little friend beside it is not worn
       const sub = n ? t(n === 1 ? 'aankleden.countOne' : 'aankleden.count', { n }) : '';
       const b = optionCard({ art: friendCardSvg(f, worn(f), own, fns), title: nameOf(f), sub, cls: `pic ak-friend friend-${f}` });
       b.dataset.friend = f;
@@ -211,7 +211,7 @@ export function createAankleden(shell) {
   }
 
   function wearsLine(f = friend) {
-    const list = worn(f);
+    const list = worn(f).filter((id) => itemById(id)?.slot !== 'buddy'); // a little friend beside it is not worn
     return list.length ? t('aankleden.wearsList', { name: nameOf(f), list: list.map(theItem).join(', ') }) : t('aankleden.wearsNothing', { name: nameOf(f) });
   }
 
@@ -390,7 +390,7 @@ export function createAankleden(shell) {
   }
 
   function offer() {
-    shell.offerUnlock(t('aankleden.lockedLead', { free: FREE_ITEMS.length - OWN_ITEMS.length, total: ITEMS.length - OWN_ITEMS.length }));
+    shell.offerUnlock(t('aankleden.lockedLead', { free: FREE_ITEMS.length - OWN_ITEMS.length, total: meta.total - OWN_ITEMS.length })); // never the grown pieces: they are not sold
   }
 
   // ---------- dragging a piece onto the friend ----------

@@ -334,6 +334,10 @@ test('Aankleden: what a child grew becomes a piece there, deterministically, onc
     assert.equal(meta.isLocked('kuikenmaatje', false), false, 'free once grown: no link to the purchase');
     assert.deepEqual(tabItems('extras', grownHere).filter((id) => GROW_PIECES[id]), ['kuikenmaatje'], 'only what was grown');
     assert.deepEqual(cleanOutfit(['kuikenmaatje', 'draakmaatje']), ['draakmaatje'], 'one little friend at a time');
+    store.saveGrowOn(false);
+    assert.equal(meta.isLocked('kuikenmaatje', false), true, 'a parent switched it off: hidden (kept in the save, not drawn)');
+    store.saveGrowOn(true);
+    assert.equal(grownHere('kuikenmaatje'), true, 'back when switched on');
     useFlags({ ...RELEASE, [FLAG]: false }, false);
     assert.equal(meta.isLocked('kuikenmaatje', false), true, 'the flag off: hidden again (kept in the save, not drawn)');
   } finally {
@@ -360,4 +364,6 @@ test('Aankleden: what a child grew becomes a piece there, deterministically, onc
   }
   for (const id of Object.keys(GROW_PIECES)) assert.equal(itemById(id).kind, 'grow');
   assert.equal(meta.total, 37, 'the grown pieces are not counted as pieces to buy');
+  assert.match(read('../web/games/aankleden/aankleden.js'), /total: meta\.total - OWN_ITEMS\.length/, 'nor in the offer');
+  assert.match(read('../web/games/aankleden/wardrobe.js'), /slot !== 'buddy'/, 'a little friend alone is no cameo');
 });

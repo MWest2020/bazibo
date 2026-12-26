@@ -19782,8 +19782,8 @@ def groeien_aankleden(browser, base, problems):
     """Groeiend plantje of diertje in Aankleden (flag 'ouders-groeien'), 390x844 under the real CSP: with nothing grown
     the extras tab shows none of the grown pieces (not even with a padlock); with the chick and the sunflower grown
     (settings.growDone) the tab shows exactly Kuikentje and Zonnebloemspeldje, free and without a padlock; a tap puts
-    the chick beside Bol (drawn in the window, the live line says it stands next to Bol) and the clip in the hair; the
-    flag off hides them again (kept in the save). Screenshots `shots/groeien-aankleden-*`."""
+    clip in the hair and the chick beside Bol (drawn in the window, the live line says it stands next to Bol).
+    Screenshots `shots/groeien-aankleden-*`."""
     label = "groeien aankleden"
     for grown in ([], ["kuiken", "zonnebloem"]):
         lab = f"{label} {grown or 'nothing'}"
@@ -19823,7 +19823,7 @@ def groeien_aankleden(browser, base, problems):
             stage = page.evaluate("(() => { const s = document.querySelector('#ak-friend svg'); return !!s && s.innerHTML.includes('data-item=\"kuikenmaatje\"'); })()")
             if not stage:
                 problems.append(f"{lab}: the chick is not drawn beside Bol")
-            if "naast zich" not in page.inner_text("#ak-say") and "Zonnebloemspeldje".lower() not in page.inner_text("#ak-say").lower():
+            if page.inner_text("#ak-say").strip() != "Bol heeft nu het kuikentje naast zich.":
                 problems.append(f"{lab}: the live line says {page.inner_text('#ak-say')!r}")
             page.screenshot(path=str(SHOTS / "groeien-aankleden-390x844.png"))
             vm_axe(page, "groeien-aankleden", problems)

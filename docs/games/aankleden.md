@@ -83,10 +83,11 @@ no timers, nothing spoken.
   random, never a count or a collection screen): the sunflower and the tulip as a hair clip (slot `clip`, where the
   hair flower goes), the cactus, the chick and the dragon as a little friend on the floor beside the friend (slot
   `buddy`, one at a time, drawn from the same pictures as the games' plant, `groeibeloning-art.js`). Until grown,
-  or with the flag off, such a piece is not in the catalog at all (no padlock, no hint; `meta.isLocked`, `tabItems`) and,
+  with the flag off, or while a parent has switched Groeiend plantje off, such a piece is not in the catalog at all (no padlock, no hint; `meta.isLocked`, `tabItems`) and,
   if an outfit holds it, it is kept but not drawn. The little friend stays in the dressing room (not on Disco's dancers);
-  a clip dances along. The live line says it stands next to the friend ("Bol heeft nu het kuikentje naast zich."). Not
-  counted in the pieces to buy (`meta.total`). Smoke part `groeien_aankleden`.
+  a clip dances along. The live line says it stands next to the friend ("Bol heeft nu het kuikentje naast zich."); it is not counted
+  as worn (the menu's count, the stage's line, the end-card cameo). Not counted in the pieces to buy (`meta.total`, the
+  offer's number). Smoke part `groeien_aankleden`.
 - **Voortgang overzetten:** the outfits, own colours and prints travel as they are (small options and
   colouring pages, `sanitizePayload`), Mijn tuintje's garden too; the drawings themselves travel
   with Tekenen, up to `DRAWINGS_BUDGET` characters per code, newest first. When the drawings do not
