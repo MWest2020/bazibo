@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 59 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 61 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -180,6 +180,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [My Garden (Mijn tuintje)](https://bazibo.nl/en/games/my-garden/): ages 3-10. Making your own garden with plants and animals.
   Decorate your own garden with flowers, bushes, trees, little birds and animals. Tap or drag, move and take away what you like; the birds hop now and then. Colour your own flowers. Free with 10 things and your own flowers; the full version has 26.
   NL: Versier je eigen tuin met bloemen, struiken, bomen, vogeltjes en diertjes. Tik of sleep, verplaats en haal weg wat je wilt; de vogeltjes huppen af en toe. Kleur je eigen bloemen in. Gratis met 10 dingen en je eigen bloemen; de volledige versie heeft er 26.
+- [Calm Table (Rusttafel)](https://bazibo.nl/en/games/calm-table/): no age levels of its own. Calm play with cause and effect: every touch makes sand fall, water ripple or little lights come.
+  Calm play without a goal, points or a clock, where every touch does something soft. Sand table (sprinkle coloured sand, mix it with the magic spoon, fill bottles; or dig from above, build a tower or sand shapes and pour water into the moat), Pond, Little lights and Colour wind. Several fingers at once, also together on a tablet. For carers: sound off and softer light. Sprinkling with four colours and the Pond are free; the rest is in the full version.
+  NL: Rustig spelen zonder doel, zonder punten en zonder klok, waar elke aanraking iets zachts doet. Zandtafel (gekleurd zand strooien, mengen met de toverlepel, flesjes vullen; of van boven graven, een torentje of zandvormpjes maken en water in de gracht gieten), Vijver, Lichtjes en Kleurenwind. Met meer vingers tegelijk, ook samen op een tablet. Voor begeleiders: geluid uit en zachter licht. Strooien met vier kleuren en de Vijver zijn gratis; de rest zit in de volledige versie.
 
 ## Games: Board games (Bordspellen)
 
@@ -222,6 +225,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Glide Hockey (Glijhockey)](https://bazibo.nl/en/games/glide-hockey/): no age levels of its own. Playing together on one screen: hitting, aiming and following the puck.
   A table with a puck and a pusher each. Two of you on one screen, each with a finger on your own half, or solo against Ball, who plays gently. Three speeds, each for an age: Calm (ages 3-5) is the default; A bit faster (ages 6-7) and Fast (ages 8-10, with a small, fast puck) are up to you. First to 3, 5 or 7, and at the end it’s “well played” for both. Calm (first to 3 or 5) is free; the full version adds A bit faster, Fast and first to 7.
   NL: Een tafel met een schijf en een duwer voor elk. Met z’n tweeën op één scherm, ieder met een vinger op een eigen helft, of tegen Bol, die rustig meespeelt. Drie snelheden, elk voor een leeftijd: Rustig (3-5 jaar) is de standaard; Wat sneller (6-7 jaar) en Snel (8-10 jaar, met een kleine, snelle schijf) kies je zelf. Tot 3, 5 of 7, en aan het eind is het voor allebei mooi gespeeld. Rustig tot 3 en tot 5 is gratis; in de volledige versie ook Wat sneller, Snel en tot 7.
+- [Pinball (Flipperkast)](https://bazibo.nl/en/games/pinball/): ages 3-10. Watching and reacting in time: following the ball and tapping left or right.
+  An upright pinball table per age: tap left or right for the flippers, make all the stars shine, then shoot the ball into the big flower, the shell or the moon. The stars stand somewhere else each time. A ball that rolls through is simply the next ball. The garden for ages 3-5 is free (big flippers, a calm ball, and it always comes back); the sea for ages 6-7 and space for ages 8-10 are in the full version.
+  NL: Een rechtopstaande flipperkast per leeftijd: tik links of rechts voor de flippers, laat alle sterren stralen en schiet de bal dan in de grote bloem, de schelp of de maan. Elke keer staan de sterren anders. Een bal die ertussendoor rolt, is gewoon de volgende bal. De tuin voor 3-5 jaar is gratis (grote flippers, een rustige bal, en hij komt altijd terug); de zee voor 6-7 en de ruimte voor 8-10 jaar zitten in de volledige versie.
 - [Snake (Slangetje)](https://bazibo.nl/en/games/snake/): ages 3-10. Numbers in order, the letters of a word and recognising colours.
   Counting, letters and colours with a cheerful snake.
   NL: Tellen, letters en kleuren met een vrolijke slang.
