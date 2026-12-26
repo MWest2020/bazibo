@@ -36,8 +36,10 @@ export function bedSvg(veg, stage) {
 export function skySvg() {
   const cloud = (x, y, k) => `<path d="M${x} ${y}q${2 * k} -${10 * k} ${12 * k} -${7 * k}q${6 * k} -${8 * k} ${16 * k} -${2 * k}q${10 * k} 0 ${10 * k} ${9 * k}z" fill="#ffffff" opacity="0.92"/>`;
   const posts = [8, 48, 88, 128, 168, 208, 248, 288, 328, 368].map((x) => `<rect x="${x}" y="114" width="6" height="26" rx="2" fill="#c98a5a" ${LT}/>`).join('');
-  return `<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><circle cx="350" cy="34" r="17" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/>${cloud(40, 40, 2.2)}${cloud(200, 26, 1.6)}
-<path d="M0 124Q80 98 170 116T330 108T400 112V140H0Z" fill="#c6ecb4"/>${posts}<path d="M2 121H400M2 131H400" ${Lw(2.6)}/><path d="M2 121H400M2 131H400" ${Lw(1.4, '#e2b07a')}/></svg>`;
+  // `meet`, standing on the grass (the art review of #605: with `slice` the sun fell off the picture); a hen and a hay bale
+  // by the fence
+  return `<svg viewBox="0 0 400 140" preserveAspectRatio="xMidYMax meet" aria-hidden="true"><circle cx="350" cy="34" r="17" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/>${cloud(40, 40, 2.2)}${cloud(200, 26, 1.6)}
+<path d="M0 124Q80 98 170 116T330 108T400 112V140H0Z" fill="#c6ecb4"/>${posts}<path d="M2 121H400M2 131H400" ${Lw(2.6)}/><path d="M2 121H400M2 131H400" ${Lw(1.4, '#e2b07a')}/>${put('kip', 46, 140, 0.9)}${put('hooi', 350, 140, 0.8)}</svg>`;
 }
 
 /** The tools. */

@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f4370c1246';
+const VERSION = 'bubbels-e1d29aaa2f';
 const ASSETS = [
   './',
   'index.html',
@@ -645,7 +645,7 @@ const HASHES = {
   './': '7bc2c0ba423f87c7',
   'index.html': '7bc2c0ba423f87c7',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '0fbc8d132f439132',
+  'css/groot.css': '8fb530e01c0aed71',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -707,7 +707,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '04363deccda2fd77',
+  'js/tile-art.js': '4c8e353c185fa9b9',
   'js/game-loaders.js': '81f969efce77a53e',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1210,17 +1210,17 @@ const HASHES = {
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': 'c38d153ef55cdba5',
   'games/eieren/strings.js': '782660e42ec4cd69',
-  'games/moestuin/art.js': 'ea15f2128b0a20cf',
+  'games/moestuin/art.js': '64e0861ddcb7abff',
   'games/moestuin/meta.js': 'd7b957155a22f765',
-  'games/moestuin/moestuin.css': '31954b3efe5756ac',
+  'games/moestuin/moestuin.css': '4d78afee4df0f3c0',
   'games/moestuin/moestuin.js': 'c0c44cea08dcfb67',
   'games/moestuin/rules.js': '10ef1b0de934de26',
   'games/moestuin/strings.js': '5c50d47590bd045f',
-  'games/trekker/art.js': 'bc1cb6b8ae4ef646',
+  'games/trekker/art.js': '5fa78662bbb63100',
   'games/trekker/meta.js': '266038aec54d3590',
   'games/trekker/rules.js': '4cbb5a43d35a7c09',
   'games/trekker/strings.js': '3c14e4a6c465553d',
-  'games/trekker/trekker.css': 'e9582bb7928d6306',
+  'games/trekker/trekker.css': '11d9264c555b25f7',
   'games/trekker/trekker.js': '79a012b56cc72554',
   'games/wiebijwie/art.js': '31370af2d3f94060',
   'games/wiebijwie/meta.js': 'c8feeb7452277bca',

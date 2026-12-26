@@ -20,7 +20,7 @@ const THING = {
 function gate(x, y, open) {
   const posts = `<rect x="${x + 4}" y="${y + 12}" width="5" height="22" rx="1.5" fill="#a06e48" ${LT}/><rect x="${x + 31}" y="${y + 12}" width="5" height="22" rx="1.5" fill="#a06e48" ${LT}/>`;
   if (open) return `${posts}<path d="M${x + 9} ${y + 15}L${x + 15} ${y + 11}V${y + 27}L${x + 9} ${y + 31}Z" fill="#e2b07a" ${LT}/><path d="M${x + 31} ${y + 15}L${x + 25} ${y + 11}V${y + 27}L${x + 31} ${y + 31}Z" fill="#e2b07a" ${LT}/><circle cx="${x + 20}" cy="${y + 7}" r="6" fill="#7cc47a" ${LT}/><path d="M${x + 17} ${y + 7}l2 2 4 -4" fill="none" ${Lw(2, '#ffffff')}/>`;
-  return `${posts}<path d="M${x + 33.5} ${y + 12}V${y + 2}" ${Lw(1.6)}/><path d="M${x + 33.5} ${y + 2}l7 3 -7 3z" fill="#ffd166" ${Lw(1.4)}/><rect x="${x + 8}" y="${y + 15}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><rect x="${x + 8}" y="${y + 24}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><path d="M${x + 10} ${y + 28}L${x + 30} ${y + 15}" ${Lw(2.2, '#c98a5a')}/>`;
+  return `${posts}<path d="M${x + 28} ${y + 12}V${y + 1}" ${Lw(1.6)}/><path d="M${x + 28} ${y + 1}l7 3 -7 3z" fill="#ffd166" ${Lw(1.4)}/><rect x="${x + 8}" y="${y + 15}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><rect x="${x + 8}" y="${y + 24}" width="24" height="4" rx="1.5" fill="#e2b07a" ${LT}/><path d="M${x + 10} ${y + 28}L${x + 30} ${y + 15}" ${Lw(1.6, '#c98a5a')}/>`;
 }
 
 /** The barn on its square. */
@@ -49,12 +49,23 @@ export function fieldSvg(field, path, { glow = null, left = false } = {}) {
     const [x, y] = xy(c);
     out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="${(Math.floor(c / n) + (c % n)) % 2 ? '#a7dc92' : '#b6e3a1'}"/>`;
   }
+  // where to go (the art review of #605): a gate not yet passed on a soft gold square with a dashed ring, the barn's square
+  // a soft red, so a gate never reads as a fence in the way
+  for (const g of field.gates) {
+    if (path.includes(g)) continue;
+    const [x, y] = xy(g);
+    out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="#ffe8a3"/><rect x="${x + 3}" y="${y + 3}" width="${U - 6}" height="${U - 6}" rx="8" fill="none" stroke="#f0b43c" stroke-width="2" stroke-dasharray="4 4"/>`;
+  }
+  {
+    const [x, y] = xy(field.barn);
+    out += `<rect x="${x}" y="${y}" width="${U}" height="${U}" fill="#ffd9cf"/>`;
+  }
   // the grid's thin lines under the track, so the track runs over them
   for (let k = 1; k < n; k++) out += `<path d="M${k * U} 0V${n * U}M0 ${k * U}H${n * U}" stroke="#86c56f" stroke-width="1"/>`;
   // where the route begins: a patch of straw
   {
     const [sx, sy] = xy(field.start);
-    out += `<ellipse cx="${sx + U / 2}" cy="${sy + U / 2 + 6}" rx="15" ry="9" fill="#f2cf6b" ${LT}/>`;
+    out += `<ellipse cx="${sx + U / 2}" cy="${sy + U / 2 + 6}" rx="15" ry="9" fill="#f2cf6b" ${LT}/><path d="M${sx + U / 2 - 9} ${sy + U / 2 + 4}l5 4M${sx + U / 2 - 2} ${sy + U / 2 + 2}l4 5M${sx + U / 2 + 5} ${sy + U / 2 + 4}l4 4" stroke="#c98a5a" stroke-width="1.4" stroke-linecap="round"/>`;
   }
   // the track: under the gates, the barn and the tractor
   if (path.length > 1) {
