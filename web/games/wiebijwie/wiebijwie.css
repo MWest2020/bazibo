@@ -57,7 +57,7 @@
 .wb-inner { position: relative; display: block; width: 100%; height: 100%; transform-style: preserve-3d; }
 .wb-back, .wb-face { position: absolute; inset: 0; display: block; border-radius: var(--bz-radius-l); overflow: hidden; backface-visibility: hidden; box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
 .wb-back { background: #f2cf6b; box-shadow: var(--bz-edge-s) #d9a93c; }
-.wb-face { background: #ffffff; transform: rotateY(180deg); }
+.wb-face { background: #ffffff; transform: rotateY(180deg); box-shadow: inset 0 0 0 2px #28245c, var(--bz-edge-s) var(--bz-brand-edge); }
 .wb-back svg, .wb-face svg { width: 100%; height: 100%; display: block; }
 .wb-card.up .wb-inner { transform: rotateY(180deg); }
 .wb-card.found .wb-face { box-shadow: 0 0 0 4px var(--bz-group-acc); }

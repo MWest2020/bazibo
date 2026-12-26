@@ -16,7 +16,14 @@ let ac = null;
 let master = null;
 let noise = null;
 const VOLUME = 0.55;
-let playing = []; // the sources of the sound now (stopped by `stop`)
+let playing = []; // the sources of the sound now (stopped by `stop`; each leaves the list when it ends by itself)
+/** A source joins `playing` and leaves it when it ends (so a fade happens only while something still sounds). */
+function track(src) {
+  playing.push(src);
+  src.onended = () => {
+    playing = playing.filter((x) => x !== src);
+  };
+}
 
 /** Make (or wake) the audio context. Call it in a touch or click handler. */
 export function unlock() {
@@ -56,16 +63,29 @@ export function followMute() {
   if (sfx.isMuted()) stop();
 }
 
-/** Silence what still sounds. */
+/** Silence what still sounds: a quick fade (about 30 ms, never a click), then stopped, and the volume ramped back up
+ *  just after. Returns the time from which a new sound may start (later only when there was something to fade). */
 export function stop() {
-  for (const s of playing) {
+  const now = ac ? ac.currentTime : 0;
+  const busy = playing.length > 0;
+  if (ac && master && busy) {
+    const v = sfx.isMuted() ? 0 : VOLUME;
+    master.gain.cancelScheduledValues(now);
+    master.gain.setValueAtTime(master.gain.value, now);
+    master.gain.linearRampToValueAtTime(0, now + 0.03);
+    master.gain.setValueAtTime(0, now + 0.04);
+    master.gain.linearRampToValueAtTime(v, now + 0.06);
+  }
+  for (const src of playing) {
     try {
-      s.stop();
+      src.onended = null;
+      src.stop(now + 0.04);
     } catch {
       // already stopped
     }
   }
   playing = [];
+  return busy ? now + 0.07 : now + 0.03;
 }
 
 /** The app goes to the background: silence, and let the context sleep. */
@@ -94,7 +114,7 @@ function voice(type, t, dur) {
   o.connect(g);
   o.start(t);
   o.stop(t + dur + 0.05);
-  playing.push(o);
+  track(o);
   return { o, g };
 }
 
@@ -106,7 +126,7 @@ function noiseVoice(t, dur) {
   s.connect(g);
   s.start(t);
   s.stop(t + dur + 0.05);
-  playing.push(s);
+  track(s);
   return { s, g };
 }
 
@@ -127,7 +147,7 @@ function wobble(param, t, dur, rate, depth) {
   l.connect(d).connect(param);
   l.start(t);
   l.stop(t + dur + 0.05);
-  playing.push(l);
+  track(l);
 }
 
 // ---------- the animals ----------
@@ -233,9 +253,9 @@ export const SOUND_ANIMALS = Object.freeze(Object.keys(CALLS));
 /** Play an animal's call (stops the one before). Returns whether it plays (false while muted or without audio). */
 export function play(animal) {
   if (!ready() || !CALLS[animal]) return false;
-  stop();
+  const at = stop(); // a call cut short fades first; the new one starts once the volume is back
   try {
-    CALLS[animal](ac.currentTime + 0.03);
+    CALLS[animal](Math.max(at, ac.currentTime + 0.03));
     return true;
   } catch {
     return false;

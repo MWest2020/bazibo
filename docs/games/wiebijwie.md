@@ -23,6 +23,11 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   places from the round's seed. The dots count the pairs found. Stars count the turns, never time: three in at most
   twice the pairs, two in three times, else one. The end card offers the next round, again and the rounds.
 
+- After the review of #604: mother and young share their colours (the lamb's dark face, the calf's black spots, the foal
+  a lighter brown, farm-art.js); a card's animal is sized by the average of its width and height (the tall foal keeps its
+  weight); the faces have the navy frame of the menu's cards, the backs a softer straw. A miss names the second card in
+  the live line ("Kalf. Die horen niet bij elkaar…"), and the line clears when the cards turn back.
+
 ## Screen readers and keyboard
 
 Every card is a real button ("Kaart 3, dicht", "Kaart 3: Kalf", "Kaart 3: Kalf, gevonden"); found cards are

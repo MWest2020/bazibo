@@ -36153,6 +36153,23 @@ def geluiden_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"geluiden-{rid}-320x568.png"))
     ctx.close()
+    # "Ik hoor niets" (the review of #604: a phone on silent mutes the calls without the app's setting): the shadow for
+    # this round, the speaker gone, the sound setting untouched
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"geluiden": True})
+    page.evaluate("window.__bubbels.geluiden.start('t1-2')")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    if not page.is_visible("#gl-see"):
+        problems.append(f"{label}: no Ik hoor niets button with the sound on")
+    else:
+        page.locator("#gl-see").tap()
+        page.wait_for_timeout(200)
+        if not page.is_visible("#gl-shadow") or page.is_visible("#gl-play") or page.is_visible("#gl-see") or gl_hook(page, "state()")["muted"]:
+            problems.append(f"{label}: Ik hoor niets did not show the shadow ({gl_hook(page, 'state()')})")
+        page.screenshot(path=str(SHOTS / "geluiden-see-390x844.png"))
+    ctx.close()
 
 
 def ms_hook(page, js):

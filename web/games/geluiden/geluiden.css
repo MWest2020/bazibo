@@ -14,7 +14,7 @@
 .ov-art .gl-ov-animal svg { width: 100%; height: 100%; }
 .ov-art .gl-ov-stars { display: flex; gap: 6px; }
 
-#gl-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 14px; }
+#gl-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 4px 12px 14px; }
 .gl-say {
   margin: 0;
   width: min(100%, 560px);
@@ -35,24 +35,35 @@
 }
 .gl-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 /* the question on the farm: sky over grass in Speelplek's colours */
-.gl-hear { flex: 1; min-height: 160px; max-height: 250px; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 62%, #a7dc92 62%); }
+/* the question's stage: a bit of the farm's sky, sun, clouds and a far hill behind the speaker or the shadow (art.js stageSvg) */
+.gl-hear { position: relative; overflow: hidden; flex: 1; min-height: 160px; max-height: min(38vh, 340px); width: min(100%, 560px); display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 62%, #a7dc92 62%); }
 .gl-play { width: 168px; height: 168px; padding: 12px 12px 20px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border-radius: 50%; }
 .gl-play[hidden] { display: none; }
 .gl-play svg { width: 84px; height: 84px; display: block; }
-.gl-play-text { font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); }
-.gl-shadow { display: block; width: min(60vw, 220px); height: min(30vh, 180px); opacity: 0.78; } /* the opacity on the whole: one even shadow, no seams where parts overlap */
+.gl-play-text { font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); white-space: nowrap; }
+.gl-see { flex: none; min-height: 48px; }
+.gl-see[hidden] { display: none; }
+.gl-animal.tried .gl-name { color: var(--bz-ink-quiet); }
+@media (max-width: 359px) { .gl-play-text { font-size: var(--bz-text-s); } }
+.gl-stage-art { position: absolute; inset: 0; pointer-events: none; }
+.gl-stage-art svg { width: 100%; height: 100%; display: block; }
+#gl-play, #gl-shadow { position: relative; z-index: 1; }
+/* the shadow: solid navy-grey (one colour, the same over sky and grass), standing on a soft patch of ground */
+.gl-shadow { position: relative; display: block; width: min(60vw, 220px); height: min(30vh, 180px); }
+.gl-shadow::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -2px; height: 12px; border-radius: 50%; background: #8fc97a; z-index: -1; }
 .gl-shadow[hidden] { display: none; }
-.gl-shadow svg { width: 100%; height: 100%; display: block; filter: brightness(0); }
+.gl-shadow svg { width: 100%; height: 100%; display: block; }
+.gl-shadow:not(.shown) svg [fill]:not([fill="none"]) { fill: #3b3770; }
+.gl-shadow:not(.shown) svg [stroke], .gl-shadow:not(.shown) svg g { stroke: #3b3770; }
+.gl-shadow:not(.shown) svg g[stroke="#28245c"] { stroke-width: 5px; }
 /* the big animal's outline about 3 px on screen, as the cards' and the farm's */
 .gl-shadow svg * { vector-effect: non-scaling-stroke; }
 .gl-shadow svg g[stroke="#28245c"] { stroke-width: 3px; }
-.gl-shadow.shown { opacity: 1; }
-.gl-shadow.shown svg { filter: none; }
 
 .gl-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .gl-options[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .gl-animal {
-  min-height: 132px;
+  min-height: clamp(132px, 18vh, 190px);
   padding: 8px 4px;
   display: flex;
   flex-direction: column;
@@ -68,7 +79,7 @@
   cursor: pointer;
   touch-action: manipulation;
 }
-.gl-animal-art { display: block; width: 88%; height: 84px; transform-origin: 50% 100%; }
+.gl-animal-art { display: block; width: 88%; height: clamp(84px, 11vh, 120px); transform-origin: 50% 100%; }
 .gl-animal-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .gl-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
 .gl-animal.tried { background: var(--bz-paper); box-shadow: none; }
