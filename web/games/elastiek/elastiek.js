@@ -1,8 +1,8 @@
 // Elastiekjesbord (Rubber Band Board, id `elastiek`): a wooden board of pins and coloured rubber bands. The child
-// stretches a band from pin to pin with a finger (it hooks onto every pin the finger comes over), or taps the pins
-// one by one (the keyboard and screen readers too: every pin is a button, the arrow keys go from pin to pin), and
-// closes it by coming back to its first pin. Bands can be taken off again (Eraf halen), Terug undoes one step, Alles
-// eraf asks first (and Terug brings them back).
+// stretches a band from pin to pin with a finger (it hooks onto every pin the finger comes to, not one it only passes
+// beside a steep side), or taps the pins one by one (the keyboard and screen readers too: every pin is a button, the
+// arrow keys go from pin to pin), and closes it by coming back to its first pin. Bands can be taken off again (Eraf
+// halen), Terug undoes one step, Alles eraf asks first (and Terug brings them back).
 //
 // Vrij spelen: a small (5 x 5) or a big (9 x 9) board, nothing judged. Maak deze vorm na: ten shapes per age
 // (rounds.js); a closed band is checked by its corners (rules.js `check`): the shape anywhere on the board, or for a
@@ -14,7 +14,7 @@
 // Saved (games.elastiek): stars per round (only ever raised), the how-to cards seen and the last age. Free play is
 // kept while the app stays open ("Verder spelen"), never saved.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, sameBoard, removeBand, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent } from './rules.js';
+import { TIERS, TIER_IDS, FREE, FREE_IDS, COLOURS, newBoard, openBand, touchPin, dropLast, sameBoard, removeBand, recolour, bandAt, bandWithPin, check, nextHint, corners, starsFor, helpAfter, targetOf, toOrigin, extent, hookAt, passedRun } from './rules.js';
 import { ROUNDS, ROUNDS_PER_TIER } from './rounds.js';
 import { boardSvg, shapeSvg, swatchSvg, tierSvg, freeSvg, howSvg, icon, UNDO_PATH, TAKE_PATH, BULB_PATH } from './art.js';
 import * as store from '../../js/storage.js';
@@ -27,7 +27,6 @@ import { tagAges, levelShown } from '../../js/ages.js';
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const DRAG_PX = 8; // a finger that moves this far is a stretch, not a tap
-const HOOK = 0.36; // a stretching finger hooks a pin this close (board units: one step between pins is 1)
 const GRAB = 0.7; // a stretch that starts this close to the open band's last pin picks that pin up (also on 9 x 9)
 const MAX_PX = 112; // a step between pins at most this big (times uiScale)
 const WIN_CARD_MS = 700;
@@ -54,7 +53,7 @@ export function createElastiek(shell) {
   // { mode: 'free'|'round', n, size (free), id, tier, num, round, board, history, colour, take, misses, asked, help,
   //   done, line: [key, vars] | null, live: [x, y] | null, focus: pin index }
   let game = null;
-  let drag = null; // { id, x, y, start, last, moved, take }
+  let drag = null; // { id, x, y, start, last, moved, take, path, hooked } (path: the finger's points, board units)
   let eatUntil = -1; // a pointer was handled on pointerup: its own click (before this event time) is skipped
   let winTimer = null;
 
@@ -484,7 +483,8 @@ export function createElastiek(shell) {
     render();
   });
 
-  // the finger on the board: the nearest pin; a stretch hooks every pin it comes close to
+  // the finger on the board: the nearest pin; a stretch hooks every pin it comes close to (rules.js hookAt, HOOK) and
+  // lets go of one it only passed on its way along a steep side (passedRun)
   const board = $('#ek-board');
   function unitsAt(e) {
     const r = $('#ek-art').getBoundingClientRect();
@@ -499,6 +499,16 @@ export function createElastiek(shell) {
     const last = open?.pins[open.pins.length - 1];
     return last && Math.hypot(q[0] - last[0], q[1] - last[1]) < GRAB ? last : nearest(q);
   }
+  /** The open band's last pin let go by the stretching finger (it only passed it): silent, no step of its own (the
+   *  pin it was hooked with is taken back off Terug's list). */
+  function letGo() {
+    const pins = openBand(game.board).pins;
+    drag.hooked.delete(`${pins[pins.length - 1][0]},${pins[pins.length - 1][1]}`);
+    const without = dropLast(game.board);
+    const top = game.history[game.history.length - 1];
+    if (top && sameBoard(top, without)) game.board = game.history.pop();
+    else apply(without);
+  }
   function endDrag() {
     if (!drag) return;
     drag = null;
@@ -511,7 +521,7 @@ export function createElastiek(shell) {
     if (!playing() || (e.button ?? 0) > 0) return;
     sfx.unlock();
     const q = unitsAt(e);
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, q, start: nearest(q), grab: grabAt(q), last: null, moved: false, take: game.take };
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, q, start: nearest(q), grab: grabAt(q), last: null, moved: false, take: game.take, path: [q], hooked: new Map() };
     try {
       board.setPointerCapture(e.pointerId);
     } catch {
@@ -529,10 +539,17 @@ export function createElastiek(shell) {
     }
     if (drag.closed) return; // a band closed in this stretch: the finger starts nothing new before it is lifted
     const q = unitsAt(e);
-    const p = nearest(q);
-    if (Math.hypot(q[0] - p[0], q[1] - p[1]) < HOOK && (!drag.last || p[0] !== drag.last[0] || p[1] !== drag.last[1])) {
+    drag.path.push(q);
+    const p = hookAt(q, game.n, drag.last);
+    if (p) {
       drag.last = p;
-      if (touch(p) === 'close') {
+      // a pin the finger only passed on its way along a steep side is let go again (rules.js passedBy)
+      for (let k = passedRun(game.board, p, drag.hooked, drag.path, game.colour); k > 0; k--) letGo();
+      const before = openBand(game.board)?.pins;
+      const ev = touch(p);
+      if (ev === 'add') drag.hooked.set(`${p[0]},${p[1]}`, drag.path.length - 1);
+      if (ev === 'back' && before) drag.hooked.delete(`${before[before.length - 1][0]},${before[before.length - 1][1]}`);
+      if (ev === 'close') {
         drag.closed = true;
         game.live = null;
         render();

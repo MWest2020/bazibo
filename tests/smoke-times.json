@@ -220,6 +220,7 @@
   "elastiek_hidden": 2,
   "elastiek_flow": 16,
   "elastiek_rounds": 18,
+  "elastiek_diagonals": 124,
   "tuintje_flow": 17,
   "tuintje_layouts": 19,
   "tuintje_playtest": 20,
