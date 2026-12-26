@@ -7,7 +7,7 @@
 // elastiekjes is niet te doen" and "Diagonaal gaat heel moeilijk"); and each age's rounds go up in difficulty.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, TIER_IDS, newBoard, touchPin, check, placements, corners, simple, area2, nextHint, openBand, inBoard, sameShape, mirror, targetOf, stretch, hookAt, HOOK, PASS_GAP } from '../web/games/elastiek/rules.js';
+import { TIERS, TIER_IDS, newBoard, touchPin, tapPin, looseBands, check, placements, corners, simple, area2, nextHint, openBand, inBoard, sameShape, mirror, targetOf, stretch, hookAt, hookFor, PASS_GAP, PASS_WIDE } from '../web/games/elastiek/rules.js';
 import { ROUNDS, ROUNDS_PER_TIER } from '../web/games/elastiek/rounds.js';
 
 const lay = (pins, start = 0, dir = 1) => {
@@ -77,7 +77,8 @@ test('a copy round is accepted anywhere on the board, a mirror round only in its
   }
 });
 
-/** A child who only follows the help: the orange pin, Terug when the help asks for it. */
+/** A child who only follows the help: taps the orange pin (as the screen taps: rules.js tapPin, which lets a band go
+ *  of a pin it goes round), Terug when the help asks for it. */
 function followHelp(round, n, pins = [], board = newBoard()) {
   const history = [];
   for (const p of pins) {
@@ -90,16 +91,57 @@ function followHelp(round, n, pins = [], board = newBoard()) {
       board = history.pop();
       continue;
     }
-    const r = touchPin(board, h.pin, 'blue');
+    const r = tapPin(board, h.pin, 'blue', { loose: looseBands(board, round) });
     assert.notEqual(r.event, 'same', 'the help never points at the pin the band is on');
     assert.notEqual(r.event, 'used', 'the help never points at a pin the band already goes round');
     assert.notEqual(r.event, 'back', 'the help never points back at the pin before the last');
+    assert.equal(r.event === 'release', !!h.release, 'a pin to let go of is said so (the line asks to tap it)');
+    history.push(board);
+    board = r.board;
+    if (r.event === 'close') return check(board.bands[board.bands.length - 1].pins, round);
+    if (r.event === 'release' && board.bands[r.band].closed && check(board.bands[r.band].pins, round).ok) return { ok: true };
+  }
+  return { ok: false, why: 'lost' };
+}
+
+/** As before round 2 (the flag 'elastiek-losmaken' off): taps only lay pins, the help never asks to let go. */
+function followHelpBefore(round, n, pins = []) {
+  let board = newBoard();
+  const history = [];
+  for (const p of pins) {
+    history.push(board);
+    board = touchPin(board, p, 'red').board;
+  }
+  for (let step = 0; step < 200; step++) {
+    const h = nextHint(board, round, n, { letGo: false });
+    assert.ok(!h.release);
+    if (h.undo) {
+      board = history.pop();
+      continue;
+    }
+    const r = touchPin(board, h.pin, 'blue', { shorten: false });
     history.push(board);
     board = r.board;
     if (r.event === 'close') return check(board.bands[board.bands.length - 1].pins, round);
   }
   return { ok: false, why: 'lost' };
 }
+
+test("with the flag 'elastiek-losmaken' off the help leads to every shape as before", () => {
+  let starts = 0;
+  for (const tier of TIER_IDS) {
+    const n = TIERS[tier].size;
+    ROUNDS[tier].forEach((round, i) => {
+      assert.deepEqual(followHelpBefore(round, n), { ok: true });
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        const astray = [x + 1 < n ? x + 1 : x - 1, y];
+        assert.deepEqual(followHelpBefore(round, n, [[x, y], astray]), { ok: true }, `${tier}-${i + 1} from ${x},${y}`);
+        starts++;
+      }
+    });
+  }
+  console.log(`elastiek: with the flag off the help led ${starts} started bands to their shape`);
+});
 
 test('the help leads to the shape from an empty board and from a band that went astray', () => {
   let starts = 0;
@@ -130,11 +172,96 @@ test('the help is there for a band left open on the board next to closed ones', 
   assert.deepEqual(followHelp(round, 5, [], b), { ok: true });
 });
 
+test('the help lets a band go of a wrong pin in its middle, and of the corner too many of a band that did not fit', () => {
+  let middle = 0;
+  let closedFixed = 0;
+  for (const tier of TIER_IDS) {
+    const n = TIERS[tier].size;
+    ROUNDS[tier].forEach((round, i) => {
+      const id = `${tier}-${i + 1}`;
+      for (const place of placements(round, n).slice(0, 4)) {
+        const ring = [];
+        const cs = corners(place);
+        cs.forEach((a, k) => {
+          const b = cs[(k + 1) % cs.length];
+          const g = Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1]));
+          const steps = [b[0] - a[0], b[1] - a[1]].map((v) => v / g);
+          for (let j = 0; j < g; j++) if (Number.isInteger(steps[0] * j) && Number.isInteger(steps[1] * j)) ring.push([a[0] + steps[0] * j, a[1] + steps[1] * j]);
+        });
+        // a band along the shape with one pin astray after its first corner: the help asks to tap that pin
+        for (const off of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+          const astray = [cs[0][0] + off[0], cs[0][1] + off[1]];
+          if (!inBoard(astray, n) || ring.some((p) => p[0] === astray[0] && p[1] === astray[1])) continue;
+          const pins = [cs[0], astray, ...ring.slice(1, 3)];
+          if (new Set(pins.map(String)).size !== pins.length) continue;
+          let b = newBoard();
+          for (const p of pins) b = touchPin(b, p).board;
+          const h = nextHint(b, round, n);
+          assert.ok(h.release && h.pin[0] === astray[0] && h.pin[1] === astray[1], `${id}: the help asks to let go of ${astray}: ${JSON.stringify(h)}`);
+          assert.deepEqual(followHelp(round, n, pins), { ok: true }, `${id} with ${astray} astray`);
+          middle++;
+        }
+        // the shape laid by taps with one pin beside a side too many, closed: one tap on that corner makes it fit
+        for (let k = 0; k < cs.length; k++) {
+          const [a, b] = [cs[k], cs[(k + 1) % cs.length]];
+          const mid = [Math.round((a[0] + b[0]) / 2), Math.round((a[1] + b[1]) / 2)];
+          for (const off of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+            const extra = [mid[0] + off[0], mid[1] + off[1]];
+            if (!inBoard(extra, n) || ring.some((p) => p[0] === extra[0] && p[1] === extra[1])) continue;
+            const order = [...cs.slice(0, k + 1), extra, ...cs.slice(k + 1)];
+            if (!simple(order) || corners(order).length !== cs.length + 1) continue;
+            let bd = newBoard();
+            for (const p of [...order, order[0]]) bd = touchPin(bd, p).board;
+            if (!bd.bands[0].closed || check(bd.bands[0].pins, round).ok) continue;
+            const h = nextHint(bd, round, n);
+            assert.ok(h.release && h.pin[0] === extra[0] && h.pin[1] === extra[1], `${id}: the help asks to let go of the corner ${extra}: ${JSON.stringify(h)}`);
+            assert.deepEqual(followHelp(round, n, [], bd), { ok: true }, `${id}: a corner too many at ${extra}`);
+            closedFixed++;
+            break;
+          }
+        }
+      }
+    });
+  }
+  assert.ok(middle > 100 && closedFixed > 100, `${middle} and ${closedFixed}`);
+  console.log(`elastiek: the help let ${middle} bands go of a pin astray and ${closedFixed} shapes of a corner too many`);
+});
+
+test('every round is made by a stretch lifted halfway along any side and carried on from where it was lifted', () => {
+  let made = 0;
+  for (const tier of TIER_IDS) {
+    const n = TIERS[tier].size;
+    ROUNDS[tier].forEach((round, i) => {
+      const id = `${tier}-${i + 1}`;
+      for (const place of placements(round, n).slice(0, 3)) {
+        const k = place.length;
+        for (const dir of [1, -1]) {
+          const order = [];
+          for (let j = 0; j <= k; j++) order.push(place[(dir * j + k * k) % k]);
+          const pts = fingerRound(order, 0, 0.1);
+          // lifted at every tenth of the way round (never in the last bit: the band closes there)
+          for (let f = 1; f < 10; f++) {
+            const cut = Math.floor((pts.length * f) / 10);
+            const first = stretch(newBoard(), pts.slice(0, cut + 1), n, { ...guide(tier, round), snap: true });
+            if (first.event === 'close') continue;
+            const r = stretch(first.board, pts.slice(cut + 1), n, { ...guide(tier, round), snap: true, trail: first.trail });
+            assert.equal(r.event, 'close', `${id} lifted at ${f}/10, ${dir}: ${JSON.stringify(r.board.bands[0])}`);
+            assert.deepEqual(check(r.board.bands[0].pins, round), { ok: true }, `${id} lifted at ${f}/10, ${dir}`);
+            made++;
+          }
+        }
+      }
+    });
+  }
+  console.log(`elastiek: ${made} stretches lifted halfway and carried on, every one accepted`);
+});
+
 /**
- * A straight finger along a side hooks every pin beside it closer than HOOK. Each round's sides either keep the pins
- * beside them at least HOOK + 0.08 away (one across and two down is the steepest of those: 0.447), or bring them so
- * close that the stretch lets them go again (`passedBy`: closer than PASS_GAP), with 0.08 to spare either way: two
- * across and three down (0.277: 6-7 #9, 8-10 #2 and #8, which only taps could make until 26 Dec 2026).
+ * A straight finger along a side hooks every pin beside it closer than the age's reach (`hookFor`). Each round's sides
+ * either keep the pins beside them at least the reach + 0.08 away, or bring them so close that the stretch lets them go
+ * again (in a round, with the shape as the guide: closer than PASS_WIDE, 0.75), with 0.08 to spare either way: one
+ * across and two down (0.447: 6-7 #4, #6, #7 and 8-10 #7, which a finger bowed by a tenth of a step could not stretch
+ * until 26 Dec 2026), two across and three down (0.277: 6-7 #9, 8-10 #2 and #8).
  */
 const SPARE = 0.08;
 
@@ -160,11 +287,12 @@ function clearances(shape, n) {
 }
 
 test('every side of a round keeps the pins beside it out of reach, or so close that a stretch lets them go', () => {
+  assert.ok(PASS_GAP < PASS_WIDE && PASS_WIDE < 1);
   for (const tier of TIER_IDS) {
     const n = TIERS[tier].size;
     ROUNDS[tier].forEach((round, i) => {
       for (const c of clearances(placements(round, n)[0], n)) {
-        assert.ok(c >= HOOK + SPARE || c <= PASS_GAP - SPARE, `${tier}-${i + 1}: a side passes ${c.toFixed(3)} from a pin`);
+        assert.ok(c >= hookFor(tier) + SPARE || c <= PASS_WIDE - SPARE, `${tier}-${i + 1}: a side passes ${c.toFixed(3)} from a pin`);
       }
     });
   }
@@ -213,6 +341,9 @@ function roundedRound(order, d) {
   return fingerRound(way, 0, 0);
 }
 
+/** As the screen stretches in a round: the reach for that age and the round's places as the guide (rules.js passedRun). */
+const guide = (tier, round) => ({ hook: hookFor(tier), places: placements(round, TIERS[tier].size) });
+
 test('every round is made by one stretch of a finger round it: on its lines, cutting the corners, wobbling', () => {
   let made = 0;
   for (const tier of TIER_IDS) {
@@ -227,7 +358,7 @@ test('every round is made by one stretch of a finger round it: on its lines, cut
             for (let j = 0; j <= k; j++) order.push(place[(s + dir * j + k * k) % k]);
             for (const [cut, wobble, sway] of [[0, 0], [0.3, 0], [0, 0.08], [0, -0.08], [0.2, 0.07, true], [0.2, -0.07, true], ['d', 0.25], ['d', 0.3], ['d', 0.34]]) {
               const pts = cut === 'd' ? roundedRound(order, wobble) : fingerRound(order, cut, wobble, sway);
-              const r = stretch(newBoard(), pts, n);
+              const r = stretch(newBoard(), pts, n, guide(tier, round));
               assert.equal(r.event, 'close', `${id} from corner ${s}, cut ${cut}, wobble ${wobble}: the band closes`);
               assert.deepEqual(check(r.board.bands[0].pins, round), { ok: true }, `${id} from corner ${s}, cut ${cut}, wobble ${wobble}`);
               made++;
@@ -280,7 +411,7 @@ test('a shaky finger (review of 26 Dec 2026): whatever the plain stretch made, t
                   const end = j === clean.length - 1 ? 0 : 1;
                   return [q[0] + end * amp * Math.sin(f1 * walked + p1), q[1] + end * amp * Math.sin(f2 * walked + p2)];
                 }).filter((q, j, all) => j === 0 || j === all.length - 1 || rnd() < 0.4);
-                const r = stretch(newBoard(), pts, n);
+                const r = stretch(newBoard(), pts, n, guide(tier, round));
                 const ok = r.event === 'close' && check(r.board.bands[0].pins, round).ok;
                 const o = plainStretch(pts, n);
                 const wasOk = o.event === 'close' && check(o.board.bands[0].pins, round).ok;
