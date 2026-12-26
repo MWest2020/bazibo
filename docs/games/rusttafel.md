@@ -81,7 +81,9 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
   Punt on the pond's bank, Bol asleep on the lawn under the stars. A finger (or a mouse) passing over it: it laughs for
   1.5 s (eyes shut with joy, an open kind smile with a tongue, its hands up: Blokje waves, Bol asleep is awake for a
   moment), bobs gently round its foot, three little yellow stars twinkle up round its head, one soft note. Then it rests
-  and laughs again only after a pause. With reduced motion only its face changes and the stars fade where they are.
+  and laughs again only after a pause. A finger on the friend greets it and does nothing else there: no sand poured over
+  Bol at the window, no tool on Blokje (the tool starts where the finger leaves it); in Lichtjes the lights gather round
+  Bol's head as a halo, its face kept clear. With reduced motion only its face changes and the stars fade where they are.
 - **Colour is never the only cue**: each sand colour has its own pattern in the grains and on its button (plain, dots,
   stripes across, stripes down, diagonal, checks, rings, crosses; a mix is speckled); each Kleurenwind colour has its
   own pattern in its ribbon.
@@ -104,13 +106,16 @@ Voorlezen). No text is needed to play; the names are for the grown-up and for sc
 - **Zandbak** (full version; v2 "Graven en bouwen"), Mark's top-down tray: a height field seen from above, drawn as
   four flat bands (a ridge, flat sand, a furrow and the deep, darker second sand) with a contour line where a furrow
   meets flat sand, no grain; Blokje with a toy spade stands in a corner. **Graven** is a real spade (Mark, 25 Dec 2026: "een schepje moet echt een
-  schepje zijn. Nu is het meer een vinger"): a tap is one scoop, a hole the shape of the blade (a rounded oblong, steep
-  damp walls, down into the darker deep sand at its middle; scooped again it goes deeper, down to the floor) with all its
-  sand thrown a blade and a half to the side as lumps of a heap and a few crumbs (to the right; near the edge to the
-  left). A finger that goes on scoops again every blade's width along its way, so the holes run into a trench with the
+  schepje zijn. Nu is het meer een vinger"): a tap is one scoop, a hole the shape of the blade (a shield, square at the handle's end and narrowing to a
+  rounded point ahead, steep damp walls, down into the darker deep sand at its middle; scooped again it goes deeper, down to the floor) with all its
+  sand thrown a blade and a half to the side as three lumps of a heap (to the right; near the edge to the left). The
+  spade's holes and heaps are drawn as moulded sand like the shapes, not as bands with a contour: one colour along the
+  height, lit from the upper left by the slope (smooth across cells), with fine grain (`dug` in tray.js, `dugColour` in
+  sand-draw.js); the rake's grooves and the old furrows keep their look. A finger that goes on scoops again every blade's width along its way, so the holes run into a trench with the
   heaps along one side. A toy spade (the tool's picture) stands over the finger: each scoop it goes in, levers and throws
   towards the heap, and it fades when the finger lifts (with reduced motion it only stands there). Each scoop a soft
-  "shhh". **Harken**: four even, parallel grooves with ridges between
+  "shhh". The whole tray has a fine, still grain (a layer of sparse specks drawn once per size), so the shapes and the
+  holes stand in the same sand. **Harken**: four even, parallel grooves with ridges between
   them, the same at any speed, slow or fast, straight, diagonal or curved, on every screen (tested by real touch at
   320x568, 390x844, 768x1024 and 1180x820); Weer rustig smooths them away. **The sand shapes** (a row of their own
   under the tools): **Torentje** (one tower of wet sand, three merlons and a pennant in one of six colours), **Zandtaartje**
