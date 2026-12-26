@@ -449,7 +449,8 @@ export function step(t) {
           water += m;
           seen(x, y);
           seen(Math.min(cols - 1, x + 1), Math.min(rows - 1, y + 1));
-          if (m > 0.004) shown(x, y);
+          // (in the spade's sand, whose pixels cost more, only a bigger flow: a change of the water's tone is drawn anyway)
+          if (m > (t.dug[i] ? 0.02 : 0.004)) shown(x, y);
         }
       }
     }
