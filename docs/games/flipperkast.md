@@ -3,7 +3,7 @@
 A pinball table for one child, upright on the screen, in `web/games/flipperkast/` (id `flipperkast`, in Actie right after
 Glijhockey; the tables, the physics and the goal in `rules.js`, pure and tested; the pictures in `art.js`; the menu, the
 canvas, the fingers, the keys and the cards in `flipperkast.js`). Built on Mark's chat of 24 Dec 2026: "en een flipperkast
-als actiespelletje in bazibo". Behind the release flag `flipperkast`: `'test'` (acceptance only) since 24 Dec 2026,
+als actiespelletje in bazibo". Live since 26 Dec 2026 (Mark's mail of 26 Dec 2026, 01:09 CET: "Ja, dit is echt heel leuk. ... Mag zeker live, met de rest."; release flag `flipperkast` `true`); before that `'test'` (acceptance only) since 24 Dec 2026,
 waiting for Mark's look and live. Our own tables and look: a garden, the sea and space in Bazibo's paper colours, no
 real machine's theme, name, art, layout or sounds; no score numbers, no arcade lights; the game itself is old and belongs
 to everyone (concepts only).

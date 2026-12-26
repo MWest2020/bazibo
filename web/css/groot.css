@@ -4016,6 +4016,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .rt-tile-svg { width: 100%; height: auto; max-width: calc(140px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-act .option-art > svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .rt-carer { gap: calc(8px * var(--bz-ui)); min-height: var(--bz-target); padding: 0 calc(14px * var(--bz-ui)); margin-left: auto; font-size: var(--bz-text-s); }
+@media (max-width: 420px) { :where(html.groot-scherm) .rt-carer { max-width: 8.4em; line-height: 1.15; padding: calc(4px * var(--bz-ui)) calc(6px * var(--bz-ui)); gap: calc(4px * var(--bz-ui)); font-size: 0.8rem; } }
+@media (max-width: 420px) { :where(html.groot-scherm) .rt-carer-lock svg { width: calc(18px * var(--bz-ui)); height: calc(18px * var(--bz-ui)); } }
+@media (max-width: 360px) { :where(html.groot-scherm) #screen-rusttafel-menu .bar h2 { font-size: 1.15rem; } }
 :where(html.groot-scherm) .rt-carer-lock svg { width: calc(24px * var(--bz-ui)); height: calc(24px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-ov-lock svg { width: calc(52px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); }
 :where(html.groot-scherm) .rt-title { font-size: clamp(1.05rem, 5vw, 1.5rem); line-height: 1.1; }

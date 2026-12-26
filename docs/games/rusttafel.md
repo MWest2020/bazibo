@@ -6,7 +6,7 @@ mockups r0-r4), with the defaults of #513 (Mark did not answer, the defaults hol
 Rusttafel is one tile inside Creatief; the Zandtafel keeps its lit, grainy sand), the Zandtest's falling sand
 (`tools/lab/zand.*`) and Mark's ideas after it (mail of 22 Dec 2026, 13:13: "Zandtafel ook een top down variant? En
 kasteel met water of zo."). The magic sand of his mail of 11 Dec 2026 ("Een magic sand game. geef zand een kleur, drop
-het meng het.") is its Strooien. Behind the release flag `rusttafel`: `'test'` (acceptance only) since 23 Dec 2026.
+het meng het.") is its Strooien. Behind the release flag `rusttafel`: `'test'` (acceptance only) from 23 Dec 2026, `true` (live) since 26 Dec 2026 with version 5 (Mark's mail of 25 Dec 2026, 23:37: "Dat verwerken als het kan en mag live.").
 Concepts only: no projection-table product's name or look; our own names, art and models.
 
 **Version 2 (24 Dec 2026)**, from Mark's mail of 24 Dec 2026 after trying it on acceptance: "Rusttafel: Heeft

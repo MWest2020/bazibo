@@ -767,6 +767,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/my-garden/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/rusttafel/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/rusttafel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/calm-table/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/calm-table/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/calm-table/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/rusttafel/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/calm-table/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/calm-table/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/blokkenregen/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/blokkenregen/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/block-rain/"/>
@@ -801,6 +813,18 @@
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/glijhockey/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/glide-hockey/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/glide-hockey/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/flipperkast/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/flipperkast/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/pinball/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pinball/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/pinball/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/flipperkast/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/pinball/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pinball/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/slangetje/</loc>

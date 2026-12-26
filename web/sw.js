@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-58990a1d10';
+const VERSION = 'bubbels-c9e3a4b940';
 const ASSETS = [
   './',
   'index.html',
@@ -600,10 +600,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'c63618308fbe7349',
-  'index.html': 'c63618308fbe7349',
+  './': '42af6f40c71a3aac',
+  'index.html': '42af6f40c71a3aac',
   'css/style.css': '5da754e5fe4fc42c',
-  'css/groot.css': '0d41997481c51e8d',
+  'css/groot.css': '4fc63e8ed2fceb92',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -614,7 +614,7 @@ const HASHES = {
   'js/i18n.js': '5f333b859130ad22',
   'js/en-us.js': 'c191c4ced92971ef',
   'js/games.js': 'e1debf2e4b322e85',
-  'js/release.js': 'aca3996b8055ecec',
+  'js/release.js': '0b0eae7bb348981b',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1022,7 +1022,7 @@ const HASHES = {
   'games/speelplek/strings.js': '392b5648d5ef0a19',
   'games/rusttafel/art.js': '14eac8f295e62e44',
   'games/rusttafel/meta.js': 'f7f2c402a12ca0b6',
-  'games/rusttafel/rusttafel.css': '85fb12de2e354eb4',
+  'games/rusttafel/rusttafel.css': 'f619dc4053457fa3',
   'games/rusttafel/rusttafel.js': '731b8a6e1f1b84ed',
   'games/rusttafel/sand-draw.js': 'd70536209f97dc06',
   'games/rusttafel/sand.js': '961707a1adbad9ec',
@@ -1173,7 +1173,7 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': '5c689614a3feab11',
+  'sitemap.xml': '0275d6bcbd69c0bc',
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',

@@ -36362,6 +36362,8 @@ def groot_check(page, label, k, problems, min_text=17, min_target=64):
     if m["minText"] is not None and m["minText"] < min_text * k:
         problems.append(f"groot {label}: text of {m['minText']} px (under {min_text * k}): {[t for t in m['texts'] if t[0] < min_text * k][:3]}")
     for c in m["canvases"]:
+        if c.get("soft"):
+            continue  # a canvas soft by design for speed (data-soft; docs/reference/large-screens.md)
         if c["store"][0] < c["css"][0] * m["dpr"] * 0.98 - 1 or c["store"][1] < c["css"][1] * m["dpr"] * 0.98 - 1:
             problems.append(f"groot {label}: canvas {c['name']} {c['store']} for {c['css']} CSS px at {m['dpr']}x: not crisp")
     return m

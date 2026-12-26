@@ -77,7 +77,7 @@ MEASURE_JS = """(minTarget, minText) => {
   const targets = [...document.querySelectorAll(tsel)].filter(shown).filter((el) => inView(el.getBoundingClientRect())).map((el) => { const r = el.getBoundingClientRect(); return [Math.round(Math.min(r.width, r.height)), name(el), (el.textContent || el.getAttribute('aria-label') || '').trim().slice(0, 20)]; });
   targets.sort((a, b) => a[0] - b[0]);
   // canvases: backing store vs CSS size x dpr
-  const canvases = [...document.querySelectorAll('canvas')].filter(shown).map((c) => { const r = c.getBoundingClientRect(); return { name: name(c), css: [Math.round(r.width), Math.round(r.height)], store: [c.width, c.height], ratio: +Math.min(c.width / (r.width * dpr), c.height / (r.height * dpr)).toFixed(2) }; });
+  const canvases = [...document.querySelectorAll('canvas')].filter(shown).map((c) => { const r = c.getBoundingClientRect(); return { name: name(c), css: [Math.round(r.width), Math.round(r.height)], store: [c.width, c.height], soft: c.hasAttribute('data-soft'), ratio: +Math.min(c.width / (r.width * dpr), c.height / (r.height * dpr)).toFixed(2) }; });
   // raster pictures shown bigger than their pixels
   const raster = (u) => u && !/\\.svg(\\?|#|$)/i.test(u) && !u.startsWith('data:image/svg');
   const blurry = [];
@@ -226,7 +226,7 @@ def summary(report):
             bad.append(f"text {m['minText']}px ({m['smallText']}/{m['textCount']} under {MIN_TEXT})")
         if m["smallTargets"]:
             bad.append(f"targets {m['minTarget']}px ({len(m['smallTargets'])}+ under {MIN_TARGET})")
-        soft = [c for c in m["canvases"] if c["ratio"] < 0.95]
+        soft = [c for c in m["canvases"] if c["ratio"] < 0.95 and not c.get("soft")]
         if soft:
             bad.append(f"canvas {[(c['name'], c['ratio']) for c in soft][:3]}")
         if m["blurry"]:
