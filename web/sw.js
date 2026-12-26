@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-ccfe22dad5';
+const VERSION = 'bubbels-0eef0a45d0';
 const ASSETS = [
   './',
   'index.html',
@@ -606,7 +606,7 @@ const HASHES = {
   './': '60322b0af72bae4c',
   'index.html': '60322b0af72bae4c',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': '12fd9439e2630b84',
+  'css/groot.css': 'a0c9ca4575276394',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -635,7 +635,7 @@ const HASHES = {
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/groeibeloning.js': '73f3f2bcd2c46728',
   'js/groeibeloning-ui.js': '8e91ce8a34f43bac',
-  'js/groeibeloning-art.js': 'c23c658a4c1950c2',
+  'js/groeibeloning-art.js': '76e2e08f4f1427f3',
   'js/voorlezen.js': '5795720cc2132265',
   'js/voorlezen-clips.js': '45edbea6d691d4f9',
   'js/voorlezen-ui.js': '8da31b4d673b6054',
@@ -1003,15 +1003,15 @@ const HASHES = {
   'games/woordzoeker/strings.js': '5dfb4a9201644edb',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
   'games/woordzoeker/woordzoeker.js': '8b5caeaa986ddb56',
-  'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
-  'games/aankleden/aankleden.js': 'bb240ac33a220e4e',
-  'games/aankleden/art.js': 'f602effbce3580fe',
-  'games/aankleden/catalog.js': 'de477478b98650c8',
+  'games/aankleden/aankleden.css': '66b9da27019a9b26',
+  'games/aankleden/aankleden.js': '6d79ef7a528cfc58',
+  'games/aankleden/art.js': 'e1ac63ee583f3d4e',
+  'games/aankleden/catalog.js': '138b0e31fb06e172',
   'games/aankleden/fit.js': '03bb3f4ace78f332',
   'games/aankleden/items-art.js': '338996bf532bdbf0',
-  'games/aankleden/meta.js': 'a5d2fce180ff282f',
+  'games/aankleden/meta.js': 'ca1765e3fdd5fdef',
   'games/aankleden/print.js': 'c41a2419b680919b',
-  'games/aankleden/strings.js': '78cbf77d4c3c0701',
+  'games/aankleden/strings.js': 'f92ab5ab22c32745',
   'games/aankleden/wardrobe.js': '599c26df000ccc5c',
   'games/tuintje/art.js': 'b28d1e3e2d3e80f6',
   'games/tuintje/garden-art.js': '89fb2964917c5782',

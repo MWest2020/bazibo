@@ -14,11 +14,11 @@
 // drawing from Tekenen is on the own top and the own dress (Mark, 5 Dec 2026: "tof zou het zijn als
 // we het ook kunnen overbrengen, na opslaan in vrij tekenen"; only the drawing's id, the drawing
 // itself stays in Tekenen's album; print.js draws it, "Uit mijn tekeningen" under Kleur zelf picks it).
-import { meta } from './meta.js';
+import { meta, grownHere } from './meta.js';
 import { TABS, ITEMS, itemById, tabItems, tabOf, cleanOutfit, unknownPieces, KEPT_ID, KEPT_MAX, wear, takeOff, wouldReplace, OWN_ITEMS, FREE_ITEMS } from './catalog.js';
 import { FRIENDS } from './fit.js';
 import { friendSvg, friendCardSvg, pieceSvg, howSvg, OWN_PAGES, ownRegions, PRINT_ITEMS } from './art.js';
-import { isOn } from '../../js/release.js';
+import { isOn, markTest } from '../../js/release.js';
 import { printImage } from './print.js';
 import { decode } from '../tekenen/drawing.js';
 import { thumbCanvas } from '../tekenen/render.js';
@@ -273,6 +273,7 @@ export function createAankleden(shell) {
     const on = worn().includes(id);
     b.innerHTML = `<span class="ak-item-art" aria-hidden="true">${pieceSvg(id, friend, own, fns)}</span><span class="ak-item-name"></span>${isLocked ? `<svg class="ak-lock" viewBox="0 0 24 24" aria-hidden="true">${LOCK}</svg>` : ''}`;
     b.querySelector('.ak-item-name').textContent = itemName(id);
+    if (it.grow) markTest(b, 'ouders-groeien'); // acceptance only: the red mark while the flag is 'test'
     if (isLocked) {
       b.classList.add('locked');
       b.setAttribute('aria-label', t('aankleden.itemLocked', { item: itemName(id) }));
@@ -317,7 +318,7 @@ export function createAankleden(shell) {
     $('#ak-tabname').textContent = t(`aankleden.tab.${tab}`);
     box.dataset.tab = tab;
     const fns = printFns();
-    for (const id of tabItems(tab)) box.appendChild(itemButton(id, fns));
+    for (const id of tabItems(tab, grownHere)) box.appendChild(itemButton(id, fns));
     if (TABS.find((x) => x.id === tab)?.own && printsOn()) box.appendChild(fromDrawingsButton());
   }
 
@@ -354,9 +355,11 @@ export function createAankleden(shell) {
     outfits[friend] = isOn ? takeOff(outfits[friend], id) : wear(outfits[friend], id);
     saveOutfits();
     sfx.plink(isOn ? 3 : 6);
-    if (isOn) say(t('aankleden.off', { name: nameOf(friend), item: theItem(id) }));
-    else if (replaced.length) say(t('aankleden.onSwap', { name: nameOf(friend), item: theItem(id), old: replaced.map(theItem).join(', ') }));
-    else say(t('aankleden.on', { name: nameOf(friend), item: theItem(id) }));
+    // a little friend beside it (Groeiend plantje of diertje) is not worn: it stands next to it
+    const k = itemById(id)?.slot === 'buddy' ? { off: 'aankleden.buddyOff', swap: 'aankleden.buddySwap', on: 'aankleden.buddyOn' } : { off: 'aankleden.off', swap: 'aankleden.onSwap', on: 'aankleden.on' };
+    if (isOn) say(t(k.off, { name: nameOf(friend), item: theItem(id) }));
+    else if (replaced.length) say(t(k.swap, { name: nameOf(friend), item: theItem(id), old: replaced.map(theItem).join(', ') }));
+    else say(t(k.on, { name: nameOf(friend), item: theItem(id) }));
     renderStage();
     markWorn();
     if (!isOn) hop();

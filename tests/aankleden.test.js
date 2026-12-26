@@ -42,7 +42,8 @@ test('aankleden: the catalog: unique ids, known slots, every tab has pieces, fre
       shown.add(id);
     }
   }
-  assert.equal(shown.size, ITEMS.length, 'every piece is in a tab');
+  assert.equal(shown.size, ITEMS.filter((i) => !i.grow).length, 'every piece is in a tab (a grown one only once grown)');
+  for (const it of ITEMS.filter((i) => i.grow)) assert.ok(tabItems(tabOf(it.id), () => true).includes(it.id), `${it.id}: in its tab once grown`);
   // Mark's list: trousers, shirts, dresses, and accessories such as a tie, bows, hair clips, wings, tails
   for (const id of ['broek', 'tshirt', 'jurk', 'stropdas', 'strik', 'haarstrik', 'clips', 'vlinder', 'poes']) assert.ok(itemById(id), id);
   // a free piece in every tab, and something left for the full version in every ready-made tab
@@ -51,7 +52,7 @@ test('aankleden: the catalog: unique ids, known slots, every tab has pieces, fre
 });
 
 test('aankleden: the free part: own clothes and the free pieces open, the rest locked, all open when owned', () => {
-  for (const id of ITEM_IDS) {
+  for (const id of ITEM_IDS.filter((x) => !itemById(x).grow)) {
     assert.equal(meta.isLocked(id, true), false, `${id} open in the full version`);
     assert.equal(meta.isLocked(id, false), !FREE_ITEMS.includes(id), id);
   }
@@ -381,7 +382,7 @@ const groupInner = (svg, cls) => {
 test('aankleden: a dancer with nothing on is exactly Disco\'s dancer, and every piece dresses it in Disco\'s groups', () => {
   for (const f of FRIENDS) {
     assert.equal(dressedDancerSvg(f, []), dancerSvg(f), `${f}: nothing on`);
-    for (const id of ITEM_IDS) {
+    for (const id of ITEM_IDS.filter((x) => itemById(x).slot !== 'buddy')) { // a little friend beside it stays in the dressing room
       const it = itemById(id);
       const own = { mijnshirt: { romp: 3 }, mijnbroek: { 'been-l': 2, band: 5 }, mijnjurk: { rok: 1 } };
       const svg = dressedDancerSvg(f, [id], own);

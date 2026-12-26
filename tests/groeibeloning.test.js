@@ -301,3 +301,52 @@ test('the pictures: house style, no ids, url(#), styles, classes or text; every 
   assert.doesNotMatch(growSvg('kuiken', 4, 5), /#ffd166/);
   assert.match(growSvg('kuiken', 5, 5), /#ffd166/);
 });
+
+test('Aankleden: what a child grew becomes a piece there, deterministically, once grown and only with the flag on', async () => {
+  const { useFlags } = await import('../web/js/release.js');
+  const { tabItems, tabOf, itemById, GROW_PIECES, cleanOutfit } = await import('../web/games/aankleden/catalog.js');
+  const { meta, grownHere } = await import('../web/games/aankleden/meta.js');
+  const { friendSvg, dressedDancerSvg, buddyOn, accessoryOn, BUDDY } = await import('../web/games/aankleden/art.js');
+  const { VIEWBOX, FRIENDS, ankles } = await import('../web/games/aankleden/fit.js');
+  assert.deepEqual(Object.values(GROW_PIECES).sort(), [...SKINS].sort(), 'one piece per skin');
+  const prefs = fakePreferences();
+  await store.init({ backend: store.preferencesBackend(prefs), legacyStorage: null, retryDelayMs: 0 });
+  try {
+    useFlags({ ...RELEASE, [FLAG]: true }, false);
+    for (const id of Object.keys(GROW_PIECES)) {
+      assert.equal(grownHere(id), false, `${id}: nothing grown yet`);
+      assert.equal(meta.isLocked(id, true), true, `${id}: hidden, also in the full version (never bought)`);
+      assert.ok(!tabItems(tabOf(id), grownHere).includes(id), `${id}: not in the catalog, not even as a padlock`);
+    }
+    store.saveGrowDone('kuiken');
+    assert.equal(grownHere('kuikenmaatje'), true);
+    assert.equal(meta.isLocked('kuikenmaatje', false), false, 'free once grown: no link to the purchase');
+    assert.deepEqual(tabItems('extras', grownHere).filter((id) => GROW_PIECES[id]), ['kuikenmaatje'], 'only what was grown');
+    assert.deepEqual(cleanOutfit(['kuikenmaatje', 'draakmaatje']), ['draakmaatje'], 'one little friend at a time');
+    useFlags({ ...RELEASE, [FLAG]: false }, false);
+    assert.equal(meta.isLocked('kuikenmaatje', false), true, 'the flag off: hidden again (kept in the save, not drawn)');
+  } finally {
+    useFlags(RELEASE, false);
+  }
+  // drawn inside the dressing room's window, beside the friend; never on Disco's dancers
+  for (const f of FRIENDS) {
+    for (const id of ['cactusmaatje', 'kuikenmaatje', 'draakmaatje']) {
+      const svg = buddyOn(f, id);
+      const [x, y, sc] = svg.match(/translate\(([-\d.]+) ([-\d.]+)\) scale\(([-\d.]+)/).slice(1).map(Number);
+      assert.ok(x + 6 * sc >= VIEWBOX.x && x + 42 * sc <= VIEWBOX.x + VIEWBOX.w, `${f} ${id}: across`);
+      assert.ok(y + 8 * sc >= VIEWBOX.y && y + 46 * sc <= VIEWBOX.y + VIEWBOX.h, `${f} ${id}: up and down`);
+      assert.ok(Math.abs(y + 46 * sc - (ankles(f)[1][1] + 7)) < 0.1, `${f} ${id}: on the floor`);
+      assert.equal(sc, BUDDY.scale);
+      assert.ok(friendSvg(f, [id]).includes('data-item="' + id + '"'));
+      assert.doesNotMatch(dressedDancerSvg(f, [id]), /data-item/, `${f} ${id}: not on Disco's dancer`);
+    }
+    for (const id of ['zonnebloemclip', 'tulpclip']) {
+      const svg = accessoryOn(f, id);
+      const [x, y] = svg.match(/translate\(([-\d.]+) ([-\d.]+)\)/).slice(1).map(Number);
+      assert.ok(x > 50 && x < VIEWBOX.x + VIEWBOX.w - 10 && y > VIEWBOX.y + 10, `${f} ${id}: on the head`);
+      assert.match(dressedDancerSvg(f, [id]), /data-item/, `${f} ${id}: a clip dances along`);
+    }
+  }
+  for (const id of Object.keys(GROW_PIECES)) assert.equal(itemById(id).kind, 'grow');
+  assert.equal(meta.total, 37, 'the grown pieces are not counted as pieces to buy');
+});

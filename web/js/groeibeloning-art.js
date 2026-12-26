@@ -255,3 +255,9 @@ export function growSvg(skin, stage, total) {
 
 /** The grown picture (the parents' choices, the end card). */
 export const grownSvg = (skin) => growSvg(skin, 1, 1);
+
+/** The grown drawing without its <svg> element, in its 48 x 48 frame (Aankleden puts it beside a friend). */
+export const grownBody = (skin) => grownSvg(skin).replace(/^<svg[^>]*>|<\/svg>$/g, '');
+
+/** A grown flower's head centred on (0, 0): the sunflower's or the tulip's (Aankleden's hair clips). */
+export const flowerHead = (skin) => (skin === 'tulp' ? tulipHead(0, 0) : sunflowerHead(0, 0));

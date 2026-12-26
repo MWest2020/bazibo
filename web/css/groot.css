@@ -3891,7 +3891,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ak-item:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
 :where(html.groot-scherm) .ak-item-art { flex: 1; min-height: calc(34px * var(--bz-ui)); width: 100%; }
 :where(html.groot-scherm) .ak-item-art svg { width: auto; height: 100%; max-width: 100%; max-height: calc(64px * var(--bz-ui)); }
-:where(html.groot-scherm) .ak-item-name { flex: none; font-size: calc(13px * var(--bz-ui)); font-weight: var(--bz-weight-head, 700); line-height: 1.15; }
+:where(html.groot-scherm) .ak-item-name { flex: none; max-width: 100%; font-size: calc(13px * var(--bz-ui)); font-weight: var(--bz-weight-head, 700); line-height: 1.15; }
 :where(html.groot-scherm) .ak-lock { top: calc(6px * var(--bz-ui)); right: calc(6px * var(--bz-ui)); width: calc(18px * var(--bz-ui)); height: calc(18px * var(--bz-ui)); }
 :where(html.groot-scherm) .ak-colour-btn { flex: none; min-height: calc(44px * var(--bz-ui)); padding: 0 calc(8px * var(--bz-ui)); gap: calc(4px * var(--bz-ui)); font-size: calc(14px * var(--bz-ui)); }
 :where(html.groot-scherm) .ak-colour-btn svg { width: calc(18px * var(--bz-ui)); height: calc(18px * var(--bz-ui)); flex: none; }
