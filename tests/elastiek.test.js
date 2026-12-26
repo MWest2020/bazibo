@@ -293,12 +293,17 @@ test('letting go (Mark, 26 Dec 2026: "Misschien waar hij vastloopt ook los kunne
   assert.deepEqual(openBand(r.board).pins, [[0, 0], [2, 0], [2, 2], [2, 4]]);
   r = tapPin(b, [2, 0]);
   assert.deepEqual(openBand(r.board).pins, [[0, 0], [3, 1], [2, 2], [2, 4]]);
-  // the first pin still closes, the pin before the last still takes the last off, the last is the screen's (a tap
-  // again after a moment takes it off), a pin elsewhere is laid
+  // the pin before the last lets go too (a finger going back onto it still takes the last off: touchPin); the first pin
+  // still closes, the last pin is the one held, a pin elsewhere is laid
+  r = tapPin(b, [2, 2]);
+  assert.equal(r.event, 'release');
+  assert.deepEqual(openBand(r.board).pins, [[0, 0], [2, 0], [3, 1], [2, 4]]);
+  assert.equal(touchPin(b, [2, 2]).event, 'back');
   assert.equal(tapPin(b, [0, 0]).event, 'close');
-  assert.equal(tapPin(b, [2, 2]).event, 'back');
   assert.equal(tapPin(b, [2, 4]).event, 'same');
   assert.equal(tapPin(b, [4, 4]).event, 'add');
+  // with two pins the first is the pin before the last: a tap there takes the last off, as before
+  assert.equal(tapPin(touchPin(touchPin(newBoard(), [0, 0]).board, [2, 0]).board, [0, 0]).event, 'back');
   // a closed band lets go only when it did not fit the round (`loose`), only at a corner, and never goes flat
   const sq = lay([[0, 0], [2, 0], [3, 1], [2, 2], [0, 2]]);
   assert.equal(tapPin(sq, [3, 1]).event, 'start', 'not loose: a tap starts a new band there');

@@ -50,10 +50,11 @@ function pinsSvg(n) {
 /**
  * The whole board: wood, the grey half and the mirror line (`given`, `axis`), the bands (`lifted`: true while the take-away tool
  * is on, every band shown lifted with a white edge), the live stretch from the open band's last pin to the finger (`live` [x, y]),
- * the help: the shape as an orange dotted line (`ghost`) and an orange ring round the next pin (`hint`), and where the
+ * the help: the shape as an orange dotted line (`ghost`) and an orange ring round the next pin (`hint`; with `release`
+ * a second dashed ring: a pin to tap so the band lets go of it), and where the
  * band lands when the finger is lifted now (`land` { pin, colour }: a ring in the band's colour round that pin).
  */
-export function boardSvg(n, bands, { given = null, axis = null, live = null, hint = null, ghost = null, lifted = false, land = null } = {}) {
+export function boardSvg(n, bands, { given = null, axis = null, live = null, hint = null, release = false, ghost = null, lifted = false, land = null } = {}) {
   let s = woodSvg(n);
   if (axis !== null) s += `<path d="M${axis} -0.42V${n - 0.58}" stroke="${INK}" stroke-width="0.06" stroke-dasharray="0.16 0.12" opacity="0.75"/>`;
   if (given) s += `<polygon points="${pts(given)}" fill="${GIVEN}" fill-opacity="0.3" stroke="${GIVEN}" stroke-width="0.12" stroke-linejoin="round"/>`;
@@ -68,9 +69,10 @@ export function boardSvg(n, bands, { given = null, axis = null, live = null, hin
   }
   if (land) {
     const st = BAND[land.colour] || BAND.red;
-    s += `<circle class="ek-land" cx="${land.pin[0]}" cy="${land.pin[1]}" r="0.3" fill="${st.stroke}" fill-opacity="0.16" stroke="${st.stroke}" stroke-width="0.07"/>`;
+    s += `<circle class="ek-land" cx="${land.pin[0]}" cy="${land.pin[1]}" r="0.4" fill="${st.stroke}" fill-opacity="0.14" stroke="${st.stroke}" stroke-width="0.07"/>`;
   }
-  if (hint) s += `<circle class="ek-glow" cx="${hint[0]}" cy="${hint[1]}" r="0.32" fill="none" stroke="${HELP}" stroke-width="0.1"/>`;
+  // the help's ring; round a pin to let go of, a second dashed ring outside it (tap there: the band comes off)
+  if (hint) s += `<circle class="ek-glow" cx="${hint[0]}" cy="${hint[1]}" r="0.32" fill="none" stroke="${HELP}" stroke-width="0.1"/>${release ? `<circle class="ek-glow" cx="${hint[0]}" cy="${hint[1]}" r="0.46" fill="none" stroke="${HELP}" stroke-width="0.06" stroke-dasharray="0.1 0.09"/>` : ''}`;
   return `<svg class="ek-board-svg" viewBox="-0.5 -0.5 ${n} ${n}" aria-hidden="true">${s}</svg>`;
 }
 

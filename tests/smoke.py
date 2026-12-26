@@ -30720,9 +30720,9 @@ def elastiek_losmaken(browser, base, problems):
     """Letting go and the basic stretch, round 2 (Mark, mail of 26 Dec 2026: "Elastiekjes beter maar niet helemaal.
     Misschien waar hij vastloopt ook los kunnen maken? Maar zeker ruimte voor verbetering in standaardfunctionaliteit.
     Getest vorm 9, leeftijd 6-7."). By real touch at 390x844 and 768x1024 in the full version: a tap on a wrong pin in
-    the middle of a band lets the band go there ("Losgemaakt"); a pin pulled to another pin moves there, and pulled off
+    the middle of a band lets the band go there ("Los!"); a pin pulled to another pin moves there, and pulled off
     the board lets go; a band stretched on from its first pin; a side laid by taps reeled back in by a finger; a tap on
-    the last pin after a moment takes it off, a quick double tap keeps it; after Terug twice the tip about letting go
+    the pin before the last lets go of it; a tap that slips 10 px on the first pin still closes; after Terug twice the tip about letting go
     shows once; a finger lifted 0.4 from a pin shows the ring and lays the band there; 6-7 #4 (the trapezium), #6, #7
     and #9 (the kite) by one drag bowed 0.15 of a step, and #9 lifted halfway and carried on, to their win cards; a
     closed shape with a corner too many: the line asks to tap the orange pin, one tap and the win card."""
@@ -30751,7 +30751,7 @@ def elastiek_losmaken(browser, base, problems):
         page.wait_for_timeout(700)
         ek_tap(page, 4, 2)
         b = band()
-        if b["pins"] != [[1, 1], [3, 1], [5, 1], [7, 1]] or "Losgemaakt" not in page.inner_text("#ek-status"):
+        if b["pins"] != [[1, 1], [3, 1], [5, 1], [7, 1]] or "Los!" not in page.inner_text("#ek-status"):
             problems.append(f"{lab}: a tap on the wrong pin: {b['pins']}, {page.inner_text('#ek-status')!r}")
         page.screenshot(path=str(SHOTS / f"elastiek-los-tap-{w}x{h}.png"))
         page.locator("#ek-undo").tap()
@@ -30760,7 +30760,7 @@ def elastiek_losmaken(browser, base, problems):
             problems.append(f"{lab}: Terug after letting go: {band()['pins']}")
         # pulled to another pin, and pulled off the board
         finger(ek_bowed((4, 2), (4, 4), 0.0, 12))
-        if band()["pins"] != [[1, 1], [3, 1], [4, 4], [5, 1], [7, 1]] or "Verplaatst" not in page.inner_text("#ek-status"):
+        if band()["pins"] != [[1, 1], [3, 1], [4, 4], [5, 1], [7, 1]] or "Nieuwe plek" not in page.inner_text("#ek-status"):
             problems.append(f"{lab}: a pin pulled to (4,4): {band()['pins']}")
         page.screenshot(path=str(SHOTS / f"elastiek-los-move-{w}x{h}.png"))
         finger([(4, 4), (4, 6), (4, 8), (4, 9.3)])
@@ -30778,19 +30778,33 @@ def elastiek_losmaken(browser, base, problems):
         finger([(7, 4), (5.5, 4), (4, 4)], steps=8)
         if band()["pins"] != [[1, 4], [4, 4]]:
             problems.append(f"{lab}: a tapped side reeled back in to (4,4): {band()['pins']}")
-        # a tap on the last pin after a moment takes it off; a quick double tap keeps it
+        # a tap on the pin before the last lets go of it (a finger going back onto it takes the last off, elastiek_flow)
         ek_tap(page, 6, 6)
-        page.wait_for_timeout(60)
-        ek_tap(page, 6, 6)
-        if band()["pins"] != [[1, 4], [4, 4], [6, 6]]:
-            problems.append(f"{lab}: a double tap: {band()['pins']}")
+        ek_tap(page, 7, 6)
         page.wait_for_timeout(700)
         ek_tap(page, 6, 6)
-        if band()["pins"] != [[1, 4], [4, 4]] or "stapje terug" not in page.inner_text("#ek-status"):
-            problems.append(f"{lab}: a tap on the last pin: {band()['pins']}")
+        if band()["pins"] != [[1, 4], [4, 4], [7, 6]]:
+            problems.append(f"{lab}: a tap on the pin before the last: {band()['pins']}")
+        page.locator("#ek-undo").tap()
+        page.locator("#ek-undo").tap()
+        page.wait_for_timeout(100)
+        # a tap that slips 10 px on the first pin still closes the band (a young finger's tap)
+        fresh()
+        for p in ((2, 2), (5, 2), (5, 5)):
+            ek_tap(page, *p)
+        page.wait_for_timeout(700)
+        (sx, sy) = ek_at(page, 2, 2)
+        bz_finger(cdp, page, [(sx, sy), (sx + 10, sy + 3)], steps=4)
+        page.wait_for_timeout(700)
+        if not band()["closed"]:
+            problems.append(f"{lab}: a slipping tap on the first pin: {band()}")
+        fresh()
+        ek_tap(page, 1, 4)
+        ek_tap(page, 4, 4)
         # Terug twice on a band of pins: the tip, once
         for p in ((6, 6), (7, 7), (8, 6)):
             ek_tap(page, *p)
+        page.wait_for_timeout(100)
         page.locator("#ek-undo").tap()
         page.locator("#ek-undo").tap()
         page.wait_for_timeout(100)
@@ -30859,7 +30873,7 @@ def elastiek_losmaken(browser, base, problems):
             page.wait_for_timeout(40)
         st = ek_state(page)
         line = page.inner_text("#ek-status")
-        if st["done"] or not st["hint"] or not st["hint"].get("release") or st["hint"]["pin"] != extra or "oranje spijkertje: daar laat" not in line:
+        if st["done"] or not st["hint"] or not st["hint"].get("release") or st["hint"]["pin"] != extra or "oranje spijkertje. Dan laat" not in line:
             problems.append(f"{lab}: a corner too many: hint {st['hint']}, line {line!r}")
         page.screenshot(path=str(SHOTS / f"elastiek-los-corner-{w}x{h}.png"))
         page.wait_for_timeout(700)

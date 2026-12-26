@@ -197,15 +197,16 @@ function onSegment(a, p, b) {
  * A tap on a pin (a finger that did not move, the keyboard, a screen reader): as `touchPin`, and a tap on a pin in the
  * middle of the open band, or on a corner of a band that did not fit the round (`loose`: those bands' indexes), lets
  * the band go there (Mark, 26 Dec 2026: "Misschien waar hij vastloopt ook los kunnen maken?"): the band goes straight
- * from the pin before to the pin after (`releasePin`). The open band's first pin still closes it and the pin before
- * the last still takes the last off; while a band is open, a tap is always for that band (a band that did not fit
- * lets go only when none is open). Returns { board, event } as touchPin, or event 'release' with `band` (its index).
+ * from the pin before to the pin after (`releasePin`), also on the pin before the last (a finger going back onto
+ * it still takes the last pin off, `touchPin`: Mark, 19 Dec 2026). The open band's first pin still closes it (with two
+ * pins, the first is the pin before the last: a tap there takes the last off as before); while a band is open, a tap is
+ * always for that band (a band that did not fit lets go only when none is open). Returns { board, event } as touchPin, or event 'release' with `band` (its index).
  */
 export function tapPin(board, pin, colour = COLOURS[0], { loose = [] } = {}) {
   const open = openBand(board);
   if (open) {
     const i = open.pins.findIndex((p) => samePin(p, pin));
-    if (i > 0 && i < open.pins.length - 2) {
+    if (i > 0 && i < open.pins.length - 1) {
       const bi = board.bands.indexOf(open);
       return { board: releasePin(board, bi, i), event: 'release', band: bi };
     }
@@ -221,28 +222,60 @@ export function tapPin(board, pin, colour = COLOURS[0], { loose = [] } = {}) {
   return touchPin(board, pin, colour);
 }
 
-/** Band `bi` let go of its pin `pi`: it goes straight from the pin before to the pin after. A closed band keeps three
- *  corners at least (it never goes flat); nothing else moves. */
+/**
+ * Band pins without the pins on the straight runs on either side of pin `pi`: the pins a band only went round on the way
+ * to and from it, which a child does not see (a band stretched from pin to pin goes round every pin on a straight side).
+ * Returns { pins, at } (`at`: where `pi` is now). An open band keeps its first and last pin.
+ */
+function dropRuns(pins, pi, closed) {
+  const n = pins.length;
+  const drop = new Set();
+  const at = (k) => pins[((k % n) + n) % n];
+  for (let j = pi - 1, k = 0; k < n - 3 && (closed || j > 0); j--, k++) {
+    if (!onSegment(at(j - 1), at(j), pins[pi])) break;
+    drop.add(((j % n) + n) % n);
+  }
+  for (let j = pi + 1, k = 0; k < n - 3 && (closed || j < n - 1); j++, k++) {
+    const jj = ((j % n) + n) % n;
+    if (drop.has(jj) || !onSegment(pins[pi], at(j), at(j + 1))) break;
+    drop.add(jj);
+  }
+  const out = [];
+  let where = -1;
+  pins.forEach((p, k) => {
+    if (drop.has(k)) return;
+    if (k === pi) where = out.length;
+    out.push([p[0], p[1]]);
+  });
+  return { pins: out, at: where };
+}
+
+/** Band `bi` let go of its pin `pi`: it goes straight from the pin before to the pin after and stays round every other
+ *  pin, as a real band does (a bend left on a pin it went round on the way is let go by a tap there too; the help points
+ *  at it). A closed band keeps three corners at least (it never goes flat); nothing else moves. */
 export function releasePin(board, bi, pi) {
   const band = board.bands[bi];
   if (!band || pi < 0 || pi >= band.pins.length) return board;
-  if (band.closed && corners(band.pins.filter((_, k) => k !== pi)).length < 3) return board;
   if (!band.closed && band.pins.length < 2) return board;
+  const pins = band.pins.filter((_, k) => k !== pi).map((p) => [p[0], p[1]]);
+  if (band.closed && corners(pins).length < 3) return board;
   const next = copyBoard(board);
-  next.bands[bi].pins.splice(pi, 1);
+  next.bands[bi].pins = pins;
   return next;
 }
 
-/** Band `bi`'s pin `pi` moved onto pin `to` (a corner pulled to another pin); null when the band already goes round
- *  `to` or a closed band would go flat. */
+/** Band `bi`'s pin `pi` pulled onto pin `to`: its sides come along straight (`dropRuns`); null when the band already
+ *  goes round `to` or a closed band would go flat. */
 export function movePin(board, bi, pi, to) {
   const band = board.bands[bi];
   if (!band || pi < 0 || pi >= band.pins.length) return null;
-  if (band.pins.some((p, k) => k !== pi && samePin(p, to))) return null;
   if (samePin(band.pins[pi], to)) return board;
+  const { pins, at } = dropRuns(band.pins, pi, band.closed);
+  if (pins.some((p, k) => k !== at && samePin(p, to))) return null;
+  pins[at] = [to[0], to[1]];
+  if (band.closed && corners(pins).length < 3) return null;
   const next = copyBoard(board);
-  next.bands[bi].pins[pi] = [to[0], to[1]];
-  if (band.closed && corners(next.bands[bi].pins).length < 3) return null;
+  next.bands[bi].pins = pins;
   return next;
 }
 
@@ -624,8 +657,9 @@ export function nextHint(board, round, n) {
     const f = follow(open.pins, place);
     if (f) return { pin: f.next, place };
   }
-  for (let i = 1; i < open.pins.length - 2; i++) {
-    const without = open.pins.filter((_, k) => k !== i);
+  const bi = board.bands.indexOf(open);
+  for (let i = 1; i < open.pins.length - 1; i++) {
+    const without = openBand(releasePin(board, bi, i)).pins;
     const place = places.find((pl) => follow(without, pl));
     if (place) return { pin: open.pins[i], release: true, place };
   }
