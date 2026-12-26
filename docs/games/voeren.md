@@ -17,9 +17,17 @@ Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, 
 - **4-5, Wie eet dit?** One food in the middle and three animals, each with its trough: the child drags the food to an
   animal, or taps the animal.
 - **5-7, Tellen en voeren.** "Geef de kip 3 korrels." A pile of the animal's food with another food mixed in, and a
-  sign by the trough with the number as a die's dots (so a child who cannot read sees it too). A tap (or a drag) puts
+  sign on the trough's front with the number as a die's dots (so a child who cannot read sees it too). A tap (or a drag) puts
   one in the trough; a tap on one in the trough takes it out. Klaar checks: exactly that many of its food and nothing
   else. Not yet: a line says how many lie there and how many are wanted, or that something else is in it.
+- **What it looks like** (Mark's mail of 26 Dec 2026: "Het eten is veel te klein. [...] Verder is de achtergrond bij het
+  eten of dier echt leeg."): every age plays in front of a farm (`farmBackdropSvg`, Speelplek's farm style and colours:
+  sky with the sun, hills, the red barn's side, a tree, the meadow's fence; nothing moves; the svg is cut at the sides or
+  the top, never the meadow). No hay bale in it, since hay is one of the foods. The food is big: a card's picture up to
+  104 px, the 4-5 food card up to 220 px, the pile's round buttons 64 px (five a row, down to 48 px on a 320 px phone),
+  48 px in the trough. What lies in the trough lies inside it: the trough is drawn in two layers (`troughBackSvg` under
+  the food, `troughFrontSvg` over its foot, taps go through). At 5-7 the animal is a little smaller and the trough wider,
+  so three things lie side by side; the die sign hangs on the trough's front wall, where it never covers the food.
 - Six rounds of six questions per age; the dots under the line count them. Stars count mistakes only (once per
   question): three without, two with one or two, one with more. The end card offers the next round, again and the
   rounds; never a new round by itself.

@@ -19,6 +19,12 @@ Behind the release flag `eieren`: `'test'` (acceptance only) since 26 Dec 2026, 
 - **4-5, Eieren tellen.** One basket at a time with a sign of 2 to 5 dots (a die's) and six plain eggs in the nest:
   the child taps (or drags) that many into the basket, taps one in the basket to take it out again, and says Klaar.
   Not yet: a line says how many lie there and how many are wanted.
+- The baskets are seen a little from above (Mark's mail of 26 Dec 2026: "Eieren liggen niet lekker in de mand. Boven 3
+  zweven ze."): an opening with straw, and the eggs lie in it at `EGG_SPOTS` for 0 to 6 eggs: a front row whose feet are
+  behind the front wall and its band, and from 4 eggs a back row a little higher on the straw, in the gaps between the
+  front eggs; never above the rim or the handle (tested in `tests/eieren.test.js`). The fewer eggs, the bigger they are
+  drawn. The home tile's basket is the same drawing. On a short phone (320x568) the counting basket is as big as the yard
+  leaves room for, so its eggs and sign are never cut off at the yard's top.
 - The kinds of egg (`KINDS`): yellow with dots, blue with stripes, pink with a zigzag, green with hearts. Each differs
   by colour and by an ink pattern, so colour is never the only cue (tested).
 - Six rounds per age: six eggs, or six baskets to count. Stars count mistakes only (once per egg, or per basket). The

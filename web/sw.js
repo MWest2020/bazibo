@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-654d9570b1';
+const VERSION = 'bubbels-10ee58c1e6';
 const ASSETS = [
   './',
   'index.html',
@@ -645,7 +645,7 @@ const HASHES = {
   './': '7bc2c0ba423f87c7',
   'index.html': '7bc2c0ba423f87c7',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '396c314d557b1dd2',
+  'css/groot.css': 'a88b54e4e7d82805',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -707,7 +707,7 @@ const HASHES = {
   'js/test-build.js': '47aec9bcd034c957',
   'js/partner-build.js': 'bf69f152bd118ca6',
   'js/test-unlock.js': '95f6f4954c75d712',
-  'js/tile-art.js': '09174cb57d99ca4f',
+  'js/tile-art.js': '238dc61370570e7d',
   'js/game-loaders.js': '81f969efce77a53e',
   'vendor/README.md': 'db4d5bb2d66d5d7a',
   'vendor/qrcode-generator/qrcode.min.js': 'e1ef733cad736cae',
@@ -1060,7 +1060,7 @@ const HASHES = {
   'games/tuintje/tuintje.css': '2d7f56b5236be404',
   'games/tuintje/tuintje.js': '66ad4c315e437abb',
   'games/speelplek/art.js': '9e6ec00b8539fd62',
-  'games/speelplek/farm-art.js': '56f262249df13362',
+  'games/speelplek/farm-art.js': 'abb8dd8fe94f021b',
   'games/speelplek/meta.js': 'f10dabbcaab38f90',
   'games/speelplek/rules.js': '30b4e53860831447',
   'games/speelplek/speelplek.css': 'c6656b243364cc31',
@@ -1197,15 +1197,15 @@ const HASHES = {
   'games/afval/meta.js': '90ee9e122d5ea1d7',
   'games/afval/rules.js': '6a98648ff3142df9',
   'games/afval/strings.js': '5bec475bb2e1335e',
-  'games/voeren/art.js': 'd44a11e87530e24b',
+  'games/voeren/art.js': '10c04e9c1f195c06',
   'games/voeren/data.js': '6a285a02152ba3e7',
   'games/voeren/meta.js': '8d67dc4ccefdbb16',
   'games/voeren/rules.js': '54c1e0af2c0605c7',
   'games/voeren/strings.js': '89bc8f0994795201',
-  'games/voeren/voeren.css': 'dd1eeaf5bf226f0a',
-  'games/voeren/voeren.js': '0e8ba3653622912c',
-  'games/eieren/art.js': '3a1f58dae794cd7f',
-  'games/eieren/eieren.css': '212869bfac161a66',
+  'games/voeren/voeren.css': '8e38bde15d12bc22',
+  'games/voeren/voeren.js': '5902c62857c0dbc6',
+  'games/eieren/art.js': 'f33a94418528c77b',
+  'games/eieren/eieren.css': '81e2ba9ed8c2a694',
   'games/eieren/eieren.js': 'c4e668a5a3a74cde',
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': 'c38d153ef55cdba5',

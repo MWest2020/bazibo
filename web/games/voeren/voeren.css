@@ -36,29 +36,39 @@
 .vo-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
 .vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; }
-/* the pen: sky over grass in the farm's colours (Speelplek's), the animal and its trough standing on the grass */
-.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 420px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); padding: 8px 8px 14px; }
+/* the pen: the farm behind (farmBackdropSvg, Speelplek's style: sky, barn, fence, meadow), the animal and its trough
+   standing on the grass in front of it */
+.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 500px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: 8px 8px 14px; }
+.vo-bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
+.vo-bg svg { width: 100%; height: 100%; display: block; }
 /* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger */
 .vo-animal-art.big svg * { vector-effect: non-scaling-stroke; }
 .vo-animal-art.big svg g[stroke="#28245c"] { stroke-width: 3px; }
 .vo-pen.over { outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
-.vo-animal-art { display: block; transform-origin: 50% 100%; }
+.vo-animal-art { display: block; transform-origin: 50% 100%; position: relative; }
 .vo-animal-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .vo-animal-art.big { width: 58%; height: 86%; }
-.vo-trough { position: relative; width: 40%; display: flex; flex-direction: column; align-items: center; margin-left: -4%; }
+.vo-trough { position: relative; width: 42%; display: flex; flex-direction: column; align-items: center; margin-left: -4%; }
 .vo-trough-art { display: block; width: 100%; aspect-ratio: 62 / 24; }
-.vo-trough-art svg { width: 100%; height: 100%; display: block; }
-/* what is in the trough: on top of it, small, wrapping */
-.vo-in { position: absolute; left: 6%; right: 6%; bottom: 52%; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 2px; min-height: 24px; }
-.vo-in .vo-unit-art { width: 32px; height: 32px; }
-/* the number's sign on a post just above the trough's right end */
-.vo-sign { position: absolute; bottom: 58%; right: 2px; width: 56px; height: 56px; }
+.vo-trough .vo-trough-art { aspect-ratio: 62 / 26; }
+.vo-trough-art svg, .vo-trough-front svg { width: 100%; height: 100%; display: block; }
+/* what is in the trough lies inside it: its foot behind the front wall (troughFrontSvg, over it, taps go through), big
+   enough to see what it is, wrapping upwards as a heap */
+.vo-in { position: absolute; left: 4%; right: 4%; bottom: 63%; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 0 2px; min-height: 24px; }
+.vo-in > .vo-unit-art { width: 50%; aspect-ratio: 1; }
+.vo-trough-front { position: absolute; inset: 0; pointer-events: none; }
+/* the number's sign on the trough's front wall, where it never covers what lies in the trough */
+.vo-sign { position: absolute; bottom: 10%; left: 50%; width: 26%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+/* counting: a smaller animal and a wider trough, so three things lie side by side in it (48 px each) */
+.vo-k-count .vo-animal-art.big { width: 50%; }
+.vo-k-count .vo-trough { width: 54%; }
+.vo-k-count .vo-in { left: 0; right: 0; }
 .vo-sign svg { width: 100%; height: 100%; display: block; }
 
 .vo-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .vo-food, .vo-animal-btn {
   min-height: 112px;
-  padding: 8px 4px;
+  padding: 6px 4px 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -74,13 +84,16 @@
   touch-action: none;
   position: relative;
 }
-.vo-card-art { display: block; width: min(100%, 76px); aspect-ratio: 1; }
+.vo-card-art { display: block; width: min(100%, 104px); aspect-ratio: 1; }
 .vo-card-art svg, .vo-unit-art svg { width: 100%; height: 100%; display: block; }
+/* every food's outline as heavy on screen (a small grain drawn big would get a thick line, a hay bale a thin one) */
+.vo-card-art svg *, .vo-unit-art svg * { vector-effect: non-scaling-stroke; }
+.vo-card-art svg g[stroke="#28245c"], .vo-unit-art svg g[stroke="#28245c"] { stroke-width: 3px; }
 .vo-name, .vo-card-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
 .vo-animal-btn { padding-top: 12px; }
 .vo-animal-btn .vo-animal-art { width: 88%; height: 64px; }
 .vo-animal-btn .vo-trough-art { width: 60%; }
-.vo-card { width: clamp(120px, 34vmin, 180px); padding: 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--bz-radius-l); background: #fff; box-shadow: 0 5px 0 var(--bz-brand-edge), var(--bz-shadow-s); touch-action: none; cursor: grab; position: relative; z-index: 3; }
+.vo-card { width: clamp(140px, 44vmin, 220px); padding: 8px 10px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; border-radius: var(--bz-radius-l); background: #fff; box-shadow: 0 5px 0 var(--bz-brand-edge), var(--bz-shadow-s); touch-action: none; cursor: grab; position: relative; z-index: 3; }
 .vo-card .vo-card-art { width: 100%; }
 .vo-drag.held { cursor: grabbing; z-index: 5; box-shadow: 0 10px 0 var(--bz-brand-edge), var(--bz-shadow); }
 .vo-food.tried, .vo-animal-btn.tried { background: var(--bz-paper); box-shadow: none; }
@@ -90,13 +103,15 @@
 .vo-animal-btn.over { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .vo-animal-btn.fed { background: var(--bz-group-tint); }
 .vo-card.given { visibility: hidden; }
-/* 4-5: the food stands in the same scene as the pens of 3-4 and 5-7 */
-.vo-scene.vo-k-animal { align-self: center; max-height: 420px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 66%, #a7dc92 66%); align-items: center; padding: 12px; }
+/* 4-5: the food stands in the same farm as the pens of 3-4 and 5-7, on the meadow */
+.vo-scene.vo-k-animal { position: relative; align-self: center; max-height: 500px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); align-items: flex-end; padding: 12px 12px 18px; }
 
-/* the pile at 5-7: small round buttons, 48 px */
-.vo-options.vo-k-count { display: grid; grid-template-columns: repeat(4, 56px); justify-content: center; gap: 8px; }
-.vo-unit { width: 52px; height: 52px; padding: 6px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
-.vo-in .vo-unit { width: 48px; height: 48px; padding: 6px; background: transparent; box-shadow: none; }
+/* the pile at 5-7: round buttons, five a row, the food big in them (64 px, smaller on a narrow phone, never under 48) */
+.vo-options.vo-k-count { --vo-u: clamp(48px, calc((100vw - 64px) / 5), 64px); display: grid; grid-template-columns: repeat(5, var(--vo-u)); justify-content: center; gap: 8px; }
+.vo-unit { width: var(--vo-u, 64px); height: var(--vo-u, 64px); padding: 5px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
+/* in the trough a heap: each row a little into the one below it (the earlier one in front, voeren.js), so nothing floats
+   over the trough; a thing still shows at least 48 x 36 px to tap */
+.vo-in .vo-unit { width: 48px; height: 48px; padding: 1px; margin-top: -12px; background: transparent; box-shadow: none; }
 .vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
 .vo-done { flex: none; min-width: 200px; margin-top: 12px; }
 

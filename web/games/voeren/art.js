@@ -17,19 +17,59 @@ export function animalSvg(id, cls = '') {
   return a ? svg(box(a[1], 2), a[0], cls) : svg([0, 0, 10, 10], '', cls);
 }
 
-/** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`). */
-export function foodSvg(id, cls = '') {
+/** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle,
+ *  or with `foot` standing on the square's bottom edge (what lies in the trough: on its floor, never floating). */
+export function foodSvg(id, cls = '', foot = false) {
   const a = art(id);
   if (!a) return svg([0, 0, 10, 10], '', cls);
   const fr = a[1];
-  const s = Math.max(fr[2] - fr[0], fr[3] - fr[1]) + 6;
+  const s = Math.max(fr[2] - fr[0], fr[3] - fr[1]) + 3; // a thin margin for the outline: the food as big as its card allows
   const cx = (fr[0] + fr[2]) / 2;
   const cy = (fr[1] + fr[3]) / 2;
-  return svg([cx - s / 2, cy - s / 2, s, s], a[0], cls);
+  return svg([cx - s / 2, foot ? fr[3] + 1.5 - s : cy - s / 2, s, s], a[0], cls);
 }
 
 /** The trough, standing on the bottom of its svg. */
 export const troughSvg = (cls = '') => farmSvg('bak', cls);
+
+// The pen's trough in two layers, so what lies in it lies inside (Mark's mail of 26 Dec 2026): its back (the far wall
+// a little higher, the inside, the legs) under the food, its front wall over the food's foot. Both in the same box.
+const TROUGH_VB = [-31, -25, 62, 26];
+const G = (inner, w = 2) => `<g stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
+const FACE = 'M-29,-20 H29 L24,-4 H-24 Z';
+/** The trough's back: the far wall, the dark inside, the legs (and the front, for when nothing lies in it). */
+export const troughBackSvg = () => svg(TROUGH_VB, G(`<path d="M-26,-4 V-1 M26,-4 V-1" fill="none" stroke-width="4"/><path d="M-27.5,-20 L-26,-23.6 H26 L27.5,-20 Z" fill="#a06e48"/><path d="M-25,-21.8 H25" fill="none" stroke="#8c5d3c" stroke-width="1.6"/><path d="${FACE}" fill="#c98a5a"/>`));
+/** The trough's front wall, drawn over what lies in it (its foot hides behind it). */
+export const troughFrontSvg = () => svg(TROUGH_VB, G(`<path d="${FACE}" fill="#c98a5a"/><path d="M-25,-15 H25 M-23,-9 H23" fill="none" stroke="#a06e48" stroke-width="1.8"/><path d="M-29,-20 H29" fill="none" stroke="#e2b07a" stroke-width="2"/><path d="${FACE}" fill="none"/>`));
+
+const LS = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+/** The farm behind the animal and its food (Mark's mail of 26 Dec 2026: "de achtergrond bij het eten of dier echt
+ *  leeg"), in Speelplek's farm style and colours (speelplek/art.js farmScene): sky with the sun and clouds, hills far
+ *  off, the red barn's side on the right, a tree, the meadow's fence low behind the animal's body (its head against
+ *  the sky and the hills), tufts of grass. 400 x 360, cut evenly at the sides or at the top and bottom, so a low wide
+ *  pen still shows the fence and the barn. Nothing in it moves. */
+export function farmBackdropSvg() {
+  const bx = 262;
+  const bw = 104;
+  const by = 128;
+  const ground = 250;
+  const trim = '#fff6e0';
+  const barn = `<path d="M${bx - 6} ${by + 58}L${bx + bw / 2} ${by}L${bx + bw + 6} ${by + 58}Z" fill="#a8483f" ${LS}/><path d="M${bx + 5} ${by + 56}L${bx + bw / 2} ${by + 12}L${bx + bw - 5} ${by + 56}Z" fill="#e5604d" ${LT}/>
+<rect x="${bx}" y="${by + 54}" width="${bw}" height="${ground - by - 54}" fill="#e5604d" ${LS}/>${[1, 2, 3, 4, 5].map((k) => `<path d="M${bx + (k * bw) / 6} ${by + 56}V${ground}" stroke="#cc5444" stroke-width="2"/>`).join('')}
+<rect x="${bx + bw / 2 - 12}" y="${by + 24}" width="24" height="20" fill="#6b4a32" ${LS}/><rect x="${bx + bw / 2 - 12}" y="${by + 24}" width="24" height="20" fill="none" stroke="${trim}" stroke-width="3"/><path d="M${bx + bw / 2 - 10} ${by + 44}q4-9 10-5q6-5 10 5z" fill="#f2cf6b" ${LT}/>
+<rect x="${bx + 18}" y="${by + 64}" width="${bw - 36}" height="${ground - by - 64}" fill="#e5604d" ${LS}/><rect x="${bx + 22}" y="${by + 68}" width="${bw - 44}" height="${ground - by - 68}" fill="none" stroke="${trim}" stroke-width="3.5"/><path d="M${bx + 22} ${by + 68}L${bx + bw - 22} ${ground}M${bx + bw - 22} ${by + 68}L${bx + 22} ${ground}" stroke="${trim}" stroke-width="3.5"/>`;
+  const posts = [6, 50, 94, 138, 182, 226, 270, 314, 358].map((x) => `<rect x="${x}" y="224" width="10" height="44" rx="3" fill="#c98a5a" ${LT}/>`).join('');
+  const rails = [231, 249].map((y) => `<rect x="-6" y="${y}" width="412" height="8" rx="3" fill="#c98a5a" ${LT}/><path d="M0 ${y + 2.4}H400" stroke="#e2b07a" stroke-width="1.6"/>`).join('');
+  const tufts = [[34, 298], [150, 272], [214, 330], [296, 280], [372, 326], [92, 350], [250, 352]].map(([x, y]) => `<path d="M${x} ${y}l3-8 3 8M${x + 8} ${y}l2-6 2 6" fill="none" stroke="#5fa84c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`).join('');
+  // a tree on the far left of the meadow (no hay bale here: hay is one of the foods to give)
+  const tree = `<rect x="58" y="174" width="14" height="72" rx="3" fill="#8c5d3c" ${LS}/><circle cx="65" cy="160" r="34" fill="#7cc47a" ${LS}/><circle cx="40" cy="182" r="19" fill="#7cc47a" ${LS}/><circle cx="90" cy="180" r="20" fill="#7cc47a" ${LS}/><path d="M52 148q8-8 18-6" fill="none" stroke="#a7dc92" stroke-width="3" stroke-linecap="round"/>`;
+  return `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="360" fill="#cdeefc"/>
+<circle cx="104" cy="74" r="16" fill="#ffd166" stroke="#f0b43c" stroke-width="2"/><path d="M166 48q10-13 23-5q10-10 23 0q10 0 10 10H140q-5-5 6-5z" fill="#ffffff" opacity="0.92"/><path d="M196 104q7-9 16-4q8-7 16 0q8 0 8 7H192q-4-3 4-3z" fill="#ffffff" opacity="0.85"/>
+<path d="M0 222Q80 186 170 208T330 200T400 208V286H0Z" fill="#c6ecb4"/>
+${barn}${tree}
+<path d="M0 250Q120 238 220 248T400 244V360H0Z" fill="#a7dc92"/>${posts}${rails}
+<path d="M0 258Q200 248 400 256" fill="none" stroke="#86c56f" stroke-width="4"/>${tufts}</svg>`;
+}
 
 /** The sign by the trough at 5-7: the number to give as a numeral's dots (a die's), so a child who cannot read sees it too. */
 export function countSignSvg(n) {
@@ -57,5 +97,5 @@ ${put('koe', 140, 90, 1.1)}${put('bak', 182, 94, 0.7)}${put('hooi', 40, 70, 0.9)
 
 /** Every drawing this game makes, for the tests. */
 export function allArt(animals, foods, units) {
-  return [tileSvg(), howSvg(), troughSvg(), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u))];
+  return [tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), farmBackdropSvg(), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
 }

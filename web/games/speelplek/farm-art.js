@@ -243,8 +243,8 @@ const vis = () =>
   G(`<path d="M-11,-10 L-6,-6 L-11,-2 Z" fill="#7cc6fe"/><path d="M-7,-6 C-4,-11 4,-12 9,-8 C11,-6.6 11,-5.4 9,-4 C4,0 -4,-1 -7,-6 Z" fill="#9fd6ff"/>
 <path d="M-1,-9.4 C0,-7.6 0,-4.4 -1,-2.6" fill="none" stroke="#5fb4f0" stroke-width="1.4"/>${eye(5.4, -7, 1.1)}`, 1.6);
 
-/** One grain (the hen's and the duck's, to count). */
-const korrel = () => G(`<path d="M0,-8.6 C3.4,-8.6 4.4,-4 4.2,-2.6 C4,-0.6 2,0 0,0 C-2,0 -4,-0.6 -4.2,-2.6 C-4.4,-4 -3.4,-8.6 0,-8.6 Z" fill="#e8b84a"/><path d="M0,-7 V-1.6" fill="none" stroke="#b8862b" stroke-width="1.2"/>`, 1.6);
+/** One grain (the hen's and the duck's, to count): a wheat grain, pointed at the top, with its crease. */
+const korrel = () => G(`<path d="M0,-8.8 C2.6,-7.6 4,-4.6 3.6,-2.4 C3.2,-0.6 1.8,0 0,0 C-1.8,0 -3.2,-0.6 -3.6,-2.4 C-4,-4.6 -2.6,-7.6 0,-8.8 Z" fill="#e8b84a"/><path d="M0,-6.8 C-0.6,-4.6 -0.6,-3 0,-1.4" fill="none" stroke="#b8862b" stroke-width="1.2"/>`, 1.6);
 
 /** A wooden feeding trough. */
 const bak = () =>

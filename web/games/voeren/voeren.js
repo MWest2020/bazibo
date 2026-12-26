@@ -14,7 +14,7 @@
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS } from './data.js';
 import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight } from './rules.js';
-import { animalSvg, foodSvg, troughSvg, countSignSvg, howSvg } from './art.js';
+import { animalSvg, foodSvg, troughSvg, troughBackSvg, troughFrontSvg, farmBackdropSvg, countSignSvg, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -206,7 +206,8 @@ export function createVoeren(shell) {
     $('#vo-done').hidden = !x || x.kind !== 'count';
     if (!x || game.done) return render();
     if (x.kind === 'animal') {
-      // the food in the middle (it can be dragged); the animals below, each a button with its trough
+      // the food in the middle of the farm (it can be dragged); the animals below, each a button with its trough
+      scene.insertAdjacentHTML('beforeend', `<span class="vo-bg">${farmBackdropSvg()}</span>`);
       const food = document.createElement('div');
       food.className = 'vo-card vo-drag';
       food.dataset.food = x.food;
@@ -231,7 +232,8 @@ export function createVoeren(shell) {
       pen.className = 'vo-pen';
       pen.dataset.zone = 'trough';
       pen.setAttribute('role', 'group');
-      pen.innerHTML = `<span class="vo-animal-art big">${animalSvg(x.animal)}</span><span class="vo-trough"><span class="vo-trough-art">${troughSvg()}</span><span class="vo-in" role="group"></span>${x.kind === 'count' ? `<span class="vo-sign" role="img"></span>` : ''}</span>`;
+      // the farm behind them; what lies in the trough lies inside it, behind its front wall
+      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal)}</span><span class="vo-trough"><span class="vo-trough-art">${troughBackSvg()}</span><span class="vo-in" role="group"></span><span class="vo-trough-front">${troughFrontSvg()}</span>${x.kind === 'count' ? `<span class="vo-sign" role="img"></span>` : ''}</span>`;
       scene.appendChild(pen);
       if (x.kind === 'food') {
         for (const f of x.options) {
@@ -306,7 +308,7 @@ export function createVoeren(shell) {
       }
       if (game.waiting && x.kind === 'food') {
         const inBox = $('#vo-scene .vo-in');
-        if (inBox && !inBox.childElementCount) inBox.innerHTML = `<span class="vo-unit-art">${foodSvg(x.food)}</span>`;
+        if (inBox && !inBox.childElementCount) inBox.innerHTML = `<span class="vo-unit-art">${foodSvg(x.food, '', true)}</span>`;
       }
     } else {
       // the pile and the trough
@@ -315,8 +317,11 @@ export function createVoeren(shell) {
       for (const b of document.querySelectorAll('#vo-options .vo-unit, #vo-scene .vo-in .vo-unit')) {
         const k = Number(b.dataset.k);
         const inside = game.trough.includes(k);
-        if (inside && b.parentElement !== inBox) inBox.appendChild(b);
-        if (!inside && b.parentElement !== pile) pile.appendChild(b);
+        // in the trough it stands on the trough's floor; in the pile it sits in the middle of its round button
+        if (inside && b.parentElement !== inBox) (inBox.appendChild(b), (b.querySelector('.vo-unit-art').innerHTML = foodSvg(b.dataset.food, '', true)));
+        if (!inside && b.parentElement !== pile) (pile.appendChild(b), (b.querySelector('.vo-unit-art').innerHTML = foodSvg(b.dataset.food)));
+        // a heap: what went in first lies lowest and in front, what came later behind and above it
+        b.style.zIndex = inside ? String(20 - game.trough.indexOf(k)) : '';
         b.setAttribute('aria-label', inside ? t('voeren.outAria', { food: t(`voeren.u.${b.dataset.food}`) }) : t('voeren.inAria', { food: t(`voeren.u.${b.dataset.food}`) }));
         b.disabled = game.waiting;
       }

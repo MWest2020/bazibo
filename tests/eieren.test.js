@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { KINDS, KIND_IDS, TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, NEST, MAX_TRIES, fixedRound, makeRound, startSort, dropEgg, sorted, countRight, starsFor } from '../web/games/eieren/rules.js';
 import { meta } from '../web/games/eieren/meta.js';
-import { allArt } from '../web/games/eieren/art.js';
+import { allArt, EGG_SPOTS, basketSvg } from '../web/games/eieren/art.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { LOADERS } from '../web/js/game-loaders.js';
@@ -74,6 +74,30 @@ test('the shell knows it: in GAMES, a loader, back to its menu, free at 3, behin
 
 test('the art: no ids, url(#), styles, scripts or text', () => {
   for (const svg of allArt()) assert.ok(!/\sid=|url\(|\sstyle=|<style|<text|<script|<image|<use/.test(svg), svg.slice(0, 80));
+});
+
+test('eggs lie in the basket (Mark, 26 Dec 2026: "Boven 3 zweven ze."): 0 to 6, every foot inside the opening or behind the front wall', () => {
+  // the basket's opening: the ellipse round (40, 26), rx 35, ry 8; the front wall from its front half down to y 68; an
+  // egg is 13.2 wide and 16 high at scale 1, standing on its foot (x, y); the handle's top is at y 7.5
+  for (let n = 0; n <= 6; n++) {
+    const spots = EGG_SPOTS[n];
+    assert.equal(spots.length, n, `${n} eggs, ${n} spots`);
+    for (const [x, y, s] of spots) {
+      const u = (x - 40) / 35;
+      const inOpening = u * u + ((y - 26) / 8) ** 2 < 1;
+      const behindWall = Math.abs(u) < 1 && y > 26 + 8 * Math.sqrt(1 - u * u) && y < 68;
+      assert.ok(inOpening || behindWall, `${n} eggs: the foot at ${x},${y} floats`);
+      assert.ok(x - 6.6 * s > 5 && x + 6.6 * s < 75, `${n} eggs: ${x} sticks out at the side`);
+      assert.ok(y - 16 * s > 7.5, `${n} eggs: ${x},${y} over the handle`);
+    }
+    // the front row in front of the back row: drawn later, lower
+    for (let i = 1; i < spots.length; i++) assert.ok(spots[i][1] >= spots[i - 1][1] - 1.2, `${n} eggs: drawn back to front`);
+  }
+  // a basket draws as many eggs as it holds (each egg has its outline path twice: fill and line)
+  const eggs = (svg) => (svg.match(/M0,-16 C4\.6,-16/g) || []).length;
+  for (let n = 0; n <= 6; n++) assert.equal(eggs(basketSvg('stip', n)), 2 * n + 2, `stip ${n}`); // + the label's egg
+  for (let n = 0; n <= 6; n++) assert.equal(eggs(basketSvg(null, n)), 2 * n, `plain ${n}`);
+  assert.equal(eggs(basketSvg(null, 9)), 12, 'never more than six drawn');
 });
 
 test('every string in the eight languages, the same placeholders', () => {
