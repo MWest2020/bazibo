@@ -10,7 +10,7 @@
 // others (`own`), in the slot of their kind.
 
 /** The slots, in the order they are drawn (back to front; art.js follows it). */
-export const SLOTS = Object.freeze(['back', 'tail', 'legs', 'dress', 'feet', 'top', 'neck', 'head', 'clip', 'eyes']);
+export const SLOTS = Object.freeze(['back', 'tail', 'legs', 'dress', 'feet', 'top', 'neck', 'head', 'clip', 'eyes', 'buddy']);
 
 /** What a piece in a slot also takes off. */
 const CLASH = Object.freeze({ dress: ['top', 'legs'], top: ['dress'], legs: ['dress'] });
@@ -23,13 +23,13 @@ export const TABS = Object.freeze([
   Object.freeze({ id: 'tops', slots: Object.freeze(['top']) }),
   Object.freeze({ id: 'bottoms', slots: Object.freeze(['legs']) }),
   Object.freeze({ id: 'dresses', slots: Object.freeze(['dress']) }),
-  Object.freeze({ id: 'extras', slots: Object.freeze(['head', 'clip', 'neck', 'eyes']) }),
+  Object.freeze({ id: 'extras', slots: Object.freeze(['head', 'clip', 'neck', 'eyes', 'buddy']) }),
   Object.freeze({ id: 'wings', slots: Object.freeze(['back', 'tail']) }),
   Object.freeze({ id: 'shoes', slots: Object.freeze(['feet']) }),
   Object.freeze({ id: 'own', slots: Object.freeze([]), own: true }),
 ]);
 
-const item = (id, slot, kind, free = false, own = false) => Object.freeze({ id, slot, kind, free, own });
+const item = (id, slot, kind, free = false, own = false, grow = null) => Object.freeze({ id, slot, kind, free, own, grow });
 
 /**
  * Every piece: `id` (its name is `aankleden.item.<id>`), `slot`, `kind` (how art.js draws it),
@@ -76,6 +76,15 @@ export const ITEMS = Object.freeze([
   item('gympen', 'feet', 'accessory', true),
   item('laarzen', 'feet', 'accessory'),
   item('sloffen', 'feet', 'accessory'),
+  // Groeiend plantje of diertje (flag 'ouders-groeien', groeibeloning.js): what a child grew in the learning games, once
+  // it was fully grown on this device (settings.growDone): a sunflower or a tulip as a hair clip, the cactus, the chick or
+  // the dragon as a little friend beside the friend. Never bought, never random, never a count: hidden until grown
+  // (meta.js isLocked; tabItems leaves it out), then free.
+  item('zonnebloemclip', 'clip', 'grow', true, false, 'zonnebloem'),
+  item('tulpclip', 'clip', 'grow', true, false, 'tulp'),
+  item('cactusmaatje', 'buddy', 'grow', true, false, 'cactus'),
+  item('kuikenmaatje', 'buddy', 'grow', true, false, 'kuiken'),
+  item('draakmaatje', 'buddy', 'grow', true, false, 'draak'),
   // your own, coloured with Kleurplaten's palette (free: colouring is never locked)
   item('mijnshirt', 'top', 'own', true, true),
   item('mijnbroek', 'legs', 'own', true, true),
@@ -85,14 +94,17 @@ export const ITEMS = Object.freeze([
 export const ITEM_IDS = Object.freeze(ITEMS.map((i) => i.id));
 const BY_ID = new Map(ITEMS.map((i) => [i.id, i]));
 export const itemById = (id) => BY_ID.get(id) || null;
-export const FREE_ITEMS = Object.freeze(ITEMS.filter((i) => i.free).map((i) => i.id));
+export const FREE_ITEMS = Object.freeze(ITEMS.filter((i) => i.free && !i.grow).map((i) => i.id));
+/** The pieces a child grows (Groeiend plantje of diertje): piece id -> the skin that unlocks it. */
+export const GROW_PIECES = Object.freeze(Object.fromEntries(ITEMS.filter((i) => i.grow).map((i) => [i.id, i.grow])));
 export const OWN_ITEMS = Object.freeze(ITEMS.filter((i) => i.own).map((i) => i.id));
 
-/** The pieces of a tab, free ones first (the catalog's order). */
-export function tabItems(tabId) {
+/** The pieces of a tab, free ones first (the catalog's order); a grown piece only when `grown(id)` says it was grown
+ *  (none otherwise: never a hint of what could come). */
+export function tabItems(tabId, grown = () => false) {
   const tab = TABS.find((x) => x.id === tabId);
   if (!tab) return [];
-  const list = tab.own ? ITEMS.filter((i) => i.own) : ITEMS.filter((i) => !i.own && tab.slots.includes(i.slot));
+  const list = tab.own ? ITEMS.filter((i) => i.own) : ITEMS.filter((i) => !i.own && tab.slots.includes(i.slot) && (!i.grow || grown(i.id)));
   return [...list.filter((i) => i.free), ...list.filter((i) => !i.free)].map((i) => i.id);
 }
 

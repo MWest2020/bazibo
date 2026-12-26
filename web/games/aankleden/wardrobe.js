@@ -10,7 +10,7 @@
 import * as store from '../../js/storage.js';
 import { meta } from './meta.js';
 import { FRIENDS } from './fit.js';
-import { cleanOutfit, OWN_ITEMS } from './catalog.js';
+import { cleanOutfit, itemById, OWN_ITEMS } from './catalog.js';
 import { dressedDancerSvg, ownRegions, PRINT_ITEMS } from './art.js';
 import { printImage } from './print.js';
 import { cleanFills } from '../kleuren/colour-in.js';
@@ -60,7 +60,8 @@ export function dancerFor(friend, owned, cls = 'dn-svg') {
 export function cameoFriend(owned) {
   const last = store.loadGameOption(meta.id, 'lastFriend', null);
   const order = FRIENDS.includes(last) ? [last, ...FRIENDS.filter((f) => f !== last)] : FRIENDS;
-  return order.find((f) => wornBy(f, owned).length > 0) || null;
+  // a little friend beside it (Groeiend plantje of diertje) is not something worn: only real pieces count
+  return order.find((f) => wornBy(f, owned).some((id) => itemById(id)?.slot !== 'buddy')) || null;
 }
 
 /**

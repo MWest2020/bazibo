@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-56a6cdb004';
+const VERSION = 'bubbels-7e8975e754';
 const ASSETS = [
   './',
   'index.html',
@@ -603,10 +603,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '60322b0af72bae4c',
-  'index.html': '60322b0af72bae4c',
+  './': '812e43aaa44e85f7',
+  'index.html': '812e43aaa44e85f7',
   'css/style.css': '1f6e7d06494840b0',
-  'css/groot.css': '12fd9439e2630b84',
+  'css/groot.css': 'a0c9ca4575276394',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -635,7 +635,7 @@ const HASHES = {
   'js/speeltijd-ui.js': 'cbb7c36bf9238e5f',
   'js/groeibeloning.js': 'a9ebba19787d9b98',
   'js/groeibeloning-ui.js': '3dd1e4e27cd67648',
-  'js/groeibeloning-art.js': 'f1f2b2a88245610f',
+  'js/groeibeloning-art.js': '6d34ef08fb2d9bae',
   'js/voorlezen.js': '5795720cc2132265',
   'js/voorlezen-clips.js': '45edbea6d691d4f9',
   'js/voorlezen-ui.js': '8da31b4d673b6054',
@@ -1003,16 +1003,16 @@ const HASHES = {
   'games/woordzoeker/strings.js': '5dfb4a9201644edb',
   'games/woordzoeker/woordzoeker.css': 'a57f035f12e2ef5c',
   'games/woordzoeker/woordzoeker.js': '8b5caeaa986ddb56',
-  'games/aankleden/aankleden.css': '332e7da0c3ac3fd7',
-  'games/aankleden/aankleden.js': 'bb240ac33a220e4e',
-  'games/aankleden/art.js': 'f602effbce3580fe',
-  'games/aankleden/catalog.js': 'de477478b98650c8',
+  'games/aankleden/aankleden.css': '66b9da27019a9b26',
+  'games/aankleden/aankleden.js': '1fc28937d7725df1',
+  'games/aankleden/art.js': 'e1ac63ee583f3d4e',
+  'games/aankleden/catalog.js': '138b0e31fb06e172',
   'games/aankleden/fit.js': '03bb3f4ace78f332',
   'games/aankleden/items-art.js': '338996bf532bdbf0',
-  'games/aankleden/meta.js': 'a5d2fce180ff282f',
+  'games/aankleden/meta.js': '0a1c523fc196984f',
   'games/aankleden/print.js': 'c41a2419b680919b',
-  'games/aankleden/strings.js': '78cbf77d4c3c0701',
-  'games/aankleden/wardrobe.js': '599c26df000ccc5c',
+  'games/aankleden/strings.js': 'f92ab5ab22c32745',
+  'games/aankleden/wardrobe.js': '6d136f2039abd32f',
   'games/tuintje/art.js': 'b28d1e3e2d3e80f6',
   'games/tuintje/garden-art.js': '89fb2964917c5782',
   'games/tuintje/garden.js': '92d2fdce7411f3a3',

@@ -367,6 +367,9 @@ only then gives the games below `shell.grow`.
   a new leaf, the cactus a bit taller with its arms, the crack in the egg a bit further), in the house style of Mijn
   tuintje (whose sunflower and tulip heads the flowers follow): flat fills, the ink outline, dot eyes; no ids, `url(#)`,
   styles, classes or text (`tests/groeibeloning.test.js` also checks that every step differs from the one before).
+- **In Aankleden:** a skin fully grown once on this device becomes a free piece there (the sunflower or tulip as a
+  hair clip, the cactus, chick or dragon beside the friend), deterministically, never a count
+  ([Aankleden](../games/aankleden.md)).
 - **Off** (Uit): no plant, no animation, no sound, no empty place in the row, no live region; the games exactly as
   before. Switching off erases nothing (stars and the stored steps stay). Everything is kept on this device only
   (`settings.growOn`, `growSkin`, `growPlants`, `growDone`; [save data](save-data.md)), never in a transfer, never sent.

@@ -10,7 +10,7 @@
 // accessories are drawn in their own frame (items-art.js) and placed at the friend's anchors.
 import { dancerParts, dancerSvg, LOOK } from '../disco/art.js';
 import { PALETTE } from '../kleuren/art.js';
-import { itemById, inDrawingOrder } from './catalog.js';
+import { itemById, inDrawingOrder, GROW_PIECES } from './catalog.js';
 import {
   FRIENDS,
   VIEWBOX,
@@ -33,6 +33,7 @@ import {
   pathBox,
 } from './fit.js';
 import { ACCESSORY_ART, ACCESSORY_FRAMES } from './items-art.js';
+import { grownBody, flowerHead } from '../../js/groeibeloning-art.js';
 
 export const INK = '#28245c';
 const LINE = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
@@ -413,9 +414,33 @@ export function accessoryOn(friend, id) {
     case 'laarzen':
     case 'sloffen':
       return shoesOn(friend, id).join('');
+    case 'zonnebloemclip':
+    case 'tulpclip': {
+      // a grown flower as a hair clip, where the hair flower goes (Groeiend plantje of diertje)
+      const [x, y, k] = a.flower;
+      const s2 = r2(k * (id === 'tulpclip' ? 0.62 : 0.56));
+      return `<g transform="translate(${x} ${y}) scale(${s2} ${s2})">${flowerHead(GROW_PIECES[id])}</g>`;
+    }
+    case 'cactusmaatje':
+    case 'kuikenmaatje':
+    case 'draakmaatje':
+      return buddyOn(friend, id);
     default:
       return '';
   }
+}
+
+const r2 = (v) => Math.round(v * 100) / 100;
+
+/** Where a grown little friend stands: on the floor beside the friend's right foot, in its 48-unit frame scaled down. */
+export const BUDDY = Object.freeze({ scale: 0.66, x: 93 });
+
+/** A grown little friend (the cactus, the chick, the dragon of Groeiend plantje of diertje) beside the friend. */
+export function buddyOn(friend, id) {
+  const skin = GROW_PIECES[id];
+  if (!skin) return '';
+  const floor = ankles(friend)[1][1] + 7; // where the shoes stand
+  return `<g transform="translate(${BUDDY.x} ${r2(floor - 46 * BUDDY.scale)}) scale(${BUDDY.scale} ${BUDDY.scale})">${grownBody(skin)}</g>`;
 }
 
 /** A pair of shoes on a friend, one per foot: [left, right]. */
@@ -480,6 +505,11 @@ export function pieceSvg(id, friend = 'blokje', own = {}, prints = null) {
   const it = itemById(id);
   if (!it) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
   if (it.kind === 'garment' || it.kind === 'own') return flatSvg(id, own, prints?.[id]);
+  if (it.kind === 'grow') {
+    return it.slot === 'clip'
+      ? `<svg viewBox="-15 -15 30 30" aria-hidden="true">${flowerHead(it.grow)}</svg>`
+      : `<svg viewBox="2 4 44 44" aria-hidden="true">${grownBody(it.grow)}</svg>`;
+  }
   const art = ART_OF[id];
   const fr = ACCESSORY_FRAMES[art] || [-20, -20, 20, 20];
   let body = place(art, 0, 0);
@@ -531,7 +561,7 @@ export function dancerLayers(friend, id, own = {}, prints = null) {
     L.over = g.over;
   } else if (it.slot === 'feet') L.feet = shoesOn(friend, id);
   else if (it.slot === 'back' || it.slot === 'tail') L.back = accessoryOn(friend, id);
-  else L.front = accessoryOn(friend, id);
+  else if (it.slot !== 'buddy') L.front = accessoryOn(friend, id); // a little friend beside it stays in the dressing room
   return L;
 }
 
