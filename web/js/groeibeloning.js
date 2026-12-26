@@ -112,7 +112,9 @@ export function createGrowth({ store, on, skin, view, words }) {
         set = on() ? { grew: null } : null;
       },
       endCard(opts) {
-        if (!set || !on()) return opts;
+        // a session that could not read the save yet (storage.js readFailed: it plays in memory, writes nothing) shows no
+        // plant: it would start from a seed, the default kind, on even if a parent chose Uit (Opus review before live)
+        if (!set || !on() || store.readFailed?.()) return opts;
         if (!set.grew) {
           // the set is finished: one step, kept at once (a grown plant: the next set starts a new seed)
           const from = stepOf(store.loadGrowPlants()[key]);

@@ -23,14 +23,15 @@ function fakePreferences(initial = {}) {
 }
 
 /** A store, a view and the words for createGrowth, all in memory; `state` is what a parent chose. */
-function rig({ on = true, skin = 'zonnebloem', plants = {} } = {}) {
-  const state = { on, skin, plants: { ...plants }, done: [] };
+function rig({ on = true, skin = 'zonnebloem', plants = {}, readFailed = false } = {}) {
+  const state = { on, skin, plants: { ...plants }, done: [], readFailed };
   const cards = [];
   const said = [];
   const fakeStore = {
     loadGrowPlants: () => cleanPlants(state.plants),
     saveGrowPlant: (k, e) => void (state.plants[k] = e),
     saveGrowDone: (s) => void (state.done.includes(s) || state.done.push(s)),
+    readFailed: () => state.readFailed,
   };
   const view = { card: (s, from, to) => (cards.push({ skin: s, from, to }), `<grow ${s} ${from}-${to}>`), say: (w) => said.push(w) };
   const words = { step: (kind, n, total) => `${kind} ${n}/${total}`, card: (kind) => `card ${kind}`, end: (kind) => `end ${kind}` };
@@ -377,4 +378,17 @@ test('Aankleden: what a child grew becomes a piece there, deterministically, onc
   assert.equal(meta.total, 37, 'the grown pieces are not counted as pieces to buy');
   assert.match(read('../web/games/aankleden/aankleden.js'), /total: meta\.total - OWN_ITEMS\.length/, 'nor in the offer');
   assert.match(read('../web/games/aankleden/wardrobe.js'), /slot !== 'buddy'/, 'a little friend alone is no cameo');
+});
+
+test('a session whose save could not be read yet shows no plant and counts nothing; once read, the next set grows', () => {
+  const r = rig({ plants: { tafels: { s: 3, n: 5 } }, readFailed: true });
+  const h = r.grow('tafels');
+  const opts = { title: 'Super!', buttons: [] };
+  assert.equal(finishSet(h, opts), opts, 'the end card exactly as without the plant');
+  assert.deepEqual(r.cards, []);
+  assert.deepEqual(r.said, []);
+  assert.deepEqual(r.state.plants, { tafels: { s: 3, n: 5 } }, 'nothing written');
+  r.state.readFailed = false;
+  finishSet(h, opts);
+  assert.deepEqual(r.cards.at(-1), { skin: 'zonnebloem', from: 3, to: 4 });
 });
