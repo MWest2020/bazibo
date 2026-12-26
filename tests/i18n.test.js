@@ -93,6 +93,15 @@ import { SONG_IDS as DISCO_SONGS, MOVE_IDS as DISCO_MOVES, DANCERS as DISCO_DANC
 import '../web/games/dj/strings.js';
 import { TRACK_IDS as DJ_TRACKS } from '../web/games/dj/mix.js';
 import '../web/games/afval/strings.js';
+import '../web/games/voeren/strings.js';
+import '../web/games/eieren/strings.js';
+import '../web/games/wiebijwie/strings.js';
+import '../web/games/geluiden/strings.js';
+import { ANIMALS as WB_ANIMALS, FAMILY_IDS as WB_FAMILIES, TIER_IDS as WB_TIERS } from '../web/games/wiebijwie/rules.js';
+import { ANIMALS as GL_ANIMALS, TIER_IDS as GL_TIERS } from '../web/games/geluiden/rules.js';
+import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
+import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
+import { askableFoods as voAskable } from '../web/games/voeren/rules.js';
 import { ITEM_IDS as AFVAL_ITEMS, BIN_IDS as AFVAL_BINS, TIER_IDS as AFVAL_TIERS } from '../web/games/afval/items.js';
 import '../web/games/schenken/strings.js';
 import { TIER_IDS as SCHENKEN_TIERS } from '../web/games/schenken/rules.js';
@@ -373,6 +382,22 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['play', 'stop']) used.add(`disco.${k}`);
   for (const id of AFVAL_TIERS) used.add(`afval.tier.${id}`).add(`afval.short.${id}`).add(`afval.how.${id}`);
   for (const id of AFVAL_ITEMS) used.add(`afval.item.${id}`).add(`afval.why.${id}`);
+  // Dieren voeren: built as t(`voeren.${kind}.${id}`)
+  for (const id of VO_TIERS) used.add(`voeren.tier.${id}`).add(`voeren.how.${id}`);
+  for (const a of Object.keys(VO_ANIMALS)) for (const k of ['n', 'q.food', 'q.count', 'yes', 'countYes']) used.add(`voeren.${k}.${a}`);
+  for (const f of VO_FOODS) used.add(`voeren.f.${f}`);
+  for (const u of [...VO_UNITS, ...new Set(Object.values(VO_ANIMALS).flatMap((a) => a.never))]) used.add(`voeren.u.${u}`);
+  for (const f of voAskable(Object.keys(VO_ANIMALS))) used.add(`voeren.q.animal.${f}`);
+  for (const n of [1, 2, 3]) used.add(`voeren.win${n}`).add(`eieren.win${n}`);
+  for (const id of EG_TIERS) used.add(`eieren.tier.${id}`).add(`eieren.how.${id}`);
+  for (const k of EG_KINDS) used.add(`eieren.kind.${k}`);
+  // Wie hoort bij wie? and Boerderijgeluiden: built as t(`${game}.${kind}.${id}`)
+  for (const n of [1, 2, 3]) used.add(`wiebijwie.win${n}`).add(`geluiden.win${n}`);
+  for (const id of WB_TIERS) used.add(`wiebijwie.tier.${id}`);
+  for (const a of WB_ANIMALS) used.add(`wiebijwie.n.${a}`);
+  for (const f of WB_FAMILIES) used.add(`wiebijwie.pair.${f}`);
+  for (const id of GL_TIERS) used.add(`geluiden.tier.${id}`).add(`geluiden.how.${id}`);
+  for (const a of GL_ANIMALS) used.add(`geluiden.n.${a}`).add(`geluiden.the.${a}`).add(`geluiden.yes.${a}`);
   for (const id of AFVAL_BINS) used.add(`afval.bin.${id}`).add(`afval.not.${id}`);
   for (const n of [1, 2, 3]) used.add(`afval.win${n}`).add(`schenken.win${n}`);
   for (const id of SCHENKEN_TIERS) used.add(`schenken.tier.${id}`);

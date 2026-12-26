@@ -140,6 +140,10 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | kfoto | Kleurplaat van een foto | Omalovánka z fotky | Målarbild från ett foto | Fotoğraftan Boyama |
 | aankleden | Aankleden | Oblékání | Klä på | Giydirme |
 | afval | Afval sorteren | Třídění odpadu | Sortera skräpet | Çöp Ayırma |
+| voeren | Dieren voeren | Krmení zvířat | Mata djuren | Hayvanları besle |
+| wiebijwie | Wie hoort bij wie? | Kdo ke komu patří? | Vem hör ihop med vem? | Kim kime ait? |
+| geluiden | Boerderijgeluiden | Zvuky statku | Bondgårdsljud | Çiftlik sesleri |
+| eieren | Eieren rapen | Sbírání vajíček | Plocka ägg | Yumurtaları topla |
 | baghchal | Tijgers en geitjes (Bagh-Chal) | Tygři a kozy (Bagh‑Chal) | Tigrar och getter (Bagh‑Chal) | Kaplanlar ve Keçiler (Bagh‑Chal) |
 | beweeg | Beweegdisco | Pohybová diskotéka | Rörelsedisco | Hareket Diskosu |
 | blokken | Blokkenregen | Padající kostky | Blockregn | Blok Yağmuru |

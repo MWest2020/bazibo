@@ -98,6 +98,10 @@ import '../games/lachspiegel/strings.js';
 import '../games/disco/strings.js';
 import '../games/dj/strings.js';
 import '../games/afval/strings.js';
+import '../games/voeren/strings.js';
+import '../games/eieren/strings.js';
+import '../games/wiebijwie/strings.js';
+import '../games/geluiden/strings.js';
 import '../games/gevoelens/strings.js';
 import '../games/schenken/strings.js';
 import '../games/beweeg/strings.js';
@@ -1267,6 +1271,10 @@ function drawBatch2Tiles() {
   tileArt('disco').innerHTML = TILE_ART.disco;
   tileArt('dj').innerHTML = TILE_ART.dj;
   tileArt('afval').innerHTML = TILE_ART.afval;
+  tileArt('voeren').innerHTML = TILE_ART.voeren; // Dieren voeren (flag voeren)
+  tileArt('eieren').innerHTML = TILE_ART.eieren; // Eieren rapen (flag eieren)
+  tileArt('wiebijwie').innerHTML = TILE_ART.wiebijwie; // Wie hoort bij wie? (flag wiebijwie)
+  tileArt('geluiden').innerHTML = TILE_ART.geluiden; // Boerderijgeluiden (flag geluiden)
   tileArt('gevoelens').innerHTML = TILE_ART.gevoelens;
   tileArt('schenken').innerHTML = TILE_ART.schenken;
   tileArt('beweeg').innerHTML = TILE_ART.beweeg;
@@ -1303,7 +1311,7 @@ function shellFor(gameId) {
   // Voorlezen (flag 'voorlezen'): the one line a game reads by itself, Tafels › Blikjes spuiten's (voorlezen-ui.js say)
   if (gameId === 'tafels') shell.say = (text, screen) => !!voorlezen?.say(text, screen);
   // the games with sound of their own follow the setting (Bubbels, Piano, Drumstel, Papegaai, the music games of js/music.js)
-  if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg'].includes(gameId)) {
+  if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg', 'geluiden'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
   }
   // Groeiend plantje of diertje (flag 'ouders-groeien'): the learning games with a set get a plant that grows with each
@@ -2289,6 +2297,10 @@ async function boot() {
       disco: games.disco.testHook(),
       dj: games.dj.testHook(),
       afval: games.afval.testHook(),
+      voeren: games.voeren.testHook(),
+      eieren: games.eieren.testHook(),
+      wiebijwie: games.wiebijwie.testHook(),
+      geluiden: games.geluiden.testHook(),
       gevoelens: games.gevoelens.testHook(),
       schenken: games.schenken.testHook(),
       beweeg: games.beweeg.testHook(),
@@ -2402,6 +2414,10 @@ function onBack() {
   else if (action === 'flipperkast-menu') games.flipperkast.leave();
   else if (action === 'flipperkast-pause') games.flipperkast.pause();
   else if (action === 'afval-menu') games.afval.leave();
+  else if (action === 'voeren-menu') games.voeren.leave();
+  else if (action === 'eieren-menu') games.eieren.leave();
+  else if (action === 'wiebijwie-menu') games.wiebijwie.leave();
+  else if (action === 'geluiden-menu') games.geluiden.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();
   else if (action === 'schenken-menu') games.schenken.leave();
   else if (action === 'beweeg-menu') games.beweeg.leave();
