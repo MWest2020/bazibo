@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, MAX_TRIES, VEGGIES, STAGES, TOOLS, TOOL_FOR, LIFE, fixedRound, makeRound, answerOf, after, startStep, choose, starsFor, harvestOf, endBasket, BASKET_MAX } from '../web/games/moestuin/rules.js';
+import { TIERS, TIER_IDS, RETIRED_TIERS, HOW_KEY, ROUND_LEN, MAX_TRIES, VEGGIES, STAGES, TOOLS, TOOL_FOR, LIFE, fixedRound, makeRound, nextRoundId, stepKey, answerOf, after, startStep, choose, starsFor, harvestOf, endBasket, BASKET_MAX } from '../web/games/moestuin/rules.js';
 import { meta } from '../web/games/moestuin/meta.js';
 import { allArt, bedSvg, farmerSvg, harvestSvg } from '../web/games/moestuin/art.js';
 import { GAMES as GROW_GAMES } from '../web/js/groeibeloning.js';
@@ -21,28 +21,91 @@ test('a bed: bare, sown, grown, harvested; the seed sows, water grows, the baske
   assert.equal(after('grown'), 'harvested');
 });
 
+/** Every menu round, and 300 generated ones per tier (m1 with each vegetable). */
+function* allRounds() {
+  for (const tier of TIER_IDS) {
+    for (let r = 1; r <= TIERS[tier].rounds; r++) yield fixedRound(`${tier}-${r}`);
+    for (let seed = 1; seed <= 300; seed++) yield makeRound({ tier, seed, veg: tier === 'm1' ? VEGGIES[seed % 3] : null });
+  }
+}
+/** What a step is about: the tool's bed, the bed that needs the tool, the pictures' vegetable. */
+const subject = (s) => (s.kind === 'bed' ? s.beds[s.bed].veg : s.veg);
+
 test('every round: ROUND_LEN steps, the same for the same id, each with its answer among the choices', () => {
-  for (const tier of TIER_IDS) for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
-    const round = fixedRound(`${tier}-${r}`);
-    assert.deepEqual(fixedRound(`${tier}-${r}`), round);
+  for (const round of allRounds()) {
+    const t = TIERS[round.tier];
     assert.equal(round.steps.length, ROUND_LEN);
     for (const s of round.steps) {
-      assert.ok(VEGGIES.includes(s.veg ?? s.beds?.[0].veg));
+      assert.ok(VEGGIES.includes(subject(s)));
       if (s.kind === 'tool') assert.ok(TOOLS.includes(answerOf(s)));
       if (s.kind === 'bed') {
-        assert.equal(new Set(s.beds.map((b) => b.stage)).size, 3, 'three different stages');
+        assert.equal(s.beds.length, t.beds);
+        assert.equal(new Set(s.beds.map((b) => b.stage)).size, t.beds, 'different stages');
+        assert.equal(new Set(s.beds.map((b) => b.veg)).size, t.beds, 'different vegetables');
         assert.equal(s.beds.filter((b) => TOOL_FOR[b.stage] === s.tool).length, 1, 'exactly one bed needs the tool');
+        assert.equal(TOOL_FOR[s.beds[s.bed].stage], s.tool);
       }
       if (s.kind === 'order') {
-        assert.deepEqual(s.cards.filter((c) => LIFE.includes(c)), s.cards);
+        assert.equal(s.cards.length, t.cards);
+        assert.deepEqual(s.cards, LIFE.filter((c) => s.cards.includes(c)), 'the pictures in the order of a life');
         assert.deepEqual([...s.shown].sort(), [...s.cards].sort());
         assert.notDeepEqual(s.shown, s.cards, 'never shown in order');
       }
     }
   }
-  // t1: two vegetables, sown, watered, harvested in that order
-  const t1 = fixedRound('t1-1').steps;
-  assert.deepEqual(t1.map((s) => s.stage), ['bare', 'sown', 'grown', 'bare', 'sown', 'grown']);
+  for (const tier of TIER_IDS) for (let r = 1; r <= TIERS[tier].rounds; r++) assert.deepEqual(fixedRound(`${tier}-${r}`), fixedRound(`${tier}-${r}`));
+});
+
+test('the rounds (Mark, 27 Dec 2026: "werkt maar voor elke groente 1x. Geen 6 rondes."): no step twice in a round, every vegetable in every round, the kinds mixed', () => {
+  for (const round of allRounds()) {
+    const { steps, tier } = round;
+    const keys = steps.map(stepKey);
+    assert.equal(new Set(keys).size, keys.length, `${tier}: a step twice: ${keys}`);
+    assert.deepEqual([...new Set(steps.map(subject))].sort(), [...VEGGIES].sort(), `${tier}: every vegetable`);
+    assert.ok(new Set(steps.map((s) => s.kind)).size >= 2, `${tier}: more than one kind of step`);
+    // sow, water, harvest of one vegetable: at most once a round (only at 4-5, where it is the round's start)
+    const runs = VEGGIES.filter((v) => ['bare', 'sown', 'grown'].every((st) => steps.some((s) => s.kind === 'tool' && s.veg === v && s.stage === st)));
+    assert.equal(runs.length, tier === 'm1' ? 1 : 0, `${tier}: the sequence ${runs}`);
+    if (tier !== 'm1') assert.ok(steps.every((s, i) => i === 0 || s.kind !== steps[i - 1].kind), `${tier}: the same kind twice in a row`);
+    assert.ok(steps.some((s) => harvestOf(s)), `${tier}: something harvested`);
+    // a bed step never asks for the same tool twice in a round
+    const bedTools = steps.filter((s) => s.kind === 'bed').map((s) => s.tool);
+    assert.equal(new Set(bedTools).size, bedTools.length);
+  }
+  // 4-5: round n sows, waters and harvests VEGGIES[n-1] (each vegetable's sequence once in the menu), then two beds,
+  // then the same vegetable's pictures in order
+  assert.equal(TIERS.m1.rounds, VEGGIES.length);
+  for (let r = 1; r <= TIERS.m1.rounds; r++) {
+    const steps = fixedRound(`m1-${r}`).steps;
+    assert.deepEqual(steps.slice(0, 3).map((s) => [s.kind, s.veg, s.stage]), ['bare', 'sown', 'grown'].map((st) => ['tool', VEGGIES[r - 1], st]));
+    assert.deepEqual(steps.slice(3).map((s) => s.kind), ['bed', 'bed', 'order']);
+    assert.equal(steps[5].veg, VEGGIES[r - 1]);
+  }
+  // no two menu rounds of a tier the same
+  for (const tier of TIER_IDS) {
+    const all = Array.from({ length: TIERS[tier].rounds }, (_, k) => fixedRound(`${tier}-${k + 1}`).steps.map(stepKey).join('|'));
+    assert.equal(new Set(all).size, all.length, tier);
+  }
+  // harder by age: more beds and pictures, never fewer
+  const ages = TIER_IDS.map((id) => TIERS[id]);
+  assert.deepEqual(ages.map((t) => t.age), ['4-5', '5-6', '6-7']);
+  for (let k = 1; k < ages.length; k++) assert.ok(ages[k].beds >= ages[k - 1].beds && ages[k].cards >= ages[k - 1].cards);
+  assert.ok(ages[2].beds > ages[0].beds && ages[2].cards > ages[0].cards);
+});
+
+test('ids keep their meaning: the first version\'s t1-t3 rounds are retired, never a menu round again; the menu goes on in order', () => {
+  for (const tier of RETIRED_TIERS) {
+    assert.ok(!TIER_IDS.includes(tier));
+    for (let r = 1; r <= 6; r++) assert.equal(fixedRound(`${tier}-${r}`), null);
+  }
+  assert.equal(fixedRound('m1-4'), null);
+  assert.equal(fixedRound('m1-01'), null);
+  assert.equal(nextRoundId('m1-1'), 'm1-2');
+  assert.equal(nextRoundId('m1-3'), 'm2-1');
+  assert.equal(nextRoundId('m3-3'), null);
+  assert.equal(nextRoundId('t1-1'), null);
+  // the how-to cards: one per kind, saved under the keys of the first version's tiers (whose cards they were)
+  assert.deepEqual(HOW_KEY, { tool: 't1', bed: 't2', order: 't3' });
 });
 
 test('a choice: right moves on, a mistake counted once per step, the same one again nothing, the right one glows after MAX_TRIES', () => {
@@ -86,8 +149,9 @@ test('the shell knows it: in GAMES, a loader, back to its menu, free 4-5, behind
   assert.equal(typeof LOADERS.moestuin, 'function');
   assert.equal(backAction({ screen: 'moestuin' }), 'moestuin-menu');
   assert.equal(backAction({ screen: 'moestuin', overlay: 'card' }), 'moestuin-menu');
-  assert.equal(meta.isLocked({ tier: 't1' }, false), false);
-  assert.equal(meta.isLocked({ tier: 't2' }, false), true);
+  assert.equal(meta.isLocked({ tier: 'm1' }, false), false);
+  assert.equal(meta.isLocked({ tier: 'm2' }, false), true);
+  assert.equal(meta.isLocked({ tier: 'm3' }, false), true);
   assert.ok(['test', true, false].includes(RELEASE.moestuin));
   for (const f of ['moestuin.js', 'rules.js', 'art.js', 'meta.js']) {
     const src = readFileSync(new URL(`../web/games/moestuin/${f}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
@@ -111,7 +175,7 @@ test('every string in the eight languages, the same placeholders', () => {
 
 test('a round is the same for a seed', () => {
   for (const tier of TIER_IDS) assert.deepEqual(makeRound({ tier, seed: 3 }), makeRound({ tier, seed: 3 }));
-  assert.ok(TIERS.t1 && TIERS.t3);
+  assert.ok(TIERS.m1 && TIERS.m3);
 });
 
 test('the harvest (Mark, 26 Dec 2026: "Oogsten kan duidelijker en de groente laten zien"): the basket on a grown bed harvests its vegetable, nothing else does', () => {
@@ -120,17 +184,18 @@ test('the harvest (Mark, 26 Dec 2026: "Oogsten kan duidelijker en de groente lat
   assert.equal(harvestOf({ kind: 'bed', beds: [{ veg: 'kool', stage: 'bare' }, { veg: 'pompoen', stage: 'grown' }, { veg: 'wortel', stage: 'sown' }], bed: 1, tool: 'mand' }), 'pompoen');
   assert.equal(harvestOf({ kind: 'bed', beds: [{ veg: 'kool', stage: 'bare' }], bed: 0, tool: 'zaadje' }), null);
   assert.equal(harvestOf({ kind: 'order', veg: 'kool', cards: ['zaad', 'plant', 'oogst'] }), null);
-  // 4-5: every round harvests both its vegetables
-  for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
-    const steps = fixedRound(`t1-${r}`).steps;
-    assert.deepEqual(steps.map(harvestOf).filter(Boolean), [steps[0].veg, steps[3].veg]);
+  // 4-5: every round harvests its own vegetable first (the sequence's third step)
+  for (let r = 1; r <= TIERS.m1.rounds; r++) {
+    const steps = fixedRound(`m1-${r}`).steps;
+    assert.equal(steps.map(harvestOf).filter(Boolean)[0], steps[0].veg);
+    assert.equal(harvestOf(steps[2]), steps[0].veg);
   }
   // the end card's basket: what was harvested (at most BASKET_MAX), else the round's vegetables once each
-  assert.deepEqual(endBasket(fixedRound('t1-1').steps, ['kool', 'wortel']), ['kool', 'wortel']);
+  assert.deepEqual(endBasket(fixedRound('m1-1').steps, ['kool', 'wortel']), ['kool', 'wortel']);
   assert.equal(endBasket([], Array(9).fill('kool')).length, BASKET_MAX);
-  const t3 = fixedRound('t3-1').steps;
-  assert.deepEqual([...endBasket(t3, [])].sort(), [...new Set(t3.map((s) => s.veg))].sort());
-  assert.ok(endBasket(fixedRound('t2-1').steps, []).length >= 1);
+  const orders = fixedRound('m3-1').steps.filter((s) => s.kind === 'order');
+  assert.deepEqual([...endBasket(orders, [])].sort(), [...new Set(orders.map((s) => s.veg))].sort());
+  assert.deepEqual([...endBasket(fixedRound('m2-1').steps, [])].sort(), [...VEGGIES].sort());
 });
 
 test('the art of the harvest: a grown bed shows its vegetable, the pulled-up one moves only with pull, the basket shows it', () => {

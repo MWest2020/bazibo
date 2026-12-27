@@ -104,7 +104,7 @@ import '../web/games/trekker/strings.js';
 import '../web/games/reis/strings.js';
 import { TIER_IDS as RS_TIERS } from '../web/games/reis/rules.js';
 import { STORY_IDS as RS_STORIES } from '../web/games/reis/stories.js';
-import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS } from '../web/games/moestuin/rules.js';
+import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS, HOW_KEY as MS_HOW } from '../web/games/moestuin/rules.js';
 import { THINGS as TK_THINGS, PRODUCTS as TK_PRODUCTS } from '../web/games/trekker/rules.js';
 import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
 import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
@@ -406,7 +406,8 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of GL_TIERS) used.add(`geluiden.tier.${id}`).add(`geluiden.how.${id}`);
   for (const a of GL_ANIMALS) used.add(`geluiden.n.${a}`).add(`geluiden.the.${a}`).add(`geluiden.yes.${a}`);
   // Moestuin and Trekkerroute: built as t(`${game}.${kind}.${id}`)
-  for (const id of MS_TIERS) used.add(`moestuin.tier.${id}`).add(`moestuin.how.${id}`);
+  for (const id of MS_TIERS) used.add(`moestuin.tier.${id}`);
+  for (const id of Object.values(MS_HOW)) used.add(`moestuin.how.${id}`); // a how-to card per kind of step
   for (const v of MS_VEG) used.add(`moestuin.veg.${v}`).add(`moestuin.askTool.${v}`).add(`moestuin.askOrder.${v}`).add(`moestuin.yesOrder.${v}`).add(`moestuin.yesHarvest.${v}`);
   for (const st of MS_STAGES) used.add(`moestuin.stage.${st}`);
   for (const tool of MS_TOOLS) used.add(`moestuin.tool.${tool}`).add(`moestuin.askBed.${tool}`);

@@ -4728,7 +4728,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ms-say { margin: 0; width: min(100%, calc(560px * var(--bz-ui))); min-height: 3.2em; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.3; }
 :where(html.groot-scherm) .ms-say.why { background: var(--bz-group-tint); }
 :where(html.groot-scherm) .ms-beds { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); gap: calc(8px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)); border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 32%, #a7dc92 32%); }
-:where(html.groot-scherm) .ms-beds { padding-bottom: clamp(calc(84px * var(--bz-ui)), 33%, calc(158px * var(--bz-ui))); }
+:where(html.groot-scherm) .ms-beds { --ms-fw: clamp(calc(64px * var(--bz-ui)), 28%, calc(124px * var(--bz-ui))); padding-bottom: calc(var(--ms-fw) * 1.26 + calc(16px * var(--bz-ui))); }
 :where(html.groot-scherm) .ms-sky { left: 0; right: 0; top: 0; height: 32%; }
 :where(html.groot-scherm) .ms-sky svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .ms-bed { flex: 1 1 0; min-width: 0; min-height: calc(112px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)); flex-direction: column; gap: calc(4px * var(--bz-ui)); border: 0; border-radius: var(--bz-radius-l); background: rgba(255, 255, 255, 0.55); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); font: inherit; }
@@ -4759,7 +4759,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ms-pull-wortel2 { --up: calc(-24px * var(--bz-ui)); --dx: calc(26px * var(--bz-ui)); --dy: calc(-4.9px * var(--bz-ui)); }
 :where(html.groot-scherm) .ms-pull-kool0 { --up: calc(-14px * var(--bz-ui)); --dx: calc(38px * var(--bz-ui)); --dy: calc(7px * var(--bz-ui)); }
 :where(html.groot-scherm) .ms-pull-pompoen0 { --up: calc(-14px * var(--bz-ui)); --dx: calc(32px * var(--bz-ui)); --dy: calc(5px * var(--bz-ui)); }
-:where(html.groot-scherm) .ms-farmer { left: calc(14px * var(--bz-ui)); bottom: calc(10px * var(--bz-ui)); width: clamp(calc(56px * var(--bz-ui)), 24%, calc(116px * var(--bz-ui))); }
+:where(html.groot-scherm) .ms-farmer { left: calc(14px * var(--bz-ui)); bottom: calc(10px * var(--bz-ui)); width: var(--ms-fw); }
 :where(html.groot-scherm) .ms-farmer svg, :where(html.groot-scherm) .ms-ov-farmer svg { width: 100%; height: 100%; transform-origin: 50% 100%; }
 :where(html.groot-scherm) .ms-farmer .dn-arm-l, :where(html.groot-scherm) .ms-ov-farmer .dn-arm-l { transform-origin: 100% 0; }
 :where(html.groot-scherm) .ms-farmer .dn-arm-r, :where(html.groot-scherm) .ms-ov-farmer .dn-arm-r { transform-origin: 0 0; }
@@ -4776,10 +4776,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-beds { grid-row: 3; grid-column: 1; height: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options { grid-row: 3; grid-column: 2; flex-wrap: wrap; } }
 @media (max-height: 700px) { :where(html.groot-scherm) .ms-bed.big, :where(html.groot-scherm) .ms-k-bed .ms-bed { min-height: 0; } }
-@media (max-height: 700px) { :where(html.groot-scherm) .ms-beds { padding-bottom: clamp(calc(62px * var(--bz-ui)), 25%, calc(116px * var(--bz-ui))); } }
-@media (max-height: 700px) { :where(html.groot-scherm) .ms-farmer { left: calc(6px * var(--bz-ui)); bottom: calc(4px * var(--bz-ui)); width: clamp(calc(48px * var(--bz-ui)), 19%, calc(88px * var(--bz-ui))); } }
-@media (max-height: 520px) { :where(html.groot-scherm) .ms-beds { padding: calc(6px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(50px * var(--bz-ui)); } }
-@media (max-height: 520px) { :where(html.groot-scherm) .ms-farmer { width: calc(42px * var(--bz-ui)); } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ms-beds { --ms-fw: clamp(calc(48px * var(--bz-ui)), 19%, calc(88px * var(--bz-ui))); padding-bottom: clamp(calc(62px * var(--bz-ui)), 25%, calc(116px * var(--bz-ui))); } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ms-farmer { left: calc(6px * var(--bz-ui)); bottom: calc(4px * var(--bz-ui)); } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-beds { --ms-fw: calc(42px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(50px * var(--bz-ui)); } }
 @media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big { min-height: 0; height: auto; } }
 @media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big .ms-bed-art { height: 78%; width: auto; max-width: 100%; margin: 0 auto; } }
 @media (max-height: 520px) { :where(html.groot-scherm) .ms-k-bed .ms-bed { min-height: 0; padding: calc(4px * var(--bz-ui)); } }
@@ -4791,6 +4790,13 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: portrait) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow .ov-art .ms-ov-stars { gap: calc(2px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ov-art .ms-ov-end { flex-direction: row; gap: calc(6px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ov-art .ms-ov-stars { gap: calc(2px * var(--bz-ui)); } }
+@media (orientation: portrait) { :where(html.groot-scherm) .ms-beds.ms-k-bed { flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(var(--ms-fw) + calc(14px * var(--bz-ui))); } }
+@media (orientation: portrait) { :where(html.groot-scherm) .ms-beds.ms-k-bed .ms-bed { flex: 1 1 0; min-height: 0; max-height: calc(240px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)) calc(8px * var(--bz-ui)); } }
+@media (orientation: portrait) { :where(html.groot-scherm) .ms-beds.ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; width: 100%; height: auto; max-width: none; } }
+@media (orientation: portrait) { :where(html.groot-scherm) .ms-beds.ms-k-bed .ms-name { font-size: var(--bz-text-m); } }
+@media (orientation: portrait) and (min-height: 701px) { :where(html.groot-scherm) .ms-tool, :where(html.groot-scherm) .ms-card, :where(html.groot-scherm) .ms-life { min-height: calc(136px * var(--bz-ui)); } }
+@media (orientation: portrait) and (min-height: 701px) { :where(html.groot-scherm) .ms-tool-art, :where(html.groot-scherm) .ms-life-art { width: min(100%, calc(100px * var(--bz-ui))); } }
+@media (orientation: portrait) and (min-height: 701px) { :where(html.groot-scherm) .ms-card { width: clamp(calc(150px * var(--bz-ui)), 44vmin, calc(210px * var(--bz-ui))); } }
 /* games/trekker/trekker.css */
 :where(html.groot-scherm) #tile-trekker .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
 :where(html.groot-scherm) .tw-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }

@@ -12,14 +12,35 @@ Behind the release flag `moestuin`: `'test'` (acceptance only) since 26 Dec 2026
 ## Playing
 
 A bed goes bare → sown → grown → harvested: the seeds sow it, the watering can makes the vegetable grow, the basket
-harvests it (`TOOL_FOR`).
+harvests it (`TOOL_FOR`). Three kinds of step:
 
-- **4-5, Zaaien, water, oogsten.** One bed and three tools (seeds, the watering can, the basket). Which does the bed
-  need now? Drag the tool to the bed, or tap it. Two vegetables a round, three steps each.
-- **5-6, Welk bedje?** Three beds at three different stages and one tool: which bed needs it? Drag the tool there, or
-  tap the bed. Exactly one bed needs it (tested).
-- **6-7, Op volgorde.** A vegetable's pictures from seed to harvest, shuffled (never in order): tap them in order into
-  the numbered places (three cards, later four with the sprout).
+- **tool:** one bed and three tools (seeds, the watering can, the basket). Which does the bed need now? Drag the tool to
+  the bed, or tap it.
+- **bed:** two or three beds at different stages and one tool: which bed needs it? Drag the tool there, or tap the bed.
+  Exactly one bed needs it (tested).
+- **order:** a vegetable's pictures from seed to harvest, shuffled (never in order): tap them in order into the numbered
+  places (three cards, or four with the sprout).
+
+**Rounds (round 2, Mark's test of 27 Dec 2026:** "de volgorde van zaadjes, water en plukken is leuk, maar werkt maar voor
+elke groente 1x. Geen 6 rondes."**).** Three rounds per age, six steps each, the kinds mixed; no step comes twice in a
+round, every vegetable is in every round, and every round harvests something (all tested, `stepKey`):
+
+- **4-5, Zaaien, water, oogsten (`m1`).** Round n sows, waters and harvests `VEGGIES[n-1]` (so each vegetable's sequence
+  comes up once in the menu), then two beds twice (the other two vegetables, two different tools), then that vegetable's
+  three pictures in order.
+- **5-6, Klusjes in de tuin (`m2`).** Two of each kind in a shuffled order, never the same kind twice in a row: one bed at
+  a single stage (two different vegetables and stages, so never a sequence), three beds, three pictures.
+- **6-7, Van zaadje tot groente (`m3`).** Three beds three times (each tool once) and four pictures three times (each
+  vegetable once), taking turns.
+
+Each kind's how-to card shows the first time a round reaches it (`HOW_KEY`), also in the middle of a round. Harder by age:
+two beds, then three; three pictures, then four; the sequence only at 4-5.
+
+**The bed step uses the screen** (the same test: "De 'welke fase nu' is leuk, maar scherm wordt niet goed benut. Figuurtje
+mag groter of als het kan de kaarten."). On an upright screen the beds stand above each other beside the farmer, each card
+as wide as the garden lets it and its drawing as big as the card (about 2.3 times as wide as in the row at 390x844); the
+farmer is bigger (`--ms-fw`), and on screens over 700 px high so are the tools, the tool to drag and the pictures. Landscape
+keeps the beds in a row beside the tools.
 - **The harvest shows the vegetable** (Mark's mail of 26 Dec 2026: "Oogsten kan duidelijker en de groente laten zien. Nu is
   wortel oogsten klikken op het loof."). A grown bed shows what will be harvested: the carrots' fronds and a little orange
   shoulder (the carrots stand in the soil, drawn before it; a taller top read as a flower pot in the art review), the cabbage, the pumpkin on its vine. The basket on a grown bed pulls
@@ -54,28 +75,37 @@ farmer's poses without a hop).
 
 ## Free part
 
-Every round for 4-5. 5-6 and 6-7 with the full version (`meta.isLocked`), folded under the free rounds.
+Every round for 4-5 (`m1`). 5-6 and 6-7 with the full version (`meta.isLocked`), folded under the free rounds.
 
 ## Saved
 
-Under `games.moestuin`: stars per round (`recordStars`, only up), `howSeen` per age, `lastTier`. The plant's step is
-Groeiend plantje of diertje's own (`settings.growPlants.moestuin`).
+Under `games.moestuin`: stars per round (`recordStars`, only up), `howSeen` per kind of step, `lastTier`. The plant's step
+is Groeiend plantje of diertje's own (`settings.growPlants.moestuin`).
+
+**Ids (AGENTS.md: ids keep their meaning).** Round 2 (27 Dec 2026) changed what a round is, so its rounds have new ids:
+`m1-1` … `m3-3` (tiers `m1`, `m2`, `m3`). The first version's `t1-1` … `t3-6` (tiers `t1`-`t3`, six rounds each) are
+retired (`RETIRED_TIERS`): never a menu round again, `fixedRound` gives null for them, and their stars stay in a save as
+they were. `howSeen` keeps its keys `t1`, `t2`, `t3`, which now mean the card of a kind (`HOW_KEY`: tool, bed, order), the
+cards the first version's tiers showed. `lastTier` is now `m1`-`m3` (an old `t1`-`t3` value is only overwritten).
 
 ## Completability
 
-`tests/moestuin.solvable.test.js`: every menu round and 400 generated rounds per age, finished by a child who tries the
-choices in turn.
+`tests/moestuin.solvable.test.js`: every menu round and 400 generated rounds per age (at 4-5 with each vegetable),
+finished by a child who tries the choices in turn.
 
 ## Smoke parts
 
-`moestuin` (`tests/smoke.py moestuin`) runs two parts. `moestuin_flow`: off no tile; the tile, the menu with the locked
-ages offering only OK, t1-1 with its how-to card (a wrong tool by a real tap with the farmer's puzzled tilt, the right
-one by a real drag, the rest by taps, 2 stars; at each harvest the pulled-up vegetable, the full basket, the line and the
-farmer's cheer; the end card's farmer and basket), t2-1 (a drag to a bed, the harvests the same) and t3-1 (a card too
-early, then in order) in the full version, axe on each kind; the farmer never over a target at 390x844 (t1, t2, t3),
-320x568 (t1-2, t2-2, t3-2), and at 568x320, 844x390 and 320x480 (t1-2, t2-2, and t3-1 with three cards and with four,
-every numbered place inside the garden); reduced motion (nothing moves, the basket full at once). `ms_end_cards`: the
-end card at 360x640, 320x480, 568x320 and 844x390, with and without the plant, never taller than before the farmer
+`moestuin` (`tests/smoke.py moestuin`) runs two parts. `moestuin_flow`: off no tile; the tile, the menu (three rounds
+per age) with the locked ages offering only OK, m1-1 with its how-to card (a wrong tool by a real tap with the farmer's
+puzzled tilt, the right one by a real drag, the rest by taps, 2 stars; the beds' and the pictures' how-to cards on the way;
+at each harvest the pulled-up vegetable, the full basket, the line and the farmer's cheer; the end card's farmer and
+basket), m2-1 (the kinds mixed, a drag to a bed, left in the moment before its end card) and m3-2 (a card too early, then
+in order) in the full version, axe on each kind; at 390x844 the bed step big (each bed drawn 200 px wide or more, the beds
+over half the garden, the tools 130 px high or more); every kind (tool, two beds, three beds, three and four pictures) at
+320x568, 568x320, 844x390 and 320x480: every bed whole inside the garden, apart from the tools and each other, every
+target on screen and 44 px or more, no sideways scroll, the farmer never over a target, every numbered place inside the
+garden (`ms_fit`, `ms_order_fit`); reduced motion (nothing moves, the basket full at once). `ms_end_cards`: the end card
+at 360x640, 320x480, 568x320 and 844x390, with and without the plant, never taller than before the farmer
 (`MS_END_BEFORE`, measured on main), not scrolling where it did not, and with the plant `grow_card_layout`. Screenshots
-`moestuin-t1-grown-`, `-t1-harvest-`, `-t1-puzzled-`, `-t2-harvest-`, `-t1-harvest-calm-390x844.png`,
-`moestuin-t3-1-{3,4}-<size>.png`, `moestuin-end-<size>[-grow].png`.
+`moestuin-menu-`, `-m1-`, `-bed-`, `-bed2-`, `-order-`, `-t1-grown-`, `-t1-harvest-`, `-t1-puzzled-`, `-t2-harvest-`,
+`-t1-harvest-calm-390x844.png`, `moestuin-{tool,bed2,bed3,order-3,order-4}-<size>.png`, `moestuin-end-<size>[-grow].png`.

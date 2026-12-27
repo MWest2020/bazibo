@@ -33,7 +33,7 @@
 .ms-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
 .ms-beds { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 8px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 32%, #a7dc92 32%); }
-.ms-beds { position: relative; overflow: hidden; padding-bottom: clamp(84px, 33%, 158px); } /* room below the beds for the farmer (below) */
+.ms-beds { --ms-fw: clamp(64px, 28%, 124px); position: relative; overflow: hidden; padding-bottom: calc(var(--ms-fw) * 1.26 + 16px); } /* room below the beds for the farmer (below; --ms-fw: his width) */
 .ms-sky { position: absolute; left: 0; right: 0; top: 0; height: 32%; pointer-events: none; }
 .ms-sky svg { width: 100%; height: 100%; display: block; overflow: visible; } /* the hill and fence reach past the drawing's edges (art.js) */
 .ms-bed { z-index: 1; }
@@ -132,7 +132,7 @@
 /* the farmer (art.js farmerSvg): stands in the garden's bottom corner, a picture only (aria-hidden, never in the way of a
    tap: pointer-events none, and the garden keeps room for it below the beds, beside them on short screens). cheer: both arms up (and a hop); puzzled: a
    tilt with a hand at the hat; on the end card (ms-ov-farmer) both arms up and a happy hop. */
-.ms-farmer { position: absolute; left: 14px; bottom: 10px; z-index: 2; width: clamp(56px, 24%, 116px); aspect-ratio: 116 / 146; pointer-events: none; }
+.ms-farmer { position: absolute; left: 14px; bottom: 10px; z-index: 2; width: var(--ms-fw); aspect-ratio: 116 / 146; pointer-events: none; }
 .ms-farmer-q, .ms-farmer-oh { opacity: 0; }
 .ms-farmer.puzzled .ms-farmer-q, .ms-farmer.puzzled .ms-farmer-oh { opacity: 1; }
 .ms-farmer.puzzled .ms-farmer-smile { opacity: 0; }
@@ -182,14 +182,13 @@
 /* shorter phones (320x568): the beds lose their minimum height, so the farmer's room below them stays free */
 @media (max-height: 700px) {
   .ms-bed.big, .ms-k-bed .ms-bed { min-height: 0; }
-  .ms-beds { padding-bottom: clamp(62px, 25%, 116px); }
-  .ms-farmer { left: 6px; bottom: 4px; width: clamp(48px, 19%, 88px); }
+  .ms-beds { --ms-fw: clamp(48px, 19%, 88px); padding-bottom: clamp(62px, 25%, 116px); }
+  .ms-farmer { left: 6px; bottom: 4px; }
 }
 
 /* short screens (landscape phones, 320x480): the beds at the bottom of the garden, never cut off (the review of #609) */
 @media (max-height: 520px) {
-  .ms-beds { align-items: stretch; padding: 6px 8px 6px 50px; }
-  .ms-farmer { width: 42px; }
+  .ms-beds { --ms-fw: 42px; align-items: stretch; padding: 6px 8px 6px 50px; }
   .ms-bed.big { min-height: 0; height: auto; }
   .ms-bed.big .ms-bed-art { height: 78%; width: auto; max-width: 100%; margin: 0 auto; } /* room above it for the pulled-up carrots */
   .ms-k-bed .ms-bed { min-height: 0; padding: 4px; }
@@ -215,4 +214,21 @@
   .ov-art .ms-ov-end { flex-direction: row; gap: 6px; }
   .ov-art .ms-ov-stars { gap: 2px; }
   .card.with-grow .ov-art .ms-ov-top { display: none; }
+}
+
+/* Mark, 27 Dec 2026 ("De 'welke fase nu' is leuk, maar scherm wordt niet goed benut. Figuurtje mag groter of als het kan
+   de kaarten."): on an upright screen a bed step's beds stand above each other beside the farmer, each card as wide as
+   the garden lets it and its drawing as big as the card (the drawing keeps its shape, centred: preserveAspectRatio);
+   the farmer is bigger (--ms-fw). Landscape keeps the beds in a row beside the tools (above). */
+@media (orientation: portrait) {
+  .ms-beds.ms-k-bed { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; padding: 10px 10px 12px calc(var(--ms-fw) + 14px); }
+  .ms-beds.ms-k-bed .ms-bed { flex: 1 1 0; min-height: 0; max-height: 240px; padding: 6px 8px; justify-content: center; }
+  .ms-beds.ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; width: 100%; height: auto; max-width: none; aspect-ratio: auto; }
+  .ms-beds.ms-k-bed .ms-name { font-size: var(--bz-text-m); }
+}
+/* tall upright screens: the tools, the tool to drag and the pictures bigger too */
+@media (orientation: portrait) and (min-height: 701px) {
+  .ms-tool, .ms-card, .ms-life { min-height: 136px; }
+  .ms-tool-art, .ms-life-art { width: min(100%, 100px); }
+  .ms-card { width: clamp(150px, 44vmin, 210px); }
 }
