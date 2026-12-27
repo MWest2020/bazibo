@@ -35,6 +35,17 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   legs and bigger heads, the duckling with its mother's beak and feet, the cat in profile, every animal's feet on the
   card's grass line, and frames measured with the outline (the hen's comb and the pig's snout were cut off).
   The rules are at the top of `farm-art.js`; the before/after sheets and the scores are in the PR.
+- Round 3 (27 Dec 2026), after the reviews of that pass (the mothers built from geometric parts next to Mijn tuintje's
+  soft animals, four leg styles, the foal on stilts, the cheeks lost on the pigs, the calf's small eye): one shape
+  language for every four-legged animal (`quad()` in `farm-art.js`: body and near legs one soft silhouette, far legs a
+  shade darker one step in front, so the belly shows between two leg columns; one tapering leg with a round foot and a
+  hoof cap on the hoofed ones; a round head joined to the body with only a tuck under the chin; the horse's and the
+  foal's neck in the silhouette), the eye sized by one rule (`eyeR()`: 0.13 of the head, 0.155 for a young one), a solid
+  cheek on the four-legged animals (deeper on the pigs) and none on the birds (as Mijn tuintje's birds), tails as colour
+  inside the ink outline, the birds' legs and feet one orange shape as the ducks', and the young redrawn on their
+  mothers' bodies with a baby's proportions: a big head, a short round body, short thick legs (the foal's too), two
+  thirds to three quarters of their mother's height; the chick is a small round hen with a soft yellow tuft, the
+  duckling a round baby with its mother's beak, feet and belly band. Scores and sheets are in the PR.
 
 ## Screen readers and keyboard
 
