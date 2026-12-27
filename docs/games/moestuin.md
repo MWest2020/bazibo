@@ -52,7 +52,7 @@ beside them is a picture) and every bed is drawn the same size (on shorter uprig
 width); the tool of a bed step is flat, a picture to drag, never a button look; after a tap or a drag nothing gets the
 focus, so no choice looks picked (after keys the focus goes to the next choice, with the app's `:focus-visible` ring);
 after a placed card the line asks "Wat komt daarna?" (`moestuin.askOrderNext`); the 4-5 tool step shows the vegetable's
-seed packet in the sky's corner (`packetSvg`, a picture only), so a child who does not read sees what the bed is for; the
+seed packet in the sky's corner (`packetSvg`, a picture only), so a child who does not read sees what the bed is for, and the Zaadjes tool is a plain packet with seeds (its old vegetable pointed at the kool bed); the
 harvest lifts the vegetable less high (it comes out of the soil and goes into the basket).
 - **The harvest shows the vegetable** (Mark's mail of 26 Dec 2026: "Oogsten kan duidelijker en de groente laten zien. Nu is
   wortel oogsten klikken op het loof."). A grown bed shows what will be harvested: the carrots' fronds and a little orange

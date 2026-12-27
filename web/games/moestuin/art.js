@@ -98,10 +98,11 @@ export function harvestSvg(vegs) {
   return `<svg viewBox="-2 -6 64 62" aria-hidden="true"><path d="M10 26Q30 0 50 26" fill="none" ${Lw(4)}/><path d="M10 26Q30 0 50 26" fill="none" stroke="#c98a5a" stroke-width="2"/>${veg}<path d="M4 26H56L50 54H10Z" fill="#e9c38a" ${L}/><path d="M8 36H52M10 46H50M20 26L22 54M30 26V54M40 26L38 54" stroke="#c98a5a" stroke-width="2"/></svg>`;
 }
 
-/** The tools. */
+/** The tools. The seed packet is plain (seeds on it, no vegetable): a vegetable on it pointed non-readers at that
+ *  vegetable's bed (the review of round 2); the 4-5 step's own vegetable is on the sky's packet (packetSvg). */
 export function toolSvg(tool) {
   if (tool === 'zaadje') {
-    return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 10H46V52H14Z" fill="#fff6e0" ${L}/><path d="M14 10L20 4H40L46 10" fill="#f2cf6b" ${L}/><circle cx="30" cy="28" r="9" fill="#a7dc92" ${LT}/>${sprout(30, 33, 0.8)}<path d="M20 42h20M20 47h14" stroke="#c98a5a" stroke-width="2"/>${[[48, 50], [52, 44], [44, 56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.6" fill="#e8b84a" ${LT}/>`).join('')}</svg>`;
+    return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 10H46V52H14Z" fill="#fff6e0" ${L}/><path d="M14 10L20 4H40L46 10" fill="#f2cf6b" ${L}/>${[[22, 27, -30], [30, 22, 10], [38, 28, 35], [29, 33, -10]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="3.8" ry="2.5" transform="rotate(${r} ${x} ${y})" fill="#e8b84a" ${LT}/>`).join('')}<path d="M20 42h20M20 47h14" stroke="#c98a5a" stroke-width="2"/>${[[48, 50], [52, 44], [44, 56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.6" fill="#e8b84a" ${LT}/>`).join('')}</svg>`;
   }
   if (tool === 'gieter') {
     return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M18 18q8-14 16 0" fill="none" ${Lw(3)}/><path d="M36 36L52 20" ${Lw(5)}/><path d="M36 36L52 20" stroke="#7cc6fe" stroke-width="2.4"/><ellipse cx="53" cy="19" rx="5" ry="3" transform="rotate(-45 53 19)" fill="#5b6ee1" ${LT}/><path d="M10 52L13 20H39L42 52Z" fill="#7cc6fe" ${L}/><path d="M15 28H37" stroke="#bfe8fb" stroke-width="2.4"/></svg>`;
