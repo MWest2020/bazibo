@@ -4723,15 +4723,12 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ms-ov svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .ms-grid { grid-template-columns: repeat(auto-fill, minmax(calc(64px * var(--bz-ui)), 1fr)); }
 :where(html.groot-scherm) .ov-art .ms-ov-end { flex-direction: column; gap: calc(4px * var(--bz-ui)); }
-:where(html.groot-scherm) .ov-art .ms-ov-veg { gap: calc(6px * var(--bz-ui)); }
-:where(html.groot-scherm) .ov-art .ms-ov-veg span { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); }
-:where(html.groot-scherm) .ov-art .ms-ov-veg svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .ov-art .ms-ov-stars { gap: calc(6px * var(--bz-ui)); }
 :where(html.groot-scherm) #ms-stage { flex: 1; min-height: 0; flex-direction: column; gap: calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(12px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
 :where(html.groot-scherm) .ms-say { margin: 0; width: min(100%, calc(560px * var(--bz-ui))); min-height: 3.2em; padding: calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); line-height: 1.3; }
 :where(html.groot-scherm) .ms-say.why { background: var(--bz-group-tint); }
 :where(html.groot-scherm) .ms-beds { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); gap: calc(8px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)); border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 32%, #a7dc92 32%); }
-:where(html.groot-scherm) .ms-beds { padding-bottom: 10%; }
+:where(html.groot-scherm) .ms-beds { padding-bottom: clamp(calc(84px * var(--bz-ui)), 33%, calc(158px * var(--bz-ui))); }
 :where(html.groot-scherm) .ms-sky { left: 0; right: 0; top: 0; height: 32%; }
 :where(html.groot-scherm) .ms-sky svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .ms-bed { flex: 1 1 0; min-width: 0; min-height: calc(112px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)); flex-direction: column; gap: calc(4px * var(--bz-ui)); border: 0; border-radius: var(--bz-radius-l); background: rgba(255, 255, 255, 0.55); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); font: inherit; }
@@ -4756,15 +4753,44 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ms-slot.filled { border-style: solid; border-color: var(--bz-group-acc); background: var(--bz-surface); }
 :where(html.groot-scherm) .ms-slot .ms-life-art { width: 86%; }
 :where(html.groot-scherm) .ms-slot-num { font-size: var(--bz-text-l, 1.6rem); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .ms-pull, :where(html.groot-scherm) .ms-basket-veg { transform-origin: 50% 100%; }
+:where(html.groot-scherm) .ms-pull-wortel0 { --up: calc(-24px * var(--bz-ui)); --dx: calc(58px * var(--bz-ui)); --dy: calc(-4.9px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-pull-wortel1 { --up: calc(-24px * var(--bz-ui)); --dx: calc(42px * var(--bz-ui)); --dy: calc(-4.9px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-pull-wortel2 { --up: calc(-24px * var(--bz-ui)); --dx: calc(26px * var(--bz-ui)); --dy: calc(-4.9px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-pull-kool0 { --up: calc(-14px * var(--bz-ui)); --dx: calc(38px * var(--bz-ui)); --dy: calc(7px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-pull-pompoen0 { --up: calc(-14px * var(--bz-ui)); --dx: calc(32px * var(--bz-ui)); --dy: calc(5px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-farmer { left: calc(14px * var(--bz-ui)); bottom: calc(10px * var(--bz-ui)); width: clamp(calc(56px * var(--bz-ui)), 24%, calc(116px * var(--bz-ui))); }
+:where(html.groot-scherm) .ms-farmer svg, :where(html.groot-scherm) .ms-ov-farmer svg { width: 100%; height: 100%; transform-origin: 50% 100%; }
+:where(html.groot-scherm) .ms-farmer .dn-arm-l, :where(html.groot-scherm) .ms-ov-farmer .dn-arm-l { transform-origin: 100% 0; }
+:where(html.groot-scherm) .ms-farmer .dn-arm-r, :where(html.groot-scherm) .ms-ov-farmer .dn-arm-r { transform-origin: 0 0; }
+:where(html.groot-scherm) .ms-farmer.cheer .dn-arm-l, :where(html.groot-scherm) .ms-ov-farmer .dn-arm-l { transform: rotate(100deg); }
+:where(html.groot-scherm) .ms-farmer.cheer .dn-arm-r, :where(html.groot-scherm) .ms-ov-farmer .dn-arm-r { transform: rotate(-100deg); }
+:where(html.groot-scherm) .ms-farmer.puzzled svg { transform: rotate(-12deg); }
+:where(html.groot-scherm) .ms-farmer.puzzled .dn-arm-r { transform: rotate(-120deg); }
+:where(html.groot-scherm) .ov-art .ms-ov-top { gap: calc(10px * var(--bz-ui)); margin-bottom: calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .ms-ov-farmer { width: calc(84px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .ms-ov-basket { width: calc(100px * var(--bz-ui)); }
+:where(html.groot-scherm) .ov-art .ms-ov-basket svg { width: 100%; height: 100%; }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #ms-stage { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-say, :where(html.groot-scherm) #ms-dots { grid-column: 1 / -1; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-beds { grid-row: 3; grid-column: 1; height: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options { grid-row: 3; grid-column: 2; flex-wrap: wrap; } }
-@media (max-height: 520px) { :where(html.groot-scherm) .ms-beds { padding: calc(6px * var(--bz-ui)) calc(8px * var(--bz-ui)); } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ms-bed.big, :where(html.groot-scherm) .ms-k-bed .ms-bed { min-height: 0; } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ms-beds { padding-bottom: clamp(calc(62px * var(--bz-ui)), 25%, calc(116px * var(--bz-ui))); } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ms-farmer { left: calc(6px * var(--bz-ui)); bottom: calc(4px * var(--bz-ui)); width: clamp(calc(48px * var(--bz-ui)), 19%, calc(88px * var(--bz-ui))); } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-beds { padding: calc(6px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(50px * var(--bz-ui)); } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-farmer { width: calc(42px * var(--bz-ui)); } }
 @media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big { min-height: 0; height: auto; } }
-@media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big .ms-bed-art { height: 100%; width: auto; max-width: 100%; margin: 0 auto; } }
+@media (max-height: 520px) { :where(html.groot-scherm) .ms-bed.big .ms-bed-art { height: 78%; width: auto; max-width: 100%; margin: 0 auto; } }
 @media (max-height: 520px) { :where(html.groot-scherm) .ms-k-bed .ms-bed { min-height: 0; padding: calc(4px * var(--bz-ui)); } }
 @media (max-height: 520px) { :where(html.groot-scherm) .ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; height: auto; width: auto; max-width: 100%; } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ov-art .ms-ov-top { gap: calc(4px * var(--bz-ui)); margin-bottom: 0; } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ov-art .ms-ov-farmer { width: calc(46px * var(--bz-ui)); } }
+@media (max-height: 700px) { :where(html.groot-scherm) .ov-art .ms-ov-basket { width: calc(56px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow .ov-art .ms-ov-end { flex-direction: row; gap: calc(6px * var(--bz-ui)); } }
+@media (orientation: portrait) and (max-height: 700px) { :where(html.groot-scherm) .card.with-grow .ov-art .ms-ov-stars { gap: calc(2px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ov-art .ms-ov-end { flex-direction: row; gap: calc(6px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ov-art .ms-ov-stars { gap: calc(2px * var(--bz-ui)); } }
 /* games/trekker/trekker.css */
 :where(html.groot-scherm) #tile-trekker .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
 :where(html.groot-scherm) .tw-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }
