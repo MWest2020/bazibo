@@ -10,7 +10,8 @@
 // round 3, gave the mothers and the farm's dog and cat one shape language as well):
 // - one outline: 2 units, the same on every animal (whiskers 1.6); a tail is a `tube()`, a line of colour inside the same
 //   2-unit ink outline, never a bare ink line;
-// - one body for every four-legged animal (`quad()`): the body and its two near legs one soft silhouette with no seam
+// - one body for every four-legged animal (`quad()`; the sheep and the lamb: `sheepLegs()` under the fleece, the same
+//   legs, caps and far-leg step): the body and its two near legs one soft silhouette with no seam
 //   (`bodyShape()`, a slightly rounded back and belly, the horse's and the foal's neck in it too), the far legs a shade
 //   darker behind it, one step towards the front (`FAR`), so two leg columns stand apart with the belly between; a round
 //   head over the front, joined to the body by `mend()` (only a short tuck under the chin, no closed head loop; no
@@ -71,18 +72,21 @@ function hoofShape(x, yt, wt, wb, hh, tuck = 0) {
 function bodyShape({ x0, x1, top, belly, xr, xf, wt, wb, neck = null }) {
   const h = belly - top;
   const r = wb * 0.45;
+  // the back's slope at xr and xf (it rises a little towards the middle); the rump and the shoulder meet it on that
+  // slope, so the back line has no corner
+  const slope = (h * 0.06) / ((xf - xr) / 3);
   let d = `M${n(xr)},${n(top)} C${n(xr + (xf - xr) / 3)},${n(top - h * 0.06)} ${n(xf - (xf - xr) / 3)},${n(top - h * 0.06)} ${n(xf)},${n(top)}`;
   if (neck) {
     const [[bx, by], [fx, fy]] = neck;
-    d += ` C${n(xf + (bx - xf) * 0.5)},${n(top)} ${n(bx - 1)},${n(by + (top - by) * 0.45)} ${n(bx)},${n(by)} L${n(fx)},${n(fy)} C${n(fx + 0.5)},${n(fy + (top + h * 0.5 - fy) * 0.55)} ${n(x1)},${n(top + h * 0.15)} ${n(x1)},${n(top + h * 0.5)}`;
+    d += ` C${n(xf + (bx - xf) * 0.5)},${n(top + (bx - xf) * 0.5 * slope)} ${n(bx - 1)},${n(by + (top - by) * 0.45)} ${n(bx)},${n(by)} L${n(fx)},${n(fy)} C${n(fx + 0.5)},${n(fy + (top + h * 0.5 - fy) * 0.55)} ${n(x1)},${n(top + h * 0.15)} ${n(x1)},${n(top + h * 0.5)}`;
   } else {
-    d += ` C${n(xf + (x1 - xf) * 0.75)},${n(top)} ${n(x1)},${n(top + h * 0.2)} ${n(x1)},${n(top + h * 0.5)}`;
+    d += ` C${n(xf + (x1 - xf) * 0.75)},${n(top + (x1 - xf) * 0.75 * slope)} ${n(x1)},${n(top + h * 0.2)} ${n(x1)},${n(top + h * 0.5)}`;
   }
   d += ` C${n(x1)},${n(top + h * 0.85)} ${n(xf + wt / 2)},${n(belly - h * 0.3)} ${n(xf + wt / 2)},${n(belly)}`;
   d += ` ${footPath(xf, wb, r)} L${n(xf - wt / 2)},${n(belly + 1.4)} Q${n(xf - wt / 2)},${n(belly)} ${n(xf - wt / 2 - 1.4)},${n(belly)}`;
   d += ` C${n(xf - wt / 2 - (xf - xr - wt) * 0.3)},${n(belly + h * 0.1)} ${n(xr + wt / 2 + (xf - xr - wt) * 0.3)},${n(belly + h * 0.1)} ${n(xr + wt / 2 + 1.4)},${n(belly)}`;
   d += ` Q${n(xr + wt / 2)},${n(belly)} ${n(xr + wt / 2)},${n(belly + 1.4)} ${footPath(xr, wb, r)} L${n(xr - wt / 2)},${n(belly)}`;
-  d += ` C${n(xr - wt / 2)},${n(belly - h * 0.3)} ${n(x0)},${n(top + h * 0.85)} ${n(x0)},${n(top + h * 0.5)} C${n(x0)},${n(top + h * 0.15)} ${n(xr - (xr - x0) * 0.6)},${n(top)} ${n(xr)},${n(top)} Z`;
+  d += ` C${n(xr - wt / 2)},${n(belly - h * 0.3)} ${n(x0)},${n(top + h * 0.85)} ${n(x0)},${n(top + h * 0.5)} C${n(x0)},${n(top + h * 0.15)} ${n(xr - (xr - x0) * 0.6)},${n(top + (xr - x0) * 0.6 * slope)} ${n(xr)},${n(top)} Z`;
   return d;
 }
 // the far legs stand one step towards the front of the near ones (FAR of a leg's width): two leg columns with a clear
@@ -105,7 +109,7 @@ function subCubic(p, t0, t1) {
  * The head joined to the body: the part [t0, t1] of the head's outline that lies over the body (a cubic p) painted over
  * in the animal's colour, so the head flows into the neck with only a short tuck under the chin (no closed head loop).
  */
-const mend = (p, t0, t1, fill) => `<path d="${subCubic(p, t0, t1)}" fill="none" stroke="${fill}" stroke-width="2.8"/>`;
+const mend = (p, t0, t1, fill) => `<path d="${subCubic(p, t0, t1)}" fill="none" stroke="${fill}" stroke-width="2.8" stroke-linecap="butt"/>`;
 /**
  * A four-legged animal's body: the far legs (`far`, a shade darker), the body with its near legs in `fill`, and a cap on
  * every foot in `hoof` (or none). `over` is drawn on the body before the caps (spots, a patch).
@@ -173,7 +177,7 @@ const kalf = () =>
 ${quad({ x0: -15.5, x1: 11, top: -26.5, belly: -10, xr: -9.6, xf: 6, wt: 8.4, wb: 7.4 }, '#ffffff', '#e4dfec', HOOF,
     `<path d="M-10.5,-25 C-6,-26.9 -1,-25.5 -1,-21.1 C-1,-17.3 -6,-16.3 -8.8,-18.7 C-11,-20.7 -12.6,-23.7 -10.5,-25 Z" fill="${SPOT}" stroke="none"/>`)}
 <path d="M9.5,-33 C3.5,-36.5 -0.5,-32.5 2.5,-29.5 C4.5,-28 7.8,-29.2 9.5,-30.8 Z" fill="#ffffff"/>
-<path d="M7.5,-29 C7.5,-36.5 12.5,-40 18,-39.5 C24,-39 27.5,-34.5 27.5,-28 C27.5,-21.5 24,-16.5 17.5,-16.5 C11,-16.5 7.5,-21.5 7.5,-29 Z" fill="#ffffff"/>${mend([[17.5, -16.5], [11, -16.5], [7.5, -21.5], [7.5, -29]], 0.64, 0.72, '#ffffff')}
+<path d="M7.5,-29 C7.5,-36.5 12.5,-40 18,-39.5 C24,-39 27.5,-34.5 27.5,-28 C27.5,-21.5 24,-16.5 17.5,-16.5 C11,-16.5 7.5,-21.5 7.5,-29 Z" fill="#ffffff"/>${mend([[17.5, -16.5], [11, -16.5], [7.5, -21.5], [7.5, -29]], 0.46, 0.84, '#ffffff')}
 <path d="M11,-38 C13,-40 17,-40.4 19.5,-39.4 C17.6,-37.6 14,-36.6 11,-38 Z" fill="${SPOT}" stroke="none"/>
 <ellipse cx="21.6" cy="-20.6" rx="5.8" ry="4.2" fill="#ffb3c6"/><circle cx="19.8" cy="-20.6" r="0.9" fill="${INK}" stroke="none"/><circle cx="23.4" cy="-20.6" r="0.9" fill="${INK}" stroke="none"/>
 ${face(17.4, -31.4, eyeR(20, true))}`);
@@ -281,7 +285,7 @@ ${horseHead(25, -66, 1, [5.4, 6.2], eyeR(20))}`);
 const veulen = () =>
   G(`<path d="M-13.6,-30 C-19,-29.4 -21,-24 -19.6,-18.6 C-18.4,-15.6 -16.2,-17.4 -16,-20 C-15.6,-23 -14.6,-26 -12.6,-27.4 Z" fill="${MANE}"/>
 ${quad({ x0: -15, x1: 11, top: -30, belly: -15.5, xr: -9, xf: 6, wt: 8.6, wb: 7.6, neck: [[9.5, -37], [16.5, -33]] }, HORSE, HORSE_FAR, HOOF)}
-${horseHead(13, -41.5, 0.86, [5.4, 6.6], eyeR(17.2, true))}`);
+${horseHead(13, -41.5, 0.86, [5.8, 5.6], eyeR(17.2, true))}`);
 
 // the duckling: Mijn tuintje's duck's beak, feet and belly band (its mother, garden-art.js) on a baby's shape: a round
 // body, a big round head and a stub of a tail; the eye only, like her

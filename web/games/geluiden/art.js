@@ -28,7 +28,7 @@ export function howSvg() {
   const put = (id, x) => `<g transform="translate(${x} 88) scale(0.9)">${FARM_ART[id]}</g>`;
   return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#e9f7df"/>
 <g transform="translate(14 10) scale(1.6)" color="${INK}">${SPEAKER}</g>${waves(58, 30)}
-${put('koe', 112)}${put('varken', 176)}<path d="M96 24q0-10 9-10t9 9q0 6-7 8v5" fill="none" ${Lw(3.4)}/><circle cx="107" cy="44" r="2.6" fill="${INK}"/></svg>`;
+${put('koe', 112)}${put('varken', 180)}<path d="M96 21q0-10 9-10t9 9q0 6-7 8v5" fill="none" ${Lw(3.4)}/><circle cx="107" cy="41" r="2.6" fill="${INK}"/></svg>`;
 }
 
 /** The question's stage behind the speaker or the shadow: the farm's sun, two clouds and a far hill (Speelplek's
