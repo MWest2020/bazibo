@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-1b4b67d8c9';
+const VERSION = 'bubbels-a147ed8044';
 const ASSETS = [
   './',
   'index.html',
@@ -645,7 +645,7 @@ const HASHES = {
   './': '7907ef70fcd86d87',
   'index.html': '7907ef70fcd86d87',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '5dcf6f942a2a6c0d',
+  'css/groot.css': '07b49e8f5700d9af',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1197,15 +1197,15 @@ const HASHES = {
   'games/afval/meta.js': '90ee9e122d5ea1d7',
   'games/afval/rules.js': '6a98648ff3142df9',
   'games/afval/strings.js': '5bec475bb2e1335e',
-  'games/voeren/art.js': '09c109cd9f6cf2ed',
+  'games/voeren/art.js': '5e78aead320dc9ca',
   'games/voeren/data.js': '6a285a02152ba3e7',
   'games/voeren/meta.js': '8d67dc4ccefdbb16',
-  'games/voeren/rules.js': '54c1e0af2c0605c7',
+  'games/voeren/rules.js': 'c9650a543112570c',
   'games/voeren/strings.js': '89bc8f0994795201',
-  'games/voeren/voeren.css': '8e38bde15d12bc22',
-  'games/voeren/voeren.js': '5902c62857c0dbc6',
+  'games/voeren/voeren.css': '3f9bf0399b863e9b',
+  'games/voeren/voeren.js': '0057662cc820ae3b',
   'games/eieren/art.js': 'ad22530c05742df2',
-  'games/eieren/eieren.css': '3a4b5c0edeb69675',
+  'games/eieren/eieren.css': '48fe97d564426d5b',
   'games/eieren/eieren.js': '9b979e2cc4f77331',
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': 'c38d153ef55cdba5',
@@ -1230,7 +1230,7 @@ const HASHES = {
   'games/wiebijwie/wiebijwie.js': 'ce30104853b94ddb',
   'games/geluiden/art.js': 'dfb1524f5f83c65d',
   'games/geluiden/geluiden.css': 'c33827923e847990',
-  'games/geluiden/geluiden.js': 'ba026cf8900abfd0',
+  'games/geluiden/geluiden.js': '9b1ea8da7d9ce5f5',
   'games/geluiden/meta.js': '4af7d0e71081cc3a',
   'games/geluiden/rules.js': '5dedb3ed56585ba1',
   'games/geluiden/sounds.js': '11c91538936e413c',

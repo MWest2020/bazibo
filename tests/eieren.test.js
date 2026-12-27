@@ -100,6 +100,13 @@ test('eggs lie in the basket (Mark, 26 Dec 2026: "Boven 3 zweven ze."): 0 to 6, 
   assert.equal(eggs(basketSvg(null, 9)), 12, 'never more than six drawn');
 });
 
+test('the art: no tag with the same attribute twice', () => {
+  for (const svg of allArt()) for (const tag of svg.match(/<[a-z]+\s[^>]*>/g) || []) {
+    const names = [...tag.matchAll(/\s([a-zA-Z:-]+)=/g)].map((m) => m[1]);
+    assert.equal(new Set(names).size, names.length, tag.slice(0, 120));
+  }
+});
+
 test('every string in the eight languages, the same placeholders', () => {
   const T = allStrings();
   const keys = Object.keys(T.nl).filter((k) => k.startsWith('eieren.') || k === 'games.eieren');

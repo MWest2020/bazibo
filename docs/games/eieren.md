@@ -23,8 +23,10 @@ Behind the release flag `eieren`: `'test'` (acceptance only) since 26 Dec 2026, 
   zweven ze."): an opening with straw, and the eggs lie in it at `EGG_SPOTS` for 0 to 6 eggs: a front row whose feet are
   behind the front wall and its band, and from 4 eggs a back row a little higher on the straw, in the gaps between the
   front eggs; never above the rim or the handle (tested in `tests/eieren.test.js`). The fewer eggs, the bigger they are
-  drawn. The home tile's basket is the same drawing. On a short phone (320x568) the counting basket is as big as the yard
-  leaves room for, so its eggs and sign are never cut off at the yard's top.
+  drawn. The home tile's basket is the same drawing. The counting basket takes the room the yard leaves above the nest (at most 280 px) and its drawing
+  fits into it, so a 3-line German line, a short phone or a classroom screen never pushes it under the yard's top. The
+  basket cards are nearly opaque, so their names read easily over the farm. Sideways phones: the bar is a column on the
+  left, the yard on the left of the stage, the line and Klaar beside it.
 - The yard stands in a farm (`yardSvg`, Dieren voeren's `farmBackdropSvg` with `yard`, on the same "empty background"
   complaint): sky, hills, the henhouse's side behind the fence and the hen on the grass in front of it, the meadow's edge
   in the middle so the baskets stand on the grass. Nothing in it moves; it is drawn once.
@@ -56,4 +58,7 @@ baskets, and a counting basket never asks more eggs than the nest holds.
 
 `eieren` (`tests/smoke.py eieren`): off no tile; the tile, the menu with the locked ages offering only OK, t1-1 after its
 how-to card (a wrong basket by tap-tap, the right one by a real drag, the rest by tap-tap, 2 stars), t2-1 and t3-1 (one
-Klaar too early, one egg taken out) in the full version, axe on each kind, 320x568.
+Klaar too early, one egg taken out) in the full version, axe on each kind, 320x568. `eieren_layouts` (the review of
+#615): 390x844, 320x568, 568x320 and 844x390, sorting with two and three baskets and counting with none and all six
+eggs in: every egg, basket and Klaar on screen with a whole 48 px square to tap, nothing over the line, the counting
+sign inside the yard.

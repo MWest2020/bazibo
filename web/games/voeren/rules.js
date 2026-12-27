@@ -132,3 +132,21 @@ export const foodOf = (unit) => UNIT_FOOD[unit] || unit;
 export function starsFor(mistakes) {
   return mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
 }
+
+/**
+ * Where the things in the trough lie at 5-7, in the order they went in (Mark's mail of 26 Dec 2026 about food that
+ * floats; the review of #615): [x, row], x in item widths from the trough's middle, row 0 the front row whose feet are
+ * behind the trough's front wall. A row holds `perRow` (as many as fit side by side), the row on it one less, half a
+ * width along, so each thing there rests on two below it (as bricks): never floating, never lying on another's box, so
+ * every thing keeps its whole square to tap (tested in tests/voeren.test.js).
+ */
+export function heapSpots(count, perRow) {
+  const k = Math.max(1, Math.floor(perRow));
+  const out = [];
+  for (let row = 0; out.length < count; row++) {
+    const cap = row % 2 === 0 ? k : Math.max(1, k - 1);
+    const n = Math.min(cap, count - out.length);
+    for (let i = 0; i < n; i++) out.push([i - (n - 1) / 2, row]);
+  }
+  return out;
+}

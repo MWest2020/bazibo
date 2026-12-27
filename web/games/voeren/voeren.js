@@ -13,7 +13,7 @@
 // Saved (games.voeren): stars per round (only ever raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS } from './data.js';
-import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight } from './rules.js';
+import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight, heapSpots } from './rules.js';
 import { animalSvg, foodSvg, troughSvg, troughBackSvg, troughFrontSvg, farmBackdropSvg, countSignSvg, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -233,7 +233,9 @@ export function createVoeren(shell) {
       pen.dataset.zone = 'trough';
       pen.setAttribute('role', 'group');
       // the farm behind them; what lies in the trough lies inside it, behind its front wall
-      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal)}</span><span class="vo-trough"><span class="vo-trough-art">${troughBackSvg()}</span><span class="vo-in" role="group"></span><span class="vo-trough-front">${troughFrontSvg()}</span>${x.kind === 'count' ? `<span class="vo-sign" role="img"></span>` : ''}</span>`;
+      // (counting: the long trough, the animal standing behind it; the big animal's line is set by the stylesheet)
+      const long = x.kind === 'count';
+      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal, '', { lines: false }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}</span><span class="vo-trough"><span class="vo-trough-art">${troughBackSvg(long)}</span><span class="vo-in" role="group"></span><span class="vo-trough-front">${troughFrontSvg(long)}</span>${long ? `<span class="vo-sign" role="img"></span>` : ''}</span>`;
       scene.appendChild(pen);
       if (x.kind === 'food') {
         for (const f of x.options) {
@@ -320,11 +322,11 @@ export function createVoeren(shell) {
         // in the trough it stands on the trough's floor; in the pile it sits in the middle of its round button
         if (inside && b.parentElement !== inBox) (inBox.appendChild(b), (b.querySelector('.vo-unit-art').innerHTML = foodSvg(b.dataset.food, '', true)));
         if (!inside && b.parentElement !== pile) (pile.appendChild(b), (b.querySelector('.vo-unit-art').innerHTML = foodSvg(b.dataset.food)));
-        // a heap: what went in first lies lowest and in front, what came later behind and above it
-        b.style.zIndex = inside ? String(20 - game.trough.indexOf(k)) : '';
+        if (!inside) for (const prop of ['left', 'bottom', 'z-index']) b.style.removeProperty(prop);
         b.setAttribute('aria-label', inside ? t('voeren.outAria', { food: t(`voeren.u.${b.dataset.food}`) }) : t('voeren.inAria', { food: t(`voeren.u.${b.dataset.food}`) }));
         b.disabled = game.waiting;
       }
+      layHeap(inBox);
       // the pile keeps its order (a thing taken out goes back to its own place)
       [...pile.children].sort((a, b) => Number(a.dataset.k) - Number(b.dataset.k)).forEach((el) => pile.appendChild(el));
       inBox.setAttribute('aria-label', t('voeren.troughAria', { n: game.trough.length }));
@@ -334,6 +336,25 @@ export function createVoeren(shell) {
       $('#vo-done').disabled = game.waiting;
     }
   }
+
+  /** The trough at 5-7: what lies in it as a heap (heapSpots: first in, lowest and in front; a row on top resting on two
+   *  below it), as many side by side as fit in the trough, each its whole square to tap. */
+  function layHeap(inBox) {
+    const items = game.trough.map((k) => inBox.querySelector(`.vo-unit[data-k="${k}"]`)).filter(Boolean);
+    if (!items.length) return;
+    const u = items[0].offsetWidth || 48;
+    const spots = heapSpots(items.length, Math.floor(inBox.clientWidth / u));
+    items.forEach((b, i) => {
+      const [x, row] = spots[i];
+      b.style.left = `calc(50% + ${x * u - u / 2}px)`;
+      b.style.bottom = `${row * u}px`;
+      b.style.zIndex = String(10 - row);
+    });
+  }
+  // a turned phone: the trough is wider or narrower, so the heap is laid again
+  window.addEventListener('resize', () => {
+    if (game && !game.done && onScreen('voeren') && q()?.kind === 'count') layHeap($('#vo-scene .vo-in'));
+  });
 
   function renderDots() {
     const box = $('#vo-dots');
@@ -500,6 +521,7 @@ export function createVoeren(shell) {
     window.removeEventListener('pointercancel', onCancel);
     for (const z of document.querySelectorAll('#screen-voeren [data-zone].over')) z.classList.remove('over');
     d.el.classList.remove('held');
+    d.el.style.removeProperty('z-index');
     if (!d.moved) return;
     dragEnded = performance.now();
     dragged = d.el;
@@ -520,6 +542,7 @@ export function createVoeren(shell) {
     if (!drag.moved) {
       drag.moved = true;
       drag.el.classList.add('held');
+      drag.el.style.zIndex = '30'; // over everything on its way (the heap in the trough too)
     }
     e.preventDefault();
     drag.el.style.transform = `translate(${dx}px, ${dy}px)`;

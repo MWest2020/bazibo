@@ -52,17 +52,20 @@
 .vo-trough-art { display: block; width: 100%; aspect-ratio: 62 / 24; }
 .vo-trough .vo-trough-art { aspect-ratio: 62 / 26; }
 .vo-trough-art svg, .vo-trough-front svg { width: 100%; height: 100%; display: block; }
-/* what is in the trough lies inside it: its foot behind the front wall (troughFrontSvg, over it, taps go through), big
-   enough to see what it is, wrapping upwards as a heap */
-.vo-in { position: absolute; left: 4%; right: 4%; bottom: 63%; display: flex; flex-wrap: wrap-reverse; justify-content: center; align-items: flex-end; gap: 0 2px; min-height: 24px; }
-.vo-in > .vo-unit-art { width: 50%; aspect-ratio: 1; }
+.vo-trough .vo-trough-art { pointer-events: none; }
+/* what is in the trough lies inside it: its foot behind the front wall (troughFrontSvg over it; taps go through it), at
+   TROUGH_FOOT of the trough's height. Its own stacking layer (z-index 0), so the front wall and the sign stay over it. */
+.vo-in { position: absolute; left: 0; right: 0; bottom: 63.5%; height: 0; z-index: 0; }
+.vo-in > .vo-unit-art { position: absolute; left: 25%; bottom: 0; width: 50%; aspect-ratio: 1; }
 .vo-trough-front { position: absolute; inset: 0; pointer-events: none; }
 /* the number's sign on the trough's front wall, where it never covers what lies in the trough */
-.vo-sign { position: absolute; bottom: 10%; left: 50%; width: 26%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
-/* counting: a smaller animal and a wider trough, so three things lie side by side in it (48 px each) */
-.vo-k-count .vo-animal-art.big { width: 50%; }
-.vo-k-count .vo-trough { width: 54%; }
-.vo-k-count .vo-in { left: 0; right: 0; }
+.vo-sign { position: absolute; bottom: 9%; left: 50%; height: 62%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+/* counting: the animal behind its long trough, so up to six things lie side by side in it (48 px each, heapSpots) */
+/* (its drawing stands on its box's bottom, preserveAspectRatio xMidYMax: voeren.js; the box by the pen's width and height,
+   so a low pen on a short phone keeps the animal inside it) */
+.vo-k-count .vo-animal-art.big { position: absolute; left: 6%; bottom: 30%; width: 44%; height: 56%; }
+.vo-k-count .vo-trough { width: 88%; margin-left: 0; }
+.vo-k-count .vo-trough .vo-trough-art { aspect-ratio: 122 / 26; }
 .vo-sign svg { width: 100%; height: 100%; display: block; }
 
 .vo-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
@@ -109,10 +112,11 @@
 /* the pile at 5-7: round buttons, five a row, the food big in them (64 px, smaller on a narrow phone, never under 48) */
 .vo-options.vo-k-count { --vo-u: clamp(48px, calc((100vw - 64px) / 5), 64px); display: grid; grid-template-columns: repeat(5, var(--vo-u)); justify-content: center; gap: 8px; }
 .vo-unit { width: var(--vo-u, 64px); height: var(--vo-u, 64px); padding: 5px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
-/* in the trough a heap: each row a little into the one below it (the earlier one in front, voeren.js), so nothing floats
-   over the trough; a thing still shows at least 48 x 36 px to tap */
-.vo-in .vo-unit { width: 48px; height: 48px; padding: 1px; margin-top: -12px; background: transparent; box-shadow: none; }
+/* in the trough: a heap of whole 48 px squares (voeren.js layHeap places them; the front row lowest and in front) */
+.vo-in .vo-unit { position: absolute; width: 48px; height: 48px; padding: 1px; border-radius: 0; background: transparent; box-shadow: none; }
 .vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
+/* a flat thing in the trough is drawn wider than its square (foodSvg foot): its drawing never takes a tap */
+.vo-in .vo-unit svg { overflow: visible; pointer-events: none; }
 .vo-done { flex: none; min-width: 200px; margin-top: 12px; }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -122,10 +126,25 @@
 @keyframes vo-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-10%); } 60% { transform: translateY(0); } 78% { transform: translateY(-3%); } }
 @keyframes vo-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
 
+/* sideways phones: the bar a column on the left (as Dogudoku's and Klok kijken's), the farm on the left of the stage and
+   the line, the choices and Klaar beside it, so nothing covers the line and Klaar stays on screen */
 @media (orientation: landscape) and (max-height: 520px) {
-  #vo-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; align-items: center; }
-  .vo-say, #vo-dots { grid-column: 1 / -1; }
-  .vo-scene { grid-row: 3; grid-column: 1; height: 100%; }
-  .vo-options { grid-row: 3; grid-column: 2; }
-  .vo-done { grid-row: 4; grid-column: 1 / -1; justify-self: center; }
+  #screen-voeren { flex-direction: row; }
+  #screen-voeren .dogu-hud { max-width: 120px; }
+  #vo-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "scene say" "scene dots" "scene opts" "scene done"; align-items: start; gap: 6px 12px; padding: 8px 12px; }
+  .vo-say { grid-area: say; min-height: 0; padding: 6px 10px; }
+  #vo-dots { grid-area: dots; justify-self: center; }
+  .vo-scene { grid-area: scene; height: 100%; align-self: stretch; }
+  .vo-scene.vo-k-animal { align-self: stretch; max-height: none; }
+  .vo-options { grid-area: opts; align-self: center; }
+  #vo-done { grid-area: done; justify-self: stretch; width: 100%; min-width: 0; padding: 0 12px; margin: 0; }
+  .vo-card { width: clamp(108px, 38vmin, 200px); }
+  .vo-food, .vo-animal-btn { min-height: 0; }
+  .vo-card-art { width: min(100%, 84px); }
+  .vo-animal-btn .vo-animal-art { height: 52px; }
+  .vo-options.vo-k-count { --vo-u: 56px; grid-template-columns: repeat(auto-fill, var(--vo-u)); gap: 6px; }
+}
+@media (orientation: landscape) and (max-height: 360px) {
+  .vo-options.vo-k-count { --vo-u: 48px; }
+  #vo-done { min-height: 52px; font-size: 1.4rem; }
 }

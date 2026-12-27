@@ -18,25 +18,35 @@ const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART
 const LINE_REF = 61;
 const lineFor = (inner, f) => inner.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${+(+w * f).toFixed(2)}"`);
 
-/** An animal, standing on the bottom of its svg, its outline as heavy as every other animal's at the same size. */
-export function animalSvg(id, cls = '') {
+/** An animal, standing on the bottom of its svg, its outline as heavy as every other animal's at the same size. With
+ *  `lines: false` its strokes stay as drawn: for a big animal whose stylesheet sets one px line itself (non-scaling
+ *  stroke: the pen's animal, Boerderijgeluiden's shadow), where scaled widths would fight that. */
+export function animalSvg(id, cls = '', { lines = true } = {}) {
   const a = art(id);
   if (!a) return svg([0, 0, 10, 10], '', cls);
   const b = box(a[1], 2);
   const s = Math.max(b[3], b[2] / 1.4);
-  return svg(b, lineFor(a[0], s / LINE_REF), cls);
+  return svg(b, lines ? lineFor(a[0], s / LINE_REF) : a[0], cls);
 }
 
-/** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle,
- *  or with `foot` standing on the square's bottom edge (what lies in the trough: on its floor, never floating). */
+/** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle.
+ *  With `foot`, what lies in the trough: standing on the square's bottom edge (on the trough's floor, never floating),
+ *  and drawn by its height (about 0.9 of the square), a flat one (a bone, a hay bale) wider than its square, so a heap
+ *  of flat things still lies close; the drawing may reach over its neighbours' squares, its tap stays its own square. */
 export function foodSvg(id, cls = '', foot = false) {
   const a = art(id);
   if (!a) return svg([0, 0, 10, 10], '', cls);
   const fr = a[1];
-  const s = Math.max(fr[2] - fr[0], fr[3] - fr[1]) + 3; // a thin margin for the outline: the food as big as its card allows
+  const w = fr[2] - fr[0];
+  const h = fr[3] - fr[1];
   const cx = (fr[0] + fr[2]) / 2;
+  if (foot) {
+    const s = Math.max(h * 1.06, w * 0.72) + 2;
+    return svg([cx - s / 2, fr[3] + 1 - s, s, s], a[0], cls);
+  }
+  const s = Math.max(w, h) + 3; // a thin margin for the outline: the food as big as its card allows
   const cy = (fr[1] + fr[3]) / 2;
-  return svg([cx - s / 2, foot ? fr[3] + 1.5 - s : cy - s / 2, s, s], a[0], cls);
+  return svg([cx - s / 2, cy - s / 2, s, s], a[0], cls);
 }
 
 /** The trough, standing on the bottom of its svg. */
@@ -44,22 +54,35 @@ export const troughSvg = (cls = '') => farmSvg('bak', cls);
 
 // The pen's trough in two layers, so what lies in it lies inside (Mark's mail of 26 Dec 2026): its back (the far wall
 // a little higher, the inside, the legs) under the food, its front wall over the food's foot. Both in the same box.
-const TROUGH_VB = [-31, -25, 62, 26];
+// `long`: the long trough of counting (5-7), the animal standing behind it, so up to six things lie side by side.
 const G = (inner, w = 2) => `<g stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
-const FACE = 'M-29,-20 H29 L24,-4 H-24 Z';
+const half = (long) => (long ? 59 : 29); // half the trough's top edge
+const troughVb = (long) => [-half(long) - 2, -25, 2 * half(long) + 4, 26];
+const face = (long) => `M${-half(long)},-20 H${half(long)} L${half(long) - 5},-4 H${5 - half(long)} Z`;
 /** The trough's back: the far wall, the dark inside, the legs (and the front, for when nothing lies in it). */
-export const troughBackSvg = () => svg(TROUGH_VB, G(`<path d="M-26,-4 V-1 M26,-4 V-1" fill="none" stroke-width="4"/><path d="M-27.5,-20 L-26,-23.6 H26 L27.5,-20 Z" fill="#a06e48"/><path d="M-25,-21.8 H25" fill="none" stroke="#8c5d3c" stroke-width="1.6"/><path d="${FACE}" fill="#c98a5a"/>`));
+export const troughBackSvg = (long = false) => {
+  const h = half(long);
+  return svg(troughVb(long), G(`<path d="M${3 - h},-4 V-1 M${h - 3},-4 V-1" fill="none" stroke-width="4"/><path d="M${1.5 - h},-20 L${3 - h},-23.6 H${h - 3} L${h - 1.5},-20 Z" fill="#a06e48"/><path d="M${4 - h},-21.8 H${h - 4}" fill="none" stroke="#8c5d3c" stroke-width="1.6"/><path d="${face(long)}" fill="#c98a5a"/>`));
+};
 /** The trough's front wall, drawn over what lies in it (its foot hides behind it). */
-export const troughFrontSvg = () => svg(TROUGH_VB, G(`<path d="${FACE}" fill="#c98a5a"/><path d="M-25,-15 H25 M-23,-9 H23" fill="none" stroke="#a06e48" stroke-width="1.8"/><path d="M-29,-20 H29" fill="none" stroke="#e2b07a" stroke-width="2"/><path d="${FACE}" fill="none"/>`));
+export const troughFrontSvg = (long = false) => {
+  const h = half(long);
+  return svg(troughVb(long), G(`<path d="${face(long)}" fill="#c98a5a"/><path d="M${4 - h},-15 H${h - 4} M${6 - h},-9 H${h - 6}" fill="none" stroke="#a06e48" stroke-width="1.8"/><path d="M${-h},-20 H${h}" fill="none" stroke="#e2b07a" stroke-width="2"/><path d="${face(long)}" fill="none"/>`));
+};
+/** Where the trough's rim and the foot of what lies in it are, as parts of the trough svg's height from its bottom
+ *  (the box runs from y -25 to 1; the rim at -20; a foot 4.5 units below the rim, behind the front wall). */
+export const TROUGH_RIM = 21 / 26;
+export const TROUGH_FOOT = 16.5 / 26;
 
-const LS = `stroke="${INK}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"`;
+const LSW = (w) => `stroke="${INK}" stroke-width="${w}" stroke-linejoin="round" stroke-linecap="round"`;
+const LS = LSW(2.5);
 /** The henhouse's side (Speelplek's henhouse: planks, a blue roof, a door with its round hole, a ramp), on `ground`. */
 function henhouse(ground) {
   const x = 232;
   const w = 100;
   const top = ground - 84;
-  return `<path d="M${x + 10} ${ground - 26}V${ground}M${x + w - 10} ${ground - 26}V${ground}" ${LS} stroke-width="5"/><path d="M${x + 10} ${ground - 26}V${ground}M${x + w - 10} ${ground - 26}V${ground}" stroke="#a06e48" stroke-width="2.4"/>
-<path d="M${x - 26} ${ground}L${x + 6} ${ground - 30}" ${LS} stroke-width="7"/><path d="M${x - 26} ${ground}L${x + 6} ${ground - 30}" stroke="#e9c38a" stroke-width="3.6"/>
+  return `<path d="M${x + 10} ${ground - 26}V${ground}M${x + w - 10} ${ground - 26}V${ground}" ${LSW(5)}/><path d="M${x + 10} ${ground - 26}V${ground}M${x + w - 10} ${ground - 26}V${ground}" stroke="#a06e48" stroke-width="2.4"/>
+<path d="M${x - 26} ${ground}L${x + 6} ${ground - 30}" ${LSW(7)}/><path d="M${x - 26} ${ground}L${x + 6} ${ground - 30}" stroke="#e9c38a" stroke-width="3.6"/>
 <rect x="${x}" y="${top + 24}" width="${w}" height="${58}" rx="3" fill="#f4c27a" ${LS}/>${[1, 2, 3].map((k) => `<path d="M${x + 2} ${top + 24 + k * 14.5}H${x + w - 2}" stroke="#d9a05a" stroke-width="2"/>`).join('')}
 <path d="M${x - 8} ${top + 28}L${x + w / 2} ${top - 4}L${x + w + 8} ${top + 28}Z" fill="#7f9ccf" ${LS}/>
 <rect x="${x + 14}" y="${top + 34}" width="${w - 28}" height="40" rx="4" fill="#e9a85a" ${LS}/><path d="M${x + w / 2 - 9} ${top + 74}v-14a9 9 0 0 1 18 0v14z" fill="#5a3d28" ${LT}/><circle cx="${x + w - 24}" cy="${top + 52}" r="2.8" fill="#ffd166" ${LT}/>`;
@@ -68,8 +91,8 @@ function henhouse(ground) {
 /** The farm behind the animal and its food (Mark's mail of 26 Dec 2026: "de achtergrond bij het eten of dier echt
  *  leeg"), in Speelplek's farm style and colours (speelplek/art.js farmScene): sky with the sun and clouds, hills far
  *  off, the red barn's side on the right, a tree, the meadow's fence low behind the animal's body (its head against
- *  the sky and the hills), tufts of grass. 400 x 360, cut evenly at the sides or at the top and bottom, so a low wide
- *  pen still shows the fence and the barn. Nothing in it moves.
+ *  the sky and the hills), tufts of grass. 400 x 360, cut evenly at the sides or at the top (never the meadow the
+ *  animal and the trough stand on). Nothing in it moves.
  *  Eieren rapen's yard draws the same farm (`yard`): taller (400 x 600, the meadow's edge in the middle, so its baskets
  *  stand on the grass), the henhouse's side in place of the barn and the hen on the grass beside its ramp. */
 export function farmBackdropSvg({ yard = false } = {}) {
@@ -92,7 +115,7 @@ export function farmBackdropSvg({ yard = false } = {}) {
 ${yard ? henhouse(ground) : barn}${tree}
 <path d="M0 250Q120 238 220 248T400 244V360H0Z" fill="#a7dc92"/>${posts}${rails}
 <path d="M0 258Q200 248 400 256" fill="none" stroke="#86c56f" stroke-width="4"/>${tufts}${yard ? `<g transform="translate(168 286) scale(1.7)">${FARM_ART.kip}</g>` : ''}`;
-  if (!yard) return `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="360" fill="#cdeefc"/>
+  if (!yard) return `<svg viewBox="0 0 400 360" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><rect width="400" height="360" fill="#cdeefc"/>
 ${inner}</svg>`;
   // the yard: 50 more sky above, the meadow on down to 600
   return `<svg viewBox="0 0 400 600" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="400" height="600" fill="#cdeefc"/><rect y="400" width="400" height="200" fill="#a7dc92"/>
@@ -125,5 +148,5 @@ ${put('koe', 140, 90, 1.1)}${put('bak', 182, 94, 0.7)}${put('hooi', 40, 70, 0.9)
 
 /** Every drawing this game makes, for the tests. */
 export function allArt(animals, foods, units) {
-  return [tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), farmBackdropSvg(), farmBackdropSvg({ yard: true }), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
+  return [tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), troughBackSvg(true), troughFrontSvg(true), farmBackdropSvg(), farmBackdropSvg({ yard: true }), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
 }

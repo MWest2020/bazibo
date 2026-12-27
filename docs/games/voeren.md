@@ -26,10 +26,15 @@ Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, 
   the top, never the meadow). No hay bale in it, since hay is one of the foods. The food is big: a card's picture up to
   104 px, the 4-5 food card up to 220 px, the pile's round buttons 64 px (five a row, down to 48 px on a 320 px phone),
   48 px in the trough. What lies in the trough lies inside it: the trough is drawn in two layers (`troughBackSvg` under
-  the food, `troughFrontSvg` over its foot, taps go through). At 5-7 the animal is a little smaller and the trough wider,
-  so three things lie side by side; the die sign hangs on the trough's front wall, where it never covers the food.
+  the food, `troughFrontSvg` over its foot, taps go through). At 5-7 the animal stands behind a long trough, and what is
+  in it lies as a heap (`heapSpots` in `rules.js`, tested): as many 48 px squares side by side as fit, the row on top one
+  fewer and half a square along, so each thing rests on two below it; no square lies on another, so each keeps its whole
+  square to tap; the first in lies lowest and in front. The die sign hangs on the trough's front wall, where it never
+  covers the food. Sideways phones: the bar is a column on the left, the farm on the left of the stage, the line, the
+  choices and Klaar beside it (the pile in 56 px buttons, 48 px below 360 px height).
   Every animal's outline is as heavy as every other's on the buttons (`animalSvg` multiplies an animal's stroke widths by
-  its box height over the cow's, `LINE_REF`; Boerderijgeluiden draws its animals with it too).
+  its box height over the cow's, `LINE_REF`; Boerderijgeluiden draws its animals with it too). The pen's big animal and
+  Boerderijgeluiden's shadow take `{ lines: false }`: their stylesheet sets one 3 px line (non-scaling stroke).
 - Six rounds of six questions per age; the dots under the line count them. Stars count mistakes only (once per
   question): three without, two with one or two, one with more. The end card offers the next round, again and the
   rounds; never a new round by itself.
@@ -75,4 +80,6 @@ every option in turn, and 400 generated rounds per age; counting always has enou
 `voeren` (`tests/smoke.py voeren`): off no tile; the tile, the menu with the locked ages in the fold offering only OK,
 t1-1 with its how-to card (a wrong food by a real tap, the right one by a real drag, the rest by taps, 2 stars), t2-1
 (a drag to an animal) and t3-1 (counting by taps, one Klaar too early, one taken out again) in the full version, axe on
-each kind, and 320x568 with every button on screen and 44 px or more.
+each kind, and 320x568 with every button on screen and 44 px or more. `voeren_layouts` (the review of #615): 390x844,
+320x568, 568x320 and 844x390, each age, and 5-7 with the trough empty, with 6 and with all 11 in it: every button on
+screen with a whole 48 px square that `elementFromPoint` hits (nothing over it), and nothing over the line.
