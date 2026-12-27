@@ -16,9 +16,11 @@
 //   between, as a picture book draws them: no far legs behind them (a darker far leg beside each near one read as a
 //   double outline at card size, the art reviews of 27 Dec 2026); a round head over the front, joined to the body by
 //   `mend()` (only a short tuck under the chin, no closed head loop; no capsule body, wedge neck or wedge head);
-// - one leg and foot: tapering a little to a round foot on y = -1 (`legShape()`), never a straight peg or a stilt; the
-//   hoofed animals (cow, horse, pig, sheep and their young) wear a cap of the same shape on every foot (`hoofShape()`),
-//   the dog and the cat none; a bird's leg and foot are one orange shape in the ink outline (`birdFoot()`, as Mijn
+// - one leg and foot (`legRun()`): full at the top, tapering in one soft curve to an ankle and a round foot on y = -1,
+//   at a very slight angle (the hind foot a little back, the front foot a little forward), never a straight tube, peg or
+//   stilt (agy's art review of 27 Dec 2026); the hoofed animals (cow, horse, pig, sheep and their young) wear a cap below
+//   the ankle on every foot (`hoofShape()`, the leg's own foot), the horse and the foal on a slimmer cannon; the dog and
+//   the cat stand on a small round paw, its toe a little forward; a bird's leg and foot are one orange shape in the ink outline (`birdFoot()`, as Mijn
 //   tuintje's duck's feet);
 // - one face: the eye (ink with a white light up front) sized by `eyeR()`: 0.13 of the smaller side of the head's box, a
 //   young one's 0.155 (a baby's bigger eye); the four-legged animals add the cheek below and behind it at 0.8 of its size
@@ -49,27 +51,59 @@ const shine = (d) => `<path d="${d}" fill="none" stroke="#ffffff" opacity="0.55"
 const tube = (d, w, fill) => `<path d="${d}" fill="none" stroke-width="${n(w + 4)}"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${n(w)}"/>`;
 
 // ---------- the one body for every four-legged animal ----------
-// A leg: from its top (yt, hidden in the body) wt wide, tapering to wb at a round foot on y = -1. The two legs are part
-// of the body's one silhouette (bodyShape; the sheep's, under the fleece: legShape); no far legs behind them. Hoofed
-// animals wear a dark cap on every foot (hoofShape), the dog and the cat none: the same leg and foot on all of them,
-// never a peg or a stilt.
-const footPath = (x, wb, r) => `L${n(x + wb / 2)},${n(-1 - r)} Q${n(x + wb / 2)},-1 ${n(x + wb / 2 - r)},-1 L${n(x - wb / 2 + r)},-1 Q${n(x - wb / 2)},-1 ${n(x - wb / 2)},${n(-1 - r)}`;
-const legShape = (x, yt, wt, wb) => `M${n(x + wt / 2)},${n(yt)} ${footPath(x, wb, wb * 0.45)} L${n(x - wt / 2)},${n(yt)} Z`;
-function hoofShape(x, yt, wt, wb, hh) {
-  const r = wb * 0.45;
-  const y = -1 - hh;
-  const k = (-1 - r - y) / (-1 - r - yt);
-  const hw = wb / 2 + (wt / 2 - wb / 2) * k;
-  return `M${n(x + hw)},${n(y)} ${footPath(x, wb, r)} L${n(x - hw)},${n(y)} Q${n(x)},${n(y - 1.2)} ${n(x + hw)},${n(y)} Z`;
+// A leg: from its top (yt, hidden in the body) wt wide down to its foot on y = -1, wb wide. Never a straight tube: full
+// at the top, it tapers in one soft curve to an ankle (`ank` of the foot's width) a foot's height above the ground, and
+// the foot stands a little back (the hind leg) or forward (the front leg) of its top (`dx`), a very slight angle, so the
+// animal stands planted. Hoofed animals wear a dark cap on every foot below the ankle (hoofShape: the same curve, so the
+// cap fits the leg), the horse and the foal on a slimmer cannon (`ank` lower); the dog and the cat stand on a small round
+// paw, its toe a little forward (`paw`). The two legs are part of the body's one silhouette (bodyShape; the sheep's,
+// under the fleece: legShape); no far legs behind them.
+const ANK = 0.84;
+/** A leg's foot: its centre (xa), the ankle's half-width (c) and height (yA), and the round of its corners (r). */
+function legFoot(x, yt, wb, o = {}) {
+  const paw = !!o.paw;
+  const hh = paw ? wb * 0.6 : Math.min(4.2, (-1 - yt) * 0.3);
+  return { paw, xa: x + (o.dx || 0), c: (wb / 2) * (o.ank || (paw ? 0.8 : ANK)), yA: -1 - hh, hh, r: Math.min(wb * 0.45, hh * 0.8) };
 }
+/** The foot below the ankle, from (xa + c, yA) round to (xa - c, yA): a hoof's flat bottom with round corners, or a paw. */
+function footPath(wb, f) {
+  const { xa, c, yA, hh, r } = f;
+  if (f.paw) {
+    const tx = xa + wb / 2 + wb * 0.16; // the toe, a little forward
+    const pr = hh * 0.85;
+    const hx = xa - wb / 2 + 0.2; // the heel
+    const hr = hh * 0.55;
+    return `C${n(xa + c)},${n(yA + hh * 0.4)} ${n(tx)},${n(-1 - pr * 1.3)} ${n(tx)},${n(-1 - pr * 0.6)} Q${n(tx)},-1 ${n(tx - pr)},-1 L${n(hx + hr)},-1 Q${n(hx)},-1 ${n(hx)},${n(-1 - hr)} C${n(hx)},${n(yA + hh * 0.3)} ${n(xa - c)},${n(yA + hh * 0.3)} ${n(xa - c)},${n(yA)}`;
+  }
+  return `L${n(xa + wb / 2)},${n(-1 - r)} Q${n(xa + wb / 2)},-1 ${n(xa + wb / 2 - r)},-1 L${n(xa - wb / 2 + r)},-1 Q${n(xa - wb / 2)},-1 ${n(xa - wb / 2)},${n(-1 - r)} L${n(xa - c)},${n(yA)}`;
+}
+/**
+ * One leg as a run of the outline: from its front top (x + wt/2, yf) down its front in a gentle taper, round its foot,
+ * and up its back to (x - wt/2, yb).
+ */
+function legRun(x, yf, yb, yt, wt, wb, o) {
+  const f = legFoot(x, yt, wb, o);
+  const { xa, c, yA } = f;
+  return `C${n(x + wt / 2)},${n(yf + (yA - yf) * 0.45)} ${n(xa + c)},${n(yA - (yA - yf) * 0.3)} ${n(xa + c)},${n(yA)} ${footPath(wb, f)} C${n(xa - c)},${n(yA - (yA - yb) * 0.3)} ${n(x - wt / 2)},${n(yb + (yA - yb) * 0.45)} ${n(x - wt / 2)},${n(yb)}`;
+}
+const legShape = (x, yt, wt, wb, o) => `M${n(x + wt / 2)},${n(yt)} ${legRun(x, yt, yt, yt, wt, wb, o)} Z`;
+/** A hoof's cap: the leg's own foot below the ankle, its top a soft curve. */
+function hoofShape(x, yt, wb, o) {
+  const f = legFoot(x, yt, wb, o);
+  return `M${n(f.xa + f.c)},${n(f.yA)} ${footPath(wb, f)} Q${n(f.xa)},${n(f.yA - 1.2)} ${n(f.xa + f.c)},${n(f.yA)} Z`;
+}
+/** The legs' slight angle: the hind foot a little back, the front foot a little forward, by the leg's length. */
+const stance = (yt, o = {}) => ({ ...o, rear: { ...o, dx: o.dxr ?? -0.035 * (-1 - yt) }, front: { ...o, dx: o.dxf ?? 0.02 * (-1 - yt) } });
+
 /**
  * The body and its two legs as one soft silhouette: the rump at x0, the chest at x1, the back at `top`, the belly at
  * `belly`, the rear leg at xr and the front leg at xf. `neck` ([[bx, by], [fx, fy]]): the neck goes up to its top's back
- * and front points, under the head (the horse and the foal).
+ * and front points, under the head (the horse and the foal). `leg`: the legs' options (legFoot: `ank`, `paw`; `dxr`, `dxf`
+ * to set the stance's angle).
  */
-function bodyShape({ x0, x1, top, belly, xr, xf, wt, wb, neck = null }) {
+function bodyShape({ x0, x1, top, belly, xr, xf, wt, wb, neck = null, leg = {} }) {
   const h = belly - top;
-  const r = wb * 0.45;
+  const st = stance(belly, leg);
   // the back's slope at xr and xf (it rises a little towards the middle); the rump and the shoulder meet it on that
   // slope, so the back line has no corner
   const slope = (h * 0.06) / ((xf - xr) / 3);
@@ -81,9 +115,9 @@ function bodyShape({ x0, x1, top, belly, xr, xf, wt, wb, neck = null }) {
     d += ` C${n(xf + (x1 - xf) * 0.75)},${n(top + (x1 - xf) * 0.75 * slope)} ${n(x1)},${n(top + h * 0.2)} ${n(x1)},${n(top + h * 0.5)}`;
   }
   d += ` C${n(x1)},${n(top + h * 0.85)} ${n(xf + wt / 2)},${n(belly - h * 0.3)} ${n(xf + wt / 2)},${n(belly)}`;
-  d += ` ${footPath(xf, wb, r)} L${n(xf - wt / 2)},${n(belly + 1.4)} Q${n(xf - wt / 2)},${n(belly)} ${n(xf - wt / 2 - 1.4)},${n(belly)}`;
+  d += ` ${legRun(xf, belly, belly + 1.4, belly, wt, wb, st.front)} Q${n(xf - wt / 2)},${n(belly)} ${n(xf - wt / 2 - 1.4)},${n(belly)}`;
   d += ` C${n(xf - wt / 2 - (xf - xr - wt) * 0.3)},${n(belly + h * 0.1)} ${n(xr + wt / 2 + (xf - xr - wt) * 0.3)},${n(belly + h * 0.1)} ${n(xr + wt / 2 + 1.4)},${n(belly)}`;
-  d += ` Q${n(xr + wt / 2)},${n(belly)} ${n(xr + wt / 2)},${n(belly + 1.4)} ${footPath(xr, wb, r)} L${n(xr - wt / 2)},${n(belly)}`;
+  d += ` Q${n(xr + wt / 2)},${n(belly)} ${n(xr + wt / 2)},${n(belly + 1.4)} ${legRun(xr, belly + 1.4, belly, belly, wt, wb, st.rear)}`;
   d += ` C${n(xr - wt / 2)},${n(belly - h * 0.3)} ${n(x0)},${n(top + h * 0.85)} ${n(x0)},${n(top + h * 0.5)} C${n(x0)},${n(top + h * 0.15)} ${n(xr - (xr - x0) * 0.6)},${n(top + (xr - x0) * 0.6 * slope)} ${n(xr)},${n(top)} Z`;
   return d;
 }
@@ -110,9 +144,9 @@ const mend = (p, t0, t1, fill) => `<path d="${subCubic(p, t0, t1)}" fill="none" 
  * is drawn on the body before the caps (spots, a patch).
  */
 function quad(b, fill, hoof = null, over = '') {
-  const { belly, xr, xf, wt, wb } = b;
-  const hh = Math.min(4.2, (-1 - belly) * 0.3);
-  const caps = hoof ? [xr, xf].map((x) => `<path d="${hoofShape(x, belly, wt, wb, hh)}" fill="${hoof}"/>`).join('') : '';
+  const { belly, xr, xf, wb, leg = {} } = b;
+  const st = stance(belly, leg);
+  const caps = hoof ? [[xr, st.rear], [xf, st.front]].map(([x, o]) => `<path d="${hoofShape(x, belly, wb, o)}" fill="${hoof}"/>`).join('') : '';
   return `<path d="${bodyShape(b)}" fill="${fill}"/>${over}${caps}`;
 }
 
@@ -185,9 +219,9 @@ const SHEEP_FACE = '#a499b8';
 const SHEEP_LEG = '#8c81a2';
 /** The sheep's and the lamb's legs: the one leg (legShape) with its dark cap, two of them as on every animal. */
 const sheepLegs = (xr, xf, top, wt, wb) => {
-  const hh = Math.min(4.2, (-1 - top) * 0.3);
-  const one = (x, fill) => `<path d="${legShape(x, top, wt, wb)}" fill="${fill}"/><path d="${hoofShape(x, top, wt, wb, hh)}" fill="${HOOF}"/>`;
-  return `${one(xr, SHEEP_LEG)}${one(xf, SHEEP_LEG)}`;
+  const st = stance(top);
+  const one = (x, o) => `<path d="${legShape(x, top, wt, wb, o)}" fill="${SHEEP_LEG}"/><path d="${hoofShape(x, top, wb, o)}" fill="${HOOF}"/>`;
+  return `${one(xr, st.rear)}${one(xf, st.front)}`;
 };
 
 const schaap = () =>
@@ -265,14 +299,14 @@ const horseHead = (px, py, s, eyeAt, r) => `<path d="${place(H_EAR, s, px, py)}"
 // the horse: one soft body with its neck, the long head, the mane and the tail in dark brown
 const paard = () =>
   G(`<path d="M-29,-46 C-37,-42 -38,-30 -34,-20 C-31,-24 -29.5,-32 -27,-37 Z" fill="${MANE}"/>
-${quad({ x0: -31, x1: 23, top: -48, belly: -24.5, xr: -19, xf: 12, wt: 9.6, wb: 8.2, neck: [[19, -62], [28, -55]] }, HORSE, HOOF)}
+${quad({ x0: -31, x1: 23, top: -48, belly: -24.5, xr: -19, xf: 12, wt: 9.8, wb: 7.6, neck: [[19, -62], [28, -55]], leg: { ank: 0.68 } }, HORSE, HOOF)}
 ${horseHead(25, -66, 1, [5.4, 6.2], eyeR(20))}`);
 
 // the foal: the horse's colours and head made young (a bigger head for its body, a big eye), a short round body, a
 // short neck, short thick legs and a tuft of a tail
 const veulen = () =>
   G(`<path d="M-13.6,-30 C-19,-29.4 -21,-24 -19.6,-18.6 C-18.4,-15.6 -16.2,-17.4 -16,-20 C-15.6,-23 -14.6,-26 -12.6,-27.4 Z" fill="${MANE}"/>
-${quad({ x0: -15, x1: 11, top: -30, belly: -15.5, xr: -9, xf: 6, wt: 8.6, wb: 7.6, neck: [[9.5, -37], [16.5, -33]] }, HORSE, HOOF)}
+${quad({ x0: -15, x1: 11, top: -30, belly: -15.5, xr: -9, xf: 6, wt: 8.6, wb: 7.6, neck: [[9.5, -37], [16.5, -33]], leg: { ank: 0.7 } }, HORSE, HOOF)}
 ${horseHead(13, -41.5, 0.86, [5.8, 5.6], eyeR(17.2, true))}`);
 
 // the duckling: Mijn tuintje's duck's beak, feet and belly band (its mother, garden-art.js) on a baby's shape: a round
@@ -342,7 +376,7 @@ const gras = () =>
 const DOG = '#c98a5a';
 const hond = () =>
   G(`${tube('M-20,-26 C-26,-29 -27.5,-36 -24.5,-40', 2.4, DOG)}
-${quad({ x0: -22, x1: 16, top: -33, belly: -16, xr: -13, xf: 8, wt: 8, wb: 7.4 }, DOG, null,
+${quad({ x0: -22, x1: 16, top: -33, belly: -16, xr: -13, xf: 8, wt: 8, wb: 7.4, leg: { paw: true } }, DOG, null,
     `<path d="M9.6,-29 C12.8,-28.6 15.4,-26.6 15.8,-23.4 C14.8,-20.2 12,-19.2 9.6,-20.6 C8.2,-23 8.2,-26.6 9.6,-29 Z" fill="#f1dcc4" stroke="none"/>`)}
 <path d="M10,-32 C10,-39 14.6,-43 20,-42.6 C25.4,-42.2 28.6,-38.4 28.6,-33 C28.6,-28 25.6,-24.4 20.4,-24.4 C14.6,-24.4 10,-27 10,-32 Z" fill="${DOG}"/>${mend([[20.4, -24.4], [14.6, -24.4], [10, -27], [10, -32]], 0.42, 0.93, DOG)}
 <path d="M22.4,-31.4 C25.4,-32.6 29.4,-32.4 30.8,-30 C31.8,-27.6 29.4,-25 25.6,-25 C23,-25 21.8,-27 22.4,-31.4 Z" fill="#f1dcc4"/><ellipse cx="29.6" cy="-30.8" rx="1.8" ry="1.5" fill="${INK}" stroke="none"/>
@@ -352,7 +386,7 @@ ${face(20.2, -35.2, eyeR(18.6))}`);
 const CAT = '#a7a1b8';
 const kat = () =>
   G(`<path d="M-17,-18 C-25,-19 -26.5,-31 -21,-36 C-19.6,-32 -20.6,-26 -15,-23" fill="${CAT}"/>
-${quad({ x0: -19, x1: 13, top: -28, belly: -13, xr: -11, xf: 6.5, wt: 7, wb: 6.6 }, CAT, null,
+${quad({ x0: -19, x1: 13, top: -28, belly: -13, xr: -11, xf: 6.5, wt: 7, wb: 6.6, leg: { paw: true } }, CAT, null,
     `<path d="M-12,-27.4 l1.6,3.8 M-6,-28 l1.4,3.8 M0,-28 l1.2,3.8" fill="none" stroke="#7d7792" stroke-width="2"/>`)}
 <path d="M6.4,-31 L6.8,-39 L12.2,-34 Z M13.4,-34.4 L17,-40 L19,-32.6 Z" fill="${CAT}"/><path d="M8.2,-33.8 L8.5,-36.6 L10.6,-34.6 Z M14.8,-34.4 L16.4,-37.2 L17.2,-34 Z" fill="#ffc8da" stroke="none"/>
 <path d="M5.6,-26 C5.6,-32 9.6,-35 14,-35 C18.4,-35 22.4,-32 22.4,-26.4 C22.4,-21.4 18.6,-18.6 14,-18.6 C9.4,-18.6 5.6,-21.4 5.6,-26 Z" fill="${CAT}"/>${mend([[14, -18.6], [9.4, -18.6], [5.6, -21.4], [5.6, -26]], 0.24, 1, CAT)}
