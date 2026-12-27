@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANIMALS, ANIMAL_IDS, FOODS, UNITS, UNIT_FOOD, TIERS, TIER_IDS } from '../web/games/voeren/data.js';
-import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES } from '../web/games/voeren/rules.js';
+import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER } from '../web/games/voeren/rules.js';
 import { meta } from '../web/games/voeren/meta.js';
-import { allArt } from '../web/games/voeren/art.js';
+import { allArt, animalSvg } from '../web/games/voeren/art.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { LOADERS } from '../web/js/game-loaders.js';
@@ -107,11 +107,38 @@ test('the shell knows it: in GAMES, a loader, back to its menu, free 3-4, behind
   }
 });
 
+test('the trough at 5-7: every count lies as a heap, nothing floats, every thing keeps its whole square to tap', () => {
+  const most = TIERS.t3.max + PILE_EXTRA + PILE_OTHER; // everything from the pile in the trough
+  for (let k = 1; k <= 6; k++) {
+    for (let n = 0; n <= most; n++) {
+      const spots = heapSpots(n, k);
+      assert.equal(spots.length, n, `${n} in a trough of ${k}`);
+      for (const [i, [x, row]] of spots.entries()) {
+        assert.ok(Number.isInteger(row) && row >= 0);
+        // no square on another's: the whole square of each stays free to tap
+        for (const [x2, row2] of spots.slice(i + 1)) assert.ok(row !== row2 || Math.abs(x - x2) >= 1 - 1e-9, `${n}/${k}: ${x},${row} on ${x2},${row2}`);
+        // the front row inside the trough; a thing higher up rests on the row in front of it (at least a quarter on one)
+        if (row === 0) assert.ok(Math.abs(x) + 0.5 <= k / 2 + 1e-9, `${n}/${k}: ${x} out of the trough`);
+        else assert.ok(spots.some(([x2, r2]) => r2 === row - 1 && 1 - Math.abs(x - x2) >= 0.25), `${n}/${k}: ${x},${row} floats`);
+      }
+    }
+  }
+});
+
 test('the art: no ids, url(#), styles, scripts or text', () => {
   const foods = [...FOODS];
   for (const svg of allArt(ANIMAL_IDS, foods, UNITS)) {
     assert.ok(!/\sid=|url\(|\sstyle=|<style|<text|<script|<image|<use/.test(svg), svg.slice(0, 80));
     assert.ok(svg.length > 60);
+  }
+});
+
+test('the art: no tag with the same attribute twice (a stroke-width set by a line helper and again by hand)', () => {
+  const foods = FOODS;
+  const art = [...allArt(ANIMAL_IDS, foods, UNITS), ...ANIMAL_IDS.map((a) => animalSvg(a, '', { lines: false }))];
+  for (const svg of art) for (const tag of svg.match(/<[a-z]+\s[^>]*>/g) || []) {
+    const names = [...tag.matchAll(/\s([a-zA-Z:-]+)=/g)].map((m) => m[1]);
+    assert.equal(new Set(names).size, names.length, tag.slice(0, 120));
   }
 });
 

@@ -17,9 +17,12 @@
 
 #eg-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 4px 12px 22px; }
 /* the yard: sky over grass in the farm's colours (Speelplek's); the baskets stand on the grass, the nest in front */
-.eg-yard { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 55%, #a7dc92 55%); padding: 10px 8px 8px; position: relative; overflow: hidden; }
-.eg-hen { position: absolute; left: 10px; top: 10px; width: 72px; height: 70px; pointer-events: none; }
-.eg-hen svg { width: 100%; height: 100%; display: block; }
+/* the yard: Dieren voeren's farm behind it (yardSvg: sky, hills, the henhouse's side, the fence, the hen on the grass),
+   the baskets standing on the meadow, the nest in front */
+.eg-yard { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 50%, #a7dc92 50%); padding: 10px 8px 8px; position: relative; overflow: hidden; }
+.eg-bg { position: absolute; inset: 0; pointer-events: none; }
+.eg-bg svg { width: 100%; height: 100%; display: block; }
+.eg-baskets, .eg-nestbox { position: relative; }
 .eg-say {
   margin: 0;
   width: min(100%, 560px);
@@ -54,7 +57,7 @@
   gap: 4px;
   border: 0;
   border-radius: var(--bz-radius-l);
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.82); /* the farm behind shows faintly; the name stays easy to read */
   box-shadow: var(--bz-edge-s) var(--bz-brand-edge);
   font: inherit;
   color: var(--bz-ink);
@@ -66,8 +69,11 @@
 .eg-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; text-align: center; }
 .eg-basket.over, .eg-basket.help { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .eg-basket.tried { background: var(--bz-paper); box-shadow: none; }
-.eg-count { min-height: 200px; }
-.eg-count .eg-basket-art { width: min(100%, 200px); }
+/* counting: the basket takes the room the yard has left above the nest (at most 280 px), its drawing fitted into it,
+   so a 3-line German line, a short phone or a big classroom screen never pushes it under the yard's top edge */
+.eg-baskets[data-n="1"] { flex: 1 1 auto; min-height: 0; max-height: 280px; grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.eg-count { min-height: 0; height: 100%; }
+.eg-count .eg-basket-art { flex: 1 1 0; min-height: 56px; width: 100%; aspect-ratio: auto; }
 /* the number's sign beside the basket's rim */
 .eg-sign { position: absolute; top: 8px; right: 6px; width: 56px; height: 56px; }
 .eg-sign svg { width: 100%; height: 100%; display: block; }
@@ -89,11 +95,16 @@
 }
 @keyframes eg-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
 
+/* sideways phones: the bar a column on the left, the yard on the left of the stage, the line and Klaar beside it */
 @media (orientation: landscape) and (max-height: 520px) {
-  #eg-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr auto; align-items: center; }
-  .eg-say, #eg-dots { grid-column: 1 / -1; }
-  .eg-yard { grid-row: 3; grid-column: 1 / -1; flex-direction: row; align-items: flex-end; }
-  .eg-baskets { flex: 1; }
-  .eg-nestbox { flex: 1; }
-  .eg-done { grid-row: 4; grid-column: 1 / -1; justify-self: center; }
+  #screen-eieren { flex-direction: row; }
+  #screen-eieren .dogu-hud { max-width: 120px; }
+  #eg-stage { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "yard say" "yard dots" "yard ." "yard done"; align-items: start; gap: 6px 12px; padding: 8px 12px; }
+  .eg-say { grid-area: say; min-height: 0; padding: 6px 10px; }
+  #eg-dots { grid-area: dots; justify-self: center; }
+  .eg-yard { grid-area: yard; width: 100%; height: 100%; align-self: stretch; padding: 6px 8px; }
+  #eg-done { grid-area: done; justify-self: stretch; width: 100%; min-width: 0; padding: 0 12px; margin: 0; }
+  .eg-basket { min-height: 0; padding: 4px; }
+  .eg-basket-art { width: min(100%, 96px); }
+  .eg-nestbox { min-height: 72px; }
 }
