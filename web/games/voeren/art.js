@@ -55,9 +55,11 @@ export function animalBox(id) {
   const b = box(a[1], 2);
   return { vb: b, line: Math.max(b[3], b[2] / 1.4) / LINE_REF };
 }
-/** An animal's face as it eats (`mood` 'happy') or says no thank you ('bah'), in animalSvg's box: lay it over the
- *  animal (the same size). The chewing mouth is a group with the class vo-chew (voeren.css opens and closes it). */
-export function faceSvg(id, mood, cls = '') {
+/** An animal's face as it eats or is glad (`mood` 'happy') or says no thank you ('bah'), in animalSvg's box: lay it over
+ *  the animal (the same size). The chewing mouth is a group with the class vo-chew (voeren.css opens and closes it).
+ *  `px`: for a big animal whose stylesheet draws its lines in screen px (non-scaling stroke: the pen's animal, 4-5's big
+ *  one in the farm), so its widths are px; `bottom`: standing on the bottom of its svg (xMidYMax meet, as the pen's). */
+export function faceSvg(id, mood, cls = '', { px = false, bottom = false } = {}) {
   const f = FACE[id];
   const ab = animalBox(id);
   if (!f || !ab) return svg([0, 0, 10, 10], '', cls);
@@ -65,7 +67,7 @@ export function faceSvg(id, mood, cls = '') {
   const [mx, my] = f.mouth;
   const r = f.r;
   const m = r / 2.4; // the face's size: the eye grows with the head (farm-art.js eyeR)
-  const w = (v) => n2(v * ab.line);
+  const w = (v) => n2(v * (px ? 1.8 : ab.line));
   const cover = `<circle cx="${ex}" cy="${ey}" r="${n2(r * 1.3)}" fill="${f.skin}" stroke="none"/>`;
   let inner;
   if (mood === 'happy') {
@@ -76,17 +78,28 @@ export function faceSvg(id, mood, cls = '') {
     inner = `${cover}${eye}${mouth}`;
   } else {
     const eye = `<path d="M${n2(ex - 0.9 * r)},${n2(ey - 0.95 * r)} L${n2(ex + 0.9 * r)},${n2(ey)} L${n2(ex - 0.9 * r)},${n2(ey + 0.95 * r)}" fill="none" stroke="${INK}" stroke-width="${w(1.7)}" stroke-linecap="round" stroke-linejoin="round"/>`;
-    const t = (f.beak ? 1.1 : 1.5) * m; // a bird's tongue a little smaller, out of its beak
+    const t = (f.beak ? 0.9 : 1.1) * m; // a small tongue, a bird's smaller still, out of its beak: a playful "bah", never rude
     const tongue = `<path d="M${n2(mx - 1.3 * t)},${n2(my - 0.2 * t)} C${n2(mx - 1.6 * t)},${n2(my + 3.4 * t)} ${n2(mx + 2.6 * t)},${n2(my + 3.8 * t)} ${n2(mx + 2 * t)},${n2(my - 0.4 * t)} Z" fill="#ff8fb1" stroke="${INK}" stroke-width="${w(1.3)}" stroke-linejoin="round"/><path d="M${n2(mx + 0.4 * t)},${n2(my + 0.4 * t)} L${n2(mx + 0.5 * t)},${n2(my + 2 * t)}" fill="none" stroke="#e0607f" stroke-width="${w(1)}" stroke-linecap="round"/>`;
     inner = `${cover}${eye}${tongue}`;
   }
-  return svg(ab.vb, inner, cls);
+  const out = svg(ab.vb, inner, cls);
+  return bottom ? out.replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ') : out;
 }
 
 /** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle.
  *  With `foot`, what lies in the trough: standing on the square's bottom edge (on the trough's floor, never floating),
  *  and drawn by its height (about 0.9 of the square), a flat one (a bone, a hay bale) wider than its square, so a heap
  *  of flat things still lies close; the drawing may reach over its neighbours' squares, its tap stays its own square. */
+/** How much wider than its square a food lies in the trough (foodSvg's `foot` drawing; 1 or less: it fits its square),
+ *  so a heap can space flat things (a fish, a bone, a hay bale) to never lie over each other (rules.js heapPitch). */
+export function footWide(id) {
+  const a = art(id);
+  if (!a) return 1;
+  const fr = a[1];
+  const w = fr[2] - fr[0];
+  return w / (Math.max(fr[3] - fr[1], w * 0.7) * 1.04);
+}
+
 export function foodSvg(id, cls = '', foot = false) {
   const a = art(id);
   if (!a) return svg([0, 0, 10, 10], '', cls);
@@ -154,8 +167,10 @@ const bowlFoot = (kind, long) => {
   const w = bowlBase(long) - 3;
   return `<rect x="${-w}" y="-3.4" width="${2 * w}" height="3.4" rx="1.6" fill="${BOWL_COL[kind].foot}"/>`;
 };
-/** The bowl's back: the foot, the wall (for when nothing lies in it) and the dark opening, its far rim. */
-const bowlBack = (kind, long) => `${bowlFoot(kind, long)}<path d="${bowlBody(long, lipFront(long))}" fill="${BOWL_COL[kind].body}"/><ellipse cx="0" cy="-20" rx="${bowlRim(long)}" ry="3.6" fill="${BOWL_COL[kind].inside}"/>`;
+/** The bowl's shadow on the grass, under its foot: the meadow's tufts never poke out under the bowl. */
+const bowlShadow = (long) => `<ellipse cx="0" cy="-1.6" rx="${n2(bowlRim(long) * 0.92)}" ry="2.4" fill="#8cc978" stroke="none"/>`;
+/** The bowl's back: the shadow, the foot, the wall (for when nothing lies in it) and the dark opening, its far rim. */
+const bowlBack = (kind, long) => `${bowlShadow(long)}${bowlFoot(kind, long)}<path d="${bowlBody(long, lipFront(long))}" fill="${BOWL_COL[kind].body}"/><ellipse cx="0" cy="-20" rx="${bowlRim(long)}" ry="3.6" fill="${BOWL_COL[kind].inside}"/>`;
 /** The bowl's front wall, drawn over what lies in it: the wall up to the rim's front half, its light lip, its mark. */
 const bowlFront = (kind, long) => {
   const h = bowlRim(long);

@@ -35745,6 +35745,29 @@ def voeren_layouts(browser, base, problems):
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 problems.append(f"{label} {tag}: sideways scroll")
             page.screenshot(path=str(SHOTS / f"voeren-t3-{want}in-{tag}.png"))
+        # the cat's bowl at 5-7 (t3-1's second question): its fish side by side, none over another (heapPitch), while
+        # they fit in HEAP_ROWS rows
+        page.evaluate("window.__bubbels.voeren.start('t3-1')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        vo_answer(page, f"{label} {tag} t3-1", problems)
+        q = vo_hook(page, "state()")["q"]
+        for k, u in enumerate(q["pile"]):
+            if u == q["unit"]:
+                vo_hook(page, f"unit({k})")
+        page.wait_for_timeout(150)
+        over = page.evaluate("""(() => { const rs = [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => [b.getBoundingClientRect(), b.querySelector('svg > g').getBoundingClientRect()]);
+          const rows = new Set(rs.map(([r]) => Math.round(r.bottom)));
+          let bad = 0;
+          for (const [i, [r, g]] of rs.entries()) for (const [r2, g2] of rs.slice(i + 1)) if (Math.round(r.bottom) === Math.round(r2.bottom) && Math.min(g.right, g2.right) - Math.max(g.left, g2.left) > 1) bad++;
+          return [rs.length, rows.size, bad]; })()""")
+        if q["animal"] != "kat" or (over[1] <= 3 and over[2]):
+            problems.append(f"{label} {tag}: the cat's fish lie over each other [fish, rows, overlaps] {over} ({q['animal']})")
+        for bad in farm_hits(page, sel, "#vo-say"):
+            problems.append(f"{label} {tag} the cat's bowl: {bad}")
+        page.screenshot(path=str(SHOTS / f"voeren-t3-catbowl-{tag}.png"))
         # the dog's bowl at 5-7 (t3-5's third question: 6 to give, 11 in the pile) with everything in it
         page.evaluate("window.__bubbels.voeren.start('t3-5')")
         page.wait_for_timeout(200)
@@ -35877,18 +35900,25 @@ def voeren_flow(browser, base, problems):
     page.locator(f"#vo-options .vo-animal-btn[data-zone='{wrong}']").tap()
     page.wait_for_timeout(200)
     got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{wrong}"]'); const c = document.querySelector('#vo-scene .vo-card');
-      return [b.classList.contains('bah'), !!b.querySelector('.vo-face svg'), b.querySelector('.vo-face svg')?.innerHTML.includes('#ff8fb1'), b.disabled, !c.classList.contains('given') && getComputedStyle(c).visibility === 'visible', document.querySelectorAll('.vo-bite').length]; }})()""")
-    if got != [True, True, True, True, True, 0]:
-        problems.append(f"{label} t2: a wrong animal gave [bah, face, tongue, quiet, the food stays, no flying food] {got}")
+      const big = document.querySelector('#vo-scene .vo-react.bah');
+      return [b.classList.contains('bah'), !!b.querySelector('.vo-face svg'), b.disabled, !c.classList.contains('given') && getComputedStyle(c).visibility === 'visible', document.querySelectorAll('.vo-bite').length,
+        big?.dataset.animal, !!big?.querySelector('.vo-face svg')?.innerHTML.includes('#ff8fb1'), (big?.getBoundingClientRect().width || 0) > 2.5 * b.querySelector('.vo-animal-art').getBoundingClientRect().width / 1.6]; }})()""")
+    if got != [True, True, True, True, 0, wrong, True, True]:
+        problems.append(f"{label} t2: a wrong animal gave [bah, face on its button, quiet, the food stays, no flying food, big in the farm, its tongue, big] {got}")
+    # the focus ring marks the tapped animal or nothing: after a tap no other option shows one (data-quiet); a key shows it
+    ring = page.evaluate("(() => { const a = document.activeElement; return !a || a === document.body ? 'none' : getComputedStyle(a).outlineStyle; })()")
+    if ring != "none":
+        problems.append(f"{label} t2: after a tap a focus ring shows on {page.evaluate('document.activeElement.className')} ({ring})")
     say = page.inner_text("#vo-say").strip()
     if "dank je" not in say:
         problems.append(f"{label} t2: the line after a wrong animal: {say!r}")
     page.screenshot(path=str(SHOTS / "voeren-t2-bah-390x844.png"))
     vo_drag(page, "#vo-scene .vo-card", f"#vo-options .vo-animal-btn[data-zone='{st['right']}']")
-    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{st['right']}"]');
-      return [b.classList.contains('eat'), !!b.querySelector('.vo-face .vo-chew'), document.querySelectorAll('#vo-scene .vo-bite').length, document.querySelector('#vo-scene .vo-card').classList.contains('given')]; }})()""")
-    if got != [True, True, 1, True]:
-        problems.append(f"{label} t2: the right animal gave [eat, glad face, flying food, card given] {got}")
+    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{st['right']}"]'); const big = document.querySelector('#vo-scene .vo-react');
+      return [b.classList.contains('eat'), !!b.querySelector('.vo-face .vo-chew'), document.querySelectorAll('#vo-scene .vo-bite').length, document.querySelector('#vo-scene .vo-card').classList.contains('given'),
+        big?.classList.contains('eat'), big?.dataset.animal, !!big?.querySelector('.vo-face .vo-chew'), document.querySelectorAll('#vo-scene .vo-react').length]; }})()""")
+    if got != [True, True, 1, True, True, st['right'], True, 1]:
+        problems.append(f"{label} t2: the right animal gave [eat, glad face on its button, flying food, card given, big and eating in the farm, which, its chewing face, only one] {got}")
     say = page.inner_text("#vo-say").strip()
     if "smult" not in say:
         problems.append(f"{label} t2: the line after the right animal: {say!r}")
@@ -35898,7 +35928,17 @@ def voeren_flow(browser, base, problems):
         problems.append(f"{label} t2: the food still flies after its bites")
     if not vo_hook(page, "state()")["waiting"]:
         problems.append(f"{label} t2: the right animal was not taken")
+    if not page.locator("#vo-scene .vo-react.eat .vo-face svg").count():
+        problems.append(f"{label} t2: the glad face is not held after the bites")
     vo_hook(page, "next()")
+    page.wait_for_timeout(120)
+    # keyboard play: Tab brings the ring back
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(60)
+    ring = page.evaluate("(() => { const a = document.activeElement; return [a.closest('#screen-voeren') ? 'in' : 'out', getComputedStyle(a).outlineStyle, a.hasAttribute('data-quiet')]; })()")
+    if ring[0] == "in" and (ring[1] == "none" or ring[2]):
+        problems.append(f"{label} t2: no focus ring for the keyboard {ring}")
+    vo_hook(page, "state()")
     page.wait_for_timeout(120)
     for _ in range(5):
         if not vo_answer(page, label + " t2", problems):
@@ -35955,10 +35995,11 @@ def voeren_flow(browser, base, problems):
         problems.append(f"{label} reduced motion: a wrong animal gave [bah, face, no shake, quiet at once] {got}")
     page.locator(f"#vo-options .vo-animal-btn[data-zone='{st['right']}']").tap()
     page.wait_for_timeout(80)
-    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{st['right']}"]'); const m = b.querySelector('.vo-face .vo-chew');
-      return [b.classList.contains('eat'), !!m, m && getComputedStyle(m).animationName, document.querySelectorAll('.vo-bite').length, getComputedStyle(document.querySelector('#vo-scene .vo-card')).visibility]; }})()""")
-    if got != [True, True, "none", 0, "hidden"]:
-        problems.append(f"{label} reduced motion: the right animal gave [eat, glad face, no chewing, no flying food, food gone] {got}")
+    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{st['right']}"]'); const m = b.querySelector('.vo-face .vo-chew'); const big = document.querySelector('#vo-scene .vo-react');
+      return [b.classList.contains('eat'), !!m, m && getComputedStyle(m).animationName, document.querySelectorAll('.vo-bite').length, getComputedStyle(document.querySelector('#vo-scene .vo-card')).visibility,
+        big?.classList.contains('eat'), big && getComputedStyle(big).animationName, big && getComputedStyle(big).opacity]; }})()""")
+    if got != [True, True, "none", 0, "hidden", True, "none", "1"]:
+        problems.append(f"{label} reduced motion: the right animal gave [eat, glad face, no chewing, no flying food, food gone, big and glad, still, at once] {got}")
     if "smult" not in page.inner_text("#vo-say"):
         problems.append(f"{label} reduced motion: the line {page.inner_text('#vo-say')!r}")
     page.screenshot(path=str(SHOTS / "voeren-t2-still-390x844.png"))

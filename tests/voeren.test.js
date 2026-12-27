@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANIMALS, ANIMAL_IDS, FOODS, UNITS, UNIT_FOOD, TIERS, TIER_IDS, BOWLS } from '../web/games/voeren/data.js';
-import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER, NEXT_MS, nextDelay, EAT_MS, dishOf, perRowIn, BOWL_FIT, meetPoint } from '../web/games/voeren/rules.js';
+import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER, NEXT_MS, nextDelay, EAT_MS, dishOf, perRowIn, BOWL_FIT, meetPoint, heapPitch, HEAP_ROWS } from '../web/games/voeren/rules.js';
 import { meta } from '../web/games/voeren/meta.js';
-import { allArt, animalSvg, FACE, faceSvg, animalBox, bowlFrontSvg, bowlBackSvg, bowlSvg } from '../web/games/voeren/art.js';
+import { allArt, animalSvg, FACE, faceSvg, animalBox, bowlFrontSvg, bowlBackSvg, bowlSvg, footWide } from '../web/games/voeren/art.js';
 import { FARM_FRAMES } from '../web/games/speelplek/farm-art.js';
 import { GARDEN_FRAMES } from '../web/games/tuintje/garden-art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -260,4 +260,40 @@ test('meetPoint: a point of a viewBox on the screen, as an svg draws it (xMidYMi
   // a 2:1 box in a square: it fills the width and sits in the middle of the height
   assert.deepEqual(meetPoint([0, 0, 20, 10], { left: 100, top: 50, width: 100, height: 100 }, [10, 5]), [150, 100, 5]);
   assert.deepEqual(meetPoint([-10, -10, 10, 10], { left: 0, top: 0, width: 40, height: 20 }, [-10, -10]), [10, 0, 2]);
+  // standing on its bottom (xMidYMax meet, the big animals): a wide box in a tall one sits at its foot
+  assert.deepEqual(meetPoint([0, 0, 20, 10], { left: 0, top: 0, width: 100, height: 100 }, [10, 10], true), [50, 100, 5]);
+});
+
+test('the faces of the big animals: px lines (non-scaling stroke) and standing on the bottom, as the pen draws them', () => {
+  for (const a of ANIMAL_IDS) {
+    const big = faceSvg(a, 'happy', '', { px: true, bottom: true });
+    assert.ok(big.startsWith('<svg preserveAspectRatio="xMidYMax meet" '), a);
+    assert.ok(big.includes('stroke-width="3.06"'), `${a}: the eye's line 3 px, as the outline`);
+    assert.equal(big.match(/viewBox="([^"]+)"/)[1], faceSvg(a, 'happy').match(/viewBox="([^"]+)"/)[1]);
+  }
+  // the voeren.js glue: the big animal and the pen's animal get their face; every success line a glad animal
+  const src = readFileSync(new URL('../web/games/voeren/voeren.js', import.meta.url), 'utf8');
+  assert.equal((src.match(/game\.tone = 'yes';/g) || []).length, 2);
+  assert.equal((src.match(/(?<!function )glad\(\)/g) || []).length, 2, 'the pen animal glad on 3-4 and 5-7 success');
+});
+
+test('the heap spaces flat things at their full width while it fits in HEAP_ROWS rows, never closer than a square', () => {
+  assert.ok(footWide('vis') > 1.3 && footWide('koekje') > 1.3 && footWide('wortel') < 1);
+  const u = 48;
+  for (const dish of ['trough', 'bowl-cat']) for (let w = 160; w <= 380; w += 4) for (let n = 1; n <= TIERS.t3.max + PILE_EXTRA + PILE_OTHER; n++) {
+    for (const f of ['vis', 'koekje', 'wortel', 'gras', 'hooi']) {
+      const wide = Math.max(1, footWide(f));
+      const p = heapPitch(dish, w, u, n, wide);
+      assert.ok(p >= u, 'every square whole');
+      const spots = heapSpots(n, perRowIn(dish, w, p));
+      const rows = spots[spots.length - 1][1] + 1;
+      if (p > u) assert.ok(rows <= HEAP_ROWS, `${dish} ${w}px ${n} ${f}: ${rows} rows`);
+      // the fish of a normal count (up to the most asked, 6) never lie over each other in the cat's bowl on a 390 px
+      // phone (its bowl 273 px) and wider; five even on a 320 px one (218 px)
+      if (w >= 260 && n <= TIERS.t3.max && dish === 'bowl-cat' && f === 'vis') assert.ok(p >= u * wide, `${w}px ${n}: ${p}`);
+      if (w >= 216 && n <= 5 && dish === 'bowl-cat' && f === 'vis') assert.ok(p >= u * wide, `${w}px ${n}: ${p}`);
+      // and never past the rim
+      for (const [x] of spots) assert.ok(Math.abs(x) * p + (p / 2) <= (w * BOWL_FIT.rim) / 2 + 1e-6 || dish === 'trough', `${dish} ${w} ${n}: past the rim`);
+    }
+  }
 });

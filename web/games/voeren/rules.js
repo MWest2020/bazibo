@@ -174,11 +174,32 @@ export function perRowIn(dish, width, u) {
   return Math.max(1, Math.floor((width * fit) / u + 1e-9));
 }
 
-/** A point [x, y] of an svg's viewBox `vb` ([x, y, w, h], drawn 'xMidYMid meet') on the screen, for a box `rect`
- *  ({ left, top, width, height }): where the animal's mouth is, for the food that goes to it at 4-5. */
-export function meetPoint(vb, rect, [x, y]) {
+/** A point [x, y] of an svg's viewBox `vb` ([x, y, w, h], drawn 'xMidYMid meet', or 'xMidYMax meet' with `bottom`) on
+ *  the screen, for a box `rect` ({ left, top, width, height }): where the animal's mouth is, for the food that goes to
+ *  it at 4-5. Also gives the scale (px per unit). */
+export function meetPoint(vb, rect, [x, y], bottom = false) {
   const s = Math.min(rect.width / vb[2], rect.height / vb[3]);
   const ox = rect.left + (rect.width - vb[2] * s) / 2;
-  const oy = rect.top + (rect.height - vb[3] * s) / 2;
+  const oy = rect.top + (rect.height - vb[3] * s) * (bottom ? 1 : 0.5);
   return [ox + (x - vb[0]) * s, oy + (y - vb[1]) * s, s];
+}
+
+/** The most rows a heap gets before its things move closer together (heapPitch). */
+export const HEAP_ROWS = 3;
+
+/**
+ * How far apart (px, middle to middle) the things in the trough or bowl lie side by side, so flat ones (a fish, a bone:
+ * `wide` times their square, art.js footWide) never lie over each other and stay easy to count (the re-score reviews of
+ * 27 Dec 2026): their full width (and a small gap) while the heap of `count` fits in HEAP_ROWS rows on a floor `width`
+ * px wide (`dish`'s, perRowIn); closer only when it would not (a child who put everything in), never under `u`, so each
+ * keeps its whole square to tap.
+ */
+export function heapPitch(dish, width, u, count, wide) {
+  const full = Math.max(u, Math.round(u * (wide + 0.06)));
+  const rows = (pitch) => {
+    const spots = heapSpots(count, perRowIn(dish, width, pitch));
+    return spots.length ? spots[spots.length - 1][1] + 1 : 0;
+  };
+  for (let pitch = full; pitch > u; pitch -= 2) if (rows(pitch) <= HEAP_ROWS) return pitch;
+  return u;
 }
