@@ -30,6 +30,7 @@ const playersOn = () => useFlags(resolveFlags(RELEASE, false), false);
 // website's own pages (gen-site.mjs --accept). A game's own flag is marked on its home tile (main.js
 // showTilesForLang), so it needs no line here; any other new 'test' flag does, or this test fails: nothing forgotten.
 const SITES = {
+  'reis-terug': ['web/games/reis/reis.js', /markTest\(head, STORIES\[story\]\.flag\)/], // Verhaalreis: the heading of the way down
   'kleuren-foto': ['web/games/kleuren/kleuren.js', /markTest\(c, FOTO_FLAG\)/],
   'app-code-ios-site': ['web/js/main.js', /marks: \{ note: isOn\('app-code-ios-site'\) && 'app-code-ios-site' \}/],
   // Mijn code: the store purchase's code ('app-code-ophalen'), else the kept code or the store card ('code-andere-apps')

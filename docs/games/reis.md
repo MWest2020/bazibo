@@ -24,6 +24,37 @@ Behind the release flag `reis`: `'test'` (the acceptance site and PR previews on
 - **Free**: Het feesttreintje at every age. Naar de zee and De bonenstaak are the full version: in the fold, and offered
   at the end of the train through "Meer verhalen" (`offerUnlock`; on the website the child's card has only OK).
 
+## The improvement round (27 Dec 2026)
+
+After the first reviews (gameplay 6-7.5/10, art 8/10: "a quiz with a map that moves forward"):
+
+- **A line for every stone**: every stone between the beats has its own line (`reis.<story>.step1` … `step9`), so the
+  story says something new with each answer.
+- **The map reacts at a beat**: on arriving at stone 2, 4, 6 or 8 its landmark moves a little once (`.rs-lm.cheer`: the
+  cows hop, the bridge wobbles, steam puffs out of the tunnel, the windmill's sails turn a quarter; the village, the
+  farm, the forest, the dunes; the nest, the roofs, the clouds, the sleeping giant). Nothing with reduced motion.
+- **More for 6-7**: four kinds in turn: plus, a missing addend (`7 + □ = 12`), minus, and a bond to ten (`3 + □ = 10`,
+  with a ten-frame to see it). No trivial `+ 1`, `− 1` or `× 1` any more.
+- **A bigger hero** on the map (the train ×1.3, the car ×1.35, Punt 46 units tall).
+- **The colour question's picture** is a soft paint blob in the colour with the small mark the choices carry; its
+  outline is never one of the shape question's shapes (before, yellow's whole picture was a triangle).
+- **Sums with a box** (`7 + □ = 12`) are shown with the box and said in words ("7 plus hoeveel is 12?", `reis.say.*`):
+  a screen reader and Voorlezen read the words, never the box. No line hurries the child (no "snel", "sneller"; tested).
+- **A fourth story**, behind its own flag `'reis-terug'` (`'test'`; Mark may still say no): see below.
+
+## De bonenstaak: terug naar beneden (flag `'reis-terug'`)
+
+The giant is awake and wants to play tag. Punt jumps down the beanstalk, one big jump per right answer; the giant climbs
+after, always `GIANT_GAP` (3) stones behind (`giantPoint`, `giantGap` in `stories.js`): on a right answer both move one
+stone, on a wrong answer nobody moves ("Punt blaast even uit. De reus wacht ook, met een grote grijns."). The giant
+never gets closer and can never catch Punt; there is nothing to lose. At the bottom the giant climbs back up to the
+castle, laughing (on the map too: the giant glides back up to the castle door), and only then Punt saws the stalk
+through; the giant waves from the clouds (the end card). The giant is small (one hand on the stalk, one waving) and is
+never closer than 60 units to Punt on the map (tested). Nobody
+falls or is hurt (AGENTS.md). Full version only. Tested: the gap is the same after every answer of every trip
+(`tests/reis.test.js`, `tests/reis.solvable.test.js`), and the smoke part checks the giant does not move on a wrong tap.
+With the flag off the story is not in the menu and cannot be started.
+
 ## The stories
 
 All three are our own; the drawings are in code (`art.js`). The friends are Disco's and Aankleden's (`friendSvg`), the
@@ -51,7 +82,7 @@ Pure and seeded in `rules.js`, ten per trip, the kinds of an age in turn:
 | Age | Kinds | Choices | From |
 | --- | --- | --- | --- |
 | 3-5 (`t1`) | counting 1 to 5 of the story's things (presents, sheep, beans); which balloon, bucket or bird is a colour; where the circle, square, triangle or star is | 3 | counting and shapes here; the colours are Kleurenkermis's four tier-2 colours, each with its own shape mark on the thing (`kermis/colours.js`), so colour is never the only cue |
-| 6-7 (`t2`) | plus and minus up to 20 (never below 0) | 3 | here: the other choices one or two off |
+| 6-7 (`t2`) | plus, a missing addend, minus, a bond to ten (with a ten-frame), up to 20, never below 0 | 3 | here: the other choices one or two off |
 | 8-10 (`t3`) | a times table (1-10), a clock (quarter hours) | 4 | Tafels' `makeRound` (its slips as the other choices) and Klok kijken's tier `t3` (`randomTime`, `answerOptions`: real slips; the clock drawn by `klok/art.js`, the times in words by `phrase` in every language) |
 
 Never the same counting, colour or shape answer twice in a row; no sum twice in a trip. Every question has exactly one

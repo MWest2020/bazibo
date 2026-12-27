@@ -44,16 +44,43 @@ export const STORIES = Object.freeze({
     // from this step on the giant is near: a wrong answer makes the giant snore and turn over
     giantFrom: 7,
   }),
+  // De bonenstaak: terug naar beneden (release flag 'reis-terug'): the giant woke up and wants to play tag; Punt jumps
+  // down the beanstalk, a big jump per right answer, and the giant climbs after, always GIANT_GAP (3) stones behind (never
+  // closer: a wrong answer moves nobody, Punt catches breath and the giant waits too). At the bottom the giant climbs back
+  // up to the clouds, laughing, and only then Punt saws the stalk through. Nobody is caught, nobody falls.
+  terug: Object.freeze({
+    hero: 'punt',
+    count: 'boon',
+    colour: 'vogel',
+    flag: 'reis-terug',
+    points: Object.freeze([
+      [200, 150], [146, 170], [218, 188], [142, 206], [220, 224], [144, 244],
+      [222, 262], [146, 280], [220, 298], [150, 316], [190, 334],
+    ]),
+    // where the giant is, GIANT_GAP stones behind Punt: three places on the clouds by the castle, then Punt's own stones
+    giantPoints: Object.freeze([[300, 122], [266, 124], [232, 126]]),
+  }),
 });
+/** How many stones the giant stays behind Punt on the way down (terug): the same after every answer (more at the end, when the giant climbs back up), never fewer. */
+export const GIANT_GAP = 3;
+/** The giant's place on the way down at step `pos` (terug): GIANT_GAP stones behind Punt. */
+export function giantPoint(pos) {
+  return wayDown()[giantIndex(pos)];
+}
+/** The way down as the giant walks it: its three places on the clouds, then Punt's stones. Punt is at `pos + GIANT_GAP`. */
+export const wayDown = () => [...STORIES.terug.giantPoints, ...STORIES.terug.points];
+/** Where the giant is on the way down: GIANT_GAP behind Punt; at the end back at the castle (index 0), laughing. */
+export const giantIndex = (pos) => (pos >= STEPS ? 0 : pos);
+/** How far the giant is behind Punt, in stones along the way down (the clouds' two places, then the stalk): Punt is
+ *  at `pos + GIANT_GAP` of that way, the giant at `pos`. */
+export const giantGap = (pos) => Math.min(pos, STEPS) + GIANT_GAP - giantIndex(pos);
 export const STORY_IDS = Object.freeze(Object.keys(STORIES));
 
 /** The story line's key after a right answer that reaches step `pos` (1..STEPS): a beat, or a plain step on. */
 export function lineKey(story, pos) {
   if (pos >= STEPS) return `reis.${story}.end`;
   if (BEATS.includes(pos)) return `reis.${story}.beat${pos}`;
-  const s = STORIES[story];
-  if (s.giantFrom !== undefined && pos >= s.giantFrom) return `reis.${story}.tiptoe`;
-  return `reis.${story}.step`;
+  return `reis.${story}.step${pos}`; // a line of its own for every stone between the beats
 }
 /** The line after a wrong answer at step `pos`: the vehicle waits (on the beanstalk near the giant: the giant snores). */
 export function waitKey(story, pos) {

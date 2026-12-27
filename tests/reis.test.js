@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TIERS, TIER_IDS, STEPS, MAX_TRIES, COLOURS, SHAPES, COUNT_MAX, SUM_MAX, makeQuestions, startTrip, answer, questionOf, glowing, finished, isRight, starsFor, nearOptions, rng } from '../web/games/reis/rules.js';
-import { STORIES, STORY_IDS, BEATS, lineKey, waitKey } from '../web/games/reis/stories.js';
+import { STORIES, STORY_IDS, BEATS, GIANT_GAP, lineKey, waitKey, giantPoint, giantGap, wayDown } from '../web/games/reis/stories.js';
 import { meta } from '../web/games/reis/meta.js';
 import { allArt, facing } from '../web/games/reis/art.js';
 import { sameFace, phrase } from '../web/games/klok/time.js';
@@ -52,13 +52,20 @@ test('the questions per kind: counting 1-5, the four colours, the four shapes, s
       assert.ok(SHAPES.includes(q.shape) && q.options.every((o) => SHAPES.includes(o)));
       seen.vorm.add(q.shape);
     } else if (q.kind === 'plus') {
-      assert.ok(q.a >= 1 && q.b >= 1 && q.a + q.b <= SUM_MAX && q.answer === q.a + q.b);
+      assert.ok(q.a >= 2 && q.b >= 2 && q.a + q.b <= SUM_MAX && q.answer === q.a + q.b, 'never a trivial + 1');
       for (const o of q.options) assert.ok(o >= 0 && o <= SUM_MAX);
     } else if (q.kind === 'min') {
-      assert.ok(q.a <= SUM_MAX && q.b >= 1 && q.a - q.b >= 1 && q.answer === q.a - q.b);
+      assert.ok(q.a <= SUM_MAX && q.b >= 2 && q.a - q.b >= 2 && q.answer === q.a - q.b, 'never a trivial − 1');
+      for (const o of q.options) assert.ok(o >= 0 && o <= SUM_MAX);
+    } else if (q.kind === 'gat') {
+      assert.ok(q.c <= SUM_MAX && q.a >= 2 && q.answer === q.c - q.a && q.answer >= 2, `a missing addend ${JSON.stringify(q)}`);
+      for (const o of q.options) assert.ok(o >= 0 && o <= SUM_MAX);
+    } else if (q.kind === 'tien') {
+      assert.ok(q.c === 10 && q.a >= 2 && q.a <= 8 && q.answer === 10 - q.a, 'a bond to ten, never 1 or 9');
+      for (const o of q.options) assert.ok(o >= 0 && o <= 10);
       for (const o of q.options) assert.ok(o >= 0 && o <= SUM_MAX);
     } else if (q.kind === 'keer') {
-      assert.ok(q.a >= 1 && q.a <= 10 && q.b >= 1 && q.b <= 10 && q.answer === q.a * q.b);
+      assert.ok(q.a >= 2 && q.a <= 10 && q.b >= 2 && q.b <= 10 && q.answer === q.a * q.b, 'never a trivial × 1');
     } else if (q.kind === 'klok') {
       assert.equal(q.t % 15, 0, 'quarter hours');
       for (const o of q.options) assert.equal(o % 15, 0);
@@ -80,7 +87,7 @@ test('never the same counting, colour or shape answer twice in a row; no questio
       for (let i = 1; i < of.length; i++) assert.notEqual(of[i].answer, of[i - 1].answer, `${tier} ${seed} ${kind}`);
     }
     if (tier !== 't1') {
-      const keys = qs.map((q) => `${q.kind}:${q.a}:${q.b}:${q.t}`);
+      const keys = qs.map((q) => `${q.kind}:${q.a}:${q.b}:${q.c}:${q.t}`);
       assert.equal(new Set(keys).size, keys.length, `${tier} ${seed}: ${keys}`);
     }
   }
@@ -132,7 +139,8 @@ test('nearOptions: the answer, numbers one or two off, inside the range, all dif
 });
 
 test('the stories: ten steps on the map, a beat at 2, 4, 6 and 8, the end at 10, the giant only on the beanstalk near the castle', () => {
-  assert.deepEqual(STORY_IDS, ['trein', 'auto', 'bonen']);
+  assert.deepEqual(STORY_IDS, ['trein', 'auto', 'bonen', 'terug']);
+  assert.equal(STORIES.terug.flag, 'reis-terug');
   assert.deepEqual(BEATS, [2, 4, 6, 8]);
   for (const s of STORY_IDS) {
     const pts = STORIES[s].points;
@@ -149,7 +157,31 @@ test('the stories: ten steps on the map, a beat at 2, 4, 6 and 8, the end at 10,
   assert.equal(waitKey('trein', 9), 'reis.trein.wait');
   assert.equal(waitKey('bonen', 3), 'reis.bonen.wait');
   assert.equal(waitKey('bonen', 8), 'reis.bonen.snore');
-  assert.equal(lineKey('bonen', 9), 'reis.bonen.tiptoe');
+  for (const s of STORY_IDS) for (const p of [1, 3, 5, 7, 9]) assert.equal(lineKey(s, p), `reis.${s}.step${p}`, 'a line of its own for every stone');
+  assert.equal(waitKey('terug', 8), 'reis.terug.wait', 'on the way down Punt catches breath');
+});
+
+test('the way down: the giant stays GIANT_GAP stones behind Punt after every answer, never closer; on the clouds before the stalk', () => {
+  assert.equal(GIANT_GAP, 3);
+  for (let pos = 0; pos <= STEPS; pos++) {
+    assert.equal(giantGap(pos), pos >= STEPS ? STEPS + GIANT_GAP : GIANT_GAP, 'at the end the giant is back at the castle');
+    const [gx, gy] = giantPoint(pos);
+    const [px, py] = STORIES.terug.points[pos];
+    assert.ok(gy <= py, `step ${pos}: the giant is above Punt (${gy} <= ${py})`);
+    assert.ok(Math.hypot(gx - px, gy - py) >= 60, `step ${pos}: the giant is never close to Punt on screen`);
+    assert.deepEqual(giantPoint(pos), pos >= STEPS ? STORIES.terug.giantPoints[0] : wayDown()[pos], `step ${pos}: GIANT_GAP behind on the way down`);
+    assert.deepEqual(STORIES.terug.points[pos], wayDown()[pos + GIANT_GAP], 'Punt is GIANT_GAP ahead');
+  }
+  assert.deepEqual(giantPoint(0), STORIES.terug.giantPoints[0], 'at the start the giant is at the castle');
+  // after any answer, right or wrong, the gap is what it was or more (a trip played by a random child)
+  let trip = startTrip({ story: 'terug', tier: 't2', seed: 11 });
+  const rand = rng(5);
+  while (!finished(trip)) {
+    const before = giantGap(trip.pos);
+    const q = questionOf(trip);
+    trip = answer(trip, q.options[Math.floor(rand() * q.options.length)]).trip;
+    assert.ok(giantGap(trip.pos) >= before);
+  }
 });
 
 test('the shell knows it: in GAMES, a loader, back to its menu, the train free, behind its release flag', () => {
@@ -161,6 +193,8 @@ test('the shell knows it: in GAMES, a loader, back to its menu, the train free, 
   assert.equal(meta.isLocked({ story: 'auto' }, false), true);
   assert.equal(meta.isLocked({ story: 'bonen' }, false), true);
   assert.equal(meta.isLocked({ story: 'bonen' }, true), false);
+  assert.equal(meta.isLocked({ story: 'terug' }, false), true);
+  assert.ok(['test', true, false].includes(RELEASE['reis-terug']));
   assert.ok(['test', true, false].includes(RELEASE.reis));
   for (const f of ['reis.js', 'rules.js', 'stories.js', 'art.js', 'meta.js']) {
     const src = readFileSync(new URL(`../web/games/reis/${f}`, import.meta.url), 'utf8').replace(/^\s*\/\/.*$/gm, '');
@@ -183,12 +217,16 @@ test('every string in the eight languages, the same placeholders, no he or she f
     assert.deepEqual((T[l][k].match(/\{\w+\}/g) || []).sort(), (T.nl[k].match(/\{\w+\}/g) || []).sort(), `${l}: ${k}`);
   }
   // the stories have every line the game asks for
-  for (const s of STORY_IDS) for (const k of ['title', 'blurb', 'start', 'step', 'beat2', 'beat4', 'beat6', 'beat8', 'end', 'wait']) assert.ok(T.nl[`reis.${s}.${k}`], `${s}.${k}`);
-  for (const k of ['tiptoe', 'snore']) assert.ok(T.nl[`reis.bonen.${k}`]);
+  for (const s of STORY_IDS) for (const k of ['title', 'blurb', 'start', 'step1', 'beat2', 'step3', 'beat4', 'step5', 'beat6', 'step7', 'beat8', 'step9', 'end', 'wait']) assert.ok(T.nl[`reis.${s}.${k}`], `${s}.${k}`);
+  assert.ok(T.nl['reis.bonen.snore']);
+  // every stone between the beats says something different within a story
+  for (const s of STORY_IDS) assert.equal(new Set([1, 3, 5, 7, 9].map((p) => T.nl[`reis.${s}.step${p}`])).size, 5, s);
   // never "zijn"/"haar"/"hij"/"zij" (or he/she/his/her) for a friend (AGENTS.md); never "fout" or "wrong"
   for (const k of keys) {
     assert.ok(!/\b(zijn|haar|hij|zij|fout)\b/i.test(T.nl[k]), `nl ${k}: ${T.nl[k]}`);
     assert.ok(!/\b(he|she|his|her|wrong)\b/i.test(T.en[k]), `en ${k}: ${T.en[k]}`);
     assert.ok(!/\b(falsch)\b/i.test(T.de[k]), `de ${k}: ${T.de[k]}`);
+    assert.ok(!/\b(snel|sneller|haast|vlug)\b/i.test(T.nl[k]), `nl ${k}: no hurry (${T.nl[k]})`);
+    assert.ok(!/\b(quick|quicker|fast|faster|hurry)\b/i.test(T.en[k]), `en ${k}: no hurry (${T.en[k]})`);
   }
 });
