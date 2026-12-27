@@ -136,12 +136,20 @@ ${['bare', 'sown', 'grown'].map((st, i) => `<g transform="translate(${10 + i * 7
 <path d="M64 84h8M134 84h8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M69 80l4 4-4 4M139 80l4 4-4 4" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
+/** The seed packet of one vegetable (the 4-5 tool step's cue before it is sown: which vegetable this bed is for; the line
+ *  names it too). */
+export function packetSvg(veg) {
+  const pic = veg === 'wortel' ? put('wortel', 30, 44, 0.78) : put(veg, 30, 42, 0.95);
+  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 10H48V56H12Z" fill="#fff6e0" ${L}/><path d="M12 10L18 3H42L48 10" fill="#f2cf6b" ${L}/><circle cx="30" cy="31" r="15" fill="#e9f7df"/>${pic}<path d="M20 51h20" stroke="#c98a5a" stroke-width="2"/></svg>`;
+}
+
 /** Every drawing this game makes, for the tests. */
 export function allArt(veggies, stages, tools, life) {
   const out = [tileSvg(), howSvg(), skySvg(), farmerSvg(), harvestSvg([]), harvestSvg(['wortel', 'kool'])];
   for (const v of veggies) {
     for (const s of stages) out.push(bedSvg(v, s), bedSvg(v, s, { pull: true }));
     for (const c of life) out.push(lifeSvg(v, c));
+    out.push(packetSvg(v));
   }
   for (const t of tools) out.push(toolSvg(t));
   return out;

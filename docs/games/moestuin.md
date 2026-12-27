@@ -44,6 +44,16 @@ screens up to 700 px high a bed card puts its name beside the drawing, so the dr
 landscape screens (as Dieren voeren) put the bar on the left and the garden beside the line, the dots and the tools, so
 nothing runs off the screen (before, the tools ran off at 568x320); the beds stand above each other there too, and an order
 step's numbered places stand two by two.
+
+**After the review of round 2** (agy and an Opus reviewer, 6/10 each, on the screenshots): the bed cards are opaque (no
+fence or sun through them); an order step's numbered places stand two by two above the sky's fence and chicken, as big as
+the garden lets them (container units), in portrait too; in short landscape the beds get three fifths of the width (the tool
+beside them is a picture) and every bed is drawn the same size (on shorter upright phones the name has a column of its own
+width); the tool of a bed step is flat, a picture to drag, never a button look; after a tap or a drag nothing gets the
+focus, so no choice looks picked (after keys the focus goes to the next choice, with the app's `:focus-visible` ring);
+after a placed card the line asks "Wat komt daarna?" (`moestuin.askOrderNext`); the 4-5 tool step shows the vegetable's
+seed packet in the sky's corner (`packetSvg`, a picture only), so a child who does not read sees what the bed is for; the
+harvest lifts the vegetable less high (it comes out of the soil and goes into the basket).
 - **The harvest shows the vegetable** (Mark's mail of 26 Dec 2026: "Oogsten kan duidelijker en de groente laten zien. Nu is
   wortel oogsten klikken op het loof."). A grown bed shows what will be harvested: the carrots' fronds and a little orange
   shoulder (the carrots stand in the soil, drawn before it; a taller top read as a flower pot in the art review), the cabbage, the pumpkin on its vine. The basket on a grown bed pulls
@@ -107,8 +117,9 @@ in order) in the full version, axe on each kind; at 390x844 the bed step big (ea
 over half the garden, the tools 130 px high or more); every kind (tool, two beds, three beds, three and four pictures) at
 320x568, 568x320, 844x390 and 320x480: every bed whole inside the garden, apart from the tools and each other, every
 target on screen and 44 px or more, no sideways scroll, the farmer never over a target, every numbered place inside the
-garden (`ms_fit`, `ms_order_fit`); reduced motion (nothing moves, the basket full at once). `ms_end_cards`: the end card
+garden, the seed packet in the sky clear of the bed (`ms_fit`, `ms_order_fit`); reduced motion (nothing moves, the basket
+full at once), then a step by the keyboard and the focus on the next step's first choice. `ms_end_cards`: the end card
 at 360x640, 320x480, 568x320 and 844x390, with and without the plant, never taller than before the farmer
 (`MS_END_BEFORE`, measured on main), not scrolling where it did not, and with the plant `grow_card_layout`. Screenshots
-`moestuin-menu-`, `-m1-`, `-bed-`, `-bed2-`, `-order-`, `-t1-grown-`, `-t1-harvest-`, `-t1-puzzled-`, `-t2-harvest-`,
+`moestuin-menu-`, `-m1-`, `-bed-`, `-bed2-`, `-order-` (the line after a placed card, no focus after a tap), `-t1-grown-`, `-t1-harvest-`, `-t1-puzzled-`, `-t2-harvest-`,
 `-t1-harvest-calm-390x844.png`, `moestuin-{tool,bed2,bed3,order-3,order-4}-<size>.png`, `moestuin-end-<size>[-grow].png`.

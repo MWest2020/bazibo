@@ -36382,7 +36382,7 @@ def ms_harvest_seen(page, label, problems, shot=None):
     if got["pull"] < 1 or got["basket"] != 1 or "cheer" not in got["farmer"] or not st["harvest"] or st["farmer"] != "cheer":
         problems.append(f"{label}: the harvest did not show the vegetable or the farmer's cheer: {got} {st['harvest']} {st['farmer']}")
     if shot:
-        page.wait_for_timeout(250)  # the vegetable held up out of the soil
+        page.wait_for_timeout(1150)  # pulled up out of the soil and into the basket: the basket shows the harvest
         page.screenshot(path=str(SHOTS / shot))
 
 
@@ -36411,13 +36411,20 @@ MS_FIT_JS = """() => { const box = document.querySelector('#ms-beds').getBoundin
     off: tools.filter((r) => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).length,
     small: tools.filter((r) => r.width < 44 || r.height < 44).length + beds.filter((r) => r.width < 44 || r.height < 44).length,
     art: Math.round(Math.min(...art)), cardH: Math.round(Math.min(...tools.map((r) => r.height))),
-    used: Math.round(beds.reduce((n, r) => n + r.height, 0) / (box.height || 1) * 100), scroll: document.documentElement.scrollWidth > innerWidth }; }"""
+    used: Math.round(beds.reduce((n, r) => n + r.height, 0) / (box.height || 1) * 100), scroll: document.documentElement.scrollWidth > innerWidth,
+    want: (() => { const w = document.querySelector('#ms-beds .ms-want'); if (!w) return null; const a = R(w);
+      const soil = [...document.querySelectorAll('#ms-beds .ms-bed svg path[fill="#8c5d3c"]')].map(R);
+      const far = document.querySelector('#ms-beds .ms-farmer');
+      return { inside: a.top >= box.top - 1 && a.right <= box.right + 1, over: soil.some((r) => over(a, r)) || (far && over(a, R(far))) || tools.some((r) => over(a, r)),
+        aria: w.getAttribute('aria-hidden') === 'true' && getComputedStyle(w).pointerEvents === 'none' }; })() }; }"""
 
 
 def ms_fit(page, label, problems):
     """Every bed whole inside the garden, apart from each other and from the tools, every target on screen and 44 px or
     more, no sideways scroll; returns the measurements (the smallest bed drawing's width, the smallest tool's height)."""
     got = page.evaluate(MS_FIT_JS)
+    if got["want"] is not None and (not got["want"]["inside"] or got["want"]["over"] or not got["want"]["aria"]):
+        problems.append(f"{label}: the seed packet is not a picture in the sky clear of the bed: {got['want']}")
     if got["cut"] or got["overlap"] or got["off"] or got["small"] or got["scroll"]:
         problems.append(f"{label}: beds or tools do not fit: {got}")
     ms_farmer_clear(page, label, problems)
@@ -36616,6 +36623,10 @@ def moestuin_flow(browser, base, problems):
         problems.append(f"{label}: a card too early was not counted")
     page.locator(f"#ms-options .ms-life[data-choice='{st['step']['cards'][0]}']").tap()
     page.wait_for_timeout(120)
+    if page.inner_text("#ms-say").strip() != "Wat komt daarna?":
+        problems.append(f"{label}: after a placed card the line says {page.inner_text('#ms-say')!r}")
+    if page.evaluate("document.activeElement && document.activeElement.closest('#ms-options, #ms-beds') ? document.activeElement.className : ''"):
+        problems.append(f"{label}: after a tap a choice has the focus (it looks picked)")
     page.screenshot(path=str(SHOTS / "moestuin-order-390x844.png"))
     vm_axe(page, "moestuin-order", problems)
     ms_order_fit(page, label + " m3", problems, 4)
@@ -36646,6 +36657,24 @@ def moestuin_flow(browser, base, problems):
     if calm["moving"] or not calm["pulled"] or any(o != "0" for o in calm["pulled"]) or calm["basket"] != ["1"]:
         problems.append(f"{label}: reduced motion: the harvest moved or the basket was not full at once: {calm}")
     page.screenshot(path=str(SHOTS / "moestuin-t1-harvest-calm-390x844.png"))
+    # the keyboard: a key picks the focused tool, and after the step the focus is on the next step's first choice (only
+    # after keys; after taps nothing is focused)
+    ms_hook(page, "next()")
+    page.wait_for_timeout(150)
+    ms_how(page)
+    st = ms_hook(page, "state()")
+    if st["step"]["kind"] == "bed":
+        page.focus(f"#ms-beds .ms-bed[data-choice='{st['right']}']")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        if not ms_hook(page, "state()")["waiting"]:
+            problems.append(f"{label}: Enter on the focused bed did not take the step")
+        ms_hook(page, "next()")
+        page.wait_for_timeout(150)
+        if not page.evaluate("!!document.activeElement?.closest('#ms-beds .ms-bed, #ms-options button')"):
+            problems.append(f"{label}: after a step by keys the focus is not on the next choice: {page.evaluate('document.activeElement?.className')}")
+    else:
+        problems.append(f"{label}: m1-3's fourth step is {st['step']['kind']}, not beds")
     ctx.close()
     # every kind on a shorter phone and on short screens (the reviews of #609 and #617, and the bigger beds of round 2):
     # every bed whole inside the garden, apart from the tools and each other, every target on screen, the farmer clear;

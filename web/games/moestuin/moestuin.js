@@ -19,7 +19,7 @@
 // ever raised; the retired t1-t3 rounds keep theirs), the how-to cards seen (per kind, HOW_KEY) and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, TOOLS, HOW_KEY, fixedRound, nextRoundId, startStep, choose as decide, answerOf, after, starsFor, harvestOf, endBasket } from './rules.js';
-import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg, farmerSvg, harvestSvg } from './art.js';
+import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg, farmerSvg, harvestSvg, packetSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -45,6 +45,9 @@ export function createMoestuin(shell) {
   //   farmer (his reaction now: '', 'cheer' or 'puzzled') }
   let game = null;
   let plays = 0;
+  let byPointer = true; // the last input a pointer (a tap, a click, a drag), not a key: keepFocus() moves no focus then
+  window.addEventListener('pointerdown', () => (byPointer = true), true);
+  window.addEventListener('keydown', () => (byPointer = false), true);
   let timer = null;
   let drag = null;
 
@@ -216,7 +219,7 @@ export function createMoestuin(shell) {
     if (!s) return '';
     if (s.kind === 'tool') return t(`moestuin.askTool.${s.veg}`);
     if (s.kind === 'bed') return t(`moestuin.askBed.${s.tool}`);
-    return t(`moestuin.askOrder.${s.veg}`);
+    return game.st.placed ? t('moestuin.askOrderNext') : t(`moestuin.askOrder.${s.veg}`); // after a placed card: what comes next
   }
 
   function build() {
@@ -227,6 +230,7 @@ export function createMoestuin(shell) {
     const s = step();
     beds.className = `ms-beds ms-k-${s?.kind || 'none'}`;
     opts.className = `ms-options ms-k-${s?.kind || 'none'}`;
+    $('#ms-stage').dataset.kind = s?.kind || ''; // the layout per kind of step (moestuin.css)
     if (!s || game.done) return render();
     {
       // the garden's sky behind every kind, the order of 6-7 too (the review of #609)
@@ -243,6 +247,13 @@ export function createMoestuin(shell) {
       beds.appendChild(farmer);
     }
     if (s.kind === 'tool') {
+      // the vegetable's seed packet in the sky, so a child who does not read sees what this bed is for (a picture only;
+      // the line names it)
+      const want = document.createElement('div');
+      want.className = 'ms-want';
+      want.setAttribute('aria-hidden', 'true');
+      want.innerHTML = packetSvg(s.veg);
+      beds.appendChild(want);
       const bed = document.createElement('div');
       bed.className = 'ms-bed big';
       bed.dataset.zone = 'bed';
@@ -305,10 +316,11 @@ export function createMoestuin(shell) {
   }
 
   /** Keyboard and screen readers: when the focus was in the game (or nowhere) and its button went (replaced, disabled,
-   *  hidden), it goes to the first choice that can be pressed now, never back to the page's start. */
+   *  hidden), it goes to the first choice that can be pressed now, never back to the page's start. Only after a key: after
+   *  a tap or a drag nothing is focused, so no choice ever looks picked for a child (the review of round 2). */
   function keepFocus() {
     const a = document.activeElement;
-    if (!onScreen('moestuin') || (a && a !== document.body && (!a.closest('#screen-moestuin') || (!a.disabled && !a.hidden && a.isConnected)))) return;
+    if (byPointer || !onScreen('moestuin') || (a && a !== document.body && (!a.closest('#screen-moestuin') || (!a.disabled && !a.hidden && a.isConnected)))) return;
     $('#ms-options button:not(:disabled):not([hidden]), #ms-beds button:not(:disabled)')?.focus({ preventScroll: true });
   }
 

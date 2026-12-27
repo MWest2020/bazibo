@@ -232,6 +232,7 @@ test('the farmer (Mark: "Ook een blije boer kan mooi werken."): Blokje in a sun 
   assert.match(src, /farmer\.setAttribute\('aria-hidden', 'true'\)/);
   assert.match(src, /react\('puzzled'\)/);
   assert.match(src, /react\('cheer'\)/);
+  assert.match(src, /want\.setAttribute\('aria-hidden', 'true'\)/, "the tool step's seed packet is a picture only");
   const css = readFileSync(new URL('../web/games/moestuin/moestuin.css', import.meta.url), 'utf8');
   assert.match(css, /\.ms-farmer \{[^}]*pointer-events: none/);
   // never sad or cross: only cheer and a puzzled tilt
