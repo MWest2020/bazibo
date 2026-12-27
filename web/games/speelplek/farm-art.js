@@ -6,41 +6,134 @@
 //
 // The grown-ups and their young (Wie hoort bij wie? pairs them): koe and kalf, kip and kuiken, schaap and lam, varken and
 // big, paard and veulen, eend (Mijn tuintje's, garden-art.js) and eendje. One house style for every animal (the art
-// consistency pass after Mark's mail of 26 Dec 2026, "Niet helemaal zeker of ik de art consistent vind"):
-// - one outline: 2 units, the same on every animal (thinner only for whiskers; a bird's legs are an ink line with colour in it);
-// - one face: `face()`, the eye (ink with a white light up front, its radius about 0.13 of the head's smaller size, a
-//   young one's 0.15-0.19: a baby's bigger eye) and the pink cheek below and behind it at 0.8 of its size; the ducks have
-//   the eye only (Mijn tuintje's duck); no other kind of eye, no mouths (as Mijn tuintje);
-// - no shine or highlight on any animal (Wie hoort bij wie?'s twelve are all flat, as Mijn tuintje's duck);
-// - mother and young share their colours exactly (the lamb's dark face and cream fleece, the calf's black spots, the
-//   foal's brown, the piglet's pink, the beaks and feet); only the chick and the duckling are yellow, as every child
-//   knows them; the sheep's faces light enough for the ink eye to show;
-// - each young one has a baby's proportions (a bigger head and eye, a shorter body and shorter legs than its mother;
-//   no horns, comb or long mane), so a child tells them apart by shape, not only by size or colour.
+// consistency passes after Mark's mail of 26 Dec 2026, "Niet helemaal zeker of ik de art consistent vind"; the second,
+// round 3, gave the mothers and the farm's dog and cat one shape language as well):
+// - one outline: 2 units, the same on every animal (whiskers 1.6); a tail is a `tube()`, a line of colour inside the same
+//   2-unit ink outline, never a bare ink line;
+// - one body for every four-legged animal (`quad()`): the body and its two near legs one soft silhouette with no seam
+//   (`bodyShape()`, a slightly rounded back and belly, the horse's and the foal's neck in it too), the far legs a shade
+//   darker behind it, one step towards the front (`FAR`), so two leg columns stand apart with the belly between; a round
+//   head over the front, joined to the body by `mend()` (only a short tuck under the chin, no closed head loop; no
+//   capsule body, wedge neck or wedge head);
+// - one leg and foot: tapering a little to a round foot on y = -1 (`legShape()`), never a straight peg or a stilt; the
+//   hoofed animals (cow, horse, pig, sheep and their young) wear a cap of the same shape on every foot (`hoofShape()`),
+//   the dog and the cat none; a bird's leg and foot are one orange shape in the ink outline (`birdFoot()`, as Mijn
+//   tuintje's duck's feet);
+// - one face: the eye (ink with a white light up front) sized by `eyeR()`: 0.13 of the smaller side of the head's box, a
+//   young one's 0.155 (a baby's bigger eye); the four-legged animals add the cheek below and behind it at 0.8 of its size
+//   (`face()`), solid `CHEEK` pink (on the pink pigs `CHEEK_ON_PINK`, a step deeper, or it would not show); the birds
+//   (hen, chick, duck, duckling) have the eye only, as every bird of Mijn tuintje; no other kind of eye, no mouths;
+// - no shine or highlight on any animal (flat, as Mijn tuintje's duck); shine only on fruit and vegetables;
+// - mother and young share their colours exactly (the sheep's face, legs and cream fleece, the calf's black spots, the
+//   foal's brown and dark mane, the piglet's pink, the hooves, the beaks and feet); only the chick and the duckling are
+//   yellow, as every child knows them; the sheep's faces light enough for the ink eye to show;
+// - each young one has a baby's proportions: a bigger head and eye for its body, a short round body, and shorter, thicker
+//   legs than its mother (the foal too: no stilts), on the same body, legs and feet as its mother; no horns, comb or long
+//   mane (the chick's comb a soft yellow tuft); two thirds to three quarters of its mother's height at one scale.
 
 const INK = '#28245c';
+const n = (v) => +v.toFixed(2);
 const G = (inner, w = 2) => `<g stroke="${INK}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round">${inner}</g>`;
 /** An eye: ink with a small light in it (r: its size). */
-const eye = (x, y, r = 1.6) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${INK}" stroke="none"/><circle cx="${x + r * 0.35}" cy="${y - r * 0.4}" r="${r * 0.38}" fill="#ffffff" stroke="none"/>`;
-const cheek = (x, y, r = 1.8) => `<circle cx="${x}" cy="${y}" r="${r}" fill="#ff8fb1" opacity="0.6" stroke="none"/>`;
-/** A face: the eye, and the cheek below and behind it at 0.8 of its size (every animal but the ducks, as Mijn tuintje's). */
-const face = (x, y, r) => `${eye(x, y, r)}${cheek(+(x - 0.6 * r).toFixed(2), +(y + 2.1 * r).toFixed(2), +(0.8 * r).toFixed(2))}`;
+const eye = (x, y, r = 1.6) => `<circle cx="${n(x)}" cy="${n(y)}" r="${n(r)}" fill="${INK}" stroke="none"/><circle cx="${n(x + r * 0.35)}" cy="${n(y - r * 0.4)}" r="${n(r * 0.38)}" fill="#ffffff" stroke="none"/>`;
+const CHEEK = '#ff9fbe'; // one cheek: a solid pink
+const CHEEK_ON_PINK = '#f27399'; // the same cheek a step deeper on the pink pigs, or it does not show
+/** The eye's size from the smaller side of the head's box: 0.13 of it for a grown-up, 0.155 for a young one (a baby's bigger eye). */
+const eyeR = (head, young = false) => n(head * (young ? 0.155 : 0.13));
+/** A face: the eye, and the cheek below and behind it at 0.8 of its size (the four-legged animals; the birds have the eye only, as Mijn tuintje's). */
+const face = (x, y, r, cheekFill = CHEEK) => `${eye(x, y, r)}<circle cx="${n(x - 0.6 * r)}" cy="${n(y + 2.1 * r)}" r="${n(0.8 * r)}" fill="${cheekFill}" stroke="none"/>`;
+/** A shine on a fruit or a vegetable (never on an animal). */
 const shine = (d) => `<path d="${d}" fill="none" stroke="#ffffff" opacity="0.55"/>`;
-/** A leg standing on the ground from y0, w wide, with a hoof (or a foot) of colour `hoof` at the bottom. */
-const leg = (x, y0, w, fill, hoof = null) => `<rect x="${x}" y="${y0}" width="${w}" height="${-1 - y0}" rx="${Math.min(2.5, w / 2)}" fill="${fill}"/>${hoof ? `<path d="M${x} -4.5h${w}v2.5q0 1-1 1h-${w - 2}q-1 0-1-1z" fill="${hoof}"/>` : ''}`;
+/** A tube: a line of colour `fill`, w wide, in the 2-unit ink outline (tails, a bird's legs and toes). */
+const tube = (d, w, fill) => `<path d="${d}" fill="none" stroke-width="${n(w + 4)}"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${n(w)}"/>`;
+
+// ---------- the one body for every four-legged animal ----------
+// A leg: from its top (yt, hidden in the body) wt wide, tapering to wb at a round foot on y = -1. The two near legs are
+// part of the body's one silhouette (bodyShape); the two far legs (legShape) stand behind it in a darker shade, one step
+// towards the front (FAR). Hoofed animals wear a dark cap on every foot (hoofShape),
+// the dog and the cat none: the same leg and foot on all of them, never a peg or a stilt.
+const footPath = (x, wb, r) => `L${n(x + wb / 2)},${n(-1 - r)} Q${n(x + wb / 2)},-1 ${n(x + wb / 2 - r)},-1 L${n(x - wb / 2 + r)},-1 Q${n(x - wb / 2)},-1 ${n(x - wb / 2)},${n(-1 - r)}`;
+// (tuck: a far leg's top front corner pulled back by that much, so it comes out from under the chest, never pokes out)
+const legShape = (x, yt, wt, wb, tuck = 0) => `M${n(x + wt / 2 - tuck)},${n(yt)} ${footPath(x, wb, wb * 0.45)} L${n(x - wt / 2)},${n(yt)} Z`;
+function hoofShape(x, yt, wt, wb, hh, tuck = 0) {
+  const r = wb * 0.45;
+  const y = -1 - hh;
+  const k = (-1 - r - y) / (-1 - r - yt);
+  const hw = wb / 2 + (wt / 2 - wb / 2) * k;
+  const hr = wb / 2 + (wt / 2 - tuck - wb / 2) * k;
+  return `M${n(x + hr)},${n(y)} ${footPath(x, wb, r)} L${n(x - hw)},${n(y)} Q${n(x)},${n(y - 1.2)} ${n(x + hr)},${n(y)} Z`;
+}
+/**
+ * The body and its near legs as one soft silhouette: the rump at x0, the chest at x1, the back at `top`, the belly at
+ * `belly`, the rear leg at xr and the front leg at xf. `neck` ([[bx, by], [fx, fy]]): the neck goes up to its top's back
+ * and front points, under the head (the horse and the foal).
+ */
+function bodyShape({ x0, x1, top, belly, xr, xf, wt, wb, neck = null }) {
+  const h = belly - top;
+  const r = wb * 0.45;
+  let d = `M${n(xr)},${n(top)} C${n(xr + (xf - xr) / 3)},${n(top - h * 0.06)} ${n(xf - (xf - xr) / 3)},${n(top - h * 0.06)} ${n(xf)},${n(top)}`;
+  if (neck) {
+    const [[bx, by], [fx, fy]] = neck;
+    d += ` C${n(xf + (bx - xf) * 0.5)},${n(top)} ${n(bx - 1)},${n(by + (top - by) * 0.45)} ${n(bx)},${n(by)} L${n(fx)},${n(fy)} C${n(fx + 0.5)},${n(fy + (top + h * 0.5 - fy) * 0.55)} ${n(x1)},${n(top + h * 0.15)} ${n(x1)},${n(top + h * 0.5)}`;
+  } else {
+    d += ` C${n(xf + (x1 - xf) * 0.75)},${n(top)} ${n(x1)},${n(top + h * 0.2)} ${n(x1)},${n(top + h * 0.5)}`;
+  }
+  d += ` C${n(x1)},${n(top + h * 0.85)} ${n(xf + wt / 2)},${n(belly - h * 0.3)} ${n(xf + wt / 2)},${n(belly)}`;
+  d += ` ${footPath(xf, wb, r)} L${n(xf - wt / 2)},${n(belly + 1.4)} Q${n(xf - wt / 2)},${n(belly)} ${n(xf - wt / 2 - 1.4)},${n(belly)}`;
+  d += ` C${n(xf - wt / 2 - (xf - xr - wt) * 0.3)},${n(belly + h * 0.1)} ${n(xr + wt / 2 + (xf - xr - wt) * 0.3)},${n(belly + h * 0.1)} ${n(xr + wt / 2 + 1.4)},${n(belly)}`;
+  d += ` Q${n(xr + wt / 2)},${n(belly)} ${n(xr + wt / 2)},${n(belly + 1.4)} ${footPath(xr, wb, r)} L${n(xr - wt / 2)},${n(belly)}`;
+  d += ` C${n(xr - wt / 2)},${n(belly - h * 0.3)} ${n(x0)},${n(top + h * 0.85)} ${n(x0)},${n(top + h * 0.5)} C${n(x0)},${n(top + h * 0.15)} ${n(xr - (xr - x0) * 0.6)},${n(top)} ${n(xr)},${n(top)} Z`;
+  return d;
+}
+// the far legs stand one step towards the front of the near ones (FAR of a leg's width): two leg columns with a clear
+// belly between them, on every four-legged animal
+const FAR = 0.38;
+/** A point and the sub-curve [t0, t1] of a cubic from p0 to p3 (de Casteljau), for `mend()`. */
+function subCubic(p, t0, t1) {
+  const at = (q, t) => q.slice(1).map((b, i) => [q[i][0] + (b[0] - q[i][0]) * t, q[i][1] + (b[1] - q[i][1]) * t]);
+  const split = (q, t) => {
+    const a = at(q, t);
+    const b = at(a, t);
+    const c = at(b, t);
+    return [[q[0], a[0], b[0], c[0]], [c[0], b[1], a[2], q[3]]];
+  };
+  const right = split(p, t0)[1];
+  const seg = split(right, (t1 - t0) / (1 - t0))[0];
+  return `M${seg.map((q) => `${n(q[0])},${n(q[1])}`).join(' ').replace(' ', ' C')}`;
+}
+/**
+ * The head joined to the body: the part [t0, t1] of the head's outline that lies over the body (a cubic p) painted over
+ * in the animal's colour, so the head flows into the neck with only a short tuck under the chin (no closed head loop).
+ */
+const mend = (p, t0, t1, fill) => `<path d="${subCubic(p, t0, t1)}" fill="none" stroke="${fill}" stroke-width="2.8"/>`;
+/**
+ * A four-legged animal's body: the far legs (`far`, a shade darker), the body with its near legs in `fill`, and a cap on
+ * every foot in `hoof` (or none). `over` is drawn on the body before the caps (spots, a patch).
+ */
+function quad(b, fill, far, hoof = null, over = '') {
+  const { belly, xr, xf, wt, wb } = b;
+  const yt = belly - 4;
+  const fr = xr + wt * FAR;
+  const ff = xf + wt * FAR;
+  const hh = Math.min(4.2, (-1 - belly) * 0.3);
+  const tuck = wt * FAR + 0.6;
+  const caps = (xs, far) => (hoof ? xs.map((x) => `<path d="${hoofShape(x, far ? yt : belly, wt, wb, hh, far ? tuck : 0)}" fill="${hoof}"/>`).join('') : '');
+  return `<path d="${legShape(fr, yt, wt, wb, tuck)}" fill="${far}"/><path d="${legShape(ff, yt, wt, wb, tuck)}" fill="${far}"/>${caps([fr, ff], true)}
+<path d="${bodyShape(b)}" fill="${fill}"/>${over}${caps([xr, xf], false)}`;
+}
 
 export const FARM_FRAMES = Object.freeze({
-  koe: [-36.1, -57.5, 38.7, 0],
-  kalf: [-19, -44.7, 29.7, 0],
-  schaap: [-27.4, -45.2, 30.6, 0],
-  lam: [-15.9, -38.8, 23.5, 0],
-  varken: [-30.8, -39, 33.5, 0],
-  big: [-15.7, -28.6, 20, 0],
+  koe: [-37.4, -59.5, 38.5, 0],
+  kalf: [-20.9, -40.6, 28.5, 0],
+  schaap: [-27.4, -47.6, 31.4, 0],
+  lam: [-15.6, -35.1, 23.9, 0],
+  varken: [-33.9, -45.4, 37.4, 0],
+  big: [-17.8, -31, 23.2, 0],
   kip: [-15.9, -36.6, 19, 0],
-  kuiken: [-8.5, -20.4, 12, 0],
-  paard: [-35.6, -70, 40.4, 0],
-  veulen: [-18.4, -51.9, 28.7, 0],
-  eendje: [-13.6, -18.5, 12, 0],
+  kuiken: [-10.3, -23.4, 13, 0],
+  paard: [-37.3, -72, 42.9, 0],
+  veulen: [-21.1, -46.8, 28.5, 0],
+  eendje: [-11.6, -21.1, 13.8, 0],
   ei: [-7, -17, 7, 0],
   hooi: [-23, -27, 23, 0],
   wortel: [-9, -36, 9, 0],
@@ -49,8 +142,8 @@ export const FARM_FRAMES = Object.freeze({
   graan: [-12, -34, 12, 0],
   appel: [-9, -21, 9, 0],
   gras: [-14, -22, 14, 0],
-  hond: [-27.4, -41.1, 29, 0],
-  kat: [-25.3, -40, 26.5, 0],
+  hond: [-29.2, -43.7, 32.1, 0],
+  kat: [-25.3, -41, 26.8, 0],
   koekje: [-11, -10, 11, 0],
   vis: [-12, -12, 12, 0],
   korrel: [-5, -9, 5, 0],
@@ -59,117 +152,146 @@ export const FARM_FRAMES = Object.freeze({
 
 // ---------- the animals ----------
 
+const SPOT = '#3d354b';
+const HOOF = '#3d354b';
+
+// the cow: a white body with black spots, a pink udder, a round head with a pink muzzle and two little horns
 const koe = () =>
-  G(`<path d="M-28,-38 C-34,-34 -35,-26 -32,-19" fill="none"/><path d="M-34,-21 C-36.5,-18 -34.5,-14.5 -31,-15.5 C-29,-17 -29.5,-20.5 -32,-21.5 Z" fill="#3d354b"/>
-${leg(-24, -22, 7, '#e9e4ef', '#3d354b')}${leg(8, -22, 7, '#e9e4ef', '#3d354b')}${leg(-15, -22, 8, '#ffffff', '#3d354b')}${leg(17, -22, 8, '#ffffff', '#3d354b')}
-<path d="M-29,-31 C-29,-41 -21,-44 -8,-44 L10,-44 C22,-44 26,-38 26,-30 C26,-21 21,-17 10,-17 L-18,-17 C-26,-17 -29,-23 -29,-31 Z" fill="#ffffff"/>
-<path d="M-21,-42 C-14,-44.5 -5,-42.5 -5,-35.5 C-5,-29 -14,-27 -18.5,-31 C-22.5,-34.5 -25,-40 -21,-42 Z" fill="#3d354b" stroke="none"/><path d="M3,-31 C7.5,-34.5 14.5,-32.5 14.5,-27 C14.5,-21.5 7.5,-20.5 4.5,-22.5 C1.5,-24.5 0.5,-29 3,-31 Z" fill="#3d354b" stroke="none"/>
-<path d="M-3,-17.5 C-3,-12 6,-12 6,-17.5 Z" fill="#ffb3c6"/>
-<path d="M20.5,-49 L21.5,-56 L25,-50.5 Z M29.5,-50.5 L33.5,-56.5 L34.5,-49.5 Z" fill="#f1dca6"/>
-<path d="M19,-46 C13.5,-49 10,-45 13,-42 C15,-40.5 18,-42 19,-43.5 Z" fill="#ffffff"/>
-<path d="M18,-44 C18,-50 23,-53 28,-51.5 C34,-49.5 37,-44 36.5,-37 C36,-30.5 31,-27 25.5,-28 C20,-29 18,-36 18,-44 Z" fill="#ffffff"/>
-<ellipse cx="31.5" cy="-31.5" rx="6.2" ry="4.6" fill="#ffb3c6"/><circle cx="29.5" cy="-31.5" r="0.9" fill="${INK}" stroke="none"/><circle cx="33.8" cy="-31.5" r="0.9" fill="${INK}" stroke="none"/>
-${face(26.8, -42.6, 2.4)}`);
+  G(`${tube('M-29,-38 C-35,-33 -35,-25 -32.5,-19', 2.6, '#ffffff')}<path d="M-34.6,-21.6 C-37,-18.4 -35,-14.6 -31.6,-15.6 C-29.6,-17 -30,-20.6 -32.4,-21.8 Z" fill="${SPOT}"/>
+${quad({ x0: -31, x1: 24, top: -46, belly: -21, xr: -19, xf: 13, wt: 9.4, wb: 8 }, '#ffffff', '#e4dfec', HOOF,
+    `<path d="M-23,-44 C-16,-46.5 -7,-44.5 -7,-37.5 C-7,-31 -16,-29 -20.5,-33 C-24.5,-36.5 -27,-42 -23,-44 Z" fill="${SPOT}" stroke="none"/><path d="M2,-33 C6.5,-36.5 13.5,-34.5 13.5,-29 C13.5,-23.5 6.5,-22.5 3.5,-24.5 C0.5,-26.5 -0.5,-31 2,-33 Z" fill="${SPOT}" stroke="none"/>`)}
+<path d="M-5,-21.4 C-5,-15.6 4,-15.6 4,-21.4 Z" fill="#ffb3c6"/>
+<path d="M21.5,-52 C20.5,-55 21.5,-58 23.5,-58.5 C24.5,-56.5 25,-54.5 25,-52 Z M31,-52.5 C31.5,-55.5 33.5,-57.5 35.5,-57 C35.5,-54.5 34.5,-52.5 33.5,-51 Z" fill="#f1dca6"/>
+<path d="M20,-47 C14.5,-50.5 10.5,-46.5 13.5,-43.5 C15.5,-42 18.5,-43 20,-44.5 Z" fill="#ffffff"/>
+<path d="M19,-45 C19,-52 23.5,-55 28.5,-54.5 C34,-54 37.5,-49.5 37.5,-43 C37.5,-36 34.5,-30 28,-30 C22,-30 19,-36 19,-45 Z" fill="#ffffff"/>${mend([[28, -30], [22, -30], [19, -36], [19, -45]], 0.41, 0.9, '#ffffff')}
+<ellipse cx="30.4" cy="-32.6" rx="7" ry="4.6" fill="#ffb3c6"/><circle cx="28.2" cy="-32.6" r="1" fill="${INK}" stroke="none"/><circle cx="32.8" cy="-32.6" r="1" fill="${INK}" stroke="none"/>
+${face(28.4, -44.8, eyeR(18.5))}`);
 
+// the calf: the cow's colours and spots, a round body, short thick legs and a big head (no horns)
 const kalf = () =>
-  G(`<path d="M-13,-24 C-17,-22 -17.5,-18 -16,-15" fill="none"/><path d="M-17.4,-16.6 C-18.8,-14.6 -17.4,-12.2 -15.2,-13 C-14,-14.2 -14.4,-16.2 -16,-17 Z" fill="#3d354b"/>
-${leg(-11, -17, 5, '#e9e4ef', '#3d354b')}${leg(4, -17, 5, '#e9e4ef', '#3d354b')}${leg(-6, -17, 5.5, '#ffffff', '#3d354b')}${leg(8.5, -17, 5.5, '#ffffff', '#3d354b')}
-<path d="M-15,-23 C-15,-29 -10,-30.5 -3,-30.5 L4,-30.5 C11,-30.5 13,-27 13,-23 C13,-18 10,-16 4,-16 L-9,-16 C-13,-16 -15,-19 -15,-23 Z" fill="#ffffff"/>
-<path d="M-11,-29 C-7,-30.6 -2,-29.4 -2,-25.4 C-2,-21.8 -7,-21 -9.6,-23.4 C-11.6,-25.4 -13,-28 -11,-29 Z" fill="#3d354b" stroke="none"/>
-<path d="M9,-36 C3.5,-39 0.5,-35 3.5,-32.4 C5.2,-31 8.4,-32.4 9,-34 Z" fill="#ffffff"/>
-<path d="M7,-34 C7,-41 13,-44.5 19,-43.5 C25.5,-42.5 28.5,-37 28,-30.5 C27.5,-24.5 23,-21 17.5,-21.6 C11.5,-22.2 7,-27.5 7,-34 Z" fill="#ffffff"/>
-<ellipse cx="23.5" cy="-26" rx="5.2" ry="4" fill="#ffb3c6"/><circle cx="22" cy="-26.1" r="0.8" fill="${INK}" stroke="none"/><circle cx="25.1" cy="-26.1" r="0.8" fill="${INK}" stroke="none"/>
-${face(17.4, -35, 2.8)}`);
+  G(`${tube('M-14,-21.5 C-18,-18.5 -18.5,-14.5 -17,-11.5', 2.2, '#ffffff')}<path d="M-18.6,-13.1 C-20.2,-10.9 -18.8,-8.3 -16.4,-9.1 C-15,-10.3 -15.4,-12.5 -17.2,-13.3 Z" fill="${SPOT}"/>
+${quad({ x0: -15.5, x1: 11, top: -26.5, belly: -10, xr: -9.6, xf: 6, wt: 8.4, wb: 7.4 }, '#ffffff', '#e4dfec', HOOF,
+    `<path d="M-10.5,-25 C-6,-26.9 -1,-25.5 -1,-21.1 C-1,-17.3 -6,-16.3 -8.8,-18.7 C-11,-20.7 -12.6,-23.7 -10.5,-25 Z" fill="${SPOT}" stroke="none"/>`)}
+<path d="M9.5,-33 C3.5,-36.5 -0.5,-32.5 2.5,-29.5 C4.5,-28 7.8,-29.2 9.5,-30.8 Z" fill="#ffffff"/>
+<path d="M7.5,-29 C7.5,-36.5 12.5,-40 18,-39.5 C24,-39 27.5,-34.5 27.5,-28 C27.5,-21.5 24,-16.5 17.5,-16.5 C11,-16.5 7.5,-21.5 7.5,-29 Z" fill="#ffffff"/>${mend([[17.5, -16.5], [11, -16.5], [7.5, -21.5], [7.5, -29]], 0.64, 0.72, '#ffffff')}
+<path d="M11,-38 C13,-40 17,-40.4 19.5,-39.4 C17.6,-37.6 14,-36.6 11,-38 Z" fill="${SPOT}" stroke="none"/>
+<ellipse cx="21.6" cy="-20.6" rx="5.8" ry="4.2" fill="#ffb3c6"/><circle cx="19.8" cy="-20.6" r="0.9" fill="${INK}" stroke="none"/><circle cx="23.4" cy="-20.6" r="0.9" fill="${INK}" stroke="none"/>
+${face(17.4, -31.4, eyeR(20, true))}`);
 
-const fleece = (cx, cy, rx, ry, n, r, fill) => {
+const fleece = (cx, cy, rx, ry, k, r, fill) => {
   let d = '';
-  for (let k = 0; k < n; k++) {
-    const a = (k / n) * Math.PI * 2;
+  for (let i = 0; i < k; i++) {
+    const a = (i / k) * Math.PI * 2;
     d += `<circle cx="${(cx + Math.cos(a) * rx).toFixed(1)}" cy="${(cy + Math.sin(a) * ry).toFixed(1)}" r="${r}" fill="${fill}"/>`;
   }
   return `${d}<ellipse cx="${cx}" cy="${cy}" rx="${rx + 0.5}" ry="${ry + 0.5}" fill="${fill}" stroke="none"/>`;
 };
+const WOOL = '#fff6e0';
+const SHEEP_FACE = '#a499b8';
+const SHEEP_LEG = '#8c81a2';
+const SHEEP_FAR = '#74698b';
+/** The sheep's and the lamb's legs: the one leg (legShape) with its dark cap, the far ones set in as on every animal. */
+const sheepLegs = (xr, xf, top, wt, wb) => {
+  const hh = Math.min(4.2, (-1 - top) * 0.3);
+  const one = (x, fill) => `<path d="${legShape(x, top, wt, wb)}" fill="${fill}"/><path d="${hoofShape(x, top, wt, wb, hh)}" fill="${HOOF}"/>`;
+  return `${one(xr + wt * FAR, SHEEP_FAR)}${one(xf + wt * FAR, SHEEP_FAR)}${one(xr, SHEEP_LEG)}${one(xf, SHEEP_LEG)}`;
+};
 
 const schaap = () =>
-  G(`${leg(-17, -15, 5.5, '#6b6080')}${leg(8, -15, 5.5, '#6b6080')}${leg(-11, -15, 6, '#7d7392')}${leg(14, -15, 6, '#7d7392')}
-${fleece(-1, -26, 19, 10, 14, 6.4, '#fff6e0')}
-<path d="M17.5,-33 C13,-33 10.5,-29 12.5,-26.6 C14,-25.4 16.5,-27 17.5,-28.5 Z" fill="#857a9b"/>
-<path d="M16,-33 C16,-38.5 20.5,-41 24.5,-40 C28.5,-39 30,-35 29.5,-30.5 C29,-25.5 25.5,-22.5 21.5,-23 C17.5,-23.5 16,-28 16,-33 Z" fill="#857a9b"/>
-<circle cx="18" cy="-39.5" r="3.6" fill="#fff6e0"/><circle cx="22" cy="-41" r="3.2" fill="#fff6e0"/>
-${face(24.2, -33, 1.8)}<ellipse cx="28.2" cy="-28.2" rx="1.5" ry="1.1" fill="#c9607f" stroke="none"/>`);
+  G(`${sheepLegs(-14, 13, -18, 7.6, 6.6)}
+${fleece(-1, -28, 19, 10, 14, 6.4, WOOL)}
+<path d="M18,-35 C13,-35 10.5,-31 12.5,-28.6 C14,-27.4 16.8,-29 18,-30.5 Z" fill="${SHEEP_FACE}"/>
+<path d="M16,-35 C16,-41 20.5,-43.5 24.8,-42.5 C29,-41.5 30.8,-37.4 30.2,-32.6 C29.6,-27.4 26,-24.4 21.8,-24.8 C17.6,-25.2 16,-29.8 16,-35 Z" fill="${SHEEP_FACE}"/>
+<circle cx="18.2" cy="-41.6" r="3.8" fill="${WOOL}"/><circle cx="22.4" cy="-43.2" r="3.4" fill="${WOOL}"/>
+${face(24.4, -35, eyeR(14.2))}<ellipse cx="28.6" cy="-29.8" rx="1.5" ry="1.1" fill="#6b4f6a" stroke="none"/>`);
 
+// the lamb: the sheep's colours, a small round fleece, short thick legs and a big head
 const lam = () =>
-  G(`${leg(-8, -14, 4, '#6b6080')}${leg(5, -14, 4, '#6b6080')}${leg(-4, -14, 4.5, '#7d7392')}${leg(8.5, -14, 4.5, '#7d7392')}
-${fleece(-0.5, -21, 10, 6.5, 10, 4.4, '#fff6e0')}
-<path d="M9,-27 C9,-32.5 13,-35 17,-34.3 C21,-33.6 22.8,-30 22.4,-26 C22,-21.6 19,-19 15.6,-19.4 C12,-19.8 9,-23 9,-27 Z" fill="#857a9b"/>
-<circle cx="12" cy="-33.6" r="3" fill="#fff6e0"/><circle cx="15.6" cy="-35" r="2.8" fill="#fff6e0"/>
-<path d="M10.6,-29 C7,-29 5,-26 6.4,-23.4 C8,-22.4 10,-24.4 10.8,-26.6 Z" fill="#857a9b"/>
-${face(16.6, -27.6, 2)}<ellipse cx="21.2" cy="-23.6" rx="1.2" ry="0.9" fill="#c9607f" stroke="none"/>`);
+  G(`${sheepLegs(-7.2, 6.6, -12, 7.2, 6.4)}
+${fleece(0, -18.5, 10, 6.5, 10, 4.6, WOOL)}
+<path d="M10.6,-23.5 C7,-23.5 5,-20.5 6.4,-17.9 C8,-16.9 10,-18.9 10.8,-21.1 Z" fill="${SHEEP_FACE}"/>
+<path d="M8.6,-22.5 C8.6,-28.5 12.8,-31.3 17,-30.5 C21.2,-29.7 23.2,-25.9 22.8,-21.5 C22.4,-16.9 19.2,-14.1 15.6,-14.5 C11.6,-14.9 8.6,-18.1 8.6,-22.5 Z" fill="${SHEEP_FACE}"/>
+<circle cx="11.6" cy="-29.9" r="3.2" fill="${WOOL}"/><circle cx="15.4" cy="-31.3" r="2.8" fill="${WOOL}"/>
+${face(16.6, -22.9, eyeR(14.2, true))}<ellipse cx="21.6" cy="-18.5" rx="1.2" ry="0.9" fill="#6b4f6a" stroke="none"/>`);
 
+const PIG = '#ffb3c6';
+const PIG_FAR = '#f39bb4';
+const PIG_HOOF = '#d9809b';
 const varken = () =>
-  G(`<path d="M-26,-24 c-4,-1 -5,-5 -2,-6 c3,-0.5 2.5,3.5 -0.5,3" fill="none"/>
-${leg(-20, -14, 6, '#f39bb4', '#c9607f')}${leg(8, -14, 6, '#f39bb4', '#c9607f')}${leg(-13, -14, 7, '#ffb3c6', '#c9607f')}${leg(15, -14, 7, '#ffb3c6', '#c9607f')}
-<path d="M-27,-22 C-27,-31 -18,-34 -4,-34 C12,-34 24,-31 25,-22 C25.5,-14 18,-11 4,-11 C-14,-11 -27,-13 -27,-22 Z" fill="#ffb3c6"/>
-<path d="M15,-31 L17,-38 L22.5,-31.5 Z" fill="#f39bb4"/>
-<path d="M30,-24 C31.5,-24 32.5,-22 32.5,-20 C32.5,-18 31.5,-16.5 30,-16.5 L26,-17 L26,-23.5 Z" fill="#f39bb4"/><circle cx="30.2" cy="-21.8" r="0.9" fill="#c9607f" stroke="none"/><circle cx="30.2" cy="-18.6" r="0.9" fill="#c9607f" stroke="none"/>
-${face(18.6, -25.4, 2.2)}`);
+  G(`${tube('M-27.6,-28 C-31,-28.6 -32.4,-32.4 -30,-33.8 C-27.6,-34.8 -26.6,-31.6 -29,-31', 1.4, PIG)}
+${quad({ x0: -29, x1: 21, top: -36, belly: -16, xr: -17, xf: 11, wt: 9.4, wb: 8 }, PIG, PIG_FAR, PIG_HOOF)}
+<path d="M15,-30 C15,-37 20,-40 25.5,-39.5 C31,-39 34,-34.5 34,-28.5 C34,-22.5 30.5,-18.5 25,-18.5 C19,-18.5 15,-22.5 15,-30 Z" fill="${PIG}"/>${mend([[25, -18.5], [19, -18.5], [15, -22.5], [15, -30]], 0.56, 1, PIG)}${mend([[15, -30], [15, -37], [20, -40], [25.5, -39.5]], 0, 0.17, PIG)}
+<path d="M17.4,-37 C16.6,-41 18.4,-44 20.4,-44.4 C22.6,-42.6 23.8,-40.6 23.8,-38.4 Z" fill="${PIG_FAR}"/>
+<path d="M32,-30.4 C34.6,-30.4 36.4,-28.6 36.4,-26.2 C36.4,-23.8 34.6,-22 32,-22 C30.4,-22 29.8,-24 29.8,-26.2 C29.8,-28.4 30.4,-30.4 32,-30.4 Z" fill="${PIG_FAR}"/><circle cx="33.3" cy="-27.8" r="0.9" fill="${INK}" stroke="none"/><circle cx="33.3" cy="-24.6" r="0.9" fill="${INK}" stroke="none"/>
+${face(25.6, -31, eyeR(19), CHEEK_ON_PINK)}`);
 
 const big = () =>
-  G(`<path d="M-12,-16 c-3,-0.8 -3.5,-3.6 -1.4,-4.2 c2,-0.3 1.8,2.4 -0.4,2.1" fill="none"/>
-${leg(-8, -9, 4.5, '#f39bb4', '#c9607f')}${leg(3, -9, 4.5, '#f39bb4', '#c9607f')}${leg(-4, -9, 5, '#ffb3c6', '#c9607f')}${leg(7, -9, 5, '#ffb3c6', '#c9607f')}
-<path d="M-12,-15 C-12,-23 -7,-25.5 -0.5,-25.5 C7,-25.5 12.5,-22.5 13,-15 C13.5,-10 9.5,-7.5 2,-7.5 C-7,-7.5 -12,-9.5 -12,-15 Z" fill="#ffb3c6"/>
-<path d="M3.5,-23.6 C4,-27.4 7.6,-28.6 9.6,-26.6 C8.6,-24.6 6.4,-23.4 3.5,-23.6 Z" fill="#f39bb4"/>
-<path d="M16.6,-18 C18,-18 19,-16.5 19,-14.8 C19,-13 18,-11.8 16.6,-11.8 L13.2,-12.2 L13.2,-17.6 Z" fill="#f39bb4"/><circle cx="16.7" cy="-16.2" r="0.7" fill="#c9607f" stroke="none"/><circle cx="16.7" cy="-13.5" r="0.7" fill="#c9607f" stroke="none"/>
-${face(7.6, -18.6, 2.2)}`);
+  G(`${tube('M-12.4,-16.6 C-15,-17 -16,-19.6 -14.2,-20.6 C-12.4,-21.4 -11.6,-19.2 -13.4,-18.6', 1.2, PIG)}
+${quad({ x0: -13, x1: 9, top: -21, belly: -10, xr: -7.4, xf: 4.4, wt: 7.4, wb: 6.6 }, PIG, PIG_FAR, PIG_HOOF)}
+<path d="M3.5,-17.5 C3.5,-24 8,-27 12.5,-26.6 C17,-26.2 20,-22.6 20,-17.5 C20,-12.6 16.8,-9.4 12,-9.4 C7,-9.4 3.5,-12.6 3.5,-17.5 Z" fill="${PIG}"/>${mend([[12, -9.4], [7, -9.4], [3.5, -12.6], [3.5, -17.5]], 0.46, 1, PIG)}${mend([[3.5, -17.5], [3.5, -24], [8, -27], [12.5, -26.6]], 0, 0.08, PIG)}
+<path d="M5.6,-24 C5,-27.4 6.6,-29.8 8.4,-30 C10.2,-28.6 11,-26.8 10.8,-25 Z" fill="${PIG_FAR}"/>
+<path d="M18.6,-19.4 C20.8,-19.4 22.2,-17.8 22.2,-15.8 C22.2,-13.8 20.8,-12.4 18.6,-12.4 C17.4,-12.4 17,-14 17,-15.8 C17,-17.6 17.4,-19.4 18.6,-19.4 Z" fill="${PIG_FAR}"/><circle cx="19.6" cy="-17.2" r="0.75" fill="${INK}" stroke="none"/><circle cx="19.6" cy="-14.6" r="0.75" fill="${INK}" stroke="none"/>
+${face(13, -18.6, eyeR(16.5, true), CHEEK_ON_PINK)}`);
 
+// the hen: one soft silhouette (body, head and tail); a bird's leg and foot one orange shape in the ink outline, as the
+// ducks' (garden-art.js): a short leg on a foot pointing forward, its toes a scallop (s: its size)
+const BIRD_LEG = '#f6b23a';
+const birdFoot = (x, y0, s, hw) => `M${n(x - hw)},${n(y0)} L${n(x - hw)},${n(-1 - 2.2 * s)} L${n(x - 3 * s)},-1 L${n(x + 1.4 * s)},-1 Q${n(x + 2.5 * s)},${n(-1 - 1.3 * s)} ${n(x + 3.8 * s)},-1 L${n(x + 4.6 * s)},-1 L${n(x + hw)},${n(-1 - 2.8 * s)} L${n(x + hw)},${n(y0)} Z`;
 const kip = () =>
-  G(`<path d="M-3,-9 L-4,-2.2 M-6.5,-2.2 L-1.5,-2.2 M3,-9 L3,-2.2 M0.5,-2.2 L5.5,-2.2" fill="none" stroke-width="4.4"/><path d="M-3,-9 L-4,-2.2 M-6.5,-2.2 L-1.5,-2.2 M3,-9 L3,-2.2 M0.5,-2.2 L5.5,-2.2" fill="none" stroke="#f6b23a" stroke-width="2.2"/>
+  G(`<path d="${birdFoot(-3.4, -10, 1, 1.7)} ${birdFoot(3.2, -10, 1, 1.7)}" fill="${BIRD_LEG}"/>
 <path d="M-11,-22 C-16,-26 -16,-32 -12,-32.5 C-10,-29 -8,-27 -6,-26" fill="#f1e2c4"/>
 <path d="M-13,-19 C-13,-26 -6,-27.5 1,-25.5 C3,-30 7,-32 10,-31 C13.5,-30 15,-26.5 14,-22.5 C16,-17 12,-9 2,-9 C-7,-9 -13,-12.5 -13,-19 Z" fill="#ffffff"/>
 <path d="M-8.5,-18.5 C-4,-20.5 2,-19 4,-15 C0,-12.5 -6,-13 -8.5,-18.5 Z" fill="#f1e2c4"/>
 <path d="M6.5,-31.5 C6,-34 8,-35.5 9.5,-34 C10.5,-36.5 13.5,-35.8 13,-33.4 C14.8,-33.6 15.4,-31.2 13.6,-30.2 Z" fill="#e8412f"/>
-<path d="M14.5,-27 L18,-25.4 L14.4,-24 Z" fill="#f6b23a"/><path d="M13,-22.5 C13.8,-20.5 13,-18.6 11.6,-18.8 C10.6,-19.4 11,-21.6 12.2,-22.6 Z" fill="#e8412f"/>
-${face(10.4, -27, 1.4)}`);
+<path d="M14.5,-27 L18,-25.4 L14.4,-24 Z" fill="${BIRD_LEG}"/><path d="M13,-22.5 C13.8,-20.5 13,-18.6 11.6,-18.8 C10.6,-19.4 11,-21.6 12.2,-22.6 Z" fill="#e8412f"/>
+${eye(10.4, -26.6, eyeR(12))}`);
 
+// the chick: the hen's shape made young (a round body, a big head, a stub of a tail and a soft tuft for the comb), yellow
 const kuiken = () =>
-  G(`<path d="M-2,-5 L-2.5,-1.8 M-4.5,-1.8 L-0.5,-1.8 M2,-5 L2,-1.8 M0,-1.8 L4,-1.8" fill="none" stroke-width="3.6"/><path d="M-2,-5 L-2.5,-1.8 M-4.5,-1.8 L-0.5,-1.8 M2,-5 L2,-1.8 M0,-1.8 L4,-1.8" fill="none" stroke="#f6b23a" stroke-width="1.8"/>
-<path d="M-0.6,-16.2 l-0.8,-2.8 M1.4,-16.4 l0.4,-3 M3.2,-16 l1.6,-2.4" fill="none"/>
-<path d="M7.6,-12.6 L11,-11 L7.6,-9.4 Z" fill="#f6b23a"/>
-<path d="M-7.5,-10 C-7.5,-14.6 -4,-16.6 0.2,-16.6 C4.6,-16.6 8,-13.8 8,-10 C8,-5.8 4.6,-4 0.2,-4 C-4.4,-4 -7.5,-5.8 -7.5,-10 Z" fill="#ffc94d"/>
-<path d="M-5.6,-9.6 C-3.4,-11 -0.6,-10.4 0.4,-8.2 C-1.6,-7.2 -4.4,-7.6 -5.6,-9.6 Z" fill="#f2b23a"/>
-${face(3.6, -11.6, 1.7)}`);
+  G(`<path d="${birdFoot(-3.2, -6, 0.66, 1.4)} ${birdFoot(2.8, -6, 0.66, 1.4)}" fill="${BIRD_LEG}"/>
+<path d="M-6.6,-11.4 C-9.4,-12.6 -10,-15 -8.4,-15.8 C-7.4,-14.4 -6.2,-13.6 -5,-13.4" fill="#f2b23a"/>
+<path d="M-7.5,-10 C-7.5,-13.6 -4.6,-14.8 -1.6,-14.4 C-1.4,-17.8 1.4,-20 4.4,-19.6 C7.6,-19.2 9.4,-16.6 9,-13.6 C10,-10.4 8,-5 1,-5 C-4.4,-5 -7.5,-6.8 -7.5,-10 Z" fill="#ffc94d"/>
+<path d="M1.6,-19.4 C1.2,-21.6 2.8,-22.6 3.8,-21.4 C4.6,-23 6.6,-22.4 6.2,-20.6 C7.2,-20.6 7.6,-19.4 6.8,-18.8 Z" fill="#ffc94d"/>
+<path d="M-5,-10.2 C-2.6,-11.6 0.4,-11 1.4,-8.8 C-0.8,-7.6 -3.6,-8 -5,-10.2 Z" fill="#f2b23a"/>
+<path d="M9,-15.6 L12,-14.2 L8.9,-12.8 Z" fill="${BIRD_LEG}"/>
+${eye(5, -15.4, eyeR(11, true))}`);
 
+const HORSE = '#a87650';
+const HORSE_FAR = '#8c5d3c';
+const MANE = '#5a3d28';
+/** Move and scale a path's absolute coordinates (the horse's head and mane, made the foal's). */
+const place = (d, s, dx, dy) => d.replace(/(-?[\d.]+),(-?[\d.]+)/g, (m, x, y) => `${n(+x * s + dx)},${n(+y * s + dy)}`);
+// the horse's head, mane and ear round its poll at (0, 0): a long soft head bowed forward with a round cheek
+const H_EAR = 'M0.6,1 L1.2,-5 L5.2,0 Z';
+const H_HEAD = 'M-2.5,6 C-2.5,0 2,-3.5 7,-1.5 C10.5,0 13,5 15.5,10 C17.5,14 17.5,18.5 13.5,20.4 C10.4,21.8 7.6,20 6,17.6 C4,14.8 0.4,14.8 -1.4,11.8 C-2.2,10.2 -2.5,8.2 -2.5,6 Z';
+const H_NOSE = 'M9.2,16.4 C10.6,13.6 15.4,13.2 16.6,16.4 C17.4,19 15.6,20.8 13,20.6 C10.6,20.4 8.6,18.6 9.2,16.4 Z';
+const H_MANE = 'M0,-1.5 C-5,-1 -8.5,3 -9.4,8 C-10,11.5 -11.4,15 -14,17.4 C-11.4,17.8 -8.6,16.2 -7.4,13.4 C-6.4,11 -5.6,8 -3.4,5.6 Z M0,-1 C2,-3 4.6,-2.6 5.6,-0.6 C3.6,-0.4 2,0.6 1,2.2 Z';
+/** A horse's head on its poll (px, py) at scale s: the ear, the head, the light nose with its nostril, the mane. */
+const horseHead = (px, py, s, eyeAt, r) => `<path d="${place(H_EAR, s, px, py)}" fill="${HORSE}"/><path d="${place(H_HEAD, s, px, py)}" fill="${HORSE}"/>
+<path d="${place(H_NOSE, s, px, py)}" fill="#c99a74"/><circle cx="${n(px + 14.4 * s)}" cy="${n(py + 16.6 * s)}" r="${n(0.9 * s)}" fill="${INK}" stroke="none"/>
+<path d="${place(H_MANE, s, px, py)}" fill="${MANE}"/>${face(px + eyeAt[0] * s, py + eyeAt[1] * s, r)}`;
+// the horse: one soft body with its neck, the long head, the mane and the tail in dark brown
 const paard = () =>
-  G(`<path d="M-28,-44 C-35,-40 -36,-30 -33,-22 C-31,-26 -29,-34 -26,-38 Z" fill="#5a3d28"/>
-${leg(-23, -26, 6.5, '#8c5d3c', '#3d354b')}${leg(9, -26, 6.5, '#8c5d3c', '#3d354b')}${leg(-15, -26, 7, '#a87650', '#3d354b')}${leg(17, -26, 7, '#a87650', '#3d354b')}
-<path d="M10,-45 C12,-54 17,-60 23,-63 L33,-55 C30,-48 27,-40 25,-33 Z" fill="#a87650"/>
-<path d="M-28,-36 C-28,-45 -20,-47 -8,-47 L10,-47 C20,-47 24,-42 24,-34 C24,-26 19,-22 10,-22 L-18,-22 C-25,-22 -28,-28 -28,-36 Z" fill="#a87650"/>
-<path d="M10,-46 C14,-51 16,-48 20,-50" fill="none" stroke="#a87650" stroke-width="5"/>
-<path d="M23.5,-63.5 L24.8,-69 L28.5,-63.8 Z" fill="#a87650"/>
-<path d="M21,-62 C25,-66 31,-65 34,-61 L39,-50 C40,-47 38.5,-44.5 35.5,-44.5 C33,-44.5 31,-46 29.5,-48.5 L22,-56 Z" fill="#a87650"/>
-<ellipse cx="36" cy="-47.4" rx="3.4" ry="2.8" fill="#c99a74"/><circle cx="36.8" cy="-48" r="0.9" fill="${INK}" stroke="none"/>
-<path d="M9,-45 C11,-54 16,-61 22,-64 C21,-60 19,-57 20,-54 C17,-52 16,-48 14,-44 Z" fill="#5a3d28"/>
-${face(29, -58.4, 2.1)}`);
+  G(`<path d="M-29,-46 C-37,-42 -38,-30 -34,-20 C-31,-24 -29.5,-32 -27,-37 Z" fill="${MANE}"/>
+${quad({ x0: -31, x1: 23, top: -48, belly: -24.5, xr: -19, xf: 12, wt: 9.6, wb: 8.2, neck: [[19, -62], [28, -55]] }, HORSE, HORSE_FAR, HOOF)}
+${horseHead(25, -66, 1, [5.4, 6.2], eyeR(20))}`);
 
-// the foal: long legs (a little shorter than its mother's), a short body and a bigger head (a baby's proportions)
+// the foal: the horse's colours and head made young (a bigger head for its body, a big eye), a short round body, a
+// short neck, short thick legs and a tuft of a tail
 const veulen = () =>
-  G(`<path d="M-13,-29 C-17,-28 -18,-24 -17,-21 C-15.5,-23 -14,-25.5 -12.5,-26.5 Z" fill="#5a3d28"/>
-${leg(-10.8, -22, 5.2, '#8c5d3c', '#3d354b')}${leg(4.2, -22, 5.2, '#8c5d3c', '#3d354b')}${leg(-6.2, -22, 5.2, '#a87650', '#3d354b')}${leg(8.2, -22, 5.2, '#a87650', '#3d354b')}
-<path d="M6,-34 C7.5,-40 10.5,-44 14,-46 L20,-41 C18.5,-37 17,-32.5 15.5,-28 Z" fill="#a87650"/>
-<path d="M-14,-29 C-14,-34 -10,-35.5 -4,-35.5 L5,-35.5 C11,-35.5 13,-32.5 13,-28.5 C13,-24 10.5,-21.5 5,-21.5 L-9,-21.5 C-12.5,-21.5 -14,-24.5 -14,-29 Z" fill="#a87650"/>
-<path d="M14.3,-46.6 L15,-50.9 L17.7,-46.4 Z" fill="#a87650"/>
-<path d="M12.4,-45.4 C15.8,-48.8 20.8,-47.9 23.4,-44.6 L27.3,-35.8 C28,-33.4 26.8,-31.2 24.2,-31.2 C22,-31.2 20.3,-32.4 19.1,-34.6 L13.1,-41 Z" fill="#a87650"/>
-<ellipse cx="24.9" cy="-33.4" rx="2.8" ry="2.3" fill="#c99a74"/><circle cx="25.6" cy="-33.9" r="0.8" fill="${INK}" stroke="none"/>
-<path d="M6.6,-35.4 L4.6,-38.4 L8.4,-37.8 L7.4,-41 L11,-39.8 L10.6,-43.4 L13.8,-42 L14.4,-45.6 L15.6,-41.5 Z" fill="#5a3d28"/>
-${face(20.6, -41.8, 2.1)}`);
+  G(`<path d="M-13.6,-30 C-19,-29.4 -21,-24 -19.6,-18.6 C-18.4,-15.6 -16.2,-17.4 -16,-20 C-15.6,-23 -14.6,-26 -12.6,-27.4 Z" fill="${MANE}"/>
+${quad({ x0: -15, x1: 11, top: -30, belly: -15.5, xr: -9, xf: 6, wt: 8.6, wb: 7.6, neck: [[9.5, -37], [16.5, -33]] }, HORSE, HORSE_FAR, HOOF)}
+${horseHead(13, -41.5, 0.86, [5.4, 6.6], eyeR(17.2, true))}`);
 
-// the duckling: Mijn tuintje's duck's beak and feet (its mother, garden-art.js), no cheek like her
+// the duckling: Mijn tuintje's duck's beak, feet and belly band (its mother, garden-art.js) on a baby's shape: a round
+// body, a big round head and a stub of a tail; the eye only, like her
 const eendje = () =>
-  G(`<path d="M-2,-5.5 L-2,-1.4 L-4.4,-1 L0,-1 Z M2.2,-5.5 L2.2,-1.4 L0.2,-1 L5,-1 Z" fill="#ff8a5b"/>
-<path d="M5.8,-15.6 C8.6,-15.6 11,-14.8 11,-13.6 C11,-12.4 8.4,-12 5.8,-12.4 Z" fill="#ff8a5b"/>
-<path d="M-10,-10 L-12.6,-13.4 C-9,-12.8 -6,-12.2 -3,-12.4 C-2.6,-15.8 0,-17.8 3.4,-17.4 C6.4,-17 7.6,-14.4 7,-12 C8,-8.8 5.2,-5 -0.6,-5 C-5.4,-5 -9,-7 -10,-10 Z" fill="#fff0a6"/>
-<path d="M-6,-9.6 C-3.4,-11 0,-10.6 1.2,-8.4 C-1,-7.2 -4.4,-7.4 -6,-9.6 Z" fill="#f0d870"/>
-${eye(3.4, -14.4, 1.3)}`);
+  G(`<path d="M-2.4,-5.5 L-2.4,-1.4 L-5.6,-1 L0.4,-1 Z M2.8,-5.5 L2.8,-1.4 L1.2,-1 L7.2,-1 Z" fill="#ff8a5b"/>
+<path d="M8,-16.4 C10.8,-16.6 12.8,-15.8 12.8,-14.6 C12.8,-13.4 10.4,-13 8,-13.4 Z" fill="#ff8a5b"/>
+<path d="M-10.6,-12.4 C-7.4,-11.8 -4.6,-11.8 -2.8,-12.8 C-3.2,-17.8 0.4,-20.4 4,-20 C7.6,-19.6 9.4,-16.6 8.6,-13.4 C9.6,-10.2 7.6,-5 0.6,-5 C-5.4,-5 -8.6,-7.2 -9.2,-9.6 C-9.6,-10.6 -10.2,-11.4 -10.6,-12.4 Z" fill="#fff0a6"/>
+<path d="M-7.6,-9.2 C-3.6,-7 3.2,-6.8 7.2,-9.4 C5.4,-6.8 2,-6 -0.6,-6 C-4,-6 -6.6,-7.2 -7.6,-9.2 Z" fill="#f3d978" stroke="none"/>
+<path d="M-5.8,-10.4 C-3.2,-11.8 0.4,-11.2 1.4,-8.8 C-0.8,-7.6 -4.2,-7.8 -5.8,-10.4 Z" fill="#f0d870"/>
+${eye(4.6, -16, eyeR(11, true))}`);
 
 // ---------- things ----------
 
@@ -223,27 +345,27 @@ const gras = () =>
   G(`<path d="M-12,-1 C-12,-4 -10,-6 -6,-6 H6 C10,-6 12,-4 12,-1 Z" fill="#5fa84c"/>
 <path d="M-10,-4 C-12,-10 -11,-16 -8,-20 C-7,-14 -6,-9 -5,-5 M-5,-5 C-6,-12 -4,-18 0,-21.5 C0,-15 0,-10 0,-5 M0,-5 C1,-12 4,-17 8,-20 C6.5,-14 5.5,-9 5,-5 M5,-5 C6,-10 9,-14 12,-15.5 C11,-11 10,-7 9.5,-4" fill="#7cc47a"/>`);
 
-// the dog and the cat of the farm (Dieren voeren): the dog with floppy ears, the cat with pointy ones (AGENTS.md: dogs
-// never look like cats)
+// the dog and the cat of the farm (Dieren voeren), on the same body and legs as the farm animals (no caps on their
+// feet): the dog with floppy ears and a snout, the cat with pointy ones and whiskers (AGENTS.md: dogs never look like cats)
+const DOG = '#c98a5a';
 const hond = () =>
-  G(`<path d="M-20,-24 C-26,-28 -27,-35 -24,-38" fill="none" stroke-width="3.4"/><path d="M-20,-24 C-26,-28 -27,-35 -24,-38" fill="none" stroke="#c98a5a" stroke-width="1.4"/>
-${leg(-17, -16, 5.5, '#b77a4e')}${leg(5, -16, 5.5, '#b77a4e')}${leg(-11, -16, 6, '#c98a5a')}${leg(11, -16, 6, '#c98a5a')}
-<path d="M-21,-22 C-21,-29 -15,-31 -6,-31 L6,-31 C14,-31 18,-27 18,-21 C18,-15 14,-13 6,-13 L-14,-13 C-19,-13 -21,-17 -21,-22 Z" fill="#c98a5a"/>
-<path d="M-4,-31 C-1,-27 4,-26 8,-28 C9,-24 6,-20 1,-20 C-3,-20 -6,-24 -4,-31 Z" fill="#f1dcc4" stroke="none"/>
-<path d="M10,-30 C10,-37 15,-41 20,-40 C25,-39 28,-35 28,-30 C28,-25 25,-22 20,-22 C15,-22 10,-25 10,-30 Z" fill="#c98a5a"/>
-<path d="M21,-29 C24,-29 27.5,-28 27.5,-25.5 C27.5,-23 24,-22 21,-23 Z" fill="#f1dcc4"/><circle cx="27" cy="-28.8" r="1.6" fill="${INK}" stroke="none"/>
-<path d="M12,-38 C8,-38 6,-32 8,-27 C10,-25 13,-27 13.6,-31 Z" fill="#8c5d3c"/>
-${face(19.4, -33.2, 2)}`);
+  G(`${tube('M-20,-26 C-26,-29 -27.5,-36 -24.5,-40', 2.4, DOG)}
+${quad({ x0: -22, x1: 16, top: -33, belly: -16, xr: -13, xf: 8, wt: 8, wb: 7.4 }, DOG, '#b77a4e', null,
+    `<path d="M9.6,-29 C12.8,-28.6 15.4,-26.6 15.8,-23.4 C14.8,-20.2 12,-19.2 9.6,-20.6 C8.2,-23 8.2,-26.6 9.6,-29 Z" fill="#f1dcc4" stroke="none"/>`)}
+<path d="M10,-32 C10,-39 14.6,-43 20,-42.6 C25.4,-42.2 28.6,-38.4 28.6,-33 C28.6,-28 25.6,-24.4 20.4,-24.4 C14.6,-24.4 10,-27 10,-32 Z" fill="${DOG}"/>${mend([[20.4, -24.4], [14.6, -24.4], [10, -27], [10, -32]], 0.42, 0.93, DOG)}
+<path d="M22.4,-31.4 C25.4,-32.6 29.4,-32.4 30.8,-30 C31.8,-27.6 29.4,-25 25.6,-25 C23,-25 21.8,-27 22.4,-31.4 Z" fill="#f1dcc4"/><ellipse cx="29.6" cy="-30.8" rx="1.8" ry="1.5" fill="${INK}" stroke="none"/>
+<path d="M13.6,-40 C9.6,-40.6 7.4,-35 8.8,-29.6 C10.2,-27 13.6,-28.4 14.6,-32.4 C15.2,-35 15,-38 13.6,-40 Z" fill="#8c5d3c"/>
+${face(20.2, -35.2, eyeR(18.6))}`);
 
+const CAT = '#a7a1b8';
 const kat = () =>
-  G(`<path d="M-18,-16 C-26,-18 -26,-30 -20,-34 C-19,-30 -20,-24 -15,-21" fill="#a7a1b8"/>
-${leg(-15, -12, 5, '#8f89a3')}${leg(4, -12, 5, '#8f89a3')}${leg(-10, -12, 5.5, '#a7a1b8')}${leg(9, -12, 5.5, '#a7a1b8')}
-<path d="M-18,-17 C-18,-24 -12,-26 -4,-26 L5,-26 C12,-26 15,-22 15,-17 C15,-12 12,-10 5,-10 L-12,-10 C-16,-10 -18,-13 -18,-17 Z" fill="#a7a1b8"/>
-<path d="M-12,-25 l2,4 M-6,-26 l1.6,4 M0,-26 l1.4,4" fill="none" stroke="#7d7792" stroke-width="1.8"/>
-<path d="M5.6,-30.4 L6.2,-38 L11.4,-33.2 Z M12.6,-33.6 L16,-39 L18,-32 Z" fill="#a7a1b8"/><path d="M7.6,-33 L7.9,-35.6 L9.8,-33.8 Z M14,-33.6 L15.6,-36.2 L16.4,-33.2 Z" fill="#ffc8da" stroke="none"/>
-<path d="M5,-25 C5,-31 9,-34 13.5,-34 C17.5,-34 20.5,-31.5 21.2,-28.2 C23.4,-27.6 24,-24 22.2,-22.2 C20.8,-19.6 17.6,-18 13.5,-18 C9,-18 5,-20.5 5,-25 Z" fill="#a7a1b8"/>
-<ellipse cx="22.6" cy="-25.2" rx="1.3" ry="1" fill="#c9607f" stroke="none"/>${face(16.4, -27.6, 2)}
-<path d="M20.6,-23 l5.4,-0.8 M20.6,-21.6 l5,1" fill="none" stroke-width="1"/>`);
+  G(`<path d="M-17,-18 C-25,-19 -26.5,-31 -21,-36 C-19.6,-32 -20.6,-26 -15,-23" fill="${CAT}"/>
+${quad({ x0: -19, x1: 13, top: -28, belly: -13, xr: -11, xf: 6.5, wt: 7, wb: 6.6 }, CAT, '#8f89a3', null,
+    `<path d="M-12,-27.4 l1.6,3.8 M-6,-28 l1.4,3.8 M0,-28 l1.2,3.8" fill="none" stroke="#7d7792" stroke-width="2"/>`)}
+<path d="M6.4,-31 L6.8,-39 L12.2,-34 Z M13.4,-34.4 L17,-40 L19,-32.6 Z" fill="${CAT}"/><path d="M8.2,-33.8 L8.5,-36.6 L10.6,-34.6 Z M14.8,-34.4 L16.4,-37.2 L17.2,-34 Z" fill="#ffc8da" stroke="none"/>
+<path d="M5.6,-26 C5.6,-32 9.6,-35 14,-35 C18.4,-35 22.4,-32 22.4,-26.4 C22.4,-21.4 18.6,-18.6 14,-18.6 C9.4,-18.6 5.6,-21.4 5.6,-26 Z" fill="${CAT}"/>${mend([[14, -18.6], [9.4, -18.6], [5.6, -21.4], [5.6, -26]], 0.24, 1, CAT)}
+<ellipse cx="21.8" cy="-25.6" rx="1.3" ry="1" fill="#c9607f" stroke="none"/>${face(16.2, -27.8, eyeR(16.8))}
+<path d="M20.6,-23.4 l5.4,-0.8 M20.6,-22 l5,1" fill="none" stroke-width="1.6"/>`);
 
 /** A dog biscuit shaped like a bone. */
 const koekje = () =>

@@ -71,7 +71,14 @@ acceptance. Off: the three places exactly as before; a farm saved while it was o
 - **The animals** are drawn in `farm-art.js` in Mijn tuintje's style (side view, facing right, an eye with a light, a
   pink cheek, the ink outline at 2 units); the farm games draw them too. One house style for all of them since the
   consistency pass of 26 Dec 2026 (the rules are at the top of `farm-art.js`: one outline, one face (eye and cheek), no shine,
-  no mouths, feet on one ground line, frames measured with the outline). A picked animal hops like a friend.
+  no mouths, feet on one ground line, frames measured with the outline). Since the second pass (round 3, 27 Dec 2026)
+  every four-legged animal (the cow, the sheep, the pig, the horse, their young, and Dieren voeren's dog and cat) is built
+  the same way by `quad()`: the body and its near legs one soft silhouette, the far legs a shade darker one step in
+  front, one leg that tapers to a round foot (a hoof cap on the hoofed ones), a round head joined to the body, tails as
+  colour in the ink outline; the cheek is solid pink (a deeper pink on the pigs, so it shows), the birds have the eye
+  only (as Mijn tuintje's birds) and legs and feet as one orange shape. The cow, the sheep, the pig and the hen keep
+  their colours, size and place in the farm; the frames changed by a few units and are measured again. A picked animal
+  hops like a friend.
 
 ## Screen readers and keyboard
 
