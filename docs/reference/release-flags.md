@@ -145,7 +145,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   on this device in `settings.sectionOrder`, the home screen follows it, Mijn spelletjes stays on top
   ([shell UI](shell-ui.md#onderdelen-op-het-beginscherm)); off: nothing of it is built, the default order, a stored order
   does nothing. Smoke part `volgorde_flow` (part `volgorde`).
-  `'test'` since 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Ik denk dat we de mogelijkheid willen geven een spelletje wel of
+  `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:46 CET, answering "mogen Speelplek › Boerderij en 'Spelletjes kiezen' voor ouders ook live?": "Ja, die mogen live"), `'test'` from 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Ik denk dat we de mogelijkheid willen geven een spelletje wel of
   niet te tonen? Dan maximale grip ouders."): `'ouders-spellen'`, single games on the screen of `'ouders-secties'` (shows
   only with it): each section's Spelletjes kiezen opens its games with Aan / Uit, Alles tonen under the blocks; a game
   switched off has no tile, no way in from another game, and stays off when its section goes off and on again; nothing it
@@ -670,7 +670,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   car's doors swing open on their hinges at their front edge, the seats showing through the openings, instead of a lid at
   the back; a friend stays in the car ([Speelplek](../games/speelplek.md#playing)). Off (a kill): all three exactly as
   before. Tests in `tests/speelplek.test.js`; smoke part `speelplek_fijn` (on and off).
-  `'test'` since 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij. Verder boerderij spelletjes.", then
+  `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:46 CET, answering "mogen Speelplek › Boerderij en 'Spelletjes kiezen' voor ouders ook live?": "Ja, die mogen live"), `'test'` from 26 Dec 2026 (Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij. Verder boerderij spelletjes.", then
   "Bouw alle spellen, achter preview per spel."): `'speelplek-boerderij'`, Speelplek's fourth place, the farm: a barn with
   hay, the meadow with a cow, a sheep, a pig, a hen and a chick, a henhouse with eggs, a vegetable patch with its watering
   can and a tractor that drives to the other side of the meadow and back with a friend in it; in the full version like
@@ -680,7 +680,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:32 CET, replying to the farm feedback mail that listed Dieren
   voeren, Eieren rapen, Moestuin, Trekkerroute and Wie hoort bij wie?: feedback on Moestuin, Dieren voeren and the sounds,
   then "De rest is leuk en mag live."): `'eieren'`, `'trekker'` and `'wiebijwie'` (below), only these three; `'voeren'`,
-  `'moestuin'`, `'geluiden'` and `'speelplek-boerderij'` stay `'test'` (`LIVE_27_DEC_BOERDERIJ` in `tests/release.test.js`).
+  `'moestuin'` and `'geluiden'` stay `'test'` (`LIVE_27_DEC_BOERDERIJ` in `tests/release.test.js`); `'speelplek-boerderij'` and
+  `'ouders-spellen'` followed on his next mail the same evening (above, `LIVE_27_DEC_BOERDERIJ_2`).
   `'test'` since 26 Dec 2026 (the same mails; each farm game its own flag so Mark can pick which are fun): `'voeren'`, the
   game Dieren voeren / Feed the Animals in Wereld (3-4 which food for this animal, 4-5 who eats this, 5-7 count the food
   into the trough; 3-4 free; [Dieren voeren](../games/voeren.md)), and `'eieren'`, the game Eieren rapen / Collect the
@@ -706,6 +707,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   a wrong answer only greys that choice and never sets the child back; questions per age from Tafels, Klok kijken and
   Kleurenkermis plus counting, shapes and sums to 20; the train free at every age; [Verhaalreis](../games/reis.md)). Off: no
   tile, its section as before, its Plannen / Roadmap line hidden. Smoke part `reis_flow` (off and on).
+  `'test'` since 27 Dec 2026: `'reis-terug'`, Verhaalreis's fourth story De bonenstaak: terug naar beneden (Punt jumps down
+  while the friendly giant plays tag, always three stones behind, never closer; full version; [Verhaalreis](../games/reis.md)).
+  Off: no such story in the menu, no way to start it. Marked on acceptance on its menu heading. Smoke part `reis_flow`.
   `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
   Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
@@ -781,16 +785,17 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | Flag | Marked on acceptance |
 | --- | --- |
 | (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026), `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |
 | `ouders-volgorde` | Onderdelen op het beginscherm: each section's Omhoog / Omlaag, the line above the blocks and Standaardvolgorde |
-| `ouders-spellen` | Onderdelen op het beginscherm: each section's Spelletjes kiezen and its list of games, the line under the lead, Alles tonen |
+| `ouders-spellen` (until it went live on 27 Dec 2026) | Onderdelen op het beginscherm: each section's Spelletjes kiezen and its list of games, the line under the lead, Alles tonen |
 | `secties-v2` | the home screen's sections that it makes or changes (Rekenen, Taal, Wereld, Dit ben ik, Puzzels, Tekenen, Muziek, Vrij spelen; `flagOfSection`) |
 | `voorlezen` | Settings › Voor ouders › Voorlezen (the tile, or the block without tiles); every speaker button once a parent turned it on |
 | `ouders-groeien` (until it went live on 26 Dec 2026) | Settings › Voor ouders › Plantje of diertje (the tile, or the block without tiles); the end card's line under the big plant; Aankleden's grown pieces in the catalog |
 | `speelplek-fijn` | Speelplek's day-and-night button (the night colours and the car's doors are drawings: not marked) |
-| `speelplek-boerderij` | Speelplek's place button Boerderij (the farm itself is a drawing: not marked) |
+| `speelplek-boerderij` (until it went live on 27 Dec 2026) | Speelplek's place button Boerderij (the farm itself is a drawing: not marked) |
 | `elastiek-losmaken` | Elastiekjesbord's board (`#ek-board`) while it plays by round 2's rules |
 | `glijhockey-snel` | Glijhockey's menu: each of the three speed cards (Rustig, Wat sneller, Snel, each with its age) |
 | `en-us` | on an en-US device only: Settings › English (the language button) |

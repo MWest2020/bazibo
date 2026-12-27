@@ -112,3 +112,12 @@ pure, so the tests prove every seed's questions can be answered.
 
 More stories on the same engine (a boat on the river, a balloon over the land, a rocket); a word round for 6-7
 once every language has words; a picture-book page at the end that can be read again from Boekenplank.
+
+## Round 2 (27 Dec 2026, the same evening)
+
+After the first reviews: a line for every stone, the map reacting at the beats, four kinds for 6-7 (plus, a missing
+addend, minus, a bond to ten), no trivial `± 1` or `× 1`, a bigger hero, a neutral blob for the colour question, and a
+fourth story behind its own flag `'reis-terug'`: **De bonenstaak: terug naar beneden**. That is the chase Mark first
+asked for, made safe: the giant plays tag and climbs after Punt always three stones behind; a wrong answer moves
+nobody, so the giant never gets closer and nothing can be lost. At the bottom the giant climbs back up laughing before
+Punt saws the stalk through. Details in [the game's page](../games/reis.md).
