@@ -404,9 +404,10 @@ test('every key used in index.html and in the code exists', () => {
   for (const a of GL_ANIMALS) used.add(`geluiden.n.${a}`).add(`geluiden.the.${a}`).add(`geluiden.yes.${a}`);
   // Moestuin and Trekkerroute: built as t(`${game}.${kind}.${id}`)
   for (const id of MS_TIERS) used.add(`moestuin.tier.${id}`).add(`moestuin.how.${id}`);
-  for (const v of MS_VEG) used.add(`moestuin.veg.${v}`).add(`moestuin.askTool.${v}`).add(`moestuin.askOrder.${v}`).add(`moestuin.yesOrder.${v}`);
+  for (const v of MS_VEG) used.add(`moestuin.veg.${v}`).add(`moestuin.askTool.${v}`).add(`moestuin.askOrder.${v}`).add(`moestuin.yesOrder.${v}`).add(`moestuin.yesHarvest.${v}`);
   for (const st of MS_STAGES) used.add(`moestuin.stage.${st}`);
-  for (const tool of MS_TOOLS) used.add(`moestuin.tool.${tool}`).add(`moestuin.yes.${tool}`).add(`moestuin.askBed.${tool}`);
+  for (const tool of MS_TOOLS) used.add(`moestuin.tool.${tool}`).add(`moestuin.askBed.${tool}`);
+  for (const tool of ['zaadje', 'gieter']) used.add(`moestuin.yes.${tool}`); // the basket's line names the harvest (moestuin.yesHarvest)
   for (const c of MS_LIFE) used.add(`moestuin.life.${c}`);
   for (const n of [1, 2, 3]) used.add(`moestuin.win${n}`).add(`trekker.win${n}`);
   for (const k of [...TK_THINGS, 'grass', 'tractor', 'gate', 'gateOpen', 'route', 'koe', 'koeDone', 'kind']) used.add(`trekker.cell.${k}`);
