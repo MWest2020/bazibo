@@ -16,7 +16,21 @@
 .rs-mapbox { flex: 1 1 auto; min-height: 150px; width: 100%; display: flex; align-items: center; justify-content: center; container-type: size; }
 #rs-map { position: relative; width: min(100cqw, 100cqh, 560px); aspect-ratio: 1; border-radius: 14px; overflow: hidden; box-shadow: 0 0 0 2.5px #28245c; }
 #rs-map svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.rs-hero { transition: transform 700ms ease-in-out; }
+.rs-hero, .rs-chaser { transition: transform 700ms ease-in-out; }
+.rs-chaser.jump { transition: none; }
+/* a beat's landmark: a small calm movement once on arrival (a hop, a wobble, the sails a quarter turn, a puff of steam) */
+.rs-lm { transform-box: fill-box; transform-origin: 50% 100%; }
+.rs-puff { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .rs-lm-hop.cheer { animation: rs-hop 1.1s ease-in-out; }
+  .rs-lm-wobble.cheer { animation: rs-wobble 1.2s ease-in-out; }
+  .rs-lm-turn.cheer .rs-mill { animation: rs-turn 1.4s ease-in-out; transform-box: fill-box; transform-origin: 50% 50%; }
+  .rs-lm-puff.cheer .rs-puff { animation: rs-puff 1.6s ease-out; }
+}
+@keyframes rs-hop { 0%, 100% { transform: translateY(0); } 25%, 65% { transform: translateY(-5px); } 45% { transform: translateY(0); } }
+@keyframes rs-wobble { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-1.5deg); } 70% { transform: rotate(1.5deg); } }
+@keyframes rs-turn { from { transform: rotate(0); } to { transform: rotate(90deg); } }
+@keyframes rs-puff { 0% { opacity: 0; transform: translateY(4px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-10px); } }
 .rs-hero.jump { transition: none; }
 .rs-hero-in { transition: transform 300ms ease-in-out; }
 .rs-hero.jump .rs-hero-in { transition: none; }
@@ -26,7 +40,7 @@
   .rs-zzz { animation: rs-breathe 3.2s ease-in-out infinite; transform-box: fill-box; transform-origin: 0 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .rs-hero, .rs-hero-in { transition: none; }
+  .rs-hero, .rs-hero-in, .rs-chaser { transition: none; }
 }
 @keyframes rs-roll { 0%, 100% { transform: rotate(0); } 30% { transform: rotate(-2.5deg); } 65% { transform: rotate(1.5deg); } }
 @keyframes rs-breathe { 0%, 100% { opacity: 0.55; transform: scale(0.92); } 50% { opacity: 1; transform: scale(1); } }
@@ -57,6 +71,7 @@
 .rs-pic:empty { display: none; }
 .rs-thing svg { width: 44px; height: 44px; display: block; }
 .rs-pic .rs-clock { width: 132px; height: auto; display: block; }
+.rs-frame svg { width: 150px; height: auto; display: block; }
 .rs-options { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .rs-options[data-kind="keer"], .rs-options[data-kind="klok"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rs-opt { min-width: 0; width: 100%; min-height: 64px; padding: 6px; border-radius: var(--bz-radius-l); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
@@ -84,6 +99,7 @@
   .rs-opt { min-height: 50px; }
   .rs-thing svg { width: 34px; height: 34px; }
   .rs-pic .rs-clock { width: 96px; }
+  .rs-frame svg { width: 112px; }
   .rs-q.sum { font-size: 1.7rem; }
   .rs-say { min-height: 2.6em; padding: 6px 10px; font-size: var(--bz-text-s); }
   .rs-q { font-size: var(--bz-text-m); }
@@ -100,6 +116,7 @@
   .rs-quiz { grid-row: 2; grid-column: 2; align-self: start; flex-direction: row; flex-wrap: wrap; justify-content: center; column-gap: 12px; }
   .rs-options { flex: 0 0 100%; }
   .rs-pic .rs-clock { width: 72px; }
+  .rs-frame svg { width: 96px; }
   .rs-thing svg { width: 30px; height: 30px; }
   .rs-opt { min-height: 48px; }
 }

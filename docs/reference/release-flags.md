@@ -703,6 +703,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   a wrong answer only greys that choice and never sets the child back; questions per age from Tafels, Klok kijken and
   Kleurenkermis plus counting, shapes and sums to 20; the train free at every age; [Verhaalreis](../games/reis.md)). Off: no
   tile, its section as before, its Plannen / Roadmap line hidden. Smoke part `reis_flow` (off and on).
+  `'test'` since 27 Dec 2026: `'reis-terug'`, Verhaalreis's fourth story De bonenstaak: terug naar beneden (Punt jumps down
+  while the friendly giant plays tag, always three stones behind, never closer; full version; [Verhaalreis](../games/reis.md)).
+  Off: no such story in the menu, no way to start it. Marked on acceptance on its menu heading. Smoke part `reis_flow`.
   `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
   Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
@@ -778,6 +781,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | Flag | Marked on acceptance |
 | --- | --- |
 | (`reis` (27 Dec 2026), `voeren`, `eieren`, `wiebijwie`, `geluiden`, `moestuin` and `trekker` (26 Dec 2026), and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |
