@@ -194,15 +194,25 @@
   .ms-bed.big .ms-bed-art { height: 78%; width: auto; max-width: 100%; margin: 0 auto; } /* room above it for the pulled-up carrots */
   .ms-k-bed .ms-bed { min-height: 0; padding: 4px; }
   .ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; height: auto; width: auto; max-width: 100%; }
+  .ms-k-order .ms-row { align-self: center; } /* the numbered places inside the garden, clear of the farmer (the review of #617) */
 }
 
-/* the end card with the growing plant above it (Groeiend plantje, 'ouders-groeien') on upright phones up to 700 px high
-   (320x568, 360x640, 375x667): the farmer and his basket smaller, beside the stars, so the card never has to scroll (as
-   Kralen's and Verf mengen's end cards) */
+/* the end card on screens up to 700 px high: the farmer and his basket small, so it is never taller than before them (the
+   review of #617); with the growing plant above it (Groeiend plantje, 'ouders-groeien') on upright phones they stand
+   beside the stars, so the card never has to scroll (as Kralen's and Verf mengen's end cards) */
+@media (max-height: 700px) {
+  .ov-art .ms-ov-top { gap: 4px; margin-bottom: 0; }
+  .ov-art .ms-ov-farmer { width: 46px; }
+  .ov-art .ms-ov-basket { width: 56px; }
+}
 @media (orientation: portrait) and (max-height: 700px) {
   .card.with-grow .ov-art .ms-ov-end { flex-direction: row; gap: 6px; }
-  .card.with-grow .ov-art .ms-ov-top { gap: 4px; margin-bottom: 0; }
-  .card.with-grow .ov-art .ms-ov-farmer { width: 46px; }
-  .card.with-grow .ov-art .ms-ov-basket { width: 56px; }
   .card.with-grow .ov-art .ms-ov-stars { gap: 2px; }
+}
+/* short landscape screens: the farmer and his basket beside the stars; with the plant (beside the words, the stars under
+   it) there is no room for them, and the end card shows the plant and the stars only (the review of #617) */
+@media (orientation: landscape) and (max-height: 520px) {
+  .ov-art .ms-ov-end { flex-direction: row; gap: 6px; }
+  .ov-art .ms-ov-stars { gap: 2px; }
+  .card.with-grow .ov-art .ms-ov-top { display: none; }
 }

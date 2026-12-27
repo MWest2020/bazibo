@@ -36229,6 +36229,44 @@ def ms_farmer_clear(page, label, problems):
         problems.append(f"{label}: the farmer {got}")
 
 
+# Moestuin's end card before the farmer (main at 13fadede, t1-1 with 3 stars): its scrollHeight, and whether it scrolled
+MS_END_BEFORE = {(360, 640, False): (556, False), (360, 640, True): (562, False), (320, 480, False): (408, False), (320, 480, True): (508, True),
+                 (568, 320, False): (408, True), (568, 320, True): (346, True), (844, 390, False): (408, True), (844, 390, True): (346, False)}
+MS_END_PIC = {(360, 640): 112, (320, 480): 80, (568, 320): 120, (844, 390): 140}
+
+
+def ms_end_cards(browser, base, problems):
+    """Moestuin's end card with the farmer and his basket (the review of #617) at 360x640, 320x480, 568x320 and 844x390,
+    with and without Groeiend plantje: never taller than before them (MS_END_BEFORE); where it did not scroll then, it
+    does not now and every button is on screen; with the plant grow_card_layout (scrolling only as far as before)."""
+    label = "moestuin end card"
+    for (w, h, grow), (before, scrolled) in MS_END_BEFORE.items():
+        lab = f"{label} {w}x{h}{' with the plant' if grow else ''}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"moestuin": True, "ouders-groeien": grow})
+        page.evaluate("window.__bubbels.moestuin.start('t1-1')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for _ in range(12):
+            st = ms_hook(page, "state()")
+            if st["done"]:
+                break
+            ms_hook(page, "next()") if st["waiting"] else ms_hook(page, f"pick({json.dumps(st['right'])})")
+        page.wait_for_timeout(2600)  # the card, the plant's grow and the farmer's hop
+        card = page.evaluate(GROW_CARD_JS)
+        if card["scrollH"] > before + 4:
+            problems.append(f"{lab}: the card is {card['scrollH']} px high, {before} before the farmer")
+        if not scrolled:
+            if card["scrolled"] or any(b["bottom"] > h + 0.5 for b in card["buttons"]):
+                problems.append(f"{lab}: the card scrolls or a button is off screen (it did not before the farmer)")
+        if grow:
+            grow_card_layout(card, lab, problems, MS_END_PIC[(w, h)], before if scrolled else None)
+        page.screenshot(path=str(SHOTS / f"moestuin-end-{w}x{h}{'-grow' if grow else ''}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 def moestuin_flow(browser, base, problems):
     """Moestuin ('moestuin', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
     Wereld, 5-6 and 6-7 in the fold offering only OK; t1-1 after its how-to card: a wrong tool by a real tap (greyed, one
@@ -36411,6 +36449,27 @@ def moestuin_flow(browser, base, problems):
                 problems.append(f"{label} {w}x{h} {rid}: {cut} bed(s) cut off by the garden")
             ms_farmer_clear(page, f"{label} {w}x{h} {rid}", problems)
             page.screenshot(path=str(SHOTS / f"moestuin-{rid}-{w}x{h}.png"))
+        # 6-7 (the review of #617): the numbered places inside the garden and clear of the farmer, with three cards and
+        # with four (the fourth step on)
+        page.evaluate("window.__bubbels.moestuin.start('t3-1')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for n in (3, 4):
+            if n == 4:
+                for _ in range(3):
+                    for c in ms_hook(page, "state()")["step"]["cards"]:
+                        ms_hook(page, f"pick('{c}')")
+                    ms_hook(page, "next()")
+                page.wait_for_timeout(150)
+            slots = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
+              const all = [...document.querySelectorAll('#ms-beds .ms-slot')].map((e) => e.getBoundingClientRect());
+              return [all.length, all.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1).length]; }""")
+            if slots[0] != n or slots[1]:
+                problems.append(f"{label} {w}x{h} t3-1: {slots[1]} of {slots[0]} places outside the garden (want {n} inside)")
+            ms_farmer_clear(page, f"{label} {w}x{h} t3-1 {n} cards", problems)
+            page.screenshot(path=str(SHOTS / f"moestuin-t3-1-{n}-{w}x{h}.png"))
         ctx.close()
 
 
@@ -39328,7 +39387,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow,), "trekker": (trekker_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -39605,6 +39664,7 @@ FULL_RUN = [
     ("voeren_flow", voeren_flow),
     ("eieren_flow", eieren_flow),
     ("moestuin_flow", moestuin_flow),
+    ("ms_end_cards", ms_end_cards),
     ("trekker_flow", trekker_flow),
     ("wiebijwie_flow", wiebijwie_flow),
     ("geluiden_flow", geluiden_flow),

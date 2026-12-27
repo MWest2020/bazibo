@@ -422,7 +422,7 @@ export function createMoestuin(shell) {
     }
     game.results[game.i] = !game.st.counted;
     game.waiting = true;
-    game.line = () => (s.kind === 'order' ? t(`moestuin.yesOrder.${s.veg}`) : veg ? t(`moestuin.yesHarvest.${veg}`) : t(`moestuin.yes.${s.kind === 'tool' ? answerOf(s) : s.tool}`)); // a closure: a language change says it again in the new language
+    game.line = () => (s.kind === 'order' ? t(`moestuin.yesOrder.${s.veg}`) : veg ? t(`moestuin.yesHarvest.${veg}`) : t(`moestuin.yes.${s.kind === 'tool' ? answerOf(s) : s.tool}`)); // a closure: a language change says it again in the new language; the basket always harvests (harvestOf), so moestuin.yes.* is only the seeds' and the water's
     render();
     keepFocus();
     later(NEXT_MS, next);
