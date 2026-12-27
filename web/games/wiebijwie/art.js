@@ -11,24 +11,34 @@ const YOUNG = new Set(FAMILIES.map((f) => f.young));
 const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART[id] ? [GARDEN_ART[id], GARDEN_FRAMES[id]] : null);
 const num = (v) => +v.toFixed(2);
 
+// One line weight on every card: each card draws its animal at its own scale (its square is `s` units wide), so the
+// drawing's stroke widths are multiplied by s / LINE_REF; the 2-unit ink outline then shows at 2 / LINE_REF of the card's
+// width on every card, a cow's as thick as a chick's (the art consistency pass, Mark's mail of 26 Dec 2026): as thick as
+// the barn on a card's back (a 1.8 outline on 60 units), so faces and backs share one line on the board.
+const LINE_REF = (2 / 1.8) * 60;
+const lineFor = (svg, f) => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${num(+w * f)}"`);
+
 /** An animal on a card face: centred on a square, standing on grass; a young one smaller (its square is bigger). */
 export function faceSvg(id) {
   const a = art(id);
   if (!a) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
   const [x0, y0, x1, y1] = a[1];
-  // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card
+  // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card; never
+  // closer than a twentieth of the card to its sides
   const big = ((x1 - x0) + (y1 - y0)) / 2;
-  const s = big * (YOUNG.has(id) ? 1.75 : 1.2);
+  const s = Math.max(big * (YOUNG.has(id) ? 1.75 : 1.2), (x1 - x0) / 0.9, (y1 - y0 + 1) / 0.83);
   const cx = (x0 + x1) / 2;
-  const bottom = y1 + s * 0.12;
+  // every drawing's feet stand on y = -1 (the outline reaches 0): the grass starts there, at the same height on every card
+  const ground = y1 - 1;
+  const bottom = ground + s * 0.12;
   const top = bottom - s;
-  return `<svg viewBox="${num(cx - s / 2)} ${num(top)} ${num(s)} ${num(s)}" aria-hidden="true"><path d="M${num(cx - s / 2)} ${num(y1 + 1)}H${num(cx + s / 2)}V${num(bottom)}H${num(cx - s / 2)}Z" fill="#c6ecb4"/>${a[0]}</svg>`;
+  return `<svg viewBox="${num(cx - s / 2)} ${num(top)} ${num(s)} ${num(s)}" aria-hidden="true"><path d="M${num(cx - s / 2)} ${num(ground)}H${num(cx + s / 2)}V${num(bottom)}H${num(cx - s / 2)}Z" fill="#c6ecb4"/>${lineFor(a[0], s / LINE_REF)}</svg>`;
 }
 
-/** A card's back: straw-yellow with a small barn. */
+/** A card's back: straw-yellow with a small barn, its outline 1.4 x 1.3 = 1.8 units on 60 (as the faces', LINE_REF). */
 export function backSvg() {
   return `<svg viewBox="0 0 60 60" aria-hidden="true"><rect x="2" y="2" width="56" height="56" rx="10" fill="#f2cf6b"/>${[12, 24, 36, 48].map((y) => `<path d="M8 ${y}l10 6M26 ${y - 2}l10 6M42 ${y}l10 6" stroke="#e3b955" stroke-width="1.2"/>`).join('')}
-<g transform="translate(30 32) scale(1.3) translate(-30 -32)"><path d="M18 30L30 18L42 30Z" fill="#a8483f" ${LT}/><rect x="20" y="29" width="20" height="15" fill="#e5604d" ${LT}/><rect x="25" y="34" width="10" height="10" fill="#e5604d" ${LT}/><path d="M25 34l10 10M35 34l-10 10" stroke="#fff6e0" stroke-width="1.6"/></g></svg>`;
+<g transform="translate(30 32) scale(1.3) translate(-30 -32)"><g stroke="${INK}" stroke-width="1.4" stroke-linejoin="round" stroke-linecap="round"><path d="M18 30L30 18L42 30Z" fill="#a8483f"/><rect x="20" y="29" width="20" height="15" fill="#e5604d"/><rect x="25" y="34" width="10" height="10" fill="#e5604d"/></g><path d="M25 34l10 10M35 34l-10 10" stroke="#fff6e0" stroke-width="1.6"/></g></svg>`;
 }
 
 const put = (id, x, y, s) => `<g transform="translate(${x} ${y}) scale(${s})">${art(id)[0]}</g>`;
