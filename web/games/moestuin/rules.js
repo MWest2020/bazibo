@@ -140,3 +140,20 @@ export function choose(step, st, choice) {
 export function starsFor(mistakes) {
   return mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
 }
+
+/** The vegetable a step's right choice harvests (the basket on a grown bed), or null: what the harvest shows pulled up. */
+export function harvestOf(step) {
+  if (step?.kind === 'tool') return step.stage === 'grown' ? step.veg : null;
+  if (step?.kind === 'bed') return step.tool === 'mand' ? step.beds[step.bed].veg : null;
+  return null;
+}
+
+export const BASKET_MAX = 5;
+/** The end card's basket: what the round harvested (at most BASKET_MAX), or, when it harvested nothing (6-7, or a 5-6
+ *  round without the basket), the round's vegetables, each once. */
+export function endBasket(steps, harvested) {
+  if (harvested.length) return harvested.slice(0, BASKET_MAX);
+  const seen = [];
+  for (const s of steps) for (const v of s.beds ? s.beds.map((b) => b.veg) : [s.veg]) if (!seen.includes(v)) seen.push(v);
+  return seen;
+}
