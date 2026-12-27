@@ -102,7 +102,7 @@ import { ANIMALS as GL_ANIMALS, TIER_IDS as GL_TIERS } from '../web/games/geluid
 import '../web/games/moestuin/strings.js';
 import '../web/games/trekker/strings.js';
 import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS } from '../web/games/moestuin/rules.js';
-import { THINGS as TK_THINGS } from '../web/games/trekker/rules.js';
+import { THINGS as TK_THINGS, PRODUCTS as TK_PRODUCTS } from '../web/games/trekker/rules.js';
 import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
 import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
 import { askableFoods as voAskable } from '../web/games/voeren/rules.js';
@@ -410,8 +410,12 @@ test('every key used in index.html and in the code exists', () => {
   for (const tool of ['zaadje', 'gieter']) used.add(`moestuin.yes.${tool}`); // the basket's line names the harvest (moestuin.yesHarvest)
   for (const c of MS_LIFE) used.add(`moestuin.life.${c}`);
   for (const n of [1, 2, 3]) used.add(`moestuin.win${n}`).add(`trekker.win${n}`);
-  for (const k of [...TK_THINGS, 'grass', 'tractor', 'barn', 'gate', 'gateOpen', 'route']) used.add(`trekker.cell.${k}`);
-  for (const k of ['thing', 'far', 'gates']) used.add(`trekker.no.${k}`);
+  for (const k of [...TK_THINGS, 'grass', 'tractor', 'gate', 'gateOpen', 'route', 'koe', 'koeDone', 'kind']) used.add(`trekker.cell.${k}`);
+  for (const k of ['thing', 'far', 'gates', 'order0']) used.add(`trekker.no.${k}`);
+  used.add('trekker.cell.tractor.melk');
+  for (const p of TK_PRODUCTS) {
+    for (const k of ['cell.zuivel', 'cell.zuivelDone', 'cell.kindBlij', 'cell.tractor', 'go.zuivel', 'go.kind', 'at.zuivel', 'home', 'winText', 'no.order1']) used.add(`trekker.${k}.${p}`);
+  }
   for (const id of AFVAL_BINS) used.add(`afval.bin.${id}`).add(`afval.not.${id}`);
   for (const n of [1, 2, 3]) used.add(`afval.win${n}`).add(`schenken.win${n}`);
   for (const id of SCHENKEN_TIERS) used.add(`schenken.tier.${id}`);

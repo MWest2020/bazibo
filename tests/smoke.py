@@ -36618,12 +36618,15 @@ def tw_slide(page, cells):
 
 
 def trekker_flow(browser, base, problems):
-    """Trekkerroute ('trekker', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
-    Puzzels, the bigger fields in the fold offering only OK; t1-1 after its how-to card: a tap on a thing (nothing moves,
-    a line), the route laid by a real finger sliding over the squares (half) and real taps (the rest), one step back by
-    tapping the route, the hint ringing a square, into the barn: the end card (2 stars: one hint); the full version: t4-1
-    (7 by 7) driven by the arrow keys from the focused tractor to the end card; a dead end makes Stap terug glow; axe;
-    320x568 with the field on screen and every square 44 px or more at 6 by 6."""
+    """Trekkerroute ('trekker', Mark's mail of 26 Dec 2026, and his feedback: the cow, the dairy, the happy child) at
+    390x844 under the real CSP. Off: no tile. On: the tile in Puzzels, the bigger fields in the fold offering only OK;
+    s1-1 after its how-to card, the strip of stops over the field: a tap on a thing (nothing moves, a line), a tap on a
+    stop that is not its turn yet (closed: nothing moves, the line says which comes first), half the route by a real finger
+    sliding over the squares, then real taps one by one, the cart's load checked after every step (nothing, the milk after
+    the cow, the cheese after the dairy, the tractor's name saying so), one step back by tapping the route, the hint
+    ringing a square, to the child: the field with the cheering child, then the end card (2 stars: one hint); the full
+    version: s4-1 (7 by 7) driven by the arrow keys from the focused tractor to the end card; a dead end makes Stap terug
+    glow; axe; 320x568 with the field on screen and every square 44 px or more at 6 by 6."""
     label = "trekker"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"trekker": False})
     if page.locator("#tile-trekker").count() and page.locator("#tile-trekker").is_visible():
@@ -36641,23 +36644,50 @@ def trekker_flow(browser, base, problems):
     locked = page.eval_on_selector_all("#trekker-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
     if len(locked) != 18 or not all(locked):
         problems.append(f"{label}: the locked fields {locked}")
-    page.locator("#trekker-menu .level-cell[data-round='t1-1']").tap()
+    page.locator("#trekker-menu .level-cell[data-round='s1-1']").tap()
     page.wait_for_timeout(250)
     if page.inner_text("#ov-title").strip() != "Trekkerroute":
         problems.append(f"{label}: no how-to card")
+    page.screenshot(path=str(SHOTS / "trekker-how-390x844.png"))
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
     page.screenshot(path=str(SHOTS / "trekker-t1-390x844.png"))
     vm_axe(page, "trekker-t1", problems)
+    if not page.locator("#tw-story svg").is_visible():
+        problems.append(f"{label}: no strip of stops at 390x844")
     st = tw_hook(page, "state()")
     f = st["field"]
+    if st["load"] is not None or st["made"] != 0 or "koe" not in page.inner_text("#tw-say"):
+        problems.append(f"{label}: the start {st['load']} {st['made']} {page.inner_text('#tw-say')!r}")
     things = [int(c) for c in f["things"]]
     if things:
         tw_tap_cell(page, things[0])
         if tw_hook(page, "state()")["path"] != [f["start"]] or not page.inner_text("#tw-say").strip():
             problems.append(f"{label}: a tap on a thing moved the tractor")
+    stops = f["stops"]
+    tried_closed = [False]
+
+    def try_closed():
+        """A real tap on a stop next to the tractor that is not its turn yet: closed, nothing moves, the line says so."""
+        st = tw_hook(page, "state()")
+        end, n = st["path"][-1], f["size"]
+        near = [x for x in (end - n, end + n, end - 1 if end % n else -1, end + 1 if end % n < n - 1 else -1) if 0 <= x < n * n]
+        closed = [x for x in stops[st["made"] + 1:] if x in near and x not in st["path"]]
+        if closed:
+            tried_closed[0] = True
+            name = page.get_attribute(f"#tw-cells .tw-cell[data-cell='{closed[0]}']", "aria-label") or ""
+            if "nog dicht" not in name:
+                problems.append(f"{label}: a closed stop's name does not say so: {name!r}")
+            tw_tap_cell(page, closed[0])
+            after = tw_hook(page, "state()")
+            if after["path"] != st["path"] or "eerst" not in (after["line"] or "").lower():
+                problems.append(f"{label}: a stop not yet its turn was not closed ({after['path']}, {after['line']!r})")
+            page.screenshot(path=str(SHOTS / "trekker-closed-390x844.png"))
+
+    try_closed()
     route = page.evaluate("(f) => import('./games/trekker/rules.js').then((m) => m.solve(f, [f.start]))", f)
-    half = max(2, len(route) // 2)
+    want_load = lambda path: [None, "melk", f["product"], "blij"][next((k for k in range(3) if stops[k] not in path), 3)]
+    half = max(2, min(route.index(stops[0]), len(route) // 2))  # the slide stops before the cow: the cow by a tap
     tw_slide(page, route[:half])
     if tw_hook(page, "state()")["path"] != route[:half]:
         problems.append(f"{label}: sliding laid {tw_hook(page, 'state()')['path']}, want {route[:half]}")
@@ -36671,18 +36701,40 @@ def trekker_flow(browser, base, problems):
         problems.append(f"{label}: the hint gave {st['glow']}")
     page.screenshot(path=str(SHOTS / "trekker-hint-390x844.png"))
     full = page.evaluate("(a) => import('./games/trekker/rules.js').then((m) => m.solve(a[0], a[1]))", [f, st["path"]])
+    seen_loads = []
     for c in full[len(st["path"]):]:
+        if not tried_closed[0]:
+            try_closed()
         tw_tap_cell(page, c)
+        st = tw_hook(page, "state()")
+        if st["load"] != want_load(st["path"]):
+            problems.append(f"{label}: the load after {c} is {st['load']}, want {want_load(st['path'])}")
+        if st["load"] not in seen_loads:
+            seen_loads.append(st["load"])
+            if st["load"] == "melk":
+                page.screenshot(path=str(SHOTS / "trekker-milk-390x844.png"))
+                name = page.get_attribute(f"#tw-cells .tw-cell[data-cell='{st['path'][-1]}']", "aria-label") or ""
+                if "melk" not in name:
+                    problems.append(f"{label}: the tractor's name does not say the milk: {name!r}")
+            elif st["load"] in ("kaas", "ijs"):
+                page.screenshot(path=str(SHOTS / "trekker-product-390x844.png"))
+            elif st["load"] == "blij":
+                page.wait_for_timeout(60)
+                page.screenshot(path=str(SHOTS / "trekker-child-390x844.png"))
+    if not tried_closed[0]:
+        problems.append(f"{label}: s1-1 never passed a closed stop to tap")
+    if [x for x in seen_loads if x] != ["melk", f["product"], "blij"]:
+        problems.append(f"{label}: the loads went {seen_loads}")
     page.wait_for_timeout(700)
     if not tw_hook(page, "state()")["done"] or not where(page)[1]:
-        problems.append(f"{label}: no end card after t1-1 ({tw_hook(page, 'state()')})")
+        problems.append(f"{label}: no end card after s1-1 ({tw_hook(page, 'state()')})")
     page.screenshot(path=str(SHOTS / "trekker-end-390x844.png"))
-    if tw_hook(page, "stars()").get("t1-1") != 2:
-        problems.append(f"{label}: t1-1 saved {tw_hook(page, 'stars()')}")
+    if tw_hook(page, "stars()").get("s1-1") != 2:
+        problems.append(f"{label}: s1-1 saved {tw_hook(page, 'stars()')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"trekker": True})
-    page.evaluate("window.__bubbels.trekker.start('t4-1')")
+    page.evaluate("window.__bubbels.trekker.start('s4-1')")
     page.wait_for_timeout(250)
     if where(page)[1]:
         page.click("#ov-buttons button")
@@ -36699,10 +36751,10 @@ def trekker_flow(browser, base, problems):
         page.wait_for_timeout(30)
     page.wait_for_timeout(700)
     if not tw_hook(page, "state()")["done"] or not where(page)[1]:
-        problems.append(f"{label}: the arrow keys did not finish t4-1 ({tw_hook(page, 'state()')['path']})")
+        problems.append(f"{label}: the arrow keys did not finish s4-1 ({tw_hook(page, 'state()')['path']})")
     page.screenshot(path=str(SHOTS / "trekker-t4-end-390x844.png"))
     # a dead end: drive into a corner away from the rest, Stap terug glows
-    page.evaluate("window.__bubbels.trekker.start('t2-1')")
+    page.evaluate("window.__bubbels.trekker.start('s2-1')")
     page.wait_for_timeout(200)
     stuck = page.evaluate("""(async () => { const m = await import('./games/trekker/rules.js'); const s = window.__bubbels.trekker.state(); const f = s.field;
       let p = [f.start];
@@ -36719,7 +36771,7 @@ def trekker_flow(browser, base, problems):
     bz_done(label + " full", page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"trekker": True})
-    for rid in ("t1-2", "t3-2", "t4-2"):
+    for rid in ("s1-2", "s3-2", "s4-2"):
         page.evaluate(f"window.__bubbels.trekker.start('{rid}')")
         page.wait_for_timeout(200)
         if where(page)[1]:
@@ -36727,7 +36779,7 @@ def trekker_flow(browser, base, problems):
             page.wait_for_timeout(120)
         bad = page.eval_on_selector_all("#tw-board, .tw-tool", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }).filter(([, l, t, r, b]) => l < -1 || t < -1 || r > 321 || b > 569)")
         cell = page.evaluate("(() => { const r = document.querySelector('#tw-cells .tw-cell').getBoundingClientRect(); return Math.min(r.width, r.height); })()")
-        if bad or (rid != "t4-2" and cell < 44):
+        if bad or (rid != "s4-2" and cell < 44):
             problems.append(f"{label} 320x568 {rid}: {bad}, a square {cell} px")
         if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
