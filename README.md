@@ -32,7 +32,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Keukentje / Little Kitchen](docs/games/keuken.md) | Learning | 3-10 | What goes into bread and other dishes, where it comes from, the steps of a recipe. |
 | [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
 | [Dieren voeren / Feed the Animals](docs/games/voeren.md) | Learning | 3-7 | Which food for this animal, who eats this, then count the food into the trough (on acceptance first). |
-| [Boerderijgeluiden / Farm Sounds](docs/games/geluiden.md) | Learning | 3-5 | Which animal do you hear? Our own calls made on the device; with the sound off, its shadow (on acceptance first). |
+| [Boerderijgeluiden / Farm Sounds](docs/games/geluiden.md) | Learning | 3-5 | Which animal do you hear? Real recordings of real animals (CC0); with the sound off, its shadow (on acceptance first). |
 | [Eieren rapen / Collect the Eggs](docs/games/eieren.md) | Learning | 3-5 | Eggs into the basket with the same colour and pattern, then count eggs into a basket. |
 | [Verhaalreis / Story Trip](docs/games/reis.md) | Learning | 3-10 | Every right answer takes the little train, the car or Punt one step further in a story: counting, colours, shapes, sums to 20, tables, the clock (on acceptance first). |
 | [Moestuin / Vegetable Garden](docs/games/moestuin.md) | Learning | 4-7 | Sow, water and harvest in the right order; then a vegetable's pictures from seed to harvest (on acceptance first). |

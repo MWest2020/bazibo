@@ -1,6 +1,6 @@
 // Boerderijgeluiden (Farm Sounds; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen,
-// achter preview per spel."; release flag 'geluiden'). Which animal do you hear? A farm animal calls (a sound made on
-// the device, sounds.js: no recordings, no voice, no microphone); the child taps the animal it belongs to, among three
+// achter preview per spel."; release flag 'geluiden'). Which animal do you hear? A farm animal calls (a real CC0 recording
+// shipped with the app, sounds.js: no voice, no microphone, nothing from the network); the child taps the animal it belongs to, among three
 // (age 3), four (4) or six (5). The big speaker button plays the call again. With the app's sound off the question
 // becomes a picture: the animal is shown as a shadow ("Wie is dit?"), and the line says the sound is off. Right: the
 // animal hops and the line says what it says ("Ja! De koe zegt boe."). Not right: that animal goes quiet with a kind
@@ -207,13 +207,23 @@ export function createGeluiden(shell) {
   function call() {
     if (!game || game.done || !q() || shadowNow()) return;
     sound.unlock();
-    if (sound.play(q().animal)) {
-      calls++;
-      const b = $('#gl-play');
-      b.classList.remove('sounding');
-      void b.offsetWidth;
-      b.classList.add('sounding');
-    }
+    const g = game;
+    sound.play(q().animal, {
+      // the speaker shows it sounds only once the call really starts (its file decoded)
+      started: () => {
+        calls++;
+        const b = $('#gl-play');
+        b.classList.remove('sounding');
+        void b.offsetWidth;
+        b.classList.add('sounding');
+      },
+      // the file did not come or does not decode here: the shadow, as with Ik hoor niets (never a silent speaker)
+      failed: () => {
+        if (game !== g || g.done || shadowNow()) return;
+        g.shadow = true;
+        render();
+      },
+    });
   }
 
   function build() {
