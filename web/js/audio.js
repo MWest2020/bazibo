@@ -1,4 +1,5 @@
-// All sound effects are synthesised with the Web Audio API: the app ships no sound files.
+// All sound effects here are synthesised with the Web Audio API, no sound files. The one set of sound files the app ships
+// is Boerderijgeluiden's animal calls (CC0 recordings, web/games/geluiden/sounds/, played by its own sounds.js).
 // The context is created on the first touch/click (browsers require a user gesture).
 
 let ac = null;
