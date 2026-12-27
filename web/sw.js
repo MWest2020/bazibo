@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f312ac6747';
+const VERSION = 'bubbels-425249ed81';
 const ASSETS = [
   './',
   'index.html',
@@ -595,6 +595,12 @@ const ASSETS = [
   'games/geluiden/meta.js',
   'games/geluiden/rules.js',
   'games/geluiden/sounds.js',
+  'games/geluiden/sounds/koe.mp3',
+  'games/geluiden/sounds/schaap.mp3',
+  'games/geluiden/sounds/varken.mp3',
+  'games/geluiden/sounds/kip.mp3',
+  'games/geluiden/sounds/eend.mp3',
+  'games/geluiden/sounds/paard.mp3',
   'games/geluiden/strings.js',
   'games/schenken/art.js',
   'games/schenken/levels.js',
@@ -1230,10 +1236,16 @@ const HASHES = {
   'games/wiebijwie/wiebijwie.js': 'ce30104853b94ddb',
   'games/geluiden/art.js': 'dfb1524f5f83c65d',
   'games/geluiden/geluiden.css': 'c33827923e847990',
-  'games/geluiden/geluiden.js': 'ba026cf8900abfd0',
+  'games/geluiden/geluiden.js': 'ff5fc3bb4cd50989',
   'games/geluiden/meta.js': '4af7d0e71081cc3a',
   'games/geluiden/rules.js': '5dedb3ed56585ba1',
-  'games/geluiden/sounds.js': '11c91538936e413c',
+  'games/geluiden/sounds.js': 'cc874625ead41c01',
+  'games/geluiden/sounds/koe.mp3': 'a2abd2b730d3abc5',
+  'games/geluiden/sounds/schaap.mp3': 'a779b37431947d76',
+  'games/geluiden/sounds/varken.mp3': 'baf12cc52f71f157',
+  'games/geluiden/sounds/kip.mp3': '8ce64c29079f41e6',
+  'games/geluiden/sounds/eend.mp3': '6b2b276dadba6948',
+  'games/geluiden/sounds/paard.mp3': '9f1d6fcfc2ddb7ad',
   'games/geluiden/strings.js': 'ae350d2fdc4f0628',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',

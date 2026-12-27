@@ -1,11 +1,12 @@
 // Boerderijgeluiden (flag 'geluiden'; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes."): the rounds, a
-// choice, the stars, the calls (made on the device, no files, no speech, no microphone), the sound setting, the shell,
-// the art, the strings.
+// choice, the stars, the calls (real CC0 recordings shipped with the app and precached; no speech, no microphone, nothing
+// from another address), the sound setting, the shell, the art, the strings.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { ANIMALS, TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, fixedRound, makeRound, startQuestion, tryChoice, starsFor } from '../web/games/geluiden/rules.js';
-import { SOUND_ANIMALS, LENGTHS } from '../web/games/geluiden/sounds.js';
+import { SOUND_ANIMALS, LENGTHS, FILES, SOUND_BASE } from '../web/games/geluiden/sounds.js';
+import { assets } from '../tools/sw-version.mjs';
 import { meta } from '../web/games/geluiden/meta.js';
 import { allArt } from '../web/games/geluiden/art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -19,7 +20,7 @@ const read = (f) => readFileSync(new URL(`../web/games/geluiden/${f}`, import.me
 
 test('every animal has its own call; every round asks ROUND_LEN, never the same twice in a row, the answer among the options', () => {
   assert.deepEqual([...SOUND_ANIMALS].sort(), [...ANIMALS].sort());
-  for (const a of ANIMALS) assert.ok(LENGTHS[a] > 0.3 && LENGTHS[a] <= 1.5, a);
+  for (const a of ANIMALS) assert.ok(LENGTHS[a] > 0.3 && LENGTHS[a] <= 2.3, a);
   for (const tier of TIER_IDS) for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
     const round = fixedRound(`${tier}-${r}`);
     assert.equal(round.questions.length, ROUND_LEN);
@@ -44,13 +45,51 @@ test('a choice: a first mistake counted once, the same again nothing, the right 
   assert.deepEqual([0, 1, 2, 3].map(starsFor), [3, 2, 2, 1]);
 });
 
-test('the calls are made on the device: no sound files, no speech, no microphone, and they follow the sound setting', () => {
-  const src = read('sounds.js') + read('geluiden.js');
-  for (const bad of ['getUserMedia', 'speechSynthesis', 'SpeechSynthesis', 'new Audio(', '.ogg', '.mp3', '.wav', 'fetch(', 'decodeAudioData', 'localStorage']) assert.ok(!src.replace(/^\s*\/\/.*$/gm, '').includes(bad), bad);
+test('the calls: our own files only (no microphone, no speech, no other address), and they follow the sound setting', () => {
+  const code = (f) => read(f).replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, ''); // no comments
+  const src = code('sounds.js') + code('geluiden.js');
+  for (const bad of ['getUserMedia', 'mediaDevices', 'speechSynthesis', 'SpeechSynthesis', 'SpeechRecognition', 'new Audio(', 'XMLHttpRequest', 'import(', 'localStorage', 'http:', 'https:', "'//", '"//', '`//', 'new URL(']) assert.ok(!src.includes(bad), bad);
+  // the one fetch: SOUND_BASE + FILES[animal], a relative path inside the app (same origin, precached)
+  assert.deepEqual(code('sounds.js').match(/fetch\(/g), ['fetch(']);
+  assert.match(code('sounds.js'), /\.fetch\(SOUND_BASE \+ FILES\[animal\]\)/);
+  assert.ok(!code('geluiden.js').includes('fetch('));
+  assert.equal(SOUND_BASE, 'games/geluiden/sounds/');
   assert.match(read('sounds.js'), /export const ready = \(\) => !!ac && !!master && !sfx\.isMuted\(\) && !globalThis\.document\?\.hidden;/);
+  assert.match(read('sounds.js'), /if \(!ready\(\) \|\| !FILES\[animal\] \|\| broken\.has\(animal\)\) return false;/, 'nothing plays while the sound is off');
   assert.match(read('geluiden.js'), /if \(!game \|\| game\.done \|\| !q\(\) \|\| shadowNow\(\)\) return;/, 'no call while the sound is off (or the shadow was asked for)');
   assert.match(read('geluiden.js'), /const shadowNow = \(\) => muted\(\) \|\| !!game\?\.shadow;/);
   assert.match(read('geluiden.js'), /'geluiden\.askShadow'/, 'the shadow question with the sound off');
+});
+
+test('every sound file: one per animal, a small mono MP3 as long as LENGTHS, in the worker ASSETS and in sound-credits.md as CC0 or public domain', () => {
+  const dir = new URL('../web/games/geluiden/sounds/', import.meta.url);
+  const onDisk = readdirSync(dir).sort();
+  assert.deepEqual(onDisk, Object.values(FILES).sort(), 'exactly the files FILES names');
+  assert.deepEqual(Object.keys(FILES).sort(), [...ANIMALS].sort());
+  const listed = assets();
+  const credits = readFileSync(new URL('../docs/reference/sound-credits.md', import.meta.url), 'utf8');
+  for (const [animal, f] of Object.entries(FILES)) {
+    const path = `games/geluiden/sounds/${f}`;
+    assert.ok(listed.includes(path), `${path} in sw.js ASSETS`);
+    const bytes = readFileSync(new URL(f, dir));
+    const size = statSync(new URL(f, dir)).size;
+    assert.ok(size >= 4000 && size <= 30000, `${f}: ${size} bytes`);
+    // the first frame header: MPEG-1 Layer III, 64 kbps, 44.1 kHz, mono (plays in every WebView; no ID3 tag)
+    const [b0, b1, b2, b3] = bytes;
+    assert.equal(b0, 0xff, f);
+    assert.equal(b1 & 0xfe, 0xfa, `${f}: MPEG-1 Layer III`);
+    assert.equal(b2 >> 4, 5, `${f}: 64 kbps`);
+    assert.equal((b2 >> 2) & 3, 0, `${f}: 44.1 kHz`);
+    assert.equal(b3 >> 6, 3, `${f}: mono`);
+    const seconds = ((size - 209) * 8) / 64000; // constant bit rate, less the first (Xing) frame
+    assert.ok(Math.abs(seconds - LENGTHS[animal]) < 0.1, `${f}: ${seconds.toFixed(2)} s, LENGTHS ${LENGTHS[animal]}`);
+    // its row in the credits: the file, a source page, an author and a free licence (never BY, NC or sampling+)
+    const row = credits.split('\n').find((l) => l.startsWith('|') && l.includes(`web/${path}`));
+    assert.ok(row, `${f} in docs/reference/sound-credits.md`);
+    assert.match(row, /https:\/\/(freesound\.org|commons\.wikimedia\.org)\//, `${f}: its source page`);
+    assert.match(row, /CC0 1\.0|Public domain/, `${f}: CC0 or public domain`);
+    assert.ok(!/CC BY|BY-|NC|[Ss]ampling/.test(row), `${f}: no attribution, non-commercial or sampling licence`);
+  }
 });
 
 test('the shell knows it: in GAMES, a loader, back to its menu, the sound setting, free at 3, behind its release flag (test)', () => {

@@ -1,6 +1,6 @@
 // Boerderijgeluiden (Farm Sounds; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen,
-// achter preview per spel."; release flag 'geluiden'). Which animal do you hear? A farm animal calls (a sound made on
-// the device, sounds.js: no recordings, no voice, no microphone); the child taps the animal it belongs to, among three
+// achter preview per spel."; release flag 'geluiden'). Which animal do you hear? A farm animal calls (a real CC0 recording
+// shipped with the app, sounds.js: no voice, no microphone, nothing from the network); the child taps the animal it belongs to, among three
 // (age 3), four (4) or six (5). The big speaker button plays the call again. With the app's sound off the question
 // becomes a picture: the animal is shown as a shadow ("Wie is dit?"), and the line says the sound is off. Right: the
 // animal hops and the line says what it says ("Ja! De koe zegt boe."). Not right: that animal goes quiet with a kind

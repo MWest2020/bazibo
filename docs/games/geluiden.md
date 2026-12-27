@@ -15,10 +15,21 @@ Behind the release flag `geluiden`: `'test'` (acceptance only) since 26 Dec 2026
   big speaker button plays the call again. Right: the animal hops, its call sounds once more and the line says what it
   says ("Ja! De koe zegt boe."). Not right: that animal goes quiet with a kind line; after two tries the right one
   glows.
-- **The calls** are made on the device with the Web Audio API (`sounds.js`): a few oscillators and a little noise
-  through filters for each animal (moo, baa, oink, cluck, quack, a whinny). No sound files, no recordings, no voice,
-  no microphone. Soft, never loud or sudden (a limiter keeps the peaks down); they stop on leaving, in the background
-  and when the sound is turned off.
+- **The calls** are real recordings of real animals (since 27 Dec 2026; Mark after testing the first, synthesised
+  calls: "Farm sounds btw echt vreselijk. Wat zijn die geluiden?"): one file per animal in `web/games/geluiden/sounds/`
+  (moo, a bleat, two grunts, clucks and a cackle, a few quacks, a whinny), each a CC0 sound from Freesound with its
+  source page, author, licence and every change in [sound credits](../reference/sound-credits.md). Each is one call of
+  1.1 to 2.2 s with a short fade in and out, high-passed, low-passed, lightly denoised and normalised to the same
+  loudness (-16 LUFS, true peak under -1.5 dBTP), so no animal is louder than another; mono MP3 at 64 kbps (10 to 19 KB),
+  because every WebView decodes MP3 (Ogg Opus, Voorlezen's format, is not safe on older iOS, where Voorlezen falls back
+  to the device's voice; a call has no such fallback). `tools/geluiden-sounds.py` makes them from the sources.
+- **How they play** (`sounds.js`): the files are the app's own, in the service worker's `ASSETS` (precached, so offline
+  too) and fetched by a relative path from the app's own origin (`connect-src 'self'`): nothing goes over the network.
+  On the first tap all six are decoded with the Web Audio API (`decodeAudioData`, the callback form for older Safari)
+  and played in the game's own audio context through a soft limiter. A call asked for before its file is decoded plays
+  as soon as it is, unless another call was asked, the sound stopped or 1.5 s passed (`LATE_MS`). No recordings of
+  people, no voice, no microphone. Soft, never loud or sudden; they stop on leaving, in the background and when the
+  sound is turned off. Checked by measurement and spectrograms, not by ear (model reviewers cannot hear).
 - **With the sound off** (the app's setting, `shell.isMuted`) the question becomes a picture: the speaker gives way to
   the animal's shadow ("Het geluid staat uit. Wie is deze schaduw?"), nothing plays, and once found the shadow shows its
   colours. Turning the sound on or off during a round switches at once.
