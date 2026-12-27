@@ -5,7 +5,9 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { FAMILIES, ANIMALS, TIERS, TIER_IDS, ROUNDS_PER_TIER, fixedRound, makeRound, startGame, flip, hide, canFlip, mustHide, starsFor, familyOf } from '../web/games/wiebijwie/rules.js';
 import { meta } from '../web/games/wiebijwie/meta.js';
-import { allArt } from '../web/games/wiebijwie/art.js';
+import { allArt, faceSvg } from '../web/games/wiebijwie/art.js';
+import { FARM_FRAMES } from '../web/games/speelplek/farm-art.js';
+import { GARDEN_FRAMES } from '../web/games/tuintje/garden-art.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { LOADERS } from '../web/js/game-loaders.js';
@@ -71,6 +73,18 @@ test('the shell knows it: in GAMES, a loader, back to its menu, free at 3, behin
 
 test('the art: no ids, url(#), styles, scripts or text; a young one drawn smaller on its card than its mother', () => {
   for (const svg of allArt(ANIMALS)) assert.ok(!/\sid=|url\(|\sstyle=|<style|<text|<script|<image|<use/.test(svg), svg.slice(0, 80));
+  // a young one a little smaller than its mother on her card, but filling its card (no half card of sky): its size (the
+  // square root of width x height, as a share of the card) 0.8 to 0.9 of hers; every animal clear of the card's sides
+  const share = (id) => {
+    const [x0, y0, x1, y1] = FARM_FRAMES[id] || GARDEN_FRAMES[id];
+    const s = +faceSvg(id).match(/viewBox="[-\d.]+ [-\d.]+ ([\d.]+)/)[1];
+    assert.ok((x1 - x0) / s <= 0.9005 && (y1 - y0 + 1) / s <= 0.8305, `${id}: margins`);
+    return Math.sqrt((x1 - x0) * (y1 - y0)) / s;
+  };
+  for (const f of FAMILIES) {
+    const k = share(f.young) / share(f.mother);
+    assert.ok(k >= 0.8 && k <= 0.9, `${f.young}: ${k.toFixed(3)} of ${f.mother}`);
+  }
 });
 
 test('every string in the eight languages, the same placeholders, never the word Memory', () => {

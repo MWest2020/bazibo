@@ -1,13 +1,13 @@
 // Wie hoort bij wie?'s drawings, all ours, in code (no ids, url(#), styles or text; tested): the animals (Speelplek's
-// farm art, Mijn tuintje's duck), a card's back, the home tile and the how-to card. A young one is drawn smaller on its
-// card than a grown-up one, so size helps as well as shape.
+// farm art, Mijn tuintje's duck), a card's back, the home tile and the how-to card. A young one is drawn a little smaller
+// on its card than its mother, so size helps as well as shape, but it fills its card as well as she does.
 import { FARM_ART, FARM_FRAMES } from '../speelplek/farm-art.js';
 import { GARDEN_ART, GARDEN_FRAMES } from '../tuintje/garden-art.js';
 import { FAMILIES } from './rules.js';
 
 const INK = '#28245c';
 const LT = `stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
-const YOUNG = new Set(FAMILIES.map((f) => f.young));
+const MOTHER_OF = new Map(FAMILIES.map((f) => [f.young, f.mother]));
 const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART[id] ? [GARDEN_ART[id], GARDEN_FRAMES[id]] : null);
 const num = (v) => +v.toFixed(2);
 
@@ -18,15 +18,34 @@ const num = (v) => +v.toFixed(2);
 const LINE_REF = (2 / 1.8) * 60;
 const lineFor = (svg, f) => svg.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${num(+w * f)}"`);
 
-/** An animal on a card face: centred on a square, standing on grass; a young one smaller (its square is bigger). */
+// A young one on its card at YOUNG_SIZE of its mother's size on hers (the square root of width x height, as a share of
+// the card): a modest step, so it reads as young by size as well as by shape, yet fills its card (it stood small under
+// half a card of sky before, agy's art review of 27 Dec 2026).
+const YOUNG_SIZE = 0.86;
+const box = (id) => {
+  const [x0, y0, x1, y1] = art(id)[1];
+  return { w: x1 - x0, h: y1 - y0 };
+};
+// the square a drawing needs: never closer than a twentieth of the card to its sides, and room above it for the top margin
+const fit = ({ w, h }) => Math.max(w / 0.9, (h + 1) / 0.83);
+/** The width of an animal's square, in its drawing's units. */
+function square(id) {
+  const b = box(id);
+  const mother = MOTHER_OF.get(id);
+  if (mother && art(mother)) {
+    const m = box(mother);
+    return Math.max(Math.sqrt(b.w * b.h) * square(mother) / (YOUNG_SIZE * Math.sqrt(m.w * m.h)), fit(b));
+  }
+  // the average of width and height (not the larger): a tall one keeps its weight on the card
+  return Math.max(((b.w + b.h) / 2) * 1.2, fit(b));
+}
+
+/** An animal on a card face: centred on a square, standing on grass; a young one a little smaller (its square is bigger). */
 export function faceSvg(id) {
   const a = art(id);
   if (!a) return '<svg viewBox="0 0 10 10" aria-hidden="true"></svg>';
-  const [x0, y0, x1, y1] = a[1];
-  // the average of width and height (not the larger): a tall young one (the foal) keeps its weight on the card; never
-  // closer than a twentieth of the card to its sides
-  const big = ((x1 - x0) + (y1 - y0)) / 2;
-  const s = Math.max(big * (YOUNG.has(id) ? 1.75 : 1.2), (x1 - x0) / 0.9, (y1 - y0 + 1) / 0.83);
+  const [x0, , x1, y1] = a[1];
+  const s = square(id);
   const cx = (x0 + x1) / 2;
   // every drawing's feet stand on y = -1 (the outline reaches 0): the grass starts there, at the same height on every card
   const ground = y1 - 1;
