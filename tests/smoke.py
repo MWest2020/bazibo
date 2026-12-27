@@ -36427,6 +36427,9 @@ def trekker_flow(browser, base, problems):
         closed = [x for x in stops[st["made"] + 1:] if x in near and x not in st["path"]]
         if closed:
             tried_closed[0] = True
+            name = page.get_attribute(f"#tw-cells .tw-cell[data-cell='{closed[0]}']", "aria-label") or ""
+            if "nog dicht" not in name:
+                problems.append(f"{label}: a closed stop's name does not say so: {name!r}")
             tw_tap_cell(page, closed[0])
             after = tw_hook(page, "state()")
             if after["path"] != st["path"] or "eerst" not in (after["line"] or "").lower():

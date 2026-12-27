@@ -165,11 +165,11 @@ export function createTrekker(shell) {
     else if (c === f.stops[0]) what = t(made > 0 ? 'trekker.cell.koeDone' : 'trekker.cell.koe');
     else if (c === f.stops[1]) what = t(made > 1 ? `trekker.cell.zuivelDone.${f.product}` : `trekker.cell.zuivel.${f.product}`);
     else if (c === childOf(f)) what = t(game.done ? `trekker.cell.kindBlij.${f.product}` : 'trekker.cell.kind');
-    const s = f.stops.indexOf(c);
-    if (s > made && c !== game.path[game.path.length - 1]) what = `${what}, ${t('trekker.cell.closed', { n: s + 1 })}`; // a stop not yet its turn says so
     else if (f.gates.includes(c)) what = t(game.path.includes(c) ? 'trekker.cell.gateOpen' : 'trekker.cell.gate');
     else if (f.things[c]) what = t(`trekker.cell.${f.things[c]}`);
     else if (game.path.includes(c)) what = t('trekker.cell.route');
+    const s = f.stops.indexOf(c);
+    if (s > made && c !== game.path[game.path.length - 1]) what = `${what}, ${t('trekker.cell.closed', { n: s + 1 })}`; // a stop not yet its turn says so
     const label = t('trekker.cellAria', { row: r, col: k, what });
     return c === game.glow ? `${label}. ${t('trekker.hint')}` : label; // the hint's square says so
   }

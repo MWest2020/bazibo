@@ -161,6 +161,13 @@ test('ahead: a dead end the quick check misses is found by the short search; a h
     }
   }
   assert.ok(missed > 0, 'the quick check alone misses some dead ends: the search catches them');
+  // a search cut short is not sure: no square and no "go back" (the game then says a calm word, never counted)
+  const f = fixedField('s4-3');
+  const p = [f.start, ...neighbours(f.size, f.start).filter((c) => c !== f.route[1] && move(f, [f.start], c).why === 'ok').slice(0, 1)];
+  if (p.length === 2) {
+    assert.deepEqual(ahead(f, p, 1), { unsure: true });
+    assert.equal(hint(f, p, 1), null);
+  }
 });
 
 test('stillOpen and solve agree; a few fixed cases', () => {
