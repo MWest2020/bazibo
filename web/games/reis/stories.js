@@ -42,7 +42,7 @@ export const STORIES = Object.freeze({
       [198, 166], [276, 140], [204, 130], [144, 128], [86, 128],
     ]),
     // from this step on the giant is near: a wrong answer makes the giant snore and turn over
-    giantFrom: 7,
+    giantFrom: 8,
   }),
   // De bonenstaak: terug naar beneden (release flag 'reis-terug'): the giant woke up and wants to play tag; Punt jumps
   // down the beanstalk, a big jump per right answer, and the giant climbs after, always GIANT_GAP (3) stones behind (never

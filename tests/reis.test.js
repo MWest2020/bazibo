@@ -156,6 +156,7 @@ test('the stories: ten steps on the map, a beat at 2, 4, 6 and 8, the end at 10,
   }
   assert.equal(waitKey('trein', 9), 'reis.trein.wait');
   assert.equal(waitKey('bonen', 3), 'reis.bonen.wait');
+  assert.equal(waitKey('bonen', 7), 'reis.bonen.wait', 'the giant is met at stone 8');
   assert.equal(waitKey('bonen', 8), 'reis.bonen.snore');
   for (const s of STORY_IDS) for (const p of [1, 3, 5, 7, 9]) assert.equal(lineKey(s, p), `reis.${s}.step${p}`, 'a line of its own for every stone');
   assert.equal(waitKey('terug', 8), 'reis.terug.wait', 'on the way down Punt catches breath');

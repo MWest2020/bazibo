@@ -16,7 +16,7 @@ Behind the release flag `reis`: `'test'` (the acceptance site and PR previews on
   train, the car or Punt one stone on (a glide of 0.7 s; still with reduced motion); at stones 2, 4, 6 and 8 the story
   says what happens there; after the tenth answer the end scene comes as the card, with the stars.
 - **A wrong answer** greys that one choice and the line says something gentle that belongs to the story: "Het treintje
-  wacht even. Probeer het nog eens." Near the giant (from stone 7 of the beanstalk): "De reus snurkt en draait zich om.
+  wacht even. Probeer het nog eens." Near the giant (from stone 8 of the beanstalk, where the giant is met): "De reus snurkt en draait zich om.
   Probeer het nog eens.", and the giant rolls a little in its sleep (not with reduced motion). The route never goes
   back: the position is the number of right answers. After two wrong tries on one question the right answer glows
   ("Het goede antwoord licht op."), so no question stays stuck. No timers, no time limit, no losing.
