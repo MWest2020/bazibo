@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c1352f38dd';
+const VERSION = 'bubbels-80ec06bc9e';
 const ASSETS = [
   './',
   'index.html',
@@ -1228,7 +1228,7 @@ const HASHES = {
   'games/wiebijwie/strings.js': '3a14ea8bec6f111e',
   'games/wiebijwie/wiebijwie.css': 'afd68e0b33a9a06e',
   'games/wiebijwie/wiebijwie.js': 'ce30104853b94ddb',
-  'games/geluiden/art.js': 'f495dee6a67b3b5f',
+  'games/geluiden/art.js': '040e995f830aaa7a',
   'games/geluiden/geluiden.css': 'c33827923e847990',
   'games/geluiden/geluiden.js': 'ba026cf8900abfd0',
   'games/geluiden/meta.js': '4af7d0e71081cc3a',
