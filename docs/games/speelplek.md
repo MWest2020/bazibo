@@ -69,7 +69,9 @@ acceptance. Off: the three places exactly as before; a farm saved while it was o
   the next tap, whoever sits in it riding along. With motion allowed it rolls there in 1.4 s (a FLIP animation of its
   drawing and its riders, one drive per tap); with reduced motion it is simply there. Nothing moves by itself.
 - **The animals** are drawn in `farm-art.js` in Mijn tuintje's style (side view, facing right, an eye with a light, a
-  pink cheek, the ink outline at 2 units); the farm games draw them too. A picked animal hops like a friend.
+  pink cheek, the ink outline at 2 units); the farm games draw them too. One house style for all of them since the
+  consistency pass of 26 Dec 2026 (the rules are at the top of `farm-art.js`: one outline, one face (eye and cheek), no shine,
+  no mouths, feet on one ground line, frames measured with the outline). A picked animal hops like a friend.
 
 ## Screen readers and keyboard
 
