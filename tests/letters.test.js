@@ -6,6 +6,7 @@ import { ALPHABET, LETTER_SETS, WORDS, WORDS_MORE, BUILD, firstWords, pictureOf,
 import { MODES, TIER_IDS, ROUND_LEN, OPTIONS, EXTRA_TILES, TAP_CASE, BUILD_HINT, LOOKALIKES, LOOKALIKE_QS, makeRound, starsFor, nextLetterOk, hashSeed, tapGlyphs, gapped, around } from '../web/games/letters/round.js';
 import { PICTURE_IDS, wordPictureSvg } from '../web/games/letters/pictures.js';
 import { meta } from '../web/games/letters/meta.js';
+import { FILES as ANIMAL_CALLS } from '../web/games/geluiden/sounds.js';
 
 const WEB = new URL('../web/', import.meta.url).pathname;
 
@@ -59,8 +60,12 @@ test('no voice: no clips, no voice module, and nothing in the app asks for them'
   assert.ok(!existsSync(`${WEB}games/letters/voice`), 'the voice clips are gone');
   assert.ok(!existsSync(`${WEB}games/letters/voice.js`), 'voice.js is gone');
   const files = (dir) => readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? files(join(dir, e.name)) : [join(dir, e.name)]));
+  // the one exception: Boerderijgeluiden's animal calls (sounds, not a voice; docs/reference/sound-credits.md), named
+  // only by sounds.js (FILES) and by their paths in games/geluiden/sounds/ (the worker's ASSETS)
+  const calls = new Set(Object.values(ANIMAL_CALLS));
   for (const f of files(WEB).filter((x) => /\.(js|html|css|json|webmanifest)$/.test(x))) {
-    const text = readFileSync(f, 'utf8');
+    const own = f.slice(WEB.length) === 'games/geluiden/sounds.js';
+    const text = readFileSync(f, 'utf8').replace(/(games\/geluiden\/sounds\/|')([a-z]+\.mp3)\b/g, (m, at, name) => (calls.has(name) && (at !== "'" || own) ? '' : m));
     assert.ok(!/\.mp3\b|letters\/voice|voice\.js/.test(text), `${f.slice(WEB.length)} still refers to the voice`);
   }
 });
