@@ -35646,6 +35646,120 @@ def vo_answer(page, label, problems, drag=False):
     return True
 
 
+FARM_SIZES = ((390, 844), (320, 568), (568, 320), (844, 390))
+
+
+def farm_hits(page, sel, line_sel):
+    """Dieren voeren and Eieren rapen on every phone shape (the review of #615): every target under `sel` that shows is
+    on screen and keeps a whole 48 px square to tap (elementFromPoint at a 7x7 grid of points in a 48 px square in its
+    middle hits it, so nothing lies over it), and nothing covers the line `line_sel`. The faults found, as text."""
+    return page.evaluate(
+        """([sel, lineSel]) => {
+      const bad = [];
+      const W = innerWidth, H = innerHeight;
+      // a point is free when it hits the target, something in it, or something it lies in (a round button's corner shows
+      // what is behind it, which takes no tap away); covered only when another thing lies there
+      const hits = (el, x, y) => { const at = document.elementFromPoint(x, y); return !at || at === el || el.contains(at) || at.contains(el); };
+      for (const el of document.querySelectorAll(sel)) {
+        if (el.hidden || el.closest('[hidden]')) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const name = (el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30);
+        if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) { bad.push(`${name}: off screen ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`); continue; }
+        if (r.width < 47.5 || r.height < 47.5) { bad.push(`${name}: ${Math.round(r.width)}x${Math.round(r.height)}`); continue; }
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let miss = 0;
+        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if (!hits(el, cx - 23 + i * 46 / 6, cy - 23 + j * 46 / 6)) miss++;
+        if (miss) bad.push(`${name}: ${miss}/49 points of its 48 px square covered`);
+      }
+      const line = document.querySelector(lineSel);
+      if (line) {
+        const r = line.getBoundingClientRect();
+        let miss = 0;
+        for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) if (!hits(line, r.left + 24 + i * (r.width - 48) / 8, r.top + 6 + j * (r.height - 12) / 2)) miss++;
+        if (miss) bad.push(`the line: ${miss}/27 points covered`);
+        if (r.top < -1 || r.bottom > H + 1) bad.push('the line off screen');
+      }
+      return bad;
+    }""",
+        [sel, line_sel],
+    )
+
+
+def voeren_layouts(browser, base, problems):
+    """Dieren voeren on 390x844, 320x568, 568x320 and 844x390 (the review of #615): 3-4, 4-5, and 5-7 with the trough
+    empty, with 6 and with everything from the pile (11) in it; every button a whole 48 px square on screen, nothing
+    over the line, Klaar on screen; the heap never above the trough's rim without a row under it (heapSpots)."""
+    label = "voeren layout"
+    for w, h in FARM_SIZES:
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"voeren": True})
+        tag = f"{w}x{h}"
+        sel = "#vo-options button, #vo-scene .vo-in .vo-unit, #vo-done:not([hidden])"
+        for rid in ("t1-2", "t2-2"):
+            page.evaluate(f"window.__bubbels.voeren.start('{rid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            for bad in farm_hits(page, sel + ", #vo-scene .vo-card", "#vo-say"):
+                problems.append(f"{label} {tag} {rid}: {bad}")
+            page.screenshot(path=str(SHOTS / f"voeren-{rid}-{tag}.png"))
+        page.evaluate("window.__bubbels.voeren.start('t3-2')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        q = vo_hook(page, "state()")["q"]
+        for want in (0, 6, len(q["pile"])):
+            st = vo_hook(page, "state()")
+            for k in range(len(q["pile"])):
+                if len(st["trough"]) >= want:
+                    break
+                if k not in st["trough"]:
+                    vo_hook(page, f"unit({k})")
+                    st = vo_hook(page, "state()")
+            page.wait_for_timeout(150)
+            for bad in farm_hits(page, sel, "#vo-say"):
+                problems.append(f"{label} {tag} t3 {want} in the trough: {bad}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {tag}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"voeren-t3-{want}in-{tag}.png"))
+        ctx.close()
+
+
+def eieren_layouts(browser, base, problems):
+    """Eieren rapen on 390x844, 320x568, 568x320 and 844x390 (the review of #615): sorting with two and three baskets,
+    counting with the basket empty and with all six eggs in it; every egg, basket and Klaar a whole 48 px square on
+    screen, nothing over the line, the counting basket's sign on screen."""
+    label = "eieren layout"
+    for w, h in FARM_SIZES:
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"eieren": True})
+        tag = f"{w}x{h}"
+        sel = "#eg-nest .eg-egg, #eg-baskets .eg-basket, #eg-done:not([hidden])"
+        for rid in ("t1-2", "t2-2", "t3-2"):
+            page.evaluate(f"window.__bubbels.eieren.start('{rid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            for bad in farm_hits(page, sel, "#eg-say"):
+                problems.append(f"{label} {tag} {rid}: {bad}")
+            page.screenshot(path=str(SHOTS / f"eieren-{rid}-{tag}.png"))
+        for k in range(6):
+            page.locator(f"#eg-nest .eg-egg[data-k='{k}']").tap()
+            page.wait_for_timeout(60)
+        page.wait_for_timeout(150)
+        for bad in farm_hits(page, sel, "#eg-say"):
+            problems.append(f"{label} {tag} t3-2 six in: {bad}")
+        sign = page.evaluate("(() => { const r = document.querySelector('#eg-baskets .eg-sign')?.getBoundingClientRect(); const y = document.querySelector('.eg-yard').getBoundingClientRect(); return r && [r.top >= y.top - 1, r.bottom <= y.bottom + 1, r.right <= innerWidth + 1]; })()")
+        if sign and not all(sign):
+            problems.append(f"{label} {tag}: the counting sign is cut off {sign}")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} {tag}: sideways scroll")
+        page.screenshot(path=str(SHOTS / f"eieren-t3-6in-{tag}.png"))
+        ctx.close()
+
+
 def voeren_flow(browser, base, problems):
     """Dieren voeren ('voeren', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
     Wereld, the menu with 4-5 and 5-7 in the fold offering only OK; round t1-1 after its how-to card: a wrong food by a
@@ -35765,6 +35879,7 @@ def voeren_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"voeren-{rid}-320x568.png"))
     ctx.close()
+    voeren_layouts(browser, base, problems)
 
 
 def eg_hook(page, js):
@@ -35911,6 +36026,7 @@ def eieren_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"eieren-{rid}-320x568.png"))
     ctx.close()
+    eieren_layouts(browser, base, problems)
 
 
 def wb_hook(page, js):
@@ -36216,6 +36332,72 @@ def ms_answer(page, label, problems, drag=False, advance=True):
     return True
 
 
+def ms_harvest_seen(page, label, problems, shot=None):
+    """Right after the basket on a grown bed (Mark's mail of 26 Dec 2026: "Oogsten kan duidelijker en de groente laten
+    zien."): the vegetable is pulled up (`ms-pull` in a `ms-harvest` drawing), the basket shows it (`ms-basket-veg`), the
+    line names it, and the farmer cheers."""
+    st = ms_hook(page, "state()")
+    got = page.evaluate("""() => ({ pull: document.querySelectorAll('#ms-beds svg.ms-harvest .ms-pull').length,
+      basket: document.querySelectorAll('#ms-beds svg.ms-harvest .ms-basket-veg').length,
+      farmer: document.querySelector('#ms-beds .ms-farmer')?.className || '' })""")
+    if got["pull"] < 1 or got["basket"] != 1 or "cheer" not in got["farmer"] or not st["harvest"] or st["farmer"] != "cheer":
+        problems.append(f"{label}: the harvest did not show the vegetable or the farmer's cheer: {got} {st['harvest']} {st['farmer']}")
+    if shot:
+        page.wait_for_timeout(250)  # the vegetable held up out of the soil
+        page.screenshot(path=str(SHOTS / shot))
+
+
+def ms_farmer_clear(page, label, problems):
+    """The farmer is a picture only and never over a target: aria-hidden, no taps, his box apart from every choice."""
+    got = page.evaluate("""() => { const f = document.querySelector('#ms-beds .ms-farmer');
+      if (!f) return 'no farmer';
+      if (f.getAttribute('aria-hidden') !== 'true' || getComputedStyle(f).pointerEvents !== 'none') return 'not a picture only';
+      const a = f.getBoundingClientRect();
+      const hit = [...document.querySelectorAll('#ms-options button, #ms-beds button, #ms-beds .ms-bed .ms-bed-art, #ms-beds .ms-slot')].filter((e) => !e.hidden).filter((e) => {
+        const r = e.getBoundingClientRect(); return r.width && a.left < r.right - 2 && a.right > r.left + 2 && a.top < r.bottom - 2 && a.bottom > r.top + 2; });
+      return hit.map((e) => e.className).join(', '); }""")
+    if got:
+        problems.append(f"{label}: the farmer {got}")
+
+
+# Moestuin's end card before the farmer (main at 13fadede, t1-1 with 3 stars): its scrollHeight, and whether it scrolled
+MS_END_BEFORE = {(360, 640, False): (556, False), (360, 640, True): (562, False), (320, 480, False): (408, False), (320, 480, True): (508, True),
+                 (568, 320, False): (408, True), (568, 320, True): (346, True), (844, 390, False): (408, True), (844, 390, True): (346, False)}
+MS_END_PIC = {(360, 640): 112, (320, 480): 80, (568, 320): 120, (844, 390): 140}
+
+
+def ms_end_cards(browser, base, problems):
+    """Moestuin's end card with the farmer and his basket (the review of #617) at 360x640, 320x480, 568x320 and 844x390,
+    with and without Groeiend plantje: never taller than before them (MS_END_BEFORE); where it did not scroll then, it
+    does not now and every button is on screen; with the plant grow_card_layout (scrolling only as far as before)."""
+    label = "moestuin end card"
+    for (w, h, grow), (before, scrolled) in MS_END_BEFORE.items():
+        lab = f"{label} {w}x{h}{' with the plant' if grow else ''}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"moestuin": True, "ouders-groeien": grow})
+        page.evaluate("window.__bubbels.moestuin.start('t1-1')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for _ in range(12):
+            st = ms_hook(page, "state()")
+            if st["done"]:
+                break
+            ms_hook(page, "next()") if st["waiting"] else ms_hook(page, f"pick({json.dumps(st['right'])})")
+        page.wait_for_timeout(2600)  # the card, the plant's grow and the farmer's hop
+        card = page.evaluate(GROW_CARD_JS)
+        if card["scrollH"] > before + 4:
+            problems.append(f"{lab}: the card is {card['scrollH']} px high, {before} before the farmer")
+        if not scrolled:
+            if card["scrolled"] or any(b["bottom"] > h + 0.5 for b in card["buttons"]):
+                problems.append(f"{lab}: the card scrolls or a button is off screen (it did not before the farmer)")
+        if grow:
+            grow_card_layout(card, lab, problems, MS_END_PIC[(w, h)], before if scrolled else None)
+        page.screenshot(path=str(SHOTS / f"moestuin-end-{w}x{h}{'-grow' if grow else ''}.png"))
+        bz_done(lab, page, errors, foreign, problems)
+        ctx.close()
+
+
 def moestuin_flow(browser, base, problems):
     """Moestuin ('moestuin', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
     Wereld, 5-6 and 6-7 in the fold offering only OK; t1-1 after its how-to card: a wrong tool by a real tap (greyed, one
@@ -36260,14 +36442,31 @@ def moestuin_flow(browser, base, problems):
     st2 = ms_hook(page, "state()")
     if st2["mistakes"] != 1 or st2["tried"] != [wrong] or not page.locator(f"#ms-options .ms-tool[data-choice='{wrong}']").is_disabled():
         problems.append(f"{label}: a wrong tool gave {st2}")
+    if st2["farmer"] != "puzzled" or "puzzled" not in (page.get_attribute("#ms-beds .ms-farmer", "class") or ""):
+        problems.append(f"{label}: the farmer did not tilt his head at a tool that does not fit: {st2['farmer']}")
+    page.screenshot(path=str(SHOTS / "moestuin-t1-puzzled-390x844.png"))
+    ms_farmer_clear(page, label, problems)
     ms_answer(page, label, problems, drag=True)
     page.screenshot(path=str(SHOTS / "moestuin-t1-sown-390x844.png"))
     for _ in range(5):
-        if not ms_answer(page, label, problems):
+        st = ms_hook(page, "state()")
+        harvest = st["step"]["kind"] == "tool" and st["step"]["stage"] == "grown"
+        if harvest and not st["harvest"]:
+            page.screenshot(path=str(SHOTS / "moestuin-t1-grown-390x844.png"))  # the vegetable shows before it is harvested
+            ms_farmer_clear(page, label + " grown", problems)
+        if not ms_answer(page, label, problems, advance=not harvest):
             break
+        if harvest:
+            ms_harvest_seen(page, label, problems, shot=None if len(ms_hook(page, "state()")["harvest"]) > 1 else "moestuin-t1-harvest-390x844.png")
+            ms_hook(page, "next()")
+            page.wait_for_timeout(120)
     page.wait_for_timeout(250)
     if not where(page)[1]:
         problems.append(f"{label}: no end card after t1-1")
+    if len(ms_hook(page, "state()")["harvest"]) != 2:
+        problems.append(f"{label}: t1-1 harvested {ms_hook(page, 'state()')['harvest']}")
+    if not page.locator("#ov-art .ms-ov-farmer svg").count() or page.locator("#ov-art .ms-ov-basket svg").count() != 1:
+        problems.append(f"{label}: the end card has no happy farmer with the harvest in its basket")
     page.screenshot(path=str(SHOTS / "moestuin-end-390x844.png"))
     if ms_hook(page, "stars()").get("t1-1") != 2:
         problems.append(f"{label}: t1-1 saved {ms_hook(page, 'stars()')}")
@@ -36281,10 +36480,17 @@ def moestuin_flow(browser, base, problems):
         page.wait_for_timeout(150)
     page.screenshot(path=str(SHOTS / "moestuin-t2-390x844.png"))
     vm_axe(page, "moestuin-t2", problems)
-    ms_answer(page, label + " t2", problems, drag=True)
-    for _ in range(4):
-        if not ms_answer(page, label + " t2", problems):
+    ms_farmer_clear(page, label + " t2", problems)
+    t2_harvests = 0
+    for k in range(5):
+        harvest = ms_hook(page, "state()")["step"]["tool"] == "mand"
+        if not ms_answer(page, label + " t2", problems, drag=k == 0, advance=not harvest):
             break
+        if harvest:
+            t2_harvests += 1
+            ms_harvest_seen(page, label + " t2", problems, shot="moestuin-t2-harvest-390x844.png" if t2_harvests == 1 else None)
+            ms_hook(page, "next()")
+            page.wait_for_timeout(120)
     # the last step done, and the menu tapped in the moment before the end card: Verder spelen brings the end card
     ms_answer(page, label + " t2", problems, advance=False)
     page.locator("#moestuin-back").tap()
@@ -36312,6 +36518,7 @@ def moestuin_flow(browser, base, problems):
     page.wait_for_timeout(120)
     page.screenshot(path=str(SHOTS / "moestuin-t3-390x844.png"))
     vm_axe(page, "moestuin-t3", problems)
+    ms_farmer_clear(page, label + " t3", problems)
     for c in st["step"]["cards"][1:]:
         page.locator(f"#ms-options .ms-life[data-choice='{c}']").tap()
         page.wait_for_timeout(60)
@@ -36337,7 +36544,26 @@ def moestuin_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: {bad}")
         if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
+        ms_farmer_clear(page, f"{label} 320x568 {rid}", problems)
         page.screenshot(path=str(SHOTS / f"moestuin-{rid}-320x568.png"))
+    ctx.close()
+    # reduced motion: the harvest moves nothing, the basket is full at once; the farmer's cheer is a pose, not a hop
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"moestuin": True})
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("window.__bubbels.moestuin.start('t1-3')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    for _ in range(2):
+        ms_answer(page, label + " calm", problems)
+    ms_answer(page, label + " calm", problems, advance=False)
+    calm = page.evaluate("""() => ({ moving: document.getAnimations().filter((a) => a.effect?.target?.closest?.('#ms-beds')).length,
+      pulled: [...document.querySelectorAll('#ms-beds .ms-pull')].map((e) => getComputedStyle(e).opacity),
+      basket: [...document.querySelectorAll('#ms-beds .ms-basket-veg')].map((e) => getComputedStyle(e).opacity) })""")
+    if calm["moving"] or not calm["pulled"] or any(o != "0" for o in calm["pulled"]) or calm["basket"] != ["1"]:
+        problems.append(f"{label}: reduced motion: the harvest moved or the basket was not full at once: {calm}")
+    page.screenshot(path=str(SHOTS / "moestuin-t1-harvest-calm-390x844.png"))
     ctx.close()
     # short screens (the review of #609): every bed whole inside the garden, which clips what sticks out
     for w, h in ((568, 320), (844, 390), (320, 480)):
@@ -36352,7 +36578,29 @@ def moestuin_flow(browser, base, problems):
               return [...document.querySelectorAll('#ms-beds .ms-bed')].map((e) => e.getBoundingClientRect()).filter((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1).length; }""")
             if cut:
                 problems.append(f"{label} {w}x{h} {rid}: {cut} bed(s) cut off by the garden")
+            ms_farmer_clear(page, f"{label} {w}x{h} {rid}", problems)
             page.screenshot(path=str(SHOTS / f"moestuin-{rid}-{w}x{h}.png"))
+        # 6-7 (the review of #617): the numbered places inside the garden and clear of the farmer, with three cards and
+        # with four (the fourth step on)
+        page.evaluate("window.__bubbels.moestuin.start('t3-1')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for n in (3, 4):
+            if n == 4:
+                for _ in range(3):
+                    for c in ms_hook(page, "state()")["step"]["cards"]:
+                        ms_hook(page, f"pick('{c}')")
+                    ms_hook(page, "next()")
+                page.wait_for_timeout(150)
+            slots = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
+              const all = [...document.querySelectorAll('#ms-beds .ms-slot')].map((e) => e.getBoundingClientRect());
+              return [all.length, all.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1).length]; }""")
+            if slots[0] != n or slots[1]:
+                problems.append(f"{label} {w}x{h} t3-1: {slots[1]} of {slots[0]} places outside the garden (want {n} inside)")
+            ms_farmer_clear(page, f"{label} {w}x{h} t3-1 {n} cards", problems)
+            page.screenshot(path=str(SHOTS / f"moestuin-t3-1-{n}-{w}x{h}.png"))
         ctx.close()
 
 
@@ -36385,12 +36633,15 @@ def tw_slide(page, cells):
 
 
 def trekker_flow(browser, base, problems):
-    """Trekkerroute ('trekker', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
-    Puzzels, the bigger fields in the fold offering only OK; t1-1 after its how-to card: a tap on a thing (nothing moves,
-    a line), the route laid by a real finger sliding over the squares (half) and real taps (the rest), one step back by
-    tapping the route, the hint ringing a square, into the barn: the end card (2 stars: one hint); the full version: t4-1
-    (7 by 7) driven by the arrow keys from the focused tractor to the end card; a dead end makes Stap terug glow; axe;
-    320x568 with the field on screen and every square 44 px or more at 6 by 6."""
+    """Trekkerroute ('trekker', Mark's mail of 26 Dec 2026, and his feedback: the cow, the dairy, the happy child) at
+    390x844 under the real CSP. Off: no tile. On: the tile in Puzzels, the bigger fields in the fold offering only OK;
+    s1-1 after its how-to card, the strip of stops over the field: a tap on a thing (nothing moves, a line), a tap on a
+    stop that is not its turn yet (closed: nothing moves, the line says which comes first), half the route by a real finger
+    sliding over the squares, then real taps one by one, the cart's load checked after every step (nothing, the milk after
+    the cow, the cheese after the dairy, the tractor's name saying so), one step back by tapping the route, the hint
+    ringing a square, to the child: the field with the cheering child, then the end card (2 stars: one hint); the full
+    version: s4-1 (7 by 7) driven by the arrow keys from the focused tractor to the end card; a dead end makes Stap terug
+    glow; axe; 320x568 with the field on screen and every square 44 px or more at 6 by 6."""
     label = "trekker"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"trekker": False})
     if page.locator("#tile-trekker").count() and page.locator("#tile-trekker").is_visible():
@@ -36408,23 +36659,50 @@ def trekker_flow(browser, base, problems):
     locked = page.eval_on_selector_all("#trekker-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
     if len(locked) != 18 or not all(locked):
         problems.append(f"{label}: the locked fields {locked}")
-    page.locator("#trekker-menu .level-cell[data-round='t1-1']").tap()
+    page.locator("#trekker-menu .level-cell[data-round='s1-1']").tap()
     page.wait_for_timeout(250)
     if page.inner_text("#ov-title").strip() != "Trekkerroute":
         problems.append(f"{label}: no how-to card")
+    page.screenshot(path=str(SHOTS / "trekker-how-390x844.png"))
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
     page.screenshot(path=str(SHOTS / "trekker-t1-390x844.png"))
     vm_axe(page, "trekker-t1", problems)
+    if not page.locator("#tw-story svg").is_visible():
+        problems.append(f"{label}: no strip of stops at 390x844")
     st = tw_hook(page, "state()")
     f = st["field"]
+    if st["load"] is not None or st["made"] != 0 or "koe" not in page.inner_text("#tw-say"):
+        problems.append(f"{label}: the start {st['load']} {st['made']} {page.inner_text('#tw-say')!r}")
     things = [int(c) for c in f["things"]]
     if things:
         tw_tap_cell(page, things[0])
         if tw_hook(page, "state()")["path"] != [f["start"]] or not page.inner_text("#tw-say").strip():
             problems.append(f"{label}: a tap on a thing moved the tractor")
+    stops = f["stops"]
+    tried_closed = [False]
+
+    def try_closed():
+        """A real tap on a stop next to the tractor that is not its turn yet: closed, nothing moves, the line says so."""
+        st = tw_hook(page, "state()")
+        end, n = st["path"][-1], f["size"]
+        near = [x for x in (end - n, end + n, end - 1 if end % n else -1, end + 1 if end % n < n - 1 else -1) if 0 <= x < n * n]
+        closed = [x for x in stops[st["made"] + 1:] if x in near and x not in st["path"]]
+        if closed:
+            tried_closed[0] = True
+            name = page.get_attribute(f"#tw-cells .tw-cell[data-cell='{closed[0]}']", "aria-label") or ""
+            if "nog dicht" not in name:
+                problems.append(f"{label}: a closed stop's name does not say so: {name!r}")
+            tw_tap_cell(page, closed[0])
+            after = tw_hook(page, "state()")
+            if after["path"] != st["path"] or "eerst" not in (after["line"] or "").lower():
+                problems.append(f"{label}: a stop not yet its turn was not closed ({after['path']}, {after['line']!r})")
+            page.screenshot(path=str(SHOTS / "trekker-closed-390x844.png"))
+
+    try_closed()
     route = page.evaluate("(f) => import('./games/trekker/rules.js').then((m) => m.solve(f, [f.start]))", f)
-    half = max(2, len(route) // 2)
+    want_load = lambda path: [None, "melk", f["product"], "blij"][next((k for k in range(3) if stops[k] not in path), 3)]
+    half = max(2, min(route.index(stops[0]), len(route) // 2))  # the slide stops before the cow: the cow by a tap
     tw_slide(page, route[:half])
     if tw_hook(page, "state()")["path"] != route[:half]:
         problems.append(f"{label}: sliding laid {tw_hook(page, 'state()')['path']}, want {route[:half]}")
@@ -36438,18 +36716,40 @@ def trekker_flow(browser, base, problems):
         problems.append(f"{label}: the hint gave {st['glow']}")
     page.screenshot(path=str(SHOTS / "trekker-hint-390x844.png"))
     full = page.evaluate("(a) => import('./games/trekker/rules.js').then((m) => m.solve(a[0], a[1]))", [f, st["path"]])
+    seen_loads = []
     for c in full[len(st["path"]):]:
+        if not tried_closed[0]:
+            try_closed()
         tw_tap_cell(page, c)
+        st = tw_hook(page, "state()")
+        if st["load"] != want_load(st["path"]):
+            problems.append(f"{label}: the load after {c} is {st['load']}, want {want_load(st['path'])}")
+        if st["load"] not in seen_loads:
+            seen_loads.append(st["load"])
+            if st["load"] == "melk":
+                page.screenshot(path=str(SHOTS / "trekker-milk-390x844.png"))
+                name = page.get_attribute(f"#tw-cells .tw-cell[data-cell='{st['path'][-1]}']", "aria-label") or ""
+                if "melk" not in name:
+                    problems.append(f"{label}: the tractor's name does not say the milk: {name!r}")
+            elif st["load"] in ("kaas", "ijs"):
+                page.screenshot(path=str(SHOTS / "trekker-product-390x844.png"))
+            elif st["load"] == "blij":
+                page.wait_for_timeout(60)
+                page.screenshot(path=str(SHOTS / "trekker-child-390x844.png"))
+    if not tried_closed[0]:
+        problems.append(f"{label}: s1-1 never passed a closed stop to tap")
+    if [x for x in seen_loads if x] != ["melk", f["product"], "blij"]:
+        problems.append(f"{label}: the loads went {seen_loads}")
     page.wait_for_timeout(700)
     if not tw_hook(page, "state()")["done"] or not where(page)[1]:
-        problems.append(f"{label}: no end card after t1-1 ({tw_hook(page, 'state()')})")
+        problems.append(f"{label}: no end card after s1-1 ({tw_hook(page, 'state()')})")
     page.screenshot(path=str(SHOTS / "trekker-end-390x844.png"))
-    if tw_hook(page, "stars()").get("t1-1") != 2:
-        problems.append(f"{label}: t1-1 saved {tw_hook(page, 'stars()')}")
+    if tw_hook(page, "stars()").get("s1-1") != 2:
+        problems.append(f"{label}: s1-1 saved {tw_hook(page, 'stars()')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"trekker": True})
-    page.evaluate("window.__bubbels.trekker.start('t4-1')")
+    page.evaluate("window.__bubbels.trekker.start('s4-1')")
     page.wait_for_timeout(250)
     if where(page)[1]:
         page.click("#ov-buttons button")
@@ -36466,10 +36766,10 @@ def trekker_flow(browser, base, problems):
         page.wait_for_timeout(30)
     page.wait_for_timeout(700)
     if not tw_hook(page, "state()")["done"] or not where(page)[1]:
-        problems.append(f"{label}: the arrow keys did not finish t4-1 ({tw_hook(page, 'state()')['path']})")
+        problems.append(f"{label}: the arrow keys did not finish s4-1 ({tw_hook(page, 'state()')['path']})")
     page.screenshot(path=str(SHOTS / "trekker-t4-end-390x844.png"))
     # a dead end: drive into a corner away from the rest, Stap terug glows
-    page.evaluate("window.__bubbels.trekker.start('t2-1')")
+    page.evaluate("window.__bubbels.trekker.start('s2-1')")
     page.wait_for_timeout(200)
     stuck = page.evaluate("""(async () => { const m = await import('./games/trekker/rules.js'); const s = window.__bubbels.trekker.state(); const f = s.field;
       let p = [f.start];
@@ -36486,7 +36786,7 @@ def trekker_flow(browser, base, problems):
     bz_done(label + " full", page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"trekker": True})
-    for rid in ("t1-2", "t3-2", "t4-2"):
+    for rid in ("s1-2", "s3-2", "s4-2"):
         page.evaluate(f"window.__bubbels.trekker.start('{rid}')")
         page.wait_for_timeout(200)
         if where(page)[1]:
@@ -36494,12 +36794,174 @@ def trekker_flow(browser, base, problems):
             page.wait_for_timeout(120)
         bad = page.eval_on_selector_all("#tw-board, .tw-tool", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }).filter(([, l, t, r, b]) => l < -1 || t < -1 || r > 321 || b > 569)")
         cell = page.evaluate("(() => { const r = document.querySelector('#tw-cells .tw-cell').getBoundingClientRect(); return Math.min(r.width, r.height); })()")
-        if bad or (rid != "t4-2" and cell < 44):
+        if bad or (rid != "s4-2" and cell < 44):
             problems.append(f"{label} 320x568 {rid}: {bad}, a square {cell} px")
         if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"trekker-{rid}-320x568.png"))
     ctx.close()
+
+
+def rs_hook(page, js):
+    return page.evaluate(f"window.__bubbels.reis.{js}")
+
+
+def rs_tap(page, value):
+    """A real tap on the choice with this value."""
+    page.locator(f"#rs-options .rs-opt[data-value='{value}']").tap()
+
+
+def rs_play(page, label, problems, shots=None, wrong_at=(), snore_at=()):
+    """Plays the trip now by real taps: at the steps in `wrong_at` first two wrong choices (each greyed and counted once,
+    the stone not moving, the right one glowing after the second), at `snore_at` one wrong choice (near the giant: the
+    snore line); every right answer one stone on with its line. `shots`: a file prefix for the start, middle and end."""
+    st = rs_hook(page, "state()")
+    story = st["story"]
+    if shots:
+        page.screenshot(path=str(SHOTS / f"{shots}-start.png"))
+    for step in range(10):
+        st = rs_hook(page, "state()")
+        q = st["question"]
+        if st["pos"] != step:
+            problems.append(f"{label}: at step {step} the position is {st['pos']}")
+            return
+        wrong = [o for o in q["options"] if o != q["answer"]]
+        if step in wrong_at:
+            for k, o in enumerate(wrong[:2]):
+                rs_tap(page, o)
+                page.wait_for_timeout(120)
+                after = rs_hook(page, "state()")
+                cls = page.get_attribute(f"#rs-options .rs-opt[data-value='{o}']", "class") or ""
+                if after["pos"] != step or after["mistakes"] != st["mistakes"] + k + 1 or "tried" not in cls:
+                    problems.append(f"{label}: a wrong choice at step {step}: pos {after['pos']}, mistakes {after['mistakes']}, class {cls!r}")
+                page.locator(f"#rs-options .rs-opt[data-value='{o}']").tap(force=True)  # the greyed one (aria-disabled) again: nothing
+                page.wait_for_timeout(60)
+                if rs_hook(page, "state()")["mistakes"] != st["mistakes"] + k + 1:
+                    problems.append(f"{label}: a greyed choice was counted again")
+            if "help" not in (page.get_attribute(f"#rs-options .rs-opt[data-value='{q['answer']}']", "class") or ""):
+                problems.append(f"{label}: the right answer does not glow after two tries")
+            if "nog eens" not in page.inner_text("#rs-say").lower():
+                problems.append(f"{label}: the wait line {page.inner_text('#rs-say')!r}")
+            if shots:
+                page.screenshot(path=str(SHOTS / f"{shots}-wrong.png"))
+        if step in snore_at and wrong:
+            rs_tap(page, wrong[0])
+            page.wait_for_timeout(150)
+            if "snurkt" not in page.inner_text("#rs-say"):
+                problems.append(f"{label}: no snore near the giant: {page.inner_text('#rs-say')!r}")
+            if not page.locator("#rs-map .rs-giant.turn").count():
+                problems.append(f"{label}: the giant did not turn over")
+        rs_tap(page, q["answer"])
+        page.wait_for_timeout(120)
+        if rs_hook(page, "state()")["pos"] != step + 1:
+            problems.append(f"{label}: a right answer at step {step} did not move on")
+        page.wait_for_timeout(800)
+        line = page.inner_text("#rs-say")
+        if step + 1 in (2, 4, 6, 8) and not line.strip():
+            problems.append(f"{label}: no beat line at stone {step + 1}")
+        if shots and step == 4:
+            page.screenshot(path=str(SHOTS / f"{shots}-mid.png"))
+    page.wait_for_timeout(1100)
+    st = rs_hook(page, "state()")
+    if not st["done"] or not where(page)[1]:
+        problems.append(f"{label}: no end card ({st})")
+    if shots:
+        page.screenshot(path=str(SHOTS / f"{shots}-end.png"))
+    return st
+
+
+def reis_flow(browser, base, problems):
+    """Verhaalreis ('reis', Mark in chat, 27 Dec 2026: "a game that progresses on each right answer. like a train or car.
+    with an actual story.") at 390x844 under the real CSP. Off: no tile. On: the tile in Rekenen; the car and the
+    beanstalk in the fold offering only OK; the train at 3-5 after its how-to card by real taps to the end card (two
+    wrong choices at stone 4: greyed, counted once, the stone not moving, the right one glowing), its stars saved, Meer
+    verhalen; the full version: every story at every age by real taps to its end card (the giant snoring on a wrong tap
+    near the castle), the start, middle and end of each story at 390x844 (shots/reis-*); axe on the menu, a trip and the
+    end card; 320x568 and 844x390 with the map and every choice on screen, 48 px or more, no sideways scroll."""
+    label = "reis"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": False})
+    if page.locator("#tile-reis").count() and page.locator("#tile-reis").is_visible():
+        problems.append(f"{label}: a tile while the flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True})
+    group = page.evaluate("document.querySelector('#tile-reis')?.closest('.tile-group')?.dataset.group")
+    if group not in ("learning", "rekenen"):
+        problems.append(f"{label}: the tile is in {group}")
+    page.locator("#tile-reis").scroll_into_view_if_needed()
+    page.locator("#tile-reis").screenshot(path=str(SHOTS / "reis-tile.png"))
+    page.locator("#tile-reis").tap()
+    page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / "reis-menu-390x844.png"), full_page=True)
+    vm_axe(page, "reis-menu", problems)
+    locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 6 or not all(locked):
+        problems.append(f"{label}: the locked trips {locked}")
+    choose(page, "#reis-menu .level-cell[data-round='bonen-t1']", tap=True)
+    page.wait_for_timeout(250)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"{label}: a locked trip offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.locator("#reis-menu .level-cell[data-round='trein-t1']").tap()
+    page.wait_for_timeout(250)
+    if page.inner_text("#ov-title").strip() != "Verhaalreis":
+        problems.append(f"{label}: no how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    vm_axe(page, "reis-trip", problems)
+    # back to the menu and another trip: its own question and choices (never the last trip's buttons)
+    page.click("#reis-back")
+    page.wait_for_timeout(200)
+    page.locator("#reis-menu .level-cell[data-round='trein-t2']").tap()
+    page.wait_for_timeout(250)
+    q = rs_hook(page, "state()")["question"]
+    shown = sorted(page.eval_on_selector_all("#rs-options .rs-opt", "els => els.map((e) => e.dataset.value)"))
+    if shown != sorted(str(o) for o in q["options"]):
+        problems.append(f"{label}: a new trip shows the last trip's choices {shown}, want {q['options']}")
+    page.click("#reis-back")
+    page.wait_for_timeout(200)
+    page.locator("#reis-menu .level-cell[data-round='trein-t1']").tap()
+    page.wait_for_timeout(250)
+    rs_play(page, label + " trein-t1", problems, wrong_at=(4,))
+    if "Meer verhalen" not in card_buttons(page):
+        problems.append(f"{label}: the free story's end offers {card_buttons(page)}")
+    vm_axe(page, "reis-end", problems)
+    if rs_hook(page, "stars()").get("trein-t1") != 2:
+        problems.append(f"{label}: trein-t1 saved {rs_hook(page, 'stars()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True})
+    for story in ("trein", "auto", "bonen"):
+        for tier in ("t1", "t2", "t3"):
+            page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 7)")
+            page.wait_for_timeout(250)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            shots = f"reis-{story}-390x844" if tier == {"trein": "t1", "auto": "t2", "bonen": "t3"}[story] else None
+            rs_play(page, f"{label} {story}-{tier}", problems, shots=shots, snore_at=(8,) if story == "bonen" else ())
+            if where(page)[1]:
+                page.click("#ov-buttons button >> text=Verhalen")
+                page.wait_for_timeout(150)
+    bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    for (w, h) in ((320, 568), (844, 390)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True})
+        for story, tier in (("bonen", "t3"), ("trein", "t1"), ("auto", "t2")):
+            page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 3)")
+            page.wait_for_timeout(250)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            bad = page.eval_on_selector_all("#rs-map, #rs-say, #rs-q, .rs-opt", f"els => els.map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")
+            small = page.eval_on_selector_all(".rs-opt", "els => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }).filter((s) => s < 48)")
+            if bad or small:
+                problems.append(f"{label} {w}x{h} {story}-{tier}: off screen {bad}, small {small}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {w}x{h}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"reis-{story}-{w}x{h}.png"))
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
 
 
 def speelplek_layouts(browser, base, problems):
@@ -39270,7 +39732,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow,), "trekker": (trekker_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -39547,7 +40009,9 @@ FULL_RUN = [
     ("voeren_flow", voeren_flow),
     ("eieren_flow", eieren_flow),
     ("moestuin_flow", moestuin_flow),
+    ("ms_end_cards", ms_end_cards),
     ("trekker_flow", trekker_flow),
+    ("reis_flow", reis_flow),
     ("wiebijwie_flow", wiebijwie_flow),
     ("geluiden_flow", geluiden_flow),
     ("lsp_hidden", lsp_hidden),

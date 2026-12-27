@@ -71,7 +71,18 @@ acceptance. Off: the three places exactly as before; a farm saved while it was o
 - **The animals** are drawn in `farm-art.js` in Mijn tuintje's style (side view, facing right, an eye with a light, a
   pink cheek, the ink outline at 2 units); the farm games draw them too. One house style for all of them since the
   consistency pass of 26 Dec 2026 (the rules are at the top of `farm-art.js`: one outline, one face (eye and cheek), no shine,
-  no mouths, feet on one ground line, frames measured with the outline). A picked animal hops like a friend.
+  no mouths, feet on one ground line, frames measured with the outline). Since the second pass (round 3, 27 Dec 2026)
+  every four-legged animal (the cow, the pig, the horse, their young, and Dieren voeren's dog and cat) is built the same
+  way by `quad()` (the sheep and the lamb by `sheepLegs()` under their fleece, with the same legs and caps): the body
+  and its legs one soft silhouette, two legs with the belly between, as a picture book draws them (no far legs since
+  27 Dec 2026: a darker far leg beside each near one read as a double outline at card size), one leg that tapers in a
+  soft curve to an ankle and a round foot, standing at a very slight angle (the hind foot a little back, the front foot
+  a little forward; since 27 Dec 2026, no more straight tubes), with a hoof cap below the ankle on the hoofed ones (the
+  horse and the foal on a slimmer cannon) and a small round paw on the dog and the cat, a round head joined to the
+  body, tails as colour in the ink outline; the cheek is solid pink (a deeper pink on the pigs, so it shows), the birds have the eye
+  only (as Mijn tuintje's birds) and legs and feet as one orange shape. The cow, the sheep, the pig and the hen keep
+  their colours and place in the farm; the cow, the sheep and the hen their size within a few units, the pig is about
+  11% wider and 16% taller (its round head and tail). Every frame is measured again. A picked animal hops like a friend.
 
 ## Screen readers and keyboard
 

@@ -1,0 +1,81 @@
+# Verhaalreis (Story Trip)
+
+A story that goes on with every right answer, in `web/games/reis/` (id `reis`; Rekenen, ages 3-10). Mark in chat,
+27 Dec 2026: "for bazibo a game that progresses on each right answer. like a train or car. with an actual story. could
+also do a [Jack] and the giant beanstalk [sort of thing] where good answers is a further climb up or running from the
+giant." The design, with the name candidates and what was left out, is [docs/plans/verhaalreis-2026-12.md](../plans/verhaalreis-2026-12.md).
+
+Behind the release flag `reis`: `'test'` (the acceptance site and PR previews only) since 27 Dec 2026, until Mark says
+"live" ([release flags](../reference/release-flags.md)).
+
+## Playing
+
+- **The menu**: a heading per story (its map as the picture, a short line), and under it three age cells (3-5, 6-7,
+  8-10, each with what it practises and its stars). Leeftijden hides the ages a parent did not choose (`tagAges`).
+- **A trip**: the map on top, the story line under it, then the question and its choices. Each right answer moves the
+  train, the car or Punt one stone on (a glide of 0.7 s; still with reduced motion); at stones 2, 4, 6 and 8 the story
+  says what happens there; after the tenth answer the end scene comes as the card, with the stars.
+- **A wrong answer** greys that one choice and the line says something gentle that belongs to the story: "Het treintje
+  wacht even. Probeer het nog eens." Near the giant (from stone 7 of the beanstalk): "De reus snurkt en draait zich om.
+  Probeer het nog eens.", and the giant rolls a little in its sleep (not with reduced motion). The route never goes
+  back: the position is the number of right answers. After two wrong tries on one question the right answer glows
+  ("Het goede antwoord licht op."), so no question stays stuck. No timers, no time limit, no losing.
+- **Stars** count mistakes only: 3 with none, 2 with one or two, 1 with more.
+- **Free**: Het feesttreintje at every age. Naar de zee and De bonenstaak are the full version: in the fold, and offered
+  at the end of the train through "Meer verhalen" (`offerUnlock`; on the website the child's card has only OK).
+
+## The stories
+
+All three are our own; the drawings are in code (`art.js`). The friends are Disco's and Aankleden's (`friendSvg`), the
+cows and sheep Speelplek's farm's.
+
+1. **Het feesttreintje** (free): Blokje drives the little train with presents and balloons to Bol's party on the hill:
+   the cows in the meadow, the bridge over the river, the tunnel, the windmill where Punt gets on, the party.
+2. **Naar de zee**: Bol and Punt drive to the sea with a kite: the village and its baker, the farm with the sheep, the
+   forest, the dunes, the beach.
+3. **De bonenstaak**: after the public-domain fairy tale (Jack and the Beanstalk); only the idea of a bean, a stalk up
+   to the clouds and a giant asleep in a castle is taken. Punt's kite is stuck in the clouds; Punt plants a bean, climbs
+   past a bird's nest, above the roofs, through the clouds to the castle, then on tiptoe past the sleeping giant to the
+   kite. The giant never wakes during the climb and never moves towards Punt; at the end he wakes, yawns, smiles and
+   waves, and Punt floats down on the kite. Mark's "running from the giant" was left out on purpose: a chase only works
+   if a wrong answer brings the giant closer, and that would be losing (AGENTS.md: calm, nothing lost).
+
+The Dutch texts were drafted by agy (Gemini) from a brief with these rules and then edited; English and German written
+from the Dutch; French, Spanish, Czech, Swedish and Turkish drafted by agy and read again (the friends' names as in every
+game: Cube / Ball / Tri, Klötzchen / Kugel / Dreieck, and so on). No friend is ever "zijn"/"haar"/"hij"/"zij" (tested).
+
+## The questions
+
+Pure and seeded in `rules.js`, ten per trip, the kinds of an age in turn:
+
+| Age | Kinds | Choices | From |
+| --- | --- | --- | --- |
+| 3-5 (`t1`) | counting 1 to 5 of the story's things (presents, sheep, beans); which balloon, bucket or bird is a colour; where the circle, square, triangle or star is | 3 | counting and shapes here; the colours are Kleurenkermis's four tier-2 colours, each with its own shape mark on the thing (`kermis/colours.js`), so colour is never the only cue |
+| 6-7 (`t2`) | plus and minus up to 20 (never below 0) | 3 | here: the other choices one or two off |
+| 8-10 (`t3`) | a times table (1-10), a clock (quarter hours) | 4 | Tafels' `makeRound` (its slips as the other choices) and Klok kijken's tier `t3` (`randomTime`, `answerOptions`: real slips; the clock drawn by `klok/art.js`, the times in words by `phrase` in every language) |
+
+Never the same counting, colour or shape answer twice in a row; no sum twice in a trip. Every question has exactly one
+right choice and all choices differ, also as words in every language for the clock (tested over 300 seeds per age).
+Words and letters are not used: they would hide the game in the languages without word lists.
+
+## Accessibility and Voorlezen
+
+The map is a `role="img"` with its name ("Het feesttreintje: stap 3 van 10"); the story line (`#rs-say`) and the
+question (`#rs-q`) are `aria-live` and both are Voorlezen's play lines (`PLAY_LINES.reis`); the how-to card has the
+speaker button. Every choice is a real button of 52 px or more named by its words (a number, a colour, a shape, a time);
+a greyed one is `aria-disabled`. Nothing is spoken by itself.
+
+## Saved
+
+`games.reis`: stars per story and age (`trein-t1` … `bonen-t3`, `recordStars`, only ever raised) and `howSeen`. Both
+shapes `sanitizePayload` already knows.
+
+## Tests
+
+- `tests/reis.test.js`: the questions per kind and age, an answer (right one on, wrong only greyed and counted once,
+  the glow after two tries, nothing after the end), the stories' routes and lines, the shell, the art (no ids, url(#),
+  styles or text), every string in eight languages with the same placeholders and no he or she for a friend.
+- `tests/reis.solvable.test.js` (the completability proof): every story and age over 300 seeds
+  (`SOLVABLE_SEEDS` for more) played by a child who always answers right, one who first taps every wrong choice, and a
+  random child: all reach stone ten, and the position never goes down after any answer.
+- Smoke part `reis` (`tests/smoke.py reis`, [smoke coverage](../reference/smoke-coverage.md)).

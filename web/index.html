@@ -163,6 +163,7 @@
   <link rel="modulepreload" href="games/afval/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/voeren/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/eieren/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/reis/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/moestuin/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/trekker/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/wiebijwie/meta.js" fetchpriority="low">
@@ -278,6 +279,7 @@
   <link rel="modulepreload" href="games/eieren/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/moestuin/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/trekker/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/reis/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/wiebijwie/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/geluiden/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/gevoelens/strings.js" fetchpriority="low">
@@ -348,6 +350,7 @@
   <link rel="stylesheet" href="games/eieren/eieren.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/moestuin/moestuin.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/trekker/trekker.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/reis/reis.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/wiebijwie/wiebijwie.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/geluiden/geluiden.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/schenken/schenken.css" media="print" data-app-styles>
@@ -3133,7 +3136,7 @@
         <p id="eg-say" class="eg-say" aria-live="polite"></p>
         <div id="eg-dots" class="klok-dots" role="img"></div>
         <div class="eg-yard">
-          <span id="eg-hen" class="eg-hen" aria-hidden="true"></span>
+          <span id="eg-bg" class="eg-bg" aria-hidden="true"></span>
           <div id="eg-baskets" class="eg-baskets" role="group"></div>
           <div class="eg-nestbox"><div id="eg-nest-art" class="eg-nest-art" aria-hidden="true"></div><div id="eg-nest" class="eg-nest" role="group"></div></div>
         </div>
@@ -3195,11 +3198,45 @@
       </header>
       <div id="tw-stage">
         <p id="tw-say" class="tw-say" aria-live="polite"></p>
+        <div id="tw-story" class="tw-story" aria-hidden="true"></div>
         <div class="tw-boardbox"><div id="tw-board" role="group"><div id="tw-art" aria-hidden="true"></div><div id="tw-cells"></div></div></div>
         <div class="tw-tools">
           <button id="tw-undo" class="btn secondary tw-tool" type="button" aria-label="Stap terug"></button>
           <button id="tw-reset" class="btn secondary tw-tool" type="button" aria-label="Opnieuw"></button>
           <button id="tw-hint" class="btn secondary tw-tool" type="button" aria-label="Tip"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Verhaalreis: the stories and their ages, then the trip -->
+    <section id="screen-reis-menu" class="screen" data-i18n-aria="games.reis" aria-label="Verhaalreis">
+      <header class="bar">
+        <button id="reis-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="reis.menu">Verhaalreis</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="reis-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-reis" class="screen" data-i18n-aria="games.reis" aria-label="Verhaalreis">
+      <header class="bar dogu-hud">
+        <button id="reis-back" class="btn icon" type="button" data-i18n-aria="reis.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="rs-sub" class="hud-level"></div>
+          <div id="rs-title" class="dogu-title"></div>
+        </div>
+        <span class="bar-spacer"></span>
+      </header>
+      <div id="rs-stage">
+        <div class="rs-mapbox"><div id="rs-map" role="img"></div></div>
+        <p id="rs-say" class="rs-say" aria-live="polite"></p>
+        <div class="rs-quiz">
+          <p id="rs-q" class="rs-q" aria-live="polite"></p>
+          <div id="rs-pic" class="rs-pic" aria-hidden="true"></div>
+          <div id="rs-options" class="rs-options" role="group" aria-labelledby="rs-q"></div>
         </div>
       </div>
     </section>

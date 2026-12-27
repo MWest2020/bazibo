@@ -116,6 +116,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | geluiden | Boerderijgeluiden | Les bruits de la ferme | Sonidos de la granja |
 | moestuin | Moestuin | Potager | Huerto |
 | trekker | Trekkerroute | Chemin du tracteur | Ruta del tractor |
+| reis | Verhaalreis | Voyage conté | Viaje de cuentos |
 | eieren | Eieren rapen | Ramasser les œufs | Recoger los huevos |
 | baghchal | Tijgers en geitjes | Tigres et chèvres | Tigres y cabras |
 | beweeg | Beweegdisco | Bouge et danse* | Muévete y baila* |

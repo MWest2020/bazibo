@@ -16,8 +16,8 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   eendje) belong together: they stay up and the line says so ("Ja! De koe en het kalf horen bij elkaar."). Any other
   two stay up for 1.5 s (or until the next tap) and turn back, with a kind line.
 - The young are drawn with a baby's proportions (a bigger head and eye, a short body, shorter legs than their mother)
-  and smaller on their card than their mother, so a child tells them apart by shape and size, not only colour
-  (`farm-art.js`; reviewed side by side for the farm place).
+  and a little smaller on their card than their mother (`YOUNG_SIZE` in `art.js`: 0.86 of her size on her card), so a
+  child tells them apart by shape and size, not only colour (`farm-art.js`; reviewed side by side for the farm place).
 - Three pairs at 3 (two cards across, three down), four at 4 (two by four), six at 5 (three by four), as big as the
   screen allows, on sky over grass; six fixed rounds per age, the families and
   places from the round's seed. The dots count the pairs found. Stars count the turns, never time: three in at most
@@ -35,6 +35,29 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   legs and bigger heads, the duckling with its mother's beak and feet, the cat in profile, every animal's feet on the
   card's grass line, and frames measured with the outline (the hen's comb and the pig's snout were cut off).
   The rules are at the top of `farm-art.js`; the before/after sheets and the scores are in the PR.
+- Round 3 (27 Dec 2026), after the reviews of that pass (the mothers built from geometric parts next to Mijn tuintje's
+  soft animals, four leg styles, the foal on stilts, the cheeks lost on the pigs, the calf's small eye): one shape
+  language for every four-legged animal (`quad()` in `farm-art.js`: body and near legs one soft silhouette, far legs a
+  shade darker one step in front, so the belly shows between two leg columns (dropped since, below); one tapering leg
+  with a round foot and a hoof cap on the hoofed ones; a round head joined to the body with only a tuck under the chin;
+  the horse's and the foal's neck in the silhouette), the eye sized by one rule (`eyeR()`: 0.13 of the head, 0.155 for a young one), a solid
+  cheek on the four-legged animals (deeper on the pigs) and none on the birds (as Mijn tuintje's birds), tails as colour
+  inside the ink outline, the birds' legs and feet one orange shape as the ducks', and the young redrawn on their
+  mothers' bodies with a baby's proportions: a big head, a short round body, short thick legs (the foal's too), two
+  thirds to three quarters of their mother's height; the chick is a small round hen with a soft yellow tuft, the
+  duckling a round baby with its mother's beak, feet and belly band. Scores and sheets are in the PR.
+- The far legs (27 Dec 2026): both art reviews of round 3 named the darker far leg beside each near leg the top
+  weakness (it read as a double outline on a 107 px card), so every four-legged animal now stands on two legs, as a
+  picture book draws them; frames unchanged. Scores and sheets are in the PR.
+- The young fill their cards, and natural legs (27 Dec 2026, after agy's art review of #620): the young stood small at
+  the bottom of their cards under almost half a card of sky (their square was 1.75 times their size against the
+  mothers' 1.2). Now a young one's square follows its mother's: it is drawn at `YOUNG_SIZE` (0.86) of her size on her
+  card (the square root of width x height, as a share of the card), never closer than a twentieth of the card to its
+  sides and with the same top margin; the outline keeps its width (stroke times s / `LINE_REF`), and
+  `tests/wiebijwie.test.js` holds every young one between 0.8 and 0.9 of its mother. The legs lost their straight-tube
+  look: a gentle taper to an ankle, a very slight stance (hind foot a little back, front foot a little forward), a
+  slimmer cannon on the horse and the foal, small round paws on the dog and the cat (`farm-art.js`); frames unchanged.
+  Scores and sheets are in the PR.
 
 ## Screen readers and keyboard
 

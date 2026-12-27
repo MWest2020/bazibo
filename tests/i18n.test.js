@@ -101,8 +101,11 @@ import { ANIMALS as WB_ANIMALS, FAMILY_IDS as WB_FAMILIES, TIER_IDS as WB_TIERS 
 import { ANIMALS as GL_ANIMALS, TIER_IDS as GL_TIERS } from '../web/games/geluiden/rules.js';
 import '../web/games/moestuin/strings.js';
 import '../web/games/trekker/strings.js';
+import '../web/games/reis/strings.js';
+import { TIER_IDS as RS_TIERS } from '../web/games/reis/rules.js';
+import { STORY_IDS as RS_STORIES } from '../web/games/reis/stories.js';
 import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS } from '../web/games/moestuin/rules.js';
-import { THINGS as TK_THINGS } from '../web/games/trekker/rules.js';
+import { THINGS as TK_THINGS, PRODUCTS as TK_PRODUCTS } from '../web/games/trekker/rules.js';
 import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
 import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
 import { askableFoods as voAskable } from '../web/games/voeren/rules.js';
@@ -404,13 +407,26 @@ test('every key used in index.html and in the code exists', () => {
   for (const a of GL_ANIMALS) used.add(`geluiden.n.${a}`).add(`geluiden.the.${a}`).add(`geluiden.yes.${a}`);
   // Moestuin and Trekkerroute: built as t(`${game}.${kind}.${id}`)
   for (const id of MS_TIERS) used.add(`moestuin.tier.${id}`).add(`moestuin.how.${id}`);
-  for (const v of MS_VEG) used.add(`moestuin.veg.${v}`).add(`moestuin.askTool.${v}`).add(`moestuin.askOrder.${v}`).add(`moestuin.yesOrder.${v}`);
+  for (const v of MS_VEG) used.add(`moestuin.veg.${v}`).add(`moestuin.askTool.${v}`).add(`moestuin.askOrder.${v}`).add(`moestuin.yesOrder.${v}`).add(`moestuin.yesHarvest.${v}`);
   for (const st of MS_STAGES) used.add(`moestuin.stage.${st}`);
-  for (const tool of MS_TOOLS) used.add(`moestuin.tool.${tool}`).add(`moestuin.yes.${tool}`).add(`moestuin.askBed.${tool}`);
+  for (const tool of MS_TOOLS) used.add(`moestuin.tool.${tool}`).add(`moestuin.askBed.${tool}`);
+  for (const tool of ['zaadje', 'gieter']) used.add(`moestuin.yes.${tool}`); // the basket's line names the harvest (moestuin.yesHarvest)
   for (const c of MS_LIFE) used.add(`moestuin.life.${c}`);
   for (const n of [1, 2, 3]) used.add(`moestuin.win${n}`).add(`trekker.win${n}`);
-  for (const k of [...TK_THINGS, 'grass', 'tractor', 'barn', 'gate', 'gateOpen', 'route']) used.add(`trekker.cell.${k}`);
-  for (const k of ['thing', 'far', 'gates']) used.add(`trekker.no.${k}`);
+  for (const k of [...TK_THINGS, 'grass', 'tractor', 'gate', 'gateOpen', 'route', 'koe', 'koeDone', 'kind']) used.add(`trekker.cell.${k}`);
+  for (const k of ['thing', 'far', 'gates', 'order0']) used.add(`trekker.no.${k}`);
+  used.add('trekker.cell.tractor.melk');
+  for (const p of TK_PRODUCTS) {
+    for (const k of ['cell.zuivel', 'cell.zuivelDone', 'cell.kindBlij', 'cell.tractor', 'go.zuivel', 'go.kind', 'at.zuivel', 'home', 'winText', 'no.order1']) used.add(`trekker.${k}.${p}`);
+  }
+  // Verhaalreis: built as t(`reis.${story}.${k}`), t(`reis.q.${kind}...`), t(`reis.what.${tier}`)
+  for (const s of RS_STORIES) for (const k of ['title', 'blurb', 'start', 'step', 'beat2', 'beat4', 'beat6', 'beat8', 'end', 'wait']) used.add(`reis.${s}.${k}`);
+  for (const k of ['tiptoe', 'snore']) used.add(`reis.bonen.${k}`);
+  for (const id of RS_TIERS) used.add(`reis.what.${id}`);
+  for (const n of [1, 2, 3]) used.add(`reis.win${n}`);
+  for (const k of ['tel.cadeau', 'tel.schaap', 'tel.boon', 'kleur.ballon', 'kleur.emmer', 'kleur.vogel', 'vorm.rondje', 'vorm.vierkant', 'vorm.driehoek', 'vorm.ster', 'plus', 'min', 'keer']) used.add(`reis.q.${k}`);
+  for (const c of ['rood', 'blauw', 'geel', 'groen']) used.add(`reis.colour.${c}`);
+  for (const sh of ['rondje', 'vierkant', 'driehoek', 'ster']) used.add(`reis.shape.${sh}`);
   for (const id of AFVAL_BINS) used.add(`afval.bin.${id}`).add(`afval.not.${id}`);
   for (const n of [1, 2, 3]) used.add(`afval.win${n}`).add(`schenken.win${n}`);
   for (const id of SCHENKEN_TIERS) used.add(`schenken.tier.${id}`);

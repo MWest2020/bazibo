@@ -145,6 +145,7 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | geluiden | Boerderijgeluiden | Zvuky statku | Bondgårdsljud | Çiftlik sesleri |
 | moestuin | Moestuin | Zeleninová zahrádka | Grönsaksland | Sebze Bahçesi |
 | trekker | Trekkerroute | Cesta traktoru | Traktorväg | Traktör Yolu |
+| reis | Verhaalreis | Cesta s příběhem | Sagoresan | Hikâye Yolculuğu |
 | eieren | Eieren rapen | Sbírání vajíček | Plocka ägg | Yumurtaları topla |
 | baghchal | Tijgers en geitjes (Bagh-Chal) | Tygři a kozy (Bagh‑Chal) | Tigrar och getter (Bagh‑Chal) | Kaplanlar ve Keçiler (Bagh‑Chal) |
 | beweeg | Beweegdisco | Pohybová diskotéka | Rörelsedisco | Hareket Diskosu |

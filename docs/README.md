@@ -73,6 +73,7 @@ row in the README's games table.
 - [Boerderijgeluiden / Farm Sounds](games/geluiden.md) (`geluiden`)
 - [Moestuin / Vegetable Garden](games/moestuin.md) (`moestuin`)
 - [Trekkerroute / Tractor Route](games/trekker.md) (`trekker`)
+- [Verhaalreis / Story Trip](games/reis.md) (`reis`)
 - [Limonade / Lemonade](games/schenken.md) (`schenken`)
 - [Woordzoeker / Word Search](games/woordzoeker.md) (`woordzoeker`)
 - [Zweedse puzzel / Picture Crossword](games/zweeds.md) (`zweeds`)
@@ -178,6 +179,8 @@ row in the README's games table.
   acceptance (mockups in [design/mockups-2026-12b/](design/mockups-2026-12b/contact-sheet.png)).
 - [Home sections, December 2026](plans/home-sections-2026-12.md): splitting Leren and Creatief into eleven sections
   parents recognise, with colours, marks and mockups ([design/mockups-2026-12-sections/](design/mockups-2026-12-sections/home-390x844.png)).
+- [Verhaalreis, December 2026](plans/verhaalreis-2026-12.md): a story that goes on with every right answer (the train,
+  the car, the beanstalk), Bazibo's rules for it and which question generators it reuses.
 - [Voice 2027](plans/voice-2027.md): a guiding voice through the games (instructions, prompts when idle, right and not
   yet, spoken on tap), the voice bake-off and the plan for January and February 2027.
 - [Vier op een rij on two phones](design/coop-qr-webrtc.md): the co-op spike, WebRTC over QR codes

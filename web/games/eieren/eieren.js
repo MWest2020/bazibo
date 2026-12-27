@@ -11,7 +11,7 @@
 // raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, NEST, fixedRound, startSort, dropEgg, sorted, countRight, starsFor } from './rules.js';
-import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg, henSvg } from './art.js';
+import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg, yardSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -190,7 +190,7 @@ export function createEieren(shell) {
     baskets.textContent = '';
     nest.textContent = '';
     $('#eg-nest-art').innerHTML = nestSvg();
-    $('#eg-hen').innerHTML = henSvg();
+    if (!$('#eg-bg').firstChild) $('#eg-bg').innerHTML = yardSvg(); // the farm behind the yard (it never changes)
     $('#eg-done').hidden = isSort() || game.done;
     if (game.done) return render();
     if (isSort()) {

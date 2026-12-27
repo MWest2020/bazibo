@@ -102,6 +102,7 @@ import '../games/voeren/strings.js';
 import '../games/eieren/strings.js';
 import '../games/moestuin/strings.js';
 import '../games/trekker/strings.js';
+import '../games/reis/strings.js';
 import '../games/wiebijwie/strings.js';
 import '../games/geluiden/strings.js';
 import '../games/gevoelens/strings.js';
@@ -1277,6 +1278,7 @@ function drawBatch2Tiles() {
   tileArt('eieren').innerHTML = TILE_ART.eieren; // Eieren rapen (flag eieren)
   tileArt('moestuin').innerHTML = TILE_ART.moestuin; // Moestuin (flag moestuin)
   tileArt('trekker').innerHTML = TILE_ART.trekker; // Trekkerroute (flag trekker)
+  tileArt('reis').innerHTML = TILE_ART.reis; // Verhaalreis (flag reis)
   tileArt('wiebijwie').innerHTML = TILE_ART.wiebijwie; // Wie hoort bij wie? (flag wiebijwie)
   tileArt('geluiden').innerHTML = TILE_ART.geluiden; // Boerderijgeluiden (flag geluiden)
   tileArt('gevoelens').innerHTML = TILE_ART.gevoelens;
@@ -2310,6 +2312,7 @@ async function boot() {
       eieren: games.eieren.testHook(),
       moestuin: games.moestuin.testHook(),
       trekker: games.trekker.testHook(),
+      reis: games.reis.testHook(),
       wiebijwie: games.wiebijwie.testHook(),
       geluiden: games.geluiden.testHook(),
       gevoelens: games.gevoelens.testHook(),
@@ -2429,6 +2432,7 @@ function onBack() {
   else if (action === 'eieren-menu') games.eieren.leave();
   else if (action === 'moestuin-menu') games.moestuin.leave();
   else if (action === 'trekker-menu') games.trekker.leave();
+  else if (action === 'reis-menu') games.reis.leave();
   else if (action === 'wiebijwie-menu') games.wiebijwie.leave();
   else if (action === 'geluiden-menu') games.geluiden.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();
