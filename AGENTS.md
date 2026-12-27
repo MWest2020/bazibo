@@ -80,7 +80,8 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   `OFL.txt`, loaded locally by `@font-face`, in `CREDITS.md`; 150 KB for all fonts (`tools/subset_font.py`).
   A tool's own font (never served) lives beside the tool with `OFL.txt` and a CREDITS row.
 - Art, music, rhythms, songs, maps and facts are our own or public domain, with the source named
-  (the game's page says where). New 7-10 piano songs are public domain and checked note for note
+  (the game's page says where). Recorded sounds only CC0 or public domain, each file in
+  [sound credits](docs/reference/sound-credits.md) with its source page, author, licence and changes. New 7-10 piano songs are public domain and checked note for note
   against a real score (say which in a comment); new drum rhythms are public domain.
 
 ### Text, languages, URLs

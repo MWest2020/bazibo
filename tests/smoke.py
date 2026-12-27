@@ -36301,6 +36301,21 @@ def geluiden_flow(browser, base, problems):
     if st["calls"] < 1 or st["muted"] or not page.is_visible("#gl-play") or page.is_visible("#gl-shadow"):
         problems.append(f"{label}: no call at the start ({st})")
     page.screenshot(path=str(SHOTS / "geluiden-t1-390x844.png"))
+    # the six recordings (the app's own files, precached): each fetched from the origin and decoded by this browser's
+    # Web Audio, as long as sounds.js says (Android's WebView is this Chromium)
+    lengths = page.evaluate("""async () => {
+      const m = await import('./games/geluiden/sounds.js');
+      const ctx = new OfflineAudioContext(1, 44100, 44100);
+      const out = {};
+      for (const [a, f] of Object.entries(m.FILES)) {
+        const bytes = await (await fetch(m.SOUND_BASE + f)).arrayBuffer();
+        out[a] = [(await ctx.decodeAudioData(bytes)).duration, m.LENGTHS[a]];
+      }
+      return out;
+    }""")
+    bad = {a: v for a, v in lengths.items() if abs(v[0] - v[1]) > 0.1}
+    if len(lengths) != 6 or bad:
+        problems.append(f"{label}: the recordings did not decode as long as LENGTHS: {lengths}")
     vm_axe(page, "geluiden-t1", problems)
     page.locator("#gl-play").tap()
     page.wait_for_timeout(150)
