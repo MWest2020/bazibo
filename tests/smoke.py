@@ -36010,6 +36010,9 @@ def eieren_flow(browser, base, problems):
     page.wait_for_timeout(200)
     if not where(page)[1]:
         problems.append(f"{label}: no end card after t3-1")
+    say = page.inner_text("#eg-say")
+    if "undefined" in say or say.strip() != "Alle eieren liggen veilig in een mandje.":  # the review before live (bz-golive46)
+        problems.append(f"{label}: the line behind t3-1's end card says {say!r}")
     bz_done(label + " full", page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True})
