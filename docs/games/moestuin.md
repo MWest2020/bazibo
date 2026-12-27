@@ -39,8 +39,11 @@ two beds, then three; three pictures, then four; the sequence only at 4-5.
 **The bed step uses the screen** (the same test: "De 'welke fase nu' is leuk, maar scherm wordt niet goed benut. Figuurtje
 mag groter of als het kan de kaarten."). On an upright screen the beds stand above each other beside the farmer, each card
 as wide as the garden lets it and its drawing as big as the card (about 2.3 times as wide as in the row at 390x844); the
-farmer is bigger (`--ms-fw`), and on screens over 700 px high so are the tools, the tool to drag and the pictures. Landscape
-keeps the beds in a row beside the tools.
+farmer is bigger (`--ms-fw`), and on screens over 700 px high so are the tools, the tool to drag and the pictures. On
+screens up to 700 px high a bed card puts its name beside the drawing, so the drawing keeps the card's height. Short
+landscape screens (as Dieren voeren) put the bar on the left and the garden beside the line, the dots and the tools, so
+nothing runs off the screen (before, the tools ran off at 568x320); the beds stand above each other there too, and an order
+step's numbered places stand two by two.
 - **The harvest shows the vegetable** (Mark's mail of 26 Dec 2026: "Oogsten kan duidelijker en de groente laten zien. Nu is
   wortel oogsten klikken op het loof."). A grown bed shows what will be harvested: the carrots' fronds and a little orange
   shoulder (the carrots stand in the soil, drawn before it; a taller top read as a flower pot in the art review), the cabbage, the pumpkin on its vine. The basket on a grown bed pulls

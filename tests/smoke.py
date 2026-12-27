@@ -36435,7 +36435,7 @@ def ms_end_cards(browser, base, problems):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"moestuin": True, "ouders-groeien": grow})
         page.evaluate("window.__bubbels.moestuin.start('m1-1')")
         page.wait_for_timeout(200)
-        for _ in range(12):
+        for _ in range(40):
             ms_how(page)
             st = ms_hook(page, "state()")
             if st["done"]:
