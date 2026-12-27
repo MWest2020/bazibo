@@ -36830,6 +36830,7 @@ def rs_play(page, label, problems, shots=None, wrong_at=(), snore_at=()):
             return
         wrong = [o for o in q["options"] if o != q["answer"]]
         if step in wrong_at:
+            giant0 = page.evaluate("document.querySelector('#rs-map .rs-chaser')?.style.transform || ''")
             for k, o in enumerate(wrong[:2]):
                 rs_tap(page, o)
                 page.wait_for_timeout(120)
@@ -36841,6 +36842,8 @@ def rs_play(page, label, problems, shots=None, wrong_at=(), snore_at=()):
                 page.wait_for_timeout(60)
                 if rs_hook(page, "state()")["mistakes"] != st["mistakes"] + k + 1:
                     problems.append(f"{label}: a greyed choice was counted again")
+            if page.evaluate("document.querySelector('#rs-map .rs-chaser')?.style.transform || ''") != giant0:
+                problems.append(f"{label}: the giant moved on a wrong answer")
             if "help" not in (page.get_attribute(f"#rs-options .rs-opt[data-value='{q['answer']}']", "class") or ""):
                 problems.append(f"{label}: the right answer does not glow after two tries")
             if "nog eens" not in page.inner_text("#rs-say").lower():
@@ -36862,6 +36865,8 @@ def rs_play(page, label, problems, shots=None, wrong_at=(), snore_at=()):
         line = page.inner_text("#rs-say")
         if step + 1 in (2, 4, 6, 8) and not line.strip():
             problems.append(f"{label}: no beat line at stone {step + 1}")
+        if step + 1 in (2, 4, 6, 8) and not page.locator(f"#rs-map .rs-lm.cheer[data-at='{step + 1}']").count():
+            problems.append(f"{label}: the landmark of stone {step + 1} did not move")
         if shots and step == 4:
             page.screenshot(path=str(SHOTS / f"{shots}-mid.png"))
     page.wait_for_timeout(1100)
@@ -36886,7 +36891,13 @@ def reis_flow(browser, base, problems):
     if page.locator("#tile-reis").count() and page.locator("#tile-reis").is_visible():
         problems.append(f"{label}: a tile while the flag is off")
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-terug": False})
+    page.locator("#tile-reis").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#reis-menu .level-cell[data-round^='terug-']").count():
+        problems.append(f"{label}: the way down while 'reis-terug' is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-terug": True})
     group = page.evaluate("document.querySelector('#tile-reis')?.closest('.tile-group')?.dataset.group")
     if group not in ("learning", "rekenen"):
         problems.append(f"{label}: the tile is in {group}")
@@ -36897,7 +36908,7 @@ def reis_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "reis-menu-390x844.png"), full_page=True)
     vm_axe(page, "reis-menu", problems)
     locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
-    if len(locked) != 6 or not all(locked):
+    if len(locked) != 9 or not all(locked):
         problems.append(f"{label}: the locked trips {locked}")
     choose(page, "#reis-menu .level-cell[data-round='bonen-t1']", tap=True)
     page.wait_for_timeout(250)
@@ -36933,24 +36944,24 @@ def reis_flow(browser, base, problems):
         problems.append(f"{label}: trein-t1 saved {rs_hook(page, 'stars()')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True})
-    for story in ("trein", "auto", "bonen"):
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True, "reis-terug": True})
+    for story in ("trein", "auto", "bonen", "terug"):
         for tier in ("t1", "t2", "t3"):
             page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 7)")
             page.wait_for_timeout(250)
             if where(page)[1]:
                 page.click("#ov-buttons button")
                 page.wait_for_timeout(150)
-            shots = f"reis-{story}-390x844" if tier == {"trein": "t1", "auto": "t2", "bonen": "t3"}[story] else None
-            rs_play(page, f"{label} {story}-{tier}", problems, shots=shots, snore_at=(8,) if story == "bonen" else ())
+            shots = f"reis-{story}-390x844" if tier == {"trein": "t1", "auto": "t2", "bonen": "t3", "terug": "t2"}[story] else None
+            rs_play(page, f"{label} {story}-{tier}", problems, shots=shots, snore_at=(8,) if story == "bonen" else (), wrong_at=(5,) if story == "terug" and tier == "t1" else ())
             if where(page)[1]:
                 page.click("#ov-buttons button >> text=Verhalen")
                 page.wait_for_timeout(150)
     bz_done(label + " full", page, errors, foreign, problems)
     ctx.close()
     for (w, h) in ((320, 568), (844, 390)):
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True})
-        for story, tier in (("bonen", "t3"), ("trein", "t1"), ("auto", "t2")):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-terug": True})
+        for story, tier in (("bonen", "t3"), ("trein", "t1"), ("auto", "t2"), ("terug", "t2")):
             page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 3)")
             page.wait_for_timeout(250)
             if where(page)[1]:

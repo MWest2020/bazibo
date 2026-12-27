@@ -18,7 +18,7 @@ export const MAX_TRIES = 2;
 /** The ages: the kinds of question (in turn) and how many choices. */
 export const TIERS = Object.freeze({
   t1: Object.freeze({ age: '3-5', kinds: Object.freeze(['tel', 'kleur', 'vorm']), options: 3 }),
-  t2: Object.freeze({ age: '6-7', kinds: Object.freeze(['plus', 'min']), options: 3 }),
+  t2: Object.freeze({ age: '6-7', kinds: Object.freeze(['plus', 'gat', 'min', 'tien']), options: 3 }),
   t3: Object.freeze({ age: '8-10', kinds: Object.freeze(['keer', 'klok']), options: 4 }),
 });
 export const TIER_IDS = Object.freeze(Object.keys(TIERS));
@@ -96,19 +96,31 @@ function shapeQ(rand, avoid) {
   const others = shuffle(SHAPES.filter((x) => x !== s), rand).slice(0, TIERS.t1.options - 1);
   return { kind: 'vorm', shape: s, answer: s, options: shuffle([s, ...others], rand) };
 }
-/** A sum to SUM_MAX: a + b (both 1 or more), the other choices one or two off. */
+/** A sum to SUM_MAX: a + b (both 2 or more: no trivial + 1), the other choices one or two off. */
 function plusQ(rand) {
-  const total = 3 + Math.floor(rand() * (SUM_MAX - 2)); // 3..20
-  const a = 1 + Math.floor(rand() * (total - 1));
+  const total = 4 + Math.floor(rand() * (SUM_MAX - 3)); // 4..20
+  const a = 2 + Math.floor(rand() * (total - 3)); // 2..total-2
   const b = total - a;
   return { kind: 'plus', a, b, answer: total, options: nearOptions(total, TIERS.t2.options, rand, 0, SUM_MAX) };
 }
 /** A take-away to SUM_MAX: a − b, never below 0; the slip of adding instead is never offered (it is above 20 often). */
 function minQ(rand) {
-  const a = 3 + Math.floor(rand() * (SUM_MAX - 2)); // 3..20
-  const b = 1 + Math.floor(rand() * (a - 1)); // 1..a-1: the answer is 1 or more
+  const a = 4 + Math.floor(rand() * (SUM_MAX - 3)); // 4..20
+  const b = 2 + Math.floor(rand() * (a - 3)); // 2..a-2: the answer is 2 or more, never a trivial − 1
   const answer = a - b;
   return { kind: 'min', a, b, answer, options: nearOptions(answer, TIERS.t2.options, rand, 0, SUM_MAX) };
+}
+/** A missing addend: a + □ = c (c up to SUM_MAX, the gap 2 or more); the answer is the gap. */
+function gapQ(rand) {
+  const c = 5 + Math.floor(rand() * (SUM_MAX - 4)); // 5..20
+  const a = 2 + Math.floor(rand() * (c - 3)); // 2..c-2: never 1 + □
+  const answer = c - a;
+  return { kind: 'gat', a, c, answer, options: nearOptions(answer, TIERS.t2.options, rand, 0, SUM_MAX) };
+}
+/** A bond to ten: a + □ = 10 (a 2..8), with a ten-frame to see it in. */
+function tenQ(rand) {
+  const a = 2 + Math.floor(rand() * 7); // 2..8: never a trivial 1 or 9
+  return { kind: 'tien', a, c: 10, answer: 10 - a, options: nearOptions(10 - a, TIERS.t2.options, rand, 0, 10) };
 }
 /** A clock: Klok kijken's quarter hours, four times (as minutes since midnight) that are real slips. */
 function clockQ(rand) {
@@ -122,6 +134,7 @@ const keyOf = (q) => {
   if (q.kind === 'kleur') return `kleur:${q.colour}`;
   if (q.kind === 'vorm') return `vorm:${q.shape}`;
   if (q.kind === 'klok') return `klok:${q.t % 720}`;
+  if (q.kind === 'gat' || q.kind === 'tien') return `${q.kind}:${q.a}:${q.c}`;
   return `${q.kind}:${q.a}:${q.b}`;
 };
 
@@ -135,7 +148,8 @@ export function makeQuestions({ tier, seed }) {
   if (!t) throw new Error(`reis: unknown tier ${tier}`);
   const rand = rng(seed);
   const start = Math.floor(rand() * t.kinds.length);
-  const tafels = t.kinds.includes('keer') ? tafelRound({ tables: TABLES, seed: (seed ^ 0x5bd1e995) >>> 0 }) : [];
+  // Tafels' sums, the trivial × 1 left out (Tafels itself keeps them; here a story step should ask something)
+  const tafels = t.kinds.includes('keer') ? tafelRound({ tables: TABLES.filter((n) => n > 1), seed: (seed ^ 0x5bd1e995) >>> 0 }).filter((q) => q.a > 1 && q.b > 1) : [];
   const seen = new Set();
   const qs = [];
   let tafel = 0;
@@ -148,6 +162,8 @@ export function makeQuestions({ tier, seed }) {
       else if (kind === 'vorm') q = shapeQ(rand, seen);
       else if (kind === 'plus') q = plusQ(rand);
       else if (kind === 'min') q = minQ(rand);
+      else if (kind === 'gat') q = gapQ(rand);
+      else if (kind === 'tien') q = tenQ(rand);
       else if (kind === 'klok') q = clockQ(rand);
       else if (kind === 'keer') {
         const s = tafels[tafel++ % tafels.length];

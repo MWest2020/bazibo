@@ -6,7 +6,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TIER_IDS, STEPS, MAX_TRIES, startTrip, answer, questionOf, glowing, finished, isRight, rng } from '../web/games/reis/rules.js';
-import { STORY_IDS } from '../web/games/reis/stories.js';
+import { STORY_IDS, giantGap } from '../web/games/reis/stories.js';
 
 const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 300;
 
@@ -22,6 +22,7 @@ function play(story, tier, seed, pick) {
     assert.ok(r.trip.pos <= before + 1, 'at most one step on');
     if (r.result === 'right') assert.equal(r.trip.pos, before + 1);
     else assert.equal(r.trip.pos, before, 'a wrong answer never moves');
+    if (story === 'terug') assert.ok(giantGap(r.trip.pos) >= giantGap(before), 'the giant never gets closer');
     trip = r.trip;
   }
   assert.equal(trip.pos, STEPS);
