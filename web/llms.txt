@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 61 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 64 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -28,6 +28,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 
 - [Jigsaw (Legpuzzel)](https://bazibo.nl/en/games/jigsaw/): ages 3-10. Fitting shapes and pictures, seeing in space and keeping at it.
 - [Pairs (Paartjes)](https://bazibo.nl/en/games/pairs/): ages 3-10. Remembering, taking turns and keeping track of what was turned over.
+- [Who Belongs to Whom? (Wie hoort bij wie?)](https://bazibo.nl/en/games/who-belongs-to-whom/): ages 3-5. Remembering and matching: finding each farm mother her own young.
 - [Hide and Seek (Verstoppertje)](https://bazibo.nl/en/games/hide-and-seek/): ages 3-7. Looking carefully and remembering where you already searched.
 - [Spot the Difference (Zoek de verschillen)](https://bazibo.nl/en/games/spot-the-difference/): ages 3-10. Looking closely and comparing: finding what is different in two almost identical pictures.
 - [Sliding Puzzle (Schuifpuzzel)](https://bazibo.nl/en/games/sliding-puzzle/): ages 3-10. Spatial thinking and planning ahead: sliding pieces until the picture is whole again.
@@ -35,6 +36,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Colour Fair (Kleurenkermis)](https://bazibo.nl/en/games/colour-fair/): ages 3-10. Colours and colour words; from age 8 the colour of the letters, not the word.
 - [Picturedoku](https://bazibo.nl/en/games/picturedoku/): ages 3-10. Logical reasoning with pictures, for children who cannot read or count yet too.
 - [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
+- [Tractor Route (Trekkerroute)](https://bazibo.nl/en/games/tractor-route/): ages 6-10. Thinking ahead: planning a route past the stops in the right order, through the gates and around things.
 - [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
 - [Lemonade (Limonade)](https://bazibo.nl/en/games/lemonade/): ages 3-10. Thinking ahead and sorting: which step comes first?
 - [Grow Tiles (Groeitegels)](https://bazibo.nl/en/games/grow-tiles/): ages 3-10. Counting and doubling: two of the same tiles become one, 1 and 1 make 2, 2 and 2 make 4.
@@ -47,6 +49,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Times Tables (Tafels)](https://bazibo.nl/en/games/times-tables/): ages 6-10. Practising the times tables 1 to 10 without a clock: with dots and a helping sum when it is not there yet.
 - [Little Shop (Winkeltje)](https://bazibo.nl/en/games/little-shop/): ages 3-10. Counting money: whole euros, later cents and change.
 - [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
+- [Collect the Eggs (Eieren rapen)](https://bazibo.nl/en/games/collect-the-eggs/): ages 3-5. Sorting by colour and pattern, and counting: just as many eggs in the basket as the sign shows.
 - [Code](https://bazibo.nl/en/games/code/): ages 3-10. A first step in coding: cards in the right order, later repeating and if-then.
 
 ## Games: Words (Taal)

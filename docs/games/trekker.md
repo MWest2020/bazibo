@@ -9,8 +9,8 @@ the child (four looks with everyday hairstyles, waving, then cheering; no franch
 the red cart and its loads (a milk churn, a wedge of cheese, an ice cream cone) are drawn in `art.js` in the same style
 (the #28245c outline, the farm palette); an agy art review of the new art was applied.
 
-Behind the release flag `trekker`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
-([release flags](../reference/release-flags.md)). Off: no tile, no way in.
+Behind the release flag `trekker`: `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:32 CET, on the farm feedback mail: "De rest is leuk en mag live."); `'test'` (acceptance only, its home tile
+with the red mark) from 26 Dec 2026 ([release flags](../reference/release-flags.md)). Off (a kill): no tile, no way in.
 
 ## Playing
 

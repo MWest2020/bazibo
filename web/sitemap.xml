@@ -167,6 +167,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/bead-patterns/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/eieren-rapen/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/eieren-rapen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/collect-the-eggs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/collect-the-eggs/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/collect-the-eggs/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/eieren-rapen/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/collect-the-eggs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/collect-the-eggs/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/code/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/code/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/code/"/>
@@ -383,6 +395,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pairs/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/wie-hoort-bij-wie/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/wie-hoort-bij-wie/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/who-belongs-to-whom/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/who-belongs-to-whom/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/who-belongs-to-whom/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/wie-hoort-bij-wie/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/who-belongs-to-whom/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/who-belongs-to-whom/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/verstoppertje/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verstoppertje/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/hide-and-seek/"/>
@@ -465,6 +489,18 @@
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/treintje/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/train-tracks/"/>
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/train-tracks/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/trekkerroute/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/trekkerroute/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/tractor-route/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/tractor-route/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/tractor-route/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/trekkerroute/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/tractor-route/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/tractor-route/"/>
   </url>
   <url>
     <loc>https://bazibo.nl/nl/spellen/mollentuin/</loc>

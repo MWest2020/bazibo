@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 61 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 64 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -42,6 +42,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Pairs (Paartjes)](https://bazibo.nl/en/games/pairs/): ages 3-10. Remembering, taking turns and keeping track of what was turned over.
   Turn over cards and find the pairs, on your own, together or against a kind computer. The full version has more cards, and picture-book and shapes cards too.
   NL: Kaarten omdraaien en de paartjes zoeken, alleen, samen of tegen een lieve computer. In de volledige versie meer kaarten en ook prentenboek- en vormenkaarten.
+- [Who Belongs to Whom? (Wie hoort bij wie?)](https://bazibo.nl/en/games/who-belongs-to-whom/): ages 3-5. Remembering and matching: finding each farm mother her own young.
+  Turn over cards and find each farm mother her own young, like the cow and the calf.
+  NL: Draai kaarten om en zoek bij elke moeder op de boerderij haar eigen kleintje, zoals de koe en het kalf.
 - [Hide and Seek (Verstoppertje)](https://bazibo.nl/en/games/hide-and-seek/): ages 3-7. Looking carefully and remembering where you already searched.
   Find the little animal shown at the top. Lift a stone, look behind a bush or open a little window; if it is not there, another little animal waves. No hurry and nothing is ever wrong. The garden is free; the full version adds the forest, the beach and the farm, two animals at once, look-alikes (the hedgehog with the red scarf) and a do-you-remember round.
   NL: Zoek het diertje dat bovenaan staat. Til een steen op, kijk achter een struik of open een luikje; zit het er niet, dan zwaait er een ander diertje. Zonder haast, en nooit fout. De tuin is gratis; de volledige versie voegt het bos, het strand en de boerderij toe, twee dieren tegelijk, dieren die op elkaar lijken (de egel met de rode sjaal) en een weet-je-het-nog-ronde.
@@ -63,6 +66,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Train Tracks (Treintje)](https://bazibo.nl/en/games/train-tracks/): ages 3-10. Planning and spatial thinking: one route through every square, the stations in order.
   Lay one railway through every square with a finger, past the numbered stations in order; then the little train rides from station 1 to the last. Every puzzle is new and has exactly one solution. Fences stand in the way: the track has to go round them. Free and endless for ages 3-5; the full version adds bigger puzzles for ages 6-7 and 8-10 (with long fences).
   NL: Leg met je vinger één spoor door alle vakjes, langs de genummerde stations op volgorde; dan rijdt het treintje van station 1 naar het laatste. Elke puzzel is nieuw en heeft precies één oplossing. Hekjes staan in de weg: daar moet het spoor omheen. Voor 3-5 jaar gratis en eindeloos; de volledige versie voegt grotere puzzels voor 6-7 jaar en voor 8-10 jaar (met lange hekjes) toe.
+- [Tractor Route (Trekkerroute)](https://bazibo.nl/en/games/tractor-route/): ages 6-10. Thinking ahead: planning a route past the stops in the right order, through the gates and around things.
+  Lay the tractor’s route: milk from the cow, on to the cheese or ice cream dairy, then to a happy child, in that order, through the gates and around stones, ponds and trees, from 4 by 4 to 7 by 7.
+  NL: Leg de route van de trekker: melk halen bij de koe, naar de kaas- of ijsmakerij, en dan naar een blij kind, in die volgorde, door de hekjes en om stenen, vijvers en bomen heen, van 4 bij 4 tot 7 bij 7.
 - [Mole Garden (Mollentuin)](https://bazibo.nl/en/games/mole-garden/): ages 3-10. Counting and logical reasoning: the dots and numbers say how many moles sleep next to a square.
   Little moles sleep under the grass. Lift the grass where no mole sleeps; the dots (later numbers) say how many moles sleep next to it. No bombs, no losing, and every garden can be solved by looking. The 5 by 5 garden is free; the full version adds 7 by 7 and 9 by 9 gardens.
   NL: Onder het gras slapen molletjes. Til het gras op waar geen mol slaapt; de stippen (later cijfers) zeggen hoeveel mollen ernaast slapen. Geen bommen, nooit af, en elke tuin is op te lossen door goed te kijken. De tuin van 5 bij 5 is gratis; de volledige versie voegt tuinen van 7 bij 7 en 9 bij 9 toe.
@@ -93,6 +99,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Bead Patterns (Kralenketting)](https://bazibo.nl/en/games/bead-patterns/): ages 3-10. Seeing and finishing patterns: colours, shapes, sizes and numbers.
   Finish the pattern. Which bead goes in the empty place? Colours for ages 3-5 (free); in the full version shapes and sizes for ages 6-7 and numbers and growing patterns for ages 8-10.
   NL: Maak het patroon af. Welke kraal hoort op het open plekje? Kleuren voor 3-5 jaar (gratis); in de volledige versie vormen en grootte voor 6-7 jaar en getallen en groeiende patronen voor 8-10 jaar.
+- [Collect the Eggs (Eieren rapen)](https://bazibo.nl/en/games/collect-the-eggs/): ages 3-5. Sorting by colour and pattern, and counting: just as many eggs in the basket as the sign shows.
+  Every egg into the basket with the same colour and pattern, and for 4-5 counting eggs.
+  NL: Elk ei in het mandje met dezelfde kleur en hetzelfde patroontje, en voor 4-5 eieren tellen.
 - [Code](https://bazibo.nl/en/games/code/): ages 3-10. A first step in coding: cards in the right order, later repeating and if-then.
   A first taste of coding. Egeltje the hedgehog wants the apple; your child lays arrow cards in a row, taps Go and watches Egeltje do them one by one. Not quite right? Egeltje stops calmly and your child changes a card. Later come Repeat and a jump card (if there is a puddle, jump over it). Sequence (ages 3-5) is free; Picking apples, Repeat and If-then are in the full version.
   NL: Een eerste kennismaking met programmeren. Egeltje wil naar de appel; je kind legt pijlkaartjes in een rijtje, tikt op Lopen en kijkt hoe Egeltje ze één voor één doet. Klopt het nog niet, dan blijft Egeltje rustig staan en verander je een kaartje. Later komen Herhaal en een springkaartje (als er een plas is, spring erover). Volgorde (3-5 jaar) is gratis; Appels rapen, Herhalen en Als-dan zitten in de volledige versie.
