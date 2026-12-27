@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-e140e37ff1';
+const VERSION = 'bubbels-de29c8bffa';
 const ASSETS = [
   './',
   'index.html',
@@ -652,7 +652,7 @@ const HASHES = {
   './': 'b081e99e3b587201',
   'index.html': 'b081e99e3b587201',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '99701b78dca0b2d9',
+  'css/groot.css': '1fdc303a177a06dd',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -766,7 +766,7 @@ const HASHES = {
   'games/legpuzzel/strings.js': 'fb1e7b229ef9e459',
   'games/reis/art.js': '481ffbf325491970',
   'games/reis/meta.js': '87fb0f7fc56b6d1a',
-  'games/reis/reis.css': '9f218868ddb11fd0',
+  'games/reis/reis.css': '773ee238ea7d61dc',
   'games/reis/reis.js': 'c8c708111c2fb635',
   'games/reis/rules.js': 'b7b2df1c41f42ff2',
   'games/reis/stories.js': '903dd3c2678659ee',
