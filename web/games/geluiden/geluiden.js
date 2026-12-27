@@ -255,7 +255,7 @@ export function createGeluiden(shell) {
     see.hidden = off || game.done;
     if (x && off) {
       if (shadow.dataset.animal !== x.animal || game.waiting !== (shadow.dataset.shown === '1')) {
-        shadow.innerHTML = animalSvg(x.animal);
+        shadow.innerHTML = animalSvg(x.animal, '', { lines: false }); // its line is the stylesheet's (non-scaling, 3 px)
         shadow.dataset.animal = x.animal;
       }
       shadow.classList.toggle('shown', game.waiting); // the shadow gets its colours once found

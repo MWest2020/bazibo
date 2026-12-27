@@ -35646,6 +35646,120 @@ def vo_answer(page, label, problems, drag=False):
     return True
 
 
+FARM_SIZES = ((390, 844), (320, 568), (568, 320), (844, 390))
+
+
+def farm_hits(page, sel, line_sel):
+    """Dieren voeren and Eieren rapen on every phone shape (the review of #615): every target under `sel` that shows is
+    on screen and keeps a whole 48 px square to tap (elementFromPoint at a 7x7 grid of points in a 48 px square in its
+    middle hits it, so nothing lies over it), and nothing covers the line `line_sel`. The faults found, as text."""
+    return page.evaluate(
+        """([sel, lineSel]) => {
+      const bad = [];
+      const W = innerWidth, H = innerHeight;
+      // a point is free when it hits the target, something in it, or something it lies in (a round button's corner shows
+      // what is behind it, which takes no tap away); covered only when another thing lies there
+      const hits = (el, x, y) => { const at = document.elementFromPoint(x, y); return !at || at === el || el.contains(at) || at.contains(el); };
+      for (const el of document.querySelectorAll(sel)) {
+        if (el.hidden || el.closest('[hidden]')) continue;
+        const r = el.getBoundingClientRect();
+        if (!r.width || !r.height) continue;
+        const name = (el.getAttribute('aria-label') || el.textContent || el.className).trim().slice(0, 30);
+        if (r.left < -1 || r.top < -1 || r.right > W + 1 || r.bottom > H + 1) { bad.push(`${name}: off screen ${Math.round(r.left)},${Math.round(r.top)},${Math.round(r.right)},${Math.round(r.bottom)}`); continue; }
+        if (r.width < 47.5 || r.height < 47.5) { bad.push(`${name}: ${Math.round(r.width)}x${Math.round(r.height)}`); continue; }
+        const cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        let miss = 0;
+        for (let i = 0; i < 7; i++) for (let j = 0; j < 7; j++) if (!hits(el, cx - 23 + i * 46 / 6, cy - 23 + j * 46 / 6)) miss++;
+        if (miss) bad.push(`${name}: ${miss}/49 points of its 48 px square covered`);
+      }
+      const line = document.querySelector(lineSel);
+      if (line) {
+        const r = line.getBoundingClientRect();
+        let miss = 0;
+        for (let i = 0; i < 9; i++) for (let j = 0; j < 3; j++) if (!hits(line, r.left + 24 + i * (r.width - 48) / 8, r.top + 6 + j * (r.height - 12) / 2)) miss++;
+        if (miss) bad.push(`the line: ${miss}/27 points covered`);
+        if (r.top < -1 || r.bottom > H + 1) bad.push('the line off screen');
+      }
+      return bad;
+    }""",
+        [sel, line_sel],
+    )
+
+
+def voeren_layouts(browser, base, problems):
+    """Dieren voeren on 390x844, 320x568, 568x320 and 844x390 (the review of #615): 3-4, 4-5, and 5-7 with the trough
+    empty, with 6 and with everything from the pile (11) in it; every button a whole 48 px square on screen, nothing
+    over the line, Klaar on screen; the heap never above the trough's rim without a row under it (heapSpots)."""
+    label = "voeren layout"
+    for w, h in FARM_SIZES:
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"voeren": True})
+        tag = f"{w}x{h}"
+        sel = "#vo-options button, #vo-scene .vo-in .vo-unit, #vo-done:not([hidden])"
+        for rid in ("t1-2", "t2-2"):
+            page.evaluate(f"window.__bubbels.voeren.start('{rid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            for bad in farm_hits(page, sel + ", #vo-scene .vo-card", "#vo-say"):
+                problems.append(f"{label} {tag} {rid}: {bad}")
+            page.screenshot(path=str(SHOTS / f"voeren-{rid}-{tag}.png"))
+        page.evaluate("window.__bubbels.voeren.start('t3-2')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        q = vo_hook(page, "state()")["q"]
+        for want in (0, 6, len(q["pile"])):
+            st = vo_hook(page, "state()")
+            for k in range(len(q["pile"])):
+                if len(st["trough"]) >= want:
+                    break
+                if k not in st["trough"]:
+                    vo_hook(page, f"unit({k})")
+                    st = vo_hook(page, "state()")
+            page.wait_for_timeout(150)
+            for bad in farm_hits(page, sel, "#vo-say"):
+                problems.append(f"{label} {tag} t3 {want} in the trough: {bad}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {tag}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"voeren-t3-{want}in-{tag}.png"))
+        ctx.close()
+
+
+def eieren_layouts(browser, base, problems):
+    """Eieren rapen on 390x844, 320x568, 568x320 and 844x390 (the review of #615): sorting with two and three baskets,
+    counting with the basket empty and with all six eggs in it; every egg, basket and Klaar a whole 48 px square on
+    screen, nothing over the line, the counting basket's sign on screen."""
+    label = "eieren layout"
+    for w, h in FARM_SIZES:
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"eieren": True})
+        tag = f"{w}x{h}"
+        sel = "#eg-nest .eg-egg, #eg-baskets .eg-basket, #eg-done:not([hidden])"
+        for rid in ("t1-2", "t2-2", "t3-2"):
+            page.evaluate(f"window.__bubbels.eieren.start('{rid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            for bad in farm_hits(page, sel, "#eg-say"):
+                problems.append(f"{label} {tag} {rid}: {bad}")
+            page.screenshot(path=str(SHOTS / f"eieren-{rid}-{tag}.png"))
+        for k in range(6):
+            page.locator(f"#eg-nest .eg-egg[data-k='{k}']").tap()
+            page.wait_for_timeout(60)
+        page.wait_for_timeout(150)
+        for bad in farm_hits(page, sel, "#eg-say"):
+            problems.append(f"{label} {tag} t3-2 six in: {bad}")
+        sign = page.evaluate("(() => { const r = document.querySelector('#eg-baskets .eg-sign')?.getBoundingClientRect(); const y = document.querySelector('.eg-yard').getBoundingClientRect(); return r && [r.top >= y.top - 1, r.bottom <= y.bottom + 1, r.right <= innerWidth + 1]; })()")
+        if sign and not all(sign):
+            problems.append(f"{label} {tag}: the counting sign is cut off {sign}")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} {tag}: sideways scroll")
+        page.screenshot(path=str(SHOTS / f"eieren-t3-6in-{tag}.png"))
+        ctx.close()
+
+
 def voeren_flow(browser, base, problems):
     """Dieren voeren ('voeren', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
     Wereld, the menu with 4-5 and 5-7 in the fold offering only OK; round t1-1 after its how-to card: a wrong food by a
@@ -35765,6 +35879,7 @@ def voeren_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"voeren-{rid}-320x568.png"))
     ctx.close()
+    voeren_layouts(browser, base, problems)
 
 
 def eg_hook(page, js):
@@ -35911,6 +36026,7 @@ def eieren_flow(browser, base, problems):
             problems.append(f"{label} 320x568 {rid}: sideways scroll")
         page.screenshot(path=str(SHOTS / f"eieren-{rid}-320x568.png"))
     ctx.close()
+    eieren_layouts(browser, base, problems)
 
 
 def wb_hook(page, js):
