@@ -45,7 +45,7 @@
     "wiebijwie": "every round can be finished by turning cards: every mother's young is on the board, a miss only turns the two back, and a child who remembers finishes in at most twice the pairs' turns",
     "geluiden": "every question of every round has its animal among the options (by its call, or by its shadow with the sound off), and a choice that does not fit is only greyed",
     "moestuin": "every step of every round has its answer among the choices (the tool for the bed's stage, the bed at that stage, the next picture), and a choice that does not fit is only greyed",
-    "trekker": "every field of every tier is made around a route that never crosses itself, gates on it and things beside it, and the solver finishes every one; when a route can no longer be finished Stap terug glows"
+    "trekker": "every field of every tier is made around a route that never crosses itself, the three stops on it in order (cow, dairy, child at the end), gates on it and things beside it, and the solver finishes every one with the stops in order (a stop not yet its turn is closed); when a route can no longer be finished Stap terug glows"
   },
   "none": {
     "speelplek": "free play without a goal: nothing to win or finish; every thing can be moved, put in a holder and taken out again, and every place can be put back as it started (tests/speelplek.test.js)",
