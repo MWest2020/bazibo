@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-425249ed81';
+const VERSION = 'bubbels-3ca89d487a';
 const ASSETS = [
   './',
   'index.html',
@@ -662,7 +662,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '37ff4ee9a80d80f9',
-  'js/release.js': '74db4ce12238cb04',
+  'js/release.js': '22d4c3cf4704c1db',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -691,7 +691,7 @@ const HASHES = {
   'js/favorites.js': 'c5bef6ac2df0a813',
   'js/home-favorites.js': 'd2640d766d80bf7e',
   'js/bubble-art.js': 'eb1756141644c5fb',
-  'js/audio.js': 'bacddd9023c381e4',
+  'js/audio.js': '6c8bd127e6dfc9de',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
   'js/storage.js': '7685dc08185f0dce',
@@ -1236,16 +1236,16 @@ const HASHES = {
   'games/wiebijwie/wiebijwie.js': 'ce30104853b94ddb',
   'games/geluiden/art.js': 'dfb1524f5f83c65d',
   'games/geluiden/geluiden.css': 'c33827923e847990',
-  'games/geluiden/geluiden.js': 'ff5fc3bb4cd50989',
+  'games/geluiden/geluiden.js': '49191d1891b47be8',
   'games/geluiden/meta.js': '4af7d0e71081cc3a',
   'games/geluiden/rules.js': '5dedb3ed56585ba1',
-  'games/geluiden/sounds.js': 'cc874625ead41c01',
+  'games/geluiden/sounds.js': 'c8d11bbd00dd9d04',
   'games/geluiden/sounds/koe.mp3': 'a2abd2b730d3abc5',
   'games/geluiden/sounds/schaap.mp3': 'a779b37431947d76',
   'games/geluiden/sounds/varken.mp3': 'baf12cc52f71f157',
   'games/geluiden/sounds/kip.mp3': '8ce64c29079f41e6',
   'games/geluiden/sounds/eend.mp3': '6b2b276dadba6948',
-  'games/geluiden/sounds/paard.mp3': '9f1d6fcfc2ddb7ad',
+  'games/geluiden/sounds/paard.mp3': '89d00ef7ff40f4b1',
   'games/geluiden/strings.js': 'ae350d2fdc4f0628',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
@@ -1283,8 +1283,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': '65c4a2da376a97c8',
-  'en/roadmap/index.html': '6de819c3f4ce2dde',
+  'nl/plannen/index.html': 'd678952c3cae6f4b',
+  'en/roadmap/index.html': 'f80e7c90610b339e',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

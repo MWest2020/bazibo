@@ -207,13 +207,23 @@ export function createGeluiden(shell) {
   function call() {
     if (!game || game.done || !q() || shadowNow()) return;
     sound.unlock();
-    if (sound.play(q().animal)) {
-      calls++;
-      const b = $('#gl-play');
-      b.classList.remove('sounding');
-      void b.offsetWidth;
-      b.classList.add('sounding');
-    }
+    const g = game;
+    sound.play(q().animal, {
+      // the speaker shows it sounds only once the call really starts (its file decoded)
+      started: () => {
+        calls++;
+        const b = $('#gl-play');
+        b.classList.remove('sounding');
+        void b.offsetWidth;
+        b.classList.add('sounding');
+      },
+      // the file did not come or does not decode here: the shadow, as with Ik hoor niets (never a silent speaker)
+      failed: () => {
+        if (game !== g || g.done || shadowNow()) return;
+        g.shadow = true;
+        render();
+      },
+    });
   }
 
   function build() {

@@ -27,7 +27,11 @@ Behind the release flag `geluiden`: `'test'` (acceptance only) since 26 Dec 2026
   too) and fetched by a relative path from the app's own origin (`connect-src 'self'`): nothing goes over the network.
   On the first tap all six are decoded with the Web Audio API (`decodeAudioData`, the callback form for older Safari)
   and played in the game's own audio context through a soft limiter. A call asked for before its file is decoded plays
-  as soon as it is, unless another call was asked, the sound stopped or 1.5 s passed (`LATE_MS`). No recordings of
+  as soon as it is, unless another call was asked, the sound stopped or 1.5 s passed (`LATE_MS`). The speaker shows it
+  sounds only once a call really starts (`started`); a file that does not come or does not decode turns the round into
+  the shadow variant, as Ik hoor niets does (`failed`), never a speaker that sounds like nothing. The first tap also
+  starts one silent frame, which older iOS needs to open a new audio context's sound
+  (`tests/geluiden-sounds.test.js`). No recordings of
   people, no voice, no microphone. Soft, never loud or sudden; they stop on leaving, in the background and when the
   sound is turned off. Checked by measurement and spectrograms, not by ear (model reviewers cannot hear).
 - **With the sound off** (the app's setting, `shell.isMuted`) the question becomes a picture: the speaker gives way to

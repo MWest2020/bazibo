@@ -55,7 +55,7 @@ test('the calls: our own files only (no microphone, no speech, no other address)
   assert.ok(!code('geluiden.js').includes('fetch('));
   assert.equal(SOUND_BASE, 'games/geluiden/sounds/');
   assert.match(read('sounds.js'), /export const ready = \(\) => !!ac && !!master && !sfx\.isMuted\(\) && !globalThis\.document\?\.hidden;/);
-  assert.match(read('sounds.js'), /if \(!ready\(\) \|\| !FILES\[animal\] \|\| broken\.has\(animal\)\) return false;/, 'nothing plays while the sound is off');
+  assert.match(read('sounds.js'), /if \(!ready\(\) \|\| !FILES\[animal\]\) return false;/, 'nothing plays while the sound is off');
   assert.match(read('geluiden.js'), /if \(!game \|\| game\.done \|\| !q\(\) \|\| shadowNow\(\)\) return;/, 'no call while the sound is off (or the shadow was asked for)');
   assert.match(read('geluiden.js'), /const shadowNow = \(\) => muted\(\) \|\| !!game\?\.shadow;/);
   assert.match(read('geluiden.js'), /'geluiden\.askShadow'/, 'the shadow question with the sound off');

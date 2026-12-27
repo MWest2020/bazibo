@@ -106,6 +106,11 @@ export function unlock() {
       limit.attack.value = 0.003;
       limit.release.value = 0.2;
       master.connect(limit).connect(ac.destination);
+      // older iOS opens a context's sound only for a source started inside the tap: one silent frame, now
+      const wake = ac.createBufferSource();
+      wake.buffer = ac.createBuffer(1, 1, ac.sampleRate);
+      wake.connect(ac.destination);
+      wake.start(0);
     }
     if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
     if (typeof globalThis.fetch === 'function') {
@@ -164,37 +169,47 @@ export function suspend() {
 }
 
 /** Start a decoded call at `t` (the file has its own fade in and out: no click at its start or end). */
-function start(buf, t) {
+function start(buf, t, hooks) {
   const src = ac.createBufferSource();
   src.buffer = buf;
   src.connect(master);
   src.start(t);
   track(src);
+  hooks.started?.();
 }
 
-/** Play an animal's call (stops the one before). Returns whether it plays (false while muted, without audio, or when
- *  this browser cannot decode the file). Not decoded yet: it plays as soon as it is, unless another call was asked
- *  for, the sound stopped or `LATE_MS` passed. */
-export function play(animal) {
-  if (!ready() || !FILES[animal] || broken.has(animal)) return false;
+/** Play an animal's call (stops the one before). Returns whether it was asked for (false while muted, without audio,
+ *  or when this browser cannot decode the file). `hooks.started()` runs when the call really starts (at once when its
+ *  file is decoded); `hooks.failed()` when it cannot play (the file did not come or does not decode), so the game can
+ *  show the shadow instead of a speaker that sounds like nothing. Not decoded yet: it plays as soon as it is, unless
+ *  another call was asked for, the sound stopped or `LATE_MS` passed (then neither hook runs). */
+export function play(animal, hooks = {}) {
+  if (!ready() || !FILES[animal]) return false;
+  if (broken.has(animal) || typeof globalThis.fetch !== 'function') {
+    hooks.failed?.();
+    return false;
+  }
   const at = stop(); // a call cut short fades first; the new one starts once the volume is back
   try {
     const buf = buffers.get(animal);
     if (buf) {
-      start(buf, Math.max(at, ac.currentTime + 0.03));
+      start(buf, Math.max(at, ac.currentTime + 0.03), hooks);
       return true;
     }
-    if (typeof globalThis.fetch !== 'function') return false;
     const ticket = asked;
     const since = Date.now();
-    load(animal)
-      .then((b) => {
+    load(animal).then(
+      (b) => {
         if (ticket !== asked || !ready() || Date.now() - since > LATE_MS) return;
-        start(b, ac.currentTime + 0.03);
-      })
-      .catch(() => {});
+        start(b, ac.currentTime + 0.03, hooks);
+      },
+      () => {
+        if (ticket === asked && ready()) hooks.failed?.();
+      },
+    );
     return true;
   } catch {
+    hooks.failed?.();
     return false;
   }
 }
