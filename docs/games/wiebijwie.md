@@ -46,6 +46,9 @@ Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 202
   mothers' bodies with a baby's proportions: a big head, a short round body, short thick legs (the foal's too), two
   thirds to three quarters of their mother's height; the chick is a small round hen with a soft yellow tuft, the
   duckling a round baby with its mother's beak, feet and belly band. Scores and sheets are in the PR.
+- The far legs (27 Dec 2026): both art reviews of round 3 named the darker far leg beside each near leg the top
+  weakness (it read as a double outline on a 107 px card), so every four-legged animal now stands on two legs, as a
+  picture book draws them; frames unchanged. Scores and sheets are in the PR.
 
 ## Screen readers and keyboard
 
