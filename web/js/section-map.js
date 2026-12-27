@@ -64,7 +64,7 @@ export const LAYOUTS = freeze([
     ]),
     games: freeze({
     // rekenen
-    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', eieren: 'rekenen', codeer: 'rekenen',
+    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', eieren: 'rekenen', reis: 'rekenen', codeer: 'rekenen',
     // taal
     letters: 'taal', doolhof: 'taal', woordzoeker: 'taal', zweeds: 'taal',
     // wereld

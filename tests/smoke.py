@@ -36787,6 +36787,168 @@ def trekker_flow(browser, base, problems):
     ctx.close()
 
 
+def rs_hook(page, js):
+    return page.evaluate(f"window.__bubbels.reis.{js}")
+
+
+def rs_tap(page, value):
+    """A real tap on the choice with this value."""
+    page.locator(f"#rs-options .rs-opt[data-value='{value}']").tap()
+
+
+def rs_play(page, label, problems, shots=None, wrong_at=(), snore_at=()):
+    """Plays the trip now by real taps: at the steps in `wrong_at` first two wrong choices (each greyed and counted once,
+    the stone not moving, the right one glowing after the second), at `snore_at` one wrong choice (near the giant: the
+    snore line); every right answer one stone on with its line. `shots`: a file prefix for the start, middle and end."""
+    st = rs_hook(page, "state()")
+    story = st["story"]
+    if shots:
+        page.screenshot(path=str(SHOTS / f"{shots}-start.png"))
+    for step in range(10):
+        st = rs_hook(page, "state()")
+        q = st["question"]
+        if st["pos"] != step:
+            problems.append(f"{label}: at step {step} the position is {st['pos']}")
+            return
+        wrong = [o for o in q["options"] if o != q["answer"]]
+        if step in wrong_at:
+            for k, o in enumerate(wrong[:2]):
+                rs_tap(page, o)
+                page.wait_for_timeout(120)
+                after = rs_hook(page, "state()")
+                cls = page.get_attribute(f"#rs-options .rs-opt[data-value='{o}']", "class") or ""
+                if after["pos"] != step or after["mistakes"] != st["mistakes"] + k + 1 or "tried" not in cls:
+                    problems.append(f"{label}: a wrong choice at step {step}: pos {after['pos']}, mistakes {after['mistakes']}, class {cls!r}")
+                page.locator(f"#rs-options .rs-opt[data-value='{o}']").tap(force=True)  # the greyed one (aria-disabled) again: nothing
+                page.wait_for_timeout(60)
+                if rs_hook(page, "state()")["mistakes"] != st["mistakes"] + k + 1:
+                    problems.append(f"{label}: a greyed choice was counted again")
+            if "help" not in (page.get_attribute(f"#rs-options .rs-opt[data-value='{q['answer']}']", "class") or ""):
+                problems.append(f"{label}: the right answer does not glow after two tries")
+            if "nog eens" not in page.inner_text("#rs-say").lower():
+                problems.append(f"{label}: the wait line {page.inner_text('#rs-say')!r}")
+            if shots:
+                page.screenshot(path=str(SHOTS / f"{shots}-wrong.png"))
+        if step in snore_at and wrong:
+            rs_tap(page, wrong[0])
+            page.wait_for_timeout(150)
+            if "snurkt" not in page.inner_text("#rs-say"):
+                problems.append(f"{label}: no snore near the giant: {page.inner_text('#rs-say')!r}")
+            if not page.locator("#rs-map .rs-giant.turn").count():
+                problems.append(f"{label}: the giant did not turn over")
+        rs_tap(page, q["answer"])
+        page.wait_for_timeout(120)
+        if rs_hook(page, "state()")["pos"] != step + 1:
+            problems.append(f"{label}: a right answer at step {step} did not move on")
+        page.wait_for_timeout(800)
+        line = page.inner_text("#rs-say")
+        if step + 1 in (2, 4, 6, 8) and not line.strip():
+            problems.append(f"{label}: no beat line at stone {step + 1}")
+        if shots and step == 4:
+            page.screenshot(path=str(SHOTS / f"{shots}-mid.png"))
+    page.wait_for_timeout(1100)
+    st = rs_hook(page, "state()")
+    if not st["done"] or not where(page)[1]:
+        problems.append(f"{label}: no end card ({st})")
+    if shots:
+        page.screenshot(path=str(SHOTS / f"{shots}-end.png"))
+    return st
+
+
+def reis_flow(browser, base, problems):
+    """Verhaalreis ('reis', Mark in chat, 27 Dec 2026: "a game that progresses on each right answer. like a train or car.
+    with an actual story.") at 390x844 under the real CSP. Off: no tile. On: the tile in Rekenen; the car and the
+    beanstalk in the fold offering only OK; the train at 3-5 after its how-to card by real taps to the end card (two
+    wrong choices at stone 4: greyed, counted once, the stone not moving, the right one glowing), its stars saved, Meer
+    verhalen; the full version: every story at every age by real taps to its end card (the giant snoring on a wrong tap
+    near the castle), the start, middle and end of each story at 390x844 (shots/reis-*); axe on the menu, a trip and the
+    end card; 320x568 and 844x390 with the map and every choice on screen, 48 px or more, no sideways scroll."""
+    label = "reis"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": False})
+    if page.locator("#tile-reis").count() and page.locator("#tile-reis").is_visible():
+        problems.append(f"{label}: a tile while the flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True})
+    group = page.evaluate("document.querySelector('#tile-reis')?.closest('.tile-group')?.dataset.group")
+    if group not in ("learning", "rekenen"):
+        problems.append(f"{label}: the tile is in {group}")
+    page.locator("#tile-reis").scroll_into_view_if_needed()
+    page.locator("#tile-reis").screenshot(path=str(SHOTS / "reis-tile.png"))
+    page.locator("#tile-reis").tap()
+    page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / "reis-menu-390x844.png"), full_page=True)
+    vm_axe(page, "reis-menu", problems)
+    locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 6 or not all(locked):
+        problems.append(f"{label}: the locked trips {locked}")
+    choose(page, "#reis-menu .level-cell[data-round='bonen-t1']", tap=True)
+    page.wait_for_timeout(250)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"{label}: a locked trip offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.locator("#reis-menu .level-cell[data-round='trein-t1']").tap()
+    page.wait_for_timeout(250)
+    if page.inner_text("#ov-title").strip() != "Verhaalreis":
+        problems.append(f"{label}: no how-to card")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    vm_axe(page, "reis-trip", problems)
+    # back to the menu and another trip: its own question and choices (never the last trip's buttons)
+    page.click("#reis-back")
+    page.wait_for_timeout(200)
+    page.locator("#reis-menu .level-cell[data-round='trein-t2']").tap()
+    page.wait_for_timeout(250)
+    q = rs_hook(page, "state()")["question"]
+    shown = sorted(page.eval_on_selector_all("#rs-options .rs-opt", "els => els.map((e) => e.dataset.value)"))
+    if shown != sorted(str(o) for o in q["options"]):
+        problems.append(f"{label}: a new trip shows the last trip's choices {shown}, want {q['options']}")
+    page.click("#reis-back")
+    page.wait_for_timeout(200)
+    page.locator("#reis-menu .level-cell[data-round='trein-t1']").tap()
+    page.wait_for_timeout(250)
+    rs_play(page, label + " trein-t1", problems, wrong_at=(4,))
+    if "Meer verhalen" not in card_buttons(page):
+        problems.append(f"{label}: the free story's end offers {card_buttons(page)}")
+    vm_axe(page, "reis-end", problems)
+    if rs_hook(page, "stars()").get("trein-t1") != 2:
+        problems.append(f"{label}: trein-t1 saved {rs_hook(page, 'stars()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True})
+    for story in ("trein", "auto", "bonen"):
+        for tier in ("t1", "t2", "t3"):
+            page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 7)")
+            page.wait_for_timeout(250)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            shots = f"reis-{story}-390x844" if tier == {"trein": "t1", "auto": "t2", "bonen": "t3"}[story] else None
+            rs_play(page, f"{label} {story}-{tier}", problems, shots=shots, snore_at=(8,) if story == "bonen" else ())
+            if where(page)[1]:
+                page.click("#ov-buttons button >> text=Verhalen")
+                page.wait_for_timeout(150)
+    bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    for (w, h) in ((320, 568), (844, 390)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True})
+        for story, tier in (("bonen", "t3"), ("trein", "t1"), ("auto", "t2")):
+            page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 3)")
+            page.wait_for_timeout(250)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            bad = page.eval_on_selector_all("#rs-map, #rs-say, #rs-q, .rs-opt", f"els => els.map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")
+            small = page.eval_on_selector_all(".rs-opt", "els => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }).filter((s) => s < 48)")
+            if bad or small:
+                problems.append(f"{label} {w}x{h} {story}-{tier}: off screen {bad}, small {small}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {w}x{h}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"reis-{story}-{w}x{h}.png"))
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
+
+
 def speelplek_layouts(browser, base, problems):
     """Every size, the full version, reduced motion: the place whole on screen and as big as the room allows, every
     thing inside it, the HUD, the places and every thing 44 px or more, no sideways scroll, nothing moving; the
@@ -39555,7 +39717,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -39834,6 +39996,7 @@ FULL_RUN = [
     ("moestuin_flow", moestuin_flow),
     ("ms_end_cards", ms_end_cards),
     ("trekker_flow", trekker_flow),
+    ("reis_flow", reis_flow),
     ("wiebijwie_flow", wiebijwie_flow),
     ("geluiden_flow", geluiden_flow),
     ("lsp_hidden", lsp_hidden),
