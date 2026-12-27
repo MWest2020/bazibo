@@ -9,7 +9,7 @@ import { friendSvg } from '../aankleden/art.js';
 import { FARM_ART } from '../speelplek/farm-art.js';
 import { INKS, SHAPES as COLOUR_SHAPE } from '../kermis/colours.js';
 import { STEPS } from './rules.js';
-import { STORIES, BEATS } from './stories.js';
+import { STORIES, BEATS, giantPoint } from './stories.js';
 
 const INK = '#28245c';
 const L = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
@@ -65,9 +65,16 @@ function bunting(x1, y1, x2, y2, n = 6) {
   }
   return s;
 }
+/** A little cloud of steam over the tunnel's far end: shown only while its beat cheers (reis.css). */
+const puff = (x, y) => `<g class="rs-puff"><circle cx="${x}" cy="${y}" r="6" fill="${WHITE}" ${LT}/><circle cx="${x + 8}" cy="${y - 6}" r="7" fill="${WHITE}" ${LT}/><circle cx="${x + 18}" cy="${y - 10}" r="5" fill="${WHITE}" ${LT}/></g>`;
+
 /** Sleep marks: three little zigzags (no letters in a drawing), getting bigger up and to the right. */
 const zzz = (x, y) =>
   [0, 1, 2].map((k) => { const s = 3 + k * 1.6; const X = x + k * 8; const Y = y - k * 9; return `<path d="M${r1(X - s)} ${r1(Y - s)}H${r1(X + s)}L${r1(X - s)} ${r1(Y + s)}H${r1(X + s)}" fill="none" ${Lw(1.8, '#6b6699')}/>`; }).join('');
+
+/** A landmark of a beat stone, wrapped so the beat can make it move a little (reis.css: `.rs-lm.cheer`, never with
+ *  reduced motion): `kind` picks the movement (hop, wobble, turn). */
+const lm = (at, kind, inner) => `<g class="rs-lm rs-lm-${kind}" data-at="${at}">${inner}</g>`;
 
 // ---------- the route ----------
 
@@ -141,13 +148,14 @@ export function carSvg({ kite = true, riders = true } = {}) {
 }
 /** Punt climbing (seen from the side, arms up), standing on 0 0. */
 export function climberSvg() {
-  return friend('punt', 0, 2, 36);
+  return friend('punt', 0, 3, 46);
 }
 
 /** The hero of `story` at step `pos`, drawn round 0 0 (reis.js moves it). */
 export function heroSvg(story, pos) {
-  if (story === 'trein') return trainSvg({ withPunt: pos >= 8, delivered: pos >= STEPS });
-  if (story === 'auto') return carSvg({ kite: pos < STEPS });
+  // drawn bigger than the stones (the reviews of 27 Dec 2026: the hero was small on a phone)
+  if (story === 'trein') return `<g transform="scale(1.3)">${trainSvg({ withPunt: pos >= 8, delivered: pos >= STEPS })}</g>`;
+  if (story === 'auto') return `<g transform="scale(1.35)">${carSvg({ kite: pos < STEPS })}</g>`;
   return climberSvg();
 }
 
@@ -172,7 +180,7 @@ function treinMap(pts, pos) {
   const sail = (a) => `<g transform="rotate(${a} 30 124)"><path d="M30 124L30 100" ${Lw(2.4)}/><rect x="31" y="100" width="8" height="20" fill="${WHITE}" ${LT}/><path d="M31 107H39M31 113H39" ${Lw(1)}/></g>`;
   const mill = `<path d="M18 178L22 128H38L42 178Z" fill="#ffe1b8" ${L}/><path d="M18 130L30 112L42 130Z" fill="#e5604d" ${L}/><rect x="26" y="162" width="8" height="16" rx="3" fill="${WOOD}" ${LT}/><g class="rs-mill">${[15, 105, 195, 285].map(sail).join('')}<circle cx="30" cy="124" r="3" fill="${WOOD}" ${LT}/></g>${pos >= 8 ? '' : friend('punt', 84, 150, 24)}`;
   const deco = `${tree(330, 214, 0.7)}${tree(26, 236, 0.6, '#6dbb6b')}${tree(110, 172, 0.5)}${flower(110, 352)}${flower(170, 350, '#ffd166')}${flower(250, 352, '#b58cff')}${flower(330, 348)}${tuft(80, 240)}${tuft(270, 232)}${tuft(60, 300)}${tuft(300, 196)}`;
-  return `${land}${sky}${hill}${river}${deco}${station}${fence}${cows}${mill}${party}${deck}${railway(pts)}${rails}${tunnelHill}`;
+  return `${land}${sky}${hill}${river}${deco}${station}${fence}${lm(2, 'hop', cows)}${lm(8, 'turn', mill)}${party}${lm(4, 'wobble', deck)}${railway(pts)}${rails}${lm(6, 'puff', `${tunnelHill}${puff(212, 186)}`)}`;
 }
 
 function autoMap(pts, pos) {
@@ -189,13 +197,13 @@ function autoMap(pts, pos) {
   const farm = `<g transform="translate(50 230)"><rect x="-26" y="-30" width="40" height="30" fill="#e5604d" ${L}/><path d="M-30 -30L-6 -48L18 -30Z" fill="#a8483f" ${L}/><rect x="-14" y="-18" width="16" height="18" fill="#e5604d" ${LT}/><path d="M-14 -18L2 0M2 -18L-14 0" ${Lw(1.6, '#fff6e0')}/></g><g transform="translate(98 260) scale(0.42)">${FARM_ART.schaap}</g><g transform="translate(22 290) scale(-0.38 0.38)">${FARM_ART.schaap}</g>`;
   const forest = `${pine(132, 196, 0.8)}${pine(154, 186, 0.7)}${pine(206, 190, 0.75)}${pine(230, 196, 0.65)}${pine(140, 252, 0.7)}${pine(196, 250, 0.8)}${pine(224, 246, 0.65)}`;
   const deco = `${tree(28, 330, 0.55)}${tree(276, 252, 0.6, '#6dbb6b')}${flower(70, 352)}${flower(200, 352, '#ffd166')}${flower(280, 350, '#b58cff')}${tuft(110, 230)}${tuft(300, 230)}${tuft(250, 290)}${cloud(150, 30, 0.6)}`;
-  return `${land}${sun}${dunes}${beach}${deco}${home}${village}${farm}${forest}${road(pts)}`;
+  return `${land}${sun}${lm(8, 'wobble', dunes)}${beach}${deco}${home}${lm(2, 'hop', village)}${lm(4, 'hop', farm)}${lm(6, 'wobble', forest)}${road(pts)}`;
 }
 
 function bonenMap(pts, pos) {
   const sky = `<rect width="360" height="360" fill="${SKY}"/><circle cx="318" cy="250" r="14" fill="#ffd166" ${L}/>`;
   // down below: the garden, Punt's house and the village's roofs
-  const ground = `<path d="M0 322Q90 312 180 320T360 318V360H0Z" fill="${GRASS}" ${L}/>${house(56, 334, '#ffe1b8', '#e5604d', 40, 30)}${house(276, 338, '#ffd6e0', '#b58cff', 26, 20)}${house(318, 340, '#fff3d6', '#e5604d', 24, 18)}${house(240, 342, '#ffe1b8', '#7cc6fe', 22, 16)}${flower(104, 340)}${flower(120, 344, '#ffd166')}${tree(140, 338, 0.6)}`;
+  const ground = `<path d="M0 322Q90 312 180 320T360 318V376H0Z" fill="${GRASS}" ${L}/>${house(56, 334, '#ffe1b8', '#e5604d', 40, 30)}${house(276, 338, '#ffd6e0', '#b58cff', 26, 20)}${house(318, 340, '#fff3d6', '#e5604d', 24, 18)}${house(240, 342, '#ffe1b8', '#7cc6fe', 22, 16)}${flower(104, 340)}${flower(120, 344, '#ffd166')}${tree(140, 338, 0.6)}`;
   // the beanstalk: a thick wavy stalk through the stones up to the clouds, a leaf at every stone
   const stalkPts = [[178, 360], ...pts.slice(0, 7)];
   const d = smooth(stalkPts);
@@ -215,7 +223,43 @@ function bonenMap(pts, pos) {
   const giant = `<g class="rs-giant">${giantAsleep()}</g>`;
   // the kite lies on the cloud by the giant's head until Punt has it
   const kite = pos >= STEPS ? '' : `<g transform="translate(52 136) rotate(-24)"><path d="M0 -12L9 0L0 12L-9 0Z" fill="#ff8fb1" ${LT}/><path d="M0 -12V12M-9 0H9" ${Lw(1.2)}/><path d="M0 12q4 5 0 9q-4 4 0 7" fill="none" ${Lw(1.2)}/></g>`;
-  return `${sky}${clouds}${ground}${stalk}${nest}${castle}${trail}${giant}${kite}`;
+  return `${sky}${lm(6, 'wobble', clouds)}${lm(4, 'hop', ground)}${stalk}${lm(2, 'hop', nest)}${castle}${trail}${lm(8, 'wobble', giant)}${kite}`;
+}
+
+/** The way down (terug): the same sky, clouds, castle and village; the stalk winds down from the clouds in a zigzag
+ *  through Punt's stones; the giant's bed is empty (the giant climbs after Punt, drawn by mapSvg). */
+function terugMap(pts, pos) {
+  const sky = `<rect width="360" height="360" fill="${SKY}"/><circle cx="320" cy="214" r="13" fill="#ffd166" ${L}/>`;
+  const ground = `<path d="M0 330Q90 320 180 328T360 326V376H0Z" fill="${GRASS}" ${L}/>${house(52, 344, '#ffe1b8', '#e5604d', 36, 26)}${house(290, 346, '#ffd6e0', '#b58cff', 24, 18)}${house(326, 348, '#fff3d6', '#e5604d', 22, 16)}${flower(96, 350)}${flower(110, 354, '#ffd166')}`;
+  const stalkPts = [[202, 128], ...pts.slice(0, STEPS), [186, 360]];
+  const d = smooth(stalkPts);
+  let leaves = '';
+  for (let i = 1; i < STEPS; i++) {
+    const [x, y] = pts[i];
+    const side = x < 180 ? -1 : 1;
+    leaves += `<path d="M${x} ${y + 4}q${side * 12} -2 ${side * 18} -12q${-side * 14} -2 ${-side * 18} 12Z" fill="#7cc47a" ${LT}/>`;
+  }
+  const stalk = `<path d="${d}" fill="none" ${Lw(13, INK)}/><path d="${d}" fill="none" ${Lw(9, '#5bb85d')}/>${leaves}`;
+  const clouds = `<path d="M28 120Q18 102 40 96Q48 80 72 86Q90 74 112 84Q136 74 158 86Q182 76 204 88Q230 80 250 92Q280 84 300 100Q334 98 340 120Q346 146 316 148H56Q22 148 28 120Z" fill="${WHITE}" ${L}/>${cloud(70, 196, 0.6)}${cloud(300, 250, 0.7)}${cloud(40, 270, 0.5)}`;
+  const castle = `<g transform="translate(302 124) scale(0.9)"><rect x="-40" y="-60" width="80" height="60" fill="#d8d3ea" ${L}/><rect x="-54" y="-84" width="22" height="84" fill="#c9c2e3" ${L}/><rect x="32" y="-84" width="22" height="84" fill="#c9c2e3" ${L}/><path d="M-58 -84L-43 -104L-28 -84Z" fill="#b58cff" ${L}/><path d="M28 -84L43 -104L58 -84Z" fill="#b58cff" ${L}/><path d="M-14 0V-24Q-14 -38 0 -38Q14 -38 14 -24V0Z" fill="${WOOD}" ${L}/></g>`;
+  // the giant's empty bed on the clouds: the giant is up and plays tag
+  const bed = `<path d="M30 92Q24 76 44 72Q60 58 100 62Q150 52 196 60Q222 62 224 80Q226 96 204 96H48Q32 96 30 92Z" fill="#eef0fb" ${L}/><ellipse cx="58" cy="84" rx="26" ry="9" fill="${WHITE}" ${L}/><path d="M100 90Q110 70 150 72Q190 70 206 88Z" fill="#ff8fb1" ${L}/>`;
+  const nest = `<g transform="translate(${pts[4][0] + 30} ${pts[4][1] - 2})"><path d="M-12 0Q-12 8 0 8Q12 8 12 0Z" fill="${WOOD2}" ${LT}/><circle cx="-4" cy="-3" r="4" fill="#ffd166" ${LT}/><circle cx="4" cy="-3" r="4" fill="#ffd166" ${LT}/><path d="M-1 -3l2 1 -2 1zM7 -3l2 1 -2 1z" fill="#ff8a3d"/></g>`;
+  const roofs = `${house(268, 300, '#ffe1b8', '#7cc6fe', 22, 16)}${house(84, 302, '#fff3d6', '#e5604d', 22, 16)}`;
+  return `${sky}${stalk}${lm(2, 'wobble', clouds)}${bed}${castle}${lm(8, 'hop', ground)}${lm(6, 'hop', roofs)}${lm(4, 'hop', nest)}`;
+}
+
+/** The giant climbing down after Punt, playing tag: friendly and laughing, one hand on the stalk, the other waving.
+ *  Round 0 0 (the feet), about 44 units tall (smaller than the stalk is wide at a stone: never looming over Punt). */
+export function giantClimberSvg() {
+  return (
+    `<g transform="scale(0.7)">` +
+    `<path d="M-20 0Q-24 -22 -12 -30H12Q24 -22 20 0Z" fill="#7cc6fe" ${L}/>` + // the pyjama
+    `<path d="M-14 -24Q-26 -20 -26 -8M14 -24Q30 -30 30 -48" fill="none" ${Lw(8, INK)}/><path d="M-14 -24Q-26 -20 -26 -8M14 -24Q30 -30 30 -48" fill="none" ${Lw(5, '#7cc6fe')}/>` + // one arm down on the stalk, one up waving
+    `<circle cx="-26" cy="-6" r="5" fill="#f4c79a" ${LT}/><circle cx="30" cy="-50" r="5" fill="#f4c79a" ${LT}/><path d="M36 -58q4 2 4 6M38 -48q4 0 5 3" fill="none" ${Lw(1.6)}/>` + // the hands, little wave marks
+    `<g transform="translate(0 -46) scale(0.72)">${giantHead(true)}</g>` +
+    `</g>`
+  );
 }
 
 /** The giant's head round (0, 0), radius 22: a round face, rosy cheeks, the green night cap with its pompom; asleep
@@ -242,10 +286,13 @@ function giantAsleep() {
 export function mapSvg(story, pos, { hero = true } = {}) {
   const s = STORIES[story];
   const pts = s.points;
-  const body = story === 'trein' ? treinMap(pts, pos) : story === 'auto' ? autoMap(pts, pos) : bonenMap(pts, pos);
+  const body = story === 'trein' ? treinMap(pts, pos) : story === 'auto' ? autoMap(pts, pos) : story === 'terug' ? terugMap(pts, pos) : bonenMap(pts, pos);
   const [x, y] = pts[Math.min(pos, STEPS)];
   const h = hero ? `<g class="rs-hero" data-x="${x}" data-y="${y}" transform="translate(${x} ${y})"><g class="rs-hero-in">${heroSvg(story, pos)}</g></g>` : '';
-  return `<svg viewBox="0 0 360 360" aria-hidden="true">${body}<g class="rs-stones">${stones(pts, pos)}</g>${h}</svg>`;
+  // the way down: the giant, GIANT_GAP stones behind (moved like the hero by reis.js)
+  const [gx, gy] = story === 'terug' ? giantPoint(pos) : [0, 0];
+  const g = story === 'terug' && hero ? `<g class="rs-chaser" transform="translate(${gx} ${gy})">${giantClimberSvg()}</g>` : '';
+  return `<svg viewBox="0 0 360 360" aria-hidden="true">${body}<g class="rs-stones">${stones(pts, pos)}</g>${g}${h}</svg>`;
 }
 
 /** Which way the hero faces at step `pos`: left (-1) when the route goes left from here (the last step: as it came). */
@@ -264,6 +311,9 @@ export function endSvg(story) {
     return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M0 104Q60 70 120 74Q190 78 240 100V150H0Z" fill="${GRASS2}" ${L}/>${bunting(14, 22, 226, 18, 10)}${friend('blokje', 70, 114, 46)}${friend('bol', 120, 112, 52)}${friend('punt', 170, 114, 46)}<path d="M109 71L120 46L131 71Z" fill="#ffd166" ${LT}/><circle cx="120" cy="46" r="3" fill="#e5604d" ${LT}/>${present(44, 132, '#ff8fb1', '#ffd166', 1.1)}${present(200, 132, '#b58cff', '#7cc47a', 1)}${present(220, 134, '#7cc6fe', '#e5604d', 0.8)}${balloon(26, 120, '#e5604d', 30)}${balloon(36, 122, '#ffd166', 38)}${balloon(212, 114, '#7cc6fe', 34)}</svg>`;
   if (story === 'auto')
     return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M0 80Q60 86 120 80T240 82V104H0Z" fill="${WATER}" ${L}/><path d="M0 100Q80 94 160 100T240 98V150H0Z" fill="${SAND}" ${L}/><circle cx="34" cy="30" r="13" fill="#ffd166" ${L}/><g transform="translate(160 34) rotate(12)"><path d="M0 -18L13 0L0 18L-13 0Z" fill="#ff8fb1" ${L}/><path d="M0 -18V18M-13 0H13" ${Lw(1.4)}/></g><path d="M160 52Q150 80 130 98" fill="none" ${Lw(1.2)}/><path d="M160 52q-6 8 -2 14q4 6 -2 12" fill="none" ${Lw(1.2, '#e5604d')}/>${friend('bol', 120, 136, 42)}${friend('punt', 86, 138, 38)}<g transform="translate(200 140) scale(1.1)">${carSvg({ kite: false, riders: false })}</g><path d="M30 130l3 -12h10l3 12z" fill="#7cc6fe" ${LT}/></svg>`;
+  if (story === 'terug')
+    // the bottom: the giant back on the clouds, laughing and waving; the stalk sawn through and lying in the grass; Punt with the saw and the kite
+    return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M110 82Q100 62 124 56Q150 40 184 50Q214 44 228 62Q246 78 230 88H120Q108 88 110 82Z" fill="${WHITE}" ${L}/>${giantAwake()}<path d="M0 124Q120 114 240 124V150H0Z" fill="${GRASS}" ${L}/><path d="M28 132Q70 126 150 136" fill="none" ${Lw(9, INK)}/><path d="M28 132Q70 126 150 136" fill="none" ${Lw(6, '#5bb85d')}/><path d="M60 128q4 -12 14 -14q-2 12 -14 14ZM110 132q6 -10 16 -10q-4 10 -16 10Z" fill="#7cc47a" ${LT}/><rect x="22" y="122" width="10" height="12" rx="3" fill="#5bb85d" ${LT}/>${friend('punt', 66, 120, 36)}<g transform="translate(86 108) rotate(20)"><rect x="-2" y="-4" width="20" height="7" rx="1" fill="#d6d9e4" ${LT}/><path d="M0 3l2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3 2 -3" fill="none" ${Lw(1.2)}/><rect x="-10" y="-5" width="9" height="9" rx="2" fill="#e5604d" ${LT}/></g><g transform="translate(34 70) rotate(-16)"><path d="M0 -12L9 0L0 12L-9 0Z" fill="#ff8fb1" ${LT}/><path d="M0 -12V12M-9 0H9" ${Lw(1.2)}/></g><path d="M34 82Q44 100 58 104" fill="none" ${Lw(1.2)}/></svg>`;
   return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M110 82Q100 62 124 56Q150 40 184 50Q214 44 228 62Q246 78 230 88H120Q108 88 110 82Z" fill="${WHITE}" ${L}/>${giantAwake()}<path d="M40 150Q50 110 44 70Q40 40 58 16" fill="none" ${Lw(9, INK)}/><path d="M40 150Q50 110 44 70Q40 40 58 16" fill="none" ${Lw(6, '#5bb85d')}/><path d="M46 104q12 -2 18 -12q-14 -2 -18 12ZM44 70q-12 -2 -18 -12q14 -2 18 12Z" fill="#7cc47a" ${LT}/><g transform="translate(96 58) rotate(-16)"><path d="M0 -14L10 0L0 14L-10 0Z" fill="#ff8fb1" ${LT}/><path d="M0 -14V14M-10 0H10" ${Lw(1.2)}/></g><path d="M96 72L92 92" ${Lw(1.2)}/>${friend('punt', 90, 128, 36)}<path d="M0 138Q120 128 240 138V150H0Z" fill="${GRASS}" ${L}/></svg>`;
 }
 
@@ -302,6 +352,24 @@ function colourMark(colour, cx, cy, s = 0.32) {
     diamond: '<path d="M20 3l16 17-16 17L4 20z"/>',
   }[COLOUR_SHAPE[colour]];
   return `<g transform="translate(${r1(cx - 20 * s)} ${r1(cy - 20 * s)}) scale(${s})"><g fill="${WHITE}" ${Lw(4)}>${d}</g></g>`;
+}
+
+/** The asked colour over a 3-5 colour question: a soft paint blob (never one of the shapes of the shape questions) in
+ *  that colour, with the colour's own small mark, as on the choices. */
+export function blobSvg(colour) {
+  return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20Q4 8 16 7Q24 2 30 9Q38 12 35 22Q37 33 25 33Q16 38 10 30Q3 27 8 20Z" fill="${INKS[colour]}" ${L}/>${colourMark(colour, 21, 20)}</svg>`;
+}
+
+/** A ten-frame (two rows of five) with `n` counters: a bond to ten to see (6-7). */
+export function tenFrameSvg(n) {
+  let s = '';
+  for (let k = 0; k < 10; k++) {
+    const x = 4 + (k % 5) * 18;
+    const y = 4 + Math.floor(k / 5) * 18;
+    s += `<rect x="${x}" y="${y}" width="18" height="18" fill="${WHITE}" ${LT}/>`;
+    if (k < n) s += `<circle cx="${x + 9}" cy="${y + 9}" r="6" fill="#ff8a3d" ${LT}/>`;
+  }
+  return `<svg viewBox="0 0 98 44" aria-hidden="true">${s}</svg>`;
 }
 
 /** The story's thing in a colour, in a 40 by 48 box, with the colour's own shape on it. */
@@ -355,6 +423,9 @@ export function allArt() {
   }
   for (const sh of ['rondje', 'vierkant', 'driehoek', 'ster']) out.push(shapeSvg(sh), shapeSvg(sh, { outline: true }));
   for (let n = 1; n <= 6; n++) out.push(dotsSvg(n));
+  for (let n = 0; n <= 10; n++) out.push(tenFrameSvg(n));
+  for (const c of ['rood', 'blauw', 'geel', 'groen']) out.push(blobSvg(c));
+  out.push(giantClimberSvg());
   void BEATS;
   return out;
 }

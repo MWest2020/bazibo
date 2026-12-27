@@ -11,9 +11,9 @@
 // stars per story and age (only ever raised) and the how-to card seen.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, STEPS, MAX_TRIES, starsFor, startTrip, answer, questionOf, glowing, finished } from './rules.js';
-import { STORIES, STORY_IDS, lineKey, waitKey } from './stories.js';
-import { mapSvg, heroSvg, facing, endSvg, howSvg, countThingSvg, colouredSvg, shapeSvg, dotsSvg } from './art.js';
-import { swatchSvg } from '../kermis/art.js';
+import { STORIES, STORY_IDS, lineKey, waitKey, giantPoint } from './stories.js';
+import { mapSvg, heroSvg, facing, endSvg, howSvg, countThingSvg, colouredSvg, shapeSvg, dotsSvg, blobSvg, tenFrameSvg } from './art.js';
+import { isOn, markTest } from '../../js/release.js';
 import { phrase } from '../klok/time.js';
 import { clockSvg } from '../klok/art.js';
 import * as store from '../../js/storage.js';
@@ -65,6 +65,8 @@ export function createReis(shell) {
   });
 
   const idOf = (story, tier) => `${story}-${tier}`;
+  /** The stories shown now: a story with a release flag of its own only while it is on (De bonenstaak: terug naar beneden, 'reis-terug'). */
+  const shownStories = () => STORY_IDS.filter((s) => !STORIES[s].flag || isOn(STORIES[s].flag));
   const title = (story) => t(`reis.${story}.title`);
 
   // ---------- menu ----------
@@ -86,9 +88,10 @@ export function createReis(shell) {
       box.appendChild(cont);
     }
     const got = stars();
-    for (const story of STORY_IDS) {
+    for (const story of shownStories()) {
       const head = menuHead(title(story), { art: mapSvg(story, 0), sub: t(`reis.${story}.blurb`), cls: 'rs-head' });
       head.dataset.story = story;
+      markTest(head, STORIES[story].flag); // acceptance only: the red mark while its own flag is 'test' (release.js)
       box.appendChild(head);
       const grid = document.createElement('div');
       grid.className = 'level-grid rs-grid';
@@ -129,7 +132,7 @@ export function createReis(shell) {
   // ---------- a trip ----------
 
   function start(story, tier, seed = null) {
-    if (!STORIES[story] || !TIERS[tier]) return;
+    if (!STORIES[story] || !TIERS[tier] || !shownStories().includes(story)) return;
     if (locked(story)) {
       offer();
       return;
@@ -187,6 +190,16 @@ export function createReis(shell) {
     if (inner) inner.style.transform = face < 0 ? 'scaleX(-1)' : '';
   }
 
+  /** The giant on the way down (terug), GIANT_GAP stones behind Punt: glides along with Punt, never closer. */
+  function placeChaser(pos, jump) {
+    const g = $('#rs-map .rs-chaser');
+    if (!g) return;
+    const [x, y] = giantPoint(pos);
+    g.removeAttribute('transform');
+    g.classList.toggle('jump', !!jump || reduced());
+    g.style.transform = `translate(${x}px, ${y}px)`;
+  }
+
   /** The map: drawn again at a new step (`full`) or when the hero arrives; the hero glides from where it stood. */
   function drawMap(full) {
     const { story, pos } = game.trip;
@@ -203,10 +216,15 @@ export function createReis(shell) {
         const pts = STORIES[story].points;
         const travel = pts[Math.min(pos, STEPS)][0] < pts[from][0] - 1 ? -1 : pts[Math.min(pos, STEPS)][0] > pts[from][0] + 1 ? 1 : facing(story, from);
         placeHero(from, true, travel);
+        placeChaser(from, true);
         void box.offsetWidth; // the start position is laid out before the glide begins
+        placeChaser(pos, false);
         if (hero) hero.innerHTML = heroSvg(story, pos);
         placeHero(pos, false, travel); // it faces the way it travels; turns onward when it arrives (choose)
-      } else placeHero(pos, full);
+      } else {
+        placeHero(pos, full);
+        placeChaser(pos, true);
+      }
       box.dataset.pos = String(pos);
     }
     box.setAttribute('aria-label', t('reis.mapAria', { story: title(story), n: Math.min(pos, STEPS), total: STEPS }));
@@ -227,6 +245,7 @@ export function createReis(shell) {
     const pic = $('#rs-pic');
     if (!q || game.done) {
       $('#rs-q').textContent = '';
+      $('#rs-q').dataset.said = '';
       pic.textContent = '';
       opts.textContent = '';
       opts.dataset.key = '';
@@ -238,9 +257,21 @@ export function createReis(shell) {
     else if (q.kind === 'kleur') words = t(`reis.q.kleur.${s.colour}`, { colour: t(`reis.colour.${q.colour}`) });
     else if (q.kind === 'vorm') words = t(`reis.q.vorm.${q.shape}`);
     else if (q.kind === 'klok') words = t('reis.q.klok');
+    else if (q.kind === 'gat') words = t('reis.q.gat', { a: q.a, c: q.c });
+    else if (q.kind === 'tien') words = t('reis.q.tien', { a: q.a });
     else words = t(`reis.q.${q.kind}`, { a: q.a, b: q.b });
-    if ($('#rs-q').textContent !== words) $('#rs-q').textContent = words;
-    $('#rs-q').classList.toggle('sum', ['plus', 'min', 'keer'].includes(q.kind));
+    // a sum with a box (7 + □ = 12) is shown as it is and said in words ("7 plus hoeveel is 12?"): the box itself has no sound
+    const said = q.kind === 'gat' ? t('reis.say.gat', { a: q.a, c: q.c }) : q.kind === 'tien' ? t('reis.say.tien', { a: q.a }) : '';
+    const qKey = `${words}|${said}`;
+    if ($('#rs-q').dataset.said !== qKey) {
+      $('#rs-q').dataset.said = qKey;
+      if (said) {
+        $('#rs-q').innerHTML = '<span aria-hidden="true"></span><span class="sr-only"></span>';
+        $('#rs-q').firstChild.textContent = words;
+        $('#rs-q').lastChild.textContent = said;
+      } else $('#rs-q').textContent = words;
+    }
+    $('#rs-q').classList.toggle('sum', ['plus', 'min', 'keer', 'gat', 'tien'].includes(q.kind));
     const key = `${trip.seed}:${trip.story}:${trip.tier}:${trip.pos}:${getLang()}`;
     if (opts.dataset.key !== key) {
       opts.dataset.key = key;
@@ -249,7 +280,8 @@ export function createReis(shell) {
       // the picture: the things to count, or the clock
       if (q.kind === 'tel') pic.innerHTML = Array.from({ length: q.n }, () => `<span class="rs-thing">${countThingSvg(s.count)}</span>`).join('');
       else if (q.kind === 'klok') pic.innerHTML = clockSvg(q.t, { cls: 'rs-clock' });
-      else if (q.kind === 'kleur') pic.innerHTML = `<span class="rs-thing">${swatchSvg(q.colour)}</span>`; // the asked colour with its shape: a child who cannot read matches it
+      else if (q.kind === 'kleur') pic.innerHTML = `<span class="rs-thing">${blobSvg(q.colour)}</span>`; // the asked colour as a blob with its mark: a child who cannot read matches it
+      else if (q.kind === 'tien') pic.innerHTML = `<span class="rs-frame">${tenFrameSvg(q.a)}</span>`; // the ten-frame: how many more to make ten
       else if (q.kind === 'vorm') pic.innerHTML = `<span class="rs-thing">${shapeSvg(q.shape, { outline: true })}</span>`; // the asked shape as an outline
       else pic.textContent = '';
       opts.textContent = '';
@@ -320,6 +352,7 @@ export function createReis(shell) {
     game.line = () => t(lineKey(story, pos));
     game.moving = true;
     sfx.plink(2);
+    if (story === 'terug') sfx.thud(0.5); // the giant's big friendly step behind
     if (lineKeyIsBeat(story, pos)) chimeTimer = setTimeout(() => sfx.chime(), reduced() ? 100 : MOVE_MS - 200);
     // the last stone: the stars are saved now, so leaving during the last glide loses nothing
     if (finished(game.trip)) saveEnd();
@@ -329,6 +362,8 @@ export function createReis(shell) {
       if (!game) return;
       game.moving = false;
       placeHero(game.trip.pos, true); // arrived: turned the way the route goes on
+      // a beat: its landmark moves a little (a hop, a wobble, the sails turning; never with reduced motion, reis.css)
+      $(`#rs-map .rs-lm[data-at="${game.trip.pos}"]`)?.classList.add('cheer');
       if (game.done) finish();
       else render();
     }, reduced() ? 250 : MOVE_MS);
@@ -352,7 +387,7 @@ export function createReis(shell) {
       if (game !== g || !onScreen('reis')) return;
       const buttons = [];
       let text = t(`reis.${story}.end`);
-      const more = STORY_IDS.some((s) => locked(s));
+      const more = shownStories().some((s) => locked(s));
       if (more && !locked(story)) {
         text = `${text} ${t('reis.lastFree')}`;
       }
