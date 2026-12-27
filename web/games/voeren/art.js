@@ -41,8 +41,8 @@ export function foodSvg(id, cls = '', foot = false) {
   const h = fr[3] - fr[1];
   const cx = (fr[0] + fr[2]) / 2;
   if (foot) {
-    const s = Math.max(h * 1.06, w * 0.72) + 2;
-    return svg([cx - s / 2, fr[3] + 1 - s, s, s], a[0], cls);
+    const s = Math.max(h, w * 0.7) * 1.04; // (its outline may reach past the square: overflow visible)
+    return svg([cx - s / 2, fr[3] + 0.6 - s, s, s], a[0], cls);
   }
   const s = Math.max(w, h) + 3; // a thin margin for the outline: the food as big as its card allows
   const cy = (fr[1] + fr[3]) / 2;
