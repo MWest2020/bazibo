@@ -177,6 +177,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | geluiden | Boerderijgeluiden | Bauernhofgeräusche |
 | moestuin | Moestuin | Gemüsegarten |
 | trekker | Trekkerroute | Traktorweg |
+| reis | Verhaalreis | Geschichtenreise |
 | winkel | Winkeltje | Kaufladen |
 | kermis | Kleurenkermis | Farbenkirmes* |
 | kaart | Kaartpuzzel | Kartenpuzzle |

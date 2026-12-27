@@ -142,6 +142,7 @@ export const PLAY_LINES = Object.freeze({
   eieren: ['#eg-say'],
   moestuin: ['#ms-say'],
   trekker: ['#tw-say'],
+  reis: ['#rs-say', '#rs-q'], // Verhaalreis: the story's line, then the question
   wiebijwie: ['#wb-say'],
   geluiden: ['#gl-say'],
   schenken: ['#sk-status'],
