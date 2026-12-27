@@ -120,6 +120,8 @@ row in the README's games table.
   choices, the home sections and grid, the bin for a child's pictures.
 - [Brand assets](reference/brand-assets.md): the logo in code, icons, feature graphics, the link
   preview image and the store screenshots.
+- [Sound credits](reference/sound-credits.md): the recorded sounds the app ships (Boerderijgeluiden's animal calls), each
+  with its source page, author, CC0 licence and what was changed.
 - [Search engines](reference/seo.md): robots, sitemap, the pages' heads, structured data.
 - [AI search](reference/ai-search.md): what llms.txt does and does not do, what changes AI answers, steps for Mark.
 - [Site facts](reference/site-facts.md): where each learning claim on the website comes from, and the audit of 12 Dec 2026.
