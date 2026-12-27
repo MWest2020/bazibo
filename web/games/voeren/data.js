@@ -16,6 +16,8 @@ export const ANIMALS = Object.freeze({
   kat: Object.freeze({ own: Object.freeze(['vis']), never: Object.freeze(['hooi', 'gras']), unit: 'vis' }),
 });
 export const ANIMAL_IDS = Object.freeze(Object.keys(ANIMALS));
+/** The farm's dog and cat eat from their own bowl, not from the trough (Mark's accept test of 27 Dec 2026): which one. */
+export const BOWLS = Object.freeze({ hond: 'dog', kat: 'cat' });
 /** The foods a child gives (the counted unit `korrel` is one grain of `graan`). */
 export const FOODS = Object.freeze(['gras', 'hooi', 'wortel', 'appel', 'graan', 'koekje', 'vis']);
 /** The unit counted into the trough: its food (for the line "Ja, de kip eet graag graan"). */

@@ -3,7 +3,7 @@
 // from the id). A choice is right or not; a wrong one is counted once per question, and after MAX_TRIES the right one
 // glows. A count is right when the trough holds exactly the asked number of the animal's food and nothing else. Stars
 // count mistakes only, never time.
-import { ANIMALS, TIERS, TIER_IDS, FOODS, UNIT_FOOD } from './data.js';
+import { ANIMALS, TIERS, TIER_IDS, FOODS, UNIT_FOOD, BOWLS } from './data.js';
 
 export const ROUNDS_PER_TIER = 6;
 export const ROUND_LEN = 6;
@@ -11,6 +11,13 @@ export const MAX_TRIES = 2;
 /** How many things lie in the pile of a counting question: the asked number and a few more, and a few of another food. */
 export const PILE_EXTRA = 2;
 export const PILE_OTHER = 3;
+/** How long the line after a right answer stays before the next question, per age (ms; never a clock for the child).
+ *  3-4 a quarter of a second shorter than the others (Mark's accept test of 27 Dec 2026: its animation ran too long);
+ *  4-5 keeps room for the animal eating (EAT_MS) and the line after it. */
+export const NEXT_MS = Object.freeze({ t1: 1950, t2: 2200, t3: 2200 });
+export const nextDelay = (tier) => NEXT_MS[tier] ?? 2200;
+/** The animal eating at 4-5 (voeren.css vo-eat: the food to its mouth, then three bites). */
+export const EAT_MS = 1100;
 
 export function rng(seed) {
   let a = seed >>> 0 || 1;
@@ -149,4 +156,29 @@ export function heapSpots(count, perRow) {
     for (let i = 0; i < n; i++) out.push([i - (n - 1) / 2, row]);
   }
   return out;
+}
+
+/** What an animal eats from: 'trough', or its own bowl ('bowl-dog', 'bowl-cat'). */
+export const dishOf = (animal) => (BOWLS[animal] ? `bowl-${BOWLS[animal]}` : 'trough');
+
+/**
+ * The bowl at 5-7 (the dog's and the cat's): its rim spans BOWL_FIT.rim of the trough's box, and where the front row's
+ * feet stand (behind its front wall) it is BOWL_FIT.floor wide; art.js draws it so. The front row holds as many as fit
+ * on that floor; the rows on it are laid by heapSpots as in the trough (each on two below, never past the rim).
+ */
+export const BOWL_FIT = Object.freeze({ floor: 0.84, rim: 0.9 });
+
+/** How many things lie side by side in the front row of a dish `width` px wide, things `u` px wide. */
+export function perRowIn(dish, width, u) {
+  const fit = dish === 'trough' ? 1 : BOWL_FIT.floor;
+  return Math.max(1, Math.floor((width * fit) / u + 1e-9));
+}
+
+/** A point [x, y] of an svg's viewBox `vb` ([x, y, w, h], drawn 'xMidYMid meet') on the screen, for a box `rect`
+ *  ({ left, top, width, height }): where the animal's mouth is, for the food that goes to it at 4-5. */
+export function meetPoint(vb, rect, [x, y]) {
+  const s = Math.min(rect.width / vb[2], rect.height / vb[3]);
+  const ox = rect.left + (rect.width - vb[2] * s) / 2;
+  const oy = rect.top + (rect.height - vb[3] * s) / 2;
+  return [ox + (x - vb[0]) * s, oy + (y - vb[1]) * s, s];
 }
