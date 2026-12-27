@@ -692,8 +692,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (4-5 which
   tool the bed needs, 5-6 which bed needs this tool, 6-7 a vegetable's pictures in order; a finished round grows Groeiend
   plantje of diertje a step; 4-5 free; [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
-  Route in Puzzels (the tractor's route through every gate to the barn on fields of 4 by 4 to 7 by 7, every field
-  proved solvable; 6-7 free; [Trekkerroute](../games/trekker.md)). Off: no tile, its section as before, its Plannen /
+  Route in Puzzels (the tractor's route past the cow for milk, the dairy for cheese or ice cream and on to a happy child,
+  the stops in order, through every gate from 5 by 5 up, on fields of 4 by 4 to 7 by 7, every field proved solvable
+  with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md)). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `moestuin_flow` and `trekker_flow` (each off and on).
   `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after

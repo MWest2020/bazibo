@@ -1,4 +1,4 @@
-/* Trekkerroute: home tile, the menu picture, the line, the field (its drawing under a grid of clear buttons, one per
+/* Trekkerroute: home tile, the menu picture, the line, the strip of stops, the field (its drawing under a grid of clear buttons, one per
    square: a finger slides over them), and the tools under it (Stap terug, Opnieuw, the bulb). Shared look in
    css/style.css. */
 
@@ -30,6 +30,10 @@
   text-wrap: balance;
 }
 .tw-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+/* the strip of stops (cow, dairy, child) over the field: the order at a glance; on a low screen only the line says it */
+.tw-story { flex: none; width: min(100%, 300px); }
+.tw-story svg { display: block; width: 100%; height: auto; }
+@media (max-height: 700px) { .tw-story { display: none; } }
 .tw-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: flex-start; justify-content: center; padding-top: 2vh; container-type: size; }
 #tw-board { position: relative; width: min(100cqw, 100cqh, 520px); aspect-ratio: 1; }
 #tw-art, #tw-art svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
