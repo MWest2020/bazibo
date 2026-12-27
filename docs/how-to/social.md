@@ -268,6 +268,20 @@ with `ask` (no mail sent; `dec-24-vier-spellen` went back to draft first, as the
 Sunday) and then approved, so the 19:05 round posts it on 27 Dec. The Saturday timer finds `recap-2026-12-27` on main and drafts
 nothing.
 
+On 26 Dec 2026 Mark asked in chat for more of the week in the recap ("en voor de terugblik: talen, secties, voorleesstem ...
+zoveel gedaan."), so `recap-2026-12-27` became a carousel of 10 (the most Bazibo keeps): the cover with eight highlights, the
+Flipperkast, the Rusttafel twice (the Zandbak, Strooien), Zoek de verschillen, Glijhockey's three speeds, Voorlezen (Pim and
+Nathalie, off by default), the home screen in eleven sections with a parent's order, three new languages (Czech, Swedish and
+Turkish without the word games; American English on an en-US device) and Voor ouders (Mijn code, and in the apps "Vraag een
+ouder" before the offer). Only what was live on bazibo.nl (production b42de36; `ouders-groeien` was not, so the growing plant
+stays out); the caption names the rest of the week in one line (the four games of 21 Dec, Schuifpuzzel, Zo zit dat, the free
+Boekenplank, which have their own posts). Store line: the Rusttafel and the Flipperkast come with the next update; Android 1.22.0
+(production 652bffa3) has the rest; iOS 1.21.1 has Zoek de verschillen and Voorlezen and gets the sections, the speeds, the
+languages and Voor ouders with 1.22.0. The scripts are on the agent host (`~/.local/state/experiments/insta-1227b/`, reusing
+the shots of `insta-1227`). On the posting host the post was reopened, asked without mail and approved again (Mark's akkoord of
+26 Dec 09:53 and this chat stand), as the approval hash covers the caption, the alt texts and the images.
+`dec-28-voorlezen-verschillen` now repeats two of the recap's slides; it stays in the queue for Mark to decide.
+
 On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
 lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
 Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
