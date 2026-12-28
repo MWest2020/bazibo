@@ -720,6 +720,15 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` since 27 Dec 2026: `'reis-terug'`, Verhaalreis's fourth story De bonenstaak: terug naar beneden (Punt jumps down
   while the friendly giant plays tag, always three stones behind, never closer; full version; [Verhaalreis](../games/reis.md)).
   Off: no such story in the menu, no way to start it. Marked on acceptance on its menu heading. Smoke part `reis_flow`.
+  `'test'` since 28 Dec 2026 (the executive function proposals, issue #630, Mark's default "build behind a 'test' flag";
+  [executive function](executive-function.md#proposals-for-mark)), each its own flag: `'eieren-wissel'`, Eieren rapen's
+  fourth row of rounds Wissel for 3-5 (first every egg by its colour, then the hen's card and the same baskets by the
+  number of dots; the first wrong drop after the switch costs no star; full version; [Eieren rapen](../games/eieren.md)),
+  and `'drums-nadoen'`, Drumstel's two Na-doen cards under the rhythms (4-6 rows of 2 to 4 pads, 7-10 of 3 to 6: listen,
+  then play the row back from memory, order only, never timing; full version; [Drumstel](../games/drums.md)). Off: the
+  menu and the rhythm list exactly as before; Wissel's stars and Na-doen's stars stay in the save. Marked on acceptance on
+  Wissel's menu line and rounds, and on Na-doen's heading and cards. Smoke parts `eieren_wissel` and `drums_nadoen` (each
+  off and on).
   `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
   Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
@@ -796,6 +805,8 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | --- | --- |
 | (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026), `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
+| `eieren-wissel` | Eieren rapen's menu: the Wissel line and its rounds |
+| `drums-nadoen` | Drumstel's rhythm list: the Na-doen heading and its two cards |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
 | `sectie-tekenen` | the home screen's Tekenen section (and its copy of a tile in Mijn spelletjes carries none) |

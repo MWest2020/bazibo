@@ -78,8 +78,9 @@ const fixed = new Map();
 export function fixedRound(id) {
   if (fixed.has(id)) return fixed.get(id);
   const [tier, n] = String(id).split('-');
-  if (!TIER_IDS.includes(tier) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
-  const r = makeRound({ tier, seed: hashSeed(`eieren:${id}`) });
+  if (!(TIER_IDS.includes(tier) || tier === WISSEL) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
+  const seed = hashSeed(`eieren:${id}`);
+  const r = tier === WISSEL ? makeSwitchRound(seed) : makeRound({ tier, seed });
   fixed.set(id, r);
   return r;
 }
@@ -115,3 +116,101 @@ export const countRight = (n, inBasket) => inBasket === n;
 export function starsFor(mistakes) {
   return mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1;
 }
+
+// ---------- Wissel (flag 'eieren-wissel', 'test'; docs/reference/executive-function.md, proposal 1) ----------
+// A rule switch for 3-5 (the guideline's "Rule switch" pattern): first every egg goes by its colour, then the hen shows
+// a card and the same baskets take the eggs by their number of dots. One switch per round, announced (the card, and
+// the baskets' labels change where the child sees them); the first wrong drop after it costs no star, the hen only
+// says to count the dots now: sticking to the old rule is what three-year-olds do. The two colours each have their own
+// band (zigzag, stripes), so colour is never the only cue; the dots are ink. Nothing is timed. "The first wrong drop"
+// is the first one by the old rule (the egg taken where its colour went); a drop that follows neither rule counts as
+// in every round.
+
+export const WISSEL = 't4';
+export const WISSEL_FLAG = 'eieren-wissel';
+export const WISSEL_TIER = Object.freeze({ age: '3-5', range: '3-5', kind: 'switch' });
+/** The two colours of a Wissel round, each with a band of its own (drawn in ink, so it shows without colour too). */
+export const WISSEL_COLOURS = Object.freeze({
+  geel: Object.freeze({ fill: '#ffd166', band: 'zigzag' }),
+  blauw: Object.freeze({ fill: '#7cc6fe', band: 'stripes' }),
+});
+export const WISSEL_COLOUR_IDS = Object.freeze(Object.keys(WISSEL_COLOURS));
+/** The pairs of dot counts a round may ask (1 to 3: a three-year-old sees them at a glance). */
+export const WISSEL_DOTS = Object.freeze([Object.freeze([1, 2]), Object.freeze([1, 3]), Object.freeze([2, 3])]);
+/** Eggs per half: every colour with every number of dots once. */
+export const WISSEL_HALF = 4;
+
+/** A tier by id, Wissel included (never in TIER_IDS: it shows only with its flag, `menuTiers`). */
+export const tierOf = (id) => TIERS[id] || (id === WISSEL ? WISSEL_TIER : null);
+/** The tiers of the menu, in order: Wissel last, only with its flag on. */
+export const menuTiers = (wissel) => (wissel ? [...TIER_IDS, WISSEL] : TIER_IDS.slice());
+
+/** The basket id of a dot count ("d2"), and back. */
+export const dotsBasket = (n) => `d${n}`;
+export const dotsOf = (basket) => (/^d[1-3]$/.test(basket) ? Number(basket.slice(1)) : null);
+
+/**
+ * A Wissel round: { tier: 't4', kind: 'switch', colours: [c, c], dots: [a, b], halves: [colour half, dots half] }.
+ * Each half is a sorting round as `dropEgg` knows it ({ rule, baskets, eggs: [basket], looks: [{ colour, dots }] }):
+ * the colour half's baskets are the colours, the dots half's are `dotsBasket(n)`, in the same places (left, right).
+ * Each half holds every colour with every count once, shuffled, so in the dots half two eggs go where their colour
+ * would not (the switch is real) and two where it would.
+ */
+export function makeSwitchRound(seed) {
+  const rand = rng(seed);
+  const colours = shuffle(WISSEL_COLOUR_IDS.slice(), rand);
+  const dots = WISSEL_DOTS[Math.floor(rand() * WISSEL_DOTS.length)].slice(); // fewer dots on the left, as a child counts
+  const looks = () => shuffle(colours.flatMap((colour) => dots.map((n) => ({ colour, dots: n }))), rand);
+  const a = looks();
+  let b = looks();
+  // the dots half never starts with the same egg the colour half ended with (it would look as if nothing changed)
+  while (b[0].colour === a[a.length - 1].colour && b[0].dots === a[a.length - 1].dots) b = looks();
+  return {
+    tier: WISSEL,
+    kind: 'switch',
+    colours,
+    dots,
+    halves: [
+      { rule: 'colour', baskets: colours.slice(), eggs: a.map((l) => l.colour), looks: a },
+      { rule: 'dots', baskets: dots.map(dotsBasket), eggs: b.map((l) => dotsBasket(l.dots)), looks: b },
+    ],
+  };
+}
+
+/** Where egg `k` of the dots half would go by the old rule (its colour's place): a basket of the dots half. */
+export function oldRuleBasket(round, k) {
+  const look = round.halves[1].looks[k];
+  return round.halves[1].baskets[round.colours.indexOf(look.colour)];
+}
+
+/** The state of a Wissel round: the half (0, 1), that half's sorting state, the mistakes of the first half kept,
+ *  whether the free try after the switch was used and on which egg (`graceK`: its progress dot stays a good one). */
+export function startSwitch(round) {
+  return { half: 0, st: startSort(round.halves[0]), before: 0, graceUsed: false, graceK: null };
+}
+
+/**
+ * Egg `k` of the half now let go in `basket`: `dropEgg`'s answer, plus `grace` (the first drop by the old rule after
+ * the switch: not counted) and `oldRule` (it went where its colour would have gone).
+ */
+export function dropSwitch(round, sw, k, basket) {
+  const half = round.halves[sw.half];
+  const r = dropEgg(half, sw.st, k, basket);
+  const oldRule = sw.half === 1 && !r.right && basket === oldRuleBasket(round, k);
+  if (oldRule && r.counted && !sw.graceUsed) {
+    // the first drop by the old rule costs nothing: the egg's try is kept (so it is not asked again), the count not
+    return { ...r, st: undefined, sw: { ...sw, st: { ...r.st, mistakes: r.st.mistakes - 1 }, graceUsed: true, graceK: k }, counted: false, grace: true, oldRule };
+  }
+  return { ...r, st: undefined, sw: { ...sw, st: r.st }, grace: false, oldRule };
+}
+
+/** The half now done: on to the dots half (the switch), keeping the mistakes so far. */
+export function switchRule(round, sw) {
+  if (sw.half !== 0 || !sorted(sw.st)) return sw;
+  return { half: 1, st: startSort(round.halves[1]), before: sw.st.mistakes, graceUsed: false, graceK: null };
+}
+
+/** Mistakes in the whole round. */
+export const switchMistakes = (sw) => sw.before + sw.st.mistakes;
+/** Both halves done? */
+export const switchDone = (sw) => sw.half === 1 && sorted(sw.st);
