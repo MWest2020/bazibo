@@ -694,9 +694,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (which animal do you hear, real CC0 recordings since 27 Dec 2026 ([sound credits](sound-credits.md)); with the sound off its shadow; age 3 free;
   [Boerderijgeluiden](../games/geluiden.md)). Off: no tile, its section as before, its Plannen / Roadmap line hidden.
   Smoke parts `wiebijwie_flow` and `geluiden_flow` (each off and on).
-  `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (4-5 which
-  tool the bed needs, 5-6 which bed needs this tool, 6-7 a vegetable's pictures in order; a finished round grows Groeiend
-  plantje of diertje a step; 4-5 free; [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
+  `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (which
+  tool the bed needs, which bed needs this tool, a vegetable's pictures in order, mixed in three rounds per age since
+  Mark's test of 27 Dec 2026; a finished round grows Groeiend plantje of diertje a step; 4-5 free;
+  [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
   Route in Puzzels (the tractor's route past the cow for milk, the dairy for cheese or ice cream and on to a happy child,
   the stops in order, through every gate from 5 by 5 up, on fields of 4 by 4 to 7 by 7, every field proved solvable
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /
