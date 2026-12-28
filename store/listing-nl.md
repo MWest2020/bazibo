@@ -21,7 +21,7 @@ Kinderspelletjes vanaf 3 jaar, zonder reclame: puzzels, letters, klok kijken.
 
 ## Promotietekst, alleen App Store (170)
 
-Nieuw: Zoek de verschillen, Glijhockey en Voorlezen (als optie). Meer dan 50 spellen, zoals Bubbels schieten, Paartjes en Legpuzzel. Vanaf 3 jaar, geen reclame.
+Nieuw: het beginscherm in elf onderdelen, en jij kiest welke je kind ziet. Meer dan 50 spellen, zoals Bubbels schieten en Legpuzzel. Geen reclame, geen tracking.
 
 ## Trefwoorden, alleen App Store (100, komma's zonder spaties)
 
@@ -82,11 +82,11 @@ ACTIE
 GEMAAKT VOOR KINDEREN
 • Elke kleur heeft een eigen symbool of patroon, ook voor kleurenblinde kinderen.
 • Grote knoppen, korte teksten. De app volgt de toesteltaal, of kies zelf.
-• Voorlezen, als optie: staat uit, een ouder zet het aan bij Instellingen › Voor ouders. Een luidsprekerknop leest de uitleg voor, met een eigen stem (Pim, of de Vlaamse Nathalie). Er wordt niets verstuurd.
+• Voorlezen, als optie: staat uit, een ouder zet het aan bij Instellingen › Voor ouders. Een luidsprekerknop leest de uitleg voor, met een eigen stem. Er wordt niets verstuurd.
 
 GEEN RECLAME, GEEN TRACKING
 • Geen advertenties, geen account en geen trackers: de app verzamelt niets over je kind. PEGI 3.
-• Elk spel heeft een gratis deel. Eén keer betalen opent alles, ook latere spellen, plus eindeloos nieuwe puzzels, mandala's en rondes. Geen abonnement. Kopen kan alleen na een vraag voor ouders.
+• Elk spel heeft een gratis deel. Eén keer betalen opent alles, ook latere spellen, plus eindeloos nieuwe puzzels, mandala's en rondes. Geen abonnement. Kopen en links naar buiten de app: alleen na een vraag voor ouders.
 
 Privacy en plannen: https://bazibo.nl
 Open source (MIT): https://github.com/MWest2020/bazibo
