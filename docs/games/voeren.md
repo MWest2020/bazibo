@@ -89,6 +89,21 @@ What the game practises, as the [executive function guideline](../reference/exec
   Every animal's outline is as heavy as every other's on the buttons (`animalSvg` multiplies an animal's stroke widths by
   its box height over the cow's, `LINE_REF`; Boerderijgeluiden draws its animals with it too). The pen's big animal and
   Boerderijgeluiden's shadow take `{ lines: false }`: their stylesheet sets one 3 px line (non-scaling stroke).
+- **One size table** (Mark's mail of 28 Dec 2026: "animal sizes bit weird: a sheep is smaller than a rabbit or hen"):
+  `ANIMAL_SIZE` in `art.js` says how tall each farm animal stands beside the others (horse 100, cow 92, sheep 80, dog 74,
+  cat 64, hen 62, rabbit 60, duck 58; closer together than in life, so a hen keeps its face on a small button).
+  `animalSvg` / `animalBox` / `faceSvg` take `among`: the animals shown together get one box shape as big as the biggest
+  of them, so in boxes of the same size each one stands at its size, feet on the bottom. The 4-5 buttons draw by the
+  question's animals; the pen's animal (3-4, 5-7) and 4-5's big animal by the whole farm (`FARM_SET`), so a hen in the
+  pen stands smaller beside the trough than the cow; the end card's single animal fills its box as before.
+  Boerderijgeluiden's buttons use the same table. Wie hoort bij wie? (live) keeps its cards: one animal per card,
+  a young one smaller than its mother.
+- The barn behind the pen: the hayloft's window sits inside the gable, clear of the roof's inner line (Mark's mail of
+  28 Dec 2026: "the inner window ... crossed the roof"; tested).
+- Desktops and tall screens, 3-4 (Mark's mail of 28 Dec 2026: "ages 3-4 has a large space between header and game"): the
+  pen grows with the room (`container-type: size` on the scene: as wide as 0.76 of its height, 380 px at least, the
+  scene's width at most), so there is no empty band above it; 5-7's scene is no taller than its pen (500 px), the room
+  left over under Klaar.
 - Six rounds of six questions per age; the dots under the line count them. Stars count mistakes only (once per
   question): three without, two with one or two, one with more. The end card offers the next round, again and the
   rounds; never a new round by itself.

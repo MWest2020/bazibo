@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs';
 import { ANIMALS, ANIMAL_IDS, FOODS, UNITS, UNIT_FOOD, TIERS, TIER_IDS, BOWLS } from '../web/games/voeren/data.js';
 import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER, NEXT_MS, nextDelay, EAT_MS, dishOf, perRowIn, BOWL_FIT, meetPoint, heapLayout, heapBottoms, HEAP_ROWS, PITCH_MIN } from '../web/games/voeren/rules.js';
 import { meta } from '../web/games/voeren/meta.js';
-import { allArt, animalSvg, FACE, faceSvg, animalBox, bowlFrontSvg, bowlBackSvg, bowlSvg, footWide, footTall, footBox } from '../web/games/voeren/art.js';
+import { allArt, animalSvg, FACE, faceSvg, animalBox, ANIMAL_SIZE, FARM_SET, farmBackdropSvg, bowlFrontSvg, bowlBackSvg, bowlSvg, footWide, footTall, footBox } from '../web/games/voeren/art.js';
 import { FARM_FRAMES } from '../web/games/speelplek/farm-art.js';
 import { GARDEN_FRAMES } from '../web/games/tuintje/garden-art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -333,4 +333,61 @@ test('the heap rests: each thing above the front row on the highest drawing unde
       for (const j of under) assert.ok(top(j) <= foot + 0.2, `${seed}: ${items[i]}'s button over ${items[j]}'s drawing`);
     });
   }
+});
+
+// Mark's mail of 28 Dec 2026: "animal sizes bit weird: a sheep is smaller than a rabbit or hen".
+test('one size table: sheep over hen and rabbit, cow over sheep; drawn among others, each animal stands at its size', () => {
+  const S = ANIMAL_SIZE;
+  for (const a of [...ANIMAL_IDS, 'varken']) assert.ok(S[a] > 0, `${a} in the table`);
+  assert.ok(S.paard > S.koe && S.koe > S.schaap, 'horse > cow > sheep');
+  for (const small of ['kip', 'konijn', 'eend', 'kat']) assert.ok(S.schaap > S[small], `sheep > ${small}`);
+  assert.ok(S.hond > S.kat && S.kat >= S.kip, 'dog > cat >= hen');
+  for (const [mother, young] of [['koe', 'kalf'], ['schaap', 'lam'], ['varken', 'big'], ['paard', 'veulen'], ['kip', 'kuiken'], ['eend', 'eendje']]) assert.ok(S[mother] > S[young], `${mother} > ${young}`);
+  assert.deepEqual([...FARM_SET].sort(), [...ANIMAL_IDS].sort(), 'the pen\'s scale: every animal of the game');
+  // in boxes of the same size on screen (xMidYMax meet), how tall each animal is drawn, as a part of its box's height
+  const shown = (a, among) => {
+    const [, , w, h] = animalBox(a, among).vb;
+    const fr = FARM_FRAMES[a] || GARDEN_FRAMES[a];
+    const k = Math.min(1 / w, 1 / h); // a square box: the drawing scaled by the tighter side
+    return (fr[3] - fr[1]) * k;
+  };
+  const sets = [['schaap', 'konijn', 'kip'], ['koe', 'schaap', 'eend'], ['paard', 'kat', 'kip'], FARM_SET];
+  for (const set of sets) {
+    for (const a of set) for (const b of set) {
+      if (S[a] > S[b]) assert.ok(shown(a, set) > shown(b, set), `${set}: ${a} drawn taller than ${b}`);
+    }
+    // same viewBox shape for all of them, so equal boxes on screen draw them at one scale; feet on the bottom
+    const shapes = set.map((a) => { const [, , w, h] = animalBox(a, set).vb; return +(w / h).toFixed(4); });
+    assert.equal(new Set(shapes).size, 1, `${set}: one shape of box`);
+    for (const a of set) {
+      const [x, y, w, h] = animalBox(a, set).vb;
+      const fr = FARM_FRAMES[a] || GARDEN_FRAMES[a];
+      assert.ok(x <= fr[0] && x + w >= fr[2] && y <= fr[1] && +(y + h).toFixed(6) === 2, `${a}: the whole drawing inside, feet near the bottom`);
+      assert.equal(animalSvg(a, '', { among: set }).match(/viewBox="([^"]+)"/)[1], animalBox(a, set).vb.map((v) => +v.toFixed(2)).join(' '));
+      assert.equal(faceSvg(a, 'happy', '', { among: set }).match(/viewBox="([^"]+)"/)[1], animalBox(a, set).vb.map((v) => +v.toFixed(2)).join(' '), `${a}: the face on the animal drawn at its size`);
+    }
+  }
+  // alone (an end card): its own box, as before
+  assert.deepEqual(animalBox('kip', ['kip']).vb, animalBox('kip').vb);
+  // the glue: the buttons by the question's animals, the pen's and the big animal by the whole farm
+  const src = readFileSync(new URL('../web/games/voeren/voeren.js', import.meta.url), 'utf8');
+  assert.ok(src.includes("animalSvg(a, '', { among: x.options })"));
+  assert.equal((src.match(/among: FARM_SET/g) || []).length, 4, 'the pen\'s animal, the big animal and their faces');
+  assert.equal((src.match(/animalBox\([^()]*(\(\))?[^()]*, FARM_SET\)/g) || []).length, 3, 'where the mouth and eye are: the same boxes');
+  const gl = readFileSync(new URL('../web/games/geluiden/geluiden.js', import.meta.url), 'utf8');
+  assert.ok(gl.includes("animalSvg(a, '', { among: q().options })"), 'Boerderijgeluiden\'s buttons by the same table');
+});
+
+// Mark's mail of 28 Dec 2026: "the inner window of feed the animal ages 5-6 crossed the roof".
+test('the barn: the hayloft window wholly inside the gable, clear of the roof\'s inner line', () => {
+  const svg = farmBackdropSvg();
+  const gable = svg.match(/<path d="M([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)L([\d.]+) ([\d.]+)Z" fill="#e5604d"/).slice(1).map(Number);
+  const [lx, ly, ax, ay, rx] = gable;
+  const win = svg.match(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)" fill="none" stroke="#fff6e0" stroke-width="3"\/>/).slice(1).map(Number);
+  const [wx, wy, ww, wh] = win;
+  const out = 1.5 + 0.9; // half the trim's line and half the gable's
+  const top = wy - out;
+  const half = ((ax - lx) * (top - ay)) / (ly - ay); // the gable's half width at the window's top
+  assert.ok(wx - out > ax - half && wx + ww + out < ax + (rx - ax) * ((top - ay) / (ly - ay)), `the window's top corners inside the gable (${wx}..${wx + ww} at ${top}, gable ${ax - half}..${ax + half})`);
+  assert.ok(wy + wh + out < ly, 'its sill above the wall');
 });

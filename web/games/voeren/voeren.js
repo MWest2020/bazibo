@@ -15,7 +15,7 @@
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS } from './data.js';
 import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight, heapSpots, nextDelay, dishOf, perRowIn, meetPoint, heapLayout, heapBottoms } from './rules.js';
-import { animalSvg, foodSvg, troughSvg, troughBackSvg, troughFrontSvg, bowlSvg, bowlBackSvg, bowlFrontSvg, faceSvg, animalBox, FACE, footWide, footBox, farmBackdropSvg, countSignSvg, howSvg } from './art.js';
+import { animalSvg, foodSvg, troughSvg, troughBackSvg, troughFrontSvg, bowlSvg, bowlBackSvg, bowlFrontSvg, faceSvg, animalBox, FACE, FARM_SET, footWide, footBox, farmBackdropSvg, countSignSvg, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -249,7 +249,7 @@ export function createVoeren(shell) {
         b.dataset.zone = a;
         b.dataset.dish = dishOf(a);
         // the face over the animal (faceSvg: glad as it eats, "nee, dank je"), empty until it is chosen
-        b.innerHTML = `<span class="vo-animal-art">${animalSvg(a)}<span class="vo-face"></span></span><span class="vo-trough-art">${dishArt(a)}</span><span class="vo-name"></span>`;
+        b.innerHTML = `<span class="vo-animal-art">${animalSvg(a, '', { among: x.options })}<span class="vo-face"></span></span><span class="vo-trough-art">${dishArt(a)}</span><span class="vo-name"></span>`;
         b.addEventListener('click', () => {
           if (wasDrag(b)) return;
           choose(a);
@@ -268,7 +268,7 @@ export function createVoeren(shell) {
       const long = x.kind === 'count';
       const bowl = bowlOf(x.animal);
       pen.dataset.dish = dishOf(x.animal);
-      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal, '', { lines: false }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}<span class="vo-face"></span></span><span class="vo-trough${bowl ? ` vo-bowl vo-bowl-${bowl}` : ''}"><span class="vo-trough-art">${bowl ? bowlBackSvg(bowl, long) : troughBackSvg(long)}</span><span class="vo-in" aria-hidden="true"></span><span class="vo-trough-front">${bowl ? bowlFrontSvg(bowl, long) : troughFrontSvg(long)}</span>${long ? `<span class="vo-sign" role="img"></span><button type="button" class="vo-take"></button>` : ''}</span>`;
+      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal, '', { lines: false, among: FARM_SET }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}<span class="vo-face"></span></span><span class="vo-trough${bowl ? ` vo-bowl vo-bowl-${bowl}` : ''}"><span class="vo-trough-art">${bowl ? bowlBackSvg(bowl, long) : troughBackSvg(long)}</span><span class="vo-in" aria-hidden="true"></span><span class="vo-trough-front">${bowl ? bowlFrontSvg(bowl, long) : troughFrontSvg(long)}</span>${long ? `<span class="vo-sign" role="img"></span><button type="button" class="vo-take"></button>` : ''}</span>`;
       // counting: the trough (or bowl) is one button that takes the last one put in out again (as Eieren rapen's basket;
       // the review of #627: what lies in it is a heap to look at, too close together for a button each)
       pen.querySelector('.vo-take')?.addEventListener('click', takeOut);
@@ -444,10 +444,10 @@ export function createVoeren(shell) {
     if (!btn) return;
     btn.classList.add('eat');
     const face = btn.querySelector('.vo-face');
-    if (face) face.innerHTML = faceSvg(animal, 'happy');
+    if (face) face.innerHTML = faceSvg(animal, 'happy', '', { among: q()?.options });
     const card = $('#vo-scene .vo-card');
     const svgEl = bigAnimal(animal, 'happy');
-    const ab = animalBox(animal);
+    const ab = animalBox(animal, FARM_SET);
     if (still() || !card || !svgEl || !ab) return;
     const src = from || card.querySelector('.vo-card-art').getBoundingClientRect();
     if (!src.width) return;
@@ -475,7 +475,7 @@ export function createVoeren(shell) {
     const btn = $(`#vo-options [data-zone="${CSS.escape(animal)}"]`);
     if (!btn) return;
     const face = btn.querySelector('.vo-face');
-    if (face) face.innerHTML = faceSvg(animal, 'bah');
+    if (face) face.innerHTML = faceSvg(animal, 'bah', '', { among: q()?.options });
     btn.classList.remove('bah');
     void btn.offsetWidth;
     btn.classList.add('bah');
@@ -493,7 +493,7 @@ export function createVoeren(shell) {
     el.className = `vo-react ${mood === 'happy' ? 'eat' : 'bah'}`;
     el.dataset.animal = animal;
     el.setAttribute('aria-hidden', 'true');
-    el.innerHTML = `<span class="vo-react-art">${animalSvg(animal, '', { lines: false }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}<span class="vo-face">${faceSvg(animal, mood, '', { px: true, bottom: true })}</span></span>`;
+    el.innerHTML = `<span class="vo-react-art">${animalSvg(animal, '', { lines: false, among: FARM_SET }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}<span class="vo-face">${faceSvg(animal, mood, '', { px: true, bottom: true, among: FARM_SET })}</span></span>`;
     scene.appendChild(el);
     return el.querySelector('.vo-react-art > svg');
   }
@@ -501,7 +501,7 @@ export function createVoeren(shell) {
   /** 3-4 and 5-7, a right answer: the pen's animal glad (its eye closed in a smile, a smile), as long as the line stays. */
   function glad() {
     const box = $('#vo-scene .vo-pen .vo-face');
-    if (box && q()) box.innerHTML = faceSvg(q().animal, 'happy', '', { px: true, bottom: true });
+    if (box && q()) box.innerHTML = faceSvg(q().animal, 'happy', '', { px: true, bottom: true, among: FARM_SET });
   }
 
   function dropBites() {
@@ -746,7 +746,7 @@ export function createVoeren(shell) {
         // where the pen animal's eye is on the screen (y), for the heap's height in the smoke test
         eyeY: () => {
           const svgEl = $('#vo-scene .vo-pen .vo-animal-art.big > svg');
-          const ab = q() && animalBox(q().animal);
+          const ab = q() && animalBox(q().animal, FARM_SET);
           return svgEl && ab ? meetPoint(ab.vb, svgEl.getBoundingClientRect(), FACE[q().animal].eye, true)[1] : null;
         },
         // 4-5: every animal big in the farm in turn: its mouth (x) and the food card's left edge, then gone again
@@ -756,7 +756,7 @@ export function createVoeren(shell) {
           const out = {};
           for (const a of Object.keys(FACE)) {
             const svgEl = bigAnimal(a, 'happy');
-            out[a] = [meetPoint(animalBox(a).vb, svgEl.getBoundingClientRect(), FACE[a].mouth, true)[0], card.getBoundingClientRect().left];
+            out[a] = [meetPoint(animalBox(a, FARM_SET).vb, svgEl.getBoundingClientRect(), FACE[a].mouth, true)[0], card.getBoundingClientRect().left];
           }
           $('#vo-scene .vo-react')?.remove();
           return out;

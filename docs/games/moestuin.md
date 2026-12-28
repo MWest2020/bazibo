@@ -90,6 +90,10 @@ not read sees what the bed is for; after a placed card the line asks for the nex
 (the same vegetables at the same stages, `gardenKey`, tested); the harvest lifts the vegetable less high (it comes out of
 the soil and goes into the basket).
 
+**Mark's mail of 28 Dec 2026** ("should be below each other with sets of three, four is ok; otherwise the empty spot
+looks off"): an order step's three numbered places stand one under the other (`.ms-row[data-n="3"]`), four stay two by
+two; on short landscape screens three pictures to tap stand in one row of three (four two by two).
+
 ## Screen readers and keyboard
 
 The bed is a picture named for its vegetable and stage ("Bedje met kool: gezaaid"), every tool, bed and card a real

@@ -41,6 +41,14 @@
 /* the pen: the farm behind (farmBackdropSvg, Speelplek's style: sky, barn, fence, meadow), the animal and its trough
    standing on the grass in front of it */
 .vo-pen { position: relative; isolation: isolate; width: min(100%, 380px); height: 100%; max-height: 500px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: 8px 8px 14px; }
+/* 3-4 on desktops and tall screens (Mark's mail of 28 Dec 2026: "ages 3-4 has a large space between header and game, like
+   at least 30% of the screen"): the pen grows with the room it has, never a fixed 380 x 500 at the bottom of an empty
+   stage. As wide as 0.76 of its height (the phone's pen's shape), at least 380 px, at most the scene's width; as tall as
+   the scene. Phones keep their pen (366 px wide: the scene's width). 5-7: the scene no taller than its pen, the room
+   left over under Klaar (the heap is laid by px: heapSpots). */
+.vo-scene.vo-k-food { container-type: size; }
+.vo-k-food .vo-pen { width: min(100cqw, max(380px, 76cqh)); max-height: none; }
+.vo-scene.vo-k-count { max-height: 500px; }
 .vo-bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .vo-bg svg { width: 100%; height: 100%; display: block; }
 /* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger

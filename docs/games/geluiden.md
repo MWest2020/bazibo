@@ -63,6 +63,9 @@ What the game practises, as the [executive function guideline](../reference/exec
   six). Those ids are retired: they open nothing, and their stars stay in the save untouched (the set's ids are new,
   `s1-1` to `s1-4`, so a star never moves to another round).
 
+- The animals on the buttons stand at their size among each other (Dieren voeren's `ANIMAL_SIZE`, Mark's mail of 28 Dec
+  2026: "a sheep is smaller than a rabbit or hen"): a horse taller than a cat, a sheep taller than a hen.
+
 - **Ik hoor niets** (the review of #604: a phone on silent mutes the calls without the app's setting): a button under
   the stage, with the sound on, turns this round into the shadow variant; the sound setting stays as it is. The how-to card
   says the shadow version when the sound is off. The shadow is one solid navy-grey (the same over sky and grass) on a

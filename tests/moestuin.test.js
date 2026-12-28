@@ -255,3 +255,13 @@ test('the farmer (Mark: "Ook een blije boer kan mooi werken."): Blokje in a sun 
   // never sad or cross: only cheer and a puzzled tilt
   assert.deepEqual([...new Set(src.match(/react\('(\w+)'\)/g))].sort(), ["react('cheer')", "react('puzzled')"]);
 });
+
+// Mark's mail of 28 Dec 2026: "should be below each other with sets of three, four is ok; otherwise the empty spot looks off".
+test('an order step: three places one under the other, four two by two; sideways three pictures in a row', () => {
+  const src = readFileSync(new URL('../web/games/moestuin/moestuin.js', import.meta.url), 'utf8');
+  assert.ok(src.includes('row.dataset.n = String(s.cards.length);'));
+  assert.ok(src.includes("opts.dataset.n = s?.kind === 'order' ? String(s.cards.length) : '';"));
+  const css = readFileSync(new URL('../web/games/moestuin/moestuin.css', import.meta.url), 'utf8');
+  assert.match(css, /\.ms-k-order \.ms-row\[data-n="3"\] \{ grid-template-columns: auto; \}/);
+  assert.match(css, /\.ms-options\.ms-k-order\[data-n="3"\] \{ grid-template-columns: repeat\(3, minmax\(0, 1fr\)\); \}/);
+});
