@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { KERST_WINDOW, inKerstWindow, cleanKerst, kerstOffered, kerstOn, snowScreen, flakeCount, FLAKES, flakes, seeded } from '../web/js/kerst.js';
+import { KERST_WINDOW, inKerstWindow, cleanKerst, kerstOffered, kerstOn, snowScreen, flakeCount, FLAKES, flakes, seeded, REST_MS, restAfterIdle } from '../web/js/kerst.js';
 import { CRYSTAL, LOGO_CAP, TREE, garlandSvg } from '../web/js/kerst-layer.js';
 import { RELEASE, TEST, resolveFlags, released } from '../web/js/release.js';
 import { sceneSvg } from '../web/games/tuintje/art.js';
@@ -318,4 +318,80 @@ test('on a classroom display (groot.css) the clip, the bank and the sections\' s
   assert.match(layer, /const scale = \(\) => uiScale\(win\);/);
   assert.match(layer, /new RO\(\(\) => onResize\(\)\)/);
   assert.match(layer, /watch\?\.disconnect\(\);/);
+});
+
+// ---------- Rustige sneeuw ('kerst-rustig'; docs/reference/android-vitals.md) ----------
+
+/** A clock of our own: later() queues, tick(ms) runs what is due. */
+function fakeClock() {
+  let now = 0;
+  let id = 0;
+  const due = new Map();
+  return {
+    later: (fn, ms) => (due.set(++id, { at: now + ms, fn }), id),
+    cancel: (k) => due.delete(k),
+    tick(ms) {
+      now += ms;
+      for (const [k, d] of [...due].sort((a, b) => a[1].at - b[1].at)) if (d.at <= now) (due.delete(k), d.fn());
+    },
+    pending: () => due.size,
+  };
+}
+
+test('rustige sneeuw: rests a minute after the last touch, wakes on the next, and never twice', () => {
+  assert.equal(REST_MS, 60000);
+  const c = fakeClock();
+  const log = [];
+  const r = restAfterIdle({ onRest: () => log.push('rest'), onWake: () => log.push('wake'), later: c.later, cancel: c.cancel });
+  c.tick(59999);
+  assert.deepEqual(log, [], 'not before a minute');
+  r.poke(); // a touch at 59.999 s starts the minute again
+  c.tick(59999);
+  assert.deepEqual(log, []);
+  c.tick(1);
+  assert.deepEqual(log, ['rest']);
+  assert.equal(r.resting(), true);
+  c.tick(600000);
+  assert.deepEqual(log, ['rest'], 'one rest, no timer left running');
+  assert.equal(c.pending(), 0);
+  r.poke();
+  assert.deepEqual(log, ['rest', 'wake']);
+  r.poke();
+  assert.deepEqual(log, ['rest', 'wake'], 'a second touch wakes nothing');
+  assert.equal(c.pending(), 1, 'one timer, never more');
+  c.tick(REST_MS);
+  assert.deepEqual(log, ['rest', 'wake', 'rest']);
+});
+
+test('rustige sneeuw: stop() leaves no timer and ignores later touches', () => {
+  const c = fakeClock();
+  const log = [];
+  const r = restAfterIdle({ ms: 1000, onRest: () => log.push('rest'), onWake: () => log.push('wake'), later: c.later, cancel: c.cancel });
+  r.stop();
+  assert.equal(c.pending(), 0);
+  r.poke();
+  c.tick(5000);
+  assert.deepEqual(log, []);
+});
+
+test("rustige sneeuw: every platform with 'kerst-rustig', the snow off the page while it rests, all undone on unmount", () => {
+  assert.equal(RELEASE['kerst-rustig'], 'test', 'not for players before Mark says so');
+  const main = read('web/js/main.js');
+  assert.match(main, /if \(!isOn\('kerst-rustig'\)\) return 0;/);
+  assert.match(main, /if \(TESTING && typeof window\.__baziboKerstRestMs === 'number'\) return window\.__baziboKerstRestMs;/, 'the short rest only with ?test');
+  assert.match(main, /if \(TESTING && typeof window\.__baziboKerstRestMs === 'number'\) return window\.__baziboKerstRestMs;\n  return REST_MS;\n\};/, 'every platform (Mark, 28 Dec 2026)');
+  assert.doesNotMatch(main.slice(main.indexOf('const kerstRestMs'), main.indexOf('function renderKerst')), /getPlatform|TEST_ON/, 'no platform left out');
+  assert.match(main, /m\.mountKerst\(\{[^}]*restMs: kerstRestMs\(\)/);
+  const layer = read('web/js/kerst-layer.js');
+  assert.match(layer, /restMs = 0 \}/, 'off unless asked');
+  assert.match(layer, /const rest = restMs > 0\n/, 'also when it mounts with reduced motion: setCount() may bring flakes later');
+  assert.match(layer, /if \(snowScreen\(name\)\) rest\?\.poke\(\);/, 'a new screen wakes it');
+  assert.match(layer, /onRest: \(\) => root\.classList\.add\('kerst-rest'\)/);
+  assert.match(layer, /onWake: \(\) => root\.classList\.remove\('kerst-rest'\)/);
+  assert.match(layer, /removeEventListener\(e, poke, \{ capture: true \}\)/);
+  assert.match(layer, /rest\?\.stop\(\);/);
+  assert.match(layer, /root\.classList\.remove\('kerst', 'kerst-paused', 'kerst-rest'\)/);
+  const css = read('web/css/style.css');
+  assert.match(css, /html\.kerst-rest #kerst-snow \{[^}]*display: none;/, 'off the page: no frames drawn for it');
+  assert.match(css, /html\.kerst-rest #kerst-floor \{ animation-play-state: paused; \}/);
 });

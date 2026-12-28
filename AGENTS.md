@@ -426,6 +426,10 @@ board or artwork:
   missing from the service worker's `ASSETS`). Run `tools/git-setup.sh` once per clone. In `sw.js`
   never await a reload inside `activate`, and keep the update handshake
   ([everyday changes](docs/how-to/everyday-changes.md)).
+- Seasonal or animated themes (Kerstsfeer and the like; Mark, 28 Dec 2026: "dit moeten we altijd in het achterhoofd
+  hebben. Op elk platform."): they idle when nobody touches the screen (no continuous full-screen redraw:
+  `restAfterIdle` in `web/js/kerst.js`), stand still with reduced motion, and their GPU and redraw cost is measured on
+  the website, Android and iOS before they go live ([Android vitals](docs/reference/android-vitals.md#seasonal-and-animated-themes-the-rule)).
 - Rules live in pure, tested modules. Levels, puzzles, maps and word pairs come
   only from their generators (`npm run puzzles`, `tools/gen-levels.mjs`, `tools/gen-schenken.mjs`,
   `tools/gen-kaart.mjs`, `tools/gen-word-pairs.mjs`, `tools/gen-word-pairs-de.mjs`, `tools/gen-word-pairs-fr.mjs`), never hand-edited; keep a tool's output byte for

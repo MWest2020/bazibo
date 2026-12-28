@@ -4,11 +4,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
-import { ANIMALS, TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, MAX_TRIES, fixedRound, makeRound, startQuestion, tryChoice, starsFor } from '../web/games/geluiden/rules.js';
+import { ANIMALS, TIER_IDS, SET, ROUND_IDS, ROUND_LEN, MAX_TRIES, fixedRound, makeSet, nextRoundId, roundNumber, startQuestion, tryChoice, starsFor } from '../web/games/geluiden/rules.js';
 import { SOUND_ANIMALS, LENGTHS, FILES, SOUND_BASE } from '../web/games/geluiden/sounds.js';
 import { assets } from '../tools/sw-version.mjs';
 import { meta } from '../web/games/geluiden/meta.js';
 import { allArt } from '../web/games/geluiden/art.js';
+import { shadowSvg, SHADOW_EXTRA } from '../web/games/geluiden/shadow-art.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { LOADERS } from '../web/js/game-loaders.js';
@@ -18,18 +19,61 @@ import '../web/games/geluiden/strings.js';
 
 const read = (f) => readFileSync(new URL(`../web/games/geluiden/${f}`, import.meta.url), 'utf8');
 
-test('every animal has its own call; every round asks ROUND_LEN, never the same twice in a row, the answer among the options', () => {
+const SEEDS = 400;
+/** The menu's set and SEEDS generated sets: [label, rounds]. */
+const sets = () => [['menu', ROUND_IDS.map((id) => fixedRound(id))], ...Array.from({ length: SEEDS }, (_, k) => [`seed ${k + 1}`, makeSet({ seed: k + 1 })])];
+
+test('every animal has its own call; every round asks ROUND_LEN, its own animals the options, the answer among them', () => {
   assert.deepEqual([...SOUND_ANIMALS].sort(), [...ANIMALS].sort());
   for (const a of ANIMALS) assert.ok(LENGTHS[a] > 0.3 && LENGTHS[a] <= 2.3, a);
-  for (const tier of TIER_IDS) for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
-    const round = fixedRound(`${tier}-${r}`);
-    assert.equal(round.questions.length, ROUND_LEN);
-    round.questions.forEach((q, k) => {
-      assert.equal(q.options.length, TIERS[tier].options);
-      assert.equal(new Set(q.options).size, q.options.length);
+  assert.deepEqual([...new Set(SET.flatMap((r) => r.animals))].sort(), [...ANIMALS].sort(), 'the set uses every animal');
+  for (const [label, rounds] of sets()) rounds.forEach((round, k) => {
+    assert.equal(round.id, SET[k].id, label);
+    assert.equal(round.questions.length, ROUND_LEN, label);
+    for (const q of round.questions) {
+      assert.deepEqual([...q.options].sort(), [...SET[k].animals].sort(), `${label} ${round.id}`);
       assert.ok(q.options.includes(q.animal));
-      if (k) assert.notEqual(q.animal, round.questions[k - 1].animal);
+    }
+  });
+});
+
+test('one set that grows: 3, then 4, 5 and 6 animals, each round with its own animals, in the age lines in order', () => {
+  assert.deepEqual(SET.map((r) => r.animals.length), [3, 4, 5, 6]);
+  assert.deepEqual(ROUND_IDS, ['s1-1', 's1-2', 's1-3', 's1-4']);
+  assert.deepEqual(SET.map((r) => r.tier), ['t1', 't2', 't3', 't3']);
+  assert.deepEqual(SET.map((r) => TIER_IDS.indexOf(r.tier)), [...SET.map((r) => TIER_IDS.indexOf(r.tier))].sort(), 'the age lines in order');
+  for (const r of SET) assert.equal(new Set(r.animals).size, r.animals.length, r.id);
+  // the second round shares no animal with the first; every later round brings animals the round before did not have
+  assert.equal(SET[1].animals.filter((a) => SET[0].animals.includes(a)).length, 0);
+  for (let k = 1; k < SET.length; k++) assert.ok(SET[k].animals.filter((a) => !SET[k - 1].animals.includes(a)).length >= 2, SET[k].id);
+  assert.deepEqual(ROUND_IDS.map(nextRoundId), ['s1-2', 's1-3', 's1-4', null]);
+  assert.deepEqual(ROUND_IDS.map(roundNumber), [1, 2, 3, 4]);
+  // the retired ids of Dec 26-28 (six random rounds per age) open nothing; their stars stay in the save untouched
+  for (const id of ['t1-1', 't2-3', 't3-6']) assert.equal(fixedRound(id), null, id);
+});
+
+test('never the same animal twice in a row, also from one round to the next', () => {
+  for (const [label, rounds] of sets()) {
+    const seq = rounds.flatMap((r) => r.questions.map((q) => q.animal));
+    seq.forEach((a, k) => k && assert.notEqual(a, seq[k - 1], `${label}: question ${k + 1}`));
+  }
+});
+
+test('a balanced spread: in the set every animal asked equally often, in a round every animal asked, none more than its share', () => {
+  const even = (SET.length * ROUND_LEN) / ANIMALS.length;
+  assert.equal(even, 3);
+  for (const [label, rounds] of sets()) {
+    const all = {};
+    rounds.forEach((round, k) => {
+      const n = {};
+      for (const q of round.questions) n[q.animal] = (n[q.animal] || 0) + 1;
+      for (const a of SET[k].animals) {
+        assert.ok(n[a] >= 1, `${label} ${round.id}: ${a} never asked`);
+        assert.ok(n[a] <= Math.ceil(ROUND_LEN / SET[k].animals.length), `${label} ${round.id}: ${a} ${n[a]} times`);
+        all[a] = (all[a] || 0) + n[a];
+      }
     });
+    for (const a of ANIMALS) assert.equal(all[a], even, `${label}: ${a} ${all[a]} times`);
   }
 });
 
@@ -92,19 +136,22 @@ test('every sound file: one per animal, a small mono MP3 as long as LENGTHS, in 
   }
 });
 
-test('the shell knows it: in GAMES, a loader, back to its menu, the sound setting, free at 3, behind its release flag (test)', () => {
+test('the shell knows it: in GAMES, a loader, back to its menu, the sound setting, the first two rounds free, behind its release flag (test)', () => {
   assert.ok(GAMES.some((g) => g.id === 'geluiden'));
   assert.equal(typeof LOADERS.geluiden, 'function');
   assert.equal(backAction({ screen: 'geluiden' }), 'geluiden-menu');
   assert.equal(backAction({ screen: 'geluiden', overlay: 'card' }), 'geluiden-menu');
   assert.match(readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8'), /'beweeg', 'geluiden'\]\.includes\(gameId\)/);
   assert.equal(meta.isLocked({ tier: 't1' }, false), false);
-  assert.equal(meta.isLocked({ tier: 't2' }, false), true);
+  assert.equal(meta.isLocked({ tier: 't2' }, false), false, 'the first two rounds (3 and 4 animals) are free');
+  assert.equal(meta.isLocked({ tier: 't3' }, false), true);
+  assert.equal(meta.isLocked({ tier: 't3' }, true), false);
   assert.ok(['test', true, false].includes(RELEASE.geluiden));
 });
 
 test('the art: no ids, url(#), styles, scripts or text', () => {
-  for (const svg of allArt(ANIMALS)) assert.ok(!/\sid=|url\(|\sstyle=|<style|<text|<script|<image|<use/.test(svg), svg.slice(0, 80));
+  for (const a of Object.keys(SHADOW_EXTRA)) assert.ok(ANIMALS.includes(a) && shadowSvg(a).includes('class="gl-sh"'), a);
+  for (const svg of [...allArt(ANIMALS), ...ANIMALS.map(shadowSvg)]) assert.ok(!/\sid=|url\(|\sstyle=|<style|<text|<script|<image|<use/.test(svg), svg.slice(0, 80));
 });
 
 test('every string in the eight languages, the same placeholders', () => {
@@ -117,6 +164,17 @@ test('every string in the eight languages, the same placeholders', () => {
   }
 });
 
-test('a round is the same for a seed', () => {
-  assert.deepEqual(makeRound({ tier: 't3', seed: 4 }), makeRound({ tier: 't3', seed: 4 }));
+test('a set is the same for a seed', () => {
+  assert.deepEqual(makeSet({ seed: 4 }), makeSet({ seed: 4 }));
+  assert.notDeepEqual(makeSet({ seed: 4 }), makeSet({ seed: 5 }));
+});
+
+test('golden: the menu set asks exactly these animals (a round id keeps its content, AGENTS.md save ids)', () => {
+  const asked = Object.fromEntries(ROUND_IDS.map((id) => [id, fixedRound(id).questions.map((q) => q.animal).join(' ')]));
+  assert.deepEqual(asked, {
+    's1-1': 'eend koe hond koe eend hond',
+    's1-2': 'varken kip kat schaap kip schaap',
+    's1-3': 'paard varken kat paard schaap koe',
+    's1-4': 'paard kip hond varken eend kat',
+  });
 });

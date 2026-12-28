@@ -30,6 +30,7 @@ const playersOn = () => useFlags(resolveFlags(RELEASE, false), false);
 // website's own pages (gen-site.mjs --accept). A game's own flag is marked on its home tile (main.js
 // showTilesForLang), so it needs no line here; any other new 'test' flag does, or this test fails: nothing forgotten.
 const SITES = {
+  'reis-boek': ['web/games/reis/reis.js', /markTest\(box, 'reis-boek'\)/], // Verhaalreis: the menu of picture books
   'reis-terug': ['web/games/reis/reis.js', /markTest\(head, STORIES\[story\]\.flag\)/], // Verhaalreis: the heading of the way down
   'kleuren-foto': ['web/games/kleuren/kleuren.js', /markTest\(c, FOTO_FLAG\)/],
   // the executive function proposals (issue #630): Eieren rapen's Wissel row, Drumstel's Na-doen cards
@@ -52,6 +53,8 @@ const SITES = {
   'site-privacy-us': ['web/en/privacy/index.html', /<div data-release="site-privacy-us" hidden>/],
   // the store apps only (no red marks there): the child's first card at a lock, and the link where a code is (#540)
   'app-vraag-ouder': ['web/js/main.js', /marks: \{ text: 'app-vraag-ouder' \}/],
+  // rustige sneeuw on every platform (Play vitals and Mark's mail of 28 Dec 2026): the Kerstsfeer row of Settings
+  'kerst-rustig': ['web/js/main.js', /markTest\(\$\('#setting-kerst'\), 'kerst-rustig'\)/],
   'app-code-link': ['web/js/code-devices-ui.js', /markTest\(which, inApp && linkInApp \? 'app-code-link' : 'code-andere-apps'\)/],
   // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)
   'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],

@@ -161,6 +161,8 @@ row in the README's games table.
   stayed light, the dark tokens, the choice in Settings, the Android and iOS side.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
+- [Android vitals](reference/android-vitals.md): Play's crash and ANR rates, the investigation of 28 Dec 2026 (Adreno GPU
+  crashes in the WebView's drawing), what changed, and the weekly check.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.
 
 ## Explanation
@@ -184,6 +186,8 @@ row in the README's games table.
   parents recognise, with colours, marks and mockups ([design/mockups-2026-12-sections/](design/mockups-2026-12-sections/home-390x844.png)).
 - [Verhaalreis, December 2026](plans/verhaalreis-2026-12.md): a story that goes on with every right answer (the train,
   the car, the beanstalk), Bazibo's rules for it and which question generators it reuses.
+- [Verhaalreis as picture books, December 2026](plans/verhaalreis-boek-2026-12.md): Mark's mail of 28 Dec 2026, a page
+  with a story and one question about its picture (count, the clock, seek, spell, coins, a ruler), flag `reis-boek`.
 - [Voice 2027](plans/voice-2027.md): a guiding voice through the games (instructions, prompts when idle, right and not
   yet, spoken on tap), the voice bake-off and the plan for January and February 2027.
 - [Vier op een rij on two phones](design/coop-qr-webrtc.md): the co-op spike, WebRTC over QR codes

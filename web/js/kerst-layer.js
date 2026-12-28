@@ -19,7 +19,7 @@
 // open is? Slinger mogen iets lager aan de zijkanten. En een kerstboom op de achtergrond."
 // Sizes set from here multiply by uiScale() (classroom displays, js/groot.js).
 
-import { flakes, snowScreen, FLAKES } from './kerst.js';
+import { flakes, snowScreen, FLAKES, restAfterIdle } from './kerst.js';
 import { uiScale } from './groot.js';
 
 const svg = (viewBox, body, cls) => `<svg class="${cls}" viewBox="${viewBox}" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -164,9 +164,11 @@ const SWAY = ['kf-sway-a', 'kf-sway-b', 'kf-sway-c'];
 
 /**
  * Put the layer on the page. `count`: how many flakes (kerst.js flakeCount; 0 with reduced motion).
+ * `restMs`: with a number above 0 (main.js: flag 'kerst-rustig', every platform) the snow rests after that
+ * long without a touch (`html.kerst-rest`, kerst.js restAfterIdle); 0: it falls as long as the screen is open.
  * Returns { setScreen(name), setCount(n), unmount() }. Unmount takes away everything it added.
  */
-export function mountKerst({ doc = globalThis.document, win = globalThis.window, count = 0, screen = 'home' } = {}) {
+export function mountKerst({ doc = globalThis.document, win = globalThis.window, count = 0, screen = 'home', restMs = 0 } = {}) {
   const root = doc.documentElement;
   root.classList.add('kerst');
   const scale = () => uiScale(win); // read each time: a resize or a turn can cross a large-screen tier
@@ -281,10 +283,21 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
   doc.addEventListener('visibilitychange', onVisible);
   onVisible();
 
+  // rustige sneeuw (restMs > 0): off the page after restMs without a touch, a key or a scroll, back on the next one
+  const WAKE = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+  // (with reduced motion no flake falls and the class changes nothing; the timer stays, so it still rests when
+  // reduced motion is turned off later and setCount() brings the flakes)
+  const rest = restMs > 0
+    ? restAfterIdle({ ms: restMs, onRest: () => root.classList.add('kerst-rest'), onWake: () => root.classList.remove('kerst-rest') })
+    : null;
+  const poke = () => rest?.poke();
+  if (rest) for (const e of WAKE) doc.addEventListener(e, poke, { capture: true, passive: true });
+
   const setScreen = (name) => {
     snow.hidden = !snowScreen(name);
     floor.hidden = name !== 'home'; // hidden it stops; shown again its animation starts from nothing
     if (name === 'home') onResize();
+    if (snowScreen(name)) rest?.poke(); // a new screen (also by Android's back button, which fires no key) wakes it
   };
   setScreen(screen);
   changed();
@@ -294,6 +307,8 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
     setCount: fill,
     unmount() {
       doc.removeEventListener('visibilitychange', onVisible);
+      if (rest) for (const e of WAKE) doc.removeEventListener(e, poke, { capture: true });
+      rest?.stop();
       win.removeEventListener('resize', onResize);
       watch?.disconnect();
       snow.remove();
@@ -301,7 +316,7 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
       floor.remove();
       tree.remove();
       cap.remove();
-      root.classList.remove('kerst', 'kerst-paused');
+      root.classList.remove('kerst', 'kerst-paused', 'kerst-rest');
       changed();
     },
   };

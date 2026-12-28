@@ -7,7 +7,7 @@ import { GAMES, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags, markShownBy, markTest } from './release.js';
 import { useLargeScreens, largeSheets, uiScale, tileScale } from './groot.js';
 import { watchTheme } from './theme.js';
-import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
+import { kerstOn, kerstOffered, flakeCount, cleanKerst, REST_MS } from './kerst.js';
 import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
@@ -393,9 +393,18 @@ const reducedMotion = () => {
 };
 const kerstFlakes = () =>
   flakeCount({ reduced: reducedMotion(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, width: Math.max(window.innerWidth || 0, 1) });
+// 'kerst-rustig' (docs/reference/android-vitals.md): on every platform (Mark, mail of 28 Dec 2026: "Op elk platform.")
+// the snow rests after REST_MS without a touch, so nothing redraws the screen for it while nobody plays (on Android
+// the Adreno GPU driver crashed in that drawing); the smoke test sets a short rest with ?test (__baziboKerstRestMs)
+const kerstRestMs = () => {
+  if (!isOn('kerst-rustig')) return 0;
+  if (TESTING && typeof window.__baziboKerstRestMs === 'number') return window.__baziboKerstRestMs;
+  return REST_MS;
+};
 function renderKerst() {
   const date = kerstDate();
   $('#setting-kerst').hidden = !kerstOffered({ flag: isOn('kerst'), date });
+  markTest($('#setting-kerst'), 'kerst-rustig'); // the acceptance site's red mark: Kerstsfeer rests in the Android app
   const on = kerstOn({ flag: isOn('kerst'), date, choice: kerst.choice });
   if (!on) {
     kerst.layer?.unmount();
@@ -407,7 +416,7 @@ function renderKerst() {
     .then((m) => {
       // switched off (or out of the window) while it loaded: nothing to put up
       if (!kerstOn({ flag: isOn('kerst'), date: kerstDate(), choice: kerst.choice }) || kerst.layer) return;
-      kerst.layer = m.mountKerst({ doc: document, win: window, count: kerstFlakes(), screen: shownScreen });
+      kerst.layer = m.mountKerst({ doc: document, win: window, count: kerstFlakes(), screen: shownScreen, restMs: kerstRestMs() });
     })
     .catch(() => {}) // a missing layer never stops the app
     .finally(() => {
@@ -2436,6 +2445,7 @@ function onBack() {
   else if (action === 'moestuin-menu') games.moestuin.leave();
   else if (action === 'trekker-menu') games.trekker.leave();
   else if (action === 'reis-menu') games.reis.leave();
+  else if (action === 'reis-boek-menu') games.reis.leaveBoek();
   else if (action === 'wiebijwie-menu') games.wiebijwie.leave();
   else if (action === 'geluiden-menu') games.geluiden.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();

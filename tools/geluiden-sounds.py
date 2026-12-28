@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
-"""Make Boerderijgeluiden's six animal calls (web/games/geluiden/sounds/*.mp3) from their CC0 recordings.
+"""Make Boerderijgeluiden's eight animal calls (web/games/geluiden/sounds/*.mp3) from their CC0 recordings.
 
 The sources, authors and licences are in docs/reference/sound-credits.md. Put each source's Freesound preview
 (the "hq" MP3 named there) in one folder as <sound id>.mp3, then:
 
     python3 tools/geluiden-sounds.py <folder>            # FFMPEG=/path/to/ffmpeg if it is not on PATH
+    python3 tools/geluiden-sounds.py <folder> kip hond   # only these animals (their sources only)
 
 Per animal: the cut below, two 2-pole high-passes and a low-pass, a light FFT denoise (afftdn), a short fade in and
 out, then the gain that brings it to -16 LUFS integrated with the true peak at most -1.5 dBTP (a soft limiter only
@@ -25,9 +26,11 @@ PLAN = {
     "koe": ("163727", 0.12, 2.36, 70, 3800, 10, 0.04, 0.30),
     "schaap": ("210511", 26.92, 28.06, 150, 7000, 10, 0.04, 0.15),
     "varken": ("158746", 8.10, 9.90, 70, 6000, 10, 0.03, 0.20),
-    "kip": ("456803", 6.35, 7.92, 250, 7500, 10, 0.02, 0.15),
+    "kip": ("607245", 0.0, 0.99, 250, 7500, 10, 0.01, 0.035),
     "eend": ("233103", 1.45, 2.74, 250, 7000, 20, 0.02, 0.15),
     "paard": ("59569", 0.015, 1.805, 150, 7500, 12, 0.04, 0.25),
+    "hond": ("449490", 7.04, 8.02, 120, 7000, 12, 0.01, 0.12),
+    "kat": ("412017", 0.22, 1.12, 200, 7500, 10, 0.03, 0.12),
 }
 
 
@@ -73,12 +76,12 @@ def make(src_dir, animal, tmp):
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 2:
+    if len(sys.argv) < 2 or any(a not in PLAN for a in sys.argv[2:]):
         sys.exit(__doc__)
     fd, tmp = tempfile.mkstemp(suffix=".wav")
     os.close(fd)
     try:
-        for name in PLAN:
+        for name in sys.argv[2:] or PLAN:
             make(sys.argv[1], name, tmp)
     finally:
         if os.path.exists(tmp):

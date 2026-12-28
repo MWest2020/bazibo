@@ -143,6 +143,7 @@ export const PLAY_LINES = Object.freeze({
   moestuin: ['#ms-say'],
   trekker: ['#tw-say'],
   reis: ['#rs-say', '#rs-q'], // Verhaalreis: the story's line, then the question
+  'reis-boek': ['#rb-text', '#rb-q'], // Verhaalreis's picture books: the page's story, then its question
   wiebijwie: ['#wb-say'],
   geluiden: ['#gl-say'],
   schenken: ['#sk-status'],
