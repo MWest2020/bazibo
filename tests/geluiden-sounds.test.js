@@ -102,9 +102,9 @@ test('the player: own files only, started only when it starts, failed when the f
   assert.equal(S.play('koe', { started: () => d.s++, failed: () => d.f++ }), true);
   assert.deepEqual(d, { s: 1, f: 0 });
   assert.equal(wakes, 1, 'the silent frame only once');
-  // only the app's own six files, by a relative path
+  // only the app's own eight files, by a relative path
   const files = new Set(asked);
-  for (const u of files) assert.match(u, /^games\/geluiden\/sounds\/(koe|schaap|varken|kip|eend|paard)\.mp3$/);
-  assert.equal(files.size, 6);
+  for (const u of files) assert.match(u, /^games\/geluiden\/sounds\/(koe|schaap|varken|kip|eend|paard|hond|kat)\.mp3$/);
+  assert.equal(files.size, 8);
   assert.ok(sources > 0);
 });
