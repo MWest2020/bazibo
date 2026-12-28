@@ -374,12 +374,13 @@ test('rustige sneeuw: stop() leaves no timer and ignores later touches', () => {
   assert.deepEqual(log, []);
 });
 
-test("rustige sneeuw: only the Android app with 'kerst-rustig', the snow off the page while it rests, all undone on unmount", () => {
+test("rustige sneeuw: every platform with 'kerst-rustig', the snow off the page while it rests, all undone on unmount", () => {
   assert.equal(RELEASE['kerst-rustig'], 'test', 'not for players before Mark says so');
   const main = read('web/js/main.js');
   assert.match(main, /if \(!isOn\('kerst-rustig'\)\) return 0;/);
   assert.match(main, /if \(TESTING && typeof window\.__baziboKerstRestMs === 'number'\) return window\.__baziboKerstRestMs;/, 'the short rest only with ?test');
-  assert.match(main, /return window\.Capacitor\?\.getPlatform\?\.\(\) === 'android' \|\| TEST_ON \? REST_MS : 0;/, 'the Android app and the test builds, never players on the web');
+  assert.match(main, /if \(TESTING && typeof window\.__baziboKerstRestMs === 'number'\) return window\.__baziboKerstRestMs;\n  return REST_MS;\n\};/, 'every platform (Mark, 28 Dec 2026)');
+  assert.doesNotMatch(main.slice(main.indexOf('const kerstRestMs'), main.indexOf('function renderKerst')), /getPlatform|TEST_ON/, 'no platform left out');
   assert.match(main, /m\.mountKerst\(\{[^}]*restMs: kerstRestMs\(\)/);
   const layer = read('web/js/kerst-layer.js');
   assert.match(layer, /restMs = 0 \}/, 'off unless asked');

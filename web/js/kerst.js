@@ -91,11 +91,11 @@ export function flakes(n, rand = seeded(1213)) {
   return out;
 }
 
-/** Rustige sneeuw in the Android app (release flag 'kerst-rustig'; docs/reference/android-vitals.md): after
+/** Rustige sneeuw on every platform (release flag 'kerst-rustig'; docs/reference/android-vitals.md): after
  *  REST_MS without a touch, a key or a scroll the falling snow rests (off the page, so the WebView draws no
  *  frames for it) and the settling snow along the bottom stands still; the next touch brings it back. Why:
  *  falling snow makes the WebView draw every frame for as long as a menu is open, and on Qualcomm Adreno
- *  tablets the GPU driver crashes in that drawing now and then (Play vitals, 1.19.2 to 1.22.0). */
+ *  tablets the GPU driver crashes in that drawing now and then (Play vitals, 1.19.2 to 1.22.0). Mark, 28 Dec 2026: "Op elk platform." */
 export const REST_MS = 60000;
 
 /**

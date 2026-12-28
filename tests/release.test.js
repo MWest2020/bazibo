@@ -35,7 +35,7 @@ const APP = Object.freeze({
   'instellingen-tegels': 'Settings as tiles, Variant A (js/settings-tiles.js; issue #326)',
   'donker-instelling': 'Licht of donker: the dark colours and the choice in Settings (js/theme.js, docs/reference/dark-mode.md)',
   kerst: 'Kerstsfeer: snow over the home screen and the menus in its weeks, Settings › Kerstsfeer (js/kerst.js, js/kerst-layer.js)',
-  'kerst-rustig': 'Rustige sneeuw: in the Android app the snow rests after a minute without a touch (js/kerst.js restAfterIdle; docs/reference/android-vitals.md)',
+  'kerst-rustig': 'Rustige sneeuw: on every platform the snow rests after a minute without a touch (js/kerst.js restAfterIdle; docs/reference/android-vitals.md)',
   'apparaten-vergeten': 'forget devices of a code, on the website and in the apps (js/code-devices.js, js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'code-andere-apps': 'where a code is and under Over Bazibo, the line that it works in several of our apps (no single app named), and on the website a button to westerweel.work/code/ (js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'sectie-tekenen': 'the home screen: Tekenen as a section of its own after Creatief, the sections as data (js/section-map.js LAYOUTS; Mark, 24 Dec 2026)',

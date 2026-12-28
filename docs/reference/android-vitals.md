@@ -49,14 +49,13 @@ meeste gebruikers". Data for 29 Nov to 26 Dec 2026 (Play's freshness that day).
 
 ## What we changed
 
-- **Rustige sneeuw** (`'kerst-rustig'`, Android app only): after a minute without a touch, a key or a scroll the
+- **Rustige sneeuw** (`'kerst-rustig'`, every platform: Mark's mail of 28 Dec 2026, "Op elk platform."): after a
+  minute without a touch, a key or a scroll the
   falling snow fades and leaves the page (`html.kerst-rest`, `display: none`) and the settled snow along the bottom
   stands still; the next touch brings both back (`restAfterIdle` in `web/js/kerst.js`, wired in
   `web/js/kerst-layer.js`, `REST_MS` 60 s). The snow comes back at once (no fade-in), its flakes already on their way.
-  A new screen wakes it too (Android's back button fires no key). The website
-  and the iOS app keep the snow as Mark approved it; the test builds (acceptance site, previews) rest like the
-  Android app, so it can be seen there first. Smoke part `kerst_rest`. In the apps only from the first store version
-  built with the flag `true`.
+  A new screen wakes it too (Android's back button fires no key). The same on the website, Android and iOS. Smoke
+  part `kerst_rest`. On bazibo.nl on Mark's "live"; in the apps from the first store version built with the flag `true`.
 - **A fresh start instead of a crash when the WebView's renderer is gone** (#633, native, resource flag
   `bazibo_renderer_recover` in `android/app/src/main/res/values/bools.xml`, `true`; it changes only with a store
   version, so it is no kill switch). When the renderer process crashes or Android kills it for memory, Capacitor's
@@ -71,6 +70,24 @@ meeste gebruikers". Data for 29 Nov to 26 Dec 2026 (Play's freshness that day).
   (the WebView sends no usage statistics of its own) and `android.webkit.WebView.EnableSafeBrowsing` false (no
   Safe Browsing of our own pages; it binds to Google Play services, one ANR in the data). Whether it removes that
   exact binding is not proven: the WebView's metrics consent can also reach Play services.
+
+## Seasonal and animated themes (the rule)
+
+Mark, mail of 28 Dec 2026, 09:45, on the snow: "Sneeuw is leuk, thema zeker zo nu en dan, maar dit moeten we altijd in
+het achterhoofd hebben. Op elk platform." So for Kerstsfeer and every theme or decoration that moves (AGENTS.md, Code
+conventions):
+
+- **It idles.** While nobody touches the screen it stops moving after a while (`restAfterIdle` in `web/js/kerst.js`,
+  `REST_MS`): nothing redraws the screen for decoration alone, never a full-screen animation that runs for as long as
+  a menu is open. A paused or `display: none` layer costs nothing; a running CSS animation costs a frame every vsync,
+  even when it is only `transform`.
+- **Reduced motion means still.** With `prefers-reduced-motion: reduce` nothing of it moves (static touches may stay).
+- **Measured on every platform before it goes live**, in the PR: the redraw while it shows and while it rests, on the
+  website (Chromium's Performance panel or a trace: frames per second with nobody touching), on Android
+  (`adb shell dumpsys gfxinfo work.westerweel.bazibo framestats` on a real device, ideally a 4 GB Adreno tablet such
+  as a Galaxy Tab A9+, the device that crashed most) and on iOS (Xcode Instruments, Core Animation / GPU). After the
+  store version, the weekly vitals check per version shows whether the crash and ANR rates moved.
+- Behind its own flag, like any change players see, so a kill takes it away on the website at once.
 
 ## What ships when
 

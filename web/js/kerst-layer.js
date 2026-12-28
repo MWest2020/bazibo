@@ -164,7 +164,7 @@ const SWAY = ['kf-sway-a', 'kf-sway-b', 'kf-sway-c'];
 
 /**
  * Put the layer on the page. `count`: how many flakes (kerst.js flakeCount; 0 with reduced motion).
- * `restMs`: with a number above 0 (main.js: flag 'kerst-rustig', the Android app only) the snow rests after that
+ * `restMs`: with a number above 0 (main.js: flag 'kerst-rustig', every platform) the snow rests after that
  * long without a touch (`html.kerst-rest`, kerst.js restAfterIdle); 0: it falls as long as the screen is open.
  * Returns { setScreen(name), setCount(n), unmount() }. Unmount takes away everything it added.
  */
