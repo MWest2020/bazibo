@@ -37780,7 +37780,7 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
     if shots:
         page.screenshot(path=str(SHOTS / f"{shots}-p00.png"))
     page.locator("#rb-options .rb-start").tap()
-    total = {"geitjes": 11, "bonen": 12}[book]
+    total = {"geitjes": 8, "bonen": 9}[book]
     for n in range(1, total + 1):
         rb_wait(page, f"window.__bubbels.reis.boek.state().page === {n} && !window.__bubbels.reis.boek.state().turning", f"{label} p{n}", problems)
         page.wait_for_timeout(500)  # the page has turned in
@@ -37893,7 +37893,7 @@ def reis_boek_flow(browser, base, problems):
         for tier in ("t1", "t2", "t3"):
             rb_hook(page, f"open('{book}', '{tier}', 7)")
             page.wait_for_timeout(300)
-            rb_read(page, f"{label} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{book}-{tier}", spell_wrong_at=(3, 11) if tier == "t2" else ())
+            rb_read(page, f"{label} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{book}-{tier}", spell_wrong_at=(3, 5, 8) if tier == "t2" else ())
             if where(page)[1]:
                 page.click("#ov-buttons button >> nth=1")
                 page.wait_for_timeout(200)
@@ -37925,10 +37925,10 @@ def reis_boek_flow(browser, base, problems):
     for (w, h) in ((320, 568), (844, 390)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-boek": True})
         # also the longest word to spell (kasteel: nine tiles), the youngest's clock faces and the cover (page 0)
-        for book, tier, at in (("bonen", "t2", "b-clouds"), ("geitjes", "t1", "g-door"), ("geitjes", "t2", "g-path"), ("bonen", "t3", "b-hall"), ("bonen", "t3", "b-waydown"), ("geitjes", "t1", "g-room"), ("geitjes", "t3", "g-cover")):
+        for book, tier, at in (("bonen", "t2", "b-clouds"), ("geitjes", "t1", "g-door"), ("geitjes", "t2", "g-kitchen"), ("bonen", "t3", "b-home"), ("bonen", "t3", "b-waydown"), ("geitjes", "t1", "g-room"), ("geitjes", "t3", "g-cover")):
             rb_hook(page, f"open('{book}', '{tier}', 3)")
             page.wait_for_timeout(300)
-            n = {"b-clouds": 7, "g-door": 4, "g-path": 3, "b-hall": 8, "b-waydown": 11, "g-room": 2, "g-cover": 0}[at]
+            n = {"b-clouds": 6, "g-door": 3, "g-kitchen": 5, "b-home": 9, "b-waydown": 8, "g-room": 2, "g-cover": 0}[at]
             page.evaluate(f"window.__bubbels.reis.boek.go({n})")
             page.wait_for_timeout(300)
             bad = page.eval_on_selector_all("#rb-pic, #rb-text, #rb-num, #rb-q, .rs-opt, .rb-tile, .rb-spot, .rb-start", f"els => els.filter((e) => e.getClientRects().length).map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")

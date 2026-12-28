@@ -60,99 +60,117 @@ function goatHead(k, kid) {
   );
 }
 
-/** Mother goat, standing on (x, y), about 230 high, looking right; her red neckerchief, and the basket for the market. */
+const limbPath = (k, d, w, fill) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(w + (2 * LINE) / k)}" stroke-linecap="round" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="${fill}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const hoofFoot = (k, x) => `<path d="M${x - 15} -16h26q8 0 8 8t-8 8h-26q-4 0 -4 -8t4 -8z" fill="#8a6248" ${pen(k)}/>`;
+
+/** Mother goat as the old picture books draw her: upright, in a blue dress with a white apron and a red shawl, the
+ *  market basket on her arm. Her feet on (x, y), about 270 high, looking right. */
 export function motherGoat(x, y, { basket = true, k = 1, flip = false } = {}) {
+  const dress = 'M-62 -20Q-74 -112 -38 -160H38Q74 -112 62 -20Q0 -6 -62 -20Z';
   const b =
-    shadow(-4, 0, 100) +
-    `<g transform="translate(0 16)">` +
-    `<path d="M-90 -138Q-114 -150 -110 -172Q-92 -166 -84 -146Z" fill="${WHITE}" ${pen(k)}/>` +
-    `<path d="M-92 -110Q-96 -158 -44 -160H34Q84 -158 80 -104Q76 -66 30 -64H-50Q-88 -66 -92 -110Z" fill="${WHITE}" ${pen(k)}/>` +
-    `<path d="M-88 -96Q-74 -70 -48 -67H28Q64 -70 77 -96Q58 -82 26 -82H-44Q-70 -82 -88 -96Z" fill="${CREAM}"/>` +
-    `<path d="M-92 -110Q-96 -158 -44 -160H34Q84 -158 80 -104Q76 -66 30 -64H-50Q-88 -66 -92 -110Z" fill="none" ${pen(k)}/>` +
-    `</g>` +
-    leg(k, -70, -60, 32, WHITE, '#8a6248') +
-    leg(k, 26, -60, 32, WHITE, '#8a6248') +
-    `<g transform="translate(0 16)">` +
-    // the neck, open where it joins the body
-    `<path d="M30 -158Q58 -180 70 -204L118 -182Q94 -150 80 -110Z" fill="${WHITE}"/>` +
-    `<path d="M30 -158Q58 -180 70 -204M80 -110Q94 -150 118 -182" fill="none" ${pen(k)}/>` +
-    `<path d="M44 -168Q72 -160 100 -132L108 -150Q84 -176 56 -186Z" fill="#e8635a" ${pen(k)}/>` + // the neckerchief
-    `<path d="M92 -140Q96 -120 110 -112Q112 -128 104 -146Z" fill="#e8635a" ${pen(k)}/>` +
+    shadow(0, 0, 84) +
+    hoofFoot(k, -22) + hoofFoot(k, 26) +
+    limbPath(k, 'M-40 -146Q-66 -118 -58 -84', 24, '#6fa8dc') + `<circle cx="-57" cy="-78" r="13" fill="${WHITE}" ${pen(k)}/>` +
+    `<path d="${dress}" fill="#6fa8dc" ${pen(k)}/>` +
+    `<path d="M-56 -34Q0 -20 56 -34L60 -22Q0 -8 -60 -22Z" fill="#5a93cb"/>` +
+    `<path d="M-32 -26Q-38 -104 -24 -146H24Q38 -104 32 -26Q0 -18 -32 -26Z" fill="${WHITE}" ${pen(k)}/>` + // the apron
+    `<path d="M-14 -84h28v18q0 12 -14 12t-14 -12z" fill="${CREAM}" ${thin(k)}/>` +
+    `<path d="${dress}" fill="none" ${pen(k)}/>` +
     (basket
-      ? `<path d="M-50 -128Q-18 -196 14 -128" fill="none" ${pen(k, 13)}/><path d="M-50 -128Q-18 -196 14 -128" fill="none" stroke="#a06e48" stroke-width="${r2(5 / k)}" stroke-linecap="round"/>` +
-        `<path d="M-58 -128H22L12 -86Q10 -78 2 -78H-38Q-46 -78 -48 -86Z" fill="#e2b07a" ${pen(k)}/>` +
-        `<path d="M-52 -112H16M-48 -96H12" fill="none" stroke="#c18a55" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>` +
-        `<rect x="-62" y="-134" width="88" height="12" rx="6" fill="#c98a5a" ${pen(k)}/>`
+      ? `<path d="M50 -106Q74 -150 98 -106" fill="none" stroke="${INK}" stroke-width="${r2(6 + (2 * LINE) / k)}" stroke-linecap="round"/><path d="M50 -106Q74 -150 98 -106" fill="none" stroke="#a06e48" stroke-width="6" stroke-linecap="round"/>` +
+        `<path d="M40 -106H108L98 -64Q96 -56 88 -56H60Q52 -56 50 -64Z" fill="#e2b07a" ${pen(k)}/><path d="M46 -90H102M50 -74H98" fill="none" stroke="#c18a55" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>` +
+        `<rect x="36" y="-112" width="76" height="12" rx="6" fill="#c98a5a" ${pen(k)}/>`
       : '') +
-    `<g transform="translate(104 -208)">${goatHead(k, false)}</g></g>`;
+    limbPath(k, 'M38 -146Q70 -138 72 -116', 24, '#6fa8dc') + `<circle cx="73" cy="-112" r="13" fill="${WHITE}" ${pen(k)}/>` +
+    `<path d="M-50 -150Q0 -118 50 -150L36 -176Q0 -162 -36 -176Z" fill="#e8635a" ${pen(k)}/>` + // the shawl
+    `<path d="M-8 -140Q-4 -112 -14 -100Q-22 -116 -16 -140ZM8 -140Q4 -112 14 -100Q22 -116 16 -140Z" fill="#e8635a" ${pen(k)}/><circle cx="0" cy="-142" r="9" fill="#d24f48" ${pen(k)}/>` +
+    `<g transform="translate(0 -214)">${goatHead(k, false)}</g>`;
   return at(x, y, k, b, flip);
 }
 
-/** A kid, standing on (x, y), `h` high (its own 100 is one kid), looking right or left. */
-export function kidGoat(x, y, h = 100, flip = false) {
-  const k = h / 112;
+/** The colours of the seven kids' dungarees (and of what peeks out of them): Bazibo's five scraps and two more. */
+const KID = ['#f08a5e', '#3f86d0', '#c8508a', '#2a8f88', '#e9b43f', '#8a6bd1', '#6dbb62'];
+/** A kid: a little goat on two legs in dungarees, `h` high (its own 100 is one kid), its feet on (x, y); `n` picks
+ *  the colour of its dungarees. */
+export function kidGoat(x, y, h = 100, flip = false, n = 0) {
+  const k = h / 118;
+  const c = KID[((n % 7) + 7) % 7];
+  const suit = 'M-24 -10Q-28 -46 -16 -60H16Q28 -46 24 -10Q0 -4 -24 -10Z';
   const b =
-    shadow(0, 0, 44) +
-    `<path d="M-38 -64Q-52 -70 -50 -84Q-38 -80 -34 -68Z" fill="${WHITE}" ${pen(k)}/>` +
-    `<path d="M-40 -50Q-42 -76 -18 -78H14Q36 -76 34 -50Q32 -32 12 -30H-22Q-38 -32 -40 -50Z" fill="${WHITE}" ${pen(k)}/>` +
-    `<path d="M-37 -44Q-32 -32 -22 -32H12Q26 -32 32 -44Q24 -38 12 -38H-22Q-30 -38 -37 -44Z" fill="${CREAM}"/>` +
-    leg(k, -30, -34, 14, WHITE, '#8a6248') +
-    leg(k, 12, -34, 14, WHITE, '#8a6248') +
-    `<g transform="translate(36 -84)">${goatHead(k, true)}</g>`;
-  return at(x, y, k, `<g transform="translate(-8 0)">${b}</g>`, flip);
+    shadow(0, 0, 34) +
+    `<path d="M-19 -9h14v9h-14zM5 -9h14v9h-14z" fill="#8a6248" ${pen(k)}/>` +
+    limbPath(k, 'M-18 -52Q-32 -42 -30 -28', 11, WHITE) +
+    `<path d="${suit}" fill="${WHITE}" ${pen(k)}/>` +
+    `<path d="M-25 -12Q-27 -36 -20 -46H20Q27 -36 25 -12Q0 -5 -25 -12Z" fill="${c}"/><path d="M-12 -46V-58M12 -46V-58" fill="none" stroke="${c}" stroke-width="7"/>` +
+    `<circle cx="-12" cy="-44" r="3" fill="#fffaf0"/><circle cx="12" cy="-44" r="3" fill="#fffaf0"/>` +
+    `<path d="${suit}" fill="none" ${pen(k)}/>` +
+    limbPath(k, 'M18 -52Q34 -50 36 -66', 11, WHITE) +
+    `<g transform="translate(4 -84)">${goatHead(k, true)}</g>`;
+  return at(x, y, k, b, flip);
 }
 
 // ---------- the wolf ----------
 
-/** The friendly wolf's head round (0, 0), looking left: round ears, a smile, no teeth. */
+/** The storybook wolf's head round (0, 0), looking left: round ears, half-closed sly eyes, a smirk, no teeth. */
 function wolfHead(k, asleep = false) {
-  const face = 'M42 -4Q42 -48 0 -48Q-36 -48 -42 -16Q-60 -14 -62 4Q-60 22 -38 24Q-24 42 2 40Q42 36 42 -4Z';
+  const face = 'M42 -4Q42 -48 0 -48Q-36 -48 -42 -16Q-62 -14 -64 4Q-62 22 -38 24Q-24 42 2 40Q42 36 42 -4Z';
+  const sly = (x, y) => eye(x, y, 6.4) + `<path d="M${x - 9} ${y - 3}Q${x} ${y - 11} ${x + 9} ${y - 3}L${x + 9} ${y - 9}Q${x} ${y - 15} ${x - 9} ${y - 9}Z" fill="${GREY}"/><path d="M${x - 9} ${y - 3}Q${x} ${y - 9} ${x + 9} ${y - 2}" fill="none" ${thin(k)}/>`;
   return (
-    `<path d="M-24 -36Q-36 -74 -6 -72Q8 -56 2 -40Z" fill="${GREY}" ${pen(k)}/><path d="M-17 -44q-6 -17 7 -19q5 8 2 16z" fill="${PINK}"/>` +
-    `<path d="M16 -44Q20 -78 46 -66Q48 -46 36 -32Z" fill="${GREY}" ${pen(k)}/><path d="M24 -46q2 -16 14 -12q1 9 -6 15z" fill="${PINK}"/>` +
+    `<path d="M-24 -36Q-36 -78 -6 -74Q8 -56 2 -40Z" fill="${GREY}" ${pen(k)}/><path d="M-17 -44q-6 -19 7 -21q5 9 2 18z" fill="${PINK}"/>` +
+    `<path d="M16 -44Q20 -82 46 -68Q48 -46 36 -32Z" fill="${GREY}" ${pen(k)}/><path d="M24 -46q2 -18 14 -13q1 10 -6 16z" fill="${PINK}"/>` +
     `<path d="${face}" fill="${GREY}" ${pen(k)}/>` +
-    `<path d="M-40 -14Q-60 -13 -61 4Q-59 21 -38 22Q-22 30 -10 22Q-22 4 -40 -14Z" fill="${GREY_LIGHT}"/>` +
+    `<path d="M-40 -14Q-62 -13 -63 4Q-61 21 -38 22Q-22 30 -10 22Q-22 4 -40 -14Z" fill="${GREY_LIGHT}"/>` +
     `<path d="${face}" fill="none" ${pen(k)}/>` +
-    `<ellipse cx="-56" cy="-2" rx="8" ry="6.5" fill="${INK}"/>` +
+    `<ellipse cx="-58" cy="-2" rx="8.5" ry="7" fill="${INK}"/>` +
     (asleep
       ? `<path d="M-30 -12q6 5 13 0M2 -16q6 5 13 0" fill="none" ${thin(k)}/>`
-      : eye(-22, -14, 6) + eye(9, -18, 6) + `<path d="M-30 -28q7 -5 14 -2M2 -32q8 -4 15 0" fill="none" ${thin(k)}/>`) +
-    `<circle cx="18" cy="6" r="8" fill="${PINK}" opacity="0.8"/>` +
-    `<path d="M-46 14q10 9 24 3" fill="none" ${thin(k)}/>`
+      : sly(-22, -12) + sly(9, -16) + `<path d="M-32 -30q8 -3 15 2M0 -34q9 -5 17 -2" fill="none" ${pen(k, 3.6)}/>`) +
+    `<circle cx="20" cy="8" r="8" fill="${PINK}" opacity="0.8"/>` +
+    `<path d="M-50 13Q-34 26 -16 14Q-12 10 -12 6" fill="none" ${thin(k)}/>`
   );
 }
-
-/** The wolf, sitting on (x, y) like a friendly dog, about 250 high, looking left; `white`: the front paw raised and
- *  white with flour. */
-export function wolf(x, y, { white = false, k = 1, flip = false } = {}) {
-  const foot = (px, fill) => `<path d="M${px - 12} -16h30q4 0 4 8t-4 8h-32q-9 0 -9 -8t9 -8z" fill="${fill}" ${pen(k)}/>`;
+const VEST = '#7a6cdc';
+/**
+ * The wolf as the old picture books draw him: upright, in a waistcoat, a bushy tail, a bit sly and not scary. His
+ * feet on (x, y), about 280 high, looking left. `white`: one paw held up, white with flour. `reach`: [dx, dy] from
+ * his feet to where his paw rests (the window sill): the arm goes there.
+ */
+export function wolf(x, y, { white = false, reach = null, k = 1, flip = false } = {}) {
+  const torso = 'M-46 -72Q-58 -150 -26 -182H26Q56 -150 46 -72Q0 -58 -46 -72Z';
+  const foot = (fx) => `<path d="M${fx - 22} -16h34q8 0 8 8t-8 8h-36q-8 0 -8 -8t10 -8z" fill="${GREY}" ${pen(k)}/>`;
+  if (reach && flip) reach = [-reach[0], reach[1]]; // drawn mirrored: the paw still lands where it was asked
+  const far = reach ? `M-30 -160Q${r2(reach[0] * 0.45 - 10)} ${r2(reach[1] * 0.55 - 70)} ${reach[0]} ${reach[1] - 6}` : white ? 'M-34 -158Q-86 -150 -96 -196' : 'M-36 -158Q-62 -128 -52 -98';
+  const tip = reach ? [reach[0], reach[1] - 10] : white ? [-97, -202] : [-51, -92];
   const b =
-    shadow(14, 0, 96) +
-    `<path d="M44 -42Q64 -36 86 -40Q110 -46 120 -70Q132 -40 108 -14Q84 2 40 -4Z" fill="${GREY}" ${pen(k)}/><path d="M104 -44Q114 -52 119 -66Q128 -42 110 -20Q112 -32 104 -44Z" fill="${GREY_LIGHT}"/>` +
-    `<path d="M-50 0Q-70 -66 -42 -118Q-22 -150 14 -148Q56 -142 64 -84Q72 -22 54 0Z" fill="${GREY}" ${pen(k)}/>` +
-    `<path d="M-44 -4Q-58 -64 -38 -108Q-12 -82 -10 -4Z" fill="${GREY_LIGHT}"/>` +
-    `<path d="M-50 0Q-70 -66 -42 -118Q-22 -150 14 -148Q56 -142 64 -84Q72 -22 54 0Z" fill="none" ${pen(k)}/>` +
-    `<path d="M4 -2Q-8 -56 34 -58Q70 -54 62 -2Z" fill="${GREY}" ${pen(k)}/>${foot(8, GREY)}` + // the hind leg, folded
-    (white
-      ? `<path d="M-30 -100h30l-4 92h-22z" fill="${GREY}" ${pen(k)}/>${foot(-22, GREY)}` +
-        `<g transform="rotate(42 -44 -104)"><path d="M-58 -104h28l-3 70q-1 18 -11 18t-11 -18z" fill="${GREY}" ${pen(k)}/><path d="M-56 -64h24l-1 30q-1 18 -11 18t-11 -18z" fill="#ffffff" ${pen(k)}/></g>` +
-        `<circle cx="-112" cy="-40" r="3.4" fill="#ffffff"/><circle cx="-124" cy="-58" r="2.6" fill="#ffffff"/><circle cx="-100" cy="-22" r="2.4" fill="#ffffff"/>`
-      : `<path d="M-56 -100h58l-5 92h-48z" fill="${GREY}" ${pen(k)}/><path d="M-27 -72V-10" fill="none" ${pen(k)}/>${foot(-48, GREY)}${foot(-14, GREY)}`) +
-    `<g transform="translate(-26 -190) scale(1.18)">${wolfHead(k * 1.18)}</g>`;
+    shadow(6, 0, 86) +
+    `<path d="M30 -64Q100 -58 112 -134Q84 -124 72 -106Q58 -92 32 -96Z" fill="${GREY}" ${pen(k)}/><path d="M94 -98Q106 -112 111 -132Q88 -124 78 -110Q90 -108 94 -98Z" fill="${GREY_LIGHT}"/>` +
+    `<path d="M-34 -76h28l-3 62h-22zM8 -76h28l-3 62h-22z" fill="${GREY}" ${pen(k)}/>` + foot(-18) + foot(24) +
+    `<path d="${torso}" fill="${GREY}" ${pen(k)}/>` +
+    `<path d="M-45 -86Q-54 -148 -28 -180L-8 -118L-14 -78Q-30 -80 -45 -86ZM45 -86Q54 -148 28 -180L8 -118L14 -78Q30 -80 45 -86Z" fill="${VEST}"/>` +
+    `<path d="M-8 -118L-14 -78Q0 -74 14 -78L8 -118Q0 -108 -8 -118Z" fill="${GREY_LIGHT}"/>` +
+    `<path d="M-28 -180L-8 -118L-14 -78M28 -180L8 -118L14 -78" fill="none" ${thin(k)}/><circle cx="-22" cy="-108" r="4" fill="#ffd166" ${thin(k)}/><circle cx="-24" cy="-90" r="4" fill="#ffd166" ${thin(k)}/>` +
+    `<path d="${torso}" fill="none" ${pen(k)}/>` +
+    limbPath(k, 'M36 -158Q62 -130 52 -100', 24, GREY) + `<circle cx="51" cy="-94" r="14" fill="${GREY}" ${pen(k)}/>` +
+    limbPath(k, far, 24, GREY) + `<circle cx="${tip[0]}" cy="${tip[1]}" r="15" fill="${white ? '#ffffff' : GREY}" ${pen(k)}/>` +
+    (white ? `<circle cx="${tip[0] - 22}" cy="${tip[1] + 22}" r="3.4" fill="#ffffff"/><circle cx="${tip[0] + 16}" cy="${tip[1] + 30}" r="2.8" fill="#ffffff"/><circle cx="${tip[0] - 8}" cy="${tip[1] + 40}" r="2.4" fill="#ffffff"/>` : '') +
+    `<path d="M-16 -176l16 10l16 -10l-4 16l-12 -6l-12 6z" fill="#f08a5e" ${pen(k)}/>` + // the bow tie
+    `<g transform="translate(-12 -226) scale(1.12)">${wolfHead(k * 1.12)}</g>`;
   return at(x, y, k, b, flip);
 }
 
-/** The wolf running off, feet on (x, y), looking left (flip: to the right): the way out of the story. */
+/** The wolf running off, feet on (x, y), looking left (flip: to the right): leaning into it, a puff of dust behind. */
 export function wolfRun(x, y, k = 1, flip = false) {
-  const limb = (d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(20 + (2 * LINE) / k)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${GREY}" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/>`;
   const b =
-    shadow(0, 0, 110, 12) +
-    `<path d="M74 -96Q128 -112 142 -78Q112 -70 92 -74Z" fill="${GREY}" ${pen(k)}/>` +
-    limb('M-40 -62Q-80 -40 -112 -16') + limb('M56 -62Q92 -44 118 -12') +
-    `<path d="M-74 -78Q-78 -114 -30 -116H50Q90 -112 86 -80Q82 -58 40 -56H-36Q-70 -58 -74 -78Z" fill="${GREY}" ${pen(k)}/>` +
-    `<path d="M-64 -70Q-54 -58 -36 -58H40Q70 -60 80 -74Q62 -66 40 -66H-36Q-52 -66 -64 -70Z" fill="${GREY_LIGHT}"/>` +
-    limb('M-20 -62Q-50 -30 -84 -12') + limb('M34 -62Q64 -36 92 -8') +
-    `<g transform="translate(-82 -128) scale(0.95)">${wolfHead(k * 0.95)}</g>`;
+    shadow(0, 0, 80, 10) +
+    `<circle cx="86" cy="-14" r="14" fill="#ffffff" ${pen(k)}/><circle cx="112" cy="-24" r="10" fill="#ffffff" ${pen(k)}/><circle cx="104" cy="-4" r="8" fill="#ffffff" ${pen(k)}/>` +
+    `<g transform="rotate(-16 0 -60)">` +
+    `<path d="M30 -64Q100 -70 120 -120Q88 -118 74 -104Q58 -92 32 -96Z" fill="${GREY}" ${pen(k)}/>` +
+    limbPath(k, 'M16 -72Q44 -44 70 -34', 24, GREY) + limbPath(k, 'M-14 -72Q-34 -40 -64 -22', 24, GREY) +
+    `<path d="M-46 -72Q-58 -150 -26 -182H26Q56 -150 46 -72Q0 -58 -46 -72Z" fill="${GREY}" ${pen(k)}/>` +
+    `<path d="M-45 -86Q-54 -148 -28 -180L-8 -118L-14 -78Q-30 -80 -45 -86ZM45 -86Q54 -148 28 -180L8 -118L14 -78Q30 -80 45 -86Z" fill="${VEST}"/>` +
+    `<path d="M-46 -72Q-58 -150 -26 -182H26Q56 -150 46 -72Q0 -58 -46 -72Z" fill="none" ${pen(k)}/>` +
+    limbPath(k, 'M-30 -158Q-70 -150 -86 -120', 24, GREY) + limbPath(k, 'M34 -158Q66 -150 74 -176', 24, GREY) +
+    `<g transform="translate(-16 -226) scale(1.12)">${wolfHead(k * 1.12)}</g></g>`;
   return at(x, y, k, b, flip);
 }
 
@@ -167,17 +185,6 @@ export function wolfAsleep(x, y, k = 1) {
     `<path d="M-52 -12h34q8 0 8 6t-8 6h-34z" fill="${GREY}" ${pen(k)}/>` +
     `<g transform="translate(-70 -40)">${wolfHead(k, true)}</g>` +
     `<path d="M-40 -104h18l-18 20h18M-8 -132h13l-13 15h13" fill="none" ${pen(k, 4)} opacity="0.7"/>`;
-  return at(x, y, k, b);
-}
-
-/** The wolf's grey arm, reaching in from the lower left, its paw resting on (x, y): the top of a sill or a box. */
-export function wolfPaw(x, y, k = 1) {
-  const arm = 'M-250 200Q-150 60 -30 -4';
-  const b =
-    `<path d="${arm}" fill="none" stroke="${INK}" stroke-width="${r2(50 + (2 * LINE) / k)}" stroke-linecap="round"/><path d="${arm}" fill="none" stroke="${GREY}" stroke-width="50" stroke-linecap="round"/>` +
-    `<circle cx="-18" cy="-46" r="15" fill="${GREY}" ${pen(k)}/><circle cx="10" cy="-50" r="15" fill="${GREY}" ${pen(k)}/><circle cx="36" cy="-36" r="14" fill="${GREY}" ${pen(k)}/>` +
-    `<path d="M-52 -8Q-56 -44 -14 -50Q34 -52 44 -22Q48 4 10 10Q-44 14 -52 -8Z" fill="${GREY}" ${pen(k)}/>` +
-    `<path d="M-40 -6Q-20 6 12 4Q34 2 42 -14Q30 -2 8 -2Q-22 -2 -40 -6Z" fill="${GREY_DARK}"/>`;
   return at(x, y, k, b);
 }
 

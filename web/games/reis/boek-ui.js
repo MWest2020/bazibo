@@ -27,7 +27,7 @@ const place = (svg, x, y, size) => svg.replace('<svg', `<svg x="${Math.round(x -
 function thingArt(thing, x, y, size, i = 0, pg = {}) {
   const foot = y + footOf(thing) * size;
   if (thing.startsWith('munt')) return art.coin(x, foot, size * 0.86, thing.slice(4));
-  if (thing === 'geitje') return art.kidGoat(x, foot, size * 0.86, i % 3 === 1);
+  if (thing === 'geitje') return art.kidGoat(x, foot, size * 1.12, i % 3 === 1, i);
   if (thing === 'kip') return art.hen(x, foot, size * 0.9, i % 2 === 1);
   if (thing === 'vogel') return art.bird(x, y, size * 0.82, { sits: !!pg.perch, flip: i % 2 === 1 });
   if (thing === 'bloem') return pg.floor ? art.flower(x, pg.floor, Math.min(size * 1.15, 100), i, y) : art.flower(x, foot, size, i);
@@ -56,14 +56,13 @@ function wordArt(word) {
 /** A character of the story with its feet on (x, y). */
 export function castArt(who, x, y) {
   if (who === 'moeder') return art.motherGoat(x, y);
-  if (who === 'geitje') return art.kidGoat(x, y, 96);
-  if (who === 'geitje2') return art.kidGoat(x, y, 96, true);
-  if (who === 'wolf') return art.wolf(x, y, { k: 0.88 });
-  if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true });
+  if (who.startsWith('geitje')) return art.kidGoat(x, y, 104, Number(who.slice(6) || 0) % 2 === 1, Number(who.slice(6) || 0)); // geitje0 … geitje6: each its own colour
+  if (who === 'wolf') return art.wolf(x, y, { k: 0.9 });
+  if (who === 'wolfraam') return art.wolf(x, y, { flip: true, k: 0.95, reach: [124, -276] }); // outside under the window, a paw on the sill
+  if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true, k: 0.95 });
   if (who === 'wolfslaap') return art.wolfAsleep(x, y, 0.95);
-  if (who === 'wolfweg') return art.wolfRun(x, y, 0.5, true);
+  if (who === 'wolfweg') return art.wolfRun(x, y, 0.55, true);
   if (who === 'wolfkijkt') return art.peeker('wolf', x, y, { side: 'right', id: 'rb-cast-peek' });
-  if (who === 'poot') return art.wolfPaw(x, y);
   if (who === 'punt') return art.shadow(x, y - 4, 48) + friend('punt', x, y, 190);
   if (who === 'koe') return art.shadow(x, y - 2, 96) + `<g transform="translate(${x} ${y}) scale(2.4)">${FARM_ART.koe}</g>`;
   if (who === 'kip') return art.hen(x, y, 140);
@@ -213,10 +212,10 @@ export function createBoek(shell, { onLeave, locked, offer }) {
           pic.appendChild(btn);
         }
       }
-      $('#rb-text').textContent = t(`reis.boek.${b.book}.p${n}`);
+      $('#rb-text').textContent = t(`reis.boek.${b.book}.p${pg.key}`);
       buildOptions(q);
     }
-    const qKey = q.alt ? `reis.boek.${b.book}.p${n}.alt` : `reis.boek.${b.book}.p${n}.${tier}`;
+    const qKey = q.alt ? `reis.boek.${b.book}.p${pg.key}.alt` : `reis.boek.${b.book}.p${pg.key}.${tier}`;
     const words = t(qKey, { ...(q.vars || {}) });
     if (!b.hint && $('#rb-q').dataset.words !== words) {
       const qEl = $('#rb-q');
