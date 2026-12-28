@@ -177,7 +177,7 @@ test('counted things stand on their surface: the front row on the floor, no row 
       if (!n) return;
       const where = `${book} p${i + 1} ${tier} ${seed}`;
       for (const it of items) assert.ok(it.x - it.size / 2 >= -5 && it.x + it.size / 2 <= 1005 && it.y - it.size / 2 >= -5 && it.y + it.size / 2 <= 755, `${where}: ${it.thing} off the picture at ${it.x},${it.y}`);
-      for (let a = 0; a < items.length; a++) for (let c = a + 1; c < items.length; c++) assert.ok(Math.hypot(items[a].x - items[c].x, items[a].y - items[c].y) >= it0(items) * 0.8, `${where}: two things on top of each other`);
+      for (let a = 0; a < items.length; a++) for (let c = a + 1; c < items.length; c++) assert.ok(Math.hypot(items[a].x - items[c].x, items[a].y - items[c].y) >= it0(items) * (pg.pile ? 0.38 : 0.8), `${where}: two things on top of each other`);
       for (let a = 1; a < items.length; a++) assert.ok(items[a].y >= items[a - 1].y, `${where}: the back row is drawn first`);
       // what flies stays in its sky: a page's floor is only for what stands (birds once landed on the stump)
       const box = pg.q[tier].alt && (q.alt || !SPELL_LANGS.includes('de')) ? pg.q[tier].alt.box : pg.q[tier].box;
@@ -274,4 +274,13 @@ test('money a child knows: only 1 and 2 euro coins (a 5 is a note), and the stor
   // the room's wall clock is one of the room's own things: it hangs there on the hiding page too
   assert.ok(SCENES['g-room'].rim && SCENES['g-room'].clock[2] >= 90);
   assert.match(readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8'), /SCENES\[pg\.img\]\?\.rim/);
+});
+
+test('the story\'s time only goes on: the room\'s clock is later on the later page', () => {
+  for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 300; seed++) {
+    const qs = makeBook({ book: 'geitjes', tier, seed, lang: 'nl' });
+    const times = qs.filter((q, i) => q.kind === 'klok' && BOOKS.geitjes[i].img === 'g-room').map((q) => q.time);
+    assert.equal(times.length, 2);
+    assert.ok(times[0] <= times[1], `${tier} ${seed}: ${times}`);
+  }
 });

@@ -81,7 +81,7 @@ export function castArt(who, x, y) {
   if (who === 'moederpunt') return art.shadow(x, y - 4, 60) + mother(x, y, 250);
   if (who === 'moederraam')
     // at the open window (cut off by its frame), the beans in the air
-    return `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 112}" width="132" height="112"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 4, 122, true)}</g>` + art.beansThrown(x + 60, y - 50);
+    return `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 100}" width="132" height="100"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 22, 122, true)}</g>` + art.beansThrown(x + 60, y - 40);
   return '';
 }
 const castOf = (list) =>
@@ -157,18 +157,19 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question
       if (q.mini) s += art.wallClock(q.mini[0], q.mini[1], q.mini[2], q.time, { bare: true }); // the tall clock tells the same time
     } else if (SCENES[pg.img]?.rim) {
-      // the room's wall clock hangs there on every page (ten past ten when nobody asks the time)
+      // the room's wall clock hangs there on every page: between the times of the pages that ask it (the story's time goes on)
       const sc = SCENES[pg.img];
-      s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], 610) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], 610, { bare: true }) : '') + s;
+      const asked = b.qs.filter((x, i) => x.kind === 'klok' && pageOf(i + 1).img === pg.img).map((x) => x.time);
+      const now = asked.length === 2 ? Math.round((asked[0] + asked[1]) / 10) * 5 : 610;
+      s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
     }
     if (q.kind === 'zoek') {
       const sp = q.spots.find((p) => p.id === q.answer);
       if (sp) {
         // over the cast: a hider never sits under another drawing. Behind a cloud without an outline: a little more of
         // the head, and a little outlined cloud that lies over the cut
-        const low = sp.puff ? 24 : 0;
-        s += art.peeker(q.who, sp.peek[0], sp.peek[1] + low, { side: sp.peek[2], ears: b.tier === 't3' });
-        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + low + 8, { outline: true, k: 0.42 });
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3' });
+        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 21, { outline: true, k: 0.42 });
       }
     }
     if (q.kind === 'meten') {

@@ -54,7 +54,7 @@ const meten = (step, min, max, box) => ({ kind: 'meten', step, min, max, box });
  * A page: its picture, its question per age, and what the picture needs to know to draw things where they belong:
  * `cast` (who stands where: 'who@x,y', the point their feet touch), `floor` (the y of the surface the counted things
  * stand on: a table top, the earth of the flower box; the front row stands on it, a row behind a little further back),
- * `hide` (the counted kids are hiding: they look out of the picture's hiding places instead of standing in a row),
+ * `pile` (the things lie on each other: coins in a jar), `hide` (the counted kids are hiding: they look out of the picture's hiding places instead of standing in a row),
  * `castBy` (who is there besides, per age: the story's own people when that age counts something else). A question
  * may carry a `key` of its own: the words of another page (the oldest count mother's coins on the last page).
  */
@@ -82,15 +82,15 @@ const MARKET = area(315, 470, 370, 112);
 const SOIL = area(360, 585, 440, 90);
 const CLOTH = area(215, 468, 590, 84);
 const BONEN = Object.freeze([
-  page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: geld([1, 2], 2, 4, JAR), t3: geld([1, 2], 3, 4, JAR) }, { key: 1, floor: 548, cast: ['punt@520,738', 'koe@715,742'] }),
+  page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: geld([1, 2], 2, 4, JAR), t3: geld([1, 2], 3, 4, JAR) }, { key: 1, floor: 548, pile: true, cast: ['punt@520,738', 'koe@715,742'] }),
   page('b-market', { t1: tel('boon', 3, 6, MARKET), t2: som(['boon', 'boon'], [2, 5], [2, 5], MARKET), t3: rijen('boon', [2, 2], [3, 5], MARKET) }, { key: 2, floor: 580, cast: ['punt@150,735', 'koe@855,742'] }),
-  page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 3, cast: ['punt@150,738', 'moederraam@292,374'] }),
+  page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 3, cast: ['punt@150,738', 'moederraam@292,356'] }),
   page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(50, 30, 480, 210)), t3: rijen('vogel', [2, 2], [3, 5], area(50, 30, 480, 210)) }, { key: 5, cast: ['punt@430,742'] }),
   page('b-climb', { t1: meten(1, 2, 6, area(900, 50, 40, 640)), t2: meten(2, 2, 6, area(900, 50, 40, 640)), t3: meten(5, 3, 9, area(900, 50, 40, 640)) }, { key: 6 }),
   page('b-clouds', { t1: zoek('kip', 3), t2: zoek('kip', 4), t3: zoek('kip', 4) }, { key: 7 }),
   page('b-giantroom', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 10, clock: true, cast: ['reusslaap@345,655'] }),
   page('b-waydown', { t1: letter('reus', tel('vogel', 2, 5, area(60, 500, 880, 150))), t2: spel('reus', tel('vogel', 3, 8, area(60, 500, 880, 150))), t3: spel('kasteel', tel('vogel', 4, 10, area(60, 500, 880, 150))) }, { key: 11, cast: ['puntklein@505,455', 'reus@790,215'] }),
-  page('b-home', { t1: tel('ei', 1, 3, CLOTH), t2: som(['ei', 'munt'], [1, 3], [3, 5], CLOTH), t3: geld([1, 2], 6, 8, CLOTH) }, { key: 12, floor: 560, cast: ['punt@120,738', 'moederpunt@905,742'], castBy: { t3: ['goudei@502,432'] } }),
+  page('b-home', { t1: tel('ei', 1, 3, CLOTH), t2: som(['ei', 'munt'], [1, 3], [3, 5], CLOTH), t3: geld([1, 2], 6, 8, CLOTH) }, { key: 12, floor: 560, cast: ['punt@120,738', 'moederpunt@885,742'], castBy: { t3: ['goudei@502,432'] } }),
 ]);
 
 export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN });
@@ -116,7 +116,7 @@ export const SCENES = Object.freeze({
     clock: Object.freeze([752, 222, 90]),
     rim: true,
     mini: Object.freeze([905, 280, 33]),
-    spots: Object.freeze([spot('bed', 600, 400, 280, 270, [735, 486, 'top']), spot('tafel', 294, 494, 186, 140, [452, 626, 'under']), spot('kast', 160, 432, 175, 160, [245, 576, 'in']), spot('gordijn', 575, 190, 90, 260, [612, 330, 'right']), spot('deur', 30, 190, 120, 460, [142, 290, 'right'])]),
+    spots: Object.freeze([spot('bed', 600, 400, 280, 270, [778, 486, 'top']), spot('tafel', 294, 494, 186, 140, [452, 626, 'under']), spot('kast', 160, 432, 175, 160, [245, 576, 'in']), spot('gordijn', 575, 190, 90, 260, [612, 392, 'right']), spot('deur', 30, 190, 120, 460, [142, 368, 'right'])]),
   }),
   'b-giantroom': Object.freeze({ clock: Object.freeze([268, 230, 112]) }),
   'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 430, 145, 200, [72, 436, 'top']), spot('wolk', 80, 160, 180, 110, [165, 172, 'top'], true), spot('toren', 545, 300, 110, 240, [573, 450, 'left']), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
@@ -167,6 +167,8 @@ export function placed(pg, q) {
     for (const it of items) it.y = flip - it.y;
     const low = Math.max(...items.map((it) => it.y + footOf(it.thing) * size));
     for (const it of items) it.y += pg.floor - low;
+    // a pile (coins in a jar): the rows lie on each other
+    if (pg.pile) for (const it of items) it.y = pg.floor - footOf(it.thing) * size - (pg.floor - footOf(it.thing) * size - it.y) * 0.5;
     // a row behind that is not full lies in the middle, behind the others (never alone at the table's edge)
     const frontY = Math.max(...items.map((it) => it.y));
     const front = items.filter((it) => frontY - it.y < size * 0.4);
@@ -307,7 +309,11 @@ export function spellTap(word, done, letterTapped) {
 /** The whole book for one reading: every page's question, seeded (the same seed, the same book). */
 export function makeBook({ book, tier, seed, lang = 'nl', scenes = SCENES }) {
   // every page its own random stream: a language change mid-book leaves the other pages as they were
-  return BOOKS[book].map((pg, i) => pageQuestion(pg, tier, lang, rng(seed + 7919 * (i + 1)), scenes[pg.img] || {}));
+  const qs = BOOKS[book].map((pg, i) => pageQuestion(pg, tier, lang, rng(seed + 7919 * (i + 1)), scenes[pg.img] || {}));
+  // the story's time only goes on: where two pages of one book show the same room's clock, the later page is later
+  const clocks = qs.map((q, i) => (q.kind === 'klok' ? i : -1)).filter((i) => i >= 0 && BOOKS[book][i].img === BOOKS[book][qs.findIndex((x) => x.kind === 'klok')].img);
+  if (clocks.length === 2 && qs[clocks[0]].time > qs[clocks[1]].time) [qs[clocks[0]], qs[clocks[1]]] = [qs[clocks[1]], qs[clocks[0]]];
+  return qs;
 }
 
 export { rng };
