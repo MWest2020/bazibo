@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b6c5fdcf45';
+const VERSION = 'bubbels-4f94dca0f7';
 const ASSETS = [
   './',
   'index.html',
@@ -669,7 +669,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '2ec0cda312fd590f',
+  'js/release.js': '6bbcc4c92e1f9453',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -770,13 +770,13 @@ const HASHES = {
   'games/legpuzzel/pictures.js': '9da844e79a48d20a',
   'games/legpuzzel/rules.js': '20714bdaeeec4c93',
   'games/legpuzzel/strings.js': 'fb1e7b229ef9e459',
-  'games/reis/art.js': '9548772f8d7e5d13',
-  'games/reis/meta.js': '87fb0f7fc56b6d1a',
+  'games/reis/art.js': '2361a49e2f4a17de',
+  'games/reis/meta.js': '8379648fba3be4cc',
   'games/reis/reis.css': '66a9e11914991d92',
-  'games/reis/reis.js': '8b81578a3938156e',
-  'games/reis/rules.js': '47d5c9eba8c9a6dc',
-  'games/reis/stories.js': '7245c3556d5b43ef',
-  'games/reis/strings.js': 'a8abb91222db6f4d',
+  'games/reis/reis.js': '84936a8605ae528f',
+  'games/reis/rules.js': 'fb4b9facc37a8911',
+  'games/reis/stories.js': 'b0cfda3d15b44aaa',
+  'games/reis/strings.js': '0c863a6b5f741ae5',
   'games/schuif/art.js': 'ca4bbd37bb0df757',
   'games/schuif/meta.js': '57435ef8d31d3f35',
   'games/schuif/rules.js': 'd55d0c955542b352',
@@ -1297,8 +1297,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': 'cbc4eaefee7e8f7a',
-  'en/roadmap/index.html': 'cda06779686e6b41',
+  'nl/plannen/index.html': '7a118d875bc78ac9',
+  'en/roadmap/index.html': '36ba829756bb9f42',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

@@ -6,13 +6,13 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TIER_IDS, STEPS, MAX_TRIES, startTrip, answer, questionOf, glowing, finished, isRight, rng } from '../web/games/reis/rules.js';
-import { STORY_IDS, giantGap } from '../web/games/reis/stories.js';
+import { STORIES, STORY_IDS, giantGap } from '../web/games/reis/stories.js';
 
 const SEEDS = Number(process.env.SOLVABLE_SEEDS) || 300;
 
 /** Plays a trip with `pick(question, trip)`; checks the position after every answer. Returns the trip at the end. */
 function play(story, tier, seed, pick) {
-  let trip = startTrip({ story, tier, seed });
+  let trip = startTrip({ story, tier, seed, steps: STORIES[story].steps || null }); // a fairy tale asks its own questions
   for (let taps = 0; !finished(trip); taps++) {
     assert.ok(taps < STEPS * 10, `${story} ${tier} ${seed}: no end`);
     const q = questionOf(trip);

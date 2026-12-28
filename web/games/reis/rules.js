@@ -138,15 +138,82 @@ const keyOf = (q) => {
   return `${q.kind}:${q.a}:${q.b}`;
 };
 
+// ---------- questions asked by the story (Mark's mail of 28 Dec 2026: "ik mis het verhaal van begin tot einde, liefst
+// erin verwoven") ----------
+//
+// A fairy tale (stories.js `steps`) asks its own question at every stone, per age: a template
+// { kind, key, vars, answer, unit, thing, min, max, tier }. Kinds:
+// 'tel'     count `min`..`max` of the story's `thing` in the picture; three numbers to choose from;
+// 'num'     a sum the story tells: `vars` are drawn ({ a: [lo, hi] }, a range may name an earlier var: [2, 'a-2']),
+//           `answer(vars)` is the number; `unit` 'euro', 'meter' or '' for the buttons;
+// 'klok'    read the clock in the picture (Klok kijken's tier `tier`: 't2' half hours, 't4' five minutes);
+// 'klokuur' a time some whole hours later: `vars` { h, d }, the answer h + d o'clock in words, the start on the clock;
+// 'zelfde'  which small clock is the same as the big one (3-5): three clocks to choose from;
+// 'kleinst' which of three `thing`s is the smallest, 'hoogst' which is the highest (three sizes, shuffled).
+export const SIZES = Object.freeze(['klein', 'middel', 'groot']);
+const between = (rand, lo, hi) => lo + Math.floor(rand() * (hi - lo + 1));
+/** A var's range end: a number, or an expression of earlier vars ('a-2', '20-a'). */
+function bound(x, vars) {
+  if (typeof x === 'number') return x;
+  const m = /^(\w+)([+-])(\d+)$/.exec(x) || /^(\d+)([+-])(\w+)$/.exec(x);
+  if (!m) throw new Error(`reis: bad bound ${x}`);
+  const v = (t) => (/^\d+$/.test(t) ? Number(t) : vars[t]);
+  return m[2] === '+' ? v(m[1]) + v(m[3]) : v(m[1]) - v(m[3]);
+}
+/** One question from a story's template, seeded by `rand`. */
+export function fromTemplate(tpl, rand) {
+  const k = tpl.kind;
+  if (k === 'tel') {
+    const n = between(rand, tpl.min, tpl.max);
+    return { kind: 'tel', key: tpl.key, thing: tpl.thing, n, answer: n, options: nearOptions(n, 3, rand, 1, Math.max(tpl.max + 1, n + 2)) };
+  }
+  if (k === 'num') {
+    const vars = {};
+    for (const [name, [lo, hi]] of Object.entries(tpl.vars)) vars[name] = between(rand, bound(lo, vars), bound(hi, vars));
+    const answer = tpl.answer(vars);
+    return { kind: 'num', key: tpl.key, vars, unit: tpl.unit || '', answer, options: nearOptions(answer, 3, rand, 0, Math.max(answer + 10, 20)) };
+  }
+  if (k === 'klok') {
+    const t = randomTime(tpl.tier, rand);
+    const opts = answerOptions(t, tpl.tier, rand, 'nl').map((o) => o.t).slice(0, 3);
+    if (!opts.some((x) => sameFace(x, t))) opts[0] = t;
+    return { kind: 'klok', key: tpl.key, t, answer: t, options: opts };
+  }
+  if (k === 'klokuur') {
+    const h = between(rand, ...tpl.vars.h);
+    const d = between(rand, ...tpl.vars.d);
+    const end = ((h + d - 1) % 12) + 1; // 1..12
+    const others = [end - 1, end + 1, end + 2, end - 2].map((x) => ((x - 1 + 12) % 12) + 1).filter((x) => x !== end);
+    const hours = [end, ...others.slice(0, 2)];
+    const order = shuffle(hours.slice(), rand);
+    return { kind: 'klokuur', key: tpl.key, vars: { h, d }, t: (h % 12) * 60, answer: (end % 12) * 60, options: order.map((x) => (x % 12) * 60) };
+  }
+  if (k === 'zelfde') {
+    const t = randomTime('t1', rand);
+    const opts = [t];
+    while (opts.length < 3) {
+      const x = randomTime('t1', rand);
+      if (!opts.some((o) => sameFace(o, x))) opts.push(x);
+    }
+    return { kind: 'zelfde', key: tpl.key, t, answer: t, options: shuffle(opts, rand) };
+  }
+  if (k === 'kleinst' || k === 'hoogst') {
+    return { kind: k, key: tpl.key, thing: tpl.thing, answer: k === 'kleinst' ? 'klein' : 'groot', options: shuffle(SIZES.slice(), rand), things: tpl.things || null };
+  }
+  throw new Error(`reis: unknown template kind ${k}`);
+}
+
 /**
  * The STEPS questions of a trip for age `tier`, seeded. The kinds take turns (the first one drawn); no question twice
  * in a trip where there are enough (and never the same twice in a row); never the same answer twice in a row for
  * counting, colours and shapes (a child tapping the same place again would get it right by chance).
  */
-export function makeQuestions({ tier, seed }) {
+export function makeQuestions({ tier, seed, steps = null }) {
   const t = TIERS[tier];
   if (!t) throw new Error(`reis: unknown tier ${tier}`);
   const rand = rng(seed);
+  // a fairy tale: every stone's question comes from the story (the same order every time, new numbers every trip)
+  if (steps) return steps.map((st) => Object.freeze({ ...fromTemplate(st.q[tier], rand) }));
   const start = Math.floor(rand() * t.kinds.length);
   // Tafels' sums, the trivial × 1 left out (Tafels itself keeps them; here a story step should ask something)
   const tafels = t.kinds.includes('keer') ? tafelRound({ tables: TABLES.filter((n) => n > 1), seed: (seed ^ 0x5bd1e995) >>> 0 }).filter((q) => q.a > 1 && q.b > 1) : [];
@@ -181,11 +248,11 @@ export function makeQuestions({ tier, seed }) {
 }
 
 /** Is `value` the answer to `q`? (A clock's answer is the same face, morning or afternoon alike.) */
-export const isRight = (q, value) => (q.kind === 'klok' ? sameFace(value, q.t) : value === q.answer);
+export const isRight = (q, value) => (['klok', 'zelfde', 'klokuur'].includes(q.kind) ? sameFace(value, q.answer) : value === q.answer);
 
 /** A new trip: { story, tier, qs, pos (steps made, 0..STEPS), tried (wrong choices on this question), mistakes }. */
-export function startTrip({ story, tier, seed }) {
-  return Object.freeze({ story, tier, seed, qs: makeQuestions({ tier, seed }), pos: 0, tried: Object.freeze([]), mistakes: 0 });
+export function startTrip({ story, tier, seed, steps = null }) {
+  return Object.freeze({ story, tier, seed, qs: makeQuestions({ tier, seed, steps }), pos: 0, tried: Object.freeze([]), mistakes: 0 });
 }
 
 /** The question now, or null at the end. */

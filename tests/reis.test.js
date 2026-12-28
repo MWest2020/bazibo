@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { TIERS, TIER_IDS, STEPS, MAX_TRIES, COLOURS, SHAPES, COUNT_MAX, SUM_MAX, makeQuestions, startTrip, answer, questionOf, glowing, finished, isRight, starsFor, nearOptions, rng } from '../web/games/reis/rules.js';
-import { STORIES, STORY_IDS, BEATS, GIANT_GAP, lineKey, waitKey, giantPoint, giantGap, wayDown } from '../web/games/reis/stories.js';
+import { STORIES, STORY_IDS, TALES, BEATS, GIANT_GAP, lineKey, waitKey, startKey, giantPoint, giantGap, wayDown } from '../web/games/reis/stories.js';
+import { fromTemplate, SIZES } from '../web/games/reis/rules.js';
 import { meta } from '../web/games/reis/meta.js';
 import { allArt, facing, tenFrameSvg } from '../web/games/reis/art.js';
 import { sameFace, phrase } from '../web/games/klok/time.js';
@@ -99,7 +100,7 @@ test('the same seed, the same trip (pure); another seed, other questions', () =>
 });
 
 test('an answer: right is one step on, wrong only greys that choice (never back, counted once), the glow after MAX_TRIES', () => {
-  let trip = startTrip({ story: 'trein', tier: 't3', seed: 5 });
+  let trip = startTrip({ story: 'trein', tier: 't3', seed: 5 }); // the old generator (the parked train)
   assert.equal(trip.pos, 0);
   const q = questionOf(trip);
   const wrong = q.options.filter((o) => !isRight(q, o));
@@ -139,7 +140,10 @@ test('nearOptions: the answer, numbers one or two off, inside the range, all dif
 });
 
 test('the stories: ten steps on the map, a beat at 2, 4, 6 and 8, the end at 10, the giant only on the beanstalk near the castle', () => {
-  assert.deepEqual(STORY_IDS, ['trein', 'auto', 'bonen', 'terug']);
+  assert.deepEqual(STORY_IDS, ['geitjes', 'bonen', 'terug', 'trein', 'auto']);
+  assert.deepEqual(TALES, ['geitjes', 'bonen']);
+  assert.equal(STORIES.trein.flag, 'reis-reizen');
+  assert.equal(STORIES.auto.flag, 'reis-reizen');
   assert.equal(STORIES.terug.flag, 'reis-terug');
   assert.deepEqual(BEATS, [2, 4, 6, 8]);
   for (const s of STORY_IDS) {
@@ -150,7 +154,7 @@ test('the stories: ten steps on the map, a beat at 2, 4, 6 and 8, the end at 10,
       const d = Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
       assert.ok(d >= 30, `${s}: stones ${i - 1} and ${i} apart (${d})`);
     }
-    for (const p of BEATS) assert.equal(lineKey(s, p), `reis.${s}.beat${p}`);
+    if (!TALES.includes(s)) for (const p of BEATS) assert.equal(lineKey(s, p), `reis.${s}.beat${p}`);
     assert.equal(lineKey(s, STEPS), `reis.${s}.end`);
     for (let p = 0; p <= STEPS; p++) assert.ok([1, -1].includes(facing(s, p)));
   }
@@ -158,7 +162,11 @@ test('the stories: ten steps on the map, a beat at 2, 4, 6 and 8, the end at 10,
   assert.equal(waitKey('bonen', 3), 'reis.bonen.wait');
   assert.equal(waitKey('bonen', 7), 'reis.bonen.wait', 'the giant is met at stone 8');
   assert.equal(waitKey('bonen', 8), 'reis.bonen.snore');
-  for (const s of STORY_IDS) for (const p of [1, 3, 5, 7, 9]) assert.equal(lineKey(s, p), `reis.${s}.step${p}`, 'a line of its own for every stone');
+  for (const s of STORY_IDS.filter((x) => !TALES.includes(x))) for (const p of [1, 3, 5, 7, 9]) assert.equal(lineKey(s, p), `reis.${s}.step${p}`, 'a line of its own for every stone');
+  for (const s of TALES) {
+    assert.equal(startKey(s), `reis.${s}.line1`);
+    for (let p = 0; p < STEPS; p++) assert.equal(lineKey(s, p), `reis.${s}.line${p + 1}`, 'a fairy tale: what happens next, then its question');
+  }
   assert.equal(waitKey('terug', 8), 'reis.terug.wait', 'on the way down Punt catches breath');
 });
 
@@ -201,13 +209,64 @@ test('ten-frames: one frame for ten, two for up to twenty; white cells up to the
   }
 });
 
-test('the shell knows it: in GAMES, a loader, back to its menu, the train free, behind its release flag', () => {
+test('the fairy tales ask their own questions: every stone, every age, many seeds; one right answer among different choices; the words of every question exist with its numbers', () => {
+  const T = allStrings();
+  for (const s of TALES) {
+    const steps = STORIES[s].steps;
+    assert.equal(steps.length, STEPS);
+    for (const tier of TIER_IDS) for (let seed = 1; seed <= SEEDS; seed++) {
+      const qs = makeQuestions({ tier, seed, steps });
+      qs.forEach((q, i) => {
+        assert.equal(q.key, `reis.${s}.q${i + 1}.${tier}`);
+        assert.equal(new Set(q.options).size, q.options.length, `${s} ${i + 1} ${tier} ${seed}: ${q.options}`);
+        assert.equal(q.options.filter((o) => isRight(q, o)).length, 1, `${s} ${i + 1} ${tier} ${seed}: one right ${JSON.stringify(q)}`);
+        if (q.kind === 'num' || q.kind === 'tel') {
+          assert.ok(Number.isInteger(q.answer) && q.answer >= 0, `${s} ${i + 1}: ${q.answer}`);
+          for (const o of q.options) assert.ok(Number.isInteger(o) && o >= 0);
+        }
+        if (q.kind === 'num') for (const [name, v] of Object.entries(q.vars)) assert.ok(Number.isInteger(v) && v >= 0, `${s} ${i + 1} ${name}=${v}`);
+        if (q.kind === 'kleinst' || q.kind === 'hoogst') assert.deepEqual([...q.options].sort(), [...SIZES].sort());
+        // the story's words: the key exists, and its placeholders are exactly the numbers the story gives
+        const words = T.nl[q.key];
+        assert.ok(words, q.key);
+        const want = Object.keys(q.vars || {}).sort();
+        assert.deepEqual((words.match(/\{(\w+)\}/g) || []).map((x) => x.slice(1, -1)).sort(), want, q.key);
+      });
+    }
+    // the ages: 3-5 count, compare and match; 6-7 sums, money and hours; 8-10 tables, clock with minutes, metres, money
+    for (const st of steps) {
+      assert.ok(['tel', 'kleinst', 'hoogst', 'zelfde'].includes(st.q.t1.kind), `${s} t1 ${st.q.t1.kind}`);
+      assert.ok(['num', 'klok', 'klokuur'].includes(st.q.t2.kind), `${s} t2 ${st.q.t2.kind}`);
+      assert.ok(['num', 'klok'].includes(st.q.t3.kind), `${s} t3 ${st.q.t3.kind}`);
+      if (st.q.t2.kind === 'klok') assert.equal(st.q.t2.tier, 't2', 'whole and half hours at 6-7');
+      if (st.q.t3.kind === 'klok') assert.equal(st.q.t3.tier, 't4', 'minutes at 8-10');
+    }
+  }
+  // seven kids stay seven: every count of all the kids is 7, the rest never below 0
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const qs = makeQuestions({ tier: 't1', seed, steps: STORIES.geitjes.steps });
+    assert.equal(qs[0].answer, 7);
+    assert.equal(qs[9].answer, 7);
+    const q6 = makeQuestions({ tier: 't2', seed, steps: STORIES.geitjes.steps })[5];
+    assert.ok(q6.answer >= 1 && q6.answer === 7 - q6.vars.a - q6.vars.b);
+  }
+  // never more kids in the story than seven
+  for (const tier of TIER_IDS) for (let seed = 1; seed <= SEEDS; seed++) for (const q of makeQuestions({ tier, seed, steps: STORIES.geitjes.steps })) {
+    if (q.kind === 'tel' && q.thing === 'geitje') assert.ok(q.n <= 7);
+    if (q.kind === 'num' && /geitjes (kruipen|komen)/.test(allStrings().nl[q.key])) assert.ok(q.answer <= 7, `${q.key} ${q.answer}`);
+    if (q.kind === 'num' && 'n' in q.vars && /geitje/.test(allStrings().nl[q.key])) assert.ok(q.vars.n <= 7);
+  }
+  assert.throws(() => fromTemplate({ kind: 'nope' }, () => 0.5));
+});
+
+test('the shell knows it: in GAMES, a loader, back to its menu, the goats free, behind its release flag', () => {
   assert.ok(GAMES.some((g) => g.id === 'reis'));
   assert.equal(typeof LOADERS.reis, 'function');
   assert.equal(backAction({ screen: 'reis' }), 'reis-menu');
   assert.equal(backAction({ screen: 'reis', overlay: 'card' }), 'reis-menu');
-  assert.equal(meta.isLocked({ story: 'trein' }, false), false);
+  assert.equal(meta.isLocked({ story: 'geitjes' }, false), false);
   assert.equal(meta.isLocked({ story: 'auto' }, false), true);
+  assert.equal(RELEASE['reis-reizen'], false, 'the train and the car are parked');
   assert.equal(meta.isLocked({ story: 'bonen' }, false), true);
   assert.equal(meta.isLocked({ story: 'bonen' }, true), false);
   assert.equal(meta.isLocked({ story: 'terug' }, false), true);
@@ -234,13 +293,17 @@ test('every string in the eight languages, the same placeholders, no he or she f
     assert.deepEqual((T[l][k].match(/\{\w+\}/g) || []).sort(), (T.nl[k].match(/\{\w+\}/g) || []).sort(), `${l}: ${k}`);
   }
   // the stories have every line the game asks for
-  for (const s of STORY_IDS) for (const k of ['title', 'blurb', 'start', 'step1', 'beat2', 'step3', 'beat4', 'step5', 'beat6', 'step7', 'beat8', 'step9', 'end', 'wait']) assert.ok(T.nl[`reis.${s}.${k}`], `${s}.${k}`);
+  for (const s of STORY_IDS.filter((x) => !TALES.includes(x))) for (const k of ['title', 'blurb', 'start', 'step1', 'beat2', 'step3', 'beat4', 'step5', 'beat6', 'step7', 'beat8', 'step9', 'end', 'wait']) assert.ok(T.nl[`reis.${s}.${k}`], `${s}.${k}`);
+  for (const s of TALES) for (const k of ['title', 'blurb', 'end', 'wait', ...Array.from({ length: STEPS }, (_, i) => `line${i + 1}`)]) assert.ok(T.nl[`reis.${s}.${k}`], `${s}.${k}`);
+  // the app never names what it practises (Mark, 28 Dec 2026)
+  for (const k of keys) assert.ok(!/\b(tellen|rekenen|sommen|klokkijken|tafels)\b/i.test(T.nl[k]), `nl ${k} names a skill: ${T.nl[k]}`);
   assert.ok(T.nl['reis.bonen.snore']);
   // every stone between the beats says something different within a story
-  for (const s of STORY_IDS) assert.equal(new Set([1, 3, 5, 7, 9].map((p) => T.nl[`reis.${s}.step${p}`])).size, 5, s);
+  for (const s of STORY_IDS.filter((x) => !TALES.includes(x))) assert.equal(new Set([1, 3, 5, 7, 9].map((p) => T.nl[`reis.${s}.step${p}`])).size, 5, s);
   // never "zijn"/"haar"/"hij"/"zij" (or he/she/his/her) for a friend (AGENTS.md); never "fout" or "wrong"
   for (const k of keys) {
-    assert.ok(!/\b(zijn|haar|hij|zij|fout)\b/i.test(T.nl[k]), `nl ${k}: ${T.nl[k]}`);
+    // "zijn" as a verb ("Hoeveel bonen zijn dat?") is fine; as a possessive for a friend it is not
+    assert.ok(!/\b(haar|hij|zij|fout)\b/i.test(T.nl[k]) && !/\bzijn\b(?! (dat|er|ze|het|verstopt|\{))/i.test(T.nl[k]), `nl ${k}: ${T.nl[k]}`);
     assert.ok(!/\b(he|she|his|her|wrong)\b/i.test(T.en[k]), `en ${k}: ${T.en[k]}`);
     assert.ok(!/\b(falsch)\b/i.test(T.de[k]), `de ${k}: ${T.de[k]}`);
     assert.ok(!/\b(snel|sneller|haast|vlug)\b/i.test(T.nl[k]), `nl ${k}: no hurry (${T.nl[k]})`);

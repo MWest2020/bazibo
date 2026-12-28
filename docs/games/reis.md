@@ -12,9 +12,37 @@ Behind the release flag `reis`: `'test'` (the acceptance site and PR previews on
 
 What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
 
-- **Primary:** Arithmetic and knowledge: counting, colours, shapes, sums to 20, tables and the clock, along a story.
+- **Primary:** Arithmetic and knowledge: counting, comparing, sums, money, hours, the clock and metres, asked by the fairy tale itself.
 - **Secondary:** Sustained attention: a story of ten steps to the end scene.
 - **EF:** not trained (knowledge): the questions come from the learning games; a calm "wait for the green lamp" stop is proposed.
+
+## Fairy tales from beginning to end (round 4, 28 Dec 2026)
+
+Mark's mail of 28 Dec 2026, 01:08: "Goede opzet, maar ik mis het verhaal van begin tot einde, liefst erin verwoven: de
+zeven geiten hebben 7 geitjes, een schoorsteen met een klok waarop we tijd kunnen aflezen. En ik bedoelde Jack and the
+Beanstalk. Daarin meten we een nacht wachten, hoeveel uur. Er wordt wat verkocht, er zijn een aantal meters hoog etc."
+
+So the questions now come from the story itself. Each fairy tale has ten stones; at every stone the story says what
+happens (`reis.<tale>.line<n>`) and then asks its own question for the chosen age (`reis.<tale>.q<n>.<tier>`, a template
+in `stories.js` that `rules.js` `fromTemplate` fills with new numbers every trip):
+
+1. **De wolf en de zeven geitjes** (Grimm, public domain; free): moeder geit counts her seven kids and goes to the
+   market; the wolf knocks, shows a grey paw, comes back with a white one; the kids hide (the youngest in the case of
+   the big standing clock); the wolf finds nobody and falls asleep under the tree; moeder comes home, everyone comes
+   out, the bell rings and the wolf runs off into the forest. Nobody is eaten or hurt. The questions: the seven kids
+   counted, how many inside or elsewhere, ribbons and money at the market, knocks, ears and legs, the clock when moeder
+   leaves and comes home, "welke klok is hetzelfde?" for the youngest. The scene of the goats' house shows the story
+   stone by stone (no hero walks: the kids, moeder and the wolf are where the story has them).
+2. **Punt en de bonenstaak**: our telling of the English folk tale (Jack and the Beanstalk) with Punt: the cow traded
+   for beans, the beans thrown out of the window, one night's wait (hours from evening to morning, the night drawn on
+   the map), the stalk of many metres (heights compared and added), the castle's gold coins and the hen with golden
+   eggs; the giant wakes, laughs and gives Punt a golden egg for moeder (nothing is taken). The way down stays its own
+   story (below).
+3. The train and the car are parked behind `'reis-reizen'` (false): a quiz beside a map, not a fairy tale.
+
+Per age: 3-5 count, compare (which kid is smallest, what is highest) and match a clock; 6-7 sums and differences to 20,
+money, hours later and hours slept, whole and half hours on the clock; 8-10 tables inside the story, the clock with
+minutes, metres and money. The app never names these skills (Mark's rule): the age cells show only the age.
 
 ## Playing
 
@@ -29,7 +57,7 @@ What the game practises, as the [executive function guideline](../reference/exec
   back: the position is the number of right answers. After two wrong tries on one question the right answer glows
   ("Het goede antwoord licht op."), so no question stays stuck. No timers, no time limit, no losing.
 - **Stars** count mistakes only: 3 with none, 2 with one or two, 1 with more.
-- **Free**: Het feesttreintje at every age. Naar de zee and De bonenstaak are the full version: in the fold, and offered
+- **Free**: De wolf en de zeven geitjes at every age (since round 4; before, Het feesttreintje). Punt en de bonenstaak and the way down are the full version: in the fold, and offered
   at the end of the train through "Meer verhalen" (`offerUnlock`; on the website the child's card has only OK).
 
 ## The improvement round (27 Dec 2026)
@@ -81,7 +109,7 @@ With the flag off the story is not in the menu and cannot be started.
 All three are our own; the drawings are in code (`art.js`). The friends are Disco's and Aankleden's (`friendSvg`), the
 cows and sheep Speelplek's farm's.
 
-1. **Het feesttreintje** (free): Blokje drives the little train with presents and balloons to Bol's party on the hill:
+1. **Het feesttreintje** (parked behind `'reis-reizen'` since round 4; free before): Blokje drives the little train with presents and balloons to Bol's party on the hill:
    the cows in the meadow, the bridge over the river, the tunnel, the windmill where Punt gets on, the party.
 2. **Naar de zee**: Bol and Punt drive to the sea with a kite: the village and its baker, the farm with the sheep, the
    forest, the dunes, the beach.

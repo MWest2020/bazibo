@@ -11,8 +11,8 @@
 // stars per story and age (only ever raised) and the how-to card seen.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, STEPS, MAX_TRIES, starsFor, startTrip, answer, questionOf, glowing, finished } from './rules.js';
-import { STORIES, STORY_IDS, lineKey, waitKey, giantPoint } from './stories.js';
-import { mapSvg, heroSvg, facing, endSvg, howSvg, countThingSvg, colouredSvg, shapeSvg, dotsSvg, blobSvg, tenFrameSvg } from './art.js';
+import { STORIES, STORY_IDS, BEATS, lineKey, waitKey, startKey, giantPoint } from './stories.js';
+import { mapSvg, heroSvg, facing, endSvg, howSvg, countThingSvg, colouredSvg, shapeSvg, dotsSvg, blobSvg, tenFrameSvg, sizeSvg } from './art.js';
 import { isOn, markTest } from '../../js/release.js';
 import { phrase } from '../klok/time.js';
 import { clockSvg } from '../klok/art.js';
@@ -104,8 +104,8 @@ export function createReis(shell) {
         const b = levelCell({ num: TIERS[tier].age, stars: n, locked: isLocked, cls: 'rs-age' });
         b.dataset.round = id;
         // the name is the visible words (the age, what it practises), then the story and its stars for a screen reader
-        b.insertAdjacentHTML('beforeend', '<span class="rs-age-what"></span><span class="sr-only"></span>');
-        b.querySelector('.rs-age-what').textContent = ` ${t(`reis.what.${tier}`)}`;
+        // only the age (Mark's rule of 28 Dec 2026: the app never names what a game practises)
+        b.insertAdjacentHTML('beforeend', '<span class="sr-only"></span>');
         b.querySelector('.sr-only').textContent = `, ${isLocked ? t('reis.roundLocked', { story: title(story) }) : n ? t('reis.roundStars', { story: title(story), stars: n }) : t('reis.roundOpen', { story: title(story) })}`;
         tagAges(TIERS[tier].age, b); // Leeftijden (ages.js)
         b.addEventListener('click', () => {
@@ -139,7 +139,7 @@ export function createReis(shell) {
     }
     stopTimers();
     const s = seed ?? crypto.getRandomValues(new Uint32Array(1))[0]; // a new trip, new questions
-    game = { trip: startTrip({ story, tier, seed: s }), line: () => t(`reis.${story}.start`), moving: false, done: false };
+    game = { trip: startTrip({ story, tier, seed: s, steps: STORIES[story].steps || null }), line: () => t(startKey(story)), moving: false, done: false };
     // a new trip: its choices and its map are built afresh (never the last trip's buttons)
     $('#rs-options').dataset.key = '';
     $('#rs-map').dataset.key = '';
@@ -233,7 +233,9 @@ export function createReis(shell) {
   function optionLabel(q, v) {
     if (q.kind === 'kleur') return t(`reis.colour.${v}`);
     if (q.kind === 'vorm') return t(`reis.shape.${v}`);
-    if (q.kind === 'klok') return capital(phrase(v, getLang()));
+    if (q.kind === 'kleinst' || q.kind === 'hoogst') return t(`reis.size.${q.thing}.${v}`);
+    if (['klok', 'klokuur', 'zelfde'].includes(q.kind)) return capital(phrase(v, getLang()));
+    if (q.kind === 'num' && q.unit) return t(`reis.unit.${q.unit}`, { n: v });
     return String(v);
   }
 
@@ -253,7 +255,8 @@ export function createReis(shell) {
     }
     const s = STORIES[trip.story];
     let words;
-    if (q.kind === 'tel') words = t(`reis.q.tel.${s.count}`);
+    if (q.key) words = t(q.key, q.vars || {}); // a fairy tale asks its own question
+    else if (q.kind === 'tel') words = t(`reis.q.tel.${s.count}`);
     else if (q.kind === 'kleur') words = t(`reis.q.kleur.${s.colour}`, { colour: t(`reis.colour.${q.colour}`) });
     else if (q.kind === 'vorm') words = t(`reis.q.vorm.${q.shape}`);
     else if (q.kind === 'klok') words = t('reis.q.klok');
@@ -278,8 +281,9 @@ export function createReis(shell) {
       opts.dataset.kind = q.kind;
       pic.dataset.kind = q.kind;
       // the picture: the things to count, or the clock
-      if (q.kind === 'tel') pic.innerHTML = Array.from({ length: q.n }, () => `<span class="rs-thing">${countThingSvg(s.count)}</span>`).join('');
-      else if (q.kind === 'klok') pic.innerHTML = clockSvg(q.t, { cls: 'rs-clock' });
+      if (q.kind === 'tel') pic.innerHTML = Array.from({ length: q.n }, () => `<span class="rs-thing">${countThingSvg(q.thing || s.count)}</span>`).join('');
+      else if (q.kind === 'klok' || q.kind === 'zelfde') pic.innerHTML = clockSvg(q.t, { cls: 'rs-clock' });
+      else if (q.kind === 'klokuur') pic.innerHTML = clockSvg(q.t, { cls: 'rs-clock' }); // the start on the clock: count the hours on
       else if (q.kind === 'kleur') pic.innerHTML = `<span class="rs-thing">${blobSvg(q.colour)}</span>`; // the asked colour as a blob with its mark: a child who cannot read matches it
       else if (q.kind === 'tien' || q.kind === 'gat') pic.innerHTML = `<span class="rs-frame${q.c > 10 ? ' two' : ''}">${tenFrameSvg(q.a, q.c)}</span>`; // ten-frames: count the empty cells to find what is missing
       else if (q.kind === 'vorm') pic.innerHTML = `<span class="rs-thing">${shapeSvg(q.shape, { outline: true })}</span>`; // the asked shape as an outline
@@ -293,9 +297,13 @@ export function createReis(shell) {
         if (q.kind === 'kleur') b.innerHTML = colouredSvg(s.colour, v);
         else if (q.kind === 'vorm') b.innerHTML = shapeSvg(v);
         else if (q.kind === 'tel') b.innerHTML = `<span class="rs-num">${v}</span>${dotsSvg(v)}`;
-        else if (q.kind === 'klok') b.innerHTML = '<span class="rs-time"></span>';
+        else if (q.kind === 'klok' || q.kind === 'klokuur') b.innerHTML = '<span class="rs-time"></span>';
+        else if (q.kind === 'zelfde') b.innerHTML = clockSvg(v, { small: true, cls: 'rs-mini' });
+        else if (q.kind === 'kleinst' || q.kind === 'hoogst') b.innerHTML = sizeSvg(q.thing, v);
+        else if (q.kind === 'num' && q.unit) b.innerHTML = '<span class="rs-num rs-unit"></span>';
         else b.innerHTML = `<span class="rs-num">${v}</span>`;
-        if (q.kind === 'klok') b.querySelector('.rs-time').textContent = optionLabel(q, v);
+        if (q.kind === 'klok' || q.kind === 'klokuur') b.querySelector('.rs-time').textContent = optionLabel(q, v);
+        if (q.kind === 'num' && q.unit) b.querySelector('.rs-unit').textContent = optionLabel(q, v);
         b.setAttribute('aria-label', optionLabel(q, v));
         b.addEventListener('click', () => choose(v));
         opts.appendChild(b);
@@ -303,7 +311,7 @@ export function createReis(shell) {
     }
     const glow = glowing(trip);
     for (const b of opts.querySelectorAll('.rs-opt')) {
-      const v = q.kind === 'kleur' || q.kind === 'vorm' ? b.dataset.value : Number(b.dataset.value);
+      const v = ['kleur', 'vorm', 'kleinst', 'hoogst'].includes(q.kind) ? b.dataset.value : Number(b.dataset.value);
       const tried = trip.tried.includes(v);
       b.classList.toggle('tried', tried);
       b.setAttribute('aria-disabled', String(tried || game.moving));
@@ -368,7 +376,7 @@ export function createReis(shell) {
       else render();
     }, reduced() ? 250 : MOVE_MS);
   }
-  const lineKeyIsBeat = (story, pos) => /\.beat\d+$/.test(lineKey(story, pos));
+  const lineKeyIsBeat = (story, pos) => BEATS.includes(pos) || /\.beat\d+$/.test(lineKey(story, pos));
 
   /** The end reached: the stars saved (only ever raised), the trip done (no Verder spelen). */
   function saveEnd() {
