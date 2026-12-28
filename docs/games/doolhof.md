@@ -61,6 +61,13 @@ stay the Dutch ones in German.
 rounds take French words in small letters (tiers 1-2 Letters' French build lists, tier 3 `FR_LONG`); tier 1 never lays
 an accented letter next to its plain one.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Literacy and number order: the alphabet, a word or numbers in order.
+- **Secondary:** Planning and problem solving (EF): choose a way through the hedges, around the crows, to the next letter.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

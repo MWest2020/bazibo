@@ -9,6 +9,14 @@ after the proposal "Bouw alle spellen, achter preview per spel." Never wrong, no
 Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** World knowledge: which food for which animal.
+- **Secondary:** Counting: count the food into the trough (5-7).
+- **EF:** not trained (knowledge): the animal and the number stay on screen; nothing to hold, switch or hold back.
+
 ## Playing
 
 - **3-4, Wat eet het dier?** An animal beside its trough and three foods below. The child drags one into the trough,

@@ -62,6 +62,14 @@ and the PR previews only) before that; a kill (`kill=verhalen`) hides the sectio
 - **Offline**: every file is in `sw.js`'s `ASSETS` (`npm run stamp`), loaded on demand like every game
   (`web/js/game-loaders.js`) and precached by the worker.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Reading and stories: short picture stories from around the world.
+- **Secondary:** Language: new words and places.
+- **EF:** not trained (reading): a picture book; nothing to hold, switch or hold back.
+
 ## The stories and where they come from
 
 Every text is **our own short retelling**, written for this app in Dutch, English and German. The

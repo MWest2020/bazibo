@@ -22,6 +22,14 @@ helium balloon: the pitch climbs). Calm: no timers, no scores, nothing to lose.
   microphone as not required; iOS has `NSMicrophoneUsageDescription`.
 - Free: recording, Gewoon, Muis and Beer; the full version adds the other four voices. Nothing is saved.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Language and voice play: saying something and hearing it back in funny voices.
+- **Secondary:** Cause and effect: a button records, the parrot answers.
+- **EF:** not trained (free play): play with your own voice, without a goal.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

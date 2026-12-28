@@ -62,6 +62,13 @@ spoken.
 - Free: the 12 levels for 3-5 (`meta.freeTiers`). The full version adds 6-7 and 8-10.
 - Saved under `games.schenken`: stars per level, the how-to card seen and the last tier.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): plan the pours so every glass ends with one kind.
+- **Secondary:** Cognitive flexibility (EF): when a way gets stuck, take back and try another (Terug, always to the start).
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

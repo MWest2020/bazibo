@@ -47,6 +47,13 @@ it gets no more words. Its things are pictures, and `kermis-meer` (#251) already
 and other things every play.
 - **Groeiend plantje of diertje** (flag `'ouders-groeien'`, a parent's choice in Settings › Voor ouders; [shell UI](../reference/shell-ui.md#groeiend-plantje-of-diertje)): every finished round grows a plant (or hatches an egg) one step, shown big above the stars on the end card; grown after 5 rounds in this game. only in Rustig with one child (never in a race, never shared by two); Nothing shows while the child plays; mistakes do not matter, a round left halfway does not count.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Inhibitory control (EF): the Stroop task: from 6-7 the word against its ink, from 8-10 tap the ink, not the word (calm by default, no clock).
+- **Secondary:** Colour words: reading the colour words; 3-5 says whether a thing has its own colour.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

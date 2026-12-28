@@ -30,6 +30,13 @@ Disco's fitness variant, in `web/games/beweeg/` (id `beweeg`, in Actie; the move
   `meta.freeSongs`). The full version adds the long session and Disco's other two songs.
 - Saved under `games.beweeg`: the last length, mode and song, and the how-to card seen.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Gross motor skills: safe moves to the music, from warm-up to cool-down.
+- **Secondary:** Inhibitory control (EF): the "dance and freeze" move in every lively session: four beats dancing, four beats still as a statue.
+
 ## For parents
 
 The menu says it too, in one line. Give your child room to move: nothing to bump into, no slippery socks on a smooth floor. Hopping on

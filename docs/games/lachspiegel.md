@@ -13,6 +13,14 @@ score: free play in Creatief, like Papegaai and Tekenen. Ages 3-10 (#371).
 Release flag `lachspiegel`: `true` since Mark's mail of 15 Dec 2026, 10:06: "Super, mag allemaal live" (`'test'`, the acceptance site and the PR previews only,
 before). Website only, see below: the apps still show no tile.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Play and self-image: seeing yourself bent by funny effects.
+- **Secondary:** Cause and effect: a move makes the mirror move.
+- **EF:** not trained (free play): a funny mirror without a goal; nothing to hold or hold back.
+
 ## The effects
 
 `effects.js` (pure, tested) maps each point of the mirror to the point of the camera picture shown there, once
