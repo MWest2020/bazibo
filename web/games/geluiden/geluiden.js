@@ -238,7 +238,7 @@ export function createGeluiden(shell) {
         b.type = 'button';
         b.className = 'gl-animal';
         b.dataset.animal = a;
-        b.innerHTML = `<span class="gl-animal-art">${animalSvg(a)}</span><span class="gl-name"></span>`;
+        b.innerHTML = `<span class="gl-animal-art">${animalSvg(a, '', { among: q().options })}</span><span class="gl-name"></span>`;
         b.addEventListener('click', () => choose(a));
         opts.appendChild(b);
       }

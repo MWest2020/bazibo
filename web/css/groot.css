@@ -4614,6 +4614,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .vo-say.why.again { background: var(--bz-brand-tint); }
 :where(html.groot-scherm) .vo-scene { flex: 1; min-height: 0; width: min(100%, calc(560px * var(--bz-ui))); }
 :where(html.groot-scherm) .vo-pen { width: min(100%, calc(380px * var(--bz-ui))); height: 100%; max-height: calc(500px * var(--bz-ui)); gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(14px * var(--bz-ui)); }
+:where(html.groot-scherm) .vo-scene.vo-k-food { max-height: calc(min(100vw - calc(24px * var(--bz-ui)), calc(560px * var(--bz-ui))) / 0.7); }
+:where(html.groot-scherm) .vo-k-food .vo-pen { width: min(100cqw, max(calc(380px * var(--bz-ui)), 76cqh)); max-height: none; }
+:where(html.groot-scherm) .vo-scene.vo-k-count { max-height: calc(500px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-bg { inset: 0; border-radius: inherit; }
 :where(html.groot-scherm) .vo-bg svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .vo-animal-art.big svg g[stroke="#28245c"], :where(html.groot-scherm) .vo-react svg g[stroke="#28245c"] { stroke-width: 3px; }
@@ -4827,6 +4830,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #ms-stage[data-kind='bed'] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options.ms-k-order { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options.ms-k-order .ms-life { max-width: none; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .ms-options.ms-k-order[data-n="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-height: 700px) { :where(html.groot-scherm) .ms-bed.big, :where(html.groot-scherm) .ms-k-bed .ms-bed { min-height: 0; } }
 @media (max-height: 700px) { :where(html.groot-scherm) .ms-beds { --ms-fw: clamp(calc(48px * var(--bz-ui)), 19%, calc(88px * var(--bz-ui))); padding-bottom: clamp(calc(62px * var(--bz-ui)), 25%, calc(116px * var(--bz-ui))); } }
 @media (max-height: 700px) { :where(html.groot-scherm) .ms-farmer { left: calc(6px * var(--bz-ui)); bottom: calc(4px * var(--bz-ui)); } }
@@ -4856,6 +4860,9 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: portrait) and (max-height: 700px) { :where(html.groot-scherm) .ms-beds.ms-k-bed .ms-name { flex: 0 0 5.6em; } }
 :where(html.groot-scherm) .ms-k-order .ms-row { width: auto; grid-template-columns: repeat(2, auto); gap: calc(10px * var(--bz-ui)); }
 :where(html.groot-scherm) .ms-k-order .ms-slot { width: calc(104px * var(--bz-ui)); max-width: none; width: min(42cqw, calc(50cqh - calc(26px * var(--bz-ui)))); }
+:where(html.groot-scherm) .ms-beds.ms-k-order[data-n="3"] { padding: calc(8px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(var(--ms-fw) + calc(14px * var(--bz-ui))); }
+:where(html.groot-scherm) .ms-k-order .ms-row[data-n="3"] { grid-template-columns: auto; gap: calc(8px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .ms-k-order .ms-row[data-n="3"] .ms-slot { width: min(60cqw, calc((100cqh - calc(32px * var(--bz-ui))) / 3)); }
 :where(html.groot-scherm) .ms-card { box-shadow: none; background: var(--bz-group-tint); }
 :where(html.groot-scherm) .ms-tool:focus-visible, :where(html.groot-scherm) .ms-life:focus-visible, :where(html.groot-scherm) .ms-bed:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(3px * var(--bz-ui)); }
 :where(html.groot-scherm) .ms-tool:focus:not(:focus-visible):not(.help), :where(html.groot-scherm) .ms-life:focus:not(:focus-visible):not(.help), :where(html.groot-scherm) .ms-bed:focus:not(:focus-visible):not(.help):not(.over) { outline: none; }
