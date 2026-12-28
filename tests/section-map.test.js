@@ -290,9 +290,9 @@ test("'secties-v2' with Leeftijden: no section gets thin or empty in any band, i
     }
   }
   // the counts the plan names
-  assert.equal(tileCounts({ on: players, ages: ['3-5'] }).rekenen, 5, 'Tafels drops for 3-5');
+  assert.equal(tileCounts({ on: players, ages: ['3-5'] }).rekenen, 6, 'Tafels drops for 3-5 (Eieren rapen, 3-5, live since 27 Dec 2026)');
   assert.equal(tileCounts({ on: players, ages: ['8-10'] }).taal, 3, 'Letters drops for 8 and up');
-  assert.equal(tileCounts({ on: players, ages: ['8-10'] }).puzzles, 12, 'Verstoppertje drops for 8 and up');
+  assert.equal(tileCounts({ on: players, ages: ['8-10'] }).puzzles, 13, 'Verstoppertje drops for 8 and up (Trekkerroute, 6-10, live since 27 Dec 2026)');
 });
 
 test("'secties-v2' with Alleen gratis spellen: nothing of the layout depends on it (every game keeps its tile, free parts inside)", () => {

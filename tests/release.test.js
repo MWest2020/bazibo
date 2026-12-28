@@ -239,10 +239,17 @@ const LIVE_26_DEC_GAMES = ['rusttafel', 'flipperkast'];
 // Mark's mails of 26 Dec 2026, 21:22 and 21:24 CET, on the Groeiend plantje v2 accept mail: "Groeibeloning live. Zijn
 // leuke dingen zo" / "Mag dus live." The plant or animal that grows one step per finished set (Voor ouders, on by default).
 const LIVE_26_DEC_GROEIEN = ['ouders-groeien'];
+// Mark's mail of 27 Dec 2026, 22:32 CET, on the farm feedback mail (Dieren voeren, Eieren rapen, Moestuin, Trekkerroute, Wie
+// hoort bij wie?): feedback on Moestuin, Dieren voeren and the sounds, then "De rest is leuk en mag live." Only these three;
+// voeren, moestuin and geluiden stay 'test'.
+const LIVE_27_DEC_BOERDERIJ = ['eieren', 'trekker', 'wiebijwie'];
+// Mark's mail of 27 Dec 2026, 22:46 CET, answering "mogen Speelplek › Boerderij en 'Spelletjes kiezen' voor ouders ook live?": "Ja, die mogen live".
+// Speelplek's farm and single games on or off for parents.
+const LIVE_27_DEC_BOERDERIJ_2 = ['speelplek-boerderij', 'ouders-spellen'];
 const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_26_DEC_GROEIEN, ...LIVE_26_DEC_GAMES, ...LIVE_25_DEC_SECTIES, ...LIVE_24_DEC_HOCKEY, ...LIVE_24_DEC_CODE, ...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_27_DEC_BOERDERIJ_2, ...LIVE_27_DEC_BOERDERIJ, ...LIVE_26_DEC_GROEIEN, ...LIVE_26_DEC_GAMES, ...LIVE_25_DEC_SECTIES, ...LIVE_24_DEC_HOCKEY, ...LIVE_24_DEC_CODE, ...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {
