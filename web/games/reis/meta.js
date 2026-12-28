@@ -5,7 +5,7 @@
 export const meta = Object.freeze({
   id: 'reis',
   titleKey: 'games.reis',
-  group: 'learning', // the section on the home screen (GROUPS in js/games.js); Rekenen with 'secties-v2' (section-map.js)
+  group: 'books', // the section on the home screen (GROUPS in js/games.js): Boekenplank, also with 'secties-v2' (section-map.js); Mark's mail of 28 Dec 2026, 19:24: "story trip on bookshelf imho" (it was in Rekenen while it was a quiz beside a map)
   freeStories: Object.freeze(['geitjes']),
   /** Is this trip (`{ story }`) behind the full version? */
   isLocked(round, owned) {

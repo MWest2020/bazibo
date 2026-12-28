@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { BOOKS, BOOK_IDS, BOOK_TIERS, SCENES, SPELL_LANGS, COVERS, ENDS, makeBook, pageQuestion, wordQuestion, spellTap, layout, gridLayout, placed, footOf, rng } from '../web/games/reis/boek.js';
+import { BOOKS, BOOK_IDS, BOOK_TIERS, SCENES, SPELL_LANGS, COVERS, ENDS, PEEK_SIZE, SIZE_CAP, makeBook, pageQuestion, wordQuestion, spellTap, layout, gridLayout, placed, footOf, rng } from '../web/games/reis/boek.js';
 import * as art from '../web/games/reis/boek-art.js';
 import { sameFace } from '../web/games/klok/time.js';
 import { RELEASE } from '../web/js/release.js';
@@ -15,10 +15,10 @@ import { hiders } from '../web/games/reis/boek.js';
 const LANGS = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'];
 const inBox = ([x, y], [bx, by, bw, bh]) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
 
-test('two books of 8 and 9 pages (a few strong pages each), the goats first; every page has a background that exists, small enough', () => {
+test('two books of 11 pages each (the whole tale, every step bridged to the next: Mark, 28 Dec 2026), the goats first; every page has a background that exists, small enough', () => {
   assert.deepEqual(BOOK_IDS, ['geitjes', 'bonen']);
-  assert.equal(BOOKS.geitjes.length, 8);
-  assert.equal(BOOKS.bonen.length, 9);
+  assert.equal(BOOKS.geitjes.length, 11);
+  assert.equal(BOOKS.bonen.length, 11);
   const imgs = new Set(BOOK_IDS.flatMap((id) => [COVERS[id].img, ENDS[id].img]));
   assert.deepEqual([COVERS.geitjes.img, COVERS.bonen.img], ['g-cover', 'b-cover']);
   for (const id of BOOK_IDS) for (const pg of BOOKS[id]) imgs.add(pg.img);
@@ -53,6 +53,9 @@ test('every page, age, language and many seeds: the answer is among different ch
       if (q.kind === 'tel') assert.equal(q.things.length, q.answer, where);
       if (q.kind === 'som') assert.equal(q.drawn.length, q.answer, where);
       if (q.kind === 'rijen') assert.equal(q.drawn.length, q.vars.r * q.vars.c, where);
+      if (q.kind === 'rest') assert.equal(q.drawn.length + q.answer, BOOKS[book][i].q[tier].total, `${where}: the ones in the picture and the answer are all of them`);
+      if (q.kind === 'keer') assert.equal(q.drawn.length * q.vars.c, q.answer, where);
+      if (q.kind === 'rest' || q.kind === 'keer') assert.ok(q.answer >= 1 && q.drawn.length >= 1, where);
       if (q.kind === 'geld') assert.equal(q.drawn.reduce((s, d) => s + Number(d.thing.slice(4)), 0), q.answer, where);
       if (q.kind === 'klok') {
         assert.ok(Array.isArray(q.at) && q.at[2] > 0, `${where}: the clock has a place in the picture`);
@@ -66,7 +69,7 @@ test('every page, age, language and many seeds: the answer is among different ch
       }
       if (q.kind === 'meten') assert.equal(q.answer, q.at * q.step, where);
       // never more than seven kids in the goats' tale
-      if (book === 'geitjes' && (q.thing === 'geitje' || q.things?.[0] === 'geitje')) assert.ok((q.kind === 'som' ? q.vars.a : q.answer) <= 7, where);
+      if (book === 'geitjes' && (q.thing === 'geitje' || q.things?.[0] === 'geitje')) assert.ok((q.kind === 'som' ? q.vars.a : q.kind === 'rest' || q.kind === 'keer' ? q.shown : q.answer) <= 7, where);
     });
   }
 });
@@ -142,7 +145,7 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['moeder', 'geitje', 'wolf', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfloert', 'punt', 'puntklein', 'moederpunt', 'moederraam', 'koe', 'kip', 'goudei', 'reus', 'reusslaap'];
+const CAST = ['moeder', 'moederschaar', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
@@ -164,7 +167,7 @@ test('everyone drawn on a page, a cover or an end page is someone the book can d
     assert.equal(keys[0], 1);
   }
   assert.equal(BOOKS.geitjes.at(-1).key, 11);
-  assert.equal(BOOKS.bonen.at(-1).key, 12);
+  assert.equal(BOOKS.bonen.at(-1).key, 11);
 });
 
 test('counted things stand on their surface: the front row on the floor, no row hanging in the air, all inside the picture', () => {
@@ -177,7 +180,7 @@ test('counted things stand on their surface: the front row on the floor, no row 
       if (!n) return;
       const where = `${book} p${i + 1} ${tier} ${seed}`;
       for (const it of items) assert.ok(it.x - it.size / 2 >= -5 && it.x + it.size / 2 <= 1005 && it.y - it.size / 2 >= -5 && it.y + it.size / 2 <= 755, `${where}: ${it.thing} off the picture at ${it.x},${it.y}`);
-      for (let a = 0; a < items.length; a++) for (let c = a + 1; c < items.length; c++) assert.ok(Math.hypot(items[a].x - items[c].x, items[a].y - items[c].y) >= it0(items) * (pg.pile ? 0.38 : 0.8), `${where}: two things on top of each other`);
+      for (let a = 0; a < items.length; a++) for (let c = a + 1; c < items.length; c++) assert.ok(Math.hypot(items[a].x - items[c].x, items[a].y - items[c].y) >= it0(items) * 0.8, `${where}: two things on top of each other`);
       for (let a = 1; a < items.length; a++) assert.ok(items[a].y >= items[a - 1].y, `${where}: the back row is drawn first`);
       // what flies stays in its sky: a page's floor is only for what stands (birds once landed on the stump)
       const box = pg.q[tier].alt && (q.alt || !SPELL_LANGS.includes('de')) ? pg.q[tier].alt.box : pg.q[tier].box;
@@ -201,7 +204,7 @@ test('places to hide: whoever hides looks out over a top edge or past a side, in
   assert.deepEqual([...seek].sort(), ['b-clouds', 'g-door', 'g-room']);
   for (const [img, sc] of Object.entries(SCENES)) for (const sp of seek.has(img) ? sc.spots : []) {
     const [px, py, side] = sp.peek;
-    assert.ok(['top', 'left', 'right', 'under', 'in'].includes(side), `${img} ${sp.id}: ${side}`);
+    assert.ok(['top', 'left', 'right', 'under', 'in', 'bed'].includes(side), `${img} ${sp.id}: ${side}`);
     const [x, y, w, h] = sp.box;
     // the face that looks out lies inside the place's own button: a tap on the one who hides is a tap on that place
     const face = side === 'top' ? [px - 60, py - 60, px + 60, py] : side === 'right' ? [px, py - 55, px + 60, py + 55] : side === 'left' ? [px - 60, py - 55, px, py + 55] : [px - 45, py - 96, px + 45, py];
@@ -218,7 +221,8 @@ test('the books\' own drawings: one outline (the pictures\' navy), no styles (th
     motherGoat: art.motherGoat(100, 600), kidGoat: art.kidGoat(100, 600, 80, true), wolf: art.wolf(100, 600, { white: true }), wolfAsleep: art.wolfAsleep(100, 600), wolfRun: art.wolfRun(100, 600, 0.5),
     wolfReach: art.wolf(100, 700, { flip: true, reach: [120, -260] }), bird: art.bird(100, 100, 60), birdSits: art.bird(100, 100, 60, { sits: true }), flower: art.flower(100, 500, 80, 1, 420), apple: art.apple(100, 100, 50), egg: art.egg(100, 100, 50),
     bean: art.bean(100, 100, 50, 2), coin: art.coin(100, 100, 50, '2'), hen: art.hen(100, 600), giantAsleep: art.giantAsleep(300, 600), giantAwake: art.giantAwake(300, 300), cloudBank: art.cloudBank(300, 300, { outline: true }),
-    peekTop: art.peeker('wolf', 300, 300), peekSide: art.peeker('geitje', 300, 300, { side: 'left', ears: true }), peekHen: art.peeker('kip', 300, 300, { side: 'right' }), peekUnder: art.peeker('geitje', 300, 600, { side: 'under', size: 0.8 }), peekIn: art.peeker('geitje', 300, 500, { side: 'in', id: 'rb-hide-9' }), beansThrown: art.beansThrown(200, 300), inClock: art.inClock(900, 400),
+    peekTop: art.peeker('wolf', 300, 300), peekSide: art.peeker('geitje', 300, 300, { side: 'left', ears: true }), peekHen: art.peeker('kip', 300, 300, { side: 'right' }), peekUnder: art.peeker('geitje', 300, 600, { side: 'under', size: 0.5 }), peekIn: art.peeker('geitje', 300, 500, { side: 'in', id: 'rb-hide-9', hole: [270, 300, 60, 200] }), inDoor: art.inDoor([870, 350, 78, 205], { leaf: 'right' }),
+    wolfFat: art.wolf(100, 600, { fat: true }), wolfFull: art.wolfAsleep(100, 600, 1, true), wolfWet: art.wolfRun(100, 600, 0.5, true, true), scissors: art.motherGoat(100, 600, { scissors: true }), splash: art.splash(100, 600), lettuce: art.lettuce(100, 600, 60), stalkLeaf: art.stalkLeaf(100, 600), giantUp: art.giantUp(300, 600), nest: art.nest(300, 600), beanHeap: art.beanHeap(300, 600), beansThrown: art.beansThrown(200, 300),
     wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
   };
   for (const [name, svg] of Object.entries(drawn)) {
@@ -252,13 +256,14 @@ test('a page where the counted kids hide: as many faces as the answer, each at a
   assert.equal(pages.length, 1);
   for (const [id, pg, i] of pages) for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 200; seed++) {
     const q = makeBook({ book: id, tier, seed, lang: 'nl' })[i];
-    if (q.kind !== 'tel') continue;
+    if (q.kind !== 'tel' && q.kind !== 'rest') continue;
     const where = hiders(q, SCENES[pg.img]);
-    assert.equal(where.length, q.answer, `${id} ${tier} ${seed}: ${where.length} faces for ${q.answer}`);
+    assert.equal(where.length, q.kind === 'tel' ? q.answer : q.shown, `${id} ${tier} ${seed}: ${where.length} faces`);
     assert.equal(new Set(where.map((sp) => sp.id)).size, where.length);
-    assert.ok(q.answer <= SCENES[pg.img].spots.length);
-    // no two faces touch (the re-review of 28 Dec 2026: three heads were one white clump): their boxes at the size drawn (0.8)
-    const box = (sp) => { const [x, y, side] = sp.peek; return side === 'top' ? [x - 76, y - 60, x + 76, y] : side === 'right' ? [x, y - 62, x + 80, y + 62] : side === 'left' ? [x - 80, y - 62, x, y + 62] : [x - 48, y - 100, x + 68, y]; };
+    assert.ok(where.length <= SCENES[pg.img].spots.length);
+    // no two faces touch (the re-review of 28 Dec 2026: three heads were one white clump): their boxes at the size drawn (PEEK_SIZE.geitje; a kid that stands in a door or under the table is 104 high)
+    const k = PEEK_SIZE.geitje;
+    const box = (sp) => { const [x, y, side] = sp.peek; return side === 'top' ? [x - 95 * k, y - 75 * k, x + 95 * k, y] : side === 'right' ? [x, y - 78 * k, x + 100 * k, y + 78 * k] : side === 'left' ? [x - 100 * k, y - 78 * k, x, y + 78 * k] : sp.hole ? [sp.hole[0] - 18, sp.hole[1], sp.hole[0] + sp.hole[2], sp.hole[1] + sp.hole[3]] : [x - 45, y - 108, x + 45, y]; };
     for (let a = 0; a < where.length; a++) for (let c = a + 1; c < where.length; c++) {
       const [p1, p2] = [box(where[a]), box(where[c])];
       assert.ok(p1[2] <= p2[0] || p2[2] <= p1[0] || p1[3] <= p2[1] || p2[3] <= p1[1], `${id} ${tier}: the faces at ${where[a].id} and ${where[c].id} overlap`);
@@ -268,12 +273,12 @@ test('a page where the counted kids hide: as many faces as the answer, each at a
 
 test('money a child knows: only 1 and 2 euro coins (a 5 is a note), and the story names its places as the picture shows them', () => {
   for (const id of BOOK_IDS) for (const pg of BOOKS[id]) for (const tier of BOOK_TIERS) if (pg.q[tier].kind === 'geld') assert.ok(pg.q[tier].coins.every((c) => c === 1 || c === 2), `${id} p${pg.key} ${tier}: ${pg.q[tier].coins}`);
-  // the goats' hiding page: under the table, in the bed, in the cupboard, behind the curtain (reis.boek.geitjes.p7)
+  // the goats' hiding page: under the table, in the bed, in the cupboard, behind the curtain (reis.boek.geitjes.p6)
   const side = Object.fromEntries(SCENES['g-room'].spots.map((sp) => [sp.id, sp.peek[2]]));
-  assert.deepEqual(side, { bed: 'top', tafel: 'under', kast: 'in', gordijn: 'right', deur: 'right' });
+  assert.deepEqual(side, { bed: 'bed', tafel: 'under', kast: 'in', gordijn: 'left' });
   // the room's wall clock is one of the room's own things: it hangs there on the hiding page too
   assert.ok(SCENES['g-room'].rim && SCENES['g-room'].clock[2] >= 90);
-  assert.match(readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8'), /SCENES\[pg\.img\]\?\.rim/);
+  assert.match(readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8'), /SCENES\[pg\.img\]\?\.clock/);
 });
 
 test('the story\'s time only goes on: the room\'s clock is later on the later page', () => {
@@ -282,5 +287,78 @@ test('the story\'s time only goes on: the room\'s clock is later on the later pa
     const times = qs.filter((q, i) => q.kind === 'klok' && BOOKS.geitjes[i].img === 'g-room').map((q) => q.time);
     assert.equal(times.length, 2);
     assert.ok(times[0] <= times[1], `${tier} ${seed}: ${times}`);
+  }
+});
+
+// ---------- Mark's review of 28 Dec 2026 (19:24): scale, grounding, frames, bridges, what a spelling asks ----------
+
+test('one size for everyone: a kid, a hen and a wolf that hide are the kid, hen and wolf of the other pages; a cow is bigger than Punt', () => {
+  // a standing kid is 104 high and its head about 50 wide; a kid's face that looks out is 104 wide at size 1
+  assert.ok(PEEK_SIZE.geitje >= 0.45 && PEEK_SIZE.geitje <= 0.55, 'a hiding kid\'s head is a standing kid\'s head');
+  assert.ok(PEEK_SIZE.kip <= 0.55, 'the hen at the castle is a hen, not a giant (Mark: "hen too big")');
+  assert.ok(SIZE_CAP.geitje <= 110 && SIZE_CAP.geitje >= 100, 'counted kids are never bigger than the kids of the cast');
+  assert.ok(SIZE_CAP.ei <= 66 && SIZE_CAP.kip <= 90, 'an egg is smaller than the hen that laid it');
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  const cow = Number(/who === 'koe'\)[^\n]*scale\((\d+(?:\.\d+)?)\)/.exec(ui)[1]);
+  assert.ok(cow * 59.5 > 190 * 1.15, `the cow (${cow * 59.5} high) is clearly bigger than Punt (190): Mark, "cow needs to be bigger"`);
+  // counted kids on every page of the goats' book: at least 75 high at the most there can be, so never tiny beside mother
+  for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 100; seed++) makeBook({ book: 'geitjes', tier, seed, lang: 'nl' }).forEach((q, i) => {
+    const kids = (q.kind === 'tel' ? q.things : q.drawn || []).filter((d) => d.thing === 'geitje');
+    if (kids.length && !BOOKS.geitjes[i].hide && q.kind !== 'som') assert.ok(q.size >= 75 && q.size <= 108, `geitjes p${i + 1} ${tier} ${seed}: kids of ${q.size}`);
+  });
+});
+
+test('frames: something that stands open is open on exactly its painted door, and whoever is inside fits', () => {
+  for (const [img, sc] of Object.entries(SCENES)) {
+    for (const sp of sc.spots || []) {
+      if (sp.peek[2] !== 'in') continue;
+      assert.ok(sp.hole, `${img} ${sp.id}: an opening needs its painted door`);
+      const [x, y, w, h] = sp.hole;
+      assert.ok(x >= sp.box[0] && y >= sp.box[1] && x + w <= sp.box[0] + sp.box[2] && y + h <= sp.box[1] + sp.box[3], `${img} ${sp.id}: the opening lies inside the thing (the inside is never bigger than the outside)`);
+      assert.ok(w >= 56 && h >= 110, `${img} ${sp.id}: a kid of 104 fits in an opening of ${w} by ${h}`);
+    }
+    if (sc.case) assert.ok(sc.case[2] >= 56 && sc.case[3] >= 110, `${img}: the clock's case holds a kid of the same size as on the page before`);
+  }
+  assert.doesNotMatch(readFileSync(new URL('../web/games/reis/boek-art.js', import.meta.url), 'utf8'), /inClock/, 'no shrunken kid in the clock');
+  // no kid behind a door that is shut in its wall (Mark: "a goat kid hiding behind a doorpost is not possible")
+  assert.ok(!SCENES['g-room'].spots.some((sp) => sp.id === 'deur'));
+});
+
+test('grounding: Punt stands on a leaf of the stalk, a room\'s clock always has hands, the wolf comes from behind the tree', () => {
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /stalkLeaf\(468, at \+ 64/, 'the climbing page: a leaf under Punt');
+  assert.match(ui, /who === 'puntstaak'\) return art\.stalkLeaf/, 'the way down: a leaf under Punt');
+  assert.match(ui, /SCENES\[pg\.img\]\?\.clock\) \{/, 'a painted clock is never left blank on a page that asks something else');
+  assert.match(ui, /const joined = /, 'Punt\'s arms begin at Punt\'s side (Mark: "Tri\'s arms float")');
+  // the tree's trunk ends at x = 150 to 157 where the wolf looks out (measured on g-door): the face is cut there
+  const boom = SCENES['g-door'].spots.find((sp) => sp.id === 'boom');
+  assert.ok(boom.peek[0] >= 150 && boom.peek[0] <= 157 && boom.peek[2] === 'right');
+  // things on a table lie on its top: the kitchen table's top ends at y = 545 (measured on b-home)
+  for (const pg of BOOKS.bonen) if (pg.img === 'b-home') assert.ok(pg.floor <= 540, 'eggs and coins lie on the table, not in front of it (Mark: "golden eggs hover in front of the table")');
+});
+
+test('the stories: the goats\' tale has its whole ending and no money; the beanstalk says what the gold is worth; a word to make always has its subject', () => {
+  const T = allStrings();
+  for (const pg of BOOKS.geitjes) for (const tier of BOOK_TIERS) assert.notEqual(pg.q[tier].kind, 'geld', 'no euros in the goats\' tale (Mark: "the euro questions don\'t make sense in this story")');
+  const imgs = BOOKS.geitjes.map((pg) => pg.img);
+  assert.ok(imgs.includes('g-tree') && imgs.at(-1) === 'g-well', 'the wolf asleep under the tree, the rescue, the well');
+  assert.match(T.nl['reis.boek.geitjes.p7'], /buik/);
+  assert.match(T.nl['reis.boek.geitjes.p10'], /springen de geitjes uit de buik/);
+  assert.match(T.nl['reis.boek.geitjes.p11'], /put/);
+  assert.match(T.nl['reis.boek.bonen.p11'], /verkoopt het ei/);
+  assert.match(T.nl['reis.boek.bonen.p11.t3'], /voor het gouden ei/);
+  assert.match(T.nl['reis.boek.bonen.p8'], /naar binnen/);
+  // the beanstalk: between the cow sold and the beans thrown out, mother is not glad; between the giant asleep and the way down, the hen asks
+  const keys = Object.fromEntries(BOOKS.bonen.map((pg, i) => [pg.key, [i, pg.img]]));
+  assert.deepEqual([keys[2][1], keys[3][1], keys[4][1]], ['b-market', 'b-home', 'b-window']);
+  assert.deepEqual([keys[8][1], keys[9][1], keys[10][1]], ['b-giantroom', 'b-giantroom', 'b-waydown']);
+  // a question that asks for a letter or a word first asks about the picture or the story (never only "make this word")
+  for (const book of BOOK_IDS) for (const pg of BOOKS[book]) for (const tier of BOOK_TIERS) {
+    if (!['letter', 'spel'].includes(pg.q[tier].kind)) continue;
+    for (const l of SPELL_LANGS) {
+      const words = T[l][`reis.boek.${book}.p${pg.key}.${tier}`];
+      assert.match(words, /^[^?]{8,}\?\s+\S/, `${l} ${book} p${pg.key} ${tier}: "${words}" names no subject`);
+      assert.ok(!words.toLowerCase().includes(T[l][`reis.boek.word.${pg.q[tier].word}`]), `${l} ${book} p${pg.key} ${tier}: the word itself is in the question`);
+    }
   }
 });

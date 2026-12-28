@@ -139,6 +139,14 @@
 .rb-leaf { position: relative; flex: none; box-sizing: border-box; width: min(100%, 640px, calc((100dvh - var(--rb-room)) * 4 / 3 + 20px)); min-width: 236px; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px 10px 8px; border-radius: 6px 18px 18px 6px; background: var(--bz-surface); box-shadow: 0 0 0 2.5px #28245c, 6px 6px 0 rgba(40, 36, 92, 0.12); }
 .rb-leaf::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 8px; border-radius: 6px 0 0 6px; background: linear-gradient(90deg, rgba(40, 36, 92, 0.16), rgba(40, 36, 92, 0)); pointer-events: none; }
 .rb-pic { position: relative; width: 100%; aspect-ratio: 4 / 3; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 2px #28245c; flex: none; background: #f4efe4; }
+/* a page whose words need more room than its picture leaves (boek-ui.js fit()): the leaf as wide as the screen, the picture smaller in its middle */
+.rb-page[data-tight]:not(.cover) .rb-leaf { width: min(100%, 640px); }
+.rb-page[data-tight] .rb-tile { height: 46px; }
+.rb-page[data-tight] .rb-slots { font-size: 1.5rem; }
+.rb-page[data-tight] { gap: 5px; padding-bottom: 6px; }
+.rb-page[data-tight] .rb-text { line-height: 1.2; }
+.rb-page[data-tight] .rb-ask { gap: 5px; }
+.rb-page[data-tight] .rb-q { padding: 5px 10px; line-height: 1.2; }
 .rb-pic img, .rb-pic > svg, .rb-end-pic img, .rb-end-pic > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .rb-pic img, .rb-end-pic img { object-fit: cover; }
 .rb-spot { position: absolute; padding: 0; margin: 0; border: 0; background: transparent; border-radius: 16px; cursor: pointer; min-width: 44px; min-height: 44px; }

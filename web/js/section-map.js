@@ -64,7 +64,7 @@ export const LAYOUTS = freeze([
     ]),
     games: freeze({
     // rekenen
-    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', eieren: 'rekenen', reis: 'rekenen', codeer: 'rekenen',
+    klok: 'rekenen', kangoeroe: 'rekenen', tafels: 'rekenen', winkel: 'rekenen', kralen: 'rekenen', eieren: 'rekenen', codeer: 'rekenen',
     // taal
     letters: 'taal', doolhof: 'taal', woordzoeker: 'taal', zweeds: 'taal',
     // wereld
@@ -72,7 +72,7 @@ export const LAYOUTS = freeze([
     // ik
     gevoelens: 'ik', beweeg: 'ik', papegaai: 'ik', lachspiegel: 'ik',
     // books
-    verhalen: 'books', weetjes: 'books', uitleg: 'books',
+    verhalen: 'books', weetjes: 'books', uitleg: 'books', reis: 'books', // Verhaalreis's picture books: Mark, 28 Dec 2026, "story trip on bookshelf imho"
     // puzzles
     legpuzzel: 'puzzles', memory: 'puzzles', wiebijwie: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', trekker: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
     // board

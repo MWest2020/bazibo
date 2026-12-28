@@ -4,7 +4,7 @@
 // ruler, the characters and the one who hides. The story's lines (#rb-text) and the question (#rb-q) are live and
 // Voorlezen's play lines. A right answer turns the page (a calm slide, nothing with reduced motion); a wrong one greys
 // that choice and the line gives a gentle hint: the book never goes back. Stars count mistakes only.
-import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders } from './boek.js';
+import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders, PEEK_SIZE } from './boek.js';
 import { starsFor, rng } from './rules.js';
 import { friend, countThingSvg } from './art.js';
 import { friendSvg } from '../aankleden/art.js';
@@ -35,6 +35,7 @@ function thingArt(thing, x, y, size, i = 0, pg = {}) {
   if (thing === 'appel') return art.apple(x, y, size * 0.74);
   if (thing === 'ei') return art.egg(x, foot, size * 0.84);
   if (thing === 'boon') return art.bean(x, foot, size * 0.84, i);
+  if (thing === 'sla') return art.lettuce(x, foot, size * 0.92);
   return place(countThingSvg(thing), x, y, size);
 }
 /** The things a page's question is about, where they belong (boek.js `placed`). */
@@ -54,34 +55,55 @@ function wordArt(word) {
   }[word];
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${inner ? inner() : ''}</svg>`;
 }
+/** Punt's arms begin at Punt's side: the shared drawing starts them a little outside the triangle (Mark, 28 Dec 2026:
+ *  "Tri's arms float"), so in the books the shoulders are moved onto the body's edge. */
+const joined = (svg) => svg.replace('M20 66L', 'M30 66L').replace('M80 66L', 'M70 66L');
+const punt = (x, y, h) => joined(friend('punt', x, y, h));
 /** Punt's mother: a grown-up of Punt's own kind (Aankleden's dress and scarf), `h` high, the feet on (x, y); `crop`:
- *  only the head and shoulders (at a window), their lower edge on y. */
-function mother(x, y, h, crop = false) {
+ *  only the head and shoulders (at a window), their lower edge on y; `cross`: not glad (a mouth turned down, a frown). */
+function mother(x, y, h, crop = false, cross = false) {
   const vb = crop ? { x: 4, y: 12, w: 92, h: 70 } : { x: -2, y: 8, w: 104, h: 132 };
   const w = (h * vb.w) / vb.h;
-  return friendSvg('punt', ['jurk', 'sjaal'], {}, { viewBox: vb }).replace('<svg', `<svg x="${Math.round(x - w / 2)}" y="${Math.round(y - h)}" width="${Math.round(w)}" height="${Math.round(h)}"`);
+  let svg = joined(friendSvg('punt', ['jurk', 'sjaal'], {}, { viewBox: vb }));
+  if (cross)
+    svg = svg
+      .replace(/M([\d.]+) ([\d.]+)Q50 [\d.]+ ([\d.]+) ([\d.]+)(?=" fill="none" stroke="#28245c")/, (m, x1, y1, x2, y2) => `M${x1} ${Number(y1) + 5}Q50 ${Number(y1) - 2} ${x2} ${Number(y2) + 5}`)
+      .replace('</svg>', `<path d="M33 60l10 4M67 60l-10 4" fill="none" stroke="${art.INK}" stroke-width="3" stroke-linecap="round"/></svg>`);
+  return svg.replace('<svg', `<svg x="${Math.round(x - w / 2)}" y="${Math.round(y - h)}" width="${Math.round(w)}" height="${Math.round(h)}"`);
 }
-/** A character of the story with its feet on (x, y). */
+/** At the open window (cut off by its frame), the beans in the air. */
+const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 100}" width="132" height="100"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 22, 122, true, true)}</g>` + art.beansThrown(x + 60, y - 40);
+/** A character of the story with its feet on (x, y). One size each in a book: a kid 104, mother goat 270, the wolf
+ *  about 250, Punt 190, Punt's mother 250, the cow 240 at the shoulder's height of a grown-up, the hen 90. */
 export function castArt(who, x, y) {
   if (who === 'moeder') return art.motherGoat(x, y);
+  if (who === 'moederschaar') return art.motherGoat(x, y, { scissors: true });
   if (who.startsWith('geitje')) return art.kidGoat(x, y, 104, Number(who.slice(6) || 0) % 2 === 1, Number(who.slice(6) || 0)); // geitje0 … geitje6: each its own colour
-  if (who === 'wolf') return art.wolf(x, y, { k: 0.8 });
+  if (who === 'wolf') return art.wolf(x, y, { k: 0.9 });
+  if (who === 'wolfbinnen') return art.wolf(x, y, { k: 0.9, flip: true }); // just inside the door, looking into the room
+  if (who === 'wolfdik') return art.wolf(x, y, { k: 0.95, fat: true }); // six kids in his belly, all well
+  if (who === 'wolfvol') return art.wolfAsleep(x, y, 0.95, true); // asleep on his back, the belly full
   if (who === 'wolfraam') return art.wolf(x, y, { flip: true, k: 0.95, reach: [124, -276] }); // outside under the window, a paw on the sill
   if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true, k: 0.95 });
   if (who === 'wolfslaap') return art.wolfAsleep(x, y, 0.95);
   if (who === 'wolfweg') return art.wolfRun(x, y, 0.55, true);
+  if (who === 'wolfnat') return art.wolfRun(x, y, 0.45, true, true); // out of the well, dripping, off to the wood
   if (who === 'wolfloert') return art.wolf(x, y, { flip: true, k: 0.62 }); // on the cover: the whole wolf, by the tree, looking at the house
-  if (who === 'punt') return art.shadow(x, y - 4, 48) + friend('punt', x, y, 190);
-  if (who === 'puntklein') return friend('punt', x, y, 140); // holding on to the beanstalk, high up
-  if (who === 'koe') return art.shadow(x, y - 2, 96) + `<g transform="translate(${x} ${y}) scale(2.4)">${FARM_ART.koe}</g>`;
-  if (who === 'kip') return art.hen(x, y, 140);
+  if (who === 'plons') return art.splash(x, y, 0.8); // on the well's rim
+  if (who === 'punt') return art.shadow(x, y - 4, 48) + punt(x, y, 190);
+  if (who === 'puntklein') return art.shadow(x, y - 3, 36) + punt(x, y, 140); // in the giant's castle: a giant's room makes Punt small
+  if (who === 'puntstaak') return art.stalkLeaf(x + 62, y + 2, 150) + punt(x - 20, y, 140) + art.hen(x - 104, y - 6, 64, true); // on a leaf of the beanstalk, high up, the hen beside
+  if (who === 'koe') return art.shadow(x, y - 2, 150) + `<g transform="translate(${x} ${y}) scale(4)">${FARM_ART.koe}</g>`; // a cow is bigger than Punt
+  if (who === 'kip') return art.hen(x, y, 90);
   if (who === 'goudei') return art.egg(x, y, 76);
+  if (who === 'bonen') return art.beanHeap(x, y);
+  if (who === 'nest') return art.nest(x, y, 310);
   if (who === 'reus') return art.giantAwake(x, y, 0.85) + art.cloudBank(x, y + 6);
-  if (who === 'reusslaap') return art.giantAsleep(x, y, 1.28); // a giant: longer than his own table
+  if (who === 'reusslaap') return art.giantAsleep(x, y, 1.1); // in his own bed
+  if (who === 'reuswakker') return art.giantUp(x, y, 1.1);
   if (who === 'moederpunt') return art.shadow(x, y - 4, 60) + mother(x, y, 250);
-  if (who === 'moederraam')
-    // at the open window (cut off by its frame), the beans in the air
-    return `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 100}" width="132" height="100"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 22, 122, true)}</g>` + art.beansThrown(x + 60, y - 40);
+  if (who === 'moederboos') return art.shadow(x, y - 4, 60) + mother(x, y, 250, false, true);
+  if (who === 'moederraam') return atWindow(x, y);
   return '';
 }
 const castOf = (list) =>
@@ -148,28 +170,30 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     const pg = pageOf(n);
     const q = b.qs[n - 1];
     let s = castOf(pg.cast) + castOf(pg.castBy?.[b.tier]);
-    if (pg.hide && q.kind === 'tel') {
+    if (pg.hide && (q.kind === 'tel' || q.kind === 'rest')) {
       // the counted kids hide: each looks out of one of the picture's hiding places
-      hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}`, size: 0.8 })));
+      hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}`, size: PEEK_SIZE[q.thing] || 1, hole: sp.hole, n: k + 1 })));
     } else s += thingsArt(pg, q);
     if (q.kind === 'klok' && q.at) {
       const [x, y, r] = q.at;
       s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question
       if (q.mini) s += art.wallClock(q.mini[0], q.mini[1], q.mini[2], q.time, { bare: true }); // the tall clock tells the same time
-    } else if (SCENES[pg.img]?.rim) {
-      // the room's wall clock hangs there on every page: between the times of the pages that ask it (the story's time goes on)
+    } else if (SCENES[pg.img]?.clock) {
+      // a room's clock hangs there on every page (never a blank face): between the times of the pages that ask it, or
+      // ten minutes before or after the one page that does (the story's time goes on)
       const sc = SCENES[pg.img];
-      const asked = b.qs.filter((x, i) => x.kind === 'klok' && pageOf(i + 1).img === pg.img).map((x) => x.time);
-      const now = asked.length === 2 ? Math.round((asked[0] + asked[1]) / 10) * 5 : 610;
-      s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
+      const at = b.qs.map((x, i) => (x.kind === 'klok' && pageOf(i + 1).img === pg.img ? i : -1)).filter((i) => i >= 0);
+      const asked = at.map((i) => b.qs[i].time);
+      const now = asked.length === 2 ? Math.round((asked[0] + asked[1]) / 10) * 5 : asked.length === 1 ? (asked[0] + (n - 1 > at[0] ? 10 : -10) + 720) % 720 : 610;
+      s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now, { bare: !sc.rim }) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
     }
     if (q.kind === 'zoek') {
       const sp = q.spots.find((p) => p.id === q.answer);
       if (sp) {
         // over the cast: a hider never sits under another drawing. Behind a cloud without an outline: a little more of
         // the head, and a little outlined cloud that lies over the cut
-        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3' });
-        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 21, { outline: true, k: 0.42 });
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3', size: PEEK_SIZE[q.who] || 1, hole: sp.hole });
+        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 12, { outline: true, k: 0.3 });
       }
     }
     if (q.kind === 'meten') {
@@ -177,18 +201,51 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       const step = h / q.ticks;
       const at = y + h - q.at * step;
       // Punt on the beanstalk, a dotted line across to the measuring pole (a mark per step, from the ground up)
-      s += friend('punt', 462, at + 62, 124);
-      s += `<path d="M540 ${at}H${x - 46}" fill="none" stroke="${art.INK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/>`;
+      s += art.stalkLeaf(468, at + 64, 150) + punt(392, at + 62, 124); // on a leaf of the stalk: nobody hangs in the air
+      s += `<path d="M450 ${at}H${x - 46}" fill="none" stroke="${art.INK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/>`;
       s += `<rect x="${x - 10}" y="${y - 10}" width="${w + 30}" height="${h + 20}" rx="10" fill="#ffd166" stroke="${art.INK}" stroke-width="${art.LINE}"/>`;
       for (let k = 1; k <= q.ticks; k++) s += `<path d="M${x - 10} ${y + h - k * step}h${w}" stroke="${art.INK}" stroke-width="${art.LINE}" stroke-linecap="round"/>`;
       s += `<path d="M${x - 16} ${at}l-28 -17v34z" fill="#ff8a3d" stroke="${art.INK}" stroke-width="${art.LINE}" stroke-linejoin="round"/>`;
       s += `<path d="M${x - 18} ${y + h + 6}h${w + 46}" stroke="${art.INK}" stroke-width="8" stroke-linecap="round"/>`; // the ground: where the pole starts
     }
-    if (pg.peek) s += art.inClock(906, 404); // the youngest in the clock's case: a little face behind its glass
+    if (pg.peek && SCENES[pg.img]?.case) s += art.inDoor(SCENES[pg.img].case, { id: 'rb-case', n: 5, leaf: 'right' }); // the youngest in the tall clock's case, its door open
     return s;
   }
 
+  /** Everything on the screen: when a page's words need more room than its kind of question was given (a long line
+   *  in German, three lines of story on a small phone), first the leaf takes the whole width, so its words need fewer
+   *  lines, and then the picture gives way (never under 190 px) until the last choice is inside the screen. Only
+   *  where the leaf stands above the question (a phone held upright). */
+  function fit() {
+    const pageEl = $('#rb-page');
+    const pic = $('#rb-pic');
+    delete pageEl.dataset.tight;
+    pic.style.removeProperty('width');
+    if (!b || getComputedStyle(pageEl).flexDirection !== 'column') return;
+    for (let i = 0; i < 6; i++) {
+      const last = $('#rb-options').lastElementChild || $('#rb-q');
+      const over = Math.ceil(Math.max(last.getBoundingClientRect().bottom, $('#rb-q').getBoundingClientRect().bottom) + 6 - window.innerHeight);
+      if (over <= 0) return;
+      if (!pageEl.dataset.tight) {
+        pic.style.width = `${Math.floor(pic.getBoundingClientRect().width)}px`; // the picture as big as it was
+        pageEl.dataset.tight = '1'; // the leaf at full width: look again before the picture shrinks
+        continue;
+      }
+      const w = pic.getBoundingClientRect().width;
+      const next = Math.max(190, Math.floor(w - (over * 4) / 3));
+      if (next >= w) return;
+      pic.style.width = `${next}px`;
+    }
+  }
+  window.addEventListener('resize', () => {
+    if (b && onScreen()) fit();
+  });
+
   function render() {
+    draw();
+    fit();
+  }
+  function draw() {
     const tier = b.tier;
     $('#rb-title').textContent = t(`reis.boek.${b.book}.title`);
     const total = pages().length;

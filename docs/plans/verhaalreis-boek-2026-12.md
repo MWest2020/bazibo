@@ -82,3 +82,41 @@ page; Punt's mother is in the beanstalk book (at the window throwing the beans, 
 euro coins lying flat (a 5 euro coin does not exist); the last page's house is the cover's own front view in the
 evening; the morning sky has no sun for the birds to cross; the giant is longer than his table; on a tall phone the
 story and the answers are bigger and use the room under the picture.
+
+## Round 3 (28 Dec 2026, after Mark's review of 19:24: "9/10 voor bazibo ... If you fix the feedback, please go live")
+
+Mark's points, page by page, and what was done:
+
+- **Beanstalk 1** ("Why the jar? ... A 3-5 year old can't relate. Cow needs to be bigger"): the jar and its stump are
+  gone; the garden has a bed where lettuce grows (counted at 6-7, in rows at 8-10), Punt's mother stands there too, and
+  the cow is 240 high (Punt 190).
+- **2** ("Tri's arms float"): Punt's arms begin at Punt's side on every page.
+- **3** ("the bridge from selling the cow for beans to mom throwing them out is too abrupt"): a new page 3 at home:
+  mother is not glad, the last coins lie on the table (how many coins, how many euro).
+- **5** ("Tri hovering"): Punt stands on a leaf of the stalk (also on the way down).
+- **6** ("Hen too big"): whoever hides has the size of the same character elsewhere.
+- **7** ("Why does the giant sleep on a cushion and not a bed? The cup is insanely large. The word inside would do
+  wonders"): the giant sleeps in a bed, the cup fits its table, and the page says "Punt loopt achter de kip aan naar
+  binnen".
+- **8** ("Add a slide in between where the goose needs to be saved or asks something, and the giant tries to get her
+  back"): a new page 9: the hen asks to come along, the giant wakes ("Hé, waar gaat mijn kip heen?"); on the way down
+  the giant calls after them; the hen lays the egg at home and the giant comes to visit her.
+- **9** ("Golden eggs hover in front of the table"; "Tri sold the golden egg and got x euro for it"): eggs and coins
+  lie on the table's top; "Punt verkoopt het ei op de markt ... Punt krijgt deze munten voor het gouden ei."
+- **8+ spelling** ("there should be a hint or at least a subject"): every question that asks for a letter or a word
+  first asks about the picture or the story.
+- **Goats 1** ("mom's head floats"): a neck. **3** ("the wolf's head comes from the tree"): cut at the trunk's measured
+  edge. **5-6** ("a goat kid hiding behind a doorpost is not possible"), **8-10** ("the inside of the closet is bigger
+  than the outside. The slide after it, the kid is a lot smaller"): the room was painted again with a wardrobe, a
+  table with nothing under it, curtains to the floor and a bigger clock; a kid hides only where it could be, at its own
+  size, in a door that is exactly the painted door. **Euros** ("don't make sense in this story"): gone.
+- **The ending** ("the wolf eats the goats, but there is always a happy end"): pages 7 to 11, written by us: the wolf
+  swallows six kids whole; asleep under the apple tree; mother comes home and the youngest tells; snip, snip, the kids
+  jump out "heel en vrolijk"; the wolf falls in the well and runs off dripping. Nobody is hurt.
+- **Placement** ("story trip on bookshelf imho"): `group: 'books'` and the Boekenplank's row of `'secties-v2'`. No
+  migration: the game was never live, and the section's id (`books`) is an existing one, so a parent's saved order and
+  hidden sections keep their meaning; with Boekenplank switched off, Verhaalreis is off with it.
+
+Five pictures were made again or new (`b-garden`, `b-giantroom`, `g-room`, `g-tree`, `g-well`; prompts in
+`tools/reis-boek-prompts.txt`). The workflow, with the checklist these points turned into, is
+[make a picture book](../how-to/prentenboek.md).
