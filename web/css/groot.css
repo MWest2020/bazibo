@@ -4981,10 +4981,21 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .gl-name { font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); line-height: 1.15; }
 :where(html.groot-scherm) .gl-animal.tried { background: var(--bz-paper); box-shadow: none; }
 :where(html.groot-scherm) .gl-animal.help, :where(html.groot-scherm) .gl-animal.right { background: var(--bz-group-tint); outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #gl-stage { grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-say, :where(html.groot-scherm) #gl-dots { grid-column: 1 / -1; } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-hear { grid-row: 3; grid-column: 1; height: 100%; } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-options { grid-row: 3; grid-column: 2; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-geluiden { flex-direction: row; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-geluiden .dogu-hud { flex-direction: column; max-width: calc(120px * var(--bz-ui)); padding: calc(10px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(12px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-geluiden .dogu-hud .hud-mid { flex: 0; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #gl-stage { min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "hear say" "hear dots" "hear opts" "see opts"; gap: calc(6px * var(--bz-ui)) calc(12px * var(--bz-ui)); padding: calc(8px * var(--bz-ui)) calc(12px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-say { grid-area: say; width: 100%; min-height: 0; padding: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); font-size: var(--bz-text-s); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #gl-dots { grid-area: dots; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-hear { grid-area: hear; width: 100%; height: auto; min-height: 0; max-height: none; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-see { grid-area: see; width: 100%; min-width: 0; margin: 0; padding: 0 calc(10px * var(--bz-ui)); font-size: var(--bz-text-s); line-height: 1.15; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #gl-play { width: min(calc(112px * var(--bz-ui)), 34vh); height: min(calc(112px * var(--bz-ui)), 34vh); padding: calc(6px * var(--bz-ui)) calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-play svg { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-play-text { font-size: var(--bz-text-s); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-shadow { width: min(100%, calc(200px * var(--bz-ui))); height: min(42vh, calc(150px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-options { grid-area: opts; width: 100%; gap: calc(6px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-animal { min-height: 0; padding: calc(4px * var(--bz-ui)); gap: calc(2px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .gl-animal-art { height: clamp(calc(40px * var(--bz-ui)), 14vh, calc(64px * var(--bz-ui))); } }
 @media (max-height: 640px) and (orientation: portrait) { :where(html.groot-scherm) .gl-hear { min-height: calc(96px * var(--bz-ui)); } }
 @media (max-height: 640px) and (orientation: portrait) { :where(html.groot-scherm) .gl-play { width: calc(120px * var(--bz-ui)); height: calc(120px * var(--bz-ui)); } }
 @media (max-height: 640px) and (orientation: portrait) { :where(html.groot-scherm) .gl-play svg { width: calc(56px * var(--bz-ui)); height: calc(56px * var(--bz-ui)); } }
@@ -4992,6 +5003,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (max-height: 640px) and (orientation: portrait) { :where(html.groot-scherm) .gl-animal-art { height: calc(52px * var(--bz-ui)); } }
 :where(html.groot-scherm) #gl-play { flex: none; width: calc(168px * var(--bz-ui)); height: calc(168px * var(--bz-ui)); min-width: 0; max-width: none; }
 @media (max-height: 640px) and (orientation: portrait) { :where(html.groot-scherm) #gl-play { width: calc(112px * var(--bz-ui)); height: calc(112px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #gl-play { width: min(calc(112px * var(--bz-ui)), 34vh); height: min(calc(112px * var(--bz-ui)), 34vh); } }
 /* games/schenken/schenken.css */
 :where(html.groot-scherm) .sk-tile-svg { width: 100%; height: 100%; max-width: calc(108px * var(--bz-ui)); }
 :where(html.groot-scherm) .sk-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }

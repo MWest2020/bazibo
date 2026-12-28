@@ -36760,11 +36760,12 @@ def gl_answer(page, label, problems):
 
 def geluiden_flow(browser, base, problems):
     """Boerderijgeluiden ('geluiden', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the
-    tile in Wereld, the menu with rounds 2 to 4 (ages 4 and 5) in the fold offering only OK; round s1-1 after its how-to
+    tile in Wereld, the menu with rounds 3 and 4 (age 5) in the fold offering only OK; round s1-1 after its how-to
     card: the call plays (the speaker button plays it again), all eight recordings decode, a wrong animal by a real tap
     (greyed, one mistake, the line), then the right ones to the end card (2 stars); the sound off in Settings: s1-2 shows
     the animal's shadow instead of the speaker, plays nothing, and is played to its end card; axe on both; the set's
-    rounds of three, four, five and six animals at 320x568 with every button on screen and 44 px; six animals at 390x844."""
+    rounds of three, four, five and six animals at 320x568, 568x320 and 844x390 with every button on screen and 48 px or
+    more; six animals at 390x844."""
     label = "geluiden"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"geluiden": False})
     if page.locator("#tile-geluiden").count() and page.locator("#tile-geluiden").is_visible():
@@ -36780,7 +36781,7 @@ def geluiden_flow(browser, base, problems):
     page.wait_for_timeout(250)
     page.screenshot(path=str(SHOTS / "geluiden-menu-390x844.png"), full_page=True)
     locked = page.eval_on_selector_all("#geluiden-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
-    if len(locked) != 3 or not all(locked):
+    if len(locked) != 2 or not all(locked):
         problems.append(f"{label}: the locked rounds {locked}")
     page.locator("#geluiden-menu .level-cell[data-round='s1-1']").tap()
     page.wait_for_timeout(250)
@@ -36860,22 +36861,25 @@ def geluiden_flow(browser, base, problems):
         problems.append(f"{label}: sound off: no end card or a call played")
     bz_done(label + " off", page, errors, foreign, problems)
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"geluiden": True})
-    for rid in ("s1-1", "s1-2", "s1-3", "s1-4"):
-        page.evaluate(f"window.__bubbels.geluiden.start('{rid}')")
-        page.wait_for_timeout(200)
-        if where(page)[1]:
-            page.click("#ov-buttons button")
-            page.wait_for_timeout(120)
-        bad = page.eval_on_selector_all("#gl-options button, #gl-play:not([hidden])", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }).filter(([, l, t, r, b, w, h]) => l < -1 || t < -1 || r > 321 || b > 569 || w < 44 || h < 44)")
-        if bad:
-            problems.append(f"{label} 320x568 {rid}: {bad}")
-        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
-            problems.append(f"{label} 320x568 {rid}: sideways scroll")
-        if page.locator("#gl-options .gl-animal").count() != 2 + int(rid[-1]):
-            problems.append(f"{label} 320x568 {rid}: {page.locator('#gl-options .gl-animal').count()} animals")
-        page.screenshot(path=str(SHOTS / f"geluiden-{rid}-320x568.png"))
-    ctx.close()
+    # every round on a short phone and sideways (the review of #640: at 568x320 the animals and Ik hoor niets ran off
+    # the screen, at 844x390 the second row of animals): every button on screen and 48 px or more, no sideways scroll
+    for w, h in ((320, 568), (568, 320), (844, 390)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"geluiden": True})
+        for rid in ("s1-1", "s1-2", "s1-3", "s1-4"):
+            page.evaluate(f"window.__bubbels.geluiden.start('{rid}')")
+            page.wait_for_timeout(200)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(120)
+            bad = page.eval_on_selector_all("#gl-options button, #gl-play:not([hidden]), #gl-see:not([hidden]), #geluiden-back", f"els => els.map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.dataset.animal, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }}).filter(([, l, t, r, b, w, h]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || w < 48 || h < 48)")
+            if bad:
+                problems.append(f"{label} {w}x{h} {rid}: {bad}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {w}x{h} {rid}: sideways scroll")
+            if page.locator("#gl-options .gl-animal").count() != 2 + int(rid[-1]):
+                problems.append(f"{label} {w}x{h} {rid}: {page.locator('#gl-options .gl-animal').count()} animals")
+            page.screenshot(path=str(SHOTS / f"geluiden-{rid}-{w}x{h}.png"))
+        ctx.close()
     # "Ik hoor niets" (the review of #604: a phone on silent mutes the calls without the app's setting): the shadow for
     # this round, the speaker gone, the sound setting untouched
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"geluiden": True})

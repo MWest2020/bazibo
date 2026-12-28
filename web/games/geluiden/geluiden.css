@@ -52,6 +52,8 @@
 .gl-shadow { position: relative; display: block; width: min(60vw, 220px); height: min(30vh, 180px); }
 .gl-shadow::after { content: ''; position: absolute; left: 18%; right: 18%; bottom: -2px; height: 12px; border-radius: 50%; background: #8fc97a; z-index: -1; }
 .gl-shadow[hidden] { display: none; }
+/* the shapes only a shadow has (shadow-art.js: the dog's ear, tail and snout), gone once it shows its colours */
+.gl-shadow.shown .gl-sh { display: none; }
 .gl-shadow svg { width: 100%; height: 100%; display: block; }
 .gl-shadow:not(.shown) svg [fill]:not([fill="none"]) { fill: #3b3770; }
 .gl-shadow:not(.shown) svg [stroke], .gl-shadow:not(.shown) svg g { stroke: #3b3770; }
@@ -100,11 +102,25 @@
 @keyframes gl-pulse { 0%, 100% { transform: scale(1); } 40% { transform: scale(1.08); } }
 @keyframes gl-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
 
+/* sideways phones (568x320 to 844x390; the review of #640): the bar a column on the left (as Dieren voeren's and
+   Dogudoku's), the farm with the speaker or the shadow and Ik hoor niets on the left of the stage, the line, the dots and
+   the animals beside it, every animal small enough that two rows of three stay on screen */
 @media (orientation: landscape) and (max-height: 520px) {
-  #gl-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; align-items: center; }
-  .gl-say, #gl-dots { grid-column: 1 / -1; }
-  .gl-hear { grid-row: 3; grid-column: 1; height: 100%; }
-  .gl-options { grid-row: 3; grid-column: 2; }
+  #screen-geluiden { flex-direction: row; }
+  #screen-geluiden .dogu-hud { flex-direction: column; justify-content: flex-start; max-width: 120px; padding: 10px 6px 10px 12px; }
+  #screen-geluiden .dogu-hud .hud-mid { flex: 0; }
+  #gl-stage { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr); grid-template-rows: auto auto minmax(0, 1fr) auto; grid-template-areas: "hear say" "hear dots" "hear opts" "see opts"; align-items: stretch; gap: 6px 12px; padding: 8px 12px; }
+  .gl-say { grid-area: say; width: 100%; min-height: 0; padding: 6px 10px; font-size: var(--bz-text-s); }
+  #gl-dots { grid-area: dots; justify-self: center; }
+  .gl-hear { grid-area: hear; width: 100%; height: auto; min-height: 0; max-height: none; }
+  .gl-see { grid-area: see; width: 100%; min-width: 0; margin: 0; padding: 0 10px; font-size: var(--bz-text-s); white-space: normal; line-height: 1.15; }
+  #gl-play { width: min(112px, 34vh); height: min(112px, 34vh); padding: 6px 6px 10px; }
+  .gl-play svg { width: 48px; height: 48px; }
+  .gl-play-text { font-size: var(--bz-text-s); }
+  .gl-shadow { width: min(100%, 200px); height: min(42vh, 150px); }
+  .gl-options { grid-area: opts; width: 100%; align-self: center; gap: 6px; }
+  .gl-animal { min-height: 0; padding: 4px; gap: 2px; }
+  .gl-animal-art { height: clamp(40px, 14vh, 64px); }
 }
 
 /* short phones (320x568): smaller animals and question, so every animal stays on screen */
@@ -119,4 +135,7 @@
 #gl-play { flex: none; width: 168px; height: 168px; min-width: 0; max-width: none; aspect-ratio: 1; }
 @media (max-height: 640px) and (orientation: portrait) {
   #gl-play { width: 112px; height: 112px; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  #gl-play { width: min(112px, 34vh); height: min(112px, 34vh); }
 }

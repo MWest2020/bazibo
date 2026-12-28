@@ -44,11 +44,12 @@ What the game practises, as the [executive function guideline](../reference/exec
   sound is turned off. Checked by measurement and spectrograms, not by ear (model reviewers cannot hear).
 - **With the sound off** (the app's setting, `shell.isMuted`) the question becomes a picture: the speaker gives way to
   the animal's shadow ("Het geluid staat uit. Wie is deze schaduw?"), nothing plays, and once found the shadow shows its
-  colours. Turning the sound on or off during a round switches at once.
+  colours. The dog's shadow has a floppy ear behind its head, a thick tail held up and a longer snout that only the
+  shadow shows (`shadow-art.js`; the review of #640: the dog's and the pig's shadows looked alike). Turning the sound on or off during a round switches at once.
 - **One set of four rounds that grows** (since 28 Dec 2026; Mark after testing the real recordings: "The animal sounds
   are better and recognisable, but the hen is off – sounds weird. Beyond that, too repetitive. 1 set with first 3, then
   4, 5 and 6 with different animals is enough. Or we need more animals, but still too much repetition."): round 1 (age
-  3) koe, eend, hond; round 2 (age 4) schaap, varken, kip, kat, none of round 1's; round 3 (age 5) paard, varken, kat,
+  3, free) koe, eend, hond; round 2 (age 4, free) schaap, varken, kip, kat, none of round 1's; round 3 (age 5) paard, varken, kat,
   koe, schaap; round 4 (age 5) paard, varken, kat, kip, eend, hond. The options of every question are the round's
   animals (shuffled). Six questions a round; over the set each of the eight animals is asked exactly three times, in a
   round every animal of it at least once and at most its share (two of six), never the same animal twice in a row, also
@@ -77,7 +78,9 @@ grown-up turned that on (never the calls, which are sounds, not speech). Reduced
 
 ## Free part
 
-The round for age 3 (three animals, `t1`). Ages 4 and 5 with the full version (`meta.isLocked`), folded under the free round.
+The first two rounds (3 and 4 animals) are free (`t1` and `t2`, ages 3 and 4: seven of the eight animals; the review of
+#640 found one free round of six questions too little). Age 5 (rounds 3 and 4) with the full version (`meta.isLocked`),
+folded under the free rounds.
 
 ## Saved
 
@@ -92,7 +95,8 @@ too), the even spread and the growing 3, 4, 5, 6.
 
 ## Smoke parts
 
-`geluiden` (`tests/smoke.py geluiden`): off no tile; the tile in Wereld, the locked rounds (2 to 4) offering only OK,
+`geluiden` (`tests/smoke.py geluiden`): off no tile; the tile in Wereld, the locked rounds (3 and 4) offering only OK,
 s1-1 after its how-to card (the call at the start and again from the speaker, all eight recordings decoded as long as
 `LENGTHS`, a wrong animal by a real tap, the rest to the end card, 2 stars); with the sound off in Settings s1-2 shows the
-shadow, plays nothing and is played to its end card; axe on both; 320x568 with three, four, five and six animals.
+shadow, plays nothing and is played to its end card; axe on both; every round (three, four, five and six animals) at
+320x568, 568x320 and 844x390 with every button on screen and 48 px or more.

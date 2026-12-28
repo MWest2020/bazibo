@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-a0a51c37e0';
+const VERSION = 'bubbels-ce99987c98';
 const ASSETS = [
   './',
   'index.html',
@@ -601,6 +601,7 @@ const ASSETS = [
   'games/geluiden/geluiden.js',
   'games/geluiden/meta.js',
   'games/geluiden/rules.js',
+  'games/geluiden/shadow-art.js',
   'games/geluiden/sounds.js',
   'games/geluiden/sounds/koe.mp3',
   'games/geluiden/sounds/schaap.mp3',
@@ -660,7 +661,7 @@ const HASHES = {
   './': '1ede1672d6e71d13',
   'index.html': '1ede1672d6e71d13',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '75025bb1a636d3e5',
+  'css/groot.css': '88d8df29b953e934',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -671,7 +672,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '3b31fe8bd481348c',
+  'js/release.js': 'f2c4699f06e3688a',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1251,10 +1252,11 @@ const HASHES = {
   'games/wiebijwie/wiebijwie.css': 'afd68e0b33a9a06e',
   'games/wiebijwie/wiebijwie.js': 'ce30104853b94ddb',
   'games/geluiden/art.js': '040e995f830aaa7a',
-  'games/geluiden/geluiden.css': '06113c780ff560b5',
-  'games/geluiden/geluiden.js': '20e6f2aa35cba603',
-  'games/geluiden/meta.js': '47ba9f16a6443e1e',
+  'games/geluiden/geluiden.css': 'fc0a1568415cee47',
+  'games/geluiden/geluiden.js': '49a751a73aaf1b80',
+  'games/geluiden/meta.js': '36f98f277f968cfb',
   'games/geluiden/rules.js': '9ff35765c2c0a0d6',
+  'games/geluiden/shadow-art.js': '98b50d62838bb116',
   'games/geluiden/sounds.js': '0ebfcccb47583187',
   'games/geluiden/sounds/koe.mp3': 'a2abd2b730d3abc5',
   'games/geluiden/sounds/schaap.mp3': 'a779b37431947d76',
@@ -1264,7 +1266,7 @@ const HASHES = {
   'games/geluiden/sounds/paard.mp3': '89d00ef7ff40f4b1',
   'games/geluiden/sounds/hond.mp3': 'b67615deff11be62',
   'games/geluiden/sounds/kat.mp3': 'a9ff04216e6f2a61',
-  'games/geluiden/strings.js': 'a0e621a2fca608c3',
+  'games/geluiden/strings.js': '918cdfa5a7442a88',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
   'games/schenken/meta.js': '0e498adab1f6a4b2',

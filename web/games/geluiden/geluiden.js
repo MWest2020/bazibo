@@ -13,6 +13,7 @@
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, SET, ROUND_LEN, fixedRound, nextRoundId, roundNumber, startQuestion, tryChoice, starsFor } from './rules.js';
 import { animalSvg, howSvg, SPEAKER, stageSvg } from './art.js';
+import { shadowSvg } from './shadow-art.js';
 import * as sound from './sounds.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -266,7 +267,7 @@ export function createGeluiden(shell) {
     see.hidden = off || game.done;
     if (x && off) {
       if (shadow.dataset.animal !== x.animal || game.waiting !== (shadow.dataset.shown === '1')) {
-        shadow.innerHTML = animalSvg(x.animal, '', { lines: false }); // its line is the stylesheet's (non-scaling, 3 px)
+        shadow.innerHTML = shadowSvg(x.animal); // its line is the stylesheet's (non-scaling, 3 px); the dog's own shadow shapes
         shadow.dataset.animal = x.animal;
       }
       shadow.classList.toggle('shown', game.waiting); // the shadow gets its colours once found
