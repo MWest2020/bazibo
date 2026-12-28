@@ -503,3 +503,120 @@ test('save: stars per rhythm only go up, in its own section, and survive a trans
   const moved = sanitizePayload({ v: 1, games: { drums: saved.games.drums }, settings: {} });
   assert.deepEqual(moved.games.drums, { stars: { rock1: 3, rock2: 2 } });
 });
+
+// ---------- Na-doen (flag 'drums-nadoen'; docs/reference/executive-function.md, proposal 3) ----------
+import { readFileSync } from 'node:fs';
+import { RELEASE } from '../web/js/release.js';
+
+/** A seeded random, so every row is known. */
+function seeded(seed) {
+  let a = seed >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('Na-doen: its own flag (test), two levels by age within the guideline\'s ranges, full version', () => {
+  assert.equal(D.NADOEN_FLAG, 'drums-nadoen');
+  assert.ok(['test', true, false].includes(RELEASE[D.NADOEN_FLAG]));
+  assert.deepEqual([D.NADOEN.small.min, D.NADOEN.small.max, D.NADOEN.small.start], [2, 4, 2]);
+  assert.deepEqual([D.NADOEN.big.min, D.NADOEN.big.max, D.NADOEN.big.start], [3, 6, 3]);
+  for (const id of D.NADOEN_IDS) {
+    assert.equal(D.rhythmById(id), null, 'never a rhythm id');
+    assert.equal(meta.isLocked(id, false), true);
+    assert.equal(meta.isLocked(id, true), false);
+    assert.match(cardSvg(id), /^<svg[^>]*aria-hidden="true"/);
+  }
+});
+
+test('Na-doen rows: the length asked, never the same pad twice in a row, only pads of the kit', () => {
+  for (let seed = 1; seed <= 300; seed++) {
+    const rand = seeded(seed);
+    for (let len = 2; len <= 6; len++) {
+      const row = D.makeRow(len, rand);
+      assert.equal(row.length, len);
+      row.forEach((p, i) => {
+        assert.ok(D.PAD_IDS.includes(p));
+        if (i) assert.notEqual(p, row[i - 1]);
+      });
+    }
+  }
+  // even a random that always says the same ends (never a loop)
+  assert.equal(D.makeRow(6, () => 0.5).length, 6);
+  assert.equal(D.makeRow(6, () => 0.9999999).length, 6);
+});
+
+test('Na-doen: nothing counts before Luister; order only, no clock; a miss starts the try again, the row stays', () => {
+  const c = D.createCopy(D.NADOEN.small, seeded(7));
+  const row = c.pads;
+  assert.equal(c.press(row[0]), 'idle', 'before Luister a drum only sounds');
+  assert.equal(c.misses, 0);
+  assert.deepEqual(c.listen(), row);
+  assert.deepEqual(c.glow(), [], 'no glow: the child plays it from memory');
+  assert.equal(c.press(row[0]), 'ok');
+  assert.equal(c.press(row[0]), 'again', 'a double tap counts nothing');
+  const other = D.PAD_IDS.find((p) => p !== row[1] && p !== row[0]);
+  assert.equal(c.press(other), 'miss');
+  assert.equal(c.pos, 0);
+  assert.deepEqual(c.pads, row, 'the row stays the same');
+  assert.equal(c.help, false);
+  c.listen(); // Luister again: never a miss
+  assert.equal(c.misses, 1);
+  assert.equal(c.press(other), 'miss');
+  assert.equal(c.help, true, 'after two misses the glow shows the way');
+  assert.deepEqual(c.glow(), [row[0]]);
+  assert.equal(c.press(row[0]), 'ok');
+  assert.deepEqual(c.glow(), [row[1]]);
+  assert.equal(c.press(row[1]), 'row');
+  assert.equal(c.length, D.NADOEN.small.min, 'two misses: one shorter, never under the level\'s minimum');
+  assert.equal(c.heard, false, 'the next row waits for Luister');
+  // the module takes no clock at all
+  const src = readFileSync(new URL('../web/games/drums/kit.js', import.meta.url), 'utf8');
+  const part = src.slice(src.indexOf('// ---------- Na-doen'));
+  for (const bad of ['performance', 'Date', 'setTimeout', 'now']) assert.ok(!new RegExp(`\\b${bad}\\b`).test(part.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '')), bad);
+});
+
+test('Na-doen grows by one after a row right and shrinks after two misses, within the level; six rows; gentle stars', () => {
+  for (const cfg of Object.values(D.NADOEN)) {
+    assert.equal(D.nextLength(cfg, cfg.max, 0), cfg.max);
+    assert.equal(D.nextLength(cfg, cfg.min, 2), cfg.min);
+    assert.equal(D.nextLength(cfg, cfg.start, 1), cfg.start);
+    // a child who always gets it right: up to the top, then stays
+    const c = D.createCopy(cfg, seeded(3));
+    for (let r = 0; r < D.NADOEN_ROWS; r++) {
+      c.listen();
+      const row = c.pads;
+      row.forEach((p, i) => assert.equal(c.press(p), i < row.length - 1 ? 'ok' : r < D.NADOEN_ROWS - 1 ? 'row' : 'done'));
+    }
+    assert.equal(c.done, true);
+    const want = [];
+    for (let r = 0, len = cfg.start; r < D.NADOEN_ROWS; r++, len = Math.min(cfg.max, len + 1)) want.push(len);
+    assert.deepEqual(c.lengths, want);
+    assert.equal(D.nadoenStars(c.misses), 3);
+    assert.equal(c.press(c.pads[0]), 'idle', 'over: a drum only sounds');
+    // every round can be finished: even a child who misses twice on every row gets the glow and ends
+    const d = D.createCopy(cfg, seeded(11));
+    for (let r = 0; r < D.NADOEN_ROWS; r++) {
+      d.listen();
+      const row = d.pads;
+      const wrong = D.PAD_IDS.find((p) => p !== row[0]);
+      d.press(wrong);
+      d.press(wrong);
+      for (const p of row) assert.deepEqual(d.glow(), [p]), d.press(p);
+      assert.ok(d.lengths.at(-1) >= cfg.min && d.lengths.at(-1) <= cfg.max);
+    }
+    assert.equal(d.done, true);
+    assert.ok(d.lengths.every((n, i) => i === 0 || n === Math.max(cfg.min, d.lengths[i - 1] - 1)));
+  }
+  assert.deepEqual([0, 1, 2, 4, 5, 9].map(D.nadoenStars), [3, 3, 2, 2, 1, 1]);
+});
+
+test('Na-doen keeps nothing of the child but stars: no length, misses or rows in the save', () => {
+  const src = readFileSync(new URL('../web/games/drums/drums.js', import.meta.url), 'utf8');
+  const calls = src.match(/store\.\w+\([^)]*\)/g) || [];
+  for (const c of calls) assert.match(c, /^store\.(loadProgress|recordStars)\(/, c);
+});

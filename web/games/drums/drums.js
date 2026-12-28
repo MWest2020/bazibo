@@ -5,19 +5,23 @@
 //                 rhythm waits for the child (only the order counts); for 7-10 it runs on and a step
 //                 counts when it is hit on the beat (a ring closes in on the pad). "Luister" plays the
 //                 rhythm with the pads lighting up.
+//   Na-doen       (flag 'drums-nadoen', 'test') "Luister" plays a short row of pads, then the child plays it back
+//                 from memory without the glow; only the order counts, never the timing; a row right makes the
+//                 next one longer, two misses show the glow and make the next one shorter (kit.js createCopy).
 // The tile opens free play straight away. The rhythms and the rules of playing along live in kit.js
 // (pure, tested); the sound is synthesised in sound.js and follows the app's sound setting. No
 // voice, no recordings.
 //
 // Saved (games.drums): stars per rhythm played to the end (`stars`, only ever raised).
 import { meta } from './meta.js';
-import { PADS, LEVELS, RHYTHMS, kitLayout, rhythmById, levelOf, schedule, beatMs, createRun, starsFor, timedStars, COUNT_IN, KEYBOARD_MAP } from './kit.js';
+import { PADS, LEVELS, RHYTHMS, kitLayout, rhythmById, levelOf, schedule, beatMs, createRun, starsFor, timedStars, COUNT_IN, KEYBOARD_MAP, NADOEN, NADOEN_FLAG, NADOEN_ROWS, nadoenById, createCopy, nadoenStars } from './kit.js';
 import { padSvg, padGlyph, cardSvg, standsSvg } from './art.js';
 import * as sound from './sound.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { optionCard, menuHead, starsHtml } from '../../js/menu.js';
+import { isOn, markTest } from '../../js/release.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -34,8 +38,10 @@ export function createDrums(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
 
-  let rhythm = null; // null: free play; else the rhythm being played along
+  let rhythm = null; // null: free play (or Na-doen); else the rhythm being played along
   let run = null;
+  let copy = null; // Na-doen: the round (createCopy), only in memory; null otherwise
+  let copyLine = null; // Na-doen: the status line's key just now (after a row, a miss), null: by the state
   // free | ready (Begin shows) | count (the count-in) | play | done (the end card is coming)
   let phase = 'free';
   let timer = null; // the next moment the glow, the count or a miss changes
@@ -142,7 +148,11 @@ export function createDrums(shell) {
     sound.hit(pad);
     hits++;
     if (listen) {
-      stopListening(); // a tap stops the listening; the child plays from Begin
+      stopListening(); // a tap stops the listening; the child plays from Begin (Na-doen: listens again)
+      return;
+    }
+    if (copy) {
+      copyPress(pad, el);
       return;
     }
     if (!rhythm || !run || (phase !== 'count' && phase !== 'play')) return;
@@ -245,6 +255,7 @@ export function createDrums(shell) {
 
   /** The glow on the next pad(s); on the beat a ring closes in on them until their beat. */
   function renderGlow(at = now()) {
+    if (copy) return renderCopyGlow();
     const pads = run && (phase === 'play' || phase === 'count') ? run.glow(at) : []; // on the beat the first ring starts on "4"
     const fresh = run && run.index !== glowIndex;
     for (const p of PADS) {
@@ -266,10 +277,10 @@ export function createDrums(shell) {
   // ---------- screens ----------
 
   function render() {
-    const free = !rhythm;
-    $('#screen-drums').dataset.mode = free ? 'free' : 'rhythm';
-    $('#drums-sub').textContent = free ? t('games.drums') : t(`drums.age.${rhythm.level}`);
-    $('#drums-title').textContent = free ? t('drums.free') : t(`drums.rhythm.${rhythm.id}`);
+    const free = !rhythm && !copy;
+    $('#screen-drums').dataset.mode = free ? 'free' : copy ? 'copy' : 'rhythm';
+    $('#drums-sub').textContent = free ? t('games.drums') : copy ? `${t(`drums.age.${copy.cfg.level}`)} · ${t('drums.nd.sub', { n: Math.min(copy.row + 1, NADOEN_ROWS), total: NADOEN_ROWS })}` : t(`drums.age.${rhythm.level}`);
+    $('#drums-title').textContent = free ? t('drums.free') : copy ? t('drums.nd.title') : t(`drums.rhythm.${rhythm.id}`);
     $('#drums-list-btn').hidden = !free;
     $('#drums-spacer').hidden = free;
     $('#drums-bar').hidden = free;
@@ -296,18 +307,24 @@ export function createDrums(shell) {
 
   function renderGo() {
     const b = $('#drums-go');
-    b.hidden = !rhythm || phase !== 'ready' || !!listen;
+    b.hidden = !rhythm || phase !== 'ready' || !!listen; // Na-doen has no Begin: the child plays after Luister
     b.querySelector('span').textContent = t('drums.go');
   }
 
   function renderStatus() {
+    if (copy) {
+      $('#drums-status').textContent = t(copyStatus());
+      return;
+    }
     if (!rhythm) return;
     const key = listen ? 'drums.listening' : phase === 'ready' ? 'drums.ready' : phase === 'count' ? 'drums.counting' : phase === 'play' ? (run.timed ? 'drums.promptBeat' : 'drums.prompt') : null;
     $('#drums-status').textContent = key ? t(key) : '';
   }
 
-  /** The strip of steps to come, each as the sign of its pad(s). */
+  /** The strip of steps to come, each as the sign of its pad(s). Na-doen: an empty place per pad of the row, filled
+   *  as it is played (never which pad: that is the child's to remember). */
   function renderStrip() {
+    if (copy) return renderCopyStrip();
     if (!rhythm) return;
     const strip = $('#drums-strip');
     strip.textContent = '';
@@ -357,6 +374,29 @@ export function createDrums(shell) {
         box.appendChild(b);
       }
     }
+    if (isOn(NADOEN_FLAG)) {
+      box.appendChild(markTest(menuHead(t('drums.level.nadoen')), NADOEN_FLAG));
+      for (const cfg of Object.values(NADOEN)) {
+        const title = t('drums.nd.title');
+        const sub = t(`drums.nd.card.${cfg.level}`);
+        const isLocked = locked(cfg.id);
+        const b = card(cfg.id, title, sub, isLocked, got[cfg.id] || 0);
+        // the name is the card's own words (title and age, as shown), and for screen readers only its state after them
+        const state = isLocked ? t('drums.rhythmLocked', { rhythm: '' }) : got[cfg.id] ? t('drums.rhythmStars', { rhythm: '', stars: got[cfg.id] }) : '';
+        if (state.trim()) {
+          const sr = document.createElement('span');
+          sr.className = 'sr-only';
+          sr.textContent = state;
+          b.querySelector('.option-text').appendChild(sr);
+        }
+        b.addEventListener('click', () => {
+          tap();
+          chooseCopy(cfg.id);
+        });
+        markTest(b, NADOEN_FLAG); // acceptance only: the red mark while the flag is 'test'
+        box.appendChild(b);
+      }
+    }
     foldLocked(box);
   }
 
@@ -372,6 +412,7 @@ export function createDrums(shell) {
     stopAll();
     rhythm = null;
     run = null;
+    copy = null;
     phase = 'free';
     shell.show('drums');
     render();
@@ -386,6 +427,7 @@ export function createDrums(shell) {
     }
     sound.unlock();
     stopAll();
+    copy = null;
     rhythm = r;
     toReady();
     shell.show('drums');
@@ -399,15 +441,16 @@ export function createDrums(shell) {
     shell.show('drums-list');
   }
 
-  /** The back arrow (and the Android back button) on the kit: a rhythm goes to the list, free play home. */
+  /** The back arrow (and the Android back button) on the kit: a rhythm (or Na-doen) goes to the list, free play home. */
   function back() {
-    if (rhythm) showList();
+    if (rhythm || copy) showList();
     else shell.show('home');
   }
 
   // ---------- listening ----------
 
   function startListening() {
+    if (copy) return startCopyListening();
     if (!rhythm) return;
     stopListening();
     clearFinish();
@@ -459,6 +502,137 @@ export function createDrums(shell) {
     if (listen) stopListening();
     else startListening();
   });
+
+  // ---------- Na-doen (flag 'drums-nadoen') ----------
+
+  function chooseCopy(id) {
+    const cfg = nadoenById(id);
+    if (!cfg || !isOn(NADOEN_FLAG)) return;
+    if (locked(id)) {
+      shell.offerUnlock(t('drums.lockedLead'));
+      return;
+    }
+    sound.unlock();
+    stopAll();
+    rhythm = null;
+    run = null;
+    phase = 'copy';
+    copy = createCopy(cfg); // a new round each time: the length starts again, nothing of it is kept
+    copyLine = null;
+    shell.show('drums');
+    render();
+  }
+
+  /** The status line's key: what to do now, or what just happened. */
+  function copyStatus() {
+    if (listen) return 'drums.listening';
+    if (copyLine) return copyLine;
+    if (!copy.heard) return 'drums.nd.ready';
+    return copy.help ? 'drums.nd.help' : 'drums.nd.turn';
+  }
+
+  /** "Luister": the row once, a pad at a time at one calm pace, each lighting up (and named for screen readers);
+   *  then the child plays it back. Pressing it again plays the row again from the start: never a miss. */
+  function startCopyListening() {
+    stopListening();
+    clearFinish();
+    const pads = copy.listen();
+    if (!pads.length) return;
+    copyLine = null;
+    listen = { timers: [], step: -1 };
+    const me = listen;
+    const later = (ms, fn) => me.timers.push(setTimeout(() => listen === me && fn(), ms));
+    const gap = copy.cfg.gap;
+    const hold = Math.round(gap * 0.6);
+    pads.forEach((pad, i) => {
+      later(300 + i * gap, () => {
+        listen.step = i;
+        padEls[pad]?.classList.add('lit');
+        restartClass(padEls[pad], 'hit');
+        sound.hit(pad);
+        heard++;
+        $('#drums-say').textContent = t(`drums.pad.${pad}`); // screen readers hear which drum, as the eye sees it light up
+        renderStrip();
+        me.timers.push(setTimeout(() => padEls[pad]?.classList.remove('lit'), hold));
+      });
+    });
+    later(300 + (pads.length - 1) * gap + hold + 300, () => {
+      stopListening();
+      $('#drums-say').textContent = '';
+    });
+    render();
+  }
+
+  function copyPress(pad, el) {
+    const r = copy.press(pad);
+    if (r === 'idle' || r === 'again') {
+      if (r === 'idle' && !copy.done) {
+        copyLine = 'drums.nd.first';
+        renderStatus();
+      }
+      return;
+    }
+    if (r === 'ok') {
+      restartClass(el, 'good');
+      copyLine = null;
+    } else if (r === 'miss') {
+      copyLine = copy.help ? 'drums.nd.help' : 'drums.nd.miss'; // never "wrong": listen again, or try again
+    } else if (r === 'row') {
+      restartClass(el, 'good');
+      copyLine = 'drums.nd.row';
+    } else if (r === 'done') {
+      restartClass(el, 'good');
+      copyLine = null;
+      render();
+      finishCopy();
+      return;
+    }
+    render();
+  }
+
+  function renderCopyGlow() {
+    const pads = !listen && copy ? copy.glow() : [];
+    for (const p of PADS) {
+      const el = padEls[p.id];
+      if (!pads.includes(p.id)) el.classList.remove('glow');
+      else if (!el.classList.contains('glow')) restartClass(el, 'glow');
+    }
+    kitEl.classList.remove('timed');
+  }
+
+  function renderCopyStrip() {
+    const strip = $('#drums-strip');
+    strip.textContent = '';
+    const n = copy.length;
+    const at = listen ? listen.step + 1 : copy.pos;
+    for (let i = 0; i < n; i++) {
+      const d = document.createElement('span');
+      d.className = `dstep copy${i < at ? ' past' : ''}${i === at && !listen ? ' now' : ''}`;
+      strip.appendChild(d);
+    }
+    strip.setAttribute('aria-label', t('drums.nd.progress', { done: listen ? 0 : copy.pos, total: n }));
+  }
+
+  function finishCopy() {
+    const c = copy;
+    const n = nadoenStars(c.misses);
+    store.recordStars(meta.id, c.cfg.id, n);
+    clearFinish();
+    finishTimer = setTimeout(() => {
+      finishTimer = null;
+      if (copy !== c || !onScreen('drums')) return;
+      sfx.chime();
+      shell.showOverlay({
+        art: [0, 1, 2].map((i) => `<svg class="star ${i < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join(''),
+        title: t(`drums.win${n}`),
+        text: t('drums.nd.winText'),
+        buttons: [
+          [t('drums.again'), 'big primary', () => chooseCopy(c.cfg.id)],
+          [t('drums.rhythms'), 'big secondary', showList],
+        ],
+      });
+    }, DONE_PAUSE);
+  }
   $('#drums-go').innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true">${PLAY}</svg><span></span>`;
   $('#drums-go').addEventListener('click', () => {
     if (overlayUp()) return;
@@ -604,7 +778,8 @@ export function createDrums(shell) {
       const has = (cls) => Object.keys(padEls).filter((k) => padEls[k].classList.contains(cls));
       return {
         state: () => ({
-          mode: rhythm ? 'rhythm' : 'free',
+          mode: rhythm ? 'rhythm' : copy ? 'copy' : 'free',
+          copy: copy && { id: copy.cfg.id, row: copy.row, length: copy.length, pads: copy.pads, pos: copy.pos, heard: copy.heard, rowMisses: copy.rowMisses, misses: copy.misses, help: copy.help, done: copy.done, lengths: copy.lengths, line: $('#drums-status').textContent },
           rhythm: rhythm?.id || null,
           timed: run ? run.timed : null,
           phase,
@@ -626,6 +801,7 @@ export function createDrums(shell) {
           glow: has('glow'),
         }),
         choose: (id) => choose(id),
+        chooseCopy: (id) => chooseCopy(id),
         free: () => playFree(),
         start: () => startRun(),
         press: (pad) => {

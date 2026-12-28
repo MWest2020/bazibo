@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { KINDS, KIND_IDS, TIERS, TIER_IDS, ROUND_LEN, ROUNDS_PER_TIER, NEST, MAX_TRIES, fixedRound, makeRound, startSort, dropEgg, sorted, countRight, starsFor } from '../web/games/eieren/rules.js';
 import { meta } from '../web/games/eieren/meta.js';
 import { allArt, EGG_SPOTS, basketSvg } from '../web/games/eieren/art.js';
+import { WISSEL, WISSEL_FLAG, WISSEL_COLOURS, WISSEL_COLOUR_IDS, WISSEL_DOTS, WISSEL_HALF, tierOf, menuTiers, dotsBasket, dotsOf, makeSwitchRound, oldRuleBasket, startSwitch, dropSwitch, switchRule, switchMistakes, switchDone } from '../web/games/eieren/rules.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { LOADERS } from '../web/js/game-loaders.js';
@@ -119,4 +120,99 @@ test('every string in the eight languages, the same placeholders', () => {
 
 test('a round is the same for a seed', () => {
   assert.deepEqual(makeRound({ tier: 't2', seed: 9 }), makeRound({ tier: 't2', seed: 9 }));
+});
+
+// ---------- Wissel (flag 'eieren-wissel'; docs/reference/executive-function.md, proposal 1) ----------
+
+test('Wissel: its own flag (test), only in the menu with it, after the other tiers, for 3-5, full version', () => {
+  assert.equal(WISSEL_FLAG, 'eieren-wissel');
+  assert.ok(['test', true, false].includes(RELEASE[WISSEL_FLAG]));
+  assert.deepEqual(menuTiers(false), TIER_IDS);
+  assert.deepEqual(menuTiers(true), [...TIER_IDS, WISSEL]);
+  assert.ok(!TIER_IDS.includes(WISSEL), 'never in TIER_IDS: the menu shows it only with its flag');
+  assert.equal(tierOf(WISSEL).age, '3-5');
+  assert.equal(meta.isLocked({ tier: WISSEL }, false), true);
+  assert.equal(meta.isLocked({ tier: WISSEL }, true), false);
+  assert.equal(fixedRound('t4-7'), null);
+  assert.equal(fixedRound('t5-1'), null);
+});
+
+test('Wissel: the two colours differ by colour and by band (never colour alone); 1 to 3 dots in ink', () => {
+  assert.equal(new Set(WISSEL_COLOUR_IDS.map((c) => WISSEL_COLOURS[c].fill)).size, WISSEL_COLOUR_IDS.length);
+  assert.equal(new Set(WISSEL_COLOUR_IDS.map((c) => WISSEL_COLOURS[c].band)).size, WISSEL_COLOUR_IDS.length);
+  for (const [a, b] of WISSEL_DOTS) assert.ok(a >= 1 && b <= 3 && a < b);
+  assert.equal(dotsOf(dotsBasket(2)), 2);
+  assert.equal(dotsOf('geel'), null);
+});
+
+test('Wissel rounds: every colour with every count once per half, the baskets in the same places, and the switch is real', () => {
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+    const round = fixedRound(`${WISSEL}-${r}`);
+    assert.deepEqual(fixedRound(`${WISSEL}-${r}`), round);
+    assert.equal(round.kind, 'switch');
+    const [colour, dots] = round.halves;
+    assert.equal(colour.rule, 'colour');
+    assert.equal(dots.rule, 'dots');
+    assert.deepEqual(colour.baskets, round.colours);
+    assert.deepEqual(dots.baskets, round.dots.map(dotsBasket));
+    assert.ok(round.dots[0] < round.dots[1], 'fewer dots on the left');
+    for (const h of round.halves) {
+      assert.equal(h.eggs.length, WISSEL_HALF);
+      const seen = new Set(h.looks.map((l) => `${l.colour}${l.dots}`));
+      assert.equal(seen.size, WISSEL_HALF, 'every colour with every count once');
+      h.looks.forEach((l, k) => assert.equal(h.eggs[k], h.rule === 'colour' ? l.colour : dotsBasket(l.dots)));
+    }
+    // after the switch two eggs go where their colour would not, two where it would
+    const against = dots.eggs.filter((b, k) => oldRuleBasket(round, k) !== b).length;
+    assert.equal(against, 2, `${WISSEL}-${r}`);
+  }
+});
+
+test('Wissel: a wrong drop before the switch counts; after it the first one is free (the hen\'s line), the next counts', () => {
+  const round = fixedRound(`${WISSEL}-1`);
+  let sw = startSwitch(round);
+  const [h0, h1] = round.halves;
+  // before the switch: a wrong basket counts once, like every sorting round
+  const wrong0 = h0.baskets.find((b) => b !== h0.eggs[0]);
+  let r = dropSwitch(round, sw, 0, wrong0);
+  assert.equal(r.counted, true);
+  assert.equal(r.grace, false);
+  sw = r.sw;
+  assert.equal(switchMistakes(sw), 1);
+  assert.equal(switchRule(round, sw), sw, 'no switch before every egg is in');
+  h0.eggs.forEach((b, k) => (sw = dropSwitch(round, sw, k, b).sw));
+  sw = switchRule(round, sw);
+  assert.equal(sw.half, 1);
+  assert.equal(switchMistakes(sw), 1, 'the mistakes before the switch are kept');
+  // after the switch: by the old rule (its colour's place), the first time free
+  const k1 = h1.eggs.findIndex((b, k) => oldRuleBasket(round, k) !== b);
+  r = dropSwitch(round, sw, k1, oldRuleBasket(round, k1));
+  assert.equal(r.right, false);
+  assert.equal(r.grace, true);
+  assert.equal(r.oldRule, true);
+  assert.equal(r.counted, false);
+  sw = r.sw;
+  assert.equal(switchMistakes(sw), 1);
+  assert.equal(dropSwitch(round, sw, k1, oldRuleBasket(round, k1)).again, true, 'the same basket again: nothing new');
+  // the next wrong egg counts
+  const k2 = h1.eggs.findIndex((b, k) => k !== k1 && oldRuleBasket(round, k) !== b);
+  r = dropSwitch(round, sw, k2, oldRuleBasket(round, k2));
+  assert.equal(r.grace, false);
+  assert.equal(r.counted, true);
+  sw = r.sw;
+  assert.equal(switchMistakes(sw), 2);
+  h1.eggs.forEach((b, k) => (sw = dropSwitch(round, sw, k, b).sw));
+  assert.equal(switchDone(sw), true);
+  assert.equal(starsFor(switchMistakes(sw)), 2);
+});
+
+test('Wissel strings: never a skill name, and the switch is announced in words a child knows', () => {
+  let langs = 0;
+  for (const [lang, table] of Object.entries(allStrings())) {
+    if (!table['eieren.w.switchText']) continue;
+    langs++;
+    assert.ok(table['eieren.how.t4'], lang);
+    assert.ok(!/flex|regel ?switch|cogni/i.test(table['eieren.how.t4'] + table['eieren.w.switchText']), lang);
+  }
+  assert.equal(langs, 8);
 });

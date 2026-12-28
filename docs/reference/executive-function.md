@@ -176,9 +176,13 @@ What the game practises, as the [executive function guideline](../reference/exec
   - `social-emotional`: feelings and friends (Gevoelens).
   - `knowledge`: facts and school skills where the question stays on screen (topography, the clock, the tables).
   - `reading`: picture books and cards to read.
+- A skill that only a part behind its own release flag practises says so with the flag, as in "(flag `eieren-wissel`,
+  'test')", and while the flag is not `true` the audit row below names it too, so the overview never counts a part
+  players do not have yet as if they had it.
 - `tests/skills.test.js` fails when a game page lacks the section, names an unknown EF skill, has no reason when it
-  trains no EF (or one when it does), or when the audit table below does not match the page. So a new game says
-  what it practises, or why EF does not apply, before it merges.
+  trains no EF (or one when it does), when the audit table below does not match the page, or when a flag named for a
+  skill is unknown or missing from its audit row. So a new game says what it practises, or why EF does not apply,
+  before it merges.
 
 ## Audit of 28 Dec 2026
 
@@ -200,7 +204,7 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Afval sorteren](../games/afval.md) | Learning | live | 3-10 | World knowledge | Sorting by category | - (knowledge) |
 | [Dieren voeren](../games/voeren.md) | Learning | test | 3-7 | World knowledge | Counting | - (knowledge) |
 | [Boerderijgeluiden](../games/geluiden.md) | Learning | test | 3-5 | Auditory discrimination | World knowledge | - (knowledge) |
-| [Eieren rapen](../games/eieren.md) | Learning | test | 3-5 | Sorting and counting | Visual discrimination | - (knowledge) |
+| [Eieren rapen](../games/eieren.md) | Learning | test | 3-5 | Sorting and counting | Cognitive flexibility (Wissel, `eieren-wissel`: test) | CF |
 | [Verhaalreis](../games/reis.md) | Learning | test | 3-10 | Arithmetic and knowledge | Sustained attention | - (knowledge) |
 | [Moestuin](../games/moestuin.md) | Learning | test | 4-7 | Nature knowledge | Planning and problem solving | PL |
 | [Winkeltje](../games/winkel.md) | Learning | live | 3-10 | Money and number | Planning and problem solving | PL |
@@ -245,7 +249,7 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Rusttafel](../games/rusttafel.md) | Creative | live | - | Calming down | Sensory exploration | - (calm) |
 | [Aankleden](../games/aankleden.md) | Creative | live | 3-10 | Creativity | Fine motor control | - (creative) |
 | [Piano](../games/piano.md) | Creative | live | 4-10 | Music | Listening | - (music) |
-| [Drumstel](../games/drums.md) | Creative | live | 4-10 | Rhythm and beat | Listening | - (music) |
+| [Drumstel](../games/drums.md) | Creative | live | 4-10 | Rhythm and beat | Working memory (Na-doen, `drums-nadoen`: test) | WM |
 | [Papegaai](../games/papegaai.md) | Creative | live | - | Language and voice play | Cause and effect | - (free play) |
 | [Lachspiegel](../games/lachspiegel.md) | Creative | live | 3+ | Play and self-image | Cause and effect | - (free play) |
 | [Disco](../games/disco.md) | Creative | live | - | Music and rhythm | Cause and effect | - (music) |
@@ -259,17 +263,21 @@ solving (primary first); `-` with the reason when the game trains no EF.
 
 ### In numbers
 
-- **36 of 68 games train an EF skill**, 32 give a reason why not.
+As audited on 28 Dec 2026, with the two proposals built that day behind their `'test'` flags (Eieren rapen's Wissel and
+Drumstel's Na-doen, [below](#proposals-for-mark)) counted:
+
+- **38 of 68 games train an EF skill**, 30 give a reason why not (36 and 32 before the two proposals).
 - **Planning and problem solving** in 25 games (15 as primary): the board games, the logic puzzles, the route
   games, Code.
-- **Working memory** in 15 (primary in Paartjes, Wie hoort bij wie? and Kwartet).
+- **Working memory** in 16 (primary in Paartjes, Wie hoort bij wie? and Kwartet); Drumstel's Na-doen is the first that holds a
+  sequence.
 - **Inhibitory control** in 6 (primary only in Kleurenkermis).
-- **Cognitive flexibility** in 5, none as primary; three of them (Limonade, Treintje, Trekkerroute) only by trying
-  another way after an undo. A true rule switch is only in Kralenketting (6-10), Bagh-Chal (playing the other side)
-  and Slangetje's older colour levels.
-- **Not trained, with a reason**: knowledge 12, creative 5, music 4, free play 3, reading 3, motor 2, calm 1, luck
-  1, social-emotional 1. Of the seven games on acceptance only (test), Trekkerroute, Wie hoort bij wie? and Moestuin (its order)
-  train EF; Eieren rapen, Boerderijgeluiden, Dieren voeren and Verhaalreis are knowledge games.
+- **Cognitive flexibility** in 6, none as primary; three of them (Limonade, Treintje, Trekkerroute) only by trying
+  another way after an undo. A true rule switch is in Kralenketting (6-10), Bagh-Chal (playing the other side),
+  Slangetje's older colour levels and, for 3-5, Eieren rapen's Wissel.
+- **Not trained, with a reason**: knowledge 11, creative 5, music 3, free play 3, reading 3, motor 2, calm 1, luck
+  1, social-emotional 1. Of the seven games on acceptance only (test), Trekkerroute, Wie hoort bij wie?, Moestuin (its
+  order) and Eieren rapen (its Wissel) train EF; Boerderijgeluiden, Dieren voeren and Verhaalreis are knowledge games.
 
 ## Gaps per age
 
@@ -277,19 +285,21 @@ Where an EF skill is asked for at an age (the tier that asks it, not the whole g
 
 | Skill | 3-5 | 6-7 | 8-10 |
 |---|---|---|---|
-| Working memory | 11 games | 14 | 13 |
+| Working memory | 12 games | 15 | 14 |
 | Inhibitory control | 4 (clearly only Beweegdisco's freeze) | 6 | 6 |
-| Cognitive flexibility | 2 (undo only, no rule switch) | 5 | 5 |
+| Cognitive flexibility | 3 (undo only, and Eieren rapen's Wissel) | 5 | 5 |
 | Planning and problem solving | 17 | 24 | 24 |
 
 1. **Cognitive flexibility for 3-5 is missing.** No game switches a rule for the youngest, while sorting by one rule
    and then another is the best-known activity for this age. The sorting games (Eieren rapen, Afval sorteren) keep
-   one rule all round.
+   one rule all round. Eieren rapen's Wissel (proposal 1, built behind `eieren-wissel` on 28 Dec 2026) is the first,
+   on acceptance until Mark's "live".
 2. **Inhibitory control for 3-5 is thin**, and outside the board games and Kleurenkermis it is only Beweegdisco's
    freeze. No calm "wait for the signal" anywhere.
 3. **Working memory is only "where was it".** Every working-memory game is visual and spatial (cards, hiding spots,
    pictures). Nothing asks to hold a sequence (a rhythm, a melody), a list or instructions of two steps or more:
-   Drumstel and Piano play along by a glow, and every instruction stays on screen.
+   Drumstel and Piano play along by a glow, and every instruction stays on screen. Drumstel's Na-doen (proposal 3,
+   built behind `drums-nadoen` on 28 Dec 2026) holds a row of pads, on acceptance until Mark's "live".
 4. **Plan-then-go is only in Code.** Treintje, Trekkerroute and Egeltje are planned one step at a time.
 5. **Rebuild after something is taken away** is nowhere as such; undo after getting stuck is (Limonade, Treintje).
 6. **The knowledge games** (12, many of them new farm games) train no EF; that is fine, but some take a small
@@ -297,7 +307,8 @@ Where an EF skill is asked for at an age (the tier that asks it, not the whole g
 
 ## Proposals for Mark
 
-Nothing here is built: this PR changes no game. Effort includes the strings in every language, the tests (and the
+Mark's default for 1-3 in issue #630: build behind a `'test'` flag; nothing goes live without his "live". Built on
+28 Dec 2026, each behind its own flag: 1 (Eieren rapen, Wissel) and 3 (Drumstel, Na-doen). Effort includes the strings in every language, the tests (and the
 solvable test), a smoke part, a release flag (`'test'` first) and the game page. S is about a day, M two to three
 days, L about a week.
 
@@ -306,11 +317,14 @@ Small improvements to existing games:
 1. **Eieren rapen, "Wissel"** (CF, 3-5; S-M): a round where the eggs go by colour, then the hen shows a card with a
    new rule and the labels change to the number of dots (1-3); one switch per round, the first try after it costs no
    star. Needs egg kinds that cross colour and dots, colours that pass the colour-blind tests. Flag `eieren-wissel`.
+   **Built** behind `eieren-wissel` (`'test'`), 28 Dec 2026: a fourth row of rounds for 3-5, yellow and blue eggs each
+   with its own band and 1 to 3 dots ([Eieren rapen](../games/eieren.md)).
 2. **Trekkerroute, "Eerst plannen"** (PL, 6-10; M): draw the whole route on the field as a dotted line, then Rijden;
    the tractor stops kindly at the first problem with the plan still there to change. Flag `trekker-plan`.
 3. **Drumstel, "Na-doen"** (WM, 4-10; S-M): "Luister" plays 2-4 pads (5-6 for 7-10), then the child repeats them in
    order without the glow; one longer after a right repeat, one shorter after two misses; order only, never timing.
-   Piano can take the same later. Flag `drums-nadoen`.
+   Piano can take the same later. Flag `drums-nadoen`. **Built** behind `drums-nadoen` (`'test'`), 28 Dec 2026: two
+   cards, 4-6 (2 to 4 pads) and 7-10 (3 to 6), six rows a round ([Drumstel](../games/drums.md)).
 4. **Verhaalreis, "Wacht op groen"** (IC, 3-7; S): at two stops of the party train a signal; the train goes on after
    the child's tap once the lamp is green. A tap on red: "Wacht op groen", nothing else. Green stays until the tap;
    nothing measures the wait. Flag `reis-sein`.
