@@ -65,7 +65,7 @@ const GEITJES = Object.freeze([
   page('g-meadow', { t1: tel('geitje', 3, 7, GRASS), t2: som(['geitje', 'kip'], [3, 7], [2, 5], GRASS), t3: rijen('kip', [2, 3], [3, 6], GRASS) }, { key: 1, cast: ['moeder@150,705'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 2, clock: true, cast: ['moeder@330,725'] }),
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 4 }),
-  page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 6, 10, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 6], area(250, 330, 510, 165)) }, { key: 5, floor: 512, cast: ['wolfraam@118,748'] }),
+  page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 5, 8, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 5], area(250, 330, 510, 165)) }, { key: 5, floor: 512, cast: ['wolfraam@118,748'] }),
   page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 6, floor: 472, cast: ['wolfmeel@250,705'] }),
   page('g-room', { t1: tel('geitje', 1, 4, area(170, 610, 460, 130)), t2: tel('geitje', 3, 5, area(170, 610, 460, 130)), t3: zoek('geitje', 5) }, { key: 7, hide: true, cast: ['wolf@905,745'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 8, clock: true, peek: true }),
@@ -110,7 +110,7 @@ export const SCENES = Object.freeze({
   // a small painted clock gets a looking glass beside it (`zoom`), so the hands can be read on a phone
   'g-room': Object.freeze({
     // a wall clock of its own beside the door (drawn whole); the tall clock's little face shows the same time
-    clock: Object.freeze([262, 262, 92]),
+    clock: Object.freeze([266, 262, 104]),
     rim: true,
     mini: Object.freeze([905, 280, 33]),
     spots: Object.freeze([spot('bed', 600, 400, 280, 270, [735, 402, 'top']), spot('tafel', 294, 494, 186, 140, [338, 496, 'top']), spot('kast', 160, 432, 175, 160), spot('gordijn', 575, 190, 90, 260, [612, 330, 'right']), spot('deur', 30, 190, 120, 460, [142, 400, 'right'])]),
