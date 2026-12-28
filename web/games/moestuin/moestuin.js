@@ -240,6 +240,7 @@ export function createMoestuin(shell) {
     beds.className = `ms-beds ms-k-${s?.kind || 'none'}`;
     opts.className = `ms-options ms-k-${s?.kind || 'none'}`;
     opts.dataset.n = s?.kind === 'order' ? String(s.cards.length) : ''; // sideways: three pictures in a row, four two by two (moestuin.css)
+    beds.dataset.n = opts.dataset.n; // three places one under the other beside the farmer, as a bed step's beds (moestuin.css)
     $('#ms-stage').dataset.kind = s?.kind || ''; // the layout per kind of step (moestuin.css)
     if (!s || game.done) return render();
     {
