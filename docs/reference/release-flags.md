@@ -380,6 +380,17 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   in `tests/release.test.js`); smoke parts `kerst` (`kerst_off`, `kerst_on`, `kerst_reduced`), the other parts start with it
   off (`DEFAULTS_OFF`). In the apps from store version 1.19.2, the first built with it `true`. It returns by itself
   on 13 December next year while the flag stays `true`: decide in January whether to set it `false`.
+  `'test'` since 28 Dec 2026 (Play vitals, Mark's mail of 27 Dec 2026: "Houden we dit bij? Ik zag problemen in dashboard
+  voor bazibo?"; and his mail of 28 Dec 2026, 09:45: "Sneeuw is leuk, thema zeker zo nu en dan, maar dit moeten we altijd
+  in het achterhoofd hebben. Op elk platform."): `'kerst-rustig'`, Rustige sneeuw. On every platform (website, Android,
+  iOS), after a minute without a touch, a key or a scroll the falling snow fades and leaves the page (`html.kerst-rest`)
+  and the settled snow stands still; the next touch, or a new screen, brings both back (`restAfterIdle` in
+  `web/js/kerst.js`). Why: the snow makes the WebView draw every frame while a menu is open, and Adreno GPU driver
+  crashes and ANRs in that drawing rose about fourfold from 1.19.2, the first store version with Kerstsfeer
+  ([Android vitals](android-vitals.md)). Off: the snow falls as long as the screen is open, as before. A flag of the
+  whole app (`APP`); its red mark is Settings' Kerstsfeer row; smoke part `kerst_rest` (a short rest through `?test`'s
+  `window.__baziboKerstRestMs`). On bazibo.nl on Mark's "live"; in the apps from the first store version built with it
+  `true`.
   On since 14 Dec 2026 (his mail of 12:04: "top, mag live . kunst live"; #405; on bazibo.nl and in the store version
   after 1.19.2), `'test'` before (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart …
   alles langs mij laten passeren"): `'kunst-polish'`, the art of every game but Verhalen looked at picture by picture
@@ -694,9 +705,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   (which animal do you hear, real CC0 recordings since 27 Dec 2026 ([sound credits](sound-credits.md)); one set of four rounds of 3, 4, 5 and 6 animals since 28 Dec 2026; with the sound off its shadow; the first two rounds (3 and 4 animals) are free;
   [Boerderijgeluiden](../games/geluiden.md)). Off: no tile, its section as before, its Plannen / Roadmap line hidden.
   Smoke parts `wiebijwie_flow` and `geluiden_flow` (each off and on).
-  `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (4-5 which
-  tool the bed needs, 5-6 which bed needs this tool, 6-7 a vegetable's pictures in order; a finished round grows Groeiend
-  plantje of diertje a step; 4-5 free; [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
+  `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (which
+  tool the bed needs, which bed needs this tool, a vegetable's pictures in order, mixed in three rounds per age since
+  Mark's test of 27 Dec 2026; a finished round grows Groeiend plantje of diertje a step; 4-5 free;
+  [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
   Route in Puzzels (the tractor's route past the cow for milk, the dairy for cheese or ice cream and on to a happy child,
   the stops in order, through every gate from 5 by 5 up, on fields of 4 by 4 to 7 by 7, every field proved solvable
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /

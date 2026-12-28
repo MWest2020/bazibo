@@ -14902,6 +14902,46 @@ def kerst_on(browser, base, problems):
     ctx.close()
 
 
+def kerst_rest(browser, base, problems):
+    """Rustige sneeuw ('kerst-rustig', docs/reference/android-vitals.md): with the ?test hook's short rest
+    (window.__baziboKerstRestMs) the falling snow leaves the page after that long without a touch (html.kerst-rest,
+    display none) and the settled snow's animation is paused; a pointerdown brings both back. Without the flag the
+    snow never rests."""
+    label = "kerst rest"
+    ctx, page, errors, asked = kerst_ctx(browser, more={"kerst-rustig": True})
+    ctx.add_init_script("window.__baziboKerstRestMs = 1200;")
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_selector("#kerst-snow")
+    look = """() => ({ rest: document.documentElement.classList.contains('kerst-rest'),
+      shown: getComputedStyle(document.querySelector('#kerst-snow')).display !== 'none',
+      floor: document.querySelector('#kerst-floor').getAnimations()[0]?.playState || null })"""
+    st = page.evaluate(look)
+    if st["rest"] or not st["shown"]:
+        problems.append(f"{label}: resting at the start: {st}")
+    page.wait_for_timeout(1200 + 1500 + 800)  # the rest, the 1.5 s fade, a margin
+    st = page.evaluate(look)
+    if not (st["rest"] and not st["shown"] and st["floor"] in ("paused", "finished", None)):
+        problems.append(f"{label}: not at rest after the idle time: {st}")
+    page.evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+    page.wait_for_timeout(100)
+    st = page.evaluate(look)
+    if st["rest"] or not st["shown"] or st["floor"] == "paused":
+        problems.append(f"{label}: a touch did not bring the snow back: {st}")
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+    # the flag off (as players get it until the store version): the snow falls on, whatever the hook says
+    ctx, page, errors, asked = kerst_ctx(browser, more={"kerst-rustig": False})
+    ctx.add_init_script("window.__baziboKerstRestMs = 300;")
+    start_page(page, base + "/index.html?test", label + " off")
+    page.wait_for_selector("#kerst-snow")
+    page.wait_for_timeout(1200)
+    st = page.evaluate(look)
+    if st["rest"] or not st["shown"]:
+        problems.append(f"{label} off: the snow rested without the flag: {st}")
+    ctx.close()
+
+
 def kerst_reduced(browser, base, problems):
     """Kerstsfeer with reduced motion: no flake falls (none made, the layer not shown); the garland and the
     snow caps stay. And sideways and on a tablet: no sideways scroll. Screenshots shots/kerst-reduced-*."""
@@ -36912,8 +36952,46 @@ def ms_hook(page, js):
     return page.evaluate(f"window.__bubbels.moestuin.{js}")
 
 
+def ms_how(page):
+    """A kind's how-to card (the first time a round reaches that kind, Mark's round 2 of 27 Dec 2026): OK."""
+    if where(page)[1] and not ms_hook(page, "state()")["done"] and page.locator("#ov-art .ms-ov").count():  # its picture: any language
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+        return True
+    return False
+
+
+def ms_harvests(st):
+    """Does the step's right choice harvest (the basket on a grown bed)?"""
+    s = st["step"]
+    return (s["kind"] == "tool" and s["stage"] == "grown") or (s["kind"] == "bed" and s["tool"] == "mand")
+
+
+def ms_goto(page, rid, kind, n=None):
+    """Starts round rid and goes on (by the hook) to its first step of this kind (with n beds or cards); its how-to card OK."""
+    page.evaluate(f"window.__bubbels.moestuin.start('{rid}')")
+    page.wait_for_timeout(200)
+    ms_how(page)
+    for _ in range(8):
+        st = ms_hook(page, "state()")
+        s = st["step"]
+        if s["kind"] == kind and (n is None or len(s.get("beds") or s.get("cards") or []) == n):
+            break
+        for _ in range(6):
+            st = ms_hook(page, "state()")
+            if st["waiting"]:
+                break
+            ms_hook(page, f"pick({json.dumps(st['right'])})")
+        ms_hook(page, "next()")
+        page.wait_for_timeout(150)
+    ms_how(page)
+    page.wait_for_timeout(150)
+    return ms_hook(page, "state()")
+
+
 def ms_answer(page, label, problems, drag=False, advance=True):
-    """Does the step now the right way by real taps (or a drag at 4-5 and 5-6), then goes on to the next one."""
+    """Does the step now the right way by real taps (or a drag for a tool or a bed), then goes on to the next one."""
+    ms_how(page)
     st = ms_hook(page, "state()")
     s = st["step"]
     if s["kind"] == "tool":
@@ -36934,6 +37012,7 @@ def ms_answer(page, label, problems, drag=False, advance=True):
         return True
     ms_hook(page, "next()")
     page.wait_for_timeout(120)
+    ms_how(page)
     return True
 
 
@@ -36948,7 +37027,7 @@ def ms_harvest_seen(page, label, problems, shot=None):
     if got["pull"] < 1 or got["basket"] != 1 or "cheer" not in got["farmer"] or not st["harvest"] or st["farmer"] != "cheer":
         problems.append(f"{label}: the harvest did not show the vegetable or the farmer's cheer: {got} {st['harvest']} {st['farmer']}")
     if shot:
-        page.wait_for_timeout(250)  # the vegetable held up out of the soil
+        page.wait_for_timeout(1150)  # pulled up out of the soil and into the basket: the basket shows the harvest
         page.screenshot(path=str(SHOTS / shot))
 
 
@@ -36958,11 +37037,56 @@ def ms_farmer_clear(page, label, problems):
       if (!f) return 'no farmer';
       if (f.getAttribute('aria-hidden') !== 'true' || getComputedStyle(f).pointerEvents !== 'none') return 'not a picture only';
       const a = f.getBoundingClientRect();
-      const hit = [...document.querySelectorAll('#ms-options button, #ms-beds button, #ms-beds .ms-bed .ms-bed-art, #ms-beds .ms-slot')].filter((e) => !e.hidden).filter((e) => {
+      const hit = [...document.querySelectorAll('#ms-options button, #ms-options .ms-card, #ms-beds button, #ms-beds .ms-bed .ms-bed-art, #ms-beds .ms-slot')].filter((e) => !e.hidden).filter((e) => {
         const r = e.getBoundingClientRect(); return r.width && a.left < r.right - 2 && a.right > r.left + 2 && a.top < r.bottom - 2 && a.bottom > r.top + 2; });
       return hit.map((e) => e.className).join(', '); }""")
     if got:
         problems.append(f"{label}: the farmer {got}")
+
+
+MS_FIT_JS = """() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
+  const opts = document.querySelector('#ms-options').getBoundingClientRect();
+  const R = (e) => e.getBoundingClientRect();
+  const beds = [...document.querySelectorAll('#ms-beds .ms-bed')].map(R);
+  const art = [...document.querySelectorAll('#ms-beds .ms-bed .ms-bed-art')].map((e) => { const r = R(e); return Math.min(r.width, r.height * 100 / 56); });
+  const over = (a, b) => a.left < b.right - 1 && a.right > b.left + 1 && a.top < b.bottom - 1 && a.bottom > b.top + 1;
+  const tools = [...document.querySelectorAll('#ms-options button, #ms-options .ms-card')].filter((e) => !e.hidden).map(R);
+  return { cut: beds.filter((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1 || r.left < box.left - 1 || r.right > box.right + 1).length,
+    overlap: beds.some((r, i) => beds.some((q, j) => j > i && over(r, q))) || beds.some((r) => over(r, opts)),
+    off: tools.filter((r) => r.left < -1 || r.top < -1 || r.right > innerWidth + 1 || r.bottom > innerHeight + 1).length,
+    small: tools.filter((r) => r.width < 44 || r.height < 44).length + beds.filter((r) => r.width < 44 || r.height < 44).length,
+    art: Math.round(Math.min(...art)), cardH: Math.round(Math.min(...tools.map((r) => r.height))),
+    used: Math.round(beds.reduce((n, r) => n + r.height, 0) / (box.height || 1) * 100), scroll: document.documentElement.scrollWidth > innerWidth,
+    label: !!document.querySelector('#ms-beds .ms-bed.big svg rect') }; }"""
+
+
+def ms_fit(page, label, problems):
+    """Every bed whole inside the garden, apart from each other and from the tools, every target on screen and 44 px or
+    more, no sideways scroll; returns the measurements (the smallest bed drawing's width, the smallest tool's height)."""
+    got = page.evaluate(MS_FIT_JS)
+    st = ms_hook(page, "state()")
+    if st["step"]["kind"] == "tool" and st["step"]["stage"] == "bare" and not got["label"]:
+        problems.append(f"{label}: the bare bed of a tool step has no plant label with its vegetable")
+    if got["cut"] or got["overlap"] or got["off"] or got["small"] or got["scroll"]:
+        problems.append(f"{label}: beds or tools do not fit: {got}")
+    ms_farmer_clear(page, label, problems)
+    return got
+
+
+def ms_order_fit(page, label, problems, n):
+    """The numbered places of an order step inside the garden (n of them), clear of the farmer; the pictures to tap on
+    screen and 44 px or more; no sideways scroll."""
+    cards = page.evaluate("""() => { const r = [...document.querySelectorAll('#ms-options .ms-life')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+      return { off: r.filter((q) => q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1).length,
+        small: r.filter((q) => q.width < 44 || q.height < 44).length, scroll: document.documentElement.scrollWidth > innerWidth }; }""")
+    if cards["off"] or cards["small"] or cards["scroll"]:
+        problems.append(f"{label}: the pictures do not fit: {cards}")
+    slots = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
+      const all = [...document.querySelectorAll('#ms-beds .ms-slot')].map((e) => e.getBoundingClientRect());
+      return [all.length, all.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1).length]; }""")
+    if slots[0] != n or slots[1]:
+        problems.append(f"{label}: {slots[1]} of {slots[0]} places outside the garden (want {n} inside)")
+    ms_farmer_clear(page, label, problems)
 
 
 # Moestuin's end card before the farmer (main at 13fadede, t1-1 with 3 stars): its scrollHeight, and whether it scrolled
@@ -36979,12 +37103,10 @@ def ms_end_cards(browser, base, problems):
     for (w, h, grow), (before, scrolled) in MS_END_BEFORE.items():
         lab = f"{label} {w}x{h}{' with the plant' if grow else ''}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"moestuin": True, "ouders-groeien": grow})
-        page.evaluate("window.__bubbels.moestuin.start('t1-1')")
+        page.evaluate("window.__bubbels.moestuin.start('m1-1')")
         page.wait_for_timeout(200)
-        if where(page)[1]:
-            page.click("#ov-buttons button")
-            page.wait_for_timeout(120)
-        for _ in range(12):
+        for _ in range(40):
+            ms_how(page)
             st = ms_hook(page, "state()")
             if st["done"]:
                 break
@@ -37004,11 +37126,14 @@ def ms_end_cards(browser, base, problems):
 
 
 def moestuin_flow(browser, base, problems):
-    """Moestuin ('moestuin', Mark's mail of 26 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile in
-    Wereld, 5-6 and 6-7 in the fold offering only OK; t1-1 after its how-to card: a wrong tool by a real tap (greyed, one
-    mistake), the right one by a real drag onto the bed, the rest by taps to the end card (2 stars), with Groeiend
-    plantje of diertje on (its step on the end card); the full version: t2-1 (a drag to a
-    bed) and t3-1 (the cards in order, one too early) to their end cards; axe on each kind; 320x568."""
+    """Moestuin ('moestuin', Mark's mails of 26 and 27 Dec 2026) at 390x844 under the real CSP. Off: no tile. On: the tile
+    in Wereld, the menu with three rounds per age, 5-6 and 6-7 in the fold offering only OK; m1-1 after its how-to card:
+    a wrong tool by a real tap (greyed, one mistake, the farmer's puzzled tilt), the right one by a real drag onto the
+    bed, sown, watered, harvested by taps, then the beds' how-to card and two beds, the pictures' card and the pictures in
+    order, to the end card (2 stars) with Groeiend plantje of diertje on; the full version: m2-1 (kinds mixed, a drag to a
+    bed; left in the moment before the end card, Verder spelen) and m3-2 (a card too early) to their end cards; axe on
+    each kind; the bed step big at 390x844 (Mark, 27 Dec 2026: "scherm wordt niet goed benut. Figuurtje mag groter of als
+    het kan de kaarten"); every kind fitting at 320x568, 568x320, 844x390 and 320x480; reduced motion."""
     label = "moestuin"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"moestuin": False})
     if page.locator("#tile-moestuin").count() and page.locator("#tile-moestuin").is_visible():
@@ -37023,23 +37148,29 @@ def moestuin_flow(browser, base, problems):
     page.locator("#tile-moestuin").tap()
     page.wait_for_timeout(250)
     page.screenshot(path=str(SHOTS / "moestuin-menu-390x844.png"), full_page=True)
+    rounds = page.eval_on_selector_all("#moestuin-menu .level-cell", "els => els.map((e) => e.dataset.round)")
+    if rounds != [f"m{t}-{r}" for t in (1, 2, 3) for r in (1, 2, 3)]:
+        problems.append(f"{label}: the menu's rounds {rounds}")
     locked = page.eval_on_selector_all("#moestuin-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
-    if len(locked) != 12 or not all(locked):
+    if len(locked) != 6 or not all(locked):
         problems.append(f"{label}: the locked rounds {locked}")
-    choose(page, "#moestuin-menu .level-cell[data-round='t2-1']", tap=True)
+    choose(page, "#moestuin-menu .level-cell[data-round='m2-1']", tap=True)
     page.wait_for_timeout(150)
     if card_buttons(page) != ["Oké"]:
         problems.append(f"{label}: a locked round offers {card_buttons(page)}")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
-    page.locator("#moestuin-menu .level-cell[data-round='t1-1']").tap()
+    page.locator("#moestuin-menu .level-cell[data-round='m1-1']").tap()
     page.wait_for_timeout(250)
     if page.inner_text("#ov-title").strip() != "Moestuin":
         problems.append(f"{label}: no how-to card")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
-    page.screenshot(path=str(SHOTS / "moestuin-t1-390x844.png"))
-    vm_axe(page, "moestuin-t1", problems)
+    page.screenshot(path=str(SHOTS / "moestuin-m1-390x844.png"))
+    vm_axe(page, "moestuin-tool", problems)
+    got = ms_fit(page, label + " tool", problems)
+    if got["cardH"] < 130:
+        problems.append(f"{label}: the tools are small at 390x844: {got}")
     st = ms_hook(page, "state()")
     wrong = [x for x in ("zaadje", "gieter", "mand") if x != st["right"]][0]
     page.locator(f"#ms-options .ms-tool[data-choice='{wrong}']").tap()
@@ -37053,51 +37184,70 @@ def moestuin_flow(browser, base, problems):
     ms_farmer_clear(page, label, problems)
     ms_answer(page, label, problems, drag=True)
     page.screenshot(path=str(SHOTS / "moestuin-t1-sown-390x844.png"))
+    kinds, how_cards = [], 0
     for _ in range(5):
+        if ms_how(page):
+            how_cards += 1
         st = ms_hook(page, "state()")
-        harvest = st["step"]["kind"] == "tool" and st["step"]["stage"] == "grown"
+        kinds.append(st["step"]["kind"])
+        harvest = ms_harvests(st)
         if harvest and not st["harvest"]:
             page.screenshot(path=str(SHOTS / "moestuin-t1-grown-390x844.png"))  # the vegetable shows before it is harvested
             ms_farmer_clear(page, label + " grown", problems)
-        if not ms_answer(page, label, problems, advance=not harvest):
+        if st["step"]["kind"] == "bed" and len(st["step"]["beds"]) == 2 and not page.evaluate("document.querySelector('#ms-beds .over')"):
+            got = ms_fit(page, label + " two beds", problems)
+            if got["art"] < 200:
+                problems.append(f"{label}: two beds drawn small at 390x844: {got}")
+            page.screenshot(path=str(SHOTS / "moestuin-bed2-390x844.png"))
+        if not ms_answer(page, label, problems, advance=False):
             break
         if harvest:
             ms_harvest_seen(page, label, problems, shot=None if len(ms_hook(page, "state()")["harvest"]) > 1 else "moestuin-t1-harvest-390x844.png")
-            ms_hook(page, "next()")
-            page.wait_for_timeout(120)
+        ms_hook(page, "next()")
+        page.wait_for_timeout(120)
+    if kinds != ["tool", "tool", "bed", "bed", "order"] or how_cards != 2:
+        problems.append(f"{label}: m1-1 went {kinds} with {how_cards} how-to cards on the way (want the beds' and the pictures')")
     page.wait_for_timeout(250)
     if not where(page)[1]:
-        problems.append(f"{label}: no end card after t1-1")
+        problems.append(f"{label}: no end card after m1-1")
     if len(ms_hook(page, "state()")["harvest"]) != 2:
-        problems.append(f"{label}: t1-1 harvested {ms_hook(page, 'state()')['harvest']}")
+        problems.append(f"{label}: m1-1 harvested {ms_hook(page, 'state()')['harvest']}")
     if not page.locator("#ov-art .ms-ov-farmer svg").count() or page.locator("#ov-art .ms-ov-basket svg").count() != 1:
         problems.append(f"{label}: the end card has no happy farmer with the harvest in its basket")
     page.screenshot(path=str(SHOTS / "moestuin-end-390x844.png"))
-    if ms_hook(page, "stars()").get("t1-1") != 2:
-        problems.append(f"{label}: t1-1 saved {ms_hook(page, 'stars()')}")
+    if ms_hook(page, "stars()").get("m1-1") != 2:
+        problems.append(f"{label}: m1-1 saved {ms_hook(page, 'stars()')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"moestuin": True})
-    page.evaluate("window.__bubbels.moestuin.start('t2-1')")
+    page.evaluate("window.__bubbels.moestuin.start('m2-1')")
     page.wait_for_timeout(250)
-    if where(page)[1]:
-        page.click("#ov-buttons button")
-        page.wait_for_timeout(150)
-    page.screenshot(path=str(SHOTS / "moestuin-t2-390x844.png"))
-    vm_axe(page, "moestuin-t2", problems)
-    ms_farmer_clear(page, label + " t2", problems)
-    t2_harvests = 0
+    ms_how(page)
+    st = ms_hook(page, "state()")
+    if st["step"]["kind"] != "bed" or len(st["step"]["beds"]) != 3:
+        problems.append(f"{label}: m2-1 does not start with three beds: {st['step']}")
+    page.screenshot(path=str(SHOTS / "moestuin-bed-390x844.png"))
+    vm_axe(page, "moestuin-bed", problems)
+    got = ms_fit(page, label + " beds", problems)
+    # the bed step uses the screen: each bed drawn at least 200 px wide (about 100 before), the beds over half the garden
+    if got["art"] < 200 or got["used"] < 50 or got["cardH"] < 130:
+        problems.append(f"{label}: the beds do not use the screen at 390x844: {got}")
+    kinds, harvests = [], 0
     for k in range(5):
-        harvest = ms_hook(page, "state()")["step"]["tool"] == "mand"
-        if not ms_answer(page, label + " t2", problems, drag=k == 0, advance=not harvest):
+        st = ms_hook(page, "state()")
+        kinds.append(st["step"]["kind"])
+        harvest = ms_harvests(st)
+        if not ms_answer(page, label + " m2", problems, drag=k == 0, advance=False):
             break
         if harvest:
-            t2_harvests += 1
-            ms_harvest_seen(page, label + " t2", problems, shot="moestuin-t2-harvest-390x844.png" if t2_harvests == 1 else None)
-            ms_hook(page, "next()")
-            page.wait_for_timeout(120)
+            harvests += 1
+            ms_harvest_seen(page, label + " m2", problems, shot="moestuin-t2-harvest-390x844.png" if harvests == 1 else None)
+        ms_hook(page, "next()")
+        page.wait_for_timeout(120)
+    if len(set(kinds)) != 3:
+        problems.append(f"{label}: m2-1 did not mix the kinds: {kinds}")
     # the last step done, and the menu tapped in the moment before the end card: Verder spelen brings the end card
-    ms_answer(page, label + " t2", problems, advance=False)
+    ms_answer(page, label + " m2", problems, advance=False)
     page.locator("#moestuin-back").tap()
     page.wait_for_timeout(250)
     if not page.locator("#moestuin-continue").count():
@@ -37105,61 +37255,47 @@ def moestuin_flow(browser, base, problems):
     else:
         page.locator("#moestuin-continue").tap()
         page.wait_for_timeout(300)
-    if not where(page)[1] or ms_hook(page, "stars()").get("t2-1") is None:
-        problems.append(f"{label}: no end card after t2-1 (left in the moment before it): {ms_hook(page, 'stars()')}")
+    if not where(page)[1] or ms_hook(page, "stars()").get("m2-1") is None:
+        problems.append(f"{label}: no end card after m2-1 (left in the moment before it): {ms_hook(page, 'stars()')}")
     page.click("#ov-buttons button >> nth=0")
     page.wait_for_timeout(200)
-    page.evaluate("window.__bubbels.moestuin.start('t3-1')")
+    page.evaluate("window.__bubbels.moestuin.start('m3-2')")
     page.wait_for_timeout(250)
-    if where(page)[1]:
-        page.click("#ov-buttons button")
-        page.wait_for_timeout(150)
+    ms_how(page)
     st = ms_hook(page, "state()")
+    if st["step"]["kind"] != "order" or len(st["step"]["cards"]) != 4:
+        problems.append(f"{label}: m3-2 does not start with four pictures: {st['step']}")
     page.locator(f"#ms-options .ms-life[data-choice='{st['step']['cards'][-1]}']").tap()
     page.wait_for_timeout(120)
     if ms_hook(page, "state()")["mistakes"] != 1:
         problems.append(f"{label}: a card too early was not counted")
     page.locator(f"#ms-options .ms-life[data-choice='{st['step']['cards'][0]}']").tap()
     page.wait_for_timeout(120)
-    page.screenshot(path=str(SHOTS / "moestuin-t3-390x844.png"))
-    vm_axe(page, "moestuin-t3", problems)
-    ms_farmer_clear(page, label + " t3", problems)
+    if page.inner_text("#ms-say").strip() != "Wat komt op plek 2?":
+        problems.append(f"{label}: after a placed card the line says {page.inner_text('#ms-say')!r}")
+    if page.evaluate("document.activeElement && document.activeElement.closest('#ms-options, #ms-beds') ? document.activeElement.className : ''"):
+        problems.append(f"{label}: after a tap a choice has the focus (it looks picked)")
+    page.screenshot(path=str(SHOTS / "moestuin-order-390x844.png"))
+    vm_axe(page, "moestuin-order", problems)
+    ms_order_fit(page, label + " m3", problems, 4)
     for c in st["step"]["cards"][1:]:
         page.locator(f"#ms-options .ms-life[data-choice='{c}']").tap()
         page.wait_for_timeout(60)
     ms_hook(page, "next()")
     page.wait_for_timeout(120)
     for _ in range(5):
-        if not ms_answer(page, label + " t3", problems):
+        if not ms_answer(page, label + " m3", problems):
             break
     page.wait_for_timeout(250)
     if not where(page)[1]:
-        problems.append(f"{label}: no end card after t3-1")
+        problems.append(f"{label}: no end card after m3-2")
     bz_done(label + " full", page, errors, foreign, problems)
-    ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"moestuin": True})
-    for rid in ("t1-2", "t2-2", "t3-2"):
-        page.evaluate(f"window.__bubbels.moestuin.start('{rid}')")
-        page.wait_for_timeout(200)
-        if where(page)[1]:
-            page.click("#ov-buttons button")
-            page.wait_for_timeout(120)
-        bad = page.eval_on_selector_all("#ms-options button, #ms-beds button", "els => els.filter((e) => !e.hidden).map((e) => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }).filter(([, l, t, r, b, w, h]) => l < -1 || t < -1 || r > 321 || b > 569 || w < 44 || h < 44)")
-        if bad:
-            problems.append(f"{label} 320x568 {rid}: {bad}")
-        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
-            problems.append(f"{label} 320x568 {rid}: sideways scroll")
-        ms_farmer_clear(page, f"{label} 320x568 {rid}", problems)
-        page.screenshot(path=str(SHOTS / f"moestuin-{rid}-320x568.png"))
     ctx.close()
     # reduced motion: the harvest moves nothing, the basket is full at once; the farmer's cheer is a pose, not a hop
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"moestuin": True})
     page.emulate_media(reduced_motion="reduce")
-    page.evaluate("window.__bubbels.moestuin.start('t1-3')")
+    page.evaluate("window.__bubbels.moestuin.start('m1-3')")
     page.wait_for_timeout(200)
-    if where(page)[1]:
-        page.click("#ov-buttons button")
-        page.wait_for_timeout(120)
     for _ in range(2):
         ms_answer(page, label + " calm", problems)
     ms_answer(page, label + " calm", problems, advance=False)
@@ -37169,43 +37305,75 @@ def moestuin_flow(browser, base, problems):
     if calm["moving"] or not calm["pulled"] or any(o != "0" for o in calm["pulled"]) or calm["basket"] != ["1"]:
         problems.append(f"{label}: reduced motion: the harvest moved or the basket was not full at once: {calm}")
     page.screenshot(path=str(SHOTS / "moestuin-t1-harvest-calm-390x844.png"))
+    # the keyboard: a key picks the focused tool, and after the step the focus is on the next step's first choice (only
+    # after keys; after taps nothing is focused)
+    ms_hook(page, "next()")
+    page.wait_for_timeout(150)
+    ms_how(page)
+    st = ms_hook(page, "state()")
+    if st["step"]["kind"] == "bed":
+        page.focus(f"#ms-beds .ms-bed[data-choice='{st['right']}']")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        if not ms_hook(page, "state()")["waiting"]:
+            problems.append(f"{label}: Enter on the focused bed did not take the step")
+        ms_hook(page, "next()")
+        page.wait_for_timeout(150)
+        if not page.evaluate("!!document.activeElement?.closest('#ms-beds .ms-bed, #ms-options button')"):
+            problems.append(f"{label}: after a step by keys the focus is not on the next choice: {page.evaluate('document.activeElement?.className')}")
+    else:
+        problems.append(f"{label}: m1-3's fourth step is {st['step']['kind']}, not beds")
+    # a how-to card closed by a key: the focus on the game's first choice (not lost on the page)
+    page.evaluate("window.__bubbels.moestuin.start('m2-2')")  # starts with pictures: their card, not seen yet here
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.focus("#ov-buttons button")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        if not page.evaluate("!!document.activeElement?.closest('#ms-options .ms-life')"):
+            problems.append(f"{label}: after the how-to card closed by a key the focus is on {page.evaluate('document.activeElement?.className')}")
+    else:
+        problems.append(f"{label}: m2-2 showed no how-to card for the pictures")
+    # a tap moves no focus; a screen reader's click (detail 0, no keydown) does
+    st = ms_hook(page, "state()")
+    page.locator(f"#ms-options .ms-life[data-choice='{st['step']['cards'][0]}']").tap()
+    page.wait_for_timeout(120)
+    if page.evaluate("!!document.activeElement?.closest('#ms-options, #ms-beds')"):
+        problems.append(f"{label}: after a tap a choice has the focus")
+    page.evaluate(f"document.querySelector(\"#ms-options .ms-life[data-choice='{st['step']['cards'][1]}']\").click()")
+    page.wait_for_timeout(120)
+    if not page.evaluate("!!document.activeElement?.closest('#ms-options .ms-life')"):
+        problems.append(f"{label}: after a screen reader's click the focus is on {page.evaluate('document.activeElement?.className')}")
     ctx.close()
-    # short screens (the review of #609): every bed whole inside the garden, which clips what sticks out
-    for w, h in ((568, 320), (844, 390), (320, 480)):
+    # French at 568x320 (longer words): the tools, the beds and the pictures fit
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=568, h=320, lang="fr", csp=True, owned=True, release={"moestuin": True, "taal-fr": True})
+    if page.evaluate("document.documentElement.lang") != "fr":
+        problems.append(f"{label} fr: the page is in {page.evaluate('document.documentElement.lang')}")
+    for name, rid, kind, n in (("tool", "m1-2", "tool", None), ("bed3", "m2-1", "bed", 3)):
+        ms_goto(page, rid, kind, n)
+        ms_fit(page, f"{label} fr 568x320 {name}", problems)
+        page.screenshot(path=str(SHOTS / f"moestuin-fr-{name}-568x320.png"))
+    ms_goto(page, "m3-2", "order", 4)
+    ms_order_fit(page, f"{label} fr 568x320 order", problems, 4)
+    page.screenshot(path=str(SHOTS / "moestuin-fr-order-568x320.png"))
+    bz_done(f"{label} fr", page, errors, foreign, problems)
+    ctx.close()
+    # every kind on a shorter phone and on short screens (the reviews of #609 and #617, and the bigger beds of round 2):
+    # every bed whole inside the garden, apart from the tools and each other, every target on screen, the farmer clear;
+    # the numbered places inside the garden with three pictures and with four
+    for w, h in ((320, 568), (568, 320), (844, 390), (320, 480)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"moestuin": True})
-        for rid in ("t1-2", "t2-2"):
-            page.evaluate(f"window.__bubbels.moestuin.start('{rid}')")
-            page.wait_for_timeout(200)
-            if where(page)[1]:
-                page.click("#ov-buttons button")
-                page.wait_for_timeout(120)
-            cut = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
-              return [...document.querySelectorAll('#ms-beds .ms-bed')].map((e) => e.getBoundingClientRect()).filter((r) => r.top < box.top - 1 || r.bottom > box.bottom + 1).length; }""")
-            if cut:
-                problems.append(f"{label} {w}x{h} {rid}: {cut} bed(s) cut off by the garden")
-            ms_farmer_clear(page, f"{label} {w}x{h} {rid}", problems)
-            page.screenshot(path=str(SHOTS / f"moestuin-{rid}-{w}x{h}.png"))
-        # 6-7 (the review of #617): the numbered places inside the garden and clear of the farmer, with three cards and
-        # with four (the fourth step on)
-        page.evaluate("window.__bubbels.moestuin.start('t3-1')")
-        page.wait_for_timeout(200)
-        if where(page)[1]:
-            page.click("#ov-buttons button")
-            page.wait_for_timeout(120)
-        for n in (3, 4):
-            if n == 4:
-                for _ in range(3):
-                    for c in ms_hook(page, "state()")["step"]["cards"]:
-                        ms_hook(page, f"pick('{c}')")
-                    ms_hook(page, "next()")
-                page.wait_for_timeout(150)
-            slots = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
-              const all = [...document.querySelectorAll('#ms-beds .ms-slot')].map((e) => e.getBoundingClientRect());
-              return [all.length, all.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1).length]; }""")
-            if slots[0] != n or slots[1]:
-                problems.append(f"{label} {w}x{h} t3-1: {slots[1]} of {slots[0]} places outside the garden (want {n} inside)")
-            ms_farmer_clear(page, f"{label} {w}x{h} t3-1 {n} cards", problems)
-            page.screenshot(path=str(SHOTS / f"moestuin-t3-1-{n}-{w}x{h}.png"))
+        for name, rid, kind, n in (("tool", "m1-2", "tool", None), ("bed2", "m1-2", "bed", 2), ("bed3", "m2-1", "bed", 3)):
+            ms_goto(page, rid, kind, n)
+            got = ms_fit(page, f"{label} {w}x{h} {name}", problems)
+            if w == 320 and h == 568 and kind == "bed" and got["art"] < 100:
+                problems.append(f"{label} 320x568 {name}: the beds drawn smaller than before: {got}")
+            page.screenshot(path=str(SHOTS / f"moestuin-{name}-{w}x{h}.png"))
+        for rid, n in (("m1-2", 3), ("m3-2", 4)):
+            ms_goto(page, rid, "order", n)
+            ms_order_fit(page, f"{label} {w}x{h} order {n}", problems, n)
+            page.screenshot(path=str(SHOTS / f"moestuin-order-{n}-{w}x{h}.png"))
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
         ctx.close()
 
 
@@ -40390,7 +40558,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "ouders_instagram": (ouders_instagram,),
          "instellingen-tegels": (instellingen_tegels,),
          "donker": (donker_setting, donker_a11y),
-         "kerst": (kerst_off, kerst_on, kerst_reduced),
+         "kerst": (kerst_off, kerst_on, kerst_reduced, kerst_rest),
+         "kerst-rustig": (kerst_rest,),
          "donker_setting": (donker_setting,),
          "donker_a11y": (donker_a11y,),
          "ios": (ios_app,),
@@ -40653,6 +40822,7 @@ FULL_RUN = [
     ("kerst_off", kerst_off),
     ("kerst_on", kerst_on),
     ("kerst_reduced", kerst_reduced),
+    ("kerst_rest", kerst_rest),
     ("web_unlock", web_unlock),
     ("web_unlock_soon", web_unlock_soon),
     ("web_unlock_native", web_unlock_native),

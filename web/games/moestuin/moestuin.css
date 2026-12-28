@@ -33,7 +33,7 @@
 .ms-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
 
 .ms-beds { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px 8px 8px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 32%, #a7dc92 32%); }
-.ms-beds { position: relative; overflow: hidden; padding-bottom: clamp(84px, 33%, 158px); } /* room below the beds for the farmer (below) */
+.ms-beds { --ms-fw: clamp(64px, 28%, 124px); position: relative; overflow: hidden; padding-bottom: calc(var(--ms-fw) * 1.26 + 16px); } /* room below the beds for the farmer (below; --ms-fw: his width) */
 .ms-sky { position: absolute; left: 0; right: 0; top: 0; height: 32%; pointer-events: none; }
 .ms-sky svg { width: 100%; height: 100%; display: block; overflow: visible; } /* the hill and fence reach past the drawing's edges (art.js) */
 .ms-bed { z-index: 1; }
@@ -105,8 +105,8 @@
 .ms-drag.held { cursor: grabbing; z-index: 5; box-shadow: 0 10px 0 var(--bz-brand-edge), var(--bz-shadow); }
 
 /* 6-7: the row of numbered places the cards go into */
-.ms-row { width: 100%; display: flex; justify-content: center; gap: 8px; background: rgba(255, 255, 255, 0.7); border-radius: var(--bz-radius-l); padding: 10px; }
-.ms-slot { flex: 1 1 0; max-width: 130px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-l); border: 3px dashed var(--bz-ink-quiet); background: rgba(255, 255, 255, 0.6); }
+.ms-row { position: relative; z-index: 1; width: 100%; display: flex; justify-content: center; gap: 8px; background: #f2faec; border-radius: var(--bz-radius-l); padding: 10px; } /* above the sky's fence and chicken, never see-through (the review of round 2) */
+.ms-slot { flex: 1 1 0; max-width: 130px; aspect-ratio: 1; display: flex; align-items: center; justify-content: center; border-radius: var(--bz-radius-l); border: 3px dashed var(--bz-ink-quiet); background: #fbfdf9; }
 .ms-slot.filled { border-style: solid; border-color: var(--bz-group-acc); background: var(--bz-surface); }
 .ms-slot .ms-life-art { width: 86%; }
 .ms-slot-num { font-size: var(--bz-text-l, 1.6rem); font-weight: var(--bz-weight-head); color: var(--bz-ink-quiet); }
@@ -116,11 +116,11 @@
    --dx, --dy, --k: to the basket, in the drawing's units). Reduced motion: nothing moves, the basket is full at once. */
 .ms-pull, .ms-basket-veg { transform-box: fill-box; transform-origin: 50% 100%; }
 .ms-harvest .ms-pull { opacity: 0; }
-.ms-pull-wortel0 { --up: -24px; --dx: 58px; --dy: -4.9px; --k: 0.63; }
-.ms-pull-wortel1 { --up: -24px; --dx: 42px; --dy: -4.9px; --k: 0.63; }
-.ms-pull-wortel2 { --up: -24px; --dx: 26px; --dy: -4.9px; --k: 0.63; }
-.ms-pull-kool0 { --up: -14px; --dx: 38px; --dy: 7px; --k: 0.48; }
-.ms-pull-pompoen0 { --up: -14px; --dx: 32px; --dy: 5px; --k: 0.48; }
+.ms-pull-wortel0 { --up: -18px; --dx: 58px; --dy: -4.9px; --k: 0.63; }
+.ms-pull-wortel1 { --up: -18px; --dx: 42px; --dy: -4.9px; --k: 0.63; }
+.ms-pull-wortel2 { --up: -18px; --dx: 26px; --dy: -4.9px; --k: 0.63; }
+.ms-pull-kool0 { --up: -8px; --dx: 38px; --dy: 7px; --k: 0.48; }
+.ms-pull-pompoen0 { --up: -8px; --dx: 32px; --dy: 5px; --k: 0.48; }
 @keyframes ms-pull {
   0% { transform: translate(0, 0) scale(1); opacity: 1; }
   35%, 55% { transform: translate(0, var(--up)) scale(1); opacity: 1; }
@@ -132,7 +132,7 @@
 /* the farmer (art.js farmerSvg): stands in the garden's bottom corner, a picture only (aria-hidden, never in the way of a
    tap: pointer-events none, and the garden keeps room for it below the beds, beside them on short screens). cheer: both arms up (and a hop); puzzled: a
    tilt with a hand at the hat; on the end card (ms-ov-farmer) both arms up and a happy hop. */
-.ms-farmer { position: absolute; left: 14px; bottom: 10px; z-index: 2; width: clamp(56px, 24%, 116px); aspect-ratio: 116 / 146; pointer-events: none; }
+.ms-farmer { position: absolute; left: 14px; bottom: 10px; z-index: 2; width: var(--ms-fw); aspect-ratio: 116 / 146; pointer-events: none; }
 .ms-farmer-q, .ms-farmer-oh { opacity: 0; }
 .ms-farmer.puzzled .ms-farmer-q, .ms-farmer.puzzled .ms-farmer-oh { opacity: 1; }
 .ms-farmer.puzzled .ms-farmer-smile { opacity: 0; }
@@ -172,24 +172,33 @@
 }
 @keyframes ms-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
 
+/* short landscape screens (as Dieren voeren): the bar on the left, the garden beside the line, the dots and the tools,
+   so nothing is cut off below (round 2; before, the tools ran off a 568x320 screen) */
 @media (orientation: landscape) and (max-height: 520px) {
-  #ms-stage { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: auto auto 1fr; align-items: center; }
-  .ms-say, #ms-dots { grid-column: 1 / -1; }
-  .ms-beds { grid-row: 3; grid-column: 1; height: 100%; }
-  .ms-options { grid-row: 3; grid-column: 2; flex-wrap: wrap; }
+  #screen-moestuin { flex-direction: row; }
+  #screen-moestuin .dogu-hud { max-width: 120px; }
+  #ms-stage { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); grid-template-areas: "garden say" "garden dots" "garden opts"; align-items: start; gap: 6px 12px; padding: 8px 12px; }
+  .ms-say { grid-area: say; min-height: 0; padding: 6px 10px; }
+  #ms-dots { grid-area: dots; justify-self: center; }
+  .ms-beds { grid-area: garden; width: 100%; height: 100%; align-self: stretch; }
+  #ms-stage .ms-beds { --ms-fw: 60px; } /* the garden has the screen's height here: the farmer a little bigger */
+  .ms-options { grid-area: opts; align-self: center; flex-wrap: wrap; }
+  .ms-tool, .ms-card, .ms-life { min-height: 0; }
+  #ms-stage[data-kind='bed'] { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); } /* the beds get the room: the tool beside is a picture */
+  .ms-options.ms-k-order { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); justify-items: stretch; } /* the pictures two by two: bigger */
+  .ms-options.ms-k-order .ms-life { max-width: none; }
 }
 
 /* shorter phones (320x568): the beds lose their minimum height, so the farmer's room below them stays free */
 @media (max-height: 700px) {
   .ms-bed.big, .ms-k-bed .ms-bed { min-height: 0; }
-  .ms-beds { padding-bottom: clamp(62px, 25%, 116px); }
-  .ms-farmer { left: 6px; bottom: 4px; width: clamp(48px, 19%, 88px); }
+  .ms-beds { --ms-fw: clamp(48px, 19%, 88px); padding-bottom: clamp(62px, 25%, 116px); }
+  .ms-farmer { left: 6px; bottom: 4px; }
 }
 
 /* short screens (landscape phones, 320x480): the beds at the bottom of the garden, never cut off (the review of #609) */
 @media (max-height: 520px) {
-  .ms-beds { align-items: stretch; padding: 6px 8px 6px 50px; }
-  .ms-farmer { width: 42px; }
+  .ms-beds { --ms-fw: 42px; align-items: stretch; padding: 6px 8px 6px calc(var(--ms-fw) + 8px); }
   .ms-bed.big { min-height: 0; height: auto; }
   .ms-bed.big .ms-bed-art { height: 78%; width: auto; max-width: 100%; margin: 0 auto; } /* room above it for the pulled-up carrots */
   .ms-k-bed .ms-bed { min-height: 0; padding: 4px; }
@@ -215,4 +224,46 @@
   .ov-art .ms-ov-end { flex-direction: row; gap: 6px; }
   .ov-art .ms-ov-stars { gap: 2px; }
   .card.with-grow .ov-art .ms-ov-top { display: none; }
+}
+
+/* Mark, 27 Dec 2026 ("De 'welke fase nu' is leuk, maar scherm wordt niet goed benut. Figuurtje mag groter of als het kan
+   de kaarten."): a bed step's beds stand above each other beside the farmer, each card as wide as the garden lets it and
+   its drawing as big as the card (the drawing keeps its shape, centred: preserveAspectRatio); the farmer is bigger
+   (--ms-fw). On screens up to 700 px high (and short landscape ones) a card puts its name beside the drawing, so the
+   drawing keeps the card's whole height. */
+.ms-beds.ms-k-bed { flex-direction: column; align-items: stretch; justify-content: center; gap: 10px; padding: 10px 10px 12px calc(var(--ms-fw) + 14px); }
+.ms-beds.ms-k-bed .ms-bed { flex: 1 1 0; min-height: 0; max-height: 240px; padding: 6px 8px; justify-content: center; background: #fbfdf9; } /* never see-through (the review of round 2) */
+.ms-beds.ms-k-bed .ms-bed .ms-bed-art { flex: 1 1 0; min-height: 0; width: 100%; height: auto; max-width: none; aspect-ratio: auto; }
+.ms-beds.ms-k-bed .ms-name { font-size: var(--bz-text-m); }
+.ms-beds.ms-k-bed .ms-bed.over, .ms-beds.ms-k-bed .ms-bed.help { background: var(--bz-group-tint); }
+.ms-beds.ms-k-bed .ms-bed.tried { background: var(--bz-paper); }
+@media (max-height: 700px) {
+  .ms-beds.ms-k-bed { gap: 6px; padding: 6px 6px 6px calc(var(--ms-fw) + 10px); }
+  .ms-beds.ms-k-bed .ms-bed { padding: 4px 8px; }
+  .ms-beds.ms-k-bed .ms-name { font-size: var(--bz-text-s); }
+}
+/* shorter upright phones: the name beside the drawing, in a column of its own width so every bed is drawn the same size */
+@media (orientation: portrait) and (max-height: 700px) {
+  .ms-beds.ms-k-bed .ms-bed { flex-direction: row; align-items: stretch; gap: 6px; }
+  .ms-beds.ms-k-bed .ms-bed .ms-bed-art { width: auto; min-width: 0; height: auto; }
+  .ms-beds.ms-k-bed .ms-name { flex: 0 0 5.6em; align-self: center; text-align: left; overflow-wrap: normal; }
+}
+/* an order step's numbered places two by two, as big as the garden lets them (container units; without them a fixed size),
+   above the sky's fence; the pictures to tap bigger too on tall screens (the review of round 2) */
+.ms-beds.ms-k-order { container-type: size; }
+.ms-k-order .ms-row { width: auto; display: grid; grid-template-columns: repeat(2, auto); gap: 10px; align-self: center; }
+.ms-k-order .ms-slot { width: 104px; max-width: none; width: min(42cqw, calc(50cqh - 26px)); }
+
+/* the tool on a bed step is a picture to drag, never a button to tap: flat, no button edge (the review of round 2) */
+.ms-card { box-shadow: none; background: var(--bz-group-tint); }
+
+/* keyboard focus: the app's ring, only for keys (after a tap no choice ever looks picked) */
+.ms-tool:focus-visible, .ms-life:focus-visible, .ms-bed:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+.ms-tool:focus:not(:focus-visible):not(.help), .ms-life:focus:not(:focus-visible):not(.help), .ms-bed:focus:not(:focus-visible):not(.help):not(.over) { outline: none; }
+
+/* tall upright screens: the tools, the tool to drag and the pictures bigger too */
+@media (orientation: portrait) and (min-height: 701px) {
+  .ms-tool, .ms-card, .ms-life { min-height: 136px; }
+  .ms-tool-art, .ms-life-art { width: min(100%, 100px); }
+  .ms-card { width: clamp(150px, 44vmin, 210px); }
 }
