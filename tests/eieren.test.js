@@ -236,3 +236,176 @@ test('Wissel strings: never a skill name, and the switch is announced in words a
   }
   assert.equal(langs, 8);
 });
+
+// ---------- Cijfers (flag 'eieren-cijfers'; Mark, 28 Dec 2026: "Eieren rapen tellen is saai met 6 oefeningen.
+// Misschien ipv dobbelstenen een x cijfers of uitgeschreven?") ----------
+import { CIJFERS, CIJFERS_FLAG, CIJFERS_TIER, CIJFERS_STAGED, SHOWS, makeCijfersRound, cijfersShows, variedEnough, nextRoundId, rng } from '../web/games/eieren/rules.js';
+import { signHtml, countSignSvg, pipsSvg } from '../web/games/eieren/art.js';
+
+const LANGS = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'];
+
+test('Cijfers off: the counting row t3 exactly as before (its counts, no shows, the dots sign, the menu and its order)', () => {
+  // the counts of t3-1 to t3-6 as they were live on 28 Dec 2026: the ids keep their meaning and their stars
+  const LIVE = [[5, 4, 5, 3, 4, 2], [2, 4, 2, 3, 5, 2], [4, 3, 5, 2, 3, 2], [4, 5, 2, 5, 3, 2], [5, 2, 4, 2, 3, 5], [5, 2, 4, 3, 4, 5]];
+  LIVE.forEach((counts, k) => assert.deepEqual(fixedRound(`t3-${k + 1}`), { tier: 't3', kind: 'count', counts }));
+  assert.deepEqual(menuTiers(false), ['t1', 't2', 't3']);
+  assert.deepEqual(menuTiers(false, false), ['t1', 't2', 't3']);
+  assert.deepEqual(menuTiers(true, false), ['t1', 't2', 't3', 't4']);
+  // the end card's next round, for every id, as the game had it (its own nextRoundId before it moved to rules.js)
+  const before = (id, wissel) => {
+    const [tier, r] = id.split('-');
+    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
+    const tiers = wissel ? [...TIER_IDS, WISSEL] : TIER_IDS;
+    const k = tiers.indexOf(tier);
+    return k >= 0 && k + 1 < tiers.length ? `${tiers[k + 1]}-1` : null;
+  };
+  for (const wissel of [false, true]) for (const tier of [...TIER_IDS, WISSEL]) for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+    assert.equal(nextRoundId(`${tier}-${r}`, wissel), before(`${tier}-${r}`, wissel), `${tier}-${r} wissel ${wissel}`);
+    assert.equal(nextRoundId(`${tier}-${r}`, wissel, false), before(`${tier}-${r}`, wissel));
+  }
+  for (let n = 1; n <= 6; n++) assert.equal(signHtml(n, 'dots', 'x', true), countSignSvg(n), 'the dots sign is the sign of before, also with help');
+  // the game draws the plain sign when a round has no shows (every t3 round)
+  const src = readFileSync(new URL('../web/games/eieren/eieren.js', import.meta.url), 'utf8');
+  assert.match(src, /if \(g\.round\.shows\) \{[\s\S]*?\} else sign\.innerHTML = countSignSvg\(n\);/);
+  assert.ok(src.includes('(round.tier === CIJFERS && !cijfersOn())) return;'), 'no way into t3c with the flag off');
+});
+
+test('Cijfers: its own flag (test), its own ids t3c-1 to t3c-6, 4-5, full version, the counting row\'s name', () => {
+  assert.equal(CIJFERS_FLAG, 'eieren-cijfers');
+  assert.ok(['test', true, false].includes(RELEASE[CIJFERS_FLAG]));
+  assert.ok(!TIER_IDS.includes(CIJFERS));
+  assert.equal(tierOf(CIJFERS).age, '4-5');
+  assert.equal(CIJFERS_TIER.min, TIERS.t3.min);
+  assert.equal(CIJFERS_TIER.max, TIERS.t3.max);
+  assert.equal(meta.isLocked({ tier: CIJFERS }, false), true);
+  assert.equal(meta.isLocked({ tier: CIJFERS }, true), false);
+  assert.equal(fixedRound(`${CIJFERS}-0`), null);
+  assert.equal(fixedRound(`${CIJFERS}-7`), null);
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+    const round = fixedRound(`${CIJFERS}-${r}`);
+    assert.deepEqual(fixedRound(`${CIJFERS}-${r}`), round);
+    assert.equal(round.tier, CIJFERS);
+    assert.equal(round.kind, 'count');
+  }
+});
+
+test('Cijfers, all four flag combinations: the menu rows, the next round, Wissel untouched', () => {
+  assert.deepEqual(menuTiers(false, false), ['t1', 't2', 't3']);
+  assert.deepEqual(menuTiers(true, false), ['t1', 't2', 't3', WISSEL]);
+  assert.deepEqual(menuTiers(false, true), ['t1', 't2', CIJFERS]);
+  assert.deepEqual(menuTiers(true, true), ['t1', 't2', CIJFERS, WISSEL]);
+  const want = {
+    'false,false': { 't2-6': 't3-1', 't3-6': null, 't3c-6': null, 't4-6': null },
+    'true,false': { 't2-6': 't3-1', 't3-6': 't4-1', 't3c-6': null, 't4-6': null },
+    'false,true': { 't2-6': 't3c-1', 't3-6': null, 't3c-6': null, 't4-6': null },
+    'true,true': { 't2-6': 't3c-1', 't3-6': null, 't3c-6': 't4-1', 't4-6': null },
+  };
+  for (const [key, ids] of Object.entries(want)) {
+    const [wissel, cijfers] = key.split(',').map((x) => x === 'true');
+    for (const [id, nx] of Object.entries(ids)) assert.equal(nextRoundId(id, wissel, cijfers), nx, `${id} with ${key}`);
+    assert.equal(nextRoundId(`${CIJFERS}-3`, wissel, cijfers), `${CIJFERS}-4`);
+    // every menu round of every row leads to a round of the same menu, or to nothing after the last row
+    const tiers = menuTiers(wissel, cijfers);
+    for (const tier of tiers) for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+      const nx = nextRoundId(`${tier}-${r}`, wissel, cijfers);
+      if (nx) assert.ok(tiers.includes(nx.split('-')[0]) && fixedRound(nx), `${tier}-${r} -> ${nx} with ${key}`);
+    }
+  }
+  // Wissel's rounds do not depend on the counting row: the same generator, the same seeds, dots on the eggs
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) assert.deepEqual(fixedRound(`${WISSEL}-${r}`), makeSwitchRound(hashSeedOf(`eieren:${WISSEL}-${r}`)));
+});
+import { hashSeed as hashSeedOf } from '../web/games/eieren/rules.js';
+
+test('Cijfers progression: dots first, then the numeral, then the word; the later menu rounds mix after one of each', () => {
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+    const { shows } = fixedRound(`${CIJFERS}-${r}`);
+    assert.equal(shows.length, ROUND_LEN);
+    assert.equal(shows[0], 'dots', 'every round starts with the dots');
+    assert.ok(shows.indexOf('digit') < shows.indexOf('word'), 'the numeral before the word');
+    for (const s of SHOWS) assert.ok(shows.includes(s), `${CIJFERS}-${r}: ${s}`);
+    if (r <= CIJFERS_STAGED) assert.deepEqual(shows, ['dots', 'dots', 'digit', 'digit', 'word', 'word']);
+    else {
+      assert.deepEqual(shows.slice(0, 3), SHOWS);
+      assert.deepEqual(shows.slice(3).sort(), SHOWS.slice().sort());
+      assert.notDeepEqual(shows.slice(3), SHOWS, 'mixed, not the same order again');
+    }
+  }
+  for (let seed = 1; seed <= 500; seed++) {
+    assert.deepEqual(cijfersShows(rng(seed), false), ['dots', 'dots', 'digit', 'digit', 'word', 'word']);
+    const m = cijfersShows(rng(seed), true);
+    assert.deepEqual(m.slice(0, 3), SHOWS);
+    assert.notDeepEqual(m.slice(3), SHOWS);
+  }
+});
+
+test('Cijfers counts vary (menu rounds and 2000 seeds per kind): 2 to 5 each once or twice, never twice in a row, no staircase, never the same number shown the same way twice', () => {
+  const check = (round, label) => {
+    const { counts, shows } = round;
+    assert.equal(counts.length, ROUND_LEN, label);
+    assert.equal(shows.length, ROUND_LEN, label);
+    for (const n of counts) assert.ok(n >= CIJFERS_TIER.min && n <= CIJFERS_TIER.max && n <= NEST, label);
+    for (let n = CIJFERS_TIER.min; n <= CIJFERS_TIER.max; n++) {
+      const times = counts.filter((x) => x === n).length;
+      assert.ok(times >= 1 && times <= 2, `${label}: ${n} ${times} times`);
+    }
+    for (let k = 1; k < ROUND_LEN; k++) {
+      assert.notEqual(counts[k], counts[k - 1], `${label}: the same count twice in a row`);
+      assert.ok(!(counts[k] === counts[k - 1] && shows[k] === shows[k - 1]), `${label}: two near-identical exercises`);
+    }
+    for (let k = 2; k < ROUND_LEN; k++) {
+      const a = counts[k - 1] - counts[k - 2];
+      assert.ok(!(Math.abs(a) === 1 && counts[k] - counts[k - 1] === a), `${label}: a staircase ${counts}`);
+    }
+    assert.equal(new Set(counts.map((n, k) => `${n}:${shows[k]}`)).size, ROUND_LEN, `${label}: a number shown the same way twice`);
+    assert.ok(variedEnough(counts, shows), label);
+  };
+  const seqs = new Set();
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+    const round = fixedRound(`${CIJFERS}-${r}`);
+    check(round, `${CIJFERS}-${r}`);
+    seqs.add(round.counts.join(','));
+  }
+  assert.equal(seqs.size, ROUNDS_PER_TIER, 'no two menu rounds ask the same counts');
+  for (const mixed of [false, true]) for (let seed = 1; seed <= 2000; seed++) check(makeCijfersRound(seed, mixed), `seed ${seed} ${mixed}`);
+  // and the rule itself says no to what it should
+  assert.equal(variedEnough([2, 3, 4, 2, 5, 3], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), false, 'staircase');
+  assert.equal(variedEnough([2, 2, 4, 3, 5, 3], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), false, 'twice in a row');
+  assert.equal(variedEnough([2, 4, 2, 5, 2, 3], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), false, 'three times');
+  assert.equal(variedEnough([2, 4, 3, 2, 5, 3], ['dots', 'digit', 'word', 'dots', 'word', 'digit']), false, '2 as dots twice');
+  assert.equal(variedEnough([2, 4, 3, 5, 2, 4], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), true);
+});
+
+test('Cijfers sign: the numeral and the word are hidden from screen readers (the sign\'s name says the number the same way), help adds the dots', () => {
+  for (let n = 2; n <= 5; n++) {
+    const d = signHtml(n, 'digit');
+    assert.match(d, /^<span class="eg-sign-card digit" aria-hidden="true"><span class="eg-sign-text">\d<\/span><\/span>$/);
+    assert.ok(d.includes(`>${n}<`));
+    assert.ok(!d.includes('<svg'), 'no dots without help');
+    const w = signHtml(n, 'word', 'vier');
+    assert.ok(w.includes('aria-hidden="true"') && w.includes('>vier<') && !/\d/.test(w.replace(/class="[^"]*"/g, '')));
+    const h = signHtml(n, 'word', 'vier', true);
+    assert.ok(h.includes(pipsSvg(n)) && h.includes(' help'));
+    assert.equal((pipsSvg(n).match(/<circle/g) || []).length, n);
+  }
+  assert.ok(!signHtml(3, 'word', '<b>&').includes('<b>'), 'the word is text, never markup');
+  // the game names the sign and the basket by the number alone, the same for every way it is shown
+  const src = readFileSync(new URL('../web/games/eieren/eieren.js', import.meta.url), 'utf8');
+  assert.match(src, /setAttribute\('aria-label', t\('eieren\.signAria', \{ n \}\)\)/);
+  assert.match(src, /t\('eieren\.askCount', \{ n \}\)/);
+});
+
+test('Cijfers strings: the how-to card and the number words 1 to 6 in all eight languages, each its own word', () => {
+  const T = allStrings();
+  const known = { nl: 'vier', en: 'four', de: 'vier', fr: 'quatre', es: 'cuatro', cs: 'čtyři', sv: 'fyra', tr: 'dört' };
+  for (const l of LANGS) {
+    assert.ok(T[l]['eieren.how.t3c']?.trim(), `${l}: how`);
+    const words = [1, 2, 3, 4, 5, 6].map((n) => T[l][`eieren.num.${n}`]);
+    for (const w of words) assert.ok(w && w.trim() && !/\d|\{/.test(w), `${l}: ${w}`);
+    assert.equal(new Set(words).size, 6, l);
+    assert.equal(T[l]['eieren.num.4'], known[l], l);
+  }
+  assert.match(T.fr['eieren.how.t3c'], /\u00a0:/, 'French: a no-break space before the colon');
+  assert.match(T.cs['eieren.how.t3c'], /\sa\u00a0klepni/, 'Czech: a no-break space after a one-letter word');
+  for (const l of ['sv', 'tr']) assert.ok(!T[l]['eieren.how.t3c'].includes('"'), `${l}: no straight double quotes`);
+  for (const l of LANGS) assert.ok(!/stippen|dots|Punkte/i.test(T[l]['eieren.how.t3c']) || /cijfer|number|Zahl/i.test(T[l]['eieren.how.t3c']), l);
+});

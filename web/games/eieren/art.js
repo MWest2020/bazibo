@@ -77,6 +77,24 @@ export function nestSvg() {
 
 export const countSignSvg = voerenSign;
 
+/** A row of `n` small dots in ink: the help under a numeral or a word that was not yet right (flag 'eieren-cijfers'). */
+export function pipsSvg(n) {
+  return `<svg class="eg-pips" viewBox="0 0 ${n * 10} 10" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<circle cx="${5 + k * 10}" cy="5" r="3.6" fill="${INK}"/>`).join('')}</svg>`;
+}
+
+const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+/**
+ * What the counting basket's sign shows for `n`: the die's dots (exactly the sign of before), the numeral or the word
+ * (`word`, the language's own, from strings.js). The numeral and the word are letters in HTML, not in the drawing (no
+ * text in an svg); with `help` the dots stand under them. The sign's name for screen readers is set by eieren.js and
+ * the same for every way ("Het bordje: 4"), so everything here is hidden from them.
+ */
+export function signHtml(n, show = 'dots', word = '', help = false) {
+  if (show !== 'digit' && show !== 'word') return countSignSvg(n);
+  const text = show === 'digit' ? String(n) : esc(word);
+  return `<span class="eg-sign-card ${show}${help ? ' help' : ''}" aria-hidden="true"><span class="eg-sign-text">${text}</span>${help ? pipsSvg(n) : ''}</span>`;
+}
+
 /** The home tile: the hen beside a basket with eggs of three kinds. */
 export function tileSvg() {
   return `<svg viewBox="0 0 120 120" aria-hidden="true"><rect width="120" height="120" rx="18" fill="#cdeefc"/><path d="M0 86H120V102Q120 120 102 120H18Q0 120 0 102Z" fill="#a7dc92"/>
@@ -166,5 +184,6 @@ export function allArt() {
   for (const k of Object.keys(KINDS)) out.push(eggSvg(k));
   for (let n = 1; n <= 6; n++) out.push(basketSvg(null, n));
   for (let n = 1; n <= 5; n++) out.push(countSignSvg(n));
+  for (let n = 1; n <= 6; n++) out.push(pipsSvg(n), signHtml(n, 'digit'), signHtml(n, 'digit', '', true), signHtml(n, 'word', 'vier', true));
   return out;
 }

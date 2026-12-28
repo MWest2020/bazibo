@@ -33,7 +33,8 @@ const SITES = {
   'reis-terug': ['web/games/reis/reis.js', /markTest\(head, STORIES\[story\]\.flag\)/], // Verhaalreis: the heading of the way down
   'kleuren-foto': ['web/games/kleuren/kleuren.js', /markTest\(c, FOTO_FLAG\)/],
   // the executive function proposals (issue #630): Eieren rapen's Wissel row, Drumstel's Na-doen cards
-  'eieren-wissel': ['web/games/eieren/eieren.js', /markTest\(grid, WISSEL_FLAG\)/],
+  'eieren-wissel': ['web/games/eieren/eieren.js', /const flag = tier === WISSEL \? WISSEL_FLAG : CIJFERS_FLAG;\s+markTest\(line, flag\)[^\n]*\n\s+markTest\(grid, flag\)/],
+  'eieren-cijfers': ['web/games/eieren/eieren.js', /const flag = tier === WISSEL \? WISSEL_FLAG : CIJFERS_FLAG;\s+markTest\(line, flag\)[^\n]*\n\s+markTest\(grid, flag\)/], // the counting row t3c
   'drums-nadoen': ['web/games/drums/drums.js', /markTest\(b, NADOEN_FLAG\)/],
   'app-code-ios-site': ['web/js/main.js', /marks: \{ note: isOn\('app-code-ios-site'\) && 'app-code-ios-site' \}/],
   // Mijn code: the store purchase's code ('app-code-ophalen'), else the kept code or the store card ('code-andere-apps')

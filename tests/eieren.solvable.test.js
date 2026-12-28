@@ -56,3 +56,19 @@ test('Wissel: every menu round and 400 generated rounds can be finished, before 
   for (let r = 1; r <= ROUNDS_PER_TIER; r++) assert.ok(playSwitch(fixedRound(`${WISSEL}-${r}`)));
   for (let seed = 1; seed <= 400; seed++) assert.ok(playSwitch(makeSwitchRound(seed)));
 });
+
+// Cijfers (flag 'eieren-cijfers'): a counting child puts the asked number in, however the sign shows it; a numeral or a
+// word not yet right gets the dots under it, so a child who cannot read it yet counts them.
+import { CIJFERS, CIJFERS_TIER, SHOWS, makeCijfersRound } from '../web/games/eieren/rules.js';
+
+function playCijfers(round) {
+  assert.equal(round.counts.length, round.shows.length);
+  for (const s of round.shows) assert.ok(SHOWS.includes(s));
+  for (const n of round.counts) assert.ok(n >= CIJFERS_TIER.min && n <= NEST);
+  return play(round);
+}
+
+test('Cijfers: every menu round and 400 generated rounds of each kind (staged, mixed) can be finished', () => {
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) assert.ok(playCijfers(fixedRound(`${CIJFERS}-${r}`)));
+  for (const mixed of [false, true]) for (let seed = 1; seed <= 400; seed++) assert.ok(playCijfers(makeCijfersRound(seed, mixed)));
+});
