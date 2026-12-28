@@ -163,6 +163,8 @@ row in the README's games table.
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
 - [Android vitals](reference/android-vitals.md): Play's crash and ANR rates, the investigation of 28 Dec 2026 (Adreno GPU
   crashes in the WebView's drawing), what changed, and the weekly check.
+- [Verhaalreis picture books: the style bible](reference/reis-boek-style.md): the one outline and palette, the places
+  and what never changes about them (the goats' house, Punt's cottage, the castle), what is drawn over a picture.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.
 
 ## Explanation

@@ -37924,14 +37924,19 @@ def reis_boek_flow(browser, base, problems):
         ctx.close()
     for (w, h) in ((320, 568), (844, 390)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-boek": True})
-        for book, tier, at in (("bonen", "t2", "b-clouds"), ("geitjes", "t1", "g-door"), ("geitjes", "t2", "g-path"), ("bonen", "t3", "b-hall")):
+        # also the longest word to spell (kasteel: nine tiles), the youngest's clock faces and the cover (page 0)
+        for book, tier, at in (("bonen", "t2", "b-clouds"), ("geitjes", "t1", "g-door"), ("geitjes", "t2", "g-path"), ("bonen", "t3", "b-hall"), ("bonen", "t3", "b-waydown"), ("geitjes", "t1", "g-room"), ("geitjes", "t3", "g-cover")):
             rb_hook(page, f"open('{book}', '{tier}', 3)")
             page.wait_for_timeout(300)
-            n = {"b-clouds": 7, "g-door": 4, "g-path": 3, "b-hall": 8}[at]
+            n = {"b-clouds": 7, "g-door": 4, "g-path": 3, "b-hall": 8, "b-waydown": 11, "g-room": 2, "g-cover": 0}[at]
             page.evaluate(f"window.__bubbels.reis.boek.go({n})")
             page.wait_for_timeout(300)
-            bad = page.eval_on_selector_all("#rb-pic, #rb-text, #rb-q, .rs-opt, .rb-tile, .rb-spot", f"els => els.map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")
+            bad = page.eval_on_selector_all("#rb-pic, #rb-text, #rb-num, #rb-q, .rs-opt, .rb-tile, .rb-spot, .rb-start", f"els => els.map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")
             small = page.eval_on_selector_all(".rs-opt, .rb-tile, .rb-spot", "els => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }).filter((s) => s < 44)")
+            # the story never lies over the picture (only the cover's title plate does), and the question is clear of the leaf
+            over = page.evaluate("(() => { const b = (q) => document.querySelector(q).getBoundingClientRect(); const pic = b('#rb-pic'), text = b('#rb-text'), leaf = b('.rb-leaf'), ask = b('#rb-q'); const cover = document.querySelector('#rb-page').classList.contains('cover'); return [!cover && text.top < pic.bottom - 1, ask.top < leaf.bottom - 1 && ask.left < leaf.right - 1, pic.width < 190]; })()")
+            if any(over):
+                problems.append(f"{label} {w}x{h} {book}-{tier} {at}: the story over the picture, the question over the leaf, or a picture under 190 px: {over}")
             if bad or small:
                 problems.append(f"{label} {w}x{h} {book}-{tier} {at}: off screen {bad}, small {small}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):

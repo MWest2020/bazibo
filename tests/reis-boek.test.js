@@ -3,7 +3,8 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { BOOKS, BOOK_IDS, BOOK_TIERS, SCENES, SPELL_LANGS, makeBook, pageQuestion, wordQuestion, spellTap, layout, gridLayout, rng } from '../web/games/reis/boek.js';
+import { BOOKS, BOOK_IDS, BOOK_TIERS, SCENES, SPELL_LANGS, COVERS, ENDS, makeBook, pageQuestion, wordQuestion, spellTap, layout, gridLayout, placed, footOf, rng } from '../web/games/reis/boek.js';
+import * as art from '../web/games/reis/boek-art.js';
 import { sameFace } from '../web/games/klok/time.js';
 import { RELEASE } from '../web/js/release.js';
 import { allStrings } from '../web/js/i18n.js';
@@ -17,7 +18,8 @@ test('two books of 11 and 12 pages, the goats first; every page has a background
   assert.deepEqual(BOOK_IDS, ['geitjes', 'bonen']);
   assert.equal(BOOKS.geitjes.length, 11);
   assert.equal(BOOKS.bonen.length, 12);
-  const imgs = new Set(['g-cover', 'b-cover', 'g-home', 'b-home']);
+  const imgs = new Set(BOOK_IDS.flatMap((id) => [COVERS[id].img, ENDS[id].img]));
+  assert.deepEqual([COVERS.geitjes.img, COVERS.bonen.img], ['g-cover', 'b-cover']);
   for (const id of BOOK_IDS) for (const pg of BOOKS[id]) imgs.add(pg.img);
   let total = 0;
   for (const img of imgs) {
@@ -135,4 +137,95 @@ test('every background with a clock or places to look is measured; the words of 
 test('pure: the same seed, the same book', () => {
   assert.deepEqual(makeBook({ book: 'bonen', tier: 't2', seed: 9, lang: 'nl' }), makeBook({ book: 'bonen', tier: 't2', seed: 9, lang: 'nl' }));
   assert.throws(() => pageQuestion({ q: { t1: { kind: 'nope' } } }, 't1', 'nl', rng(1)));
+});
+
+// ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
+
+const CAST = ['moeder', 'geitje', 'geitje2', 'wolf', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfkijkt', 'poot', 'punt', 'koe', 'kip', 'goudei', 'reus', 'reusslaap'];
+
+test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
+  const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  for (const who of CAST) assert.ok(src.includes(`who === '${who}'`), `castArt draws no ${who}`);
+  const lists = [...BOOK_IDS.flatMap((id) => BOOKS[id].map((pg) => pg.cast || [])), ...BOOK_IDS.flatMap((id) => [COVERS[id].cast, ENDS[id].cast])];
+  for (const list of lists) for (const c of list) {
+    const m = /^([a-z0-9]+)@(-?\d+),(-?\d+)$/.exec(c);
+    assert.ok(m, c);
+    assert.ok(CAST.includes(m[1]), `${c}: who is ${m[1]}?`);
+    assert.ok(Number(m[2]) >= 0 && Number(m[2]) <= 1000 && Number(m[3]) >= 100 && Number(m[3]) <= 750, `${c}: feet off the picture`);
+  }
+  // the end page of the goats shows all seven kids
+  assert.equal(ENDS.geitjes.cast.filter((c) => c.startsWith('geitje')).length, 7);
+});
+
+test('counted things stand on their surface: the front row on the floor, no row hanging in the air, all inside the picture', () => {
+  for (const book of BOOK_IDS) for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 200; seed++) {
+    makeBook({ book, tier, seed, lang: 'de' }).forEach((q, i) => {
+      const pg = BOOKS[book][i];
+      const items = placed(pg, q);
+      const n = (q.kind === 'tel' ? q.things : q.drawn || []).length;
+      assert.equal(items.length, n, `${book} p${i + 1} ${tier}: every thing is drawn once`);
+      if (!n) return;
+      const where = `${book} p${i + 1} ${tier} ${seed}`;
+      for (const it of items) assert.ok(it.x - it.size / 2 >= -5 && it.x + it.size / 2 <= 1005 && it.y - it.size / 2 >= -5 && it.y + it.size / 2 <= 755, `${where}: ${it.thing} off the picture at ${it.x},${it.y}`);
+      for (let a = 0; a < items.length; a++) for (let c = a + 1; c < items.length; c++) assert.ok(Math.hypot(items[a].x - items[c].x, items[a].y - items[c].y) >= it0(items) * 0.8, `${where}: two things on top of each other`);
+      for (let a = 1; a < items.length; a++) assert.ok(items[a].y >= items[a - 1].y, `${where}: the back row is drawn first`);
+      if (pg.floor && items[0].thing !== 'bloem') {
+        const feet = items.map((it) => it.y + footOf(it.thing) * it.size - (pg.slope ? (it.x - pg.slope[1]) * pg.slope[0] : 0));
+        assert.ok(Math.abs(Math.max(...feet) - pg.floor) <= 1.5, `${where}: the front row stands at ${Math.max(...feet)}, the floor is ${pg.floor}`);
+        // the front row is the full one
+        const front = items.filter((it, k) => Math.abs(feet[k] - pg.floor) <= it.size * 0.25).length; // a row wobbles a little
+        const far = Math.min(...feet);
+        const back = items.filter((it, k) => Math.abs(feet[k] - far) <= it.size * 0.25).length; // the row furthest back
+        assert.ok(front >= back, `${where}: ${front} in front, ${back} in the row at the back`);
+      }
+    });
+  }
+});
+const it0 = (items) => items[0].size;
+
+test('places to hide: whoever hides looks out over a top edge or past a side, inside the place\'s own box', () => {
+  const seek = new Set(BOOK_IDS.flatMap((id) => BOOKS[id].filter((pg) => Object.values(pg.q).some((q) => q.kind === 'zoek')).map((pg) => pg.img)));
+  assert.deepEqual([...seek].sort(), ['b-clouds', 'g-door', 'g-room']);
+  for (const [img, sc] of Object.entries(SCENES)) for (const sp of seek.has(img) ? sc.spots : []) {
+    const [px, py, side] = sp.peek;
+    assert.ok(['top', 'left', 'right'].includes(side), `${img} ${sp.id}: ${side}`);
+    const [x, y, w, h] = sp.box;
+    assert.ok(px >= x - 60 && px <= x + w + 60 && py >= y - 60 && py <= y + h + 60, `${img} ${sp.id}: looks out at ${px},${py}, far from its place`);
+    assert.ok(px >= 40 && px <= 960 && py >= 100, `${img} ${sp.id}: the face would be cut off by the picture's edge`);
+  }
+  for (const sc of Object.values(SCENES)) if (sc.clock) assert.ok(sc.clock[2] >= 60 || sc.zoom, 'a small clock has a looking glass');
+});
+
+test('the books\' own drawings: one outline (the pictures\' navy), no styles (the CSP), no ids but a clip, never NaN', () => {
+  const drawn = {
+    motherGoat: art.motherGoat(100, 600), kidGoat: art.kidGoat(100, 600, 80, true), wolf: art.wolf(100, 600, { white: true }), wolfAsleep: art.wolfAsleep(100, 600), wolfRun: art.wolfRun(100, 600, 0.5),
+    wolfPaw: art.wolfPaw(200, 500), bird: art.bird(100, 100, 60), birdSits: art.bird(100, 100, 60, { sits: true }), flower: art.flower(100, 500, 80, 1, 420), apple: art.apple(100, 100, 50), egg: art.egg(100, 100, 50),
+    bean: art.bean(100, 100, 50, 2), coin: art.coin(100, 100, 50, '2'), hen: art.hen(100, 600), giantAsleep: art.giantAsleep(300, 600), giantAwake: art.giantAwake(300, 300), cloudBank: art.cloudBank(300, 300),
+    peekTop: art.peeker('wolf', 300, 300), peekSide: art.peeker('geitje', 300, 300, { side: 'left', ears: true }), peekHen: art.peeker('kip', 300, 300, { side: 'right' }), inClock: art.inClock(900, 400),
+    wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), lens: art.lens(300, 300, 90, 600, 320, 75), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
+  };
+  for (const [name, svg] of Object.entries(drawn)) {
+    assert.ok(svg.length > 100, name);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name);
+    assert.doesNotMatch(svg, /\sstyle=|<style|<script|href=|<image/, name);
+    assert.match(svg, new RegExp(art.INK), `${name}: the navy outline`);
+    const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
+    assert.ok(ids.every((id) => id.startsWith('rb-')), `${name}: ids ${ids}`);
+    assert.doesNotMatch(svg.replace(/stroke="[^"]*" stroke-width/g, 'stroke stroke-width'), /stroke="[^"]*"[^>]*stroke="/, `${name}: an attribute twice`);
+  }
+  // the outline keeps its weight at every size: a kid of 60 and one of 140 are drawn with the same line on the page
+  const weight = (svg) => { const k = Number(/scale\((-?[\d.]+)/.exec(svg)[1]); const w = Number(new RegExp(`stroke="${art.INK}" stroke-width="([\\d.]+)"`).exec(svg)[1]); return Math.abs(k) * w; };
+  assert.ok(Math.abs(weight(art.kidGoat(0, 0, 60)) - art.LINE) < 0.3 && Math.abs(weight(art.kidGoat(0, 0, 140)) - art.LINE) < 0.3);
+  // a hider is cut off at the edge it hides behind
+  assert.match(drawn.peekTop, /clipPath/);
+  // the clock's hands: the short one the hours, the long one the minutes
+  assert.match(art.wallClock(0, 0, 100, 180), /rotate\(90\)/);
+});
+
+test('the style bible and the prompts of this round are kept with the pictures', () => {
+  const bible = readFileSync(new URL('../docs/reference/reis-boek-style.md', import.meta.url), 'utf8');
+  for (const word of ['#28245c', '#e8635a', '#fbf0d9', 'contact shadow', 'g-door', 'b-window', 'b-giantroom']) assert.ok(bible.includes(word), `the style bible does not say ${word}`);
+  const prompts = readFileSync(new URL('../tools/reis-boek-prompts.txt', import.meta.url), 'utf8');
+  assert.match(prompts, /^canon-goathouse: /m);
+  assert.match(prompts, /^canon-puntcottage: /m);
 });
