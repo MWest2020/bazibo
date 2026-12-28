@@ -269,15 +269,24 @@ export function bean(x, y, s, n = 0) {
   return at(x, y, k, b);
 }
 
-/** A coin standing on (x, y), `s` wide: a plain thick disc with its value (never a real coin's design). */
+/** Beans thrown from (x, y) (a window) in an arc down to the right: three of them in the air, turning. */
+export function beansThrown(x, y) {
+  const one = (dx, dy, rot, s) => `<g transform="translate(${x + dx} ${y + dy}) rotate(${rot}) scale(${s})"><path d="M-44 0Q-46 -32 -12 -32Q8 -32 14 -20Q20 -12 32 -14Q46 -10 44 6Q36 30 0 30Q-40 30 -44 0Z" fill="#a8d96f" stroke="${INK}" stroke-width="${r2(LINE / s)}" stroke-linejoin="round"/></g>`;
+  return `<path d="M${x + 40} ${y - 10}Q${x + 190} ${y - 110} ${x + 330} ${y + 150}" fill="none" stroke="${INK}" stroke-width="4" stroke-linecap="round" stroke-dasharray="2 18" opacity="0.5"/>` + one(110, -62, -20, 0.5) + one(215, -40, 25, 0.5) + one(300, 70, 70, 0.5);
+}
+
+/** A coin lying flat on (x, y) (a table, the grass), `s` wide, seen a little from above: a plain thick disc with its
+ *  value (never a real coin's design). */
 export function coin(x, y, s, value = '') {
   const k = s / 100;
   const b =
-    shadow(0, 0, 44, 9) +
-    `<circle cx="0" cy="-44" r="44" fill="#e0a100" ${pen(k)}/>` + // the edge: the coin has a thickness
-    `<circle cx="0" cy="-50" r="44" fill="#ffd166" ${pen(k)}/>` +
-    `<circle cx="0" cy="-50" r="32" fill="none" stroke="#e0a100" stroke-width="${r2(3.4 / k)}"/>` +
-    (value ? `<text x="0" y="-32" text-anchor="middle" font-size="50" font-weight="800" fill="${INK}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${value}</text>` : `<path d="M-14 -66Q-4 -74 8 -70" fill="none" stroke="#ffffff" stroke-width="${r2(5 / k)}" stroke-linecap="round" opacity="0.8"/>`);
+    shadow(2, 2, 50, 12) +
+    `<ellipse cx="0" cy="-22" rx="46" ry="30" fill="#e0a100" ${pen(k)}/>` + // the edge: the coin has a thickness
+    `<ellipse cx="0" cy="-32" rx="46" ry="30" fill="#ffd166" ${pen(k)}/>` +
+    `<ellipse cx="0" cy="-32" rx="34" ry="21" fill="none" stroke="#e0a100" stroke-width="${r2(3.4 / k)}"/>` +
+    (value
+      ? `<g transform="translate(0 -32) scale(1 0.7)"><text x="0" y="17" text-anchor="middle" font-size="48" font-weight="800" fill="${INK}" font-family="ui-rounded, Nunito, system-ui, sans-serif">${value}</text></g>`
+      : `<path d="M-16 -44Q-4 -50 10 -46" fill="none" stroke="#ffffff" stroke-width="${r2(5 / k)}" stroke-linecap="round" opacity="0.8"/>`);
   return at(x, y, k, b);
 }
 
@@ -310,6 +319,15 @@ export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', 
         : `<path d="M-18 -44q-6 -20 8 -26q6 14 6 24z" fill="${HORN}" ${pen(k)}/><path d="M18 -44q6 -20 -8 -26q-6 14 -6 24z" fill="${HORN}" ${pen(k)}/>` +
           `<path d="M-44 -22Q-84 -34 -92 -8Q-66 2 -42 -8Z" fill="${CREAM}" ${pen(k)}/><path d="M44 -22Q84 -34 92 -8Q66 2 42 -8Z" fill="${CREAM}" ${pen(k)}/>` +
           face(WHITE) + eyes + `<path d="M-7 12q7 -3 14 0q-3 8 -7 8t-7 -8z" fill="#ef8fa3" ${thin(k)}/>` + `<circle cx="-30" cy="14" r="8" fill="${PINK}" opacity="0.8"/><circle cx="30" cy="14" r="8" fill="${PINK}" opacity="0.8"/>`;
+  if (side === 'under') {
+    // sitting under it (a table): the whole little one on the floor at (x, y), in its shadow
+    return who === 'geitje' ? kidGoat(x, y, 104, false, 3) : at(x, y - 46 * k, k, head);
+  }
+  if (side === 'in') {
+    // inside it (a cupboard), its door open on the dark inside: (x, y) the foot of the opening
+    const hole = `x="${x - 40}" y="${y - 96}" width="80" height="96" rx="8"`;
+    return `<defs><clipPath id="${id}"><rect ${hole}/></clipPath></defs><rect ${hole} fill="#5b3f2e" stroke="${INK}" stroke-width="${LINE}"/><g clip-path="url(#${id})"><g transform="translate(${x} ${y - 40}) scale(${r2(k * 0.72)})">${head}</g></g><rect ${hole} fill="none" stroke="${INK}" stroke-width="${LINE}"/><path d="M${x + 40} ${y - 96}l26 10v84l-26 2z" fill="#c98a5a" stroke="${INK}" stroke-width="${LINE}" stroke-linejoin="round"/>`;
+  }
   if (side === 'top') {
     const over = ears ? 28 : 52; // how much of the head is over the edge
     return `<defs><clipPath id="${id}"><rect x="${x - 120}" y="${y - 140}" width="240" height="140"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${r2(y + (50 - over) * k)}) scale(${k})">${head}</g></g>`;

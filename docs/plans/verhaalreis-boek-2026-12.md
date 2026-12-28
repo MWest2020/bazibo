@@ -73,3 +73,12 @@ immers in een huis. Wel is het zeker de richting die we willen." So, in the same
   outside with a paw on the sill (no paw alone); whoever hides is cut off cleanly at the edge it hides behind.
 - **A few strong pages:** 8 for the goats and 9 for the beanstalk instead of 11 and 12 (left out: the walk to the
   market, the wolf asleep, mother's coins; Punt's night, the gold on the table, the hen's eggs). Their words stay.
+
+### The follow-up (28 Dec 2026, after the last scores: Opus 7.5, agy 7.6)
+
+The points the reviews left open: the kids on the hiding page are where the story says (under the table, in the bed,
+in the cupboard with its door open, behind the curtain and the door) and the room's wall clock hangs there on every
+page; Punt's mother is in the beanstalk book (at the window throwing the beans, at home at the end); money is 1 and 2
+euro coins lying flat (a 5 euro coin does not exist); the last page's house is the cover's own front view in the
+evening; the morning sky has no sun for the birds to cross; the giant is longer than his table; on a tall phone the
+story and the answers are bigger and use the room under the picture.
