@@ -3,7 +3,7 @@
 // the hen, the home tile and the how-to card.
 import { FARM_ART, eggArt } from '../speelplek/farm-art.js';
 import { countSignSvg as voerenSign, farmBackdropSvg } from '../voeren/art.js';
-import { KINDS } from './rules.js';
+import { KINDS, WISSEL_COLOURS, WISSEL_DOTS, dotsOf } from './rules.js';
 
 const INK = '#28245c';
 const L = `stroke="${INK}" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"`;
@@ -44,7 +44,7 @@ const FRONT_RIM = `M${MOUTH.cx - MOUTH.rx} ${MOUTH.cy}A${MOUTH.rx} ${MOUTH.ry} 0
 function basketInner(band, label, eggs) {
   const { cx, cy, rx, ry } = MOUTH;
   const spots = EGG_SPOTS[Math.max(0, Math.min(eggs.length, 6))];
-  const egg = ([x, y, s], i) => `<g transform="translate(${x} ${y}) scale(${s})">${eggArt(eggs[i][0], eggs[i][1])}</g>`;
+  const egg = ([x, y, s], i) => `<g transform="translate(${x} ${y}) scale(${s})">${typeof eggs[i] === 'string' ? eggs[i] : eggArt(eggs[i][0], eggs[i][1])}</g>`;
   // the back row (feet inside the opening, above the front rim) behind the handle, the front row in front of it
   const back = spots.map((sp, i) => (sp[1] < BACK_ROW ? egg(sp, i) : '')).join('');
   const front = spots.map((sp, i) => (sp[1] < BACK_ROW ? '' : egg(sp, i))).join('');
@@ -91,9 +91,77 @@ export function howSvg() {
 <path d="M66 50Q110 20 150 44M140 36l10 8-12 4" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
+// ---------- Wissel (flag 'eieren-wissel') ----------
+
+/** Where the ink dots of a Wissel egg lie (1 to 3, like a die's on a slant), in the egg's upper half. */
+const DOT_SPOTS = { 1: [[0, -10.4]], 2: [[-2.3, -12], [2.3, -8.8]], 3: [[-2.5, -12.7], [0, -10.4], [2.5, -8.1]] };
+/** The colour's own band, low on the egg (under the dots): a zigzag or two stripes. */
+const BANDS = {
+  zigzag: `<path d="M-6.1,-3.6 L-4,-5.6 L-2,-3.6 L0,-5.6 L2,-3.6 L4,-5.6 L6.1,-3.6" fill="none" stroke="${INK}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`,
+  stripes: `<path d="M-6.3,-5.6 C-2,-4.4 2,-4.4 6.3,-5.6 M-5.4,-2.7 C-2,-1.6 2,-1.6 5.4,-2.7" fill="none" stroke="${INK}" stroke-width="1.5" stroke-linecap="round"/>`,
+};
+
+/** A Wissel egg's drawing in the egg's own units (foot at 0 0): its colour, its colour's band and `dots` ink dots
+ *  (none: a label egg for a colour basket). */
+export function wisselEggArt(colour, dots = 0) {
+  const c = WISSEL_COLOURS[colour];
+  const spots = DOT_SPOTS[dots] || [];
+  return `<g>${eggArt(c ? c.fill : PLAIN)}${c ? BANDS[c.band] : ''}${spots.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.45" fill="${INK}" stroke="none"/>`).join('')}</g>`;
+}
+
+/** One Wissel egg ({ colour, dots }), standing on the bottom of its svg. */
+export function wisselEggSvg(look) {
+  return `<svg viewBox="-8 -18 16 19" aria-hidden="true">${wisselEggArt(look.colour, look.dots)}</svg>`;
+}
+
+/** A die's dots on a white label (1 to 3), centred on (cx, cy) with radius r. */
+function dotsLabel(n, cx, cy, r) {
+  const spots = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]] }[n] || [];
+  const d = r * 0.46;
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#ffffff" ${LT}/>${spots.map(([x, y]) => `<circle cx="${cx + x * d}" cy="${cy + y * d}" r="${(r * 0.2).toFixed(2)}" fill="${INK}"/>`).join('')}`;
+}
+
+/**
+ * A Wissel basket: `basket` is a colour (its band in that colour, a label egg of it with its band and no dots) or a
+ * dot count `d1`-`d3` (a plain band and the dots on the label). `looks`: the eggs in it ({ colour, dots }), drawn
+ * inside as the eggs in every basket are.
+ */
+export function wisselBasketSvg(basket, looks = []) {
+  const colour = WISSEL_COLOURS[basket];
+  const n = dotsOf(basket);
+  const label = colour
+    ? `<circle cx="40" cy="54" r="11.5" fill="#ffffff" ${LT}/><g transform="translate(40 63) scale(1.08)">${wisselEggArt(basket)}</g>`
+    : n ? dotsLabel(n, 40, 54, 11.5) : '';
+  const eggs = looks.slice(0, 6).map((l) => wisselEggArt(l.colour, l.dots));
+  return `<svg viewBox="0 0 80 72" aria-hidden="true">${basketInner(colour ? colour.fill : '#f4c27a', label, eggs)}</svg>`;
+}
+
+/** The hen's card at the switch: the hen holds up a card with dots, beside an egg with the same dots. */
+export function switchCardSvg(n = 2) {
+  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#fff6e0"/>
+<g transform="translate(58 92) scale(1.9)">${FARM_ART.kip}</g>
+<path d="M92 66L104 50" stroke="${INK}" stroke-width="3" stroke-linecap="round"/>
+<rect x="100" y="14" width="56" height="44" rx="8" fill="#ffffff" ${L}/>${({ 1: [[128, 36]], 2: [[118, 28], [138, 44]], 3: [[116, 26], [128, 36], [140, 46]] }[n] || []).map(([x, y]) => `<circle cx="${x}" cy="${y}" r="5" fill="${INK}"/>`).join('')}
+<g transform="translate(186 86) scale(2.6)">${wisselEggArt('blauw', n)}</g></svg>`;
+}
+
+/** Wissel's how-to card: an egg of each colour by its basket, and the hen's card with dots after the arrow. */
+export function howWisselSvg() {
+  return `<svg viewBox="0 0 220 100" aria-hidden="true"><rect x="2" y="2" width="216" height="96" rx="14" fill="#fff6e0"/>
+<g transform="translate(28 74) scale(2)">${wisselEggArt('geel', 1)}</g><g transform="translate(66 74) scale(2)">${wisselEggArt('blauw', 2)}</g>
+<path d="M96 50H124M116 42l9 8-9 8" fill="none" stroke="${INK}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+<rect x="136" y="20" width="70" height="56" rx="9" fill="#ffffff" ${L}/><circle cx="156" cy="38" r="6" fill="${INK}"/><circle cx="186" cy="58" r="6" fill="${INK}"/></svg>`;
+}
+
 /** Every drawing this game makes, for the tests. */
 export function allArt() {
-  const out = [tileSvg(), howSvg(), yardSvg(), nestSvg(), eggSvg(), basketSvg(), basketSvg(null, 5)];
+  const out = [tileSvg(), howSvg(), yardSvg(), nestSvg(), eggSvg(), basketSvg(), basketSvg(null, 5), howWisselSvg()];
+  for (let n = 1; n <= 3; n++) out.push(switchCardSvg(n));
+  for (const c of Object.keys(WISSEL_COLOURS)) {
+    for (let d = 0; d <= 3; d++) out.push(wisselEggSvg({ colour: c, dots: d }));
+    for (let k = 0; k <= 4; k++) out.push(wisselBasketSvg(c, Array.from({ length: k }, (_, i) => ({ colour: c, dots: 1 + (i % 3) }))));
+  }
+  for (const [a, b] of WISSEL_DOTS) for (const n of [a, b]) out.push(wisselBasketSvg(`d${n}`, [{ colour: 'geel', dots: n }, { colour: 'blauw', dots: n }]));
   for (const k of Object.keys(KINDS)) for (let n = 0; n <= 6; n++) out.push(basketSvg(k, n));
   for (const k of Object.keys(KINDS)) out.push(eggSvg(k));
   for (let n = 1; n <= 6; n++) out.push(basketSvg(null, n));

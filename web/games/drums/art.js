@@ -192,6 +192,7 @@ export function tileSvg() {
 
 /** The picture on a card in the rhythm list: free play shows the kit, a rhythm its first steps. */
 export function cardSvg(id) {
+  if (id === 'nadoen1' || id === 'nadoen2') return copyCardSvg(id === 'nadoen1' ? 3 : 4);
   if (id === 'free') return `<svg viewBox="0 0 92 70" aria-hidden="true"><g transform="translate(4 -10) scale(0.88)">${miniKit()}</g></svg>`;
   const r = rhythmById(id);
   const steps = r ? r.steps.slice(0, 5) : [];
@@ -204,4 +205,18 @@ export function cardSvg(id) {
     });
   });
   return `<svg viewBox="0 0 92 62" aria-hidden="true">${s}</svg>`;
+}
+
+/** Na-doen's card (flag 'drums-nadoen'): a row of pads, then the same row again under it in quiet outlines, the
+ *  child's turn (`n` pads). */
+export function copyCardSvg(n = 3) {
+  const pads = ['kick', 'tom1', 'snare', 'crash'].slice(0, n);
+  const w = 18;
+  const x0 = (92 - n * w) / 2;
+  let s = '';
+  pads.forEach((pad, i) => {
+    s += `<g transform="translate(${x0 + i * w} 4) scale(0.7)">${padGlyph(pad).replace(/^<svg[^>]*>|<\/svg>$/g, '')}</g>`;
+    s += `<circle cx="${x0 + i * w + 8.4}" cy="46" r="7" fill="#ffffff" stroke="${INK}" stroke-width="1.6" stroke-dasharray="3 2.4"/>`;
+  });
+  return `<svg viewBox="0 0 92 62" aria-hidden="true">${s}<path d="M46 24v8M42 29l4 4 4-4" fill="none" stroke="${INK}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }

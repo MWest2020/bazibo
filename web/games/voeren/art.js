@@ -2,6 +2,7 @@
 // art, Mijn tuintje's rabbit and duck), the food, the trough, the number sign, the home tile and the how-to card.
 import { FARM_ART, FARM_FRAMES, farmSvg } from '../speelplek/farm-art.js';
 import { GARDEN_ART, GARDEN_FRAMES } from '../tuintje/garden-art.js';
+import { BOWL_FIT } from './rules.js';
 
 const INK = '#28245c';
 const LT = `stroke="${INK}" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"`;
@@ -29,6 +30,85 @@ export function animalSvg(id, cls = '', { lines = true } = {}) {
   return svg(b, lines ? lineFor(a[0], s / LINE_REF) : a[0], cls);
 }
 
+// The faces at 4-5 (Mark's accept test of 27 Dec 2026): glad while it eats, a mild "nee, dank je" for food it does not
+// eat. Overlays on the shared drawing, never a change to it (speelplek/farm-art.js stays as it is): an svg in the same
+// box as animalSvg's, laid over it. FACE is each animal's anchor in its own drawing's units: its eye (centre and radius,
+// from farm-art.js's face() and eye(), and Mijn tuintje's), the colour of the head round it (to cover the open eye), its
+// mouth (under the muzzle, or a bird's beak tip) and whether it has a beak. Never sad or cross (AGENTS.md: at most
+// curious or puzzled): glad is the eye closed in a smile, a smile and a chewing mouth; "nee, dank je" the eye squeezed
+// shut and the tongue out, as a child pulls a face.
+export const FACE = Object.freeze({
+  koe: Object.freeze({ eye: [28.4, -44.8], r: 2.4, skin: '#ffffff', mouth: [32, -28.4] }),
+  schaap: Object.freeze({ eye: [24.4, -35], r: 1.85, skin: '#a499b8', mouth: [27.8, -27] }),
+  paard: Object.freeze({ eye: [30.4, -59.8], r: 2.6, skin: '#a87650', mouth: [37.6, -45.6] }),
+  konijn: Object.freeze({ eye: [8, -19.5], r: 1.4, skin: '#b8a496', mouth: [11, -15.4] }),
+  kip: Object.freeze({ eye: [10.4, -26.6], r: 1.56, skin: '#ffffff', mouth: [17.2, -25.4], beak: true }),
+  eend: Object.freeze({ eye: [7.4, -22.2], r: 1.4, skin: '#ffffff', mouth: [14.4, -19.2], beak: true }),
+  hond: Object.freeze({ eye: [20.2, -35.2], r: 2.42, skin: '#c98a5a', mouth: [27.4, -25.2] }),
+  kat: Object.freeze({ eye: [16.2, -27.8], r: 2.18, skin: '#a7a1b8', mouth: [21.2, -22.4] }),
+});
+const n2 = (v) => +v.toFixed(2);
+/** The box an animal is drawn in (animalSvg's viewBox), and its line factor. */
+export function animalBox(id) {
+  const a = art(id);
+  if (!a) return null;
+  const b = box(a[1], 2);
+  return { vb: b, line: Math.max(b[3], b[2] / 1.4) / LINE_REF };
+}
+/** An animal's face as it eats or is glad (`mood` 'happy') or says no thank you ('bah'), in animalSvg's box: lay it over
+ *  the animal (the same size). The chewing mouth is a group with the class vo-chew (voeren.css opens and closes it).
+ *  `px`: for a big animal whose stylesheet draws its lines in screen px (non-scaling stroke: the pen's animal, 4-5's big
+ *  one in the farm), so its widths are px; `bottom`: standing on the bottom of its svg (xMidYMax meet, as the pen's). */
+export function faceSvg(id, mood, cls = '', { px = false, bottom = false } = {}) {
+  const f = FACE[id];
+  const ab = animalBox(id);
+  if (!f || !ab) return svg([0, 0, 10, 10], '', cls);
+  const [ex, ey] = f.eye;
+  const [mx, my] = f.mouth;
+  const r = f.r;
+  const m = r / 2.4; // the face's size: the eye grows with the head (farm-art.js eyeR)
+  const w = (v) => n2(v * (px ? 1.8 : ab.line));
+  const cover = `<circle cx="${ex}" cy="${ey}" r="${n2(r * 1.3)}" fill="${f.skin}" stroke="none"/>`;
+  let inner;
+  if (mood === 'happy') {
+    const eye = `<path d="M${n2(ex - 1.1 * r)},${n2(ey + 0.3 * r)} Q${ex},${n2(ey - 1.3 * r)} ${n2(ex + 1.1 * r)},${n2(ey + 0.3 * r)}" fill="none" stroke="${INK}" stroke-width="${w(1.7)}" stroke-linecap="round"/>`;
+    const mouth = f.beak
+      ? `<g class="vo-chew"><path d="M${n2(mx - 2.4 * m)},${n2(my)} L${n2(mx + 0.4 * m)},${n2(my + 1.6 * m)} L${n2(mx - 2.6 * m)},${n2(my + 1.8 * m)} Z" fill="#ff8a5b" stroke="${INK}" stroke-width="${w(1.2)}" stroke-linejoin="round"/></g>`
+      : `<g class="vo-chew"><ellipse cx="${n2(mx - 0.5 * m)}" cy="${n2(my + 1.5 * m)}" rx="${n2(2.3 * m)}" ry="${n2(1.8 * m)}" fill="#8c3a5c" stroke="${INK}" stroke-width="${w(1.2)}"/></g><path d="M${n2(mx - 3.4 * m)},${n2(my - 0.4 * m)} Q${n2(mx - 1 * m)},${n2(my + 2 * m)} ${n2(mx + 1.6 * m)},${n2(my - 0.7 * m)}" fill="none" stroke="${INK}" stroke-width="${w(1.5)}" stroke-linecap="round"/>`;
+    inner = `${cover}${eye}${mouth}`;
+  } else {
+    const eye = `<path d="M${n2(ex - 0.9 * r)},${n2(ey - 0.95 * r)} L${n2(ex + 0.9 * r)},${n2(ey)} L${n2(ex - 0.9 * r)},${n2(ey + 0.95 * r)}" fill="none" stroke="${INK}" stroke-width="${w(1.7)}" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const t = (f.beak ? 0.9 : 1.1) * m; // a small tongue, a bird's smaller still, out of its beak: a playful "bah", never rude
+    const tongue = `<path d="M${n2(mx - 1.3 * t)},${n2(my - 0.2 * t)} C${n2(mx - 1.6 * t)},${n2(my + 3.4 * t)} ${n2(mx + 2.6 * t)},${n2(my + 3.8 * t)} ${n2(mx + 2 * t)},${n2(my - 0.4 * t)} Z" fill="#ff8fb1" stroke="${INK}" stroke-width="${w(1.3)}" stroke-linejoin="round"/><path d="M${n2(mx + 0.4 * t)},${n2(my + 0.4 * t)} L${n2(mx + 0.5 * t)},${n2(my + 2 * t)}" fill="none" stroke="#e0607f" stroke-width="${w(1)}" stroke-linecap="round"/>`;
+    inner = `${cover}${eye}${tongue}`;
+  }
+  const out = svg(ab.vb, inner, cls);
+  return bottom ? out.replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ') : out;
+}
+
+/** The square a food's `foot` drawing (in the trough) takes, in its own units: drawn by its height, a flat one by 0.7
+ *  of its width, so it is wider than its square. */
+const footSide = (fr) => Math.max(fr[3] - fr[1], (fr[2] - fr[0]) * 0.7) * 1.04;
+/** How much wider than its square a food lies in the trough (foodSvg's `foot` drawing; 1 or less: it fits its square),
+ *  so a heap can space flat things (a fish, a bone, a hay bale) to never lie over each other (rules.js heapLayout). */
+export function footWide(id) {
+  const a = art(id);
+  return a ? (a[1][2] - a[1][0]) / footSide(a[1]) : 1;
+}
+/** How tall a food's `foot` drawing is without its outline (the frame holds a 1-unit outline round it; the stylesheet
+ *  draws it 3 px), as a part of its square (a fish about 0.6). */
+export function footTall(id) {
+  const a = art(id);
+  return a ? Math.min(1, (a[1][3] - a[1][1] - 2) / footSide(a[1])) : 1;
+}
+/** A food's `foot` drawing in its square, as parts of the square: { wide (its width, footWide), tall (footTall), foot
+ *  (how far above the square's bottom its drawing starts: the 0.6 margin and the outline's unit) }, so a heap can lay
+ *  each thing on the drawings below it (rules.js heapBottoms). */
+export function footBox(id) {
+  const a = art(id);
+  return a ? { wide: footWide(id), tall: footTall(id), foot: 1.6 / footSide(a[1]) } : { wide: 1, tall: 1, foot: 0 };
+}
+
 /** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle.
  *  With `foot`, what lies in the trough: standing on the square's bottom edge (on the trough's floor, never floating),
  *  and drawn by its height (about 0.9 of the square), a flat one (a bone, a hay bale) wider than its square, so a heap
@@ -41,7 +121,7 @@ export function foodSvg(id, cls = '', foot = false) {
   const h = fr[3] - fr[1];
   const cx = (fr[0] + fr[2]) / 2;
   if (foot) {
-    const s = Math.max(h, w * 0.7) * 1.04; // (its outline may reach past the square: overflow visible)
+    const s = footSide(fr); // (its outline may reach past the square: overflow visible)
     return svg([cx - s / 2, fr[3] + 0.6 - s, s, s], a[0], cls);
   }
   const s = Math.max(w, h) + 3; // a thin margin for the outline: the food as big as its card allows
@@ -69,6 +149,51 @@ export const troughFrontSvg = (long = false) => {
   const h = half(long);
   return svg(troughVb(long), G(`<path d="${face(long)}" fill="#c98a5a"/><path d="M${4 - h},-15 H${h - 4} M${6 - h},-9 H${h - 6}" fill="none" stroke="#a06e48" stroke-width="1.8"/><path d="M${-h},-20 H${h}" fill="none" stroke="#e2b07a" stroke-width="2"/><path d="${face(long)}" fill="none"/>`));
 };
+// The dog's and the cat's bowls (Mark's accept test of 27 Dec 2026): a round bowl in the trough's own box, so what lies in it lies as in the trough (its rim at y -20, a foot
+// 4.5 below it behind the front wall). Seen a little from above: the dark opening, the front wall with its light lip,
+// a round foot; the dog's blue with a bone on its front, the cat's pink with a fish. `long`: the big bowl of counting,
+// its rim BOWL_FIT.rim of the box wide (rules.js lays the heap to fit it).
+const BOWL_COL = Object.freeze({
+  dog: { body: '#7f9ccf', foot: '#5d7cb3', lip: '#b9cdee', inside: '#4a5f8f' },
+  cat: { body: '#f49ac1', foot: '#d9739f', lip: '#ffd0e2', inside: '#a9577c' },
+});
+const bowlRim = (long) => (long ? +(BOWL_FIT.rim * 61).toFixed(1) : 26);
+const bowlBase = (long) => (long ? 38 : 17);
+const bowlBody = (long, top) => {
+  const h = bowlRim(long);
+  const b = bowlBase(long);
+  const k = long ? 10 : 6;
+  return `M${-h},-20 ${top} C${h},-9 ${b + k},-2 ${b},-2 H${-b} C${-b - k},-2 ${-h},-9 ${-h},-20 Z`;
+};
+/** The rim's front half, from the left to the right through its low middle. */
+const lipFront = (long) => `A${bowlRim(long)} 3.6 0 0 0 ${bowlRim(long)},-20`;
+/** The bowl's mark on its front wall: the dog's a bone, the cat's a fish. The big bowl of counting has none: a fish on
+ *  it beside the fish to count would get in the way (both re-score reviews of 27 Dec 2026); its colour and the die sign
+ *  are enough there. */
+function bowlMark(kind, long) {
+  if (long) return '';
+  const at = 'translate(0 -9.4)';
+  if (kind === 'dog') return `<g transform="${at}" fill="#ffffff" stroke="none"><rect x="-5.6" y="-1.5" width="11.2" height="3" rx="1.2"/><circle cx="-5.8" cy="-1.6" r="1.9"/><circle cx="-5.8" cy="1.6" r="1.9"/><circle cx="5.8" cy="-1.6" r="1.9"/><circle cx="5.8" cy="1.6" r="1.9"/></g>`;
+  return `<g transform="${at}" fill="#ffffff" stroke="none"><path d="M-6.4,0 C-4,-3.6 2.6,-3.8 5,0 C2.6,3.8 -4,3.6 -6.4,0 Z M4.2,0 L8.6,-3.2 L8.6,3.2 Z"/><circle cx="-3.4" cy="-0.5" r="0.8" fill="${BOWL_COL.cat.foot}"/></g>`;
+}
+const bowlFoot = (kind, long) => {
+  const w = bowlBase(long) - 3;
+  return `<rect x="${-w}" y="-3.4" width="${2 * w}" height="3.4" rx="1.6" fill="${BOWL_COL[kind].foot}"/>`;
+};
+/** The bowl's shadow on the grass, under its foot: the meadow's tufts never poke out under the bowl. */
+const bowlShadow = (long) => `<ellipse cx="0" cy="-1.6" rx="${n2(bowlRim(long) * 0.92)}" ry="2.4" fill="#8cc978" stroke="none"/>`;
+/** The bowl's back: the shadow, the foot, the wall (for when nothing lies in it) and the dark opening, its far rim. */
+const bowlBack = (kind, long) => `${bowlShadow(long)}${bowlFoot(kind, long)}<path d="${bowlBody(long, lipFront(long))}" fill="${BOWL_COL[kind].body}"/><ellipse cx="0" cy="-20" rx="${bowlRim(long)}" ry="3.6" fill="${BOWL_COL[kind].inside}"/>`;
+/** The bowl's front wall, drawn over what lies in it: the wall up to the rim's front half, its light lip, its mark. */
+const bowlFront = (kind, long) => {
+  const h = bowlRim(long);
+  return `${bowlFoot(kind, long)}<path d="${bowlBody(long, lipFront(long))}" fill="${BOWL_COL[kind].body}"/>${bowlMark(kind, long)}<path d="M${-h + 1.6},-19.2 A${h - 1.6} 3 0 0 0 ${h - 1.6},-19.2" fill="none" stroke="${BOWL_COL[kind].lip}" stroke-width="2"/><path d="${bowlBody(long, lipFront(long))}" fill="none"/>`;
+};
+export const bowlBackSvg = (kind, long = false) => svg(troughVb(long), G(bowlBack(kind, long)));
+export const bowlFrontSvg = (kind, long = false) => svg(troughVb(long), G(bowlFront(kind, long)));
+/** A whole bowl (4-5's animal buttons): its back and front in one. */
+export const bowlSvg = (kind) => svg(troughVb(false), G(`${bowlBack(kind, false)}${bowlFront(kind, false)}`));
+
 /** Where the trough's rim and the foot of what lies in it are, as parts of the trough svg's height from its bottom
  *  (the box runs from y -25 to 1; the rim at -20; a foot 4.5 units below the rim, behind the front wall). */
 export const TROUGH_RIM = 21 / 26;
@@ -148,5 +273,5 @@ ${put('koe', 140, 90, 1.1)}${put('bak', 182, 94, 0.7)}${put('hooi', 40, 70, 0.9)
 
 /** Every drawing this game makes, for the tests. */
 export function allArt(animals, foods, units) {
-  return [tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), troughBackSvg(true), troughFrontSvg(true), farmBackdropSvg(), farmBackdropSvg({ yard: true }), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
+  return [...['dog', 'cat'].flatMap((k) => [bowlSvg(k), bowlBackSvg(k), bowlFrontSvg(k), bowlBackSvg(k, true), bowlFrontSvg(k, true)]), ...animals.flatMap((a) => [faceSvg(a, 'happy'), faceSvg(a, 'bah')]), tileSvg(), howSvg(), troughSvg(), troughBackSvg(), troughFrontSvg(), troughBackSvg(true), troughFrontSvg(true), farmBackdropSvg(), farmBackdropSvg({ yard: true }), ...[1, 2, 3, 4, 5, 6].map(countSignSvg), ...animals.map((a) => animalSvg(a)), ...foods.map((f) => foodSvg(f)), ...units.map((u) => foodSvg(u)), ...units.map((u) => foodSvg(u, '', true))];
 }

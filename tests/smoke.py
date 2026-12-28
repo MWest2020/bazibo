@@ -9701,6 +9701,203 @@ def drums_bars(browser, base, problems):
     music_bars(browser, base, problems, "drums")
 
 
+def dn_state(page):
+    return page.evaluate("window.__bubbels.drums.state()")
+
+
+def dn_listen(page, label, problems):
+    """Luister in Na-doen: the pads that light up, in order, until it stops (polled; the row's pads light one by one)."""
+    page.locator("#drums-listen").tap()
+    seen, last = [], []
+    for _ in range(200):
+        st = dn_state(page)
+        lit = st["lit"]
+        if lit and lit != last:
+            seen.extend(lit)
+        last = lit
+        if not st["listening"] and seen:
+            break
+        page.wait_for_timeout(40)
+    st = dn_state(page)
+    if st["listening"]:
+        problems.append(f"{label}: Luister never stopped")
+    return seen
+
+
+def dn_how(page, label, problems):
+    """Na-doen's how-to card (once per level and visit): it says what to do; OK closes it."""
+    if not where(page)[1] or "Luister" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: no how-to card ({where(page)})")
+        return
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+
+
+def dn_play_row(page):
+    """The row now, by real taps on its pads in order."""
+    for pad in dn_state(page)["copy"]["pads"]:
+        page.locator(f".dpad[data-pad='{pad}']").tap()
+        page.wait_for_timeout(90)
+
+
+def drums_nadoen(browser, base, problems):
+    """Drumstel › Na-doen ('drums-nadoen', the executive function proposal 3, issue #630) at 390x844 under the real CSP,
+    the full version, by real taps. Off: no Na-doen cards in the list. On: the heading and the two cards after the
+    rhythms; 4-6: a tap before Luister counts nothing, Luister lights the row's pads in order and then no glow, one wrong
+    pad (a miss: the try from the start, the row the same, the kind line), the row played back (the length stays after
+    one miss), then every row by listening and playing back to the end card (3 stars saved), the rows growing by one to
+    4 and no further; 7-10: 3 pads, one longer after a right row, then two misses make the glow show the way and the
+    next row one shorter; the background stops Luister; axe on the list, the kit and the end card; 320x568 with the bar
+    100 px or less and every pad on screen."""
+    label = "drums nadoen"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"drums-nadoen": False})
+    page.locator("#tile-drums").scroll_into_view_if_needed()
+    page.locator("#tile-drums").tap()
+    page.wait_for_timeout(250)
+    page.locator("#drums-list-btn").tap()
+    page.wait_for_timeout(200)
+    if page.locator(".drums-card[data-rhythm^='nadoen']").count():
+        problems.append(f"{label}: Na-doen cards while the flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"drums-nadoen": True})
+    page.locator("#tile-drums").scroll_into_view_if_needed()
+    page.locator("#tile-drums").tap()
+    page.wait_for_timeout(250)
+    page.locator("#drums-list-btn").tap()
+    page.wait_for_timeout(200)
+    cards = page.eval_on_selector_all(".drums-card", "els => els.map((e) => e.dataset.rhythm)")
+    if cards[-2:] != ["nadoen1", "nadoen2"]:
+        problems.append(f"{label}: the list's cards {cards}")
+    page.locator(".drums-card[data-rhythm='nadoen1']").scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "drums-nadoen-list-390x844.png"))
+    vm_axe(page, "drums-nadoen-list", problems)
+    page.locator(".drums-card[data-rhythm='nadoen1']").tap()
+    page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / "drums-nadoen-how-390x844.png"))
+    dn_how(page, label, problems)
+    st = dn_state(page)
+    if st["mode"] != "copy" or st["copy"]["length"] != 2 or st["copy"]["heard"] or page.is_visible("#drums-go") or not page.is_visible("#drums-listen"):
+        problems.append(f"{label}: Na-doen opened as {st['mode']} {st['copy']}, Begin shown {page.is_visible('#drums-go')}")
+    page.screenshot(path=str(SHOTS / "drums-nadoen-ready-390x844.png"))
+    vm_axe(page, "drums-nadoen-kit", problems)
+    row = st["copy"]["pads"]
+    page.locator(f".dpad[data-pad='{row[0]}']").tap()
+    page.wait_for_timeout(100)
+    st = dn_state(page)
+    if st["copy"]["misses"] or st["copy"]["pos"] or page.inner_text("#drums-status").strip() != "Tik eerst op Luister":
+        problems.append(f"{label}: a tap before Luister gave {st['copy']}, {page.inner_text('#drums-status')!r}")
+    seen = dn_listen(page, label, problems)
+    st = dn_state(page)
+    if seen != row or st["glow"] or not st["copy"]["heard"] or page.inner_text("#drums-status").strip() != "Nu jij! Speel ze na, in dezelfde volgorde":
+        problems.append(f"{label}: Luister lit {seen} for the row {row}; after it glow {st['glow']}, {page.inner_text('#drums-status')!r}")
+    page.screenshot(path=str(SHOTS / "drums-nadoen-turn-390x844.png"))
+    other = next(p for p in ("crash", "ride", "kick", "snare") if p not in row[:2])
+    page.locator(f".dpad[data-pad='{other}']").tap()
+    page.wait_for_timeout(120)
+    st = dn_state(page)
+    if st["copy"]["misses"] != 1 or st["copy"]["pos"] != 0 or st["copy"]["pads"] != row or st["glow"] or not page.inner_text("#drums-status").startswith("Bijna!"):
+        problems.append(f"{label}: a wrong pad gave {st['copy']}, glow {st['glow']}, {page.inner_text('#drums-status')!r}")
+    page.screenshot(path=str(SHOTS / "drums-nadoen-miss-390x844.png"))
+    dn_play_row(page)
+    st = dn_state(page)
+    if st["copy"]["row"] != 1 or st["copy"]["length"] != 2 or st["copy"]["heard"] or not page.inner_text("#drums-status").startswith("Goed onthouden!"):
+        problems.append(f"{label}: after the first row (one miss) {st['copy']}, {page.inner_text('#drums-status')!r}")
+    for r in range(1, 6):
+        if r == 2:
+            # the background stops Luister, and the row waits
+            page.locator("#drums-listen").tap()
+            page.wait_for_timeout(500)
+            page.evaluate("Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))")
+            page.wait_for_timeout(100)
+            st = dn_state(page)
+            if st["listening"] or st["lit"]:
+                problems.append(f"{label}: in the background still listening {st['listening']}, lit {st['lit']}")
+            page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        if r == 4:
+            # a quick child: the first pad tapped as soon as the row's last pad sounded (Luister still fading) counts
+            page.locator("#drums-listen").tap()
+            n = dn_state(page)["copy"]["length"]
+            if not bz_wait(page, f"window.__bubbels.drums.state().listenStep === {n - 1}", 6000):
+                problems.append(f"{label}: Luister never reached the row's last pad")
+            st = dn_state(page)
+            page.locator(f".dpad[data-pad='{st['copy']['pads'][0]}']").tap()
+            page.wait_for_timeout(90)
+            st2 = dn_state(page)
+            if st2["listening"] or st2["copy"]["pos"] != 1 or st2["copy"]["misses"] != 1:
+                problems.append(f"{label}: a quick first tap gave {st2['copy']} (listening {st2['listening']})")
+            for pad in st["copy"]["pads"][1:]:
+                page.locator(f".dpad[data-pad='{pad}']").tap()
+                page.wait_for_timeout(90)
+            continue
+        seen = dn_listen(page, label, problems)
+        if seen != dn_state(page)["copy"]["pads"]:
+            problems.append(f"{label}: row {r} Luister lit {seen}, the row is {dn_state(page)['copy']['pads']}")
+        if r == 3:
+            page.screenshot(path=str(SHOTS / "drums-nadoen-row4-390x844.png"))
+        dn_play_row(page)
+    try:
+        page.wait_for_selector("#overlay:not([hidden])", timeout=4000)
+    except Exception:
+        problems.append(f"{label}: no end card after six rows ({dn_state(page)['copy']})")
+    st = dn_state(page)
+    if st["copy"]["lengths"] != [2, 2, 3, 4, 4, 4] or page.evaluate("window.__bubbels.drums.stars()").get("nadoen1") != 3:
+        problems.append(f"{label}: the rows were {st['copy']['lengths']}, stars {page.evaluate('window.__bubbels.drums.stars()')}")
+    page.screenshot(path=str(SHOTS / "drums-nadoen-end-390x844.png"))
+    vm_axe(page, "drums-nadoen-end", problems)
+    if card_buttons(page) != ["Nog een keer", "Ritmes"]:
+        problems.append(f"{label}: the end card offers {card_buttons(page)}")
+    page.click("#ov-buttons button >> nth=1")
+    page.wait_for_timeout(200)
+    # 7-10: 3 pads, one longer after a right row; two misses: the glow shows the way, the next row one shorter
+    page.locator(".drums-card[data-rhythm='nadoen2']").tap()
+    page.wait_for_timeout(250)
+    dn_how(page, label, problems)
+    if dn_state(page)["copy"]["length"] != 3:
+        problems.append(f"{label}: 7-10 starts at {dn_state(page)['copy']['length']} pads")
+    dn_listen(page, label, problems)
+    dn_play_row(page)
+    dn_listen(page, label, problems)
+    st = dn_state(page)
+    row = st["copy"]["pads"]
+    if st["copy"]["length"] != 4:
+        problems.append(f"{label}: after a right row 7-10 has {st['copy']['length']} pads")
+    others = [p for p in ("crash", "ride", "kick", "snare", "hihat") if p != row[0]]
+    page.locator(f".dpad[data-pad='{others[0]}']").tap()
+    page.wait_for_timeout(120)
+    page.locator(f".dpad[data-pad='{others[0]}']").tap()  # the same wrong pad again: a double tap, one miss
+    page.wait_for_timeout(120)
+    if dn_state(page)["copy"]["rowMisses"] != 1:
+        problems.append(f"{label}: a double tap on a wrong pad made {dn_state(page)['copy']['rowMisses']} misses")
+    page.locator(f".dpad[data-pad='{others[1]}']").tap()
+    page.wait_for_timeout(120)
+    st = dn_state(page)
+    if not st["copy"]["help"] or st["glow"] != [row[0]] or page.inner_text("#drums-status").strip() != "Kijk: de trommel die nu komt, licht op":
+        problems.append(f"{label}: after two misses help {st['copy']['help']}, glow {st['glow']}, {page.inner_text('#drums-status')!r}")
+    page.screenshot(path=str(SHOTS / "drums-nadoen-help-390x844.png"))
+    for _ in range(len(row)):
+        page.locator(".dpad.glow").tap()
+        page.wait_for_timeout(90)
+    st = dn_state(page)
+    if st["copy"]["length"] != 3 or st["copy"]["row"] != 2:
+        problems.append(f"{label}: after two misses the next row has {st['copy']['length']} pads (row {st['copy']['row']})")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"drums-nadoen": True})
+    page.evaluate("window.__bubbels.drums.chooseCopy('nadoen2')")
+    page.wait_for_timeout(300)
+    page.screenshot(path=str(SHOTS / "drums-nadoen-how-320x568.png"))
+    dn_how(page, label + " 320", problems)
+    bar = page.locator("#drums-bar").bounding_box()
+    if not bar or bar["height"] > 100:
+        problems.append(f"{label} 320x568: the bar is {bar and round(bar['height'])} px")
+    bad = page.eval_on_selector_all(".dpad, #drums-listen", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.dataset.pad || e.id, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom)]; }).filter(([, l, t, r, b]) => l < -1 || t < -1 || r > 321 || b > 569)")
+    if bad:
+        problems.append(f"{label} 320x568: off screen {bad}")
+    page.screenshot(path=str(SHOTS / "drums-nadoen-320x568.png"))
+    bz_done(label + " 320", page, errors, foreign, problems)
+    ctx.close()
+
+
 def drums_layouts(browser, base, problems):
     """Drumstel on a small phone, an ordinary phone (in English), sideways and on desktop, free play
     and a rhythm: the pads stand like a real drum kit (never the plain grid at these sizes), every
@@ -35670,8 +35867,29 @@ def vo_drag(page, src, dst):
     page.wait_for_timeout(200)
 
 
+VO_DISH = {"hond": "bowl-dog", "kat": "bowl-cat"}
+
+
+def vo_dish_ok(page, label, problems):
+    """The dog and the cat eat from their own bowl, every other animal from the trough (Mark's accept test of 27 Dec
+    2026): on 4-5's animal buttons, and in the pen at 3-4 and 5-7 (its bowl drawn in place of the trough)."""
+    q = vo_hook(page, "state()")["q"]
+    if q["kind"] == "animal":
+        for a in q["options"]:
+            got = page.evaluate(f"(() => {{ const b = document.querySelector('#vo-options [data-zone=\"{a}\"]'); return b && [b.dataset.dish, b.querySelector('.vo-trough-art svg').innerHTML.includes('#7f9ccf'), b.querySelector('.vo-trough-art svg').innerHTML.includes('#f49ac1')]; }})()")
+            want = VO_DISH.get(a, "trough")
+            if not got or got[0] != want or got[1] != (want == "bowl-dog") or got[2] != (want == "bowl-cat"):
+                problems.append(f"{label}: {a}'s dish on its button {got}, wanted {want}")
+    else:
+        got = page.evaluate("(() => { const p = document.querySelector('#vo-scene .vo-pen'); const t = p?.querySelector('.vo-trough'); return p && [p.dataset.dish, t.classList.contains('vo-bowl'), !!t.querySelector('.vo-in')]; })()")
+        want = VO_DISH.get(q["animal"], "trough")
+        if not got or got[0] != want or got[1] != (want != "trough") or not got[2]:
+            problems.append(f"{label}: {q['animal']}'s dish in the pen {got}, wanted {want}")
+
+
 def vo_answer(page, label, problems, drag=False):
     """Answers the question now the right way by a real tap (or drag), then waits for the next one."""
+    vo_dish_ok(page, label, problems)
     st = vo_hook(page, "state()")
     q = st["q"]
     if q["kind"] == "count":
@@ -35737,6 +35955,80 @@ def farm_hits(page, sel, line_sel):
     )
 
 
+def vo_heap(page, eye=True):
+    """Dieren voeren's heap at 5-7 (the review of #627), as faults: what lies in the trough or bowl, each by its drawing
+    (`svg > g`, without its outline): nothing in the air (a thing above the front row rests on a drawing below it, its
+    foot within 4 px of that drawing's top), no fish or bone over another in its row while their tails could stay apart
+    (at most a small overlap, PITCH_MIN), never past a bowl's rim (BOWL_FIT.rim), nothing above the animal's eye, at most
+    HEAP_ROWS (3) rows; each only a drawing (no tap, aria-hidden), and the trough's own button (the one way to take one
+    out, as Eieren rapen's basket) on screen, at least 48 px, reaching over the heap, enabled only with something in it."""
+    eye_y = vo_hook(page, "eyeY()") if eye else None
+    return page.evaluate(
+        """([eyeY]) => {
+      const bad = [];
+      const t = document.querySelector('#vo-scene .vo-trough');
+      const art = t.querySelector('.vo-trough-art').getBoundingClientRect();
+      const bowl = t.classList.contains('vo-bowl');
+      const its = [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => ({ b, r: b.getBoundingClientRect(), g: b.querySelector('svg > g').getBoundingClientRect(), name: b.dataset.food + b.dataset.k }));
+      // a thing's row as layHeap lays it (its z-index, 10 + the row)
+      const rowOf = (t) => Number(t.b.style.zIndex) - 10;
+      const nrows = new Set(its.map(rowOf)).size;
+      if (nrows > 3) bad.push(`${nrows} rows`);
+      for (const i of its) {
+        const row = rowOf(i);
+        if (row > 0) {
+          // (a thing's span: its drawing or its button, whichever is wider)
+          const span = (t) => [Math.min(t.g.left, t.r.left), Math.max(t.g.right, t.r.right)];
+          const below = its.filter((o) => rowOf(o) < row && Math.min(span(o)[1], span(i)[1]) - Math.max(span(o)[0], span(i)[0]) > 0.5);
+          const gaps = below.map((o) => o.g.top - i.g.bottom);
+          if (!gaps.some((d) => d <= 4)) bad.push(`${i.name} in row ${row} hangs ${Math.round(Math.min(...gaps))} px in the air`);
+        }
+        for (const o of its) if (o !== i && rowOf(o) === row && o.r.left > i.r.left && i.g.right - o.g.left > 0.2 * i.g.width) bad.push(`${i.name} over ${o.name}`);
+        if (bowl) {
+          const half = (art.width * 0.9) / 2, mid = art.left + art.width / 2;
+          if (i.g.left < mid - half - 2 || i.g.right > mid + half + 2) bad.push(`${i.name} past the bowl's rim`);
+        }
+        if (eyeY != null && i.g.top < eyeY - 1) bad.push(`${i.name} above the animal's eye`);
+        // only a drawing: no tap, no name (the trough's button takes one out)
+        if (getComputedStyle(i.b).pointerEvents !== 'none' || i.b.getAttribute('aria-hidden') !== 'true' || !i.b.disabled) bad.push(`${i.name}: not only a drawing`);
+      }
+      // the trough's (or bowl's) own button: on screen, at least 48 px, over the heap, enabled while something is in it
+      const take = document.querySelector('#vo-scene .vo-take');
+      const tr = take?.getBoundingClientRect();
+      if (!take) bad.push('no trough button');
+      else {
+        if (tr.width < 47.5 || tr.height < 47.5 || tr.left < -1 || tr.top < -1 || tr.right > innerWidth + 1 || tr.bottom > innerHeight + 1) bad.push(`the trough button ${Math.round(tr.left)},${Math.round(tr.top)} ${Math.round(tr.width)}x${Math.round(tr.height)}`);
+        if (take.disabled !== !its.length) bad.push(`the trough button ${take.disabled ? 'disabled' : 'enabled'} with ${its.length} in it`);
+        for (const i of its) if (i.g.top < tr.top - 2) bad.push(`${i.name} above the trough button's reach`);
+      }
+      return bad;
+    }""",
+        [eye_y],
+    )
+
+
+def vo_take_out(page, label, problems):
+    """The trough's (or bowl's) button takes the last one put in out by a real tap, and Enter on it the next one; then
+    both go back in (so the heap is as it was)."""
+    st = vo_hook(page, "state()")
+    if len(st["trough"]) < 2:
+        return
+    page.locator("#vo-scene .vo-take").tap()
+    page.wait_for_timeout(80)
+    after = vo_hook(page, "state()")["trough"]
+    if after != st["trough"][:-1]:
+        problems.append(f"{label}: a tap on the trough took {st['trough']} to {after}")
+    page.locator("#vo-scene .vo-take").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(80)
+    after2 = vo_hook(page, "state()")["trough"]
+    if after2 != st["trough"][:-2]:
+        problems.append(f"{label}: Enter on the trough took {after} to {after2}")
+    for k in st["trough"][-2:]:
+        vo_hook(page, f"unit({k})")
+    page.wait_for_timeout(80)
+
+
 def voeren_layouts(browser, base, problems):
     """Dieren voeren on 390x844, 320x568, 568x320 and 844x390 (the review of #615): 3-4, 4-5, and 5-7 with the trough
     empty, with 6 and with everything from the pile (11) in it; every button a whole 48 px square on screen, nothing
@@ -35745,7 +36037,7 @@ def voeren_layouts(browser, base, problems):
     for w, h in FARM_SIZES:
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"voeren": True})
         tag = f"{w}x{h}"
-        sel = "#vo-options button, #vo-scene .vo-in .vo-unit, #vo-done:not([hidden])"
+        sel = "#vo-options button, #vo-done:not([hidden]), #vo-scene .vo-take:not(:disabled)"
         for rid in ("t1-2", "t2-2"):
             page.evaluate(f"window.__bubbels.voeren.start('{rid}')")
             page.wait_for_timeout(200)
@@ -35754,6 +36046,11 @@ def voeren_layouts(browser, base, problems):
                 page.wait_for_timeout(120)
             for bad in farm_hits(page, sel + ", #vo-scene .vo-card", "#vo-say"):
                 problems.append(f"{label} {tag} {rid}: {bad}")
+            if rid == "t2-2":
+                # every animal big in the farm keeps its mouth left of the food card (never touching it)
+                for a, (mouth, card) in (vo_hook(page, "reactMouths()") or {}).items():
+                    if mouth > card - 2:
+                        problems.append(f"{label} {tag}: the big {a}'s mouth at {round(mouth)} touches the card at {round(card)}")
             page.screenshot(path=str(SHOTS / f"voeren-{rid}-{tag}.png"))
         page.evaluate("window.__bubbels.voeren.start('t3-2')")
         page.wait_for_timeout(200)
@@ -35770,11 +36067,59 @@ def voeren_layouts(browser, base, problems):
                     vo_hook(page, f"unit({k})")
                     st = vo_hook(page, "state()")
             page.wait_for_timeout(150)
-            for bad in farm_hits(page, sel, "#vo-say"):
+            for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page, eye=False):
                 problems.append(f"{label} {tag} t3 {want} in the trough: {bad}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 problems.append(f"{label} {tag}: sideways scroll")
             page.screenshot(path=str(SHOTS / f"voeren-t3-{want}in-{tag}.png"))
+        # the cat's bowl at 5-7 (t3-1's second question, 3 fish): one row, side by side (heapLayout), and vo_heap
+        page.evaluate("window.__bubbels.voeren.start('t3-1')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        vo_answer(page, f"{label} {tag} t3-1", problems)
+        q = vo_hook(page, "state()")["q"]
+        put = 0
+        for k, u in enumerate(q["pile"]):
+            if u == q["unit"] and put < q["n"]:
+                vo_hook(page, f"unit({k})")
+                put += 1
+        page.wait_for_timeout(150)
+        over = page.evaluate("""(() => { const rs = [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => [b.getBoundingClientRect(), b.querySelector('svg > g').getBoundingClientRect()]);
+          const rows = new Set(rs.map(([r]) => Math.round(r.bottom)));
+          let bad = 0;
+          for (const [i, [r, g]] of rs.entries()) for (const [r2, g2] of rs.slice(i + 1)) if (Math.round(r.bottom) === Math.round(r2.bottom) && Math.min(g.right, g2.right) - Math.max(g.left, g2.left) > 1) bad++;
+          return [rs.length, rows.size, bad]; })()""")
+        if q["animal"] != "kat":
+            problems.append(f"{label} {tag}: t3-1's second question is not the cat ({q['animal']})")
+        for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page):
+            problems.append(f"{label} {tag} the cat's bowl: {bad}")
+        if over[1] != 1:
+            problems.append(f"{label} {tag}: the cat's {over[0]} fish lie in {over[1]} rows (one row fits)")
+        page.screenshot(path=str(SHOTS / f"voeren-t3-catbowl-{tag}.png"))
+        # the dog's bowl at 5-7 (t3-5's third question: 6 to give, 11 in the pile) with everything in it
+        page.evaluate("window.__bubbels.voeren.start('t3-5')")
+        page.wait_for_timeout(200)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(120)
+        for _ in range(2):
+            vo_answer(page, f"{label} {tag} t3-5", problems)
+        q = vo_hook(page, "state()")["q"]
+        if q["animal"] != "hond" or page.locator("#vo-scene .vo-trough.vo-bowl-dog").count() != 1:
+            problems.append(f"{label} {tag}: t3-5's third question is not the dog at its bowl ({q['animal']})")
+        for k in range(len(q["pile"])):
+            vo_hook(page, f"unit({k})")
+        page.wait_for_timeout(150)
+        for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page):
+            problems.append(f"{label} {tag} the dog's bowl, {len(q['pile'])} in it: {bad}")
+        vo_take_out(page, f"{label} {tag} the dog's bowl", problems)
+        heap = page.evaluate("""(() => { const t = document.querySelector('#vo-scene .vo-trough').getBoundingClientRect(); const pen = document.querySelector('#vo-scene .vo-pen').getBoundingClientRect();
+          return [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => b.getBoundingClientRect()).filter((r) => r.left < t.left - 1 || r.right > t.right + 1 || r.top < pen.top - 1).length; })()""")
+        if heap:
+            problems.append(f"{label} {tag}: {heap} things outside the dog's bowl or above the pen")
+        page.screenshot(path=str(SHOTS / f"voeren-t3-bowl-{tag}.png"))
         ctx.close()
 
 
@@ -35878,7 +36223,54 @@ def voeren_flow(browser, base, problems):
         page.wait_for_timeout(150)
     page.screenshot(path=str(SHOTS / "voeren-t2-390x844.png"))
     vm_axe(page, "voeren-t2", problems)
-    vo_answer(page, label + " t2", problems, drag=True)
+    # 4-5 (Mark's accept test of 27 Dec 2026): an animal that does not eat it pulls a mild "nee, dank je" face (the food
+    # stays), the right one eats it, glad (the food flies to its mouth); the line says both
+    vo_dish_ok(page, label + " t2", problems)
+    st = vo_hook(page, "state()")
+    wrong = [o for o in st["q"]["options"] if o != st["right"]][0]
+    page.locator(f"#vo-options .vo-animal-btn[data-zone='{wrong}']").tap()
+    page.wait_for_timeout(200)
+    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{wrong}"]'); const c = document.querySelector('#vo-scene .vo-card');
+      const big = document.querySelector('#vo-scene .vo-react.bah');
+      return [b.classList.contains('bah'), !!b.querySelector('.vo-face svg'), b.disabled, !c.classList.contains('given') && getComputedStyle(c).visibility === 'visible', document.querySelectorAll('.vo-bite').length,
+        big?.dataset.animal, !!big?.querySelector('.vo-face svg')?.innerHTML.includes('#ff8fb1'), (big?.getBoundingClientRect().width || 0) > 2.5 * b.querySelector('.vo-animal-art').getBoundingClientRect().width / 1.6]; }})()""")
+    if got != [True, True, True, True, 0, wrong, True, True]:
+        problems.append(f"{label} t2: a wrong animal gave [bah, face on its button, quiet, the food stays, no flying food, big in the farm, its tongue, big] {got}")
+    # the focus ring marks the tapped animal or nothing: after a tap no other option shows one (data-quiet); a key shows it
+    ring = page.evaluate("(() => { const a = document.activeElement; return !a || a === document.body ? 'none' : getComputedStyle(a).outlineStyle; })()")
+    if ring != "none":
+        problems.append(f"{label} t2: after a tap a focus ring shows on {page.evaluate('document.activeElement.className')} ({ring})")
+    say = page.inner_text("#vo-say").strip()
+    if "dank je" not in say:
+        problems.append(f"{label} t2: the line after a wrong animal: {say!r}")
+    page.screenshot(path=str(SHOTS / "voeren-t2-bah-390x844.png"))
+    vo_drag(page, "#vo-scene .vo-card", f"#vo-options .vo-animal-btn[data-zone='{st['right']}']")
+    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{st['right']}"]'); const big = document.querySelector('#vo-scene .vo-react');
+      return [b.classList.contains('eat'), !!b.querySelector('.vo-face .vo-chew'), document.querySelectorAll('#vo-scene .vo-bite').length, document.querySelector('#vo-scene .vo-card').classList.contains('given'),
+        big?.classList.contains('eat'), big?.dataset.animal, !!big?.querySelector('.vo-face .vo-chew'), document.querySelectorAll('#vo-scene .vo-react').length]; }})()""")
+    if got != [True, True, 1, True, True, st['right'], True, 1]:
+        problems.append(f"{label} t2: the right animal gave [eat, glad face on its button, flying food, card given, big and eating in the farm, which, its chewing face, only one] {got}")
+    say = page.inner_text("#vo-say").strip()
+    if "smult" not in say:
+        problems.append(f"{label} t2: the line after the right animal: {say!r}")
+    page.screenshot(path=str(SHOTS / "voeren-t2-eat-390x844.png"))
+    page.wait_for_timeout(1100)
+    if page.locator("#vo-scene .vo-bite").count():
+        problems.append(f"{label} t2: the food still flies after its bites")
+    if not vo_hook(page, "state()")["waiting"]:
+        problems.append(f"{label} t2: the right animal was not taken")
+    if not page.locator("#vo-scene .vo-react.eat .vo-face svg").count():
+        problems.append(f"{label} t2: the glad face is not held after the bites")
+    vo_hook(page, "next()")
+    page.wait_for_timeout(120)
+    # keyboard play: Tab brings the ring back
+    page.keyboard.press("Tab")
+    page.wait_for_timeout(60)
+    ring = page.evaluate("(() => { const a = document.activeElement; return [a.closest('#screen-voeren') ? 'in' : 'out', getComputedStyle(a).outlineStyle, a.hasAttribute('data-quiet')]; })()")
+    if ring[0] == "in" and (ring[1] == "none" or ring[2]):
+        problems.append(f"{label} t2: no focus ring for the keyboard {ring}")
+    vo_hook(page, "state()")
+    page.wait_for_timeout(120)
     for _ in range(5):
         if not vo_answer(page, label + " t2", problems):
             break
@@ -35904,10 +36296,12 @@ def voeren_flow(browser, base, problems):
     st2 = vo_hook(page, "state()")
     if st2["mistakes"] != 1 or st2["waiting"] or not page.inner_text("#vo-say").strip():
         problems.append(f"{label}: Klaar too early gave {st2}")
-    page.locator(f"#vo-scene .vo-in .vo-unit[data-k='{first}']").tap()  # out again
+    page.locator("#vo-scene .vo-take").tap()  # the trough's button: the last one out again
     page.wait_for_timeout(100)
     if vo_hook(page, "state()")["trough"]:
-        problems.append(f"{label}: a tap in the trough did not take it out")
+        problems.append(f"{label}: a tap on the trough did not take it out")
+    if not page.locator("#vo-scene .vo-take").is_disabled():
+        problems.append(f"{label}: the empty trough's button can still be pressed")
     for _ in range(6):
         if not vo_answer(page, label + " t3", problems):
             break
@@ -35915,6 +36309,34 @@ def voeren_flow(browser, base, problems):
     if not where(page)[1]:
         problems.append(f"{label}: no end card after t3-1")
     bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    # reduced motion: the end at once (the glad face, the food gone, nothing flies, chews or shakes); the line says it
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"voeren": True})
+    page.emulate_media(reduced_motion="reduce")
+    page.evaluate("window.__bubbels.voeren.start('t2-1')")
+    page.wait_for_timeout(250)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+    st = vo_hook(page, "state()")
+    wrong = [o for o in st["q"]["options"] if o != st["right"]][0]
+    page.locator(f"#vo-options .vo-animal-btn[data-zone='{wrong}']").tap()
+    page.wait_for_timeout(80)
+    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{wrong}"]'); const a = b.querySelector('.vo-animal-art');
+      return [b.classList.contains('bah'), !!b.querySelector('.vo-face svg'), getComputedStyle(a).animationName, getComputedStyle(a).opacity]; }})()""")
+    if got != [True, True, "none", "0.45"]:
+        problems.append(f"{label} reduced motion: a wrong animal gave [bah, face, no shake, quiet at once] {got}")
+    page.locator(f"#vo-options .vo-animal-btn[data-zone='{st['right']}']").tap()
+    page.wait_for_timeout(80)
+    got = page.evaluate(f"""(() => {{ const b = document.querySelector('#vo-options [data-zone="{st['right']}"]'); const m = b.querySelector('.vo-face .vo-chew'); const big = document.querySelector('#vo-scene .vo-react');
+      return [b.classList.contains('eat'), !!m, m && getComputedStyle(m).animationName, document.querySelectorAll('.vo-bite').length, getComputedStyle(document.querySelector('#vo-scene .vo-card')).visibility,
+        big?.classList.contains('eat'), big && getComputedStyle(big).animationName, big && getComputedStyle(big).opacity]; }})()""")
+    if got != [True, True, "none", 0, "hidden", True, "none", "1"]:
+        problems.append(f"{label} reduced motion: the right animal gave [eat, glad face, no chewing, no flying food, food gone, big and glad, still, at once] {got}")
+    if "smult" not in page.inner_text("#vo-say"):
+        problems.append(f"{label} reduced motion: the line {page.inner_text('#vo-say')!r}")
+    page.screenshot(path=str(SHOTS / "voeren-t2-still-390x844.png"))
+    bz_done(label + " still", page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"voeren": True})
     for rid in ("t1-2", "t2-2", "t3-2"):
@@ -36081,6 +36503,119 @@ def eieren_flow(browser, base, problems):
         page.screenshot(path=str(SHOTS / f"eieren-{rid}-320x568.png"))
     ctx.close()
     eieren_layouts(browser, base, problems)
+
+
+def eieren_wissel(browser, base, problems):
+    """Eieren rapen › Wissel ('eieren-wissel', the executive function proposal 1, issue #630) at 390x844 under the real
+    CSP, the full version. Off: the menu has no Wissel row. On: its row of six rounds after the other three; t4-1 after
+    its how-to card: one egg into the wrong basket before the switch (counted), the right one by a real drag, the rest
+    by tap-tap; the hen's card; after it one egg by the old rule (its colour's place: not counted, the hen's line, no
+    star lost) and every egg by its dots to the end card (2 stars: the one mistake before the switch); axe on both halves
+    and the card; 320x568 with every egg and basket on screen in both halves."""
+    label = "eieren wissel"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": False})
+    page.locator("#tile-eieren").scroll_into_view_if_needed()
+    page.locator("#tile-eieren").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#eieren-menu .eg-grid[data-tier='t4']").count():
+        problems.append(f"{label}: a Wissel row while its flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": True})
+    page.locator("#tile-eieren").scroll_into_view_if_needed()
+    page.locator("#tile-eieren").tap()
+    page.wait_for_timeout(250)
+    tiers = page.eval_on_selector_all("#eieren-menu .eg-grid", "els => els.map((e) => e.dataset.tier)")
+    if tiers != ["t1", "t2", "t3", "t4"] or page.locator("#eieren-menu .eg-grid[data-tier='t4'] .level-cell").count() != 6:
+        problems.append(f"{label}: the menu's rows {tiers}")
+    page.locator("#eieren-menu .eg-grid[data-tier='t4']").scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "eieren-wissel-menu-390x844.png"))
+    page.locator("#eieren-menu .level-cell[data-round='t4-1']").tap()
+    page.wait_for_timeout(250)
+    if "kaartje" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: the how-to card does not announce the switch: {page.inner_text('#ov-text')!r}")
+    page.screenshot(path=str(SHOTS / "eieren-wissel-how-390x844.png"))
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    st = eg_hook(page, "state()")
+    if st["kind"] != "switch" or st["half"] != 0 or st["baskets"] != st["round"]["colours"]:
+        problems.append(f"{label}: t4-1 started as {st['kind']} half {st['half']} with {st['baskets']}")
+    page.screenshot(path=str(SHOTS / "eieren-wissel-colour-390x844.png"))
+    vm_axe(page, "eieren-wissel-colour", problems)
+    eggs, baskets = st["eggs"], st["baskets"]
+    wrong = [b for b in baskets if b != eggs[0]][0]
+    eg_sort_one(page, 0, wrong)
+    st2 = eg_hook(page, "state()")
+    if st2["mistakes"] != 1 or st2["at"][0] is not None or page.inner_text("#eg-say").strip() != "Dit ei past daar niet. Kijk naar de kleur.":
+        problems.append(f"{label}: a wrong basket before the switch gave {st2['mistakes']} mistakes, {page.inner_text('#eg-say')!r}")
+    page.locator("#eg-nest .eg-egg[data-k='0']").tap()  # put it down again
+    page.wait_for_timeout(80)
+    eg_sort_one(page, 0, eggs[0], drag=True)
+    for k in range(1, len(eggs)):
+        eg_sort_one(page, k, eggs[k])
+    page.wait_for_timeout(1200)
+    if not where(page)[1] or page.inner_text("#ov-title").strip() != "De kip heeft een kaartje!":
+        problems.append(f"{label}: no hen's card after the colour half ({where(page)}, {eg_hook(page, 'state()')['half']})")
+    page.screenshot(path=str(SHOTS / "eieren-wissel-card-390x844.png"))
+    vm_axe(page, "eieren-wissel-card", problems)
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(200)
+    if not page.evaluate("!!document.activeElement?.matches('#eg-nest .eg-egg')"):
+        problems.append(f"{label}: after the hen's card the focus is on {page.evaluate('document.activeElement?.outerHTML?.slice(0, 80)')}")
+    st = eg_hook(page, "state()")
+    want = [f"d{n}" for n in st["round"]["dots"]]
+    names = page.eval_on_selector_all("#eg-baskets .eg-basket .eg-name", "els => els.map((e) => e.textContent)")
+    if st["half"] != 1 or st["baskets"] != want or any("stip" not in n for n in names) or page.inner_text("#eg-say").strip() != "Doe elk ei in het mandje met evenveel stippen.":
+        problems.append(f"{label}: after the card half {st['half']}, baskets {st['baskets']} {names}, {page.inner_text('#eg-say')!r}")
+    page.screenshot(path=str(SHOTS / "eieren-wissel-dots-390x844.png"))
+    vm_axe(page, "eieren-wissel-dots", problems)
+    # one egg by the old rule (where its colour went): free the first time, the hen's line
+    looks = st["round"]["halves"][1]["looks"]
+    colours = st["round"]["colours"]
+    old = lambda k: st["baskets"][colours.index(looks[k]["colour"])]
+    k1 = next(k for k in range(len(looks)) if old(k) != st["eggs"][k])
+    eg_sort_one(page, k1, old(k1))
+    st3 = eg_hook(page, "state()")
+    if st3["mistakes"] != 1 or not st3["graceUsed"] or st3["at"][k1] is not None or page.inner_text("#eg-say").strip() != "De kip zegt: nu tellen we de stippen. Kijk naar de stippen op het mandje.":
+        problems.append(f"{label}: the old rule after the switch gave {st3['mistakes']} mistakes, grace {st3['graceUsed']}, {page.inner_text('#eg-say')!r}")
+    page.screenshot(path=str(SHOTS / "eieren-wissel-grace-390x844.png"))
+    page.locator(f"#eg-nest .eg-egg[data-k='{k1}']").tap()  # put it down again
+    page.wait_for_timeout(80)
+    for k in range(len(looks)):
+        eg_sort_one(page, k, st["eggs"][k])
+    page.wait_for_timeout(1200)
+    if not where(page)[1] or eg_hook(page, "stars()").get("t4-1") != 2:
+        problems.append(f"{label}: after t4-1 card {where(page)}, stars {eg_hook(page, 'stars()')}")
+    bad_dots = page.eval_on_selector_all("#eg-dots .klok-dot.bad", "els => els.length")
+    if bad_dots != 1:  # only the counted mistake before the switch; the free try after it keeps a good dot
+        problems.append(f"{label}: {bad_dots} miss dots after t4-1 (want 1)")
+    page.screenshot(path=str(SHOTS / "eieren-wissel-end-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True, "eieren-wissel": True})
+    page.evaluate("window.__bubbels.eieren.start('t4-2')")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(120)
+    for half in (0, 1):
+        bad = page.eval_on_selector_all("#eg-nest .eg-egg, #eg-baskets .eg-basket", "els => els.map((e) => { const r = e.getBoundingClientRect(); return [e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(r.width), Math.round(r.height)]; }).filter(([, l, t, r, b, w, h]) => l < -1 || t < -1 || r > 321 || b > 569 || w < 44 || h < 44)")
+        if bad:
+            problems.append(f"{label} 320x568 half {half}: {bad}")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} 320x568 half {half}: sideways scroll")
+        page.screenshot(path=str(SHOTS / f"eieren-wissel-{half}-320x568.png"))
+        if half == 0:
+            st = eg_hook(page, "state()")
+            for k in range(len(st["eggs"])):
+                eg_sort_one(page, k, st["eggs"][k])
+            page.wait_for_timeout(1200)
+            if not where(page)[1]:
+                problems.append(f"{label} 320x568: no hen's card")
+            page.screenshot(path=str(SHOTS / "eieren-wissel-card-320x568.png"))
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(200)
+    bz_done(label + " 320", page, errors, foreign, problems)
+    ctx.close()
 
 
 def wb_hook(page, js):
@@ -39734,7 +40269,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "verschillen-layouts": (verschillen_layouts,),
          "verschillen-grey": (verschillen_grey,),
          "piano": (piano_flow, piano_layouts, piano_big, piano_bars),
-         "drums": (drums_flow, drums_layouts, drums_bars),
+         "drums": (drums_flow, drums_layouts, drums_bars, drums_nadoen), "drums-nadoen": (drums_nadoen,),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
          "tekenles": (tekenles_hidden, tekenles_flow, tekenles_layouts),
@@ -39801,7 +40336,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow, eieren_wissel), "eieren-wissel": (eieren_wissel,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -40077,6 +40612,7 @@ FULL_RUN = [
     ("speelplek_boerderij", speelplek_boerderij),
     ("voeren_flow", voeren_flow),
     ("eieren_flow", eieren_flow),
+    ("eieren_wissel", eieren_wissel),
     ("moestuin_flow", moestuin_flow),
     ("ms_end_cards", ms_end_cards),
     ("trekker_flow", trekker_flow),
@@ -40178,6 +40714,7 @@ FULL_RUN = [
     # selectable by name (PARTS) but missing from the full run until the shards (9 Dec 2026)
     ("piano_bars", piano_bars),
     ("drums_bars", drums_bars),
+    ("drums_nadoen", drums_nadoen),
     ("winkel_money", winkel_money),
     ("winkel_money_layouts", winkel_money_layouts),
     ("tuintje_playtest_hidden", tuintje_playtest_hidden),

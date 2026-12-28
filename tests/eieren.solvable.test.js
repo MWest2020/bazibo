@@ -31,3 +31,28 @@ test('every menu round of every tier can be finished', () => {
 test('400 seeds per tier: every generated round can be finished', () => {
   for (const tier of TIER_IDS) for (let seed = 1; seed <= 400; seed++) assert.ok(play(makeRound({ tier, seed })));
 });
+
+// Wissel (flag 'eieren-wissel'): a child who tries the baskets in turn sorts both halves, before and after the switch.
+import { WISSEL, makeSwitchRound, startSwitch, dropSwitch, switchRule, switchDone } from '../web/games/eieren/rules.js';
+
+function playSwitch(round) {
+  let sw = startSwitch(round);
+  for (const h of [0, 1]) {
+    round.halves[h].eggs.forEach((_, k) => {
+      for (const b of round.halves[h].baskets) {
+        const r = dropSwitch(round, sw, k, b);
+        if (r.again && !r.right) continue;
+        sw = r.sw;
+        if (r.right) return;
+      }
+      assert.fail(`half ${h}, egg ${k} found no basket`);
+    });
+    if (h === 0) sw = switchRule(round, sw);
+  }
+  return switchDone(sw);
+}
+
+test('Wissel: every menu round and 400 generated rounds can be finished, before and after the switch', () => {
+  for (let r = 1; r <= ROUNDS_PER_TIER; r++) assert.ok(playSwitch(fixedRound(`${WISSEL}-${r}`)));
+  for (let seed = 1; seed <= 400; seed++) assert.ok(playSwitch(makeSwitchRound(seed)));
+});

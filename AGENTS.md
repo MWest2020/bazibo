@@ -232,8 +232,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   hidden cards or the pile). One child's hidden cards are never shown to the next (the pass card; a
   drawn card is not named in the status). A thinking computer never freezes the screen (a worker, or
   `PAGE_NODES` on the page).
-- No care mechanics: no needs, hunger, moods, reminders or streaks. Nothing is ever eaten, hurt or
-  "dies" (Bagh-Chal's goats hop off and sleep, Ganzenbord's 58 is "lost in the woods").
+- No care mechanics: no needs, hunger, moods, reminders or streaks. Nothing alive is ever eaten, hurt or
+  "dies" (Bagh-Chal's goats hop off and sleep, Ganzenbord's 58 is "lost in the woods"). The one food eaten on screen:
+  Dieren voeren's 4-5, where the right animal eats its own food, glad (Mark's accept test of 27 Dec 2026).
 - Beweegdisco: only safe moves (no headstands, rolls, chairs, equipment or partners); no score, stars,
   timer on screen or competition.
 - Food and facts: Keukentje has no amounts, brands, allergies or diets and never calls food good,
