@@ -102,6 +102,7 @@ export function castArt(who, x, y) {
   if (who === 'kip') return art.hen(x, y, 90);
   if (who === 'goudei') return art.egg(x, y, 76);
   if (who === 'bonen') return art.beanHeap(x, y);
+  if (who === 'appels') return [[-90, -40], [0, -62], [92, -36], [-48, 38], [50, 44]].map(([dx, dy]) => art.apple(x + dx, y + dy, 50)).join(''); // the apple tree keeps its apples on the page after
   if (who === 'nest') return art.nest(x, y, 310);
   if (who === 'reus') return art.giantAwake(x, y, 0.85) + art.cloudBank(x, y + 6);
   if (who === 'reusslaap') return art.giantAsleep(x, y, 1.1); // in his own bed
@@ -174,11 +175,13 @@ export function createBoek(shell, { onLeave, locked, offer }) {
   function sceneSvg(n) {
     const pg = pageOf(n);
     const q = b.qs[n - 1];
-    let s = castOf(pg.cast) + castOf(pg.castBy?.[b.tier]);
+    const cast = castOf(pg.cast) + castOf(pg.castBy?.[b.tier]);
+    let s = pg.hide ? '' : cast; // on a hiding page the cast stands in front of the hiding places (the wolf before the wardrobe's door)
     if (pg.hide && (q.kind === 'tel' || q.kind === 'rest')) {
       // the counted kids hide: each looks out of one of the picture's hiding places
       hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}`, size: PEEK_SIZE[q.thing] || 1, hole: sp.hole, n: k + 1 })));
-    } else s += thingsArt(pg, q);
+      s += cast;
+    } else s += (pg.hide ? cast : '') + thingsArt(pg, q);
     if (q.kind === 'klok' && q.at) {
       const [x, y, r] = q.at;
       s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question

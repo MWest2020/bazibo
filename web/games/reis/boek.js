@@ -85,11 +85,11 @@ const GEITJES = Object.freeze([
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 3 }),
   page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 5, 8, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 5], area(250, 330, 510, 165)) }, { key: 4, floor: 512, cast: ['wolfraam@118,748'] }),
   page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 5, floor: 472, cast: ['wolfmeel@205,712', 'geitje1@470,722', 'geitje3@590,728'] }),
-  page('g-room', { t1: tel('geitje', 2, 4, HIDE), t2: rest('geitje', 7, 2, 4, HIDE), t3: zoek('geitje', 4) }, { key: 6, hide: true, cast: ['wolfbinnen@80,748'] }),
+  page('g-room', { t1: tel('geitje', 2, 4, HIDE), t2: rest('geitje', 7, 2, 4, HIDE), t3: zoek('geitje', 4) }, { key: 6, hide: true, cast: ['wolf@912,748'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, peek: true, cast: ['wolfdik@480,746'] }),
   page('g-tree', { t1: tel('appel', 2, 6, CROWN), t2: tel('appel', 5, 10, CROWN), t3: rijen('appel', [2, 3], [3, 5], CROWN) }, { key: 8, cast: ['wolfvol@610,690'] }),
   page('g-door', { t1: letter('mand', tel('bloem', 2, 5, LAWN)), t2: spel('mand', tel('bloem', 3, 6, LAWN)), t3: spel('markt', tel('bloem', 4, 7, LAWN)) }, { key: 9, cast: ['geitje6@370,724', 'moederl@620,726'] }),
-  page('g-tree', { t1: tel('geitje', 2, 6, OUT), t2: rest('geitje', 6, 1, 5, OUT), t3: keer('geitje', 2, 6, [2, 5], OUT) }, { key: 10, cast: ['moederschaar@560,650', 'wolfopen@480,668'] }),
+  page('g-tree', { t1: tel('geitje', 2, 6, OUT), t2: rest('geitje', 6, 1, 5, OUT), t3: keer('geitje', 2, 6, [2, 5], OUT) }, { key: 10, cast: ['appels@260,225', 'moederschaar@560,650', 'wolfopen@480,668'] }),
   page('g-well', { t1: tel('geitje', 7, 7, DANCE), t2: som(['geitje', 'kip'], [7, 7], [2, 4], DANCE), t3: keer('geitje', 7, 7, [2, 5], DANCE) }, { key: 11, cast: ['moeder@100,722', 'wolfput@800,578'] }),
 ]);
 
@@ -144,7 +144,7 @@ export const SCENES = Object.freeze({
     spots: Object.freeze([spot('bed', 590, 400, 300, 270, [730, 494, 'bed']), spot('tafel', 288, 478, 196, 152, [385, 622, 'under']), spot('kast', 160, 262, 172, 325, [208, 563, 'in'], false, [178, 287, 60, 278]), spot('gordijn', 490, 190, 130, 390, [569, 505, 'left'])]),
   }),
   'b-giantroom': Object.freeze({ clock: Object.freeze([268, 232, 114]) }),
-  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 20, 430, 150, 225, [102, 598, 'right']), spot('wolk', 520, 440, 170, 130, [600, 530, 'top'], true), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
+  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 110, 590, 190, 130, [200, 700, 'top'], true), spot('wolk', 520, 440, 170, 130, [600, 530, 'top'], true), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
   'b-morning': Object.freeze({ spots: Object.freeze([spot('huis', 50, 360, 300, 270), spot('appelboom', 350, 300, 165, 330), spot('staak', 550, 10, 290, 700)]) }),
 });
 /** How big whoever hides is drawn (boek-art.js peeker's `size`): the same kid, hen and wolf as on the other pages. */

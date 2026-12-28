@@ -472,8 +472,8 @@ export function nest(x, y, w = 300) {
   // seen a little from above, deep enough for two rows of eggs: (x, y) is where the front row lies
   return (
     shadow(x, y + 12, rx * 1.02, 14) +
-    `<ellipse cx="${x}" cy="${y - ry + 16}" rx="${rx}" ry="${ry}" fill="#e9c46a" stroke="${INK}" stroke-width="${LINE}"/>` +
-    `<ellipse cx="${x}" cy="${y - ry + 10}" rx="${r2(rx * 0.88)}" ry="${r2(ry * 0.8)}" fill="#f6dd9a"/>` +
+    `<ellipse cx="${x}" cy="${y - ry + 16}" rx="${rx}" ry="${ry}" fill="#c98a5a" stroke="${INK}" stroke-width="${LINE}"/>` +
+    `<ellipse cx="${x}" cy="${y - ry + 10}" rx="${r2(rx * 0.88)}" ry="${r2(ry * 0.8)}" fill="#a06e48"/>` +
     `<path d="M${x - rx + 12} ${y - ry + 20}q10 16 26 22M${x + rx - 12} ${y - ry + 20}q-10 16 -26 22M${x - 20} ${y + 12}h40" fill="none" stroke="#b97f0a" stroke-width="3" stroke-linecap="round"/>`
   );
 }
