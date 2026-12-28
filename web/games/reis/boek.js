@@ -52,7 +52,9 @@ const meten = (step, min, max, box) => ({ kind: 'meten', step, min, max, box });
  * A page: its picture, its question per age, and what the picture needs to know to draw things where they belong:
  * `cast` (who stands where: 'who@x,y', the point their feet touch), `floor` (the y of the surface the counted things
  * stand on: a table top, the earth of the flower box; the front row stands on it, a row behind a little further back),
- * `hide` (the counted kids are hiding: they look out of the picture's hiding places instead of standing in a row).
+ * `hide` (the counted kids are hiding: they look out of the picture's hiding places instead of standing in a row),
+ * `castBy` (who is there besides, per age: the story's own people when that age counts something else). A question
+ * may carry a `key` of its own: the words of another page (the oldest count mother's coins on the last page).
  */
 const page = (img, q, extra = {}) => Object.freeze({ img, q: Object.freeze(q), ...extra });
 // `key`: the number of the page's words (reis.boek.<book>.p<key>): since the round of 28 Dec 2026 a book has fewer
@@ -62,62 +64,60 @@ const page = (img, q, extra = {}) => Object.freeze({ img, q: Object.freeze(q), .
 // ---------- De wolf en de zeven geitjes (Grimm, public domain; our gentle retelling) ----------
 const GRASS = area(300, 545, 660, 190);
 const GEITJES = Object.freeze([
-  page('g-meadow', { t1: tel('geitje', 3, 7, GRASS), t2: som(['geitje', 'kip'], [3, 7], [2, 5], GRASS), t3: rijen('kip', [2, 3], [3, 6], GRASS) }, { key: 1, cast: ['moeder@150,705'] }),
+  page('g-meadow', { t1: tel('geitje', 3, 7, GRASS), t2: som(['geitje', 'kip'], [3, 7], [2, 5], GRASS), t3: rijen('kip', [2, 3], [3, 6], GRASS) }, { key: 1, cast: ['moeder@150,705'], castBy: { t3: ['geitje0@300,532', 'geitje1@395,532', 'geitje2@490,532', 'geitje3@585,532', 'geitje4@680,532', 'geitje5@775,532', 'geitje6@870,532'] } }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 2, clock: true, cast: ['moeder@330,725'] }),
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 4 }),
   page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 5, 8, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 5], area(250, 330, 510, 165)) }, { key: 5, floor: 512, cast: ['wolfraam@118,748'] }),
   page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 6, floor: 472, cast: ['wolfmeel@250,705'] }),
   page('g-room', { t1: tel('geitje', 1, 4, area(170, 610, 460, 130)), t2: tel('geitje', 3, 5, area(170, 610, 460, 130)), t3: zoek('geitje', 5) }, { key: 7, hide: true, cast: ['wolf@905,745'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 8, clock: true, peek: true }),
-  page('g-home', { t1: tel('geitje', 7, 7, area(300, 575, 640, 150)), t2: som(['geitje', 'kip'], [7, 7], [2, 6], area(250, 560, 730, 170)), t3: klok('t4') }, { key: 11, clock: 'small', cast: ['moeder@140,705', 'wolfweg@915,520'] }),
+  page('g-home', { t1: tel('geitje', 7, 7, area(300, 575, 640, 150)), t2: som(['geitje', 'kip'], [7, 7], [2, 6], area(250, 560, 730, 170)), t3: { ...geld([1, 2, 5], 4, 7, area(330, 610, 420, 110)), key: 10 } }, { key: 11, cast: ['moeder@140,705', 'wolfweg@915,520'], castBy: { t3: ['geitje0@300,600', 'geitje1@395,575', 'geitje2@490,600', 'geitje3@585,575', 'geitje4@680,600', 'geitje5@775,575', 'geitje6@860,610'] } }),
 ]);
 
 // ---------- Punt en de bonenstaak (the English folk tale, Jack and the Beanstalk, with Punt) ----------
-const JAR = area(198, 400, 124, 140);
+const JAR = area(198, 440, 124, 100);
 const MARKET = area(315, 470, 370, 112);
 const SOIL = area(360, 585, 440, 90);
-const CLOTH = area(215, 440, 590, 112);
+const CLOTH = area(215, 468, 590, 84);
 const BONEN = Object.freeze([
   page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: geld([1, 2], 2, 4, JAR), t3: geld([1, 2, 5], 3, 4, JAR) }, { key: 1, floor: 548, cast: ['punt@520,738', 'koe@715,742'] }),
   page('b-market', { t1: tel('boon', 3, 6, MARKET), t2: som(['boon', 'boon'], [2, 5], [2, 5], MARKET), t3: rijen('boon', [2, 2], [3, 5], MARKET) }, { key: 2, floor: 580, cast: ['punt@150,735', 'koe@855,742'] }),
-  page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 3 }),
-  page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(50, 30, 480, 210)), t3: rijen('vogel', [2, 3], [3, 6], area(50, 30, 480, 210)) }, { key: 5, cast: ['punt@440,738'] }),
+  page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 3, cast: ['punt@150,738'] }),
+  page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(50, 30, 480, 210)), t3: rijen('vogel', [2, 2], [3, 5], area(50, 30, 480, 210)) }, { key: 5, cast: ['punt@440,738'] }),
   page('b-climb', { t1: meten(1, 2, 6, area(900, 50, 40, 640)), t2: meten(2, 2, 6, area(900, 50, 40, 640)), t3: meten(5, 3, 9, area(900, 50, 40, 640)) }, { key: 6 }),
   page('b-clouds', { t1: zoek('kip', 3), t2: zoek('kip', 4), t3: zoek('kip', 4) }, { key: 7 }),
   page('b-giantroom', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 10, clock: true, cast: ['reusslaap@330,640'] }),
   page('b-waydown', { t1: letter('reus', tel('vogel', 2, 5, area(60, 500, 880, 150))), t2: spel('reus', tel('vogel', 3, 8, area(60, 500, 880, 150))), t3: spel('kasteel', tel('vogel', 4, 10, area(60, 500, 880, 150))) }, { key: 11, cast: ['puntklein@505,455', 'reus@790,215'] }),
-  page('b-home', { t1: tel('ei', 1, 3, CLOTH), t2: som(['ei', 'munt'], [1, 3], [3, 5], CLOTH), t3: geld([1, 2, 5], 5, 7, CLOTH) }, { key: 12, floor: 560, cast: ['punt@120,738'] }),
+  page('b-home', { t1: tel('ei', 1, 3, CLOTH), t2: som(['ei', 'munt'], [1, 3], [3, 5], CLOTH), t3: geld([1, 2, 5], 5, 7, CLOTH) }, { key: 12, floor: 560, cast: ['punt@120,738'], castBy: { t3: ['goudei@502,432'] } }),
 ]);
 
 export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN });
 export const PAGE_COUNT = Object.freeze({ geitjes: GEITJES.length, bonen: BONEN.length });
 /** Who stands on each book's cover and on its last picture (the end page): 'who@x,y' as a page's `cast`. */
 export const COVERS = Object.freeze({
-  geitjes: Object.freeze({ img: 'g-cover', cast: Object.freeze(['wolfkijkt@140,385', 'moeder@560,710', 'geitje0@330,700', 'geitje1@760,665', 'geitje2@880,725']) }),
+  geitjes: Object.freeze({ img: 'g-cover', cast: Object.freeze(['wolfloert@70,640', 'moeder@560,710', 'geitje0@330,700', 'geitje1@760,665', 'geitje2@880,725']) }),
   bonen: Object.freeze({ img: 'b-cover', cast: Object.freeze(['punt@170,738']) }),
 });
 export const ENDS = Object.freeze({
-  geitjes: Object.freeze({ img: 'g-home', cast: Object.freeze(['moeder@150,690', 'geitje0@300,690', 'geitje1@400,630', 'geitje2@500,690', 'geitje3@600,630', 'geitje4@700,690', 'geitje5@800,630', 'geitje6@900,690']) }),
+  geitjes: Object.freeze({ img: 'g-home', cast: Object.freeze(['moeder@150,665', 'geitje0@300,660', 'geitje1@400,610', 'geitje2@500,660', 'geitje3@600,610', 'geitje4@700,660', 'geitje5@800,610', 'geitje6@900,660']) }),
   bonen: Object.freeze({ img: 'b-home', cast: Object.freeze(['punt@120,690', 'kip@880,690', 'goudei@502,432']) }),
 });
 
 /**
  * What each background shows, measured on the pictures: its clock ([x, y, r]: the painted blank face; with `rim` there
- * is none painted and the whole clock is drawn), a looking glass beside a small clock (`zoom`), its hiding places.
+ * is none painted and the whole clock is drawn; `mini`: a little painted face that shows the same time), its hiding places.
  */
 export const SCENES = Object.freeze({
   'g-door': Object.freeze({ spots: Object.freeze([spot('ton', 230, 462, 150, 230), spot('struik', 625, 462, 190, 200), spot('boom', 30, 150, 150, 560, [144, 340, 'right']), spot('muur', 835, 355, 165, 300)]) }),
-  // a small painted clock gets a looking glass beside it (`zoom`), so the hands can be read on a phone
   'g-room': Object.freeze({
     // a wall clock of its own beside the door (drawn whole); the tall clock's little face shows the same time
     clock: Object.freeze([266, 262, 104]),
     rim: true,
     mini: Object.freeze([905, 280, 33]),
-    spots: Object.freeze([spot('bed', 600, 400, 280, 270, [735, 402, 'top']), spot('tafel', 294, 494, 186, 140, [338, 496, 'top']), spot('kast', 160, 432, 175, 160), spot('gordijn', 575, 190, 90, 260, [612, 330, 'right']), spot('deur', 30, 190, 120, 460, [142, 400, 'right'])]),
+    spots: Object.freeze([spot('bed', 600, 400, 280, 270, [775, 402, 'top']), spot('tafel', 294, 494, 186, 140, [338, 496, 'top']), spot('kast', 160, 432, 175, 160), spot('gordijn', 575, 190, 90, 260, [612, 330, 'right']), spot('deur', 30, 190, 120, 460, [142, 290, 'right'])]),
   }),
-  'g-home': Object.freeze({ clock: Object.freeze([578, 350, 18]), rim: true, zoom: Object.freeze([350, 250, 92]) }),
   'b-giantroom': Object.freeze({ clock: Object.freeze([268, 230, 112]) }),
-  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 430, 145, 200, [72, 436, 'top']), spot('wolk', 80, 160, 180, 110, [165, 172, 'top'], true), spot('toren', 545, 300, 110, 240, [573, 450, 'left']), spot('poort', 690, 470, 120, 120, [746, 578, 'top'], true)]) }),
+  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 430, 145, 200, [72, 436, 'top']), spot('wolk', 80, 160, 180, 110, [165, 172, 'top'], true), spot('toren', 545, 300, 110, 240, [573, 450, 'left']), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
   'b-morning': Object.freeze({ spots: Object.freeze([spot('huis', 50, 340, 290, 340), spot('appelboom', 350, 300, 170, 340), spot('staak', 540, 10, 300, 700)]) }),
 });
 
@@ -165,6 +165,15 @@ export function placed(pg, q) {
     for (const it of items) it.y = flip - it.y;
     const low = Math.max(...items.map((it) => it.y + footOf(it.thing) * size));
     for (const it of items) it.y += pg.floor - low;
+    // a row behind that is not full lies in the middle, behind the others (never alone at the table's edge)
+    const frontY = Math.max(...items.map((it) => it.y));
+    const front = items.filter((it) => frontY - it.y < size * 0.4);
+    const back = items.filter((it) => frontY - it.y >= size * 0.4);
+    if (back.length && back.length < front.length && q.kind !== 'rijen') {
+      const mid = (list) => (Math.min(...list.map((it) => it.x)) + Math.max(...list.map((it) => it.x))) / 2;
+      const shift = Math.round(mid(front) - mid(back));
+      for (const it of back) it.x += shift;
+    }
   }
   if (!pg.floor && stands && q.kind !== 'rijen') {
     // on the grass a short row behind stands between the ones in front, never head to foot
@@ -182,9 +191,11 @@ export function placed(pg, q) {
     if (row > 0 && step && last.length < xs.length) for (const it of last) it.x += Math.round(step / 2);
   }
   if (pg.floor && items[0].thing === 'bloem') {
-    // the flowers of a row behind stand a little to the side, so every stem is seen
+    // the flowers of a row behind stand between the ones in front, so every stem is seen
     const front = Math.max(...items.map((it) => it.y));
-    for (const it of items) if (front - it.y > size * 0.3) it.x += Math.round(size * 0.2);
+    const xs = [...new Set(items.map((it) => it.x))].sort((a, c) => a - c);
+    const step = xs.length > 1 ? xs[1] - xs[0] : size;
+    for (const it of items) if (front - it.y > size * 0.3) it.x += Math.round(step / 2); // half a place: its whole stem down to the earth
   }
   for (const it of items) it.y = Math.round(it.y);
   return items.sort((a, b) => a.y - b.y || a.i - b.i);
@@ -219,7 +230,7 @@ export function pageQuestion(pg, tier, lang, rand, scene = {}) {
   const q = pg.q[tier];
   // spelling only where the words are plain a-z (SPELL_LANGS); elsewhere the page's other question (`alt`)
   if ((q.kind === 'letter' || q.kind === 'spel') && !SPELL_LANGS.includes(lang)) return { ...question(q.alt, rand, scene), alt: true };
-  return question(q, rand, scene);
+  return { ...question(q, rand, scene), ...(q.key ? { key: q.key } : {}) };
 }
 function question(q, rand, scene) {
   if (q.kind === 'tel') {
@@ -241,7 +252,7 @@ function question(q, rand, scene) {
   if (q.kind === 'klok') {
     const t = randomTime(q.tier, rand);
     const wrong = answerOptions(t, q.tier, rand, 'nl').map((o) => o.t).filter((x) => !sameFace(x, t));
-    return { kind: 'klok', time: t, answer: t, options: shuffle([t, ...shuffle(wrong, rand).slice(0, 2)], rand), at: scene.clock || q.at, rim: !!scene.rim, zoom: scene.zoom || null, mini: scene.mini || null };
+    return { kind: 'klok', time: t, answer: t, options: shuffle([t, ...shuffle(wrong, rand).slice(0, 2)], rand), at: scene.clock || q.at, rim: !!scene.rim, mini: scene.mini || null };
   }
   if (q.kind === 'zoek') {
     const spots = (scene.spots || []).slice(0, q.spots);

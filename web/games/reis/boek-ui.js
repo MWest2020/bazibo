@@ -62,7 +62,7 @@ export function castArt(who, x, y) {
   if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true, k: 0.95 });
   if (who === 'wolfslaap') return art.wolfAsleep(x, y, 0.95);
   if (who === 'wolfweg') return art.wolfRun(x, y, 0.55, true);
-  if (who === 'wolfkijkt') return art.peeker('wolf', x, y, { side: 'right', id: 'rb-cast-peek' });
+  if (who === 'wolfloert') return art.wolf(x, y, { flip: true, k: 0.62 }); // on the cover: the whole wolf, by the tree, looking at the house
   if (who === 'punt') return art.shadow(x, y - 4, 48) + friend('punt', x, y, 190);
   if (who === 'puntklein') return friend('punt', x, y, 140); // holding on to the beanstalk, high up
   if (who === 'koe') return art.shadow(x, y - 2, 96) + `<g transform="translate(${x} ${y}) scale(2.4)">${FARM_ART.koe}</g>`;
@@ -135,22 +135,24 @@ export function createBoek(shell, { onLeave, locked, offer }) {
   function sceneSvg(n) {
     const pg = pageOf(n);
     const q = b.qs[n - 1];
-    let s = castOf(pg.cast);
+    let s = castOf(pg.cast) + castOf(pg.castBy?.[b.tier]);
     if (pg.hide && q.kind === 'tel') {
       // the counted kids hide: each looks out of one of the picture's hiding places
-      hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}` })));
+      hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}`, size: 0.8 })));
     } else s += thingsArt(pg, q);
     if (q.kind === 'klok' && q.at) {
       const [x, y, r] = q.at;
       s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question
       if (q.mini) s += art.wallClock(q.mini[0], q.mini[1], q.mini[2], q.time, { bare: true }); // the tall clock tells the same time
-      if (q.zoom) s += art.lens(q.zoom[0], q.zoom[1], q.zoom[2], x, y, q.time); // the same clock, big, in a looking glass
     }
     if (q.kind === 'zoek') {
       const sp = q.spots.find((p) => p.id === q.answer);
       if (sp) {
-        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3' }); // over the cast: a hider never sits under another drawing
-        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 16, { outline: true, k: 0.42 }); // a little cloud in front: an edge to hide behind
+        // over the cast: a hider never sits under another drawing. Behind a cloud without an outline: a little more of
+        // the head, and a little outlined cloud that lies over the cut
+        const low = sp.puff ? 24 : 0;
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1] + low, { side: sp.peek[2], ears: b.tier === 't3' });
+        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + low + 8, { outline: true, k: 0.42 });
       }
     }
     if (q.kind === 'meten') {
@@ -224,7 +226,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       $('#rb-text').textContent = t(`reis.boek.${b.book}.p${pg.key}`);
       buildOptions(q);
     }
-    const qKey = q.alt ? `reis.boek.${b.book}.p${pg.key}.alt` : `reis.boek.${b.book}.p${pg.key}.${tier}`;
+    const qKey = q.alt ? `reis.boek.${b.book}.p${pg.key}.alt` : `reis.boek.${b.book}.p${q.key || pg.key}.${tier}`; // a question may bring another page's words
     const words = t(qKey, { ...(q.vars || {}) });
     if (!b.hint && $('#rb-q').dataset.words !== words) {
       const qEl = $('#rb-q');

@@ -120,7 +120,7 @@ test('every background with a clock or places to look is measured; the words of 
       const k = pg.q[tier].kind;
       if (k === 'klok') assert.ok(SCENES[pg.img]?.clock, `${pg.img}: where is its clock?`);
       if (k === 'zoek' || k === 'hoogst') assert.ok(SCENES[pg.img]?.spots?.length >= pg.q[tier].spots, `${pg.img}: its places`);
-      for (const l of LANGS) assert.ok(T[l][`reis.boek.${book}.p${pg.key}.${tier}`], `${l} ${book} p${pg.key} ${tier}`);
+      for (const l of LANGS) assert.ok(T[l][`reis.boek.${book}.p${pg.q[tier].key || pg.key}.${tier}`], `${l} ${book} p${pg.q[tier].key || pg.key} ${tier}`);
       if (pg.q[tier].alt) for (const l of LANGS) assert.ok(T[l][`reis.boek.${book}.p${pg.key}.alt`], `${l} ${book} p${pg.key} alt`);
       if (pg.q[tier].word) for (const l of SPELL_LANGS) assert.match(T[l][`reis.boek.word.${pg.q[tier].word}`], /^[a-z]+$/, `${l} word ${pg.q[tier].word}: a-z only`);
     }
@@ -142,12 +142,13 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['moeder', 'geitje', 'wolf', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfkijkt', 'punt', 'puntklein', 'koe', 'kip', 'goudei', 'reus', 'reusslaap'];
+const CAST = ['moeder', 'geitje', 'wolf', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfloert', 'punt', 'puntklein', 'koe', 'kip', 'goudei', 'reus', 'reusslaap'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  const byAge = BOOK_IDS.flatMap((id) => BOOKS[id].flatMap((pg) => Object.values(pg.castBy || {})));
   for (const who of CAST) assert.ok(src.includes(`who === '${who}'`) || src.includes(`who.startsWith('${who}')`), `castArt draws no ${who}`);
-  const lists = [...BOOK_IDS.flatMap((id) => BOOKS[id].map((pg) => pg.cast || [])), ...BOOK_IDS.flatMap((id) => [COVERS[id].cast, ENDS[id].cast])];
+  const lists = [...BOOK_IDS.flatMap((id) => BOOKS[id].map((pg) => pg.cast || [])), ...BOOK_IDS.flatMap((id) => [COVERS[id].cast, ENDS[id].cast]), ...byAge];
   for (const list of lists) for (const c of list) {
     const m = /^([a-z0-9]+)@(-?\d+),(-?\d+)$/.exec(c);
     assert.ok(m, c);
@@ -209,7 +210,7 @@ test('places to hide: whoever hides looks out over a top edge or past a side, in
     assert.equal(typeof sp.puff, 'boolean');
     assert.ok(px >= 40 && px <= 960 && py >= 100, `${img} ${sp.id}: the face would be cut off by the picture's edge`);
   }
-  for (const sc of Object.values(SCENES)) if (sc.clock) assert.ok(sc.clock[2] >= 60 || sc.zoom, 'a small clock has a looking glass');
+  for (const sc of Object.values(SCENES)) if (sc.clock) assert.ok(sc.clock[2] >= 90, 'a clock to read is big: never a looking glass over the picture');
 });
 
 test('the books\' own drawings: one outline (the pictures\' navy), no styles (the CSP), no ids but a clip, never NaN', () => {
@@ -218,7 +219,7 @@ test('the books\' own drawings: one outline (the pictures\' navy), no styles (th
     wolfReach: art.wolf(100, 700, { flip: true, reach: [120, -260] }), bird: art.bird(100, 100, 60), birdSits: art.bird(100, 100, 60, { sits: true }), flower: art.flower(100, 500, 80, 1, 420), apple: art.apple(100, 100, 50), egg: art.egg(100, 100, 50),
     bean: art.bean(100, 100, 50, 2), coin: art.coin(100, 100, 50, '2'), hen: art.hen(100, 600), giantAsleep: art.giantAsleep(300, 600), giantAwake: art.giantAwake(300, 300), cloudBank: art.cloudBank(300, 300, { outline: true }),
     peekTop: art.peeker('wolf', 300, 300), peekSide: art.peeker('geitje', 300, 300, { side: 'left', ears: true }), peekHen: art.peeker('kip', 300, 300, { side: 'right' }), inClock: art.inClock(900, 400),
-    wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), lens: art.lens(300, 300, 90, 600, 320, 75), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
+    wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
   };
   for (const [name, svg] of Object.entries(drawn)) {
     assert.ok(svg.length > 100, name);
@@ -256,5 +257,11 @@ test('a page where the counted kids hide: as many faces as the answer, each at a
     assert.equal(where.length, q.answer, `${id} ${tier} ${seed}: ${where.length} faces for ${q.answer}`);
     assert.equal(new Set(where.map((sp) => sp.id)).size, where.length);
     assert.ok(q.answer <= SCENES[pg.img].spots.length);
+    // no two faces touch (the re-review of 28 Dec 2026: three heads were one white clump): their boxes at the size drawn (0.8)
+    const box = (sp) => { const [x, y, side] = sp.peek; return side === 'top' ? [x - 76, y - 60, x + 76, y] : side === 'right' ? [x, y - 62, x + 80, y + 62] : [x - 80, y - 62, x, y + 62]; };
+    for (let a = 0; a < where.length; a++) for (let c = a + 1; c < where.length; c++) {
+      const [p1, p2] = [box(where[a]), box(where[c])];
+      assert.ok(p1[2] <= p2[0] || p2[2] <= p1[0] || p1[3] <= p2[1] || p2[3] <= p1[1], `${id} ${tier}: the faces at ${where[a].id} and ${where[c].id} overlap`);
+    }
   }
 });

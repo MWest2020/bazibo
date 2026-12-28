@@ -69,7 +69,8 @@ shutters and a flower box, a plank base, a picket fence and a vegetable patch of
 - Whoever hides looks out from behind the thing: over its top edge or past its side, cut off cleanly at that edge
   (`peeker()`): never a loose head or paw.
 - A clock painted on a page keeps its painted rim: only its face and hands are drawn (`wallClock(..., { bare })`); a
-  small one gets a looking glass with the same hands. The short orange hand is the hours, the long blue one the minutes,
+  clock to read is always big (the room has a wall clock of its own; the tall clock's little face shows the same
+  time): never a looking glass over the picture. The hands end inside the ring of numbers. The short orange hand is the hours, the long blue one the minutes,
   as in Klok kijken.
 - Farm animals from the farm games (the cow) are used as they are; the app's friend Punt as in every game.
 

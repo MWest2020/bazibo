@@ -36,8 +36,8 @@ full version). Off: the map stories above.
   and the title on a plate (`COVERS`); the end card is the last picture with everyone in it and the stars (mistakes
   only) on a ribbon (`ENDS`). `--rb-room` in `reis.css` gives each kind of question the room it needs.
 - **The questions** (`boek.js`, pure and seeded): counting things drawn in the picture, sums of two kinds, rows to
-  multiply, the clock in the picture (whole hours, half hours, five minutes; a small painted clock gets a magnified
-  one beside it), seek and find (who hides at one of the named places: tap it in the picture; every place is a button
+  multiply, the clock in the picture (whole hours, half hours, five minutes; always a big clock, its hands inside the ring of
+  numbers), seek and find (who hides at one of the named places: tap it in the picture; every place is a button
   with its name for screen readers), which is the highest, the first letter or the whole word from letter tiles, coins
   (euros) and a ruler (steps of 1, 2 or 5 metres). Ages 3-5: count, find, whole hours, first letters; 6-7: higher
   counts, half hours, short words, sums; 8-10: five minutes, longer words, rows, money.
@@ -64,8 +64,8 @@ full version). Off: the map stories above.
   characters) is drawn over them in code, so the answers are always right and change every reading. Provenance: the
   prompts in `tools/reis-boek-prompts.txt` (the polish round's pictures are edits of the first ones with reference
   pictures, two or three candidates each), the processing in `tools/reis-boek-images.py` (cut, scale, the palette).
-- **Measured places** per picture (`SCENES` in `boek.js`, in a 1000x750 space): the painted clock's face, its looking
-  glass, the hiding places and where the hider looks out.
+- **Measured places** per picture (`SCENES` in `boek.js`, in a 1000x750 space): the clock, the hiding places (each button
+  holds the face that looks out) and where the hider looks out.
 - **Saved:** stars per book and age (`boek-<book>-<tier>`), as the map stories.
 - **Tests:** `tests/reis-boek.test.js` (every page, age, language and 300 seeds: one right answer among different
   choices, the picture holding exactly what is asked, the clock on its age's grid, the backgrounds and prompts present,

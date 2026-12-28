@@ -295,8 +295,8 @@ function henHead(k) {
 /** Whoever hides at a seek page, seen from the front, looking out from behind something: over its top edge at
  *  (x, y) (`side` 'top': the ears or the comb and the eyes), or past its left or right edge (half a face). With `ears`
  *  less of it shows (the oldest look harder). The rest is behind the thing: it is cut off at the edge. */
-export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek' } = {}) {
-  const k = 1;
+export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', size = 1 } = {}) {
+  const k = size;
   const round = 'M-52 0Q-52 -50 0 -50Q52 -50 52 0Q52 46 0 46Q-52 46 -52 0Z';
   const face = (fill) => `<path d="${round}" fill="${fill}" ${pen(k)}/>`;
   const eyes = eye(-20, -6, 7.5) + eye(20, -6, 7.5);
@@ -312,12 +312,12 @@ export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek' }
           face(WHITE) + eyes + `<path d="M-7 12q7 -3 14 0q-3 8 -7 8t-7 -8z" fill="#ef8fa3" ${thin(k)}/>` + `<circle cx="-30" cy="14" r="8" fill="${PINK}" opacity="0.8"/><circle cx="30" cy="14" r="8" fill="${PINK}" opacity="0.8"/>`;
   if (side === 'top') {
     const over = ears ? 28 : 52; // how much of the head is over the edge
-    return `<defs><clipPath id="${id}"><rect x="${x - 120}" y="${y - 140}" width="240" height="140"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${y + 50 - over})">${head}</g></g>`;
+    return `<defs><clipPath id="${id}"><rect x="${x - 120}" y="${y - 140}" width="240" height="140"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${r2(y + (50 - over) * k)}) scale(${k})">${head}</g></g>`;
   }
   const out = ears ? 34 : 58; // how far the face comes past the edge
   const dir = side === 'right' ? 1 : -1;
   const clip = side === 'right' ? `x="${x}" width="160"` : `x="${x - 160}" width="160"`;
-  return `<defs><clipPath id="${id}"><rect ${clip} y="${y - 110}" height="220"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x + dir * (out - 52)} ${y}) rotate(${dir * 12})">${head}</g></g>`;
+  return `<defs><clipPath id="${id}"><rect ${clip} y="${y - 110}" height="220"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${r2(x + dir * (out - 52) * k)} ${y}) rotate(${dir * 12}) scale(${k})">${head}</g></g>`;
 }
 
 /** The youngest kid in the tall clock's case at (x, y): the case's door is open on its dark inside, and a little
@@ -423,26 +423,10 @@ export function wallClock(x, y, r, t, { ring = '#c98a5a', bare = false } = {}) {
   const b =
     (bare ? `<circle r="100" fill="#fffaf0"/>` : `<circle r="100" fill="${ring}" ${pen(k)}/><circle r="86" fill="#fffaf0" ${pen(k, 3.4)}/>`) +
     (r < 45 && bare ? '' : marks) + // a tiny painted clock: only its hands (the looking glass shows the numbers)
-    hand(minuteAngle(t), R * 0.86, R * 0.08, '#3b82f6') +
-    hand(hourAngle(t), R * 0.55, R * 0.115, '#ff7a3d') +
+    hand(minuteAngle(t), R * (r < 45 && bare ? 0.86 : 0.62), R * 0.08, '#3b82f6') + // inside the ring of numbers: a hand never hides one
+    hand(hourAngle(t), R * (r < 45 && bare ? 0.55 : 0.42), R * 0.115, '#ff7a3d') +
     `<circle r="${r2(R * 0.09)}" fill="#ffc531" stroke="${INK}" stroke-width="${r2(Math.min(3, 3 / k))}"/>`;
   return at(x, y, k, b);
-}
-/** A looking glass at (zx, zy) with radius `zr` that shows the small clock at (x, y) big: its handle points at it. */
-export function lens(zx, zy, zr, x, y, t) {
-  const d = Math.hypot(x - zx, y - zy) || 1;
-  const ux = (x - zx) / d;
-  const uy = (y - zy) / d;
-  const h0 = [zx + ux * zr * 1.08, zy + uy * zr * 1.08];
-  const h1 = [zx + ux * (d - 34), zy + uy * (d - 34)]; // the handle ends at the little clock
-  const line = `M${r2(h0[0])} ${r2(h0[1])}L${r2(h1[0])} ${r2(h1[1])}`;
-  return (
-    shadow(zx + 8, zy + 10, zr * 1.1, zr * 1.1) +
-    `<path d="${line}" fill="none" stroke="${INK}" stroke-width="${r2(zr * 0.2 + 2 * LINE)}" stroke-linecap="round"/><path d="${line}" fill="none" stroke="#c98a5a" stroke-width="${r2(zr * 0.2)}" stroke-linecap="round"/>` +
-    `<circle cx="${zx}" cy="${zy}" r="${r2(zr * 1.1)}" fill="#ffd166" stroke="${INK}" stroke-width="${LINE}"/>` +
-    wallClock(zx, zy, zr * 0.98, t, { bare: true }) +
-    `<circle cx="${zx}" cy="${zy}" r="${r2(zr * 0.98)}" fill="none" stroke="${INK}" stroke-width="3.4"/>`
-  );
 }
 /** The same clock as a picture of its own (an answer to tap), in a box of 220. */
 export function clockFace(t) {
