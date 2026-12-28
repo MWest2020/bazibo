@@ -15,18 +15,23 @@ no recordings.
   with the pads lighting up.
 - **Na-doen / Copy me** (flag `drums-nadoen`, `'test'` since 28 Dec 2026; the [executive function
   guideline](../reference/executive-function.md#pattern-repeat), proposal 3, issue #630): two cards under the rhythms,
-  4-6 (rows of 2 to 4 pads, starting at 2) and 7-10 (3 to 6, starting at 3). "Luister" plays a row of pads one by one at
+  4-6 (rows of 2 to 4 pads, starting at 2, from five pads that look and sound far apart: crash, high tom, snare, floor
+  tom, kick) and 7-10 (3 to 6, starting at 3, from all eight). A how-to card (read by Voorlezen) opens the first round
+  of each level per visit (memory only). "Luister" plays a row of pads one by one at
   one calm pace (800 ms apart for 4-6, 650 ms for 7-10), each lighting up and named in a hidden live region for screen
-  readers; then the child plays it back from memory with no glow. Only the order counts, never the timing: the rules
+  readers; then the child plays it back from memory with no glow. The row counts as heard only once its last pad has
+  sounded (a Luister cut short leaves nothing to play back), and from that moment a tap is the child's first, even
+  while the last light still fades, so a quick child never loses a tap. Only the order counts, never the timing: the rules
   (`createCopy` in `kit.js`) take no clock at all (tested). The right pad bounces and fills a place in the strip (the
   strip shows only how many pads, never which); another pad is a miss and the try starts again from the first pad, the
   row the same, with "Bijna! Begin opnieuw, of luister nog eens" (never "wrong", no sound but the drum's own). "Luister"
-  can be pressed again at any moment and never counts. After two misses on a row the glow shows the way. A row played
+  can be pressed again at any moment and never counts. After two misses on a row the glow shows the way (the glowing
+  drum is named in the hidden live line too). A row played
   back without a miss makes the next one a pad longer, two misses one shorter, always within the level's range; the
   length lives only in that round's memory and is never saved (a new round starts at the start length). Six rows a
   round; stars by misses only (`nadoenStars`: 0-1 three, 2-4 two, more one), saved under `nadoen1` / `nadoen2` like a
-  rhythm's. A row never has the same pad twice in a row; a second tap on the pad just played counts nothing. Full
-  version. Off: no such cards.
+  rhythm's. A row never has the same pad twice in a row; a second tap on the pad just played, or just missed, counts
+  nothing. Luister after the last row never cancels the end card. Full version. Off: no such cards.
 - Free: free play and the first rhythm of each level (the rock beat for 4-6 and for 7-10). The full
   version adds the other rhythms.
 - Saved under `games.drums`: stars per rhythm played to the end (only ever raised), and per Na-doen card.

@@ -72,6 +72,8 @@
 .dstep.now .dglyph { width: 32px; height: 32px; }
 .dstep.now.two .dglyph { width: 22px; height: 22px; }
 /* Na-doen (flag 'drums-nadoen'): an empty place per pad of the row, filled as it is played; never which pad */
+.drums-how { display: block; width: 180px; max-width: 60vw; margin: 0 auto; }
+.drums-how svg { display: block; width: 100%; height: auto; }
 .dstep.copy { width: 22px; height: 22px; margin: 0 3px; border-radius: 999px; border: 2px dashed var(--ink-soft); box-sizing: border-box; }
 .dstep.copy.past { opacity: 1; transform: none; background: var(--gold); border-style: solid; border-color: var(--ink); }
 .dstep.copy.now { width: 30px; height: 30px; border-style: solid; border-color: var(--ink); }

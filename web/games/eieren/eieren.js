@@ -4,9 +4,10 @@
 //   4    the same with three baskets.
 //   4-5  one basket at a time with a sign of 2 to 5 dots: put that many eggs in, then Klaar.
 //   3-5  Wissel (flag 'eieren-wissel', 'test'): first by colour, then the hen shows a card and the same baskets take
-//        the eggs by their number of dots; the first wrong drop after the switch costs no star (rules.js).
+//        the eggs by their number of dots; the first drop by the old rule after the switch costs no star (rules.js).
 // An egg is dragged to a basket, or tapped (it is picked: a ring) and then the basket tapped. In its own basket it
-// stays; in another one it goes back with a kind line, and after two tries its basket glows. Never "wrong", no timers,
+// stays; in another one it goes back with a kind line, and after two tries its basket glows (with three baskets; with
+// two the one left is its own). Never "wrong", no timers,
 // nothing spoken (Voorlezen reads the line when a grown-up turned it on).
 //
 // The rounds and a move are pure (rules.js), the drawings in art.js. Saved (games.eieren): stars per round (only ever
@@ -398,7 +399,8 @@ export function createEieren(shell) {
     else g.st = r.st;
     const st = sst();
     if (r.right) {
-      g.results.push(st.tries[k].length === 0);
+      // the free try after Wissel's switch leaves a good dot: it cost nothing
+      g.results.push(st.tries[k].length === 0 || (sw && g.sw.half === 1 && g.sw.graceK === k && st.tries[k].length === 1));
       g.picked = null;
       const n = dotsOf(kind);
       g.line = () => (!sw ? t('eieren.yes', { kind: kindName(kind) }) : n === null ? t('eieren.w.yesColour') : n === 1 ? t('eieren.w.yesDots1') : t('eieren.w.yesDots', { d: n }));
@@ -412,7 +414,7 @@ export function createEieren(shell) {
     } else {
       g.picked = k;
       // Wissel: the first wrong drop after the switch is free, and the hen says it kindly (never "wrong")
-      const why = !sw ? 'eieren.no' : g.sw.half === 0 ? 'eieren.w.noColour' : r.grace ? 'eieren.w.grace' : 'eieren.w.noDots';
+      const why = !sw ? 'eieren.no' : g.sw.half === 0 ? 'eieren.w.noColour' : r.oldRule ? 'eieren.w.grace' : 'eieren.w.noDots';
       g.line = () => r.help ? t('eieren.lookGlow') : t(why);
       if (!r.grace) sfx.boop();
       render();
@@ -444,6 +446,8 @@ export function createEieren(shell) {
             g.picked = null;
             g.line = null;
             build();
+            // keyboard and screen readers start the new rule on its first egg (the card's OK button is gone)
+            $('#eg-nest .eg-egg:not([hidden])')?.focus({ preventScroll: true });
           },
         ],
       ],

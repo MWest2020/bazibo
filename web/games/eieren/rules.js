@@ -122,7 +122,9 @@ export function starsFor(mistakes) {
 // a card and the same baskets take the eggs by their number of dots. One switch per round, announced (the card, and
 // the baskets' labels change where the child sees them); the first wrong drop after it costs no star, the hen only
 // says to count the dots now: sticking to the old rule is what three-year-olds do. The two colours each have their own
-// band (zigzag, stripes), so colour is never the only cue; the dots are ink. Nothing is timed.
+// band (zigzag, stripes), so colour is never the only cue; the dots are ink. Nothing is timed. "The first wrong drop"
+// is the first one by the old rule (the egg taken where its colour went); a drop that follows neither rule counts as
+// in every round.
 
 export const WISSEL = 't4';
 export const WISSEL_FLAG = 'eieren-wissel';
@@ -182,22 +184,22 @@ export function oldRuleBasket(round, k) {
 }
 
 /** The state of a Wissel round: the half (0, 1), that half's sorting state, the mistakes of the first half kept,
- *  and whether the free try after the switch was used. */
+ *  whether the free try after the switch was used and on which egg (`graceK`: its progress dot stays a good one). */
 export function startSwitch(round) {
-  return { half: 0, st: startSort(round.halves[0]), before: 0, graceUsed: false };
+  return { half: 0, st: startSort(round.halves[0]), before: 0, graceUsed: false, graceK: null };
 }
 
 /**
- * Egg `k` of the half now let go in `basket`: `dropEgg`'s answer, plus `grace` (the first wrong drop after the switch:
- * not counted) and `oldRule` (it went where its colour would have gone).
+ * Egg `k` of the half now let go in `basket`: `dropEgg`'s answer, plus `grace` (the first drop by the old rule after
+ * the switch: not counted) and `oldRule` (it went where its colour would have gone).
  */
 export function dropSwitch(round, sw, k, basket) {
   const half = round.halves[sw.half];
   const r = dropEgg(half, sw.st, k, basket);
   const oldRule = sw.half === 1 && !r.right && basket === oldRuleBasket(round, k);
-  if (sw.half === 1 && r.counted && !sw.graceUsed) {
-    // the first wrong drop after the switch costs nothing: the egg's try is kept (so it is not asked again), the count not
-    return { ...r, st: undefined, sw: { ...sw, st: { ...r.st, mistakes: r.st.mistakes - 1 }, graceUsed: true }, counted: false, grace: true, oldRule };
+  if (oldRule && r.counted && !sw.graceUsed) {
+    // the first drop by the old rule costs nothing: the egg's try is kept (so it is not asked again), the count not
+    return { ...r, st: undefined, sw: { ...sw, st: { ...r.st, mistakes: r.st.mistakes - 1 }, graceUsed: true, graceK: k }, counted: false, grace: true, oldRule };
   }
   return { ...r, st: undefined, sw: { ...sw, st: r.st }, grace: false, oldRule };
 }
@@ -205,7 +207,7 @@ export function dropSwitch(round, sw, k, basket) {
 /** The half now done: on to the dots half (the switch), keeping the mistakes so far. */
 export function switchRule(round, sw) {
   if (sw.half !== 0 || !sorted(sw.st)) return sw;
-  return { half: 1, st: startSort(round.halves[1]), before: sw.st.mistakes, graceUsed: false };
+  return { half: 1, st: startSort(round.halves[1]), before: sw.st.mistakes, graceUsed: false, graceK: null };
 }
 
 /** Mistakes in the whole round. */

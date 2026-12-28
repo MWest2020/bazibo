@@ -26,7 +26,9 @@ test('Na-doen: 300 rounds per level end, right away or with two misses on every 
       const c = D.createCopy(cfg, rand);
       for (let r = 0; r < D.NADOEN_ROWS && !c.done; r++) {
         c.listen();
-        if (missing) for (let m = 0; m < D.NADOEN_HELP_AFTER; m++) c.press(D.PAD_IDS.find((p) => p !== c.pads[0]));
+        c.heardAll();
+      c.heardAll();
+        if (missing) for (const w of D.PAD_IDS.filter((p) => p !== c.pads[0]).slice(0, D.NADOEN_HELP_AFTER)) c.press(w);
         for (const p of c.pads) {
           if (missing) assert.deepEqual(c.glow(), [p]);
           c.press(p);

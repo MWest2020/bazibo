@@ -15,7 +15,7 @@
 // Saved (games.drums): stars per rhythm played to the end (`stars`, only ever raised).
 import { meta } from './meta.js';
 import { PADS, LEVELS, RHYTHMS, kitLayout, rhythmById, levelOf, schedule, beatMs, createRun, starsFor, timedStars, COUNT_IN, KEYBOARD_MAP, NADOEN, NADOEN_FLAG, NADOEN_ROWS, nadoenById, createCopy, nadoenStars } from './kit.js';
-import { padSvg, padGlyph, cardSvg, standsSvg } from './art.js';
+import { padSvg, padGlyph, cardSvg, standsSvg, copyCardSvg } from './art.js';
 import * as sound from './sound.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -42,6 +42,7 @@ export function createDrums(shell) {
   let run = null;
   let copy = null; // Na-doen: the round (createCopy), only in memory; null otherwise
   let copyLine = null; // Na-doen: the status line's key just now (after a row, a miss), null: by the state
+  const howShown = new Set(); // Na-doen: the levels whose how-to card showed this visit (memory only, never saved)
   // free | ready (Begin shows) | count (the count-in) | play | done (the end card is coming)
   let phase = 'free';
   let timer = null; // the next moment the glow, the count or a miss changes
@@ -148,7 +149,12 @@ export function createDrums(shell) {
     sound.hit(pad);
     hits++;
     if (listen) {
-      stopListening(); // a tap stops the listening; the child plays from Begin (Na-doen: listens again)
+      // Na-doen: once the row's last pad has sounded, the row is heard and this tap is the child's first: it counts
+      // (a quick child never loses a tap to the light fading); before that a tap only stops Luister (not heard yet)
+      const heardIt = copy && listen.step >= copy.length - 1;
+      if (heardIt) copy.heardAll();
+      stopListening(); // a tap stops the listening; the child plays from Begin
+      if (heardIt) copyPress(pad, el);
       return;
     }
     if (copy) {
@@ -382,7 +388,7 @@ export function createDrums(shell) {
         const isLocked = locked(cfg.id);
         const b = card(cfg.id, title, sub, isLocked, got[cfg.id] || 0);
         // the name is the card's own words (title and age, as shown), and for screen readers only its state after them
-        const state = isLocked ? t('drums.rhythmLocked', { rhythm: '' }) : got[cfg.id] ? t('drums.rhythmStars', { rhythm: '', stars: got[cfg.id] }) : '';
+        const state = (isLocked ? t('drums.rhythmLocked', { rhythm: '' }) : got[cfg.id] ? t('drums.rhythmStars', { rhythm: '', stars: got[cfg.id] }) : '').replace(/^[\s,]+/, '');
         if (state.trim()) {
           const sr = document.createElement('span');
           sr.className = 'sr-only';
@@ -492,6 +498,7 @@ export function createDrums(shell) {
     for (const id of listen.timers) clearTimeout(id);
     listen = null;
     for (const el of Object.values(padEls)) el.classList.remove('lit');
+    $('#drums-say').textContent = '';
     showCount(0);
     if (onScreen('drums')) render();
   }
@@ -521,10 +528,22 @@ export function createDrums(shell) {
     copyLine = null;
     shell.show('drums');
     render();
+    if (!howShown.has(cfg.level)) {
+      // the how-to card once per level and visit, so a child who cannot read yet hears it (Voorlezen) or is told
+      howShown.add(cfg.level);
+      shell.showOverlay({
+        art: `<span class="drums-how">${copyCardSvg(cfg.level === 'small' ? 3 : 4)}</span>`,
+        title: t('drums.nd.title'),
+        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen')
+        text: t('drums.nd.how'),
+        buttons: [[t('common.ok'), 'big primary', () => shell.hideOverlay()]],
+      });
+    }
   }
 
   /** The status line's key: what to do now, or what just happened. */
   function copyStatus() {
+    if (copy.done) return 'drums.nd.winText';
     if (listen) return 'drums.listening';
     if (copyLine) return copyLine;
     if (!copy.heard) return 'drums.nd.ready';
@@ -534,6 +553,7 @@ export function createDrums(shell) {
   /** "Luister": the row once, a pad at a time at one calm pace, each lighting up (and named for screen readers);
    *  then the child plays it back. Pressing it again plays the row again from the start: never a miss. */
   function startCopyListening() {
+    if (copy.done) return; // the end card is coming (DONE_PAUSE): Luister never cancels it
     stopListening();
     clearFinish();
     const pads = copy.listen();
@@ -556,9 +576,9 @@ export function createDrums(shell) {
         me.timers.push(setTimeout(() => padEls[pad]?.classList.remove('lit'), hold));
       });
     });
-    later(300 + (pads.length - 1) * gap + hold + 300, () => {
+    later(300 + (pads.length - 1) * gap + hold, () => {
+      copy.heardAll(); // only a row played to its end can be played back
       stopListening();
-      $('#drums-say').textContent = '';
     });
     render();
   }
@@ -598,19 +618,22 @@ export function createDrums(shell) {
       else if (!el.classList.contains('glow')) restartClass(el, 'glow');
     }
     kitEl.classList.remove('timed');
+    // the help is for screen readers too: the glowing drum is named in the hidden live line
+    if (pads.length) $('#drums-say').textContent = t(`drums.pad.${pads[0]}`);
   }
 
   function renderCopyStrip() {
     const strip = $('#drums-strip');
     strip.textContent = '';
     const n = copy.length;
-    const at = listen ? listen.step + 1 : copy.pos;
+    const at = copy.done ? n : listen ? listen.step + 1 : copy.pos;
     for (let i = 0; i < n; i++) {
       const d = document.createElement('span');
-      d.className = `dstep copy${i < at ? ' past' : ''}${i === at && !listen ? ' now' : ''}`;
+      // the next place rings only once the child can play (the row heard), never before Luister
+      d.className = `dstep copy${i < at ? ' past' : ''}${i === at && !listen && copy.heard && !copy.done ? ' now' : ''}`;
       strip.appendChild(d);
     }
-    strip.setAttribute('aria-label', t('drums.nd.progress', { done: listen ? 0 : copy.pos, total: n }));
+    strip.setAttribute('aria-label', t('drums.nd.progress', { done: Math.min(at, n), total: n }));
   }
 
   function finishCopy() {

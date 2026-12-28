@@ -32,10 +32,12 @@ What the game practises, as the [executive function guideline](../reference/exec
   colours with 1, 2 or 3 ink dots, so colour is never the only cue. First four eggs go by colour. Then the hen shows a
   card with dots ("De kip heeft een kaartje!", read by Voorlezen when a grown-up turned it on), and with OK the same two
   places get new baskets whose labels show dots (fewer on the left), and four new eggs go by their number of dots. Two
-  of those four go where their colour would not, so the switch is real (tested). The first wrong drop after the switch
-  costs no star and makes no sound, only the hen's line "Kijk naar het kaartje van de kip: nu tellen we de stippen.";
-  every later wrong drop counts once per egg, as in every round. Six rounds (`makeSwitchRound`, `t4-1` to `t4-6`), the
-  dots per round 1 and 2, 1 and 3, or 2 and 3. The how-to card says the switch is coming. Nothing is timed.
+  of those four go where their colour would not, so the switch is real (tested). The first drop by the old rule after
+  the switch (an egg taken where its colour went) costs no star, makes no sound and keeps its progress dot a good one,
+  only the hen's line "De kip zegt: nu tellen we de stippen. Kijk naar de stippen op het mandje."; a later drop by the
+  old rule gets the same line and counts, and one that follows neither rule counts with "Tel de stippen", once per
+  egg, as in every round. After the card the focus goes to the first egg. Six rounds (`makeSwitchRound`, `t4-1` to `t4-6`), the
+  dots per round 1 and 2, 1 and 3, or 2 and 3. The how-to card says the switch is coming and how to move an egg. Nothing is timed.
 - The baskets are seen a little from above (Mark's mail of 26 Dec 2026: "Eieren liggen niet lekker in de mand. Boven 3
   zweven ze."): an opening with straw, and the eggs lie in it at `EGG_SPOTS` for 0 to 6 eggs: a front row whose feet are
   behind the front wall and its band, and from 4 eggs a back row a little higher on the straw, in the gaps between the

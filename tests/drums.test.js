@@ -556,6 +556,8 @@ test('Na-doen: nothing counts before Luister; order only, no clock; a miss start
   assert.equal(c.press(row[0]), 'idle', 'before Luister a drum only sounds');
   assert.equal(c.misses, 0);
   assert.deepEqual(c.listen(), row);
+  assert.equal(c.press(row[0]), 'idle', 'a Luister cut short: the row is not heard yet, nothing counts');
+  c.heardAll();
   assert.deepEqual(c.glow(), [], 'no glow: the child plays it from memory');
   assert.equal(c.press(row[0]), 'ok');
   assert.equal(c.press(row[0]), 'again', 'a double tap counts nothing');
@@ -565,6 +567,7 @@ test('Na-doen: nothing counts before Luister; order only, no clock; a miss start
   assert.deepEqual(c.pads, row, 'the row stays the same');
   assert.equal(c.help, false);
   c.listen(); // Luister again: never a miss
+  c.heardAll();
   assert.equal(c.misses, 1);
   assert.equal(c.press(other), 'miss');
   assert.equal(c.help, true, 'after two misses the glow shows the way');
@@ -580,6 +583,15 @@ test('Na-doen: nothing counts before Luister; order only, no clock; a miss start
   for (const bad of ['performance', 'Date', 'setTimeout', 'now']) assert.ok(!new RegExp(`\\b${bad}\\b`).test(part.replace(/^\s*(\/\/|\*|\/\*\*).*$/gm, '')), bad);
 });
 
+test('Na-doen: 4-6 rows only from five pads far apart (no two cymbals), 7-10 from the whole kit', () => {
+  assert.deepEqual([...D.NADOEN.small.pads].sort(), ['crash', 'floor', 'kick', 'snare', 'tom1']);
+  assert.deepEqual([...D.NADOEN.big.pads].sort(), [...D.PAD_IDS].sort());
+  for (let seed = 1; seed <= 100; seed++) {
+    const c = D.createCopy(D.NADOEN.small, seeded(seed));
+    assert.ok(c.pads.every((p) => D.NADOEN.small.pads.includes(p)));
+  }
+});
+
 test('Na-doen grows by one after a row right and shrinks after two misses, within the level; six rows; gentle stars', () => {
   for (const cfg of Object.values(D.NADOEN)) {
     assert.equal(D.nextLength(cfg, cfg.max, 0), cfg.max);
@@ -589,6 +601,7 @@ test('Na-doen grows by one after a row right and shrinks after two misses, withi
     const c = D.createCopy(cfg, seeded(3));
     for (let r = 0; r < D.NADOEN_ROWS; r++) {
       c.listen();
+      c.heardAll();
       const row = c.pads;
       row.forEach((p, i) => assert.equal(c.press(p), i < row.length - 1 ? 'ok' : r < D.NADOEN_ROWS - 1 ? 'row' : 'done'));
     }
@@ -602,10 +615,12 @@ test('Na-doen grows by one after a row right and shrinks after two misses, withi
     const d = D.createCopy(cfg, seeded(11));
     for (let r = 0; r < D.NADOEN_ROWS; r++) {
       d.listen();
+      d.heardAll();
       const row = d.pads;
-      const wrong = D.PAD_IDS.find((p) => p !== row[0]);
-      d.press(wrong);
-      d.press(wrong);
+      const [w1, w2] = D.PAD_IDS.filter((p) => p !== row[0]);
+      d.press(w1);
+      assert.equal(d.press(w1), 'again', 'the same wrong pad twice is one miss');
+      d.press(w2);
       for (const p of row) assert.deepEqual(d.glow(), [p]), d.press(p);
       assert.ok(d.lengths.at(-1) >= cfg.min && d.lengths.at(-1) <= cfg.max);
     }

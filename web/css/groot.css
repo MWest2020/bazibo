@@ -4232,6 +4232,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .dstep.now { width: calc(40px * var(--bz-ui)); height: calc(40px * var(--bz-ui)); margin: 0 calc(4px * var(--bz-ui)); border-radius: calc(999px * var(--bz-ui)); background: #fff; box-shadow: 0 0 0 calc(3px * var(--bz-ui)) var(--gold); }
 :where(html.groot-scherm) .dstep.now .dglyph { width: calc(32px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); }
 :where(html.groot-scherm) .dstep.now.two .dglyph { width: calc(22px * var(--bz-ui)); height: calc(22px * var(--bz-ui)); }
+:where(html.groot-scherm) .drums-how { width: calc(180px * var(--bz-ui)); max-width: 60vw; margin: 0 auto; }
+:where(html.groot-scherm) .drums-how svg { width: 100%; height: auto; }
 :where(html.groot-scherm) .dstep.copy { width: calc(22px * var(--bz-ui)); height: calc(22px * var(--bz-ui)); margin: 0 calc(3px * var(--bz-ui)); border-radius: calc(999px * var(--bz-ui)); border: calc(2px * var(--bz-ui)) dashed var(--ink-soft); }
 :where(html.groot-scherm) .dstep.copy.past { transform: none; background: var(--gold); border-style: solid; border-color: var(--ink); }
 :where(html.groot-scherm) .dstep.copy.now { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); border-style: solid; border-color: var(--ink); }

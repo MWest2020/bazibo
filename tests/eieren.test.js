@@ -206,6 +206,26 @@ test('Wissel: a wrong drop before the switch counts; after it the first one is f
   assert.equal(starsFor(switchMistakes(sw)), 2);
 });
 
+test('Wissel: only a drop by the old rule is free; one that follows neither rule counts, and the free one keeps its egg\'s good dot', () => {
+  const round = fixedRound(`${WISSEL}-2`);
+  let sw = startSwitch(round);
+  round.halves[0].eggs.forEach((b, k) => (sw = dropSwitch(round, sw, k, b).sw));
+  sw = switchRule(round, sw);
+  const h1 = round.halves[1];
+  // an egg whose colour and dots go the same way, into the other basket: neither rule, counted, the free try kept
+  const k = h1.eggs.findIndex((b, i) => oldRuleBasket(round, i) === b);
+  const r = dropSwitch(round, sw, k, h1.baskets.find((b) => b !== h1.eggs[k]));
+  assert.equal(r.oldRule, false);
+  assert.equal(r.grace, false);
+  assert.equal(r.counted, true);
+  assert.equal(r.sw.graceUsed, false);
+  assert.equal(r.sw.graceK, null);
+  const k1 = h1.eggs.findIndex((b, i) => oldRuleBasket(round, i) !== b);
+  const g = dropSwitch(round, r.sw, k1, oldRuleBasket(round, k1));
+  assert.equal(g.grace, true);
+  assert.equal(g.sw.graceK, k1);
+});
+
 test('Wissel strings: never a skill name, and the switch is announced in words a child knows', () => {
   let langs = 0;
   for (const [lang, table] of Object.entries(allStrings())) {

@@ -426,10 +426,10 @@ export function createRun(rhythm, { timed = false } = {}) {
 
 export const NADOEN_FLAG = 'drums-nadoen';
 /** The two levels: the card's id (its stars), the length range and the first length, the pause between pads (ms)
- *  when listening. */
+ *  when listening, and the pads a row is made of: for 4-6 five that look and sound far apart (no two cymbals). */
 export const NADOEN = Object.freeze({
-  small: Object.freeze({ id: 'nadoen1', level: 'small', min: 2, max: 4, start: 2, gap: 800 }),
-  big: Object.freeze({ id: 'nadoen2', level: 'big', min: 3, max: 6, start: 3, gap: 650 }),
+  small: Object.freeze({ id: 'nadoen1', level: 'small', min: 2, max: 4, start: 2, gap: 800, pads: Object.freeze(['crash', 'tom1', 'snare', 'floor', 'kick']) }),
+  big: Object.freeze({ id: 'nadoen2', level: 'big', min: 3, max: 6, start: 3, gap: 650, pads: Object.freeze(PAD_IDS.slice()) }),
 });
 export const NADOEN_IDS = Object.freeze(Object.values(NADOEN).map((c) => c.id));
 export const nadoenById = (id) => Object.values(NADOEN).find((c) => c.id === id) || null;
@@ -438,11 +438,11 @@ export const NADOEN_ROWS = 6;
 /** Misses on a row before the glow shows the way (and the next row gets shorter). */
 export const NADOEN_HELP_AFTER = 2;
 
-/** A row of `len` pads, never the same pad twice in a row (a second tap on one pad is never needed). */
-export function makeRow(len, rand = Math.random) {
+/** A row of `len` pads from `pool`, never the same pad twice in a row (a second tap on one pad is never needed). */
+export function makeRow(len, rand = Math.random, pool = PAD_IDS) {
   const row = [];
   while (row.length < len) {
-    const choices = PAD_IDS.filter((p) => p !== row[row.length - 1]);
+    const choices = pool.filter((p) => p !== row[row.length - 1]);
     row.push(choices[Math.min(choices.length - 1, Math.floor(rand() * choices.length))]);
   }
   return row;
@@ -463,10 +463,11 @@ export function nadoenStars(misses) {
 }
 
 /**
- * A round of Na-doen. `listen()` is the start of a try (the row is heard; the try starts from its first pad);
- * `press(pad)` answers:
+ * A round of Na-doen. `listen()` is the start of a try (the try starts again from the row's first pad) and gives
+ * the row to play; `heardAll()` when the row has been played to its end (only then can the child play it back: a
+ * Luister cut short never leaves a row the child did not hear); `press(pad)` answers:
  *   'idle'   the row is not heard yet (or the round is over): the drum just sounds, nothing counts
- *   'again'  the pad just played, tapped again: nothing counts (a double tap)
+ *   'again'  the pad just played (or just missed), tapped again: nothing counts (a double tap)
  *   'ok'     the next pad of the row
  *   'miss'   another pad: a miss on this row, the try starts again from the first pad (the row stays)
  *   'row'    the row is complete: the next row waits for "Luister"
@@ -476,8 +477,9 @@ export function nadoenStars(misses) {
 export function createCopy(cfg, rand = Math.random) {
   let row = 0;
   let len = cfg.start;
-  let pads = makeRow(len, rand);
+  let pads = makeRow(len, rand, cfg.pads);
   let pos = 0;
+  let missed = null; // the pad of the last miss: the same pad again right after it is a double tap, not a second miss
   let heard = false;
   let rowMisses = 0;
   let misses = 0;
@@ -498,19 +500,25 @@ export function createCopy(cfg, rand = Math.random) {
     get lengths() { return lengths.slice(); },
     listen() {
       if (done) return [];
-      heard = true;
       pos = 0;
+      missed = null;
       return pads.slice();
+    },
+    heardAll() {
+      if (!done) heard = true;
     },
     press(pad) {
       if (done || !heard) return 'idle';
       if (pos > 0 && pad === pads[pos - 1]) return 'again';
       if (pad !== pads[pos]) {
+        if (pad === missed) return 'again';
+        missed = pad;
         rowMisses++;
         misses++;
         pos = 0;
         return 'miss';
       }
+      missed = null;
       pos++;
       if (pos < len) return 'ok';
       lengths.push(len);
@@ -520,8 +528,9 @@ export function createCopy(cfg, rand = Math.random) {
         return 'done';
       }
       len = nextLength(cfg, len, rowMisses);
-      pads = makeRow(len, rand);
+      pads = makeRow(len, rand, cfg.pads);
       pos = 0;
+      missed = null;
       heard = false;
       rowMisses = 0;
       return 'row';

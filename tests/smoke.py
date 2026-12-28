@@ -9724,6 +9724,15 @@ def dn_listen(page, label, problems):
     return seen
 
 
+def dn_how(page, label, problems):
+    """Na-doen's how-to card (once per level and visit): it says what to do; OK closes it."""
+    if not where(page)[1] or "Luister" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: no how-to card ({where(page)})")
+        return
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+
+
 def dn_play_row(page):
     """The row now, by real taps on its pads in order."""
     for pad in dn_state(page)["copy"]["pads"]:
@@ -9764,6 +9773,8 @@ def drums_nadoen(browser, base, problems):
     vm_axe(page, "drums-nadoen-list", problems)
     page.locator(".drums-card[data-rhythm='nadoen1']").tap()
     page.wait_for_timeout(250)
+    page.screenshot(path=str(SHOTS / "drums-nadoen-how-390x844.png"))
+    dn_how(page, label, problems)
     st = dn_state(page)
     if st["mode"] != "copy" or st["copy"]["length"] != 2 or st["copy"]["heard"] or page.is_visible("#drums-go") or not page.is_visible("#drums-listen"):
         problems.append(f"{label}: Na-doen opened as {st['mode']} {st['copy']}, Begin shown {page.is_visible('#drums-go')}")
@@ -9802,6 +9813,22 @@ def drums_nadoen(browser, base, problems):
             if st["listening"] or st["lit"]:
                 problems.append(f"{label}: in the background still listening {st['listening']}, lit {st['lit']}")
             page.evaluate("delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))")
+        if r == 4:
+            # a quick child: the first pad tapped as soon as the row's last pad sounded (Luister still fading) counts
+            page.locator("#drums-listen").tap()
+            n = dn_state(page)["copy"]["length"]
+            if not bz_wait(page, f"window.__bubbels.drums.state().listenStep === {n - 1}", 6000):
+                problems.append(f"{label}: Luister never reached the row's last pad")
+            st = dn_state(page)
+            page.locator(f".dpad[data-pad='{st['copy']['pads'][0]}']").tap()
+            page.wait_for_timeout(90)
+            st2 = dn_state(page)
+            if st2["listening"] or st2["copy"]["pos"] != 1 or st2["copy"]["misses"] != 1:
+                problems.append(f"{label}: a quick first tap gave {st2['copy']} (listening {st2['listening']})")
+            for pad in st["copy"]["pads"][1:]:
+                page.locator(f".dpad[data-pad='{pad}']").tap()
+                page.wait_for_timeout(90)
+            continue
         seen = dn_listen(page, label, problems)
         if seen != dn_state(page)["copy"]["pads"]:
             problems.append(f"{label}: row {r} Luister lit {seen}, the row is {dn_state(page)['copy']['pads']}")
@@ -9824,6 +9851,7 @@ def drums_nadoen(browser, base, problems):
     # 7-10: 3 pads, one longer after a right row; two misses: the glow shows the way, the next row one shorter
     page.locator(".drums-card[data-rhythm='nadoen2']").tap()
     page.wait_for_timeout(250)
+    dn_how(page, label, problems)
     if dn_state(page)["copy"]["length"] != 3:
         problems.append(f"{label}: 7-10 starts at {dn_state(page)['copy']['length']} pads")
     dn_listen(page, label, problems)
@@ -9833,10 +9861,15 @@ def drums_nadoen(browser, base, problems):
     row = st["copy"]["pads"]
     if st["copy"]["length"] != 4:
         problems.append(f"{label}: after a right row 7-10 has {st['copy']['length']} pads")
-    other = next(p for p in ("crash", "ride", "kick", "snare", "hihat") if p != row[0])
-    for _ in range(2):
-        page.locator(f".dpad[data-pad='{other}']").tap()
-        page.wait_for_timeout(120)
+    others = [p for p in ("crash", "ride", "kick", "snare", "hihat") if p != row[0]]
+    page.locator(f".dpad[data-pad='{others[0]}']").tap()
+    page.wait_for_timeout(120)
+    page.locator(f".dpad[data-pad='{others[0]}']").tap()  # the same wrong pad again: a double tap, one miss
+    page.wait_for_timeout(120)
+    if dn_state(page)["copy"]["rowMisses"] != 1:
+        problems.append(f"{label}: a double tap on a wrong pad made {dn_state(page)['copy']['rowMisses']} misses")
+    page.locator(f".dpad[data-pad='{others[1]}']").tap()
+    page.wait_for_timeout(120)
     st = dn_state(page)
     if not st["copy"]["help"] or st["glow"] != [row[0]] or page.inner_text("#drums-status").strip() != "Kijk: de trommel die nu komt, licht op":
         problems.append(f"{label}: after two misses help {st['copy']['help']}, glow {st['glow']}, {page.inner_text('#drums-status')!r}")
@@ -9852,6 +9885,8 @@ def drums_nadoen(browser, base, problems):
     ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"drums-nadoen": True})
     page.evaluate("window.__bubbels.drums.chooseCopy('nadoen2')")
     page.wait_for_timeout(300)
+    page.screenshot(path=str(SHOTS / "drums-nadoen-how-320x568.png"))
+    dn_how(page, label + " 320", problems)
     bar = page.locator("#drums-bar").bounding_box()
     if not bar or bar["height"] > 100:
         problems.append(f"{label} 320x568: the bar is {bar and round(bar['height'])} px")
@@ -36299,6 +36334,8 @@ def eieren_wissel(browser, base, problems):
     vm_axe(page, "eieren-wissel-card", problems)
     page.click("#ov-buttons button")
     page.wait_for_timeout(200)
+    if not page.evaluate("!!document.activeElement?.matches('#eg-nest .eg-egg')"):
+        problems.append(f"{label}: after the hen's card the focus is on {page.evaluate('document.activeElement?.outerHTML?.slice(0, 80)')}")
     st = eg_hook(page, "state()")
     want = [f"d{n}" for n in st["round"]["dots"]]
     names = page.eval_on_selector_all("#eg-baskets .eg-basket .eg-name", "els => els.map((e) => e.textContent)")
@@ -36313,7 +36350,7 @@ def eieren_wissel(browser, base, problems):
     k1 = next(k for k in range(len(looks)) if old(k) != st["eggs"][k])
     eg_sort_one(page, k1, old(k1))
     st3 = eg_hook(page, "state()")
-    if st3["mistakes"] != 1 or not st3["graceUsed"] or st3["at"][k1] is not None or page.inner_text("#eg-say").strip() != "Kijk naar het kaartje van de kip: nu tellen we de stippen.":
+    if st3["mistakes"] != 1 or not st3["graceUsed"] or st3["at"][k1] is not None or page.inner_text("#eg-say").strip() != "De kip zegt: nu tellen we de stippen. Kijk naar de stippen op het mandje.":
         problems.append(f"{label}: the old rule after the switch gave {st3['mistakes']} mistakes, grace {st3['graceUsed']}, {page.inner_text('#eg-say')!r}")
     page.screenshot(path=str(SHOTS / "eieren-wissel-grace-390x844.png"))
     page.locator(f"#eg-nest .eg-egg[data-k='{k1}']").tap()  # put it down again
@@ -36323,6 +36360,9 @@ def eieren_wissel(browser, base, problems):
     page.wait_for_timeout(1200)
     if not where(page)[1] or eg_hook(page, "stars()").get("t4-1") != 2:
         problems.append(f"{label}: after t4-1 card {where(page)}, stars {eg_hook(page, 'stars()')}")
+    bad_dots = page.eval_on_selector_all("#eg-dots .klok-dot.bad", "els => els.length")
+    if bad_dots != 1:  # only the counted mistake before the switch; the free try after it keeps a good dot
+        problems.append(f"{label}: {bad_dots} miss dots after t4-1 (want 1)")
     page.screenshot(path=str(SHOTS / "eieren-wissel-end-390x844.png"))
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
