@@ -50,6 +50,14 @@ stars; a sand shape wiggles. The rake ("vegen") is as it was.
 For children from 3, and for adults and children who play best with cause and effect (the day care that asked for
 Voorlezen). No text is needed to play; the names are for the grown-up and for screen readers.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Calming down: every touch answers softly: sand, a pond, little lights.
+- **Secondary:** Sensory exploration: touch, colour and soft sound.
+- **EF:** not trained (calm): a rest game on purpose: no task, nothing to win or remember.
+
 ## The same for every activity
 
 - **Every touch answers** at once, anywhere, with colour, a little motion and a soft sound. Nothing to find, nothing

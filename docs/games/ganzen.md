@@ -16,6 +16,14 @@ geese, the special squares, a die face and the three boards drawn as SVG in `art
 - Free: the classic meadow board with 2 players (a child against a computer goose, or two
   children). Full version: up to 4 players in any mix, and a winter and a sea board.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Number sense: add two dice and count every square (Zelf tellen).
+- **Secondary:** Turn-taking: two to four players on one board.
+- **EF:** not trained (luck): the dice decide every move; there is no choice to plan or hold back.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

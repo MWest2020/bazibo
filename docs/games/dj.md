@@ -46,6 +46,14 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
   in its row with a padlock and offers the full version.
 - Saved under `games.dj`: the recorded set (`set`) and the last tempo (`bpm`).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Musical creativity: combining loops, volumes and tempo into a set.
+- **Secondary:** Beat and tempo: everything lands on the beat.
+- **EF:** not trained (music): a free creative desk: whatever the child taps stays in step, nothing to hold or hold back.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

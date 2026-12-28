@@ -9,6 +9,14 @@ spoken.
 Behind the release flag `eieren`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Sorting and counting: eggs to the basket with the same colour and pattern; count eggs into a basket.
+- **Secondary:** Visual discrimination: colour and pattern differ on every egg.
+- **EF:** not trained (knowledge): the sorting rule is shown on every basket and never changes in a round; a rule-switch round is proposed.
+
 ## Playing
 
 - **3, Twee mandjes.** The hen has laid six eggs in the nest; two baskets each show a colour and a pattern (a band and

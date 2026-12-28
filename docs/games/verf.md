@@ -35,6 +35,14 @@ name under it. Harder by what must be known, never by speed:
   that was not it, Eentje terug, Schoonmaken or the tip). Rounds of 5, 6 rounds per age, random rounds
   in the full version.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Science: colour mixing: two colours make a third, white and black, the colour wheel.
+- **Secondary:** Reasoning about colour: which two pots make green.
+- **EF:** not trained (knowledge): knowing how paint mixes; nothing to hold, switch or hold back.
+
 ## The paint model
 
 Paint mixes subtractively, so plain RGB averaging is wrong (yellow + blue would be grey, red + green

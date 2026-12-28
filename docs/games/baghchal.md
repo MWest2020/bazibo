@@ -31,6 +31,13 @@ meadow drawn as SVG in `art.js`, the screens in `baghchal.js`). Rules as on Wiki
   (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
   844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): think moves ahead: hem the tigers in, or jump goats, before the other side does.
+- **Secondary:** Cognitive flexibility (EF): play either side: as goats or as tigers the same board asks the opposite plan.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

@@ -9,6 +9,13 @@ spoken.
 Behind the release flag `moestuin`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Nature knowledge: how a vegetable grows from seed to harvest.
+- **Secondary:** Planning and problem solving (EF): sow, water and harvest in the right order; at 6-7 put the pictures in order.
+
 ## Playing
 
 A bed goes bare → sown → grown → harvested: the seeds sow it, the watering can makes the vegetable grow, the basket

@@ -10,6 +10,14 @@ Behind the release flag `speelplek`: `true` (live on bazibo.nl and in the apps) 
 goed voor nu … Mag live." (mail of 16 Dec 2026, 18:01); `'test'` (acceptance only) before
 ([release flags](../reference/release-flags.md)).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Pretend play: move the friends and things in a house, a garden and a street.
+- **Secondary:** Language and story: children make up what happens.
+- **EF:** not trained (free play): pretend play may well support EF (the Harvard guide lists it), but the game itself gives no task; we keep it without a goal.
+
 ## Playing
 
 - **The places:** a house (free) with a kitchen, a living room and a bedroom upstairs; a garden and a street (the
