@@ -13,6 +13,15 @@
         android:supportsRtl="true"
         android:theme="@style/AppTheme">
 
+        <!-- The WebView only shows the app's own pages (https://localhost, from the APK), so two of its own
+             features of Google's have nothing to do here (docs/reference/android-vitals.md):
+             - MetricsOptOut: the WebView sends no usage statistics of its own to Google, also when the parent
+               allowed them for the device (no analytics: AGENTS.md);
+             - EnableSafeBrowsing false: no Safe Browsing check of the app's own pages, which binds to Google Play
+               services on the main thread (an ANR in Play vitals, 28 Dec 2026, on a Klipad tablet). -->
+        <meta-data android:name="android.webkit.WebView.MetricsOptOut" android:value="true" />
+        <meta-data android:name="android.webkit.WebView.EnableSafeBrowsing" android:value="false" />
+
         <activity
             android:configChanges="orientation|keyboardHidden|keyboard|screenSize|locale|smallestScreenSize|screenLayout|uiMode|navigation|density"
             android:name=".MainActivity"
