@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-edaf03b844';
+const VERSION = 'bubbels-e32b2e6e07';
 const ASSETS = [
   './',
   'index.html',
@@ -655,10 +655,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': 'b081e99e3b587201',
-  'index.html': 'b081e99e3b587201',
+  './': '1ede1672d6e71d13',
+  'index.html': '1ede1672d6e71d13',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '63ea51abc68ca84b',
+  'css/groot.css': 'f81a1c2189662163',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -669,7 +669,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '4a46479af42b0368',
+  'js/release.js': '5b79cb98bead2c7c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1176,13 +1176,13 @@ const HASHES = {
   'games/piano/piano.js': 'bc3cc3ad5fa3c1c4',
   'games/piano/songs.js': 'f494b77741964a8e',
   'games/piano/strings.js': 'd8914b23d76aca32',
-  'games/drums/art.js': '9890704dc5b61965',
-  'games/drums/drums.css': 'fd2b0ecae50d67ff',
-  'games/drums/drums.js': 'de32a4484b5c912c',
-  'games/drums/kit.js': '61c2507b5bcba48b',
+  'games/drums/art.js': '2d5eb5a50546c997',
+  'games/drums/drums.css': '0a8a47c2c8d8dc42',
+  'games/drums/drums.js': 'ab739bcea1628c4d',
+  'games/drums/kit.js': '8b962730fc20a81d',
   'games/drums/meta.js': '3184414d46ef2004',
   'games/drums/sound.js': '54d784412cfb7f05',
-  'games/drums/strings.js': '4febdd3f6cde3bd7',
+  'games/drums/strings.js': '7b968b1ba81cce65',
   'games/papegaai/art.js': 'df7c34ace9c45c0f',
   'games/papegaai/capture-worklet.js': 'cc542a58d36b1204',
   'games/papegaai/effects.js': '10dec0ac33a5e1a1',
@@ -1224,12 +1224,12 @@ const HASHES = {
   'games/voeren/strings.js': '32bd22ebe522b949',
   'games/voeren/voeren.css': '3908772586b6dafa',
   'games/voeren/voeren.js': 'e4cc9d9393b11ac9',
-  'games/eieren/art.js': 'ad22530c05742df2',
+  'games/eieren/art.js': 'e4ac256ba08338b9',
   'games/eieren/eieren.css': '48fe97d564426d5b',
-  'games/eieren/eieren.js': '5e43764ce9d92268',
+  'games/eieren/eieren.js': '13fb5239911268e9',
   'games/eieren/meta.js': '939b65969db1115a',
-  'games/eieren/rules.js': 'c38d153ef55cdba5',
-  'games/eieren/strings.js': '782660e42ec4cd69',
+  'games/eieren/rules.js': 'd4d1042f16628b09',
+  'games/eieren/strings.js': '2cff8331c6046bb2',
   'games/moestuin/art.js': '053401a621a97345',
   'games/moestuin/meta.js': 'd7b957155a22f765',
   'games/moestuin/moestuin.css': 'e8532776b9e0425f',

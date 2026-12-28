@@ -11,6 +11,7 @@ import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GAMES } from '../web/js/games.js';
+import { RELEASE } from '../web/js/release.js';
 
 const ROOT = fileURLToPath(new URL('..', import.meta.url));
 const read = (p) => readFileSync(join(ROOT, p), 'utf8');
@@ -84,6 +85,29 @@ test('the audit table of the guideline has one row per game with the same EF tag
     const want = s.tags.length ? s.tags.join(', ') : `- (${/^not trained \(([^)]+)\)/.exec(s.ef ?? '')?.[1]})`;
     if (cells.at(-1) !== want) problems.push(`${id}: the table says "${cells.at(-1)}", the game page "${want}"`);
   }
+  assert.deepEqual(problems, []);
+});
+
+// A skill that only a part behind its own flag practises (the proposals of #630: Eieren rapen's Wissel, Drumstel's
+// Na-doen) says so on the game page ("(flag `eieren-wissel`, 'test')"), the flag exists, and while it is not live the
+// audit table's row names it too, so the overview never counts a part players do not have as if they had it.
+test('a skill from a part behind a flag names the flag; the flag exists; the audit row names it while it is not live', () => {
+  const guide = read('docs/reference/executive-function.md');
+  const problems = [];
+  let flagged = 0;
+  for (const id of ids()) {
+    const s = skillsOf(read(`docs/games/${id}.md`));
+    if (s.error) continue;
+    for (const line of [s.primary, s.secondary]) {
+      for (const [, flag] of String(line).matchAll(/\(flag `([a-z0-9-]+)`/g)) {
+        flagged++;
+        if (!Object.prototype.hasOwnProperty.call(RELEASE, flag)) { problems.push(`${id}: flag "${flag}" is not in RELEASE`); continue; }
+        const row = guide.split('\n').find((l) => l.startsWith('|') && l.includes(`](../games/${id}.md)`)) || '';
+        if (RELEASE[flag] !== true && !row.includes(`\`${flag}\``)) problems.push(`${id}: the audit row does not name \`${flag}\` (${RELEASE[flag]})`);
+      }
+    }
+  }
+  assert.ok(flagged >= 2, 'the two built proposals name their flags');
   assert.deepEqual(problems, []);
 });
 
