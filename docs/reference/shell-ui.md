@@ -165,10 +165,12 @@ is off). A switch works at once and is said in the live region; a game switched 
 `showTilesForLang` and `inSectionOff`), never makes a section fold, and stays off when its section is switched off and on
 again (its own list, `settings.gamesOff`, apart from `hiddenSections` and the migration's `hiddenGames`); nothing it
 saved is touched. The last game that shows on the home screen cannot be switched off (its Uit quiet with a line under
-it, `canHideGame`); a game that does not show now (its section off) can always be; and should games switched off ever
+it, `canHideGame`, read after the home screen has changed); a section whose games are all switched off does not count
+as showing, so the last section that still shows a game keeps its Aan (sections-ui.js `hideable`, `games.showsIn`; the
+review before live, bz-golive46); a game that does not show now (its section off) can always be; and should games switched off ever
 leave nothing on the home screen (the ages, the language, every other section off), they show for now (`gamesOffIgnored`). Kept on
 this device only, never in a transfer ([save data](save-data.md)). Papegaai's microphone and Lachspiegel's camera keep
-their own gates as before. With the flag off nothing of it is built and a stored list does nothing (smoke `spellen_flow`).
+their own gates as before. With the flag off nothing of it is built and a stored list does nothing (smoke `spellen_flow`, `spellen_review`).
 Numbers and drag and drop (Mark's mail of 24 Dec 2026, 19:30: "Ik denk voor de ouders een drag en drop, of in elk geval een
 nummering"): each block shows its place (1, 2, 3, ...; the list is a `role="list"`, so a screen reader says "1 of 11")
 and a grip (six dots, 32x48 px, `touch-action: none`) at its left. Dragging the grip (pointer events: finger, mouse, pen;

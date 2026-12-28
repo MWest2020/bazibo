@@ -50,6 +50,13 @@ The Dutch quartets card game, in `web/games/kwartet/` (rules in `rules.js`, the 
   kept while the app stays open ("keep playing"); a question on screen when the child leaves is
   answered at once on return.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Working memory (EF): remember who asked for which card, and who holds what.
+- **Secondary:** Planning and problem solving (EF): choose whom to ask and for which set.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

@@ -21,6 +21,13 @@ in `art.js`; the screens in `sps.js`). The child plays a friendly animal.
 - No voice; the shell's sounds.
 - Saved under `games.sps`: matches won per friend, the last friend, the length and the count.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): spot a friend's habit (the owl loves the stone, the frog copies you) and play against it.
+- **Secondary:** Working memory (EF): remember what was played last.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

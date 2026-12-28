@@ -11,6 +11,14 @@ the release flag `puntjes`: `'test'` (the acceptance site only) until Mark says 
 Ages 3-10, in Leren right after Code. The idea of joining numbered dots into a picture is an old, general one; the
 drawings, the names, the look and every line are our own (no puzzle book, app or character copied).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Number and letter order: tap the dots 1, 2, 3 or A, B, C.
+- **Secondary:** Creativity: colour in the finished drawing.
+- **EF:** not trained (knowledge): the next dot follows from counting; the numbers stay on the page.
+
 ## How it plays
 
 - **The board:** a square sheet of paper with the dots of one drawing and each dot's name beside it (1, 2, 3 …; A, B,

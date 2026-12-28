@@ -199,6 +199,14 @@ behind `'verhalen-kunst-2'`; it was taken out again before that flag went live (
 snap ik nog niet?"), so the picture is as `pics.js` draws it, with the flag on or off
 ([Verhalen](verhalen.md#pictures-fixed-on-a-second-look-23-dec-2026-verhalen-kunst-2)).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Emotional understanding: which face fits a little story, what helps, two feelings at once.
+- **Secondary:** Vocabulary for feelings: naming feelings of a friend.
+- **EF:** not trained (social-emotional): talking about feelings supports self-regulation, but the game asks no EF; its own rules (oké is always right, stars always 3) keep it that way.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

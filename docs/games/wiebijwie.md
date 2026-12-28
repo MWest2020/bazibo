@@ -9,6 +9,13 @@ the proposal "Bouw alle spellen, achter preview per spel." Alone, never wrong, n
 Behind the release flag `wiebijwie`: `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:32 CET, on the farm feedback mail: "De rest is leuk en mag live.", with the farm animals' two-leg art of #620 and #621); `'test'` (acceptance only, its home tile
 with the red mark) from 26 Dec 2026 ([release flags](../reference/release-flags.md)). Off (a kill): no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Working memory (EF): remember where each mother and young lay and find who belongs to whom.
+- **Secondary:** World knowledge: farm mothers and their young.
+
 ## Playing
 
 - Cards lie face down (a straw back with a little barn). A tap turns one over; a second tap another. A mother and her

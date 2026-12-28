@@ -37,6 +37,13 @@ own, drawn in code.
   the last place and the last tier. A round in progress is kept while the app stays open ("keep
   playing").
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Visual search: find the little animal behind a stone, a bush or a door.
+- **Secondary:** Working memory (EF): at 5-7, every second round asks "Waar was de kikker?" once every spot has closed.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

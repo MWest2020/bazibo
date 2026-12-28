@@ -7,6 +7,14 @@ Explainer cards (German: So geht das), in `web/games/uitleg/`: the sets, their s
 schimmeltjes" as in Keukentje). Behind the release flag `uitleg`, `'test'`: the acceptance site only, until Mark's "live"
 ([release flags](../reference/release-flags.md)).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** World knowledge: how things work, step by step (a house, your body, grain to bread).
+- **Secondary:** Reading and listening: short cards turned page by page.
+- **EF:** not trained (reading): cards to read or look at; nothing to hold, switch or hold back.
+
 ## What the child sees
 
 - **The menu** (e1): "Hoe oud ben je?" with 3-5, 6-7 and 8-10 (the choice is kept, as every game keeps its menu choice),

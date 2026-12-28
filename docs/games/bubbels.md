@@ -16,6 +16,13 @@
 - Dutch and English UI, portrait phone and desktop, works offline (service worker) and makes
   zero network requests to anywhere but its own origin (a Content Security Policy enforces it).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Visual-motor aiming: aim and bank a shot off the walls.
+- **Secondary:** Planning and problem solving (EF): pick the shot that frees the most bubbles; the next bubble waits beside the launcher and can be swapped in.
+
 ## House style (`bubbels-stijl`)
 
 Issue #278, Mark's "Als het kan, graag" (reply to the digest of 14 Dec 2026); behind the release flag

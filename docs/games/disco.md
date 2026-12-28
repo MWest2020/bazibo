@@ -30,6 +30,14 @@ nothing to win or lose, no score, no timers, nothing spoken.
 
 **The friend from Aankleden:** Each dancer wears the outfit it has in [Aankleden](aankleden.md) (Mark, 5 Dec 2026), drawn in the same moving groups, so every move still works; with nothing on it is the plain dancer.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Music and rhythm: dancing to songs on the beat.
+- **Secondary:** Cause and effect: a tap makes a dancer move.
+- **EF:** not trained (music): free play with songs, nothing to win or remember; Mark wanted no copy-the-moves game.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

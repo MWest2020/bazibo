@@ -8,6 +8,13 @@ own (nothing taken from another app). Behind the release flag `kamertje`: `'test
 "Top zo goed, mag live" (mail of 12 Dec 2026, 12:59, on the boards per age and the dot-to-dot lines of #359), `true`
 since; the kill switch can turn it off again ([release flags](../reference/release-flags.md)).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): think ahead: avoid drawing the third side of a box.
+- **Secondary:** Inhibitory control (EF): hold back the tempting line that gives the other player a box.
+
 ## Rules
 
 - A board of dots. Players take turns drawing one line between two neighbouring dots (across or down,

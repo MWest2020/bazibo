@@ -23,6 +23,13 @@ bridge of five; never the classic T, S, Z, L or J), no classic colour set and no
 - No voice; the shell's sounds (a tick per square, a soft thud, a chime for a row).
 - Saved under `games.blokken`: rounds finished per age, the how-to card seen and the last age.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Spatial reasoning: turn and fit chunky shapes into the well.
+- **Secondary:** Planning and problem solving (EF): choose where a shape goes before it lands, so a row can fill (one slow pace, nothing lost).
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

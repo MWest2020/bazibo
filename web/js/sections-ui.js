@@ -33,11 +33,16 @@ import { BANDS, bandOn, readAges, setBand } from './ages.js';
  * games and Ook tonen. Switching the section they are in now off and on again shows them too (main.js sectionsStore).
  * games (optional, only with the flag 'ouders-spellen'; Mark's mail of 26 Dec 2026: "een spelletje wel of niet te tonen"):
  *   { flag, list(id) -> [{ id, name, off }] (the games of section `id` now), set(id, on) -> false when refused (the last
- *   game that shows), reset() (Alles tonen), anyOff() }: each section's block opens a list of its games with Aan / Uit.
+ *   game that shows), reset() (Alles tonen), anyOff(), last(), showsIn(section) (whether a game of it is not switched
+ *   off) }: each section's block opens a list of its games with Aan / Uit.
  * Returns { hidden(): the list now, order(): the stored order (null without the flag), render }.
  */
 export function setupSections(deps) {
   const { $, t, store, groups, present, namesOf, markOf, askParent, hideOverlay, show, tap, starting, onShow, onChange, onlyFree = null, ages = null, order = null, kept = null, games = null } = deps;
+  // Section `id` may go off only while another section that is on still shows a game: with single games (games.showsIn)
+  // a section whose games are all switched off does not count, so the last section that really shows games keeps its
+  // Aan (the review before live, bz-golive46: else every switched-off game came back while Onderdelen said Uit)
+  const hideable = (ids, hidden, id) => canHide(ids, hidden, id) && (!games?.showsIn || shownSections(ids, hidden).some((other) => other !== id && games.showsIn(other)));
   const known = deps.known || groups.map((g) => g.id);
   // read from the save every time (never a copy): a save read late (storage.js adopt) is the truth at once
   const current = () => readHidden(store.loadHiddenSections(), known);
@@ -252,7 +257,7 @@ export function setupSections(deps) {
         b.textContent = t(key);
         b.setAttribute('aria-pressed', String(on === value));
         // the last section that shows: its Uit cannot be pressed, and says why (aria-describedby)
-        if (!value && on && !canHide(ids, hidden, id)) {
+        if (!value && on && !hideable(ids, hidden, id)) {
           b.setAttribute('aria-disabled', 'true');
           b.setAttribute('aria-describedby', note.id);
         }
@@ -261,7 +266,7 @@ export function setupSections(deps) {
       row.append(top, count, seg);
       if (games) row.append(...gamesOf(id, group));
       // the last section that shows: the line why its Uit is quiet stands right under it (and is its description)
-      if (on && !canHide(ids, hidden, id)) {
+      if (on && !hideable(ids, hidden, id)) {
         note.textContent = t('sections.last');
         row.append(note);
       }
@@ -362,20 +367,22 @@ export function setupSections(deps) {
       announce(t('sections.games.last'));
       return;
     }
+    // the home screen first, then the list: games.last() reads the tiles as they are after the change (the review
+    // before live, bz-golive46: else a game's Uit stayed quiet after another game came back)
+    onChange(current());
     render();
     list.querySelector(`[data-game="${game}"] [data-game-on="${on}"]`)?.focus({ preventScroll: true });
     announce(t(on ? 'sections.games.shown' : 'sections.games.hidden', { name }));
-    onChange(current());
   });
   gamesReset?.addEventListener('click', () => {
     if (starting()) return;
     tap();
     if (gamesReset.getAttribute('aria-disabled') === 'true') return;
     games.reset();
+    onChange(current());
     render();
     gamesReset.focus({ preventScroll: true });
     announce(t('sections.games.resetDone'));
-    onChange(current());
   });
 
   /** The games kept hidden: per old section a line with their names and Ook tonen (nothing when there are none). */
@@ -536,12 +543,14 @@ export function setupSections(deps) {
       return;
     }
     const hidden = current();
+    if (!on && !hideable(ids, hidden, id)) return;
     const next = setSection(ids, hidden, id, on);
     if (next.join() === hidden.join()) return;
     store.saveHiddenSections(next, known);
+    // the home screen first, then the blocks: games.last() reads the tiles as they are after the change (bz-golive46)
+    onChange(next);
     render();
     list.querySelector(`[data-section="${id}"] [data-section-on="${on}"]`)?.focus({ preventScroll: true });
-    onChange(next);
   });
 
   // drag and drop by the grip (pointer events: a finger, a mouse, a pen): the block follows the pointer through the
