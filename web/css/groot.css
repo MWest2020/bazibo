@@ -4673,6 +4673,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-options { grid-area: opts; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #vo-done { grid-area: done; width: 100%; min-width: 0; padding: 0 calc(12px * var(--bz-ui)); margin: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-card { width: clamp(calc(108px * var(--bz-ui)), 38vmin, calc(200px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-k-animal .vo-card { width: clamp(calc(96px * var(--bz-ui)), 32vmin, calc(180px * var(--bz-ui))); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-react { width: 46%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-food, :where(html.groot-scherm) .vo-animal-btn { min-height: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-card-art { width: min(100%, calc(84px * var(--bz-ui))); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-animal-btn .vo-animal-art { height: calc(52px * var(--bz-ui)); } }

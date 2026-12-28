@@ -193,6 +193,9 @@
   .vo-options { grid-area: opts; align-self: center; }
   #vo-done { grid-area: done; justify-self: stretch; width: 100%; min-width: 0; padding: 0 12px; margin: 0; }
   .vo-card { width: clamp(108px, 38vmin, 200px); }
+  /* 4-5: a narrower card, so the big animal on the left keeps its face clear of it */
+  .vo-k-animal .vo-card { width: clamp(96px, 32vmin, 180px); }
+  .vo-react { width: 46%; }
   .vo-food, .vo-animal-btn { min-height: 0; }
   .vo-card-art { width: min(100%, 84px); }
   .vo-animal-btn .vo-animal-art { height: 52px; }

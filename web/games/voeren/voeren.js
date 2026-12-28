@@ -437,7 +437,7 @@ export function createVoeren(shell) {
     bite.style.width = `${src.width}px`;
     bite.style.height = `${src.height}px`;
     // the food's middle a little in front of the mouth, so the bites go into it
-    bite.style.setProperty('--vo-dx', `${(mx + size * 0.28 - (src.left + src.width / 2)).toFixed(1)}px`);
+    bite.style.setProperty('--vo-dx', `${(mx + size * 0.16 - (src.left + src.width / 2)).toFixed(1)}px`);
     bite.style.setProperty('--vo-dy', `${(my - size * 0.1 - (src.top + src.height / 2)).toFixed(1)}px`);
     bite.style.setProperty('--vo-s', (size / src.width).toFixed(3));
     bite.addEventListener('animationend', () => bite.remove());
