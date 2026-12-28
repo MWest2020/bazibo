@@ -287,6 +287,42 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/little-kitchen/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/dieren-voeren/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dieren-voeren/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feed-the-animals/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/feed-the-animals/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/feed-the-animals/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/dieren-voeren/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feed-the-animals/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/feed-the-animals/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/moestuin/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/moestuin/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/vegetable-garden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/vegetable-garden/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/vegetable-garden/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/moestuin/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/vegetable-garden/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/vegetable-garden/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/nl/spellen/boerderijgeluiden/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/boerderijgeluiden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/farm-sounds/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/farm-sounds/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/farm-sounds/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/boerderijgeluiden/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/farm-sounds/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/farm-sounds/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/gevoelens/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/gevoelens/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/feelings/"/>

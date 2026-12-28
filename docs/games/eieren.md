@@ -10,8 +10,8 @@ Behind the release flag `eieren`: `true` since 27 Dec 2026 (Mark's mail of 27 De
 with the red mark) from 26 Dec 2026 ([release flags](../reference/release-flags.md)). Off (a kill): no tile, no way in.
 Wissel, the fourth row of rounds, has its own flag `eieren-wissel` (`'test'` since 28 Dec 2026, its menu line and rounds
 with the red mark): off, the menu is as before, so players have the three rows they had.
-Counting with numerals and words (the rounds `t3c`) has its own flag `eieren-cijfers` (`'test'` since 28 Dec 2026, its
-menu line and rounds with the red mark): off, the counting row is t3 exactly as it was live.
+Counting with numerals and words (the rounds `t3c`) has its own flag `eieren-cijfers` (`true` since 28 Dec 2026 (Mark's mail of 28 Dec 2026, 19:53 CET: "I love the games now. After fixing feedback, they can go live.");
+`'test'` before that, its menu line and rounds with the red mark): off (a kill), the counting row is t3 exactly as it was.
 
 ## Skills
 
