@@ -4916,6 +4916,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-frame.two svg { width: calc(170px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-thing svg { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-opt { min-height: calc(48px * var(--bz-ui)); } }
+:where(html.groot-scherm) #rb-title { line-height: 1.15; font-size: var(--bz-text-s); }
 :where(html.groot-scherm) .rb-cover { width: calc(56px * var(--bz-ui)); height: calc(42px * var(--bz-ui)); border-radius: calc(8px * var(--bz-ui)); box-shadow: 0 0 0 calc(2px * var(--bz-ui)) #28245c; }
 :where(html.groot-scherm) .rb-page { flex: 1; min-height: 0; flex-direction: column; gap: calc(8px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(12px * var(--bz-ui)); transform-origin: 0% 50%; }
 :where(html.groot-scherm) .rb-pic { width: min(100%, calc(640px * var(--bz-ui)), calc((100dvh - calc(360px * var(--bz-ui))) * 4 / 3)); min-width: calc(200px * var(--bz-ui)); border-radius: calc(14px * var(--bz-ui)); box-shadow: 0 0 0 calc(2.5px * var(--bz-ui)) #28245c, calc(6px * var(--bz-ui)) calc(6px * var(--bz-ui)) 0 rgba(40, 36, 92, 0.12); flex: none; background: #f4efe4; }
@@ -4939,6 +4940,21 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rb-pic { grid-row: 1 / 4; width: min(56vw, calc((100dvh - calc(24px * var(--bz-ui))) * 4 / 3)); } }
 :where(html.groot-scherm) .rb-page.cover .rb-text { font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); }
 :where(html.groot-scherm) .rb-page.cover .rb-q { background: none; box-shadow: none; }
+:where(html.groot-scherm) .rb-word { width: calc(96px * var(--bz-ui)); height: calc(96px * var(--bz-ui)); border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); padding: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .rb-word svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .rb-options[data-kind="letter"] { grid-template-columns: calc(96px * var(--bz-ui)) repeat(3, minmax(0, 1fr)); gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .rb-options[data-kind="klok"] { flex-wrap: wrap; gap: calc(8px * var(--bz-ui)); }
+:where(html.groot-scherm) .rb-options[data-kind="klok"] .rs-opt { flex: 1 1 40%; max-width: 48%; }
+:where(html.groot-scherm) .rb-face { padding: calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) .rb-face svg { width: calc(80px * var(--bz-ui)); height: calc(92px * var(--bz-ui)); margin: 0 auto; }
+:where(html.groot-scherm) #rb-q:focus { outline: none; }
+:where(html.groot-scherm) #rb-q:focus-visible { outline: calc(3px * var(--bz-ui)) solid var(--bz-focus); }
+:where(html.groot-scherm) .rb-options[data-kind="spel"] { grid-template-columns: calc(80px * var(--bz-ui)) minmax(0, 1fr); gap: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); }
+:where(html.groot-scherm) .rb-options[data-kind="spel"] .rb-word { width: calc(80px * var(--bz-ui)); height: calc(80px * var(--bz-ui)); padding: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) .rb-options[data-kind="spel"] .rb-tiles { grid-column: 1 / -1; }
+@media (max-height: 600px) { :where(html.groot-scherm) .rb-options[data-kind="letter"] { grid-template-columns: calc(64px * var(--bz-ui)) repeat(3, minmax(0, 1fr)); } }
+@media (max-height: 600px) { :where(html.groot-scherm) .rb-word, :where(html.groot-scherm) .rb-options[data-kind="spel"] .rb-word { width: calc(64px * var(--bz-ui)); height: calc(64px * var(--bz-ui)); } }
+@media (max-height: 600px) { :where(html.groot-scherm) .rb-tile { height: calc(48px * var(--bz-ui)); } }
 /* games/wiebijwie/wiebijwie.css */
 :where(html.groot-scherm) #tile-wiebijwie .tile-art svg { width: 100%; height: 100%; max-width: calc(116px * var(--bz-ui)); }
 :where(html.groot-scherm) .wb-menu-art { margin: calc(4px * var(--bz-ui)) auto calc(8px * var(--bz-ui)); }

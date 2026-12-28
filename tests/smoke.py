@@ -37590,6 +37590,9 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
     if not page.locator("#rb-options .rb-start").count():
         problems.append(f"{label}: no cover")
         return
+    page.wait_for_timeout(400)
+    if page.evaluate("getComputedStyle(document.querySelector('#rb-page')).opacity") != "1":
+        problems.append(f"{label}: the cover is not to be seen")
     if shots:
         page.screenshot(path=str(SHOTS / f"{shots}-p00.png"))
     page.locator("#rb-options .rb-start").tap()
@@ -37597,6 +37600,8 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
     for n in range(1, total + 1):
         rb_wait(page, f"window.__bubbels.reis.boek.state().page === {n} && !window.__bubbels.reis.boek.state().turning", f"{label} p{n}", problems)
         page.wait_for_timeout(500)  # the page has turned in
+        if page.evaluate("getComputedStyle(document.querySelector('#rb-page')).opacity") != "1":
+            problems.append(f"{label} p{n}: the page is not to be seen")
         st = rb_hook(page, "state()")
         q = st["question"]
         text = page.inner_text("#rb-text") + " " + page.inner_text("#rb-q")
@@ -37708,7 +37713,23 @@ def reis_boek_flow(browser, base, problems):
             if where(page)[1]:
                 page.click("#ov-buttons button >> nth=1")
                 page.wait_for_timeout(200)
+    # a double tap on the cover is one turn; a second book after the first shows its cover
+    rb_hook(page, "open('geitjes', 't1', 5)")
+    page.wait_for_timeout(400)
+    page.locator("#rb-options .rb-start").dblclick()
+    page.wait_for_timeout(1200)
+    if rb_hook(page, "state()")["page"] != 1:
+        problems.append(f"{label}: a double tap on the cover went to page {rb_hook(page, 'state()')['page']}")
     bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True, "reis-boek": True})
+    page.emulate_media(reduced_motion="reduce")
+    rb_hook(page, "open('bonen', 't1', 21)")
+    page.wait_for_timeout(300)
+    rb_read(page, f"{label} reduced motion", "bonen", "t1", problems)
+    if page.evaluate("document.getAnimations().length"):
+        problems.append(f"{label} reduced motion: something moves")
+    bz_done(label + " reduced motion", page, errors, foreign, problems)
     ctx.close()
     for lang, book, tier in (("en", "bonen", "t3"), ("de", "geitjes", "t2")):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, lang=lang, csp=True, owned=True, release={"reis": True, "reis-boek": True, "taal-de": True})

@@ -349,6 +349,10 @@ export function giantClimberSvg() {
 
 /** The giant's head round (0, 0), radius 22: a round face, rosy cheeks, the green night cap with its pompom; asleep
  *  (closed eyes) or awake (open eyes, a big smile). The same head on the map and on the end card. */
+/** The giant's head (awake: open eyes and a smile), centred on 0,0, about 60 wide. */
+export function giantHeadSvg(awake = true) {
+  return giantHead(awake);
+}
 function giantHead(awake) {
   const eyes = awake ? `<circle cx="-8" cy="-1" r="2.6" fill="${INK}"/><circle cx="8" cy="-1" r="2.6" fill="${INK}"/><path d="M-8 9q8 8 16 0" fill="none" ${Lw(2.2)}/>` : `<path d="M-12 -1q4 3 8 0M4 -1q4 3 8 0" fill="none" ${Lw(2.2)}/><path d="M-4 10q4 3 8 0" fill="none" ${Lw(2)}/>`;
   return `<circle cx="0" cy="0" r="22" fill="#f4c79a" ${L}/><path d="M-21 -6Q-20 -30 6 -30Q26 -28 32 -10Q16 -20 -2 -14Q-12 -11 -21 -6Z" fill="#7cc47a" ${L}/><circle cx="34" cy="-8" r="5.5" fill="${WHITE}" ${LT}/>${eyes}<circle cx="-13" cy="7" r="3.8" fill="#ff8fb1" opacity="0.8"/><circle cx="13" cy="7" r="3.8" fill="#ff8fb1" opacity="0.8"/>`;

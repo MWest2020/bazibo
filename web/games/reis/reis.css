@@ -125,6 +125,7 @@
 }
 
 /* ---------- the picture books ('reis-boek') ---------- */
+#rb-title { white-space: normal; overflow-wrap: anywhere; line-height: 1.15; font-size: var(--bz-text-s); }
 .rb-cover { width: 56px; height: 42px; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 2px #28245c; display: block; }
 #screen-reis-boek { overflow: hidden; }
 .rb-page { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 4px 8px 12px; transform-origin: 0% 50%; }
@@ -157,8 +158,27 @@
 @media (orientation: landscape) and (max-height: 520px) {
   #screen-reis-boek { flex-direction: row; }
   #screen-reis-boek .dogu-hud { max-width: 120px; }
+  #rb-title { display: none; }
+  #rb-num { white-space: normal; text-align: center; }
   .rb-page { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 12px; align-items: start; }
   .rb-pic { grid-row: 1 / 4; width: min(56vw, calc((100dvh - 24px) * 4 / 3)); }
 }
 .rb-page.cover .rb-text { font-size: var(--bz-text-xl); font-weight: var(--bz-weight-brand); }
 .rb-page.cover .rb-q { background: none; box-shadow: none; }
+.rb-word { width: 96px; height: 96px; border-radius: var(--bz-radius-l); background: var(--bz-surface); box-shadow: var(--bz-shadow-s); padding: 2px; }
+.rb-word svg { width: 100%; height: 100%; display: block; }
+.rb-options[data-kind="letter"] { display: grid; grid-template-columns: 96px repeat(3, minmax(0, 1fr)); align-items: center; gap: 8px; }
+.rb-options[data-kind="klok"] { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.rb-options[data-kind="klok"] .rs-opt { flex: 1 1 40%; max-width: 48%; }
+.rb-face { padding: 4px; }
+.rb-face svg { width: 80px; height: 92px; display: block; margin: 0 auto; }
+#rb-q:focus { outline: none; }
+#rb-q:focus-visible { outline: 3px solid var(--bz-focus); }
+.rb-options[data-kind="spel"] { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 6px 10px; }
+.rb-options[data-kind="spel"] .rb-word { width: 80px; height: 80px; padding: 2px; }
+.rb-options[data-kind="spel"] .rb-tiles { grid-column: 1 / -1; }
+@media (max-height: 600px) {
+  .rb-options[data-kind="letter"] { grid-template-columns: 64px repeat(3, minmax(0, 1fr)); }
+  .rb-word, .rb-options[data-kind="spel"] .rb-word { width: 64px; height: 64px; }
+  .rb-tile { height: 48px; }
+}

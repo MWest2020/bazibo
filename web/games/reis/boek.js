@@ -47,11 +47,11 @@ const GEITJES = Object.freeze([
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }),
   page('g-window', { t1: tel('bloem', 2, 6, area(330, 440, 430, 90)), t2: tel('bloem', 6, 10, area(330, 420, 430, 110)), t3: rijen('bloem', [2, 2], [3, 6], area(330, 390, 430, 140)) }, { cast: ['poot@250,505'] }),
   page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(520, 355, 440, 60))), t2: spel('meel', tel('ei', 3, 6, area(520, 355, 440, 60))), t3: spel('wolf', tel('ei', 3, 6, area(520, 355, 440, 60))) }, { cast: ['wolf@180,640'] }),
-  page('g-room', { t1: tel('geitje', 1, 4, area(160, 590, 460, 140)), t2: tel('geitje', 4, 7, area(160, 590, 560, 150)), t3: zoek('geitje', 5) }, { cast: ['wolf@830,690'] }),
+  page('g-room', { t1: tel('geitje', 1, 4, area(160, 590, 460, 140)), t2: tel('geitje', 4, 7, area(160, 590, 560, 150)), t3: zoek('geitje', 5) }, { cast: ['wolf@930,720'] }),
   page('g-room', { t1: klok('t1', 0, 0, 0), t2: klok('t2', 0, 0, 0), t3: klok('t4', 0, 0, 0) }, { clock: true, peek: true }),
   page('g-tree', { t1: tel('vogel', 2, 6, area(150, 100, 420, 280)), t2: tel('appel', 5, 12, area(140, 120, 440, 300)), t3: rijen('appel', [2, 4], [3, 6], area(140, 120, 440, 300)) }, { cast: ['wolfslaap@470,650'] }),
   page('g-home', { t1: tel('munt', 2, 6, area(300, 560, 400, 140)), t2: geld([1, 2], 3, 6, area(300, 560, 400, 140)), t3: geld([1, 2, 5], 4, 7, area(250, 560, 500, 140)) }, { cast: ['moeder@180,640'] }),
-  page('g-home', { t1: tel('geitje', 7, 7, area(250, 560, 650, 160)), t2: som(['geitje', 'kip'], [7, 7], [2, 6], area(200, 540, 750, 180)), t3: klok('t4', 0, 0, 0) }, { clock: 'small', cast: ['moeder@140,640', 'wolfweg@60,330'] }),
+  page('g-home', { t1: tel('geitje', 7, 7, area(250, 560, 650, 160)), t2: som(['geitje', 'kip'], [7, 7], [2, 6], area(200, 540, 750, 180)), t3: klok('t4', 0, 0, 0) }, { clock: 'small', cast: ['moeder@140,640', 'wolfweg@960,420'] }),
 ]);
 
 // ---------- Punt en de bonenstaak (the English folk tale, Jack and the Beanstalk, with Punt) ----------
@@ -81,7 +81,7 @@ export const SCENES = Object.freeze({
   'g-home': Object.freeze({ clock: Object.freeze([600, 300, 44]), zoom: Object.freeze([250, 240, 100]) }),
   'b-night': Object.freeze({ clock: Object.freeze([545, 160, 52]), zoom: Object.freeze([270, 230, 110]) }),
   'b-giantroom': Object.freeze({ clock: Object.freeze([262, 292, 118]) }),
-  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 40, 380, 170, 150), spot('wolk', 60, 110, 230, 110), spot('toren', 820, 160, 130, 220), spot('poort', 690, 320, 130, 130)]) }),
+  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 40, 380, 170, 150), spot('wolk', 60, 110, 230, 110), spot('toren', 820, 160, 130, 220), spot('poort', 690, 400, 130, 140)]) }),
   'b-morning': Object.freeze({ spots: Object.freeze([spot('huis', 40, 360, 300, 320), spot('appelboom', 340, 220, 150, 330), spot('staak', 560, 20, 300, 700)]) }),
 });
 
@@ -105,7 +105,7 @@ export function layout(n, box, rand) {
   for (let i = 0; i < n; i++) {
     const c = i % cols;
     const r = Math.floor(i / cols);
-    out.push([Math.round(x + cw * (c + 0.5) + (rand() - 0.5) * cw * 0.25), Math.round(y + ch * (r + 0.5) + (rand() - 0.5) * ch * 0.25)]);
+    out.push([Math.round(x + cw * (c + 0.5) + (rand() - 0.5) * cw * 0.1), Math.round(y + ch * (r + 0.5) + (rand() - 0.5) * ch * 0.1)]);
   }
   return out;
 }
@@ -114,7 +114,7 @@ export function thingSize(n, box, cols = null) {
   const [, , w, h] = box;
   const c = cols ?? Math.max(1, Math.round(Math.sqrt((n * w) / h)));
   const r = Math.ceil(n / c);
-  return Math.round(Math.min((w / c) * 0.95, (h / r) * 1.5, 150));
+  return Math.round(Math.min((w / c) * 0.88, (h / r) * 1.1, 150));
 }
 /** Positions for rows x cols things inside `box`, in straight rows (a multiplication to see). */
 export function gridLayout(rows, cols, box) {
@@ -206,8 +206,8 @@ export function spellTap(word, done, letterTapped) {
 
 /** The whole book for one reading: every page's question, seeded (the same seed, the same book). */
 export function makeBook({ book, tier, seed, lang = 'nl', scenes = SCENES }) {
-  const rand = rng(seed);
-  return BOOKS[book].map((pg) => pageQuestion(pg, tier, lang, rand, scenes[pg.img] || {}));
+  // every page its own random stream: a language change mid-book leaves the other pages as they were
+  return BOOKS[book].map((pg, i) => pageQuestion(pg, tier, lang, rng(seed + 7919 * (i + 1)), scenes[pg.img] || {}));
 }
 
 export { rng };

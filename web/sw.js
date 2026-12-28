@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-746d6216c2';
+const VERSION = 'bubbels-f8dad5700a';
 const ASSETS = [
   './',
   'index.html',
@@ -680,10 +680,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '89b87ff2ecde2876',
-  'index.html': '89b87ff2ecde2876',
+  './': 'acaf9fe5e240f1be',
+  'index.html': 'acaf9fe5e240f1be',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': 'de74811924ae1c80',
+  'css/groot.css': 'e8d7f838e412ec57',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -795,16 +795,16 @@ const HASHES = {
   'games/legpuzzel/pictures.js': '9da844e79a48d20a',
   'games/legpuzzel/rules.js': '20714bdaeeec4c93',
   'games/legpuzzel/strings.js': 'fb1e7b229ef9e459',
-  'games/reis/art.js': '1669a5c2413acbd0',
+  'games/reis/art.js': 'e9a40a4234f31dc8',
   'games/reis/meta.js': '8379648fba3be4cc',
-  'games/reis/reis.css': '03462c9f6b22a273',
+  'games/reis/reis.css': '97ab97ba9f6c0a43',
   'games/reis/reis.js': 'b055c313e78c9b82',
   'games/reis/rules.js': 'd460788c4d14b4e6',
   'games/reis/stories.js': 'af593203fb3bbde4',
   'games/reis/strings.js': '51046fec965e9152',
-  'games/reis/boek.js': '640c63a12b132a6a',
-  'games/reis/boek-ui.js': '453a5542aa303c69',
-  'games/reis/strings-boek.js': '86565ee2c70bfad1',
+  'games/reis/boek.js': '900ab4d5e80f7d82',
+  'games/reis/boek-ui.js': '5ae47738cd08ba4d',
+  'games/reis/strings-boek.js': '84cb6b3da528f087',
   'games/reis/boek/b-climb.webp': 'd22fb54670784030',
   'games/reis/boek/b-clouds.webp': '32275a0984de0877',
   'games/reis/boek/b-cover.webp': '9584d0ffd399dd62',

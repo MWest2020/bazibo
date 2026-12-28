@@ -54,8 +54,9 @@ export const SHELL_READ = Object.freeze(['voorlezen.sample']);
 /** Keys never read: what only a screen reader gets (aria-label), and the lines about the full version (an offer is
  *  never read: hard rule). */
 // also never spoken in advance: Verhaalreis's parked train and car (release flag 'reis-reizen' off; their lines and own
-// questions stay in strings.js so the flag can bring them back, the device's voice reads them then)
-export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock|^reis\.(trein|auto)\.|^reis\.q\.(tel\.(cadeau|schaap)|kleur\.(ballon|emmer))$/;
+// questions stay in strings.js so the flag can bring them back, the device's voice reads them then; since 28 Dec 2026 also
+// the map stories of the fairy tales (reis.geitjes/bonen/terug.*), replaced by the picture books' own words, reis.boek.*)
+export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock|^reis\.(trein|auto|geitjes|bonen|terug)\.|^reis\.q\.(tel\.(cadeau|schaap)|kleur\.(ballon|emmer))$/;
 
 /** Every string table, with the game (folder) each key comes from (read from its strings.js, so it does not matter
  *  what was imported before), the shell's keys 'app': { T, owner: Map key -> owner }. */
@@ -66,7 +67,9 @@ export async function tables() {
     const f = `${ROOT}web/games/${g}/strings.js`;
     if (!existsSync(f)) continue;
     await import(pathToFileURL(f).href);
-    for (const m of readFileSync(f, 'utf8').matchAll(/^\s*['"]([\w.-]+)['"]\s*:/gm)) if (!games.has(m[1])) games.set(m[1], g);
+    // strings.js and the tables it imports beside it (strings-<part>.js, e.g. Verhaalreis's picture books)
+    const parts = readdirSync(`${ROOT}web/games/${g}`).filter((n) => /^strings(-[\w-]+)?\.js$/.test(n)).sort();
+    for (const n of parts) for (const m of readFileSync(`${ROOT}web/games/${g}/${n}`, 'utf8').matchAll(/^\s*['"]([\w.-]+)['"]\s*:/gm)) if (!games.has(m[1])) games.set(m[1], g);
   }
   const owner = new Map(Object.keys(T.nl).map((k) => [k, games.get(k) || 'app']));
   return { T, owner };

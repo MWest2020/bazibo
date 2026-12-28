@@ -68,6 +68,20 @@ test('every page, age, language and many seeds: the answer is among different ch
   }
 });
 
+test('every page, age and many seeds: the drawn things inside the picture and never on top of each other', () => {
+  for (const book of BOOK_IDS) for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 200; seed++) {
+    makeBook({ book, tier, seed, lang: 'de' }).forEach((q, i) => {
+      const pts = (q.kind === 'tel' ? q.things : q.drawn || []).map((d) => d.at);
+      for (const [x, y] of pts) assert.ok(x - q.size / 2 >= -5 && x + q.size / 2 <= 1005 && y - q.size / 2 >= -5 && y + q.size / 2 <= 755, `${book} p${i + 1} ${tier}: off the picture`);
+      for (let a = 0; a < pts.length; a++) for (let c = a + 1; c < pts.length; c++) {
+        const d = Math.hypot(pts[a][0] - pts[c][0], pts[a][1] - pts[c][1]);
+        assert.ok(d >= q.size * 0.8, `${book} p${i + 1} ${tier} ${seed}: ${d} apart at size ${q.size}`);
+      }
+      if (pts.length) assert.ok(q.size >= 40, `${book} p${i + 1} ${tier}: things of ${q.size} are too small to count`);
+    });
+  }
+});
+
 test('things laid out inside their place in the picture, never on top of each other', () => {
   const rand = rng(5);
   for (let n = 1; n <= 12; n++) {
@@ -112,7 +126,10 @@ test('every background with a clock or places to look is measured; the words of 
   });
   for (const l of LANGS) for (const k of ['page', 'begin', 'hint', 'glow', 'hintSpell', 'yes']) assert.ok(T[l][`reis.boek.${k}`], `${l} ${k}`);
   // the app never names what a page practises
-  for (const [k, v] of Object.entries(T.nl)) if (k.startsWith('reis.boek')) assert.ok(!/\b(tellen|rekenen|sommen|klokkijken|spellen|tafels)\b/i.test(v), `${k}: ${v}`);
+  const SKILLS = { nl: /\b(tellen|rekenen|sommen|klokkijken|spellen|tafels)\b/i, en: /\b(counting|maths?|sums|spelling|times tables)\b/i, de: /\b(zählen|rechnen|buchstabieren|einmaleins)\b/i, fr: /\b(compter|calcul|orthographe)\b/i, es: /\b(contar|cálculo|ortografía)\b/i, cs: /\b(počítání|počítat|pravopis)\b/i, sv: /\b(räkna|stavning)\b/i, tr: /\b(sayma|hesap|yazım)\b/i };
+  for (const l of LANGS) for (const [k, v] of Object.entries(T[l])) if (k.startsWith('reis.boek')) assert.ok(!SKILLS[l].test(v), `${l} ${k}: ${v}`);
+  // a word to spell is never written in its question (the picture shows it, Voorlezen says it)
+  for (const l of LANGS) for (const [k, v] of Object.entries(T[l])) if (/^reis\.boek\.\w+\.p\d+\.t\d$/.test(k)) assert.ok(!v.includes('{word}'), `${l} ${k}`);
 });
 
 test('pure: the same seed, the same book', () => {

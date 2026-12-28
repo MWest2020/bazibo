@@ -6,7 +6,7 @@
 // that choice and the line gives a gentle hint: the book never goes back. Stars count mistakes only.
 import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS } from './boek.js';
 import { starsFor, rng } from './rules.js';
-import { goatSvg, wolfSvg, friend, countThingSvg, giantAsleepSvg, giantAwakeSvg } from './art.js';
+import { goatSvg, wolfSvg, friend, countThingSvg, giantAsleepSvg, giantAwakeSvg, giantHeadSvg } from './art.js';
 import { FARM_ART } from '../speelplek/farm-art.js';
 import { phrase, sameFace } from '../klok/time.js';
 import { clockSvg } from '../klok/art.js';
@@ -31,6 +31,23 @@ function thingArt(thing, x, y, size) {
   if (thing === 'kip') return `<g transform="translate(${x} ${y + size * 0.4}) scale(${size / 52})">${FARM_ART.kip}</g>`;
   return place(countThingSvg(thing), x, y, size);
 }
+const INK = 'stroke="#28245c" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"';
+const WOLF_HEAD = `<circle cx="0" cy="0" r="13" fill="#9aa0b5" stroke="#28245c" stroke-width="2.4"/><path d="M-10 -8q-3 -10 4 -11q4 4 2 9M4 -11q2 -10 8 -8q0 6 -4 9" fill="#9aa0b5" stroke="#28245c" stroke-width="2"/><circle cx="-4" cy="-2" r="1.8" fill="#28245c"/><circle cx="5" cy="-2" r="1.8" fill="#28245c"/><ellipse cx="0" cy="5" rx="5" ry="3.6" fill="#cfd2de" stroke="#28245c" stroke-width="1.6"/>`;
+/** The picture of a word to spell (by its Dutch id), in a 100 x 100 box: the child sees the thing, never the word. */
+function wordArt(word) {
+  const inner = {
+    mand: () => place(countThingSvg('mand'), 50, 52, 84),
+    boon: () => place(countThingSvg('boon'), 50, 52, 76),
+    bonen: () => place(countThingSvg('boon'), 30, 38, 50) + place(countThingSvg('boon'), 68, 40, 50) + place(countThingSvg('boon'), 48, 70, 50),
+    wolf: () => `<g transform="translate(50 54) scale(3)">${WOLF_HEAD}</g>`,
+    reus: () => `<g transform="translate(46 58) scale(1.25)">${giantHeadSvg(true)}</g>`,
+    deur: () => `<path d="M26 92V30Q26 10 50 10Q74 10 74 30V92Z" fill="#c98a5a" ${INK}/><path d="M50 12V92M30 50H70" stroke="#a06e48" stroke-width="2.4"/><circle cx="64" cy="60" r="4" fill="#ffd166" ${INK}/><path d="M18 92H82" ${INK}/>`,
+    meel: () => `<path d="M28 34Q22 60 26 88H74Q78 60 72 34Q60 40 50 34Q40 40 28 34Z" fill="#f4efe4" ${INK}/><path d="M30 34Q50 20 70 34" fill="none" ${INK}/><path d="M50 50V78M50 56l-7 -6M50 56l7 -6M50 64l-7 -6M50 64l7 -6M50 72l-7 -6M50 72l7 -6" fill="none" stroke="#e0a100" stroke-width="3" stroke-linecap="round"/>`,
+    markt: () => `<path d="M14 40L22 18H78L86 40Z" fill="#ff8fb1" ${INK}/><path d="M34 18L30 40M50 18V40M66 18L70 40" stroke="#ffffff" stroke-width="6"/><path d="M14 40L22 18H78L86 40Z" fill="none" ${INK}/><path d="M20 40V88M80 40V88" ${INK}/><rect x="16" y="62" width="68" height="14" rx="3" fill="#c98a5a" ${INK}/><circle cx="34" cy="56" r="7" fill="#ff6b6b" ${INK}/><circle cx="50" cy="56" r="7" fill="#ffd166" ${INK}/><circle cx="66" cy="56" r="7" fill="#7cc47a" ${INK}/>`,
+    kasteel: () => `<path d="M14 90V40H30V90M70 90V40H86V90" fill="#d9d2f5" ${INK}/><path d="M28 90V54H72V90Z" fill="#e8e2fb" ${INK}/><path d="M42 90V74Q50 64 58 74V90Z" fill="#a06e48" ${INK}/><path d="M12 40L22 22L32 40ZM68 40L78 22L88 40Z" fill="#7c6cf0" ${INK}/><path d="M22 22V10l10 4l-10 4" fill="#ff8fb1" ${INK}/><path d="M28 54V48H36V54M46 54V48H54V54M64 54V48H72V54" fill="#e8e2fb" ${INK}/>`,
+  }[word];
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${inner ? inner() : ''}</svg>`;
+}
 /** A character of the story drawn at (x, y): 'moeder', 'wolf', 'wolfslaap', 'wolfweg', 'poot', 'punt', 'koe', 'kip', 'reus', 'reusslaap'. */
 function castArt(who, x, y) {
   if (who === 'moeder') return `<g transform="translate(${x} ${y}) scale(4.4)">${goatSvg({ basket: true })}</g>`;
@@ -45,14 +62,19 @@ function castArt(who, x, y) {
   if (who === 'reusslaap') return `<g transform="translate(${x} ${y}) scale(2.4)">${giantAsleepSvg()}</g>`;
   return '';
 }
-/** Who hides at a seek page's spot: only a part shows (an ear, an eye, a tail), the rest behind the thing. */
-function hiderArt(who, box) {
-  const [x, y, w, h] = box;
+/** Who hides at a seek page's spot: only the top of the head peeks over the thing's top edge (ears and eyes; for the
+ *  oldest only the ears), cut off at the edge so the rest is behind it. */
+const HEADS = {
+  wolf: WOLF_HEAD,
+  kip: `<circle r="12" fill="#ffffff" stroke="#28245c" stroke-width="2.2"/><path d="M-6 -11q2 -7 5 -2q2 -7 5 0q3 -5 4 2" fill="#ff6b6b" stroke="#28245c" stroke-width="1.8"/><path d="M11 -1l7 3l-7 3z" fill="#ffb347" stroke="#28245c" stroke-width="1.6"/><circle cx="4" cy="-2" r="1.8" fill="#28245c"/>`,
+  geitje: `<circle r="11" fill="#ffffff" stroke="#28245c" stroke-width="2"/><path d="M-5 -10q-2 -8 2 -10M5 -10q2 -8 -2 -10" fill="none" stroke="#a06e48" stroke-width="2.4" stroke-linecap="round"/><path d="M-10 -6q-6 -2 -8 3M10 -6q6 -2 8 3" fill="#ffffff" stroke="#28245c" stroke-width="1.8"/><circle cx="-4" cy="-1" r="1.8" fill="#28245c"/><circle cx="4" cy="-1" r="1.8" fill="#28245c"/>`,
+};
+function hiderArt(who, box, tier) {
+  const [x, y, w] = box;
   const cx = x + w * 0.5;
-  const cy = y + h * 0.45;
-  if (who === 'wolf') return `<g transform="translate(${cx} ${cy}) scale(3)"><circle cx="0" cy="0" r="13" fill="#9aa0b5" stroke="#28245c" stroke-width="2.4"/><path d="M-10 -8q-3 -10 4 -11q4 4 2 9M4 -11q2 -10 8 -8q0 6 -4 9" fill="#9aa0b5" stroke="#28245c" stroke-width="2"/><circle cx="-4" cy="-2" r="1.8" fill="#28245c"/><circle cx="5" cy="-2" r="1.8" fill="#28245c"/><ellipse cx="0" cy="5" rx="5" ry="3.6" fill="#cfd2de" stroke="#28245c" stroke-width="1.6"/></g>`;
-  if (who === 'kip') return `<g transform="translate(${cx} ${cy + 40}) scale(2)">${FARM_ART.kip}</g>`;
-  return `<g transform="translate(${cx} ${cy + 40}) scale(3)">${goatSvg({ kid: true })}</g>`;
+  const k = 3.4;
+  const cut = tier === 't3' ? y - 8 : y + 10; // the oldest see only the ears and the top of the head
+  return `<defs><clipPath id="rb-peek"><rect x="${x - 40}" y="${y - 120}" width="${w + 80}" height="${cut - y + 120}"/></clipPath></defs><g clip-path="url(#rb-peek)"><g transform="translate(${cx} ${y + 6}) scale(${k})">${HEADS[who] || HEADS.geitje}</g></g>`;
 }
 
 export function createBoek(shell, { onLeave, locked, offer }) {
@@ -80,17 +102,20 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     const lang = getLang();
     const qs = makeBook({ book, tier, seed: s, lang });
     // the words to spell, in the reader's language (a-z only), with their tiles
-    const rand = rng(s ^ 0x9e3779b9);
     qs.forEach((q, i) => {
-      if (q.kind === 'letter' || q.kind === 'spel') qs[i] = wordQuestion(q, t(`reis.boek.word.${q.word}`), rand);
+      if (q.kind === 'letter' || q.kind === 'spel') qs[i] = wordQuestion(q, t(`reis.boek.word.${q.word}`), rng((s ^ 0x9e3779b9) + i));
     });
-    b = { book, tier, seed: s, qs, page: at, tried: [], mistakes: b && b.book === book && b.seed === s ? b.mistakes : 0, spell: '', done: false, turning: false };
+    b = { book, tier, seed: s, qs, page: at, tried: [], mistakes: b && b.book === book && b.seed === s ? b.mistakes : 0, spell: '', done: false, turning: false, flipping: false };
+    $('#rb-page').classList.remove('turn-out', 'turn-in');
+    delete $('#rb-pic').dataset.key;
     shell.show('reis-boek');
     render();
   }
 
   function leave() {
     clearTimeout(turnTimer);
+    $('#rb-page').classList.remove('turn-out', 'turn-in');
+    if (b) b.flipping = false;
     shell.hideOverlay();
     onLeave();
   }
@@ -123,7 +148,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     }
     if (q.kind === 'zoek') {
       const sp = q.spots.find((p) => p.id === q.answer);
-      if (sp) s = hiderArt(q.who, sp.box) + s;
+      if (sp) s += hiderArt(q.who, sp.box, b.tier); // over the cast: a hider never sits under another drawing
     }
     if (q.kind === 'meten') {
       const [x, y, w, h] = q.box;
@@ -133,9 +158,13 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       for (let k = 1; k <= q.ticks; k++) s += `<path d="M${x - 10} ${y + h - k * step}h${w}" stroke="#28245c" stroke-width="6" stroke-linecap="round"/>`;
       const at = y + h - q.at * step;
       s += `<path d="M${x - 30} ${at}l-26 -16v32z" fill="#ff8a3d" stroke="#28245c" stroke-width="4" stroke-linejoin="round"/>`;
-      s += friend('punt', x - 130, at + 4, 150);
+      s += `<path d="M${x - 14} ${y + h}h${w + 38}" stroke="#28245c" stroke-width="8" stroke-linecap="round"/>`; // the ground: where the ruler starts
+      s += friend('punt', x - 110, at + 4, 110);
     }
-    if (pg.peek && b.qs[n - 1]) s += ''; // the youngest's eyes in the clock are part of the clock's drawing
+    if (pg.peek) {
+      // the youngest in the clock's case: a little face behind its glass
+      s += `<g transform="translate(898 440)"><rect x="-26" y="-40" width="52" height="80" rx="10" fill="#fff8ec" stroke="#28245c" stroke-width="4"/><g transform="translate(0 14) scale(1.6)"><circle r="11" fill="#ffffff" stroke="#28245c" stroke-width="2"/><path d="M-10 -6q-6 -2 -8 3M10 -6q6 -2 8 3" fill="#ffffff" stroke="#28245c" stroke-width="1.8"/><circle cx="-4" cy="-1" r="1.8" fill="#28245c"/><circle cx="4" cy="-1" r="1.8" fill="#28245c"/><circle cx="0" cy="4" r="1.4" fill="#ff8fb1"/></g></g>`;
+    }
     return s;
   }
 
@@ -153,6 +182,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       $('#rb-q').textContent = t('reis.age', { age: { t1: '3-5', t2: '6-7', t3: '8-10' }[tier] });
       opts.textContent = '';
       opts.dataset.kind = 'cover';
+      delete pic.dataset.key;
       $('#rb-page').classList.add('cover');
       const go = document.createElement('button');
       go.type = 'button';
@@ -166,7 +196,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     const n = b.page;
     const pg = pageOf(n);
     const q = b.qs[n - 1];
-    const key = `${b.seed}:${n}:${getLang()}`;
+    const key = `${b.book}:${b.tier}:${b.seed}:${n}:${getLang()}`;
     if (pic.dataset.key !== key) {
       pic.dataset.key = key;
       pic.innerHTML = `<img src="games/reis/boek/${pg.img}.webp" alt="" draggable="false"><svg viewBox="0 0 1000 750" aria-hidden="true">${sceneSvg(n)}</svg>`;
@@ -191,14 +221,28 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       buildOptions(q);
     }
     const qKey = q.alt ? `reis.boek.${b.book}.p${n}.alt` : `reis.boek.${b.book}.p${n}.${tier}`;
-    const words = t(qKey, { word: q.text || '', ...(q.vars || {}) });
-    if ($('#rb-q').textContent !== words && !b.hint) $('#rb-q').textContent = words;
+    const words = t(qKey, { ...(q.vars || {}) });
+    if (!b.hint && $('#rb-q').dataset.words !== words) {
+      const qEl = $('#rb-q');
+      qEl.dataset.words = words;
+      qEl.textContent = words;
+      if (q.kind === 'letter' || q.kind === 'spel') {
+        // the word, heard (Voorlezen, a screen reader) but not seen: the picture shows what it is
+        const said = document.createElement('span');
+        said.className = 'sr-only';
+        said.textContent = ` ${q.text.toLowerCase()}`;
+        qEl.appendChild(said);
+      }
+    }
     for (const btn of document.querySelectorAll('#rb-options .rs-opt, #rb-pic .rb-spot, #rb-options .rb-tile')) {
       const v = btn.dataset.value;
       const tried = b.tried.includes(v);
       btn.classList.toggle('tried', tried);
       btn.setAttribute('aria-disabled', String(tried || b.turning));
-      btn.classList.toggle('help', b.tried.length >= 2 && String(q.answer) === v && !b.turning && q.kind !== 'spel');
+      const glow = b.tried.length >= 2 && String(q.answer) === v && !b.turning && q.kind !== 'spel';
+      btn.classList.toggle('help', glow);
+      if (glow) btn.setAttribute('aria-describedby', 'rb-q');
+      else btn.removeAttribute('aria-describedby');
     }
     if (q.kind === 'spel') {
       const slots = $('#rb-slots');
@@ -215,6 +259,13 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     b.spell = '';
     b.hint = false;
     if (q.kind === 'zoek' || q.kind === 'hoogst') return; // the picture is the answer
+    if (q.kind === 'letter' || q.kind === 'spel') {
+      // the word is a picture (and spoken: the question carries it for Voorlezen and screen readers), never written
+      const card = document.createElement('div');
+      card.className = 'rb-word';
+      card.innerHTML = wordArt(q.word);
+      opts.appendChild(card);
+    }
     if (q.kind === 'spel') {
       const slots = document.createElement('p');
       slots.id = 'rb-slots';
@@ -241,9 +292,15 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       btn.type = 'button';
       btn.className = 'btn secondary rs-opt';
       btn.dataset.value = String(v);
-      const label = q.kind === 'klok' ? capital(phrase(v, getLang())) : q.kind === 'geld' ? t('reis.unit.euro', { n: v }) : q.kind === 'meten' ? t('reis.unit.meter', { n: v }) : String(v);
-      btn.innerHTML = q.kind === 'klok' ? '<span class="rs-time"></span>' : '<span class="rs-num"></span>';
-      btn.firstChild.textContent = label;
+      const label = q.kind === 'klok' ? capital(phrase(v, getLang())) : q.kind === 'geld' ? t('reis.unit.euro', { n: v }) : q.kind === 'meten' && q.step > 1 ? t('reis.unit.meter', { n: v }) : String(v);
+      if (q.kind === 'klok' && b.tier === 't1') {
+        // the youngest cannot read "drie uur": they find the same clock (its words for Voorlezen and screen readers)
+        btn.classList.add('rb-face');
+        btn.innerHTML = clockSvg(v, { small: true });
+      } else {
+        btn.innerHTML = q.kind === 'klok' ? '<span class="rs-time"></span>' : '<span class="rs-num"></span>';
+        btn.firstChild.textContent = label;
+      }
       btn.setAttribute('aria-label', label);
       btn.addEventListener('click', () => choose(v));
       opts.appendChild(btn);
@@ -263,15 +320,17 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     wrong(String(v));
   }
   function wrong(v) {
+    const q = b.qs[b.page - 1];
     b.tried.push(v);
     b.mistakes++;
     sfx.boop();
     b.hint = true;
-    $('#rb-q').textContent = t(b.tried.length >= 2 ? 'reis.boek.glow' : 'reis.boek.hint');
+    $('#rb-q').dataset.words = '';
+    $('#rb-q').textContent = q.kind === 'letter' ? t('reis.boek.hintSpell', { word: q.text.toLowerCase() }) : t(b.tried.length >= 2 ? 'reis.boek.glow' : 'reis.boek.hint');
     render();
   }
   function spellTile(btn) {
-    if (!b || b.turning || btn.disabled) return;
+    if (!b || b.turning || btn.disabled || b.tried.includes(btn.dataset.value)) return;
     const q = b.qs[b.page - 1];
     const r = spellTap(q.text, b.spell, btn.dataset.value);
     tap();
@@ -282,11 +341,13 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       setTimeout(() => btn.classList.remove('shake'), 400);
       sfx.boop();
       b.hint = true;
-      $('#rb-q').textContent = t('reis.boek.hintSpell', { word: q.text });
+      $('#rb-q').dataset.words = '';
+      $('#rb-q').textContent = t('reis.boek.hintSpell', { word: q.text.toLowerCase() });
       render();
       return;
     }
     b.spell = r.done;
+    if (btn === document.activeElement) [...document.querySelectorAll('#rb-options .rb-tile')].find((x) => x !== btn && !x.disabled)?.focus(); // focus stays in the tiles
     btn.disabled = true;
     btn.classList.add('used');
     b.tried = [];
@@ -298,7 +359,8 @@ export function createBoek(shell, { onLeave, locked, offer }) {
   function right() {
     sfx.chime();
     b.turning = true;
-    b.hint = false;
+    b.hint = true; // the question's line says well done until the page turns
+    $('#rb-q').dataset.words = '';
     $('#rb-q').textContent = t('reis.boek.yes');
     render();
     clearTimeout(turnTimer);
@@ -306,13 +368,18 @@ export function createBoek(shell, { onLeave, locked, offer }) {
   }
 
   function turn() {
+    if (b.flipping) return; // one turn at a time (a double tap on the cover is one turn)
+    b.flipping = true;
     const pageEl = $('#rb-page');
     const next = () => {
       b.turning = false;
+      b.flipping = false;
+      pageEl.classList.remove('turn-out');
       if (b.page >= pages().length) return finish();
       b.page++;
+      const hadFocus = pageEl.contains(document.activeElement) || document.activeElement === document.body;
       render();
-      pageEl.classList.remove('turn-out');
+      if (hadFocus) $('#rb-q').focus({ preventScroll: true }); // keyboard and screen readers go on at the new question
       if (!reduced()) {
         pageEl.classList.add('turn-in');
         setTimeout(() => pageEl.classList.remove('turn-in'), TURN_MS);
