@@ -14,6 +14,8 @@ import { TIERS, TIER_IDS, STEPS, MAX_TRIES, starsFor, startTrip, answer, questio
 import { STORIES, STORY_IDS, BEATS, lineKey, waitKey, startKey, giantPoint } from './stories.js';
 import { mapSvg, heroSvg, facing, endSvg, howSvg, countThingSvg, colouredSvg, shapeSvg, dotsSvg, blobSvg, tenFrameSvg, sizeSvg } from './art.js';
 import { isOn, markTest } from '../../js/release.js';
+import { createBoek } from './boek-ui.js';
+import { BOOK_IDS } from './boek.js';
 import { phrase } from '../klok/time.js';
 import { clockSvg } from '../klok/art.js';
 import * as store from '../../js/storage.js';
@@ -71,9 +73,44 @@ export function createReis(shell) {
 
   // ---------- menu ----------
 
+  // the picture books (release flag 'reis-boek', Mark's mail of 28 Dec 2026, 09:30): the shelf replaces the map stories
+  const boek = createBoek(shell, { onLeave: () => shell.show('reis-menu'), locked: (book) => meta.isLocked({ story: book }, shell.unlock.owned), offer: () => offer() });
+  function renderBooks(box) {
+    const got = stars();
+    for (const book of BOOK_IDS) {
+      const head = menuHead(t(`reis.boek.${book}.title`), { art: `<img class="rb-cover" src="games/reis/boek/${book === 'geitjes' ? 'g' : 'b'}-cover.webp" alt="">`, sub: t(`reis.boek.${book}.blurb`), cls: 'rs-head' });
+      head.dataset.book = book;
+      box.appendChild(head);
+      const grid = document.createElement('div');
+      grid.className = 'level-grid rs-grid';
+      grid.dataset.foldHead = t(`reis.boek.${book}.title`);
+      for (const tier of TIER_IDS) {
+        const isLocked = locked(book);
+        const n = isLocked ? 0 : got[`boek-${book}-${tier}`] || 0;
+        const b = levelCell({ num: TIERS[tier].age, stars: n, locked: isLocked, cls: 'rs-age' });
+        b.dataset.round = `boek-${book}-${tier}`;
+        b.insertAdjacentHTML('beforeend', '<span class="sr-only"></span>');
+        b.querySelector('.sr-only').textContent = `, ${isLocked ? t('reis.roundLocked', { story: t(`reis.boek.${book}.title`) }) : n ? t('reis.roundStars', { story: t(`reis.boek.${book}.title`), stars: n }) : t('reis.roundOpen', { story: t(`reis.boek.${book}.title`) })}`;
+        tagAges(TIERS[tier].age, b);
+        b.addEventListener('click', () => {
+          tap();
+          if (locked(book)) offer();
+          else boek.open(book, tier);
+        });
+        grid.appendChild(b);
+      }
+      box.appendChild(grid);
+    }
+    foldLocked(box);
+  }
+
   function renderMenu() {
     const box = $('#reis-menu');
     box.textContent = '';
+    if (isOn('reis-boek')) {
+      markTest(box, 'reis-boek'); // acceptance only: the red mark while the picture books are 'test'
+      return renderBooks(box);
+    }
     if (game && !game.done) {
       const cont = document.createElement('button');
       cont.type = 'button';
@@ -419,8 +456,10 @@ export function createReis(shell) {
       shell.show('reis-menu');
     },
     leave,
+    leaveBoek: () => boek.leave(),
     testHook() {
       return {
+        boek: boek.testHook(),
         state: () =>
           game && {
             story: game.trip.story,

@@ -722,6 +722,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `false` since 28 Dec 2026: `'reis-reizen'`, Verhaalreis's train and car stories, parked (Mark's mail of 28 Dec 2026: the
   stories must be fairy tales told from beginning to end); on: back in the menu. The fairy tales (De wolf en de zeven
   geitjes, free; Punt en de bonenstaak) are part of `'reis'`.
+  `'test'` since 28 Dec 2026: `'reis-boek'`, Verhaalreis as picture books (Mark's mail of 28 Dec 2026, 09:30: "pages
+  with per page some story and a question"): a shelf of two books (De wolf en de zeven geitjes, free; Punt en de
+  bonenstaak), a painted page each with the story and one question about its picture
+  ([Verhaalreis](../games/reis.md#the-picture-books-flag-reis-boek-28-dec-2026)). Off: the map stories. Marked on
+  acceptance on the menu. Smoke part `reis-boek`.
   `'test'` since 27 Dec 2026: `'reis-terug'`, Verhaalreis's fourth story De bonenstaak: terug naar beneden (Punt jumps down
   while the friendly giant plays tag, always three stones behind, never closer; full version; [Verhaalreis](../games/reis.md)).
   Off: no such story in the menu, no way to start it. Marked on acceptance on its menu heading. Smoke part `reis_flow`.
@@ -809,6 +814,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | Flag | Marked on acceptance |
 | --- | --- |
 | (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026), `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| `reis-boek` | Verhaalreis's menu (the shelf of picture books) |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
 | `eieren-wissel` | Eieren rapen's menu: the Wissel line and its rounds |
 | `drums-nadoen` | Drumstel's rhythm list: the Na-doen heading and its two cards |

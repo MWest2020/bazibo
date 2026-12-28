@@ -30,6 +30,7 @@ const playersOn = () => useFlags(resolveFlags(RELEASE, false), false);
 // website's own pages (gen-site.mjs --accept). A game's own flag is marked on its home tile (main.js
 // showTilesForLang), so it needs no line here; any other new 'test' flag does, or this test fails: nothing forgotten.
 const SITES = {
+  'reis-boek': ['web/games/reis/reis.js', /markTest\(box, 'reis-boek'\)/], // Verhaalreis: the menu of picture books
   'reis-terug': ['web/games/reis/reis.js', /markTest\(head, STORIES\[story\]\.flag\)/], // Verhaalreis: the heading of the way down
   'kleuren-foto': ['web/games/kleuren/kleuren.js', /markTest\(c, FOTO_FLAG\)/],
   // the executive function proposals (issue #630): Eieren rapen's Wissel row, Drumstel's Na-doen cards

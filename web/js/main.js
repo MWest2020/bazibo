@@ -2445,6 +2445,7 @@ function onBack() {
   else if (action === 'moestuin-menu') games.moestuin.leave();
   else if (action === 'trekker-menu') games.trekker.leave();
   else if (action === 'reis-menu') games.reis.leave();
+  else if (action === 'reis-boek-menu') games.reis.leaveBoek();
   else if (action === 'wiebijwie-menu') games.wiebijwie.leave();
   else if (action === 'geluiden-menu') games.geluiden.leave();
   else if (action === 'gevoelens-menu') games.gevoelens.leave();
