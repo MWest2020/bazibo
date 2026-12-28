@@ -42,6 +42,19 @@ After the first reviews (gameplay 6-7.5/10, art 8/10: "a quiz with a map that mo
   a screen reader and Voorlezen read the words, never the box. No line hurries the child (no "snel", "sneller"; tested).
 - **A fourth story**, behind its own flag `'reis-terug'` (`'test'`; Mark may still say no): see below.
 
+## Round 3 (28 Dec 2026)
+
+- **The lines say what the map shows**: a duck on the river and birds in the air on the train's map, a butterfly by the
+  beanstalk, flowers by the car's road, the kite flying over the beach at the end of the car trip; lines that named
+  something not drawn (a cyclist, a cow by the road, a waving baker) were rewritten.
+- **Ten-frames for every missing addend**: one frame for sums to ten, two up to twenty; the counters are the first
+  number, the white cells up to the total; the empty white cells are what is missing; cells past the total are grey and
+  dashed (`tenFrameSvg(n, total)`, tested).
+- **The way down is laid out like the climb**: two stones on the cloud, six on the stalk, three on the grass to Punt's
+  house.
+- **Voorlezen**: Bazibo's own voice now has Verhaalreis's sentences (`tools/voorlezen/plan.mjs` and `render.py`, run
+  incrementally: only missing packs were spoken).
+
 ## De bonenstaak: terug naar beneden (flag `'reis-terug'`)
 
 The giant is awake and wants to play tag. Punt jumps down the beanstalk, one big jump per right answer; the giant climbs

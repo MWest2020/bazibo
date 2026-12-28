@@ -281,7 +281,7 @@ export function createReis(shell) {
       if (q.kind === 'tel') pic.innerHTML = Array.from({ length: q.n }, () => `<span class="rs-thing">${countThingSvg(s.count)}</span>`).join('');
       else if (q.kind === 'klok') pic.innerHTML = clockSvg(q.t, { cls: 'rs-clock' });
       else if (q.kind === 'kleur') pic.innerHTML = `<span class="rs-thing">${blobSvg(q.colour)}</span>`; // the asked colour as a blob with its mark: a child who cannot read matches it
-      else if (q.kind === 'tien') pic.innerHTML = `<span class="rs-frame">${tenFrameSvg(q.a)}</span>`; // the ten-frame: how many more to make ten
+      else if (q.kind === 'tien' || q.kind === 'gat') pic.innerHTML = `<span class="rs-frame${q.c > 10 ? ' two' : ''}">${tenFrameSvg(q.a, q.c)}</span>`; // ten-frames: count the empty cells to find what is missing
       else if (q.kind === 'vorm') pic.innerHTML = `<span class="rs-thing">${shapeSvg(q.shape, { outline: true })}</span>`; // the asked shape as an outline
       else pic.textContent = '';
       opts.textContent = '';

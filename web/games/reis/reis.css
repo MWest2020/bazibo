@@ -72,6 +72,7 @@
 .rs-thing svg { width: 44px; height: 44px; display: block; }
 .rs-pic .rs-clock { width: 132px; height: auto; display: block; }
 .rs-frame svg { width: 150px; height: auto; display: block; }
+.rs-frame.two svg { width: 240px; }
 .rs-options { width: 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .rs-options[data-kind="keer"], .rs-options[data-kind="klok"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rs-opt { min-width: 0; width: 100%; min-height: 64px; padding: 6px; border-radius: var(--bz-radius-l); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
@@ -100,6 +101,7 @@
   .rs-thing svg { width: 34px; height: 34px; }
   .rs-pic .rs-clock { width: 96px; }
   .rs-frame svg { width: 112px; }
+  .rs-frame.two svg { width: 190px; }
   .rs-q.sum { font-size: 1.7rem; }
   .rs-say { min-height: 2.6em; padding: 6px 10px; font-size: var(--bz-text-s); }
   .rs-q { font-size: var(--bz-text-m); }
@@ -117,6 +119,7 @@
   .rs-options { flex: 0 0 100%; }
   .rs-pic .rs-clock { width: 72px; }
   .rs-frame svg { width: 96px; }
+  .rs-frame.two svg { width: 170px; }
   .rs-thing svg { width: 30px; height: 30px; }
   .rs-opt { min-height: 48px; }
 }

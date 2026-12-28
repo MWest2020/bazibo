@@ -7,7 +7,7 @@ import { readFileSync } from 'node:fs';
 import { TIERS, TIER_IDS, STEPS, MAX_TRIES, COLOURS, SHAPES, COUNT_MAX, SUM_MAX, makeQuestions, startTrip, answer, questionOf, glowing, finished, isRight, starsFor, nearOptions, rng } from '../web/games/reis/rules.js';
 import { STORIES, STORY_IDS, BEATS, GIANT_GAP, lineKey, waitKey, giantPoint, giantGap, wayDown } from '../web/games/reis/stories.js';
 import { meta } from '../web/games/reis/meta.js';
-import { allArt, facing } from '../web/games/reis/art.js';
+import { allArt, facing, tenFrameSvg } from '../web/games/reis/art.js';
 import { sameFace, phrase } from '../web/games/klok/time.js';
 import { SHAPES as COLOUR_SHAPES } from '../web/games/kermis/colours.js';
 import { RELEASE } from '../web/js/release.js';
@@ -182,6 +182,22 @@ test('the way down: the giant stays GIANT_GAP stones behind Punt after every ans
     const q = questionOf(trip);
     trip = answer(trip, q.options[Math.floor(rand() * q.options.length)]).trip;
     assert.ok(giantGap(trip.pos) >= before);
+  }
+});
+
+test('ten-frames: one frame for ten, two for up to twenty; white cells up to the total, grey past it, the counters only in white', () => {
+  const count = (svg, re) => (svg.match(re) || []).length;
+  const ten = tenFrameSvg(7);
+  assert.equal(count(ten, /<rect /g), 10);
+  assert.equal(count(ten, /<circle /g), 7);
+  assert.equal(count(ten, /stroke-dasharray/g), 0);
+  assert.match(ten, /viewBox="0 0 98 44"/);
+  for (let total = 11; total <= 20; total++) for (let n = 2; n <= total - 2; n++) {
+    const svg = tenFrameSvg(n, total);
+    assert.equal(count(svg, /<rect /g), 20);
+    assert.equal(count(svg, /stroke-dasharray/g), 20 - total, 'grey cells past the total');
+    assert.equal(count(svg, /<circle /g), n);
+    assert.match(svg, /viewBox="0 0 198 44"/);
   }
 });
 

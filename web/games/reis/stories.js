@@ -53,12 +53,12 @@ export const STORIES = Object.freeze({
     count: 'boon',
     colour: 'vogel',
     flag: 'reis-terug',
+    // two stones on the cloud, six on the stalk, three on the grass to Punt's house
     points: Object.freeze([
-      [200, 150], [146, 170], [218, 188], [142, 206], [220, 224], [144, 244],
-      [222, 262], [146, 280], [220, 298], [150, 316], [190, 334],
+      [226, 130], [192, 140], [146, 170], [222, 196], [146, 222], [222, 248],
+      [148, 274], [216, 300], [168, 336], [118, 338], [70, 336],
     ]),
-    // where the giant is, GIANT_GAP stones behind Punt: three places on the clouds by the castle, then Punt's own stones
-    giantPoints: Object.freeze([[300, 122], [266, 124], [232, 126]]),
+    giantPoints: Object.freeze([[304, 122], [288, 124], [270, 126]]),
   }),
 });
 /** How many stones the giant stays behind Punt on the way down (terug): the same after every answer (more at the end, when the giant climbs back up), never fewer. */

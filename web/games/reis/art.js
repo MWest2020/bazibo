@@ -68,6 +68,13 @@ function bunting(x1, y1, x2, y2, n = 6) {
 /** A little cloud of steam over the tunnel's far end: shown only while its beat cheers (reis.css). */
 const puff = (x, y) => `<g class="rs-puff"><circle cx="${x}" cy="${y}" r="6" fill="${WHITE}" ${LT}/><circle cx="${x + 8}" cy="${y - 6}" r="7" fill="${WHITE}" ${LT}/><circle cx="${x + 18}" cy="${y - 10}" r="5" fill="${WHITE}" ${LT}/></g>`;
 
+/** A bird in flight, two soft wing curves round (x, y) (the train's line at stone 3). */
+const flyingBird = (x, y, s = 1) => `<path d="M${x - 7 * s} ${y}q${3.5 * s} ${-5 * s} ${7 * s} 0q${3.5 * s} ${-5 * s} ${7 * s} 0" fill="none" ${Lw(1.8)}/>`;
+/** A duck swimming on the water, round (x, y) its waterline (the train's line at stone 5). */
+const duck = (x, y) => `<g transform="translate(${x} ${y})"><path d="M-9 0Q-10 -7 -2 -7H4Q8 -7 9 -3Q10 0 7 0Z" fill="${WHITE}" ${LT}/><circle cx="5" cy="-10" r="3.6" fill="${WHITE}" ${LT}/><path d="M8 -10.5l4 1 -4 1.4z" fill="#ff8a3d" ${Lw(1)}/><circle cx="5.6" cy="-11" r="0.8" fill="${INK}"/></g>`;
+/** A butterfly, round (x, y) (the beanstalk's line at stone 5). */
+const butterfly = (x, y) => `<g transform="translate(${x} ${y})"><path d="M0 0Q-9 -10 -10 -3Q-11 3 0 1Z" fill="#ff8fb1" ${LT}/><path d="M0 0Q9 -10 10 -3Q11 3 0 1Z" fill="#ff8fb1" ${LT}/><path d="M0 1Q-7 8 -4 9Q-1 9 0 2M0 1Q7 8 4 9Q1 9 0 2" fill="#ffd166" ${Lw(1.2)}/><path d="M0 -4V4" ${Lw(1.6)}/></g>`;
+
 /** Sleep marks: three little zigzags (no letters in a drawing), getting bigger up and to the right. */
 const zzz = (x, y) =>
   [0, 1, 2].map((k) => { const s = 3 + k * 1.6; const X = x + k * 8; const Y = y - k * 9; return `<path d="M${r1(X - s)} ${r1(Y - s)}H${r1(X + s)}L${r1(X - s)} ${r1(Y + s)}H${r1(X + s)}" fill="none" ${Lw(1.8, '#6b6699')}/>`; }).join('');
@@ -168,7 +175,7 @@ function treinMap(pts, pos) {
   const hill = `<path d="M150 124Q200 64 262 66Q320 70 360 104V140H150Z" fill="${GRASS2}" ${L}/>`;
   const party = `${bunting(178, 40, 300, 34, 7)}<path d="M178 40V82M300 34V76" ${Lw(2.4)}/>${friend('bol', 262, 82, 34)}${balloon(286, 80, '#b58cff', 18)}${balloon(294, 82, '#7cc6fe', 22)}`;
   // the river in a band across the middle, the bridge where the railway turns on the right
-  const river = `<path d="M0 240Q60 230 120 240T240 240T360 236V256Q300 260 240 254T120 256T0 258Z" fill="${WATER}" ${L}/><path d="M30 246h14M150 248h12M222 244h10" stroke="${WHITE}" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`;
+  const river = `<path d="M0 240Q60 230 120 240T240 240T360 236V256Q300 260 240 254T120 256T0 258Z" fill="${WATER}" ${L}/>${duck(236, 250)}${flyingBird(250, 272, 1.4)}${flyingBird(272, 263, 1.2)}<path d="M30 246h14M150 248h12M222 244h10" stroke="${WHITE}" stroke-width="2" stroke-linecap="round" opacity="0.85"/>`;
   const deck = `<rect x="300" y="228" width="40" height="42" rx="4" fill="${WOOD2}" ${L}/><path d="M304 238H336M304 249H336M304 260H336" ${Lw(1.2, WOOD)}/>`;
   const rails = `<path d="M302 228V270M338 228V270" ${Lw(3.4, WOOD)}/><path d="M302 226V272M338 226V272" ${Lw(1.2, INK)}/>`;
   // the station at the start, the cows in the meadow, the tunnel's hill, the windmill where Punt waits
@@ -196,8 +203,9 @@ function autoMap(pts, pos) {
   const village = `${house(124, 300, '#ffe1b8', '#e5604d', 30, 24)}${house(166, 296, '#ffd6e0', '#b58cff', 28, 26)}<g transform="translate(212 300)"><rect x="-17" y="-26" width="34" height="26" fill="#fff3d6" ${L}/><path d="M-20 -26H20L16 -34H-16Z" fill="#ff8a3d" ${L}/><path d="M-16 -34V-26M-8 -34V-26M0 -34V-26M8 -34V-26M16 -34V-26" ${Lw(1.2)}/><rect x="-5" y="-14" width="10" height="14" rx="1.5" fill="${WOOD}" ${LT}/><path d="M17 -18h8" ${Lw(1.8)}/><circle cx="29" cy="-18" r="5.5" fill="#f2b45e" ${LT}/><path d="M26 -19q3 -2 6 0" fill="none" ${Lw(1.2)}/></g>`;
   const farm = `<g transform="translate(50 230)"><rect x="-26" y="-30" width="40" height="30" fill="#e5604d" ${L}/><path d="M-30 -30L-6 -48L18 -30Z" fill="#a8483f" ${L}/><rect x="-14" y="-18" width="16" height="18" fill="#e5604d" ${LT}/><path d="M-14 -18L2 0M2 -18L-14 0" ${Lw(1.6, '#fff6e0')}/></g><g transform="translate(98 260) scale(0.42)">${FARM_ART.schaap}</g><g transform="translate(22 290) scale(-0.38 0.38)">${FARM_ART.schaap}</g>`;
   const forest = `${pine(132, 196, 0.8)}${pine(154, 186, 0.7)}${pine(206, 190, 0.75)}${pine(230, 196, 0.65)}${pine(140, 252, 0.7)}${pine(196, 250, 0.8)}${pine(224, 246, 0.65)}`;
-  const deco = `${tree(28, 330, 0.55)}${tree(276, 252, 0.6, '#6dbb6b')}${flower(70, 352)}${flower(200, 352, '#ffd166')}${flower(280, 350, '#b58cff')}${tuft(110, 230)}${tuft(300, 230)}${tuft(250, 290)}${cloud(150, 30, 0.6)}`;
-  return `${land}${sun}${lm(8, 'wobble', dunes)}${beach}${deco}${home}${lm(2, 'hop', village)}${lm(4, 'hop', farm)}${lm(6, 'wobble', forest)}${road(pts)}`;
+  const deco = `${flower(62, 346)}${flower(78, 350, '#ffd166')}${flower(98, 346, '#b58cff')}${flower(114, 350, '#e5604d')}${tree(28, 330, 0.55)}${tree(276, 252, 0.6, '#6dbb6b')}${flower(70, 352)}${flower(200, 352, '#ffd166')}${flower(280, 350, '#b58cff')}${tuft(110, 230)}${tuft(300, 230)}${tuft(250, 290)}${cloud(150, 30, 0.6)}`;
+  const kite = pos >= STEPS ? `<g transform="translate(214 34) rotate(14)"><path d="M0 -13L10 0L0 13L-10 0Z" fill="#ff8fb1" ${LT}/><path d="M0 -13V13M-10 0H10" ${Lw(1.2)}/><path d="M0 13q-5 6 0 10q5 4 0 9" fill="none" ${Lw(1.2, '#e5604d')}/></g><path d="M210 48Q190 80 168 96" fill="none" ${Lw(1.2)}/>` : '';
+  return `${land}${sun}${lm(8, 'wobble', dunes)}${beach}${kite}${deco}${home}${lm(2, 'hop', village)}${lm(4, 'hop', farm)}${lm(6, 'wobble', forest)}${road(pts)}`;
 }
 
 function bonenMap(pts, pos) {
@@ -221,20 +229,22 @@ function bonenMap(pts, pos) {
   const castle = `<g transform="translate(302 136)"><rect x="-40" y="-60" width="80" height="60" fill="#d8d3ea" ${L}/><rect x="-54" y="-84" width="22" height="84" fill="#c9c2e3" ${L}/><rect x="32" y="-84" width="22" height="84" fill="#c9c2e3" ${L}/><path d="M-58 -84L-43 -104L-28 -84Z" fill="#b58cff" ${L}/><path d="M28 -84L43 -104L58 -84Z" fill="#b58cff" ${L}/><path d="M-32 -60V-68H-22V-60M-12 -60V-68H-2V-60M8 -60V-68H18V-60" fill="none" ${LT}/><path d="M-14 0V-24Q-14 -38 0 -38Q14 -38 14 -24V0Z" fill="${WOOD}" ${L}/><rect x="-48" y="-64" width="10" height="12" rx="5" fill="${SKY}" ${LT}/><rect x="38" y="-64" width="10" height="12" rx="5" fill="${SKY}" ${LT}/><path d="M43 -104V-116" ${Lw(1.8)}/><path d="M43 -116l9 3 -9 3z" fill="#ffd166" ${Lw(1.2)}/></g>`;
   const trail = `<path d="${smooth(pts.slice(6))}" fill="none" stroke="#c9c2e3" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/>`;
   const giant = `<g class="rs-giant">${giantAsleep()}</g>`;
+  const flutter = butterfly(pts[5][0] - 34, pts[5][1] - 14);
   // the kite lies on the cloud by the giant's head until Punt has it
   const kite = pos >= STEPS ? '' : `<g transform="translate(52 136) rotate(-24)"><path d="M0 -12L9 0L0 12L-9 0Z" fill="#ff8fb1" ${LT}/><path d="M0 -12V12M-9 0H9" ${Lw(1.2)}/><path d="M0 12q4 5 0 9q-4 4 0 7" fill="none" ${Lw(1.2)}/></g>`;
-  return `${sky}${lm(6, 'wobble', clouds)}${lm(4, 'hop', ground)}${stalk}${lm(2, 'hop', nest)}${castle}${trail}${lm(8, 'wobble', giant)}${kite}`;
+  return `${sky}${lm(6, 'wobble', clouds)}${lm(4, 'hop', ground)}${stalk}${flutter}${lm(2, 'hop', nest)}${castle}${trail}${lm(8, 'wobble', giant)}${kite}`;
 }
 
 /** The way down (terug): the same sky, clouds, castle and village; the stalk winds down from the clouds in a zigzag
  *  through Punt's stones; the giant's bed is empty (the giant climbs after Punt, drawn by mapSvg). */
 function terugMap(pts, pos) {
   const sky = `<rect width="360" height="360" fill="${SKY}"/><circle cx="320" cy="214" r="13" fill="#ffd166" ${L}/>`;
-  const ground = `<path d="M0 330Q90 320 180 328T360 326V376H0Z" fill="${GRASS}" ${L}/>${house(52, 344, '#ffe1b8', '#e5604d', 36, 26)}${house(290, 346, '#ffd6e0', '#b58cff', 24, 18)}${house(326, 348, '#fff3d6', '#e5604d', 22, 16)}${flower(96, 350)}${flower(110, 354, '#ffd166')}`;
-  const stalkPts = [[202, 128], ...pts.slice(0, STEPS), [186, 360]];
+  const ground = `<path d="M0 330Q90 320 180 328T360 326V376H0Z" fill="${GRASS}" ${L}/>${house(34, 346, '#ffe1b8', '#e5604d', 30, 22)}${house(330, 350, '#ffd6e0', '#b58cff', 22, 16)}${flower(96, 350)}${flower(110, 354, '#ffd166')}`;
+  // the stalk from the cloud's edge (stone 1) through the stalk's stones (2..7) into the grass; stones 8..10 on the grass
+  const stalkPts = [[200, 132], ...pts.slice(1, 8), [178, 352]];
   const d = smooth(stalkPts);
   let leaves = '';
-  for (let i = 1; i < STEPS; i++) {
+  for (let i = 2; i < 8; i++) {
     const [x, y] = pts[i];
     const side = x < 180 ? -1 : 1;
     leaves += `<path d="M${x} ${y + 4}q${side * 12} -2 ${side * 18} -12q${-side * 14} -2 ${-side * 18} 12Z" fill="#7cc47a" ${LT}/>`;
@@ -245,7 +255,7 @@ function terugMap(pts, pos) {
   // the giant's empty bed on the clouds: the giant is up and plays tag
   const bed = `<path d="M30 92Q24 76 44 72Q60 58 100 62Q150 52 196 60Q222 62 224 80Q226 96 204 96H48Q32 96 30 92Z" fill="#eef0fb" ${L}/><ellipse cx="58" cy="84" rx="26" ry="9" fill="${WHITE}" ${L}/><path d="M100 90Q110 70 150 72Q190 70 206 88Z" fill="#ff8fb1" ${L}/>`;
   const nest = `<g transform="translate(${pts[4][0] + 30} ${pts[4][1] - 2})"><path d="M-12 0Q-12 8 0 8Q12 8 12 0Z" fill="${WOOD2}" ${LT}/><circle cx="-4" cy="-3" r="4" fill="#ffd166" ${LT}/><circle cx="4" cy="-3" r="4" fill="#ffd166" ${LT}/><path d="M-1 -3l2 1 -2 1zM7 -3l2 1 -2 1z" fill="#ff8a3d"/></g>`;
-  const roofs = `${house(268, 300, '#ffe1b8', '#7cc6fe', 22, 16)}${house(84, 302, '#fff3d6', '#e5604d', 22, 16)}`;
+  const roofs = `${house(270, 334, '#ffe1b8', '#7cc6fe', 22, 16)}${house(300, 338, '#fff3d6', '#e5604d', 20, 14)}`;
   return `${sky}${stalk}${lm(2, 'wobble', clouds)}${bed}${castle}${lm(8, 'hop', ground)}${lm(6, 'hop', roofs)}${lm(4, 'hop', nest)}`;
 }
 
@@ -360,16 +370,21 @@ export function blobSvg(colour) {
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M8 20Q4 8 16 7Q24 2 30 9Q38 12 35 22Q37 33 25 33Q16 38 10 30Q3 27 8 20Z" fill="${INKS[colour]}" ${L}/>${colourMark(colour, 21, 20)}</svg>`;
 }
 
-/** A ten-frame (two rows of five) with `n` counters: a bond to ten to see (6-7). */
-export function tenFrameSvg(n) {
+/** Ten-frames (two rows of five each) for a sum to `total` (10 or up to 20): `n` counters, the empty cells up to the
+ *  total are what is missing (count them: the answer); cells past the total are grey and dashed (not part of it). */
+export function tenFrameSvg(n, total = 10) {
+  const frames = Math.max(1, Math.ceil(total / 10));
   let s = '';
-  for (let k = 0; k < 10; k++) {
-    const x = 4 + (k % 5) * 18;
-    const y = 4 + Math.floor(k / 5) * 18;
-    s += `<rect x="${x}" y="${y}" width="18" height="18" fill="${WHITE}" ${LT}/>`;
+  for (let k = 0; k < frames * 10; k++) {
+    const f = Math.floor(k / 10);
+    const j = k % 10;
+    const x = 4 + f * 100 + (j % 5) * 18;
+    const y = 4 + Math.floor(j / 5) * 18;
+    const inside = k < total;
+    s += inside ? `<rect x="${x}" y="${y}" width="18" height="18" fill="${WHITE}" ${LT}/>` : `<rect x="${x}" y="${y}" width="18" height="18" fill="#ecebf3" stroke="#b9b6cc" stroke-width="1.2" stroke-dasharray="2 2"/>`;
     if (k < n) s += `<circle cx="${x + 9}" cy="${y + 9}" r="6" fill="#ff8a3d" ${LT}/>`;
   }
-  return `<svg viewBox="0 0 98 44" aria-hidden="true">${s}</svg>`;
+  return `<svg viewBox="0 0 ${frames * 100 - 2} 44" aria-hidden="true">${s}</svg>`;
 }
 
 /** The story's thing in a colour, in a 40 by 48 box, with the colour's own shape on it. */
@@ -424,6 +439,7 @@ export function allArt() {
   for (const sh of ['rondje', 'vierkant', 'driehoek', 'ster']) out.push(shapeSvg(sh), shapeSvg(sh, { outline: true }));
   for (let n = 1; n <= 6; n++) out.push(dotsSvg(n));
   for (let n = 0; n <= 10; n++) out.push(tenFrameSvg(n));
+  for (let t = 11; t <= 20; t++) out.push(tenFrameSvg(t - 4, t));
   for (const c of ['rood', 'blauw', 'geel', 'groen']) out.push(blobSvg(c));
   out.push(giantClimberSvg());
   void BEATS;
