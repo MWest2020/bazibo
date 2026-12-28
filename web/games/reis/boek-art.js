@@ -650,7 +650,7 @@ const wheatStalk = (k, len, lean = 0, ripe = true) => {
   const side = lean >= 0 ? 1 : -1;
   return (
     `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(10 / k)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="${r2(4.4 / k)}" stroke-linecap="round"/>` +
-    (len > 90 ? `<path d="M${r2(lean * 0.2)} ${r2(top * 0.42)}q${side * 22} -8 ${side * 30} -34q-${side * 20} 6 -${side * 30} 34z" fill="${stem}" ${thin(k)}/>` : '') +
+    (len > 90 ? `<path d="M${r2(lean * 0.2)} ${r2(top * 0.42)}q${side * 22} -8 ${side * 30} -34q${-side * 20} 6 ${-side * 30} 34z" fill="${stem}" ${thin(k)}/>` : '') +
     `<path d="M${lean} ${top}q-12 15 -8 36q8 7 16 0q4 -21 -8 -36z" fill="${ear}" ${pen(k)}/><path d="M${lean} ${top + 9}v23M${lean} ${top + 16}l-5 -6M${lean} ${top + 16}l5 -6M${lean} ${top + 25}l-5 -6M${lean} ${top + 25}l5 -6" fill="none" stroke="${vein}" stroke-width="${r2(2.4 / k)}" stroke-linecap="round"/>`
   );
 };

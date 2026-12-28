@@ -232,13 +232,14 @@ test('the books\' own drawings: one outline (the pictures\' navy), no styles (th
     wolfFat: art.wolf(100, 600, { fat: true }), wolfFull: art.wolfAsleep(100, 600, 1, true), wolfWet: art.wolfRun(100, 600, 0.5, true, true), scissors: art.motherGoat(100, 600, { scissors: true }), splash: art.splash(100, 600), lettuce: art.lettuce(100, 600, 60), stalkLeaf: art.stalkLeaf(100, 600), giantUp: art.giantUp(300, 600), nest: art.nest(300, 600), beanHeap: art.beanHeap(300, 600), beansThrown: art.beansThrown(200, 300),
     // the second shelf
     pig: art.pig(100, 600, 104, true, 2), redHen: art.hen(100, 600, 90, false, true), wolfOuch: art.wolf(100, 600, { ouch: true, up: true }), peekCat: art.peeker('kat', 300, 300, { size: 0.45 }), stick: art.stick(100, 600, 80, 1), brick: art.brick(100, 600, 70), strawWisp: art.strawWisp(100, 100, 60, 3),
-    carrot: art.carrot(100, 500, 70), onion: art.onion(100, 500, 60), bowl: art.bowl(100, 500, 70), plate: art.plate(100, 500, 70), grain: art.grain(100, 600, 50, 2), seedling: art.seedling(100, 600, 70), sheaf: art.sheaf(100, 600, 90), wheatRow: art.wheatRow(100, 700, 640, 300), sack: art.sack(100, 600, 90), flour: art.sack(100, 600, 90, true),
+    carrot: art.carrot(100, 500, 70), onion: art.onion(100, 500, 60), bowl: art.bowl(100, 500, 70), plate: art.plate(100, 500, 70), grain: art.grain(100, 600, 50, 2), seedling: art.seedling(100, 600, 70), sheaf: art.sheaf(100, 600, 90), wheatRow: art.wheatRow(100, 700, 640, 300), wheatLow: art.wheatRow(100, 700, 640, 560), sack: art.sack(100, 600, 90), flour: art.sack(100, 600, 90, true),
     loaf: art.loaf(100, 500, 80), bun: art.bun(100, 500, 60), soupPot: art.soupPot(200, 660), wolfInPot: art.soupPot(200, 660, { inside: art.wolf(200, 648, { k: 0.9, ouch: true }), splash: true }), ladder: art.ladder(700, 690, 650, 160, [590, 490, 390]), blow: art.blow(300, 400, 1), ...Object.fromEntries(Object.entries(art.WORD_ART).map(([w, f]) => [`word ${w}`, f()])),
     wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
   };
   for (const [name, svg] of Object.entries(drawn)) {
     assert.ok(svg.length > 100, name);
     assert.doesNotMatch(svg, /NaN|undefined|Infinity/, name);
+    assert.doesNotMatch(svg, /--\d/, `${name}: a number with two minus signs in a path`);
     assert.doesNotMatch(svg, /\sstyle=|<style|<script|href=|<image/, name);
     assert.match(svg, new RegExp(art.INK), `${name}: the navy outline`);
     const ids = [...svg.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1]);
