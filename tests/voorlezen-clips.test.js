@@ -163,8 +163,9 @@ test('small enough: per voice at most 15 MB, a pack at most 150 KB', () => {
     assert.ok(statSync(new URL(`voorlezen/${lang}.json`, WEB)).size <= 400 * 1024, `${lang}.json`);
     all += size;
   }
-  // three languages and Dutch's second voice (Nathalie): about 13 MB a voice
-  assert.ok(all <= 55e6, `${(all / 1e6).toFixed(1)} MB in all`);
+  // three languages and Dutch's second voice (Nathalie): about 14 MB a voice (56 MB from 28 Dec 2026, when Verhaalreis's
+  // fairy tales and the other games' changed lines were all spoken; each voice still at most 15 MB)
+  assert.ok(all <= 56e6, `${(all / 1e6).toFixed(1)} MB in all`);
 });
 
 test("the index covers the games' sentences (after changing strings: tools/voorlezen/plan.mjs and render.py)", async () => {

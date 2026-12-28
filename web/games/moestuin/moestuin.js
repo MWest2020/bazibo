@@ -1,9 +1,13 @@
 // Moestuin (Vegetable Garden; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen, achter
-// preview per spel."; release flag 'moestuin'). Sow, water, harvest, in that order:
-//   4-5  one bed at a time and three tools (a seed packet, the watering can, the basket): which does the bed need now?
-//        Drag the tool to the bed, or tap it. A seed sows, water makes the vegetable grow, the basket harvests it.
-//   5-6  three beds at different stages and one tool: which bed needs it? Drag the tool there, or tap the bed.
-//   6-7  a vegetable's pictures from seed to harvest, shuffled: tap them in order.
+// preview per spel."; release flag 'moestuin'). Sow, water, harvest, in that order. Three kinds of step, mixed in a round
+// (Mark, 27 Dec 2026: the sequence "werkt maar voor elke groente 1x. Geen 6 rondes."; rules.js says which round has which):
+//   tool   one bed and three tools (a seed packet, the watering can, the basket): which does the bed need now? Drag the
+//          tool to the bed, or tap it. A seed sows, water makes the vegetable grow, the basket harvests it.
+//   bed    two or three beds at different stages and one tool: which bed needs it? Drag the tool there, or tap the bed.
+//          On an upright screen the beds stand above each other, big ("scherm wordt niet goed benut. Figuurtje mag
+//          groter of als het kan de kaarten", the same mail).
+//   order  a vegetable's pictures from seed to harvest, shuffled: tap them in order.
+// Each kind's how-to card shows the first time a round reaches it.
 // The basket on a grown bed pulls the vegetable up out of the soil and into the basket (Mark's mail of 26 Dec 2026:
 // "Oogsten kan duidelijker en de groente laten zien."); a happy farmer in the garden ("Ook een blije boer kan mooi
 // werken.") cheers at a right step, tilts his head at one that does not fit, and is happy on the end card (a picture only).
@@ -12,9 +16,9 @@
 // plantje of diertje ('ouders-groeien', groeibeloning.js, through its own handle) a step on its end card.
 //
 // The rounds and a choice are pure (rules.js), the drawings in art.js. Saved (games.moestuin): stars per round (only
-// ever raised), the how-to cards seen and the last tier.
+// ever raised; the retired t1-t3 rounds keep theirs), the how-to cards seen (per kind, HOW_KEY) and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, TOOLS, fixedRound, startStep, choose as decide, answerOf, after, starsFor, harvestOf, endBasket } from './rules.js';
+import { TIERS, TIER_IDS, ROUND_LEN, TOOLS, HOW_KEY, fixedRound, nextRoundId, startStep, choose as decide, answerOf, after, starsFor, harvestOf, endBasket } from './rules.js';
 import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg, farmerSvg, harvestSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -36,11 +40,22 @@ export function createMoestuin(shell) {
   const locked = (tier) => meta.isLocked({ tier }, shell.unlock.owned);
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
 
-  // { tier, roundId, steps, i, st, stage (t1: the bed now; t2: the beds' stages), mistakes, results, line, waiting, done,
+  // { tier, roundId, steps, i, st, stage (tool: the bed now; bed: the beds' stages), mistakes, results, line, waiting, done,
   //   harvest (the vegetables harvested this round), pull (the bed being harvested now: 'bed' or its index, drawn once),
   //   farmer (his reaction now: '', 'cheer' or 'puzzled') }
   let game = null;
   let plays = 0;
+  // How the last thing was activated: a pointer (a tap, a click, a drag), or a key or a screen reader (a click with
+  // detail 0: Enter, Space, NVDA's or JAWS's browse mode, which send no keydown). keepFocus() moves the focus only for the
+  // second, so after a tap no choice ever looks picked (the review of round 2).
+  let byPointer = true;
+  window.addEventListener('pointerdown', () => (byPointer = true), true);
+  window.addEventListener('click', (e) => e.detail === 0 && (byPointer = false), true);
+  window.addEventListener('keydown', () => {
+    byPointer = false;
+    // a key with the focus nowhere on this screen: to the first choice (a keyboard child never has to find the game)
+    if (game && onScreen('moestuin') && (!document.activeElement || document.activeElement === document.body) && document.querySelector('#overlay')?.hidden !== false) keepFocus();
+  }, true);
   let timer = null;
   let drag = null;
 
@@ -103,7 +118,7 @@ export function createMoestuin(shell) {
       grid.className = 'level-grid ms-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = tierLine(tier);
-      for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
+      for (let r = 1; r <= TIERS[tier].rounds; r++) {
         const id = `${tier}-${r}`;
         const isLocked = locked(tier);
         const n = isLocked ? 0 : got[id] || 0;
@@ -142,30 +157,37 @@ export function createMoestuin(shell) {
     }
     plays++;
     clearTimer();
-    if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
+    if (store.loadGameOption(meta.id, 'lastTier', 'm1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
     game = { tier: round.tier, roundId: id, steps: round.steps, i: 0, st: startStep(), mistakes: 0, results: [], line: null, waiting: false, done: false, harvest: [], pull: null, farmer: '' };
     setStage();
     shell.show('moestuin');
     build();
     grow.start(); // Groeiend plantje of diertje: a finished round grows the plant a step on its end card
-    if (!seenHow()[round.tier]) {
-      shell.showOverlay({
-        art: `<span class="ms-ov">${howSvg()}</span>`,
-        title: t('moestuin.howTitle'),
-        speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
-        text: t(`moestuin.how.${round.tier}`),
-        buttons: [
-          [
-            t('common.ok'),
-            'big primary',
-            () => {
-              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [round.tier]: true });
-              shell.hideOverlay();
-            },
-          ],
+    howCard();
+  }
+
+  /** The how-to card of the step's kind, the first time a round reaches that kind (HOW_KEY: its string and saved key). */
+  function howCard() {
+    const s = step();
+    const key = s && HOW_KEY[s.kind];
+    if (!key || seenHow()[key]) return;
+    shell.showOverlay({
+      art: `<span class="ms-ov">${howSvg()}</span>`,
+      title: t('moestuin.howTitle'),
+      speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
+      text: t(`moestuin.how.${key}`),
+      buttons: [
+        [
+          t('common.ok'),
+          'big primary',
+          () => {
+            store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [key]: true });
+            shell.hideOverlay();
+            keepFocus(); // the card's button went: back to the game's first choice (keys and screen readers only)
+          },
         ],
-      });
-    }
+      ],
+    });
   }
 
   /** The beds as the step now shows them (they change when a tool is used). */
@@ -206,7 +228,7 @@ export function createMoestuin(shell) {
     if (!s) return '';
     if (s.kind === 'tool') return t(`moestuin.askTool.${s.veg}`);
     if (s.kind === 'bed') return t(`moestuin.askBed.${s.tool}`);
-    return t(`moestuin.askOrder.${s.veg}`);
+    return game.st.placed ? t('moestuin.askOrderNext', { n: game.st.placed + 1 }) : t(`moestuin.askOrder.${s.veg}`); // after a placed card: the next place by its number (a new line, so it is said again)
   }
 
   function build() {
@@ -217,6 +239,7 @@ export function createMoestuin(shell) {
     const s = step();
     beds.className = `ms-beds ms-k-${s?.kind || 'none'}`;
     opts.className = `ms-options ms-k-${s?.kind || 'none'}`;
+    $('#ms-stage').dataset.kind = s?.kind || ''; // the layout per kind of step (moestuin.css)
     if (!s || game.done) return render();
     {
       // the garden's sky behind every kind, the order of 6-7 too (the review of #609)
@@ -295,10 +318,13 @@ export function createMoestuin(shell) {
   }
 
   /** Keyboard and screen readers: when the focus was in the game (or nowhere) and its button went (replaced, disabled,
-   *  hidden), it goes to the first choice that can be pressed now, never back to the page's start. */
+   *  hidden), it goes to the first choice that can be pressed now, never back to the page's start. Only after a key: after
+   *  a tap or a drag nothing is focused, so no choice ever looks picked for a child (the review of round 2). */
   function keepFocus() {
     const a = document.activeElement;
-    if (!onScreen('moestuin') || (a && a !== document.body && (!a.closest('#screen-moestuin') || (!a.disabled && !a.hidden && a.isConnected)))) return;
+    if (byPointer || !onScreen('moestuin')) return;
+    const lost = !a || a === document.body || !a.isConnected || a.disabled || a.hidden || !!a.closest('[hidden]'); // gone, or in a card that closed
+    if (!lost) return;
     $('#ms-options button:not(:disabled):not([hidden]), #ms-beds button:not(:disabled)')?.focus({ preventScroll: true });
   }
 
@@ -317,7 +343,7 @@ export function createMoestuin(shell) {
     game.pull = null;
     if (s.kind === 'tool') {
       const bed = $('#ms-beds .ms-bed');
-      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage, { pull: pull === 'bed' })}</span>`;
+      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage, { pull: pull === 'bed', label: true })}</span>`; // bare: the plant label shows the vegetable
       bed.setAttribute('aria-label', t('moestuin.bedAria', { veg: vegName(s.veg), stage: stageName(game.stage) }));
       for (const b of document.querySelectorAll('#ms-options .ms-tool')) {
         const tool = b.dataset.choice;
@@ -440,8 +466,10 @@ export function createMoestuin(shell) {
       finish();
       return;
     }
+    const kind = game.steps[game.i - 1]?.kind;
     setStage();
     build();
+    if (step().kind !== kind) howCard(); // a new kind of step: its how-to card the first time
   }
 
   function finish() {
@@ -454,12 +482,12 @@ export function createMoestuin(shell) {
     const buttons = [];
     let text = t('moestuin.winText');
     const nx = nextRoundId(g.roundId);
-    if (nx && !locked(nx.split('-')[0])) buttons.push([t('moestuin.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
+    if (nx && !locked(nx.split('-')[0])) buttons.push([t('moestuin.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx), keepFocus())]);
     else if (nx) {
       text = `${text} ${t('moestuin.lastFree')}`;
       buttons.push([t('moestuin.more'), 'big primary', () => (shell.show('moestuin-menu'), offer())]);
     }
-    buttons.push([t('moestuin.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+    buttons.push([t('moestuin.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId), keepFocus())]);
     buttons.push([t('moestuin.rounds'), 'big secondary', () => shell.show('moestuin-menu')]);
     shell.showOverlay(grow.endCard({
       // the happy farmer beside the round's harvest in its basket
@@ -470,14 +498,7 @@ export function createMoestuin(shell) {
     }));
   }
 
-  function nextRoundId(id) {
-    const [tier, r] = id.split('-');
-    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
-    const k = TIER_IDS.indexOf(tier);
-    return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
-  }
-
-  // ---------- dragging (a tool to the bed at 4-5, the tool to a bed at 5-6) ----------
+  // ---------- dragging (a tool to the bed, or the tool to a bed) ----------
 
   let dragEnded = 0;
   let dragged = null;
