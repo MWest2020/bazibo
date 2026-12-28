@@ -14,7 +14,7 @@ Behind the release flag `moestuin`: `'test'` (acceptance only) since 26 Dec 2026
 What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
 
 - **Primary:** Nature knowledge: how a vegetable grows from seed to harvest.
-- **Secondary:** Planning and problem solving (EF): sow, water and harvest in the right order; at 6-7 put the pictures in order.
+- **Secondary:** Planning and problem solving (EF): sow, water and harvest in the right order; put the growth pictures in order (three, four at 6-7).
 
 ## Playing
 
