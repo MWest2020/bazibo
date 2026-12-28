@@ -36309,7 +36309,7 @@ def ms_hook(page, js):
 
 def ms_how(page):
     """A kind's how-to card (the first time a round reaches that kind, Mark's round 2 of 27 Dec 2026): OK."""
-    if where(page)[1] and not ms_hook(page, "state()")["done"] and page.inner_text("#ov-title").strip() == "Moestuin":
+    if where(page)[1] and not ms_hook(page, "state()")["done"] and page.locator("#ov-art .ms-ov").count():  # its picture: any language
         page.click("#ov-buttons button")
         page.wait_for_timeout(120)
         return True
