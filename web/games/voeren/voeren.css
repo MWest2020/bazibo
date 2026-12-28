@@ -40,7 +40,7 @@
 .vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; }
 /* the pen: the farm behind (farmBackdropSvg, Speelplek's style: sky, barn, fence, meadow), the animal and its trough
    standing on the grass in front of it */
-.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 500px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: 8px 8px 14px; }
+.vo-pen { position: relative; isolation: isolate; width: min(100%, 380px); height: 100%; max-height: 500px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: 8px 8px 14px; }
 .vo-bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .vo-bg svg { width: 100%; height: 100%; display: block; }
 /* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger
@@ -142,8 +142,12 @@
 /* the pile at 5-7: round buttons, five a row, the food big in them (64 px, smaller on a narrow phone, never under 48) */
 .vo-options.vo-k-count { --vo-u: clamp(48px, calc((100vw - 64px) / 5), 64px); display: grid; grid-template-columns: repeat(5, var(--vo-u)); justify-content: center; gap: 8px; }
 .vo-unit { width: var(--vo-u, 64px); height: var(--vo-u, 64px); padding: 5px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
-/* in the trough: a heap of whole 48 px squares (voeren.js layHeap places them; the front row lowest and in front) */
-.vo-in .vo-unit { position: absolute; width: 48px; height: 48px; padding: 1px; border-radius: 0; background: transparent; box-shadow: none; }
+/* in the trough: a heap to look at (voeren.js layHeap places them, each resting on what lies under it); a tap goes to the
+   trough's own button (.vo-take), which takes the last one out */
+.vo-in .vo-unit { position: absolute; width: 48px; height: 48px; padding: 1px; border-radius: 0; background: transparent; box-shadow: none; pointer-events: none; }
+.vo-take { position: absolute; left: 0; right: 0; top: 0; bottom: 0; min-height: 48px; z-index: 20; padding: 0; border: 0; border-radius: var(--bz-radius-l); background: transparent; cursor: pointer; touch-action: none; }
+.vo-take:disabled { cursor: default; }
+.vo-take:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
 .vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
 /* a full heap: the drawings a little smaller (heapLayout's scale, --vo-k), standing where they stood */
 .vo-in .vo-unit .vo-unit-art { transform: scale(var(--vo-k, 1)); transform-origin: 50% 100%; }

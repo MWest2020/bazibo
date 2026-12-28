@@ -35763,7 +35763,8 @@ def vo_heap(page, eye=True):
     (`svg > g`, without its outline): nothing in the air (a thing above the front row rests on a drawing below it, its
     foot within 4 px of that drawing's top), no fish or bone over another in its row while their tails could stay apart
     (at most a small overlap, PITCH_MIN), never past a bowl's rim (BOWL_FIT.rim), nothing above the animal's eye, at most
-    HEAP_ROWS (3) rows, and what shows of each drawing is its own button to tap (elementFromPoint in its middle)."""
+    HEAP_ROWS (3) rows; each only a drawing (no tap, aria-hidden), and the trough's own button (the one way to take one
+    out, as Eieren rapen's basket) on screen, at least 48 px, reaching over the heap, enabled only with something in it."""
     eye_y = vo_hook(page, "eyeY()") if eye else None
     return page.evaluate(
         """([eyeY]) => {
@@ -35791,15 +35792,44 @@ def vo_heap(page, eye=True):
           if (i.g.left < mid - half - 2 || i.g.right > mid + half + 2) bad.push(`${i.name} past the bowl's rim`);
         }
         if (eyeY != null && i.g.top < eyeY - 1) bad.push(`${i.name} above the animal's eye`);
-        const cx = i.g.left + i.g.width / 2, cy = i.g.top + i.g.height / 2;
-        const at = document.elementFromPoint(cx, cy);
-        if (!at || !(at === i.b || i.b.contains(at))) bad.push(`${i.name}: its middle is not its own button`);
-        if (i.r.width < 47.5 || i.r.height < 47.5) bad.push(`${i.name}: ${Math.round(i.r.width)}x${Math.round(i.r.height)}`);
+        // only a drawing: no tap, no name (the trough's button takes one out)
+        if (getComputedStyle(i.b).pointerEvents !== 'none' || i.b.getAttribute('aria-hidden') !== 'true' || !i.b.disabled) bad.push(`${i.name}: not only a drawing`);
+      }
+      // the trough's (or bowl's) own button: on screen, at least 48 px, over the heap, enabled while something is in it
+      const take = document.querySelector('#vo-scene .vo-take');
+      const tr = take?.getBoundingClientRect();
+      if (!take) bad.push('no trough button');
+      else {
+        if (tr.width < 47.5 || tr.height < 47.5 || tr.left < -1 || tr.top < -1 || tr.right > innerWidth + 1 || tr.bottom > innerHeight + 1) bad.push(`the trough button ${Math.round(tr.left)},${Math.round(tr.top)} ${Math.round(tr.width)}x${Math.round(tr.height)}`);
+        if (take.disabled !== !its.length) bad.push(`the trough button ${take.disabled ? 'disabled' : 'enabled'} with ${its.length} in it`);
+        for (const i of its) if (i.g.top < tr.top - 2) bad.push(`${i.name} above the trough button's reach`);
       }
       return bad;
     }""",
         [eye_y],
     )
+
+
+def vo_take_out(page, label, problems):
+    """The trough's (or bowl's) button takes the last one put in out by a real tap, and Enter on it the next one; then
+    both go back in (so the heap is as it was)."""
+    st = vo_hook(page, "state()")
+    if len(st["trough"]) < 2:
+        return
+    page.locator("#vo-scene .vo-take").tap()
+    page.wait_for_timeout(80)
+    after = vo_hook(page, "state()")["trough"]
+    if after != st["trough"][:-1]:
+        problems.append(f"{label}: a tap on the trough took {st['trough']} to {after}")
+    page.locator("#vo-scene .vo-take").focus()
+    page.keyboard.press("Enter")
+    page.wait_for_timeout(80)
+    after2 = vo_hook(page, "state()")["trough"]
+    if after2 != st["trough"][:-2]:
+        problems.append(f"{label}: Enter on the trough took {after} to {after2}")
+    for k in st["trough"][-2:]:
+        vo_hook(page, f"unit({k})")
+    page.wait_for_timeout(80)
 
 
 def voeren_layouts(browser, base, problems):
@@ -35810,7 +35840,7 @@ def voeren_layouts(browser, base, problems):
     for w, h in FARM_SIZES:
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"voeren": True})
         tag = f"{w}x{h}"
-        sel = "#vo-options button, #vo-done:not([hidden])"
+        sel = "#vo-options button, #vo-done:not([hidden]), #vo-scene .vo-take:not(:disabled)"
         for rid in ("t1-2", "t2-2"):
             page.evaluate(f"window.__bubbels.voeren.start('{rid}')")
             page.wait_for_timeout(200)
@@ -35887,6 +35917,7 @@ def voeren_layouts(browser, base, problems):
         page.wait_for_timeout(150)
         for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page):
             problems.append(f"{label} {tag} the dog's bowl, {len(q['pile'])} in it: {bad}")
+        vo_take_out(page, f"{label} {tag} the dog's bowl", problems)
         heap = page.evaluate("""(() => { const t = document.querySelector('#vo-scene .vo-trough').getBoundingClientRect(); const pen = document.querySelector('#vo-scene .vo-pen').getBoundingClientRect();
           return [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => b.getBoundingClientRect()).filter((r) => r.left < t.left - 1 || r.right > t.right + 1 || r.top < pen.top - 1).length; })()""")
         if heap:
@@ -36068,10 +36099,12 @@ def voeren_flow(browser, base, problems):
     st2 = vo_hook(page, "state()")
     if st2["mistakes"] != 1 or st2["waiting"] or not page.inner_text("#vo-say").strip():
         problems.append(f"{label}: Klaar too early gave {st2}")
-    page.locator(f"#vo-scene .vo-in .vo-unit[data-k='{first}']").tap()  # out again
+    page.locator("#vo-scene .vo-take").tap()  # the trough's button: the last one out again
     page.wait_for_timeout(100)
     if vo_hook(page, "state()")["trough"]:
-        problems.append(f"{label}: a tap in the trough did not take it out")
+        problems.append(f"{label}: a tap on the trough did not take it out")
+    if not page.locator("#vo-scene .vo-take").is_disabled():
+        problems.append(f"{label}: the empty trough's button can still be pressed")
     for _ in range(6):
         if not vo_answer(page, label + " t3", problems):
             break

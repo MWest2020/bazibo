@@ -4661,6 +4661,8 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .vo-options.vo-k-count { --vo-u: clamp(calc(48px * var(--bz-ui)), calc((100vw - calc(64px * var(--bz-ui))) / 5), calc(64px * var(--bz-ui))); grid-template-columns: repeat(5, var(--vo-u)); gap: calc(8px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-unit { width: var(--vo-u, calc(64px * var(--bz-ui))); height: var(--vo-u, calc(64px * var(--bz-ui))); padding: calc(5px * var(--bz-ui)); border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
 :where(html.groot-scherm) .vo-in .vo-unit { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(1px * var(--bz-ui)); border-radius: 0; background: transparent; box-shadow: none; }
+:where(html.groot-scherm) .vo-take { left: 0; right: 0; top: 0; bottom: 0; min-height: calc(48px * var(--bz-ui)); padding: 0; border: 0; border-radius: var(--bz-radius-l); background: transparent; }
+:where(html.groot-scherm) .vo-take:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(2px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-unit .vo-unit-art { width: 100%; height: 100%; }
 :where(html.groot-scherm) .vo-in .vo-unit .vo-unit-art { transform: scale(var(--vo-k, 1)); transform-origin: 50% 100%; }
 :where(html.groot-scherm) .vo-done { flex: none; min-width: calc(200px * var(--bz-ui)); margin-top: calc(12px * var(--bz-ui)); }

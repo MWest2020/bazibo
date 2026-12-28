@@ -3,7 +3,7 @@
 //   3-4  Wat eet de koe graag? Three foods: the child drags one into the animal's trough (or taps it).
 //   4-5  Wie eet graag hooi? One food and three animals: the child drags the food to an animal (or taps the animal).
 //   5-7  Geef de kip 3 korrels. A pile of the animal's food with another food in it: the child puts the asked number
-//        into the trough (a tap or a drag; a tap on one in the trough takes it out again), then Klaar.
+//        into the trough (a tap or a drag; a tap on the trough takes the last one out again), then Klaar.
 // Right: the food goes into the trough, the animal hops and a short line says what it likes; at 4-5 the animal eats it,
 // glad (the food to its mouth in three bites, its eye closed in a smile; Mark's accept test of 27 Dec 2026). Not right:
 // it goes back with a kind line (at 4-5 the animal pulls a mild "nee, dank je" face); that choice is quiet for this
@@ -268,7 +268,10 @@ export function createVoeren(shell) {
       const long = x.kind === 'count';
       const bowl = bowlOf(x.animal);
       pen.dataset.dish = dishOf(x.animal);
-      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal, '', { lines: false }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}<span class="vo-face"></span></span><span class="vo-trough${bowl ? ` vo-bowl vo-bowl-${bowl}` : ''}"><span class="vo-trough-art">${bowl ? bowlBackSvg(bowl, long) : troughBackSvg(long)}</span><span class="vo-in" role="group"></span><span class="vo-trough-front">${bowl ? bowlFrontSvg(bowl, long) : troughFrontSvg(long)}</span>${long ? `<span class="vo-sign" role="img"></span>` : ''}</span>`;
+      pen.innerHTML = `<span class="vo-bg">${farmBackdropSvg()}</span><span class="vo-animal-art big">${animalSvg(x.animal, '', { lines: false }).replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ')}<span class="vo-face"></span></span><span class="vo-trough${bowl ? ` vo-bowl vo-bowl-${bowl}` : ''}"><span class="vo-trough-art">${bowl ? bowlBackSvg(bowl, long) : troughBackSvg(long)}</span><span class="vo-in" aria-hidden="true"></span><span class="vo-trough-front">${bowl ? bowlFrontSvg(bowl, long) : troughFrontSvg(long)}</span>${long ? `<span class="vo-sign" role="img"></span><button type="button" class="vo-take"></button>` : ''}</span>`;
+      // counting: the trough (or bowl) is one button that takes the last one put in out again (as Eieren rapen's basket;
+      // the review of #627: what lies in it is a heap to look at, too close together for a button each)
+      pen.querySelector('.vo-take')?.addEventListener('click', takeOut);
       scene.appendChild(pen);
       if (x.kind === 'food') {
         for (const f of x.options) {
@@ -361,13 +364,19 @@ export function createVoeren(shell) {
         if (inside && b.parentElement !== inBox) (inBox.appendChild(b), (b.querySelector('.vo-unit-art').innerHTML = foodSvg(b.dataset.food, '', true)));
         if (!inside && b.parentElement !== pile) (pile.appendChild(b), (b.querySelector('.vo-unit-art').innerHTML = foodSvg(b.dataset.food)));
         if (!inside) for (const prop of ['left', 'bottom', 'z-index']) b.style.removeProperty(prop);
-        b.setAttribute('aria-label', inside ? t(bin('voeren.outAria'), { food: t(`voeren.u.${b.dataset.food}`) }) : t(bin('voeren.inAria'), { food: t(`voeren.u.${b.dataset.food}`) }));
-        b.disabled = game.waiting;
+        // in the trough only a drawing (the trough's own button takes one out); in the pile a button to put it in
+        b.setAttribute('aria-label', t(bin('voeren.inAria'), { food: t(`voeren.u.${b.dataset.food}`) }));
+        if (inside) b.setAttribute('aria-hidden', 'true');
+        else b.removeAttribute('aria-hidden');
+        b.disabled = game.waiting || inside;
       }
       layHeap(inBox);
       // the pile keeps its order (a thing taken out goes back to its own place)
       [...pile.children].sort((a, b) => Number(a.dataset.k) - Number(b.dataset.k)).forEach((el) => pile.appendChild(el));
-      inBox.setAttribute('aria-label', t(bin('voeren.troughAria'), { n: game.trough.length }));
+      const take = $('#vo-scene .vo-take');
+      const n = game.trough.length;
+      take.setAttribute('aria-label', t(bin(n ? 'voeren.troughAriaOut' : 'voeren.troughAria'), { n }));
+      take.disabled = game.waiting || !n;
       const sign = $('#vo-scene .vo-sign');
       if (sign) sign.setAttribute('aria-label', t('voeren.signAria', { n: x.n }));
       $('#vo-done').textContent = t('voeren.done');
@@ -382,7 +391,7 @@ export function createVoeren(shell) {
    *  48 px square, on top) never lies over a drawing below it: what shows of each drawing is its own to tap. */
   function layHeap(inBox) {
     const items = game.trough.map((k) => inBox.querySelector(`.vo-unit[data-k="${k}"]`)).filter(Boolean);
-    if (!items.length) return;
+    if (!items.length) return void $('#vo-scene .vo-take')?.style.removeProperty('top');
     const u = items[0].offsetWidth || 48;
     const dish = dishOf(q().animal);
     const { pitch, scale } = heapLayout(dish, inBox.clientWidth, u, items.length, Math.max(1, ...items.map((b) => footWide(b.dataset.food))));
@@ -395,6 +404,12 @@ export function createVoeren(shell) {
       b.style.zIndex = String(10 + row);
       b.style.setProperty('--vo-k', String(scale));
     });
+    // the trough's button reaches up over the heap, so a tap on what lies in it takes one out too
+    const take = $('#vo-scene .vo-take');
+    if (take) {
+      const top = Math.min(...items.map((b) => b.getBoundingClientRect().top));
+      take.style.top = `${Math.min(0, Math.round(top - take.parentElement.getBoundingClientRect().top))}px`;
+    }
   }
   // a turned phone: the trough is wider or narrower, so the heap is laid again
   window.addEventListener('resize', () => {
@@ -532,7 +547,14 @@ export function createVoeren(shell) {
   }
 
   /** At 5-7: a thing from the pile into the trough, or out of it again. */
-  function toggleUnit(k, into = null) {
+  /** At 5-7, a tap on the trough (or bowl): the last one put in goes back to the pile. The focus stays on the trough
+   *  while something is in it (Enter again takes the next one out). */
+  function takeOut() {
+    if (!game || game.waiting || !game.trough.length) return;
+    toggleUnit(game.trough[game.trough.length - 1], false, true);
+  }
+
+  function toggleUnit(k, into = null, fromTrough = false) {
     if (!game || game.done || game.waiting || q().kind !== 'count') return;
     const inside = game.trough.includes(k);
     if (into === true && inside) return;
@@ -543,8 +565,10 @@ export function createVoeren(shell) {
     game.line = null;
     if (!inside) sfx.plink(2);
     render();
-    // put in: the focus on the next one in the pile (or Klaar); taken out: on it, back in the pile
-    const el = inside ? document.querySelector(`.vo-unit[data-k="${k}"]`) : $('#vo-options .vo-unit:not(:disabled)') || $('#vo-done');
+    // put in: the focus on the next one in the pile (or Klaar); taken out by the trough: on the trough while something is
+    // in it, else on the one taken out, back in the pile
+    const take = $('#vo-scene .vo-take:not(:disabled)');
+    const el = inside ? (fromTrough && take) || document.querySelector(`.vo-unit[data-k="${k}"]`) : $('#vo-options .vo-unit:not(:disabled)') || $('#vo-done');
     focusOn(el);
   }
 

@@ -49,7 +49,9 @@ What the game practises, as the [executive function guideline](../reference/exec
   a click with no pointer behind it), so no other animal looks chosen.
 - **5-7, Tellen en voeren.** "Geef de kip 3 korrels." A pile of the animal's food with another food mixed in, and a
   sign on the trough's front with the number as a die's dots (so a child who cannot read sees it too). A tap (or a drag) puts
-  one in the trough; a tap on one in the trough takes it out. Klaar checks: exactly that many of its food and nothing
+  one in the trough; a tap on the trough (or bowl) takes the last one put in out again: the trough is one button, at
+  least 48 px, reaching up over the heap, and what lies in it is only a drawing (the review of #627, as Eieren rapen's
+  basket: things resting on each other are too close together for a 48 px button each). Klaar checks: exactly that many of its food and nothing
   else. Not yet: a line says how many lie there and how many are wanted, or that something else is in it.
 - **What it looks like** (Mark's mail of 26 Dec 2026: "Het eten is veel te klein. [...] Verder is de achtergrond bij het
   eten of dier echt leeg."): every age plays in front of a farm (`farmBackdropSvg`, Speelplek's farm style and colours:
@@ -112,7 +114,8 @@ is and only animals whose `never` it is), so there is always exactly one right a
 ## Screen readers and keyboard
 
 Every food, animal and thing in the pile is a real button with its name ("Hooi geven", "Hond", "Korrel, in de bak
-doen"); the trough is a group named for what it holds; the sign says its number; the line (`#vo-say`) is a live region
+doen"); at 5-7 the trough is a button named for what it holds and that a tap takes one out ("In de bak: 3. Tik erop om
+er een uit te halen.", Enter or Space too; disabled while empty), and what lies in it is hidden from screen readers; the sign says its number; the line (`#vo-say`) is a live region
 and Voorlezen reads it when a grown-up turned that on: it carries what the faces show ("De koe smult ervan", "Nee, dank
 je, zegt de kat"); the faces and the flying food are `aria-hidden`. Reduced motion: nothing hops, flies, chews or shakes.
 
@@ -138,12 +141,14 @@ focus ring on another animal; then the right one by a real drag: the `eat` class
 face, the food flying, the glad face held after the bites; Tab brings the ring back; the bowls on the dog's and the
 cat's buttons), the bowls in t1-1 (the dog's and
 the cat's question) and t3-4 (the dog's, counting), t2 again with reduced motion (the big glad animal at once, no flying
-food) and t3-1 (counting by taps, one Klaar too early, one taken out again) in the full version, axe on
+food) and t3-1 (counting by taps, one Klaar too early, one taken out again by a tap on the trough, its button then disabled) in the full version, axe on
 each kind, and 320x568 with every button on screen and 44 px or more. `voeren_layouts` (the review of #615): 390x844,
 320x568, 568x320 and 844x390, each age, and 5-7 with the trough empty, with 6 and with all 11 in it: every button on
 screen with a whole 48 px square that `elementFromPoint` hits (nothing over it), and nothing over the line; the cat's
 bowl with its 3 fish (one row) and the dog's bowl with all 11 in it, each heap through `vo_heap`: nothing in the air (a
 thing above the front row within 4 px of a drawing under it), none over another in its row, nothing past a bowl's rim,
-nothing above the animal's eye, at most three rows, the middle of every drawing its own button; and on 4-5 every animal
+nothing above the animal's eye, at most three rows, every thing in it only a drawing, and the trough's button on screen,
+48 px or more, over the heap, enabled only with something in it (and in the full dog's bowl a real tap and Enter on it
+each take the last one out); and on 4-5 every animal
 big in the farm keeps its mouth left of the food card. The how-to cards and the end card say "trough or bowl" (in Dutch
 "bak" is both).
