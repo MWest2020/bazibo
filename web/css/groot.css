@@ -4903,6 +4903,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .rs-thing svg { width: calc(44px * var(--bz-ui)); height: calc(44px * var(--bz-ui)); }
 :where(html.groot-scherm) .rs-pic .rs-clock { width: calc(132px * var(--bz-ui)); height: auto; }
 :where(html.groot-scherm) .rs-frame svg { width: calc(150px * var(--bz-ui)); height: auto; }
+:where(html.groot-scherm) .rs-frame.two svg { width: calc(240px * var(--bz-ui)); }
 :where(html.groot-scherm) .rs-options { width: 100%; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: calc(10px * var(--bz-ui)); }
 :where(html.groot-scherm) .rs-options[data-kind="keer"], :where(html.groot-scherm) .rs-options[data-kind="klok"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 :where(html.groot-scherm) .rs-opt { min-width: 0; width: 100%; min-height: calc(64px * var(--bz-ui)); padding: calc(6px * var(--bz-ui)); border-radius: var(--bz-radius-l); flex-direction: column; gap: calc(4px * var(--bz-ui)); }
@@ -4923,6 +4924,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (max-height: 640px) { :where(html.groot-scherm) .rs-thing svg { width: calc(34px * var(--bz-ui)); height: calc(34px * var(--bz-ui)); } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rs-pic .rs-clock { width: calc(96px * var(--bz-ui)); } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rs-frame svg { width: calc(112px * var(--bz-ui)); } }
+@media (max-height: 640px) { :where(html.groot-scherm) .rs-frame.two svg { width: calc(190px * var(--bz-ui)); } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rs-q.sum { font-size: 1.7rem; } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rs-say { min-height: 2.6em; padding: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); font-size: var(--bz-text-s); } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rs-q { font-size: var(--bz-text-m); } }
@@ -4938,6 +4940,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-options { flex: 0 0 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-pic .rs-clock { width: calc(72px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-frame svg { width: calc(96px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-frame.two svg { width: calc(170px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-thing svg { width: calc(30px * var(--bz-ui)); height: calc(30px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .rs-opt { min-height: calc(48px * var(--bz-ui)); } }
 /* games/wiebijwie/wiebijwie.css */

@@ -103,8 +103,13 @@ import '../web/games/moestuin/strings.js';
 import '../web/games/trekker/strings.js';
 import '../web/games/reis/strings.js';
 import { TIER_IDS as RS_TIERS } from '../web/games/reis/rules.js';
+<<<<<<< HEAD
 import { STORY_IDS as RS_STORIES } from '../web/games/reis/stories.js';
 import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS, HOW_KEY as MS_HOW } from '../web/games/moestuin/rules.js';
+=======
+import { STORY_IDS as RS_STORIES, TALES as RS_TALES } from '../web/games/reis/stories.js';
+import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS } from '../web/games/moestuin/rules.js';
+>>>>>>> origin/main
 import { THINGS as TK_THINGS, PRODUCTS as TK_PRODUCTS } from '../web/games/trekker/rules.js';
 import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
 import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
@@ -420,10 +425,16 @@ test('every key used in index.html and in the code exists', () => {
   for (const p of TK_PRODUCTS) {
     for (const k of ['cell.zuivel', 'cell.zuivelDone', 'cell.kindBlij', 'cell.tractor', 'go.zuivel', 'go.kind', 'at.zuivel', 'home', 'winText', 'no.order1']) used.add(`trekker.${k}.${p}`);
   }
-  // Verhaalreis: built as t(`reis.${story}.${k}`), t(`reis.q.${kind}...`), t(`reis.what.${tier}`)
-  for (const s of RS_STORIES) for (const k of ['title', 'blurb', 'start', 'step1', 'beat2', 'step3', 'beat4', 'step5', 'beat6', 'step7', 'beat8', 'step9', 'end', 'wait']) used.add(`reis.${s}.${k}`);
+  // Verhaalreis: built as t(`reis.${story}.${k}`), t(`reis.q.${kind}...`), t(`reis.${tale}.q${i}.${tier}`)
+  for (const s of RS_STORIES.filter((x) => !RS_TALES.includes(x))) for (const k of ['title', 'blurb', 'start', 'step1', 'beat2', 'step3', 'beat4', 'step5', 'beat6', 'step7', 'beat8', 'step9', 'end', 'wait']) used.add(`reis.${s}.${k}`);
+  for (const s of RS_TALES) for (let i = 1; i <= 10; i++) {
+    used.add(`reis.${s}.line${i}`);
+    for (const id of RS_TIERS) used.add(`reis.${s}.q${i}.${id}`);
+  }
+  for (const s of RS_TALES) for (const k of ['title', 'blurb', 'end', 'wait']) used.add(`reis.${s}.${k}`);
+  for (const u of ['euro', 'meter']) used.add(`reis.unit.${u}`);
+  for (const th of ['geitje', 'hoogte']) for (const sz of ['klein', 'middel', 'groot']) used.add(`reis.size.${th}.${sz}`);
   used.add('reis.bonen.snore').add('reis.say.gat').add('reis.say.tien');
-  for (const id of RS_TIERS) used.add(`reis.what.${id}`);
   for (const n of [1, 2, 3]) used.add(`reis.win${n}`);
   for (const k of ['tel.cadeau', 'tel.schaap', 'tel.boon', 'kleur.ballon', 'kleur.emmer', 'kleur.vogel', 'vorm.rondje', 'vorm.vierkant', 'vorm.driehoek', 'vorm.ster', 'plus', 'min', 'keer', 'gat', 'tien']) used.add(`reis.q.${k}`);
   for (const c of ['rood', 'blauw', 'geel', 'groen']) used.add(`reis.colour.${c}`);

@@ -53,7 +53,9 @@ export const ITEM_CHARS = 10;
 export const SHELL_READ = Object.freeze(['voorlezen.sample']);
 /** Keys never read: what only a screen reader gets (aria-label), and the lines about the full version (an offer is
  *  never read: hard rule). */
-export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock/;
+// also never spoken in advance: Verhaalreis's parked train and car (release flag 'reis-reizen' off; their lines and own
+// questions stay in strings.js so the flag can bring them back, the device's voice reads them then)
+export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock|^reis\.(trein|auto)\.|^reis\.q\.(tel\.(cadeau|schaap)|kleur\.(ballon|emmer))$/;
 
 /** Every string table, with the game (folder) each key comes from (read from its strings.js, so it does not matter
  *  what was imported before), the shell's keys 'app': { T, owner: Map key -> owner }. */
