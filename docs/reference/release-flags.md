@@ -695,9 +695,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   then "De rest is leuk en mag live."): `'eieren'`, `'trekker'` and `'wiebijwie'` (below), only these three; `'voeren'`,
   `'moestuin'` and `'geluiden'` stay `'test'` (`LIVE_27_DEC_BOERDERIJ` in `tests/release.test.js`); `'speelplek-boerderij'` and
   `'ouders-spellen'` followed on his next mail the same evening (above, `LIVE_27_DEC_BOERDERIJ_2`).
+  `true` since 28 Dec 2026 (Mark's mail of 28 Dec 2026, 19:53 CET, on the farm games: "I love the games now. After fixing
+  feedback, they can go live."; his four points fixed in #647: the barn's window, 3-4's desktop gap, one animal size
+  table, Moestuin's three places): `'voeren'`, `'moestuin'`, `'geluiden'` and `'eieren-cijfers'` (below), only these four
+  (`LIVE_28_DEC_BOERDERIJ`); `'eieren-wissel'`, `'drums-nadoen'`, `'reis'`, `'reis-boek'`, `'reis-terug'` and
+  `'elastiek-losmaken'` stay `'test'`.
   `'test'` since 26 Dec 2026 (the same mails; each farm game its own flag so Mark can pick which are fun): `'voeren'`, the
   game Dieren voeren / Feed the Animals in Wereld (3-4 which food for this animal, 4-5 who eats this, 5-7 count the food
-  into the trough; 3-4 free; [Dieren voeren](../games/voeren.md)), and `'eieren'`, the game Eieren rapen / Collect the
+  into the trough; 3-4 free; [Dieren voeren](../games/voeren.md); `true` since 28 Dec 2026), and `'eieren'`, the game Eieren rapen / Collect the
   Eggs in Rekenen (eggs into the basket with the same colour and pattern at 3 and 4, counting 2 to 5 eggs at 4-5; age 3
   free; [Eieren rapen](../games/eieren.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen / Roadmap line hidden
   (`data-release`). Smoke parts `voeren_flow` and `eieren_flow` (each off and on).
@@ -705,12 +710,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Puzzels (a pairs game of farm mothers and their young, alone: three pairs at 3, four at 4, six at 5; age 3 free;
   [Wie hoort bij wie?](../games/wiebijwie.md); `true` since 27 Dec 2026), and `'geluiden'`, the game Boerderijgeluiden / Farm Sounds in Wereld
   (which animal do you hear, real CC0 recordings since 27 Dec 2026 ([sound credits](sound-credits.md)); one set of four rounds of 3, 4, 5 and 6 animals since 28 Dec 2026; with the sound off its shadow; the first two rounds (3 and 4 animals) are free;
-  [Boerderijgeluiden](../games/geluiden.md)). Off: no tile, its section as before, its Plannen / Roadmap line hidden.
+  [Boerderijgeluiden](../games/geluiden.md); `true` since 28 Dec 2026). Off: no tile, its section as before, its Plannen / Roadmap line hidden.
   Smoke parts `wiebijwie_flow` and `geluiden_flow` (each off and on).
   `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (which
   tool the bed needs, which bed needs this tool, a vegetable's pictures in order, mixed in three rounds per age since
   Mark's test of 27 Dec 2026; a finished round grows Groeiend plantje of diertje a step; 4-5 free;
-  [Moestuin](../games/moestuin.md)), and `'trekker'`, the game Trekkerroute / Tractor
+  [Moestuin](../games/moestuin.md); `true` since 28 Dec 2026), and `'trekker'`, the game Trekkerroute / Tractor
   Route in Puzzels (the tractor's route past the cow for milk, the dairy for cheese or ice cream and on to a happy child,
   the stops in order, through every gate from 5 by 5 up, on fields of 4 by 4 to 7 by 7, every field proved solvable
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /
@@ -751,7 +756,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   dobbelstenen een x cijfers of uitgeschreven?"): `'eieren-cijfers'`, Eieren rapen's counting row with numerals and
   words: the rounds `t3c-1` to `t3c-6` in t3's place, the basket's sign showing its number as dots, then the numeral,
   then the word (mixed in rounds 4 to 6), counts that vary more, the dots under a numeral or word not yet right; full
-  version ([Eieren rapen](../games/eieren.md)). Off: the counting row t3 exactly as before (its counts, its dots sign,
+  version ([Eieren rapen](../games/eieren.md)); `true` since 28 Dec 2026. Off: the counting row t3 exactly as before (its counts, its dots sign,
   its stars), no way into t3c; t3c's stars stay in the save. Independent of `'eieren-wissel'` (all four combinations
   tested). Marked on acceptance on the counting row's menu line and rounds. Smoke part `eieren_cijfers` (off and on, with
   Wissel off and on).
@@ -829,12 +834,11 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026), `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026) until they went live on 28 Dec 2026, `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `reis-boek` | Verhaalreis's menu (the shelf of picture books) |
 | `reis-boek-2` | Verhaalreis's shelf: the headings of De drie biggetjes and De kleine rode kip |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
 | `eieren-wissel` | Eieren rapen's menu: the Wissel line and its rounds |
-| `eieren-cijfers` | Eieren rapen's menu: the counting line (4-5 jaar · Eieren tellen) and its rounds t3c-1 to t3c-6 |
 | `drums-nadoen` | Drumstel's rhythm list: the Na-doen heading and its two cards |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |

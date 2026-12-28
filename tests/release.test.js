@@ -21,7 +21,7 @@ const SHARED = Object.freeze({
   'woorden-fr': ['letters', 'woordzoeker', 'zweeds', 'slang', 'doolhof'],
   peuterregel: ['kralen', 'keuken'], // the toddler rule: at most one choice that does not fit in a 3-5 question (web/js/peuter.js; #366)
   'doku-meer': ['dogudoku', 'picturedoku'], // fresh puzzles after the free ones of a size (#269, web/js/random.js freeSizeDone)
-  'boekenplank-gratis': ['verhalen', 'weetjes', 'uitleg'], // the whole Boekenplank free (each meta.js isLocked; Mark, 22 Dec 2026)
+  'boekenplank-gratis': ['verhalen', 'weetjes', 'uitleg', 'reis'], // the whole Boekenplank free (each meta.js isLocked; Mark, 22 Dec 2026)
   'egeltje-stekels': ['doolhof', 'codeer'], // Egeltje's spikes grow out of its back (web/games/doolhof/art.js; Code draws the same hedgehog)
   // the art polish (docs/design/art-audit.md): the games whose pictures it redraws, also through art they share
   'kunst-polish': ['kleuren', 'letters', 'memory', 'kwartet', 'legpuzzel', 'picturedoku', 'slang', 'vier', 'keuken', 'verstop', 'klok', 'winkel',
@@ -250,10 +250,13 @@ const LIVE_27_DEC_BOERDERIJ_2 = ['speelplek-boerderij', 'ouders-spellen'];
 // Mark's mail of 28 Dec 2026, 13:14 CET, replying to "De rustigere sneeuw werkt nu op de website, Android en iOS. Het staat
 // achter een schakelaar; live op jouw woord.": "Ok live." Rustige sneeuw on every platform, only this flag.
 const LIVE_28_DEC_RUSTIG = ['kerst-rustig'];
+// Mark's mail of 28 Dec 2026, 19:53 CET, on the farm games: "I love the games now. After fixing feedback, they can go live."
+// His feedback fixed in #647; Dieren voeren, Moestuin, Boerderijgeluiden and Eieren rapen's counting with numerals and words.
+const LIVE_28_DEC_BOERDERIJ = ['voeren', 'moestuin', 'geluiden', 'eieren-cijfers'];
 const LIVE_22_DEC_EVENING = ['uitleg', 'boekenplank-gratis', 'codeer-hulp', 'egeltje-stekels', 'verhalen-kunst'];
 
 test("the parts Mark said live on 11, 12, 13, 14, 15, 16, 17, 21 and 22 Dec 2026 are true (or false after a kill)", () => {
-  for (const f of [...LIVE_28_DEC_RUSTIG, ...LIVE_27_DEC_BOERDERIJ_2, ...LIVE_27_DEC_BOERDERIJ, ...LIVE_26_DEC_GROEIEN, ...LIVE_26_DEC_GAMES, ...LIVE_25_DEC_SECTIES, ...LIVE_24_DEC_HOCKEY, ...LIVE_24_DEC_CODE, ...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
+  for (const f of [...LIVE_28_DEC_BOERDERIJ, ...LIVE_28_DEC_RUSTIG, ...LIVE_27_DEC_BOERDERIJ_2, ...LIVE_27_DEC_BOERDERIJ, ...LIVE_26_DEC_GROEIEN, ...LIVE_26_DEC_GAMES, ...LIVE_25_DEC_SECTIES, ...LIVE_24_DEC_HOCKEY, ...LIVE_24_DEC_CODE, ...LIVE_23_DEC_VOORLEZEN, ...LIVE_23_DEC_VERSCHILLEN, ...LIVE_23_DEC_ALLES, ...LIVE_23_DEC, ...LIVE_22_DEC_EVENING, ...LIVE_22_DEC, ...LIVE_21_DEC, ...LIVE_17_DEC, ...LIVE_16_DEC, ...LIVE_15_DEC_EVENING, ...LIVE_11_DEC, ...LIVE_11_DEC_NIGHT, ...LIVE_11_DEC_KLEUREN, ...LIVE_11_DEC_BOOKS, ...LIVE_12_DEC_KAMERTJE, ...LIVE_13_DEC_KERST, ...LIVE_14_DEC, ...LIVE_15_DEC, ...LIVE_15_DEC_BATCH2]) assert.ok(RELEASE[f] === true || RELEASE[f] === false, `${f}: true, or false after a kill`);
 });
 
 test("released() is false for every 'test' flag without TEST_ON, in every form main.js can get", () => {

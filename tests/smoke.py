@@ -36415,13 +36415,14 @@ def eieren_flow(browser, base, problems):
     Rekenen, 4 and 4-5 in the fold offering only OK; round t1-1 after its how-to card: an egg into the wrong basket by
     tap-tap (back in the nest, one mistake, the line), into another wrong is impossible with two baskets, so the right one
     by a real drag, the rest by tap-tap to the end card (2 stars); the full version: t2-1 sorted and t3-1 counted (one
-    Klaar too early, one egg taken out again) to their end cards; axe on each kind; 320x568 with everything on screen."""
+    Klaar too early, one egg taken out again) to their end cards; axe on each kind; 320x568 with everything on screen.
+    With 'eieren-cijfers' off (true since 28 Dec 2026): the counting row t3 as before; eieren_cijfers checks t3c."""
     label = "eieren"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"eieren": False})
     if page.locator("#tile-eieren").count() and page.locator("#tile-eieren").is_visible():
         problems.append(f"{label}: a tile while the flag is off")
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"eieren": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"eieren": True, "eieren-cijfers": False})
     group = page.evaluate("document.querySelector('#tile-eieren')?.closest('.tile-group')?.dataset.group")
     if group not in ("rekenen", "learning"):
         problems.append(f"{label}: the tile is in {group}")
@@ -36474,7 +36475,7 @@ def eieren_flow(browser, base, problems):
         problems.append(f"{label}: t1-1 saved {eg_hook(page, 'stars()')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-cijfers": False})
     page.evaluate("window.__bubbels.eieren.start('t2-1')")
     page.wait_for_timeout(250)
     if where(page)[1]:
@@ -36528,7 +36529,7 @@ def eieren_flow(browser, base, problems):
         problems.append(f"{label}: the line behind t3-1's end card says {say!r}")
     bz_done(label + " full", page, errors, foreign, problems)
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True, "eieren-cijfers": False})
     for rid in ("t1-2", "t2-2", "t3-2"):
         page.evaluate(f"window.__bubbels.eieren.start('{rid}')")
         page.wait_for_timeout(200)
@@ -36551,16 +36552,17 @@ def eieren_wissel(browser, base, problems):
     its how-to card: one egg into the wrong basket before the switch (counted), the right one by a real drag, the rest
     by tap-tap; the hen's card; after it one egg by the old rule (its colour's place: not counted, the hen's line, no
     star lost) and every egg by its dots to the end card (2 stars: the one mistake before the switch); axe on both halves
-    and the card; 320x568 with every egg and basket on screen in both halves."""
+    and the card; 320x568 with every egg and basket on screen in both halves. With 'eieren-cijfers' off (true since
+    28 Dec 2026): the rows t1, t2, t3 and t4 as before; eieren_cijfers checks t3c."""
     label = "eieren wissel"
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": False})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": False, "eieren-cijfers": False})
     page.locator("#tile-eieren").scroll_into_view_if_needed()
     page.locator("#tile-eieren").tap()
     page.wait_for_timeout(250)
     if page.locator("#eieren-menu .eg-grid[data-tier='t4']").count():
         problems.append(f"{label}: a Wissel row while its flag is off")
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": True, "eieren-cijfers": False})
     page.locator("#tile-eieren").scroll_into_view_if_needed()
     page.locator("#tile-eieren").tap()
     page.wait_for_timeout(250)
@@ -36631,7 +36633,7 @@ def eieren_wissel(browser, base, problems):
     page.screenshot(path=str(SHOTS / "eieren-wissel-end-390x844.png"))
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True, "eieren-wissel": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True, "eieren-wissel": True, "eieren-cijfers": False})
     page.evaluate("window.__bubbels.eieren.start('t4-2')")
     page.wait_for_timeout(200)
     if where(page)[1]:
@@ -38067,7 +38069,7 @@ def reis_boek_flow(browser, base, problems):
     page.locator("#rb-options .rb-start").tap()
     page.wait_for_timeout(900)
     vm_axe(page, "reis-boek-page", problems)
-    if "moeder geit" not in page.inner_text("#rb-text") or "geitjes" not in page.inner_text("#rb-q"):
+    if "moeder geit" not in page.inner_text("#rb-text") or "kippen" not in page.inner_text("#rb-q"):
         problems.append(f"{label}: page 1 {page.inner_text('#rb-text')!r} / {page.inner_text('#rb-q')!r}")
     # back to the menu, open again: a new cover
     page.click("#reis-boek-back")

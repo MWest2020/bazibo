@@ -4,7 +4,7 @@
 // ruler, the characters and the one who hides. The story's lines (#rb-text) and the question (#rb-q) are live and
 // Voorlezen's play lines. A right answer turns the page (a calm slide, nothing with reduced motion); a wrong one greys
 // that choice and the line gives a gentle hint: the book never goes back. Stars count mistakes only.
-import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders, PEEK_SIZE } from './boek.js';
+import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders, PEEK_SIZE, faceTime } from './boek.js';
 import { starsFor, rng } from './rules.js';
 import { friend, countThingSvg } from './art.js';
 import { friendSvg } from '../aankleden/art.js';
@@ -75,20 +75,20 @@ function wordArt(word) {
  *  "Tri's arms float"), so in the books the shoulders are moved onto the body's edge. */
 const joined = (svg) => svg.replace('M20 66L', 'M30 66L').replace('M80 66L', 'M70 66L');
 const punt = (x, y, h) => joined(friend('punt', x, y, h));
+/** The same friend not glad: the smile turned down. */
+const glum = (svg) => svg.replace(/M([\d.]+) ([\d.]+)Q50 [\d.]+ ([\d.]+) ([\d.]+)(?=" fill="none" stroke="#28245c")/, (m, x1, y1, x2, y2) => `M${x1} ${Number(y1) + 5}Q50 ${Number(y1) - 2} ${x2} ${Number(y2) + 5}`);
 /** Punt's mother: a grown-up of Punt's own kind (Aankleden's dress and scarf), `h` high, the feet on (x, y); `crop`:
  *  only the head and shoulders (at a window), their lower edge on y; `cross`: not glad (a mouth turned down, a frown). */
 function mother(x, y, h, crop = false, cross = false) {
   const vb = crop ? { x: 4, y: 12, w: 92, h: 70 } : { x: -2, y: 8, w: 104, h: 132 };
   const w = (h * vb.w) / vb.h;
   let svg = joined(friendSvg('punt', ['jurk', 'sjaal'], {}, { viewBox: vb }));
-  if (cross)
-    svg = svg
-      .replace(/M([\d.]+) ([\d.]+)Q50 [\d.]+ ([\d.]+) ([\d.]+)(?=" fill="none" stroke="#28245c")/, (m, x1, y1, x2, y2) => `M${x1} ${Number(y1) + 5}Q50 ${Number(y1) - 2} ${x2} ${Number(y2) + 5}`)
-      .replace('</svg>', `<path d="M33 60l10 4M67 60l-10 4" fill="none" stroke="${art.INK}" stroke-width="3" stroke-linecap="round"/></svg>`);
+  if (cross) svg = glum(svg).replace('</svg>', `<path d="M33 60l10 4M67 60l-10 4" fill="none" stroke="${art.INK}" stroke-width="3" stroke-linecap="round"/></svg>`);
   return svg.replace('<svg', `<svg x="${Math.round(x - w / 2)}" y="${Math.round(y - h)}" width="${Math.round(w)}" height="${Math.round(h)}"`);
 }
 /** At the open window (cut off by its frame), the beans in the air. */
-const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 100}" width="132" height="100"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 22, 122, true, true)}</g>` + art.beansThrown(x + 60, y - 40);
+// (x, y): the middle of the flower box's upper edge, which hides her from the shoulders down: the whole face is seen
+const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 54}" y="${y - 112}" width="108" height="112"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y - 14, 96, true, true)}</g>` + art.beansThrown(x + 60, y - 56);
 /** An animal of the farm games (speelplek/farm-art.js, drawn as it is there) with its feet on (x, y), `k` times its own size. */
 const farm = (id, x, y, k, left, shade) => art.shadow(x, y - 2, shade) + `<g transform="translate(${x} ${y}) scale(${left ? -k : k} ${k})">${FARM_ART[id]}</g>`;
 /** A character of the story with its feet on (x, y). One size each in a book: a kid 104, mother goat 270, the wolf
@@ -96,11 +96,13 @@ const farm = (id, x, y, k, left, shade) => art.shadow(x, y - 2, shade) + `<g tra
 export function castArt(who, x, y) {
   if (who === 'moeder') return art.motherGoat(x, y);
   if (who === 'moederschaar') return art.motherGoat(x, y, { scissors: true });
+  if (who === 'moederl') return art.motherGoat(x, y, { flip: true }); // looking left: at whoever stands there
   if (who.startsWith('geitje')) return art.kidGoat(x, y, 104, Number(who.slice(6) || 0) % 2 === 1, Number(who.slice(6) || 0)); // geitje0 … geitje6: each its own colour
   if (who === 'wolf') return art.wolf(x, y, { k: 0.9 });
   if (who === 'wolfbinnen') return art.wolf(x, y, { k: 0.9, flip: true }); // just inside the door, looking into the room
   if (who === 'wolfdik') return art.wolf(x, y, { k: 0.95, fat: true }); // six kids in his belly, all well
   if (who === 'wolfvol') return art.wolfAsleep(x, y, 0.95, true); // asleep on his back, the belly full
+  if (who === 'wolfopen') return art.wolfAsleep(x, y, 0.95, true, true); // the same, the belly open where mother cut: the kids come out
   if (who === 'wolfraam') return art.wolf(x, y, { flip: true, k: 0.95, reach: [124, -276] }); // outside under the window, a paw on the sill
   if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true, k: 0.95 });
   if (who === 'wolfslaap') return art.wolfAsleep(x, y, 0.95);
@@ -108,13 +110,17 @@ export function castArt(who, x, y) {
   if (who === 'wolfnat') return art.wolfRun(x, y, 0.45, true, true); // out of the well, dripping, off to the wood
   if (who === 'wolfloert') return art.wolf(x, y, { flip: true, k: 0.62 }); // on the cover: the whole wolf, by the tree, looking at the house
   if (who === 'plons') return art.splash(x, y, 0.8); // on the well's rim
+  if (who === 'wolfput') return art.splash(x, y - 14, 0.72) + art.peeker('wolf', x, y, { id: 'rb-put', size: 1 }) + art.drops(x, y - 96); // the wolf in the well, at his own size, dripping: only wet
   if (who === 'punt') return art.shadow(x, y - 4, 48) + punt(x, y, 190);
+  if (who === 'puntsip') return art.shadow(x, y - 4, 48) + glum(punt(x, y, 190)); // mother is not glad, and neither is Punt
+  if (who === 'koopman') return art.shadow(x, y - 4, 62) + friendSvg('bol', ['sjaal'], {}, { viewBox: { x: -2, y: 8, w: 104, h: 132 } }).replace('<svg', `<svg x="${x - 91}" y="${y - 230}" width="182" height="230"`); // the man at the market: a grown-up of Bol's kind, behind the table
   if (who === 'puntklein') return art.shadow(x, y - 3, 36) + punt(x, y, 140); // in the giant's castle: a giant's room makes Punt small
-  if (who === 'puntstaak') return art.stalkLeaf(x + 62, y + 2, 150) + punt(x - 20, y, 140) + art.hen(x - 104, y - 6, 64, true); // on a leaf of the beanstalk, high up, the hen beside
+  if (who === 'puntstaak') return art.stalkLeaf(x + 62, y + 2, 190) + punt(x - 10, y, 140) + art.hen(x - 86, y - 8, 64, true); // on a leaf of the beanstalk, high up, the hen beside
   if (who === 'koe') return art.shadow(x, y - 2, 150) + `<g transform="translate(${x} ${y}) scale(4)">${FARM_ART.koe}</g>`; // a cow is bigger than Punt
   if (who === 'kip') return art.hen(x, y, 90);
   if (who === 'goudei') return art.egg(x, y, 76);
   if (who === 'bonen') return art.beanHeap(x, y);
+  if (who === 'appels') return [[-90, -40], [0, -62], [92, -36], [-48, 38], [50, 44]].map(([dx, dy]) => art.apple(x + dx, y + dy, 50)).join(''); // the apple tree keeps its apples on the page after
   if (who === 'nest') return art.nest(x, y, 310);
   if (who === 'reus') return art.giantAwake(x, y, 0.85) + art.cloudBank(x, y + 6);
   if (who === 'reusslaap') return art.giantAsleep(x, y, 1.1); // in his own bed
@@ -200,11 +206,13 @@ export function createBoek(shell, { onLeave, locked, offer, shown = () => true }
   function sceneSvg(n) {
     const pg = pageOf(n);
     const q = b.qs[n - 1];
-    let s = castOf(pg.cast) + castOf(pg.castBy?.[b.tier]);
+    const cast = castOf(pg.cast) + castOf(pg.castBy?.[b.tier]);
+    let s = pg.hide ? '' : cast; // on a hiding page the cast stands in front of the hiding places (the wolf before the wardrobe's door)
     if (pg.hide && (q.kind === 'tel' || q.kind === 'rest')) {
       // the counted kids hide: each looks out of one of the picture's hiding places
       hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}`, size: PEEK_SIZE[q.thing] || 1, hole: sp.hole, n: k + 1 })));
-    } else s += thingsArt(pg, q);
+      s += cast;
+    } else s += (pg.hide ? cast : '') + thingsArt(pg, q);
     if (q.kind === 'klok' && q.at) {
       const [x, y, r] = q.at;
       s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question
@@ -214,7 +222,7 @@ export function createBoek(shell, { onLeave, locked, offer, shown = () => true }
       // ten minutes before or after the one page that does (the story's time goes on)
       const sc = SCENES[pg.img];
       const at = b.qs.map((x, i) => (x.kind === 'klok' && pageOf(i + 1).img === pg.img ? i : -1)).filter((i) => i >= 0);
-      const asked = at.map((i) => b.qs[i].time);
+      const asked = at.map((i) => faceTime(b.qs[i].time));
       // before the first page that asks it ten minutes earlier, after the last ten minutes later, between two of them halfway
       const now = !asked.length ? 610 : n - 1 < at[0] ? (asked[0] - 10 + 720) % 720 : n - 1 > at[at.length - 1] ? (asked[asked.length - 1] + 10) % 720 : Math.round((asked[0] + asked[1]) / 10) * 5;
       s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now, { bare: !sc.rim }) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
@@ -224,7 +232,7 @@ export function createBoek(shell, { onLeave, locked, offer, shown = () => true }
       if (sp) {
         // over the cast: a hider never sits under another drawing. Behind a cloud without an outline: a little more of
         // the head, and a little outlined cloud that lies over the cut
-        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3', size: PEEK_SIZE[q.who] || 1, hole: sp.hole });
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3', size: PEEK_SIZE[q.who] || 1, hole: sp.hole, arc: !!sp.round });
         if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 12, { outline: true, k: 0.3 });
       }
     }
@@ -255,7 +263,7 @@ export function createBoek(shell, { onLeave, locked, offer, shown = () => true }
       s += `<path d="M${x - 16} ${at}l-28 -17v34z" fill="#ff8a3d" stroke="${art.INK}" stroke-width="${art.LINE}" stroke-linejoin="round"/>`;
       s += `<path d="M${x - 18} ${y + h + 6}h${w + 46}" stroke="${art.INK}" stroke-width="8" stroke-linecap="round"/>`; // the ground: where the pole starts
     }
-    if (pg.peek && SCENES[pg.img]?.case) s += art.inDoor(SCENES[pg.img].case, { id: 'rb-case', n: 5, leaf: 'right' }); // the youngest in the tall clock's case, its door open
+    if (pg.peek && SCENES[pg.img]?.case) s += art.inDoor(SCENES[pg.img].case, { id: 'rb-case', n: 6, leaf: 'right' }); // the youngest (green dungarees: the one kid that is never among the six counted) in the tall clock's case, its door open
     return s;
   }
 
@@ -305,6 +313,7 @@ export function createBoek(shell, { onLeave, locked, offer, shown = () => true }
       pic.innerHTML = pictureHtml(COVERS[b.book].img, castOf(COVERS[b.book].cast)); // the cover: the picture and who the story is about
       $('#rb-text').textContent = t(`reis.boek.${b.book}.title`);
       $('#rb-q').textContent = t('reis.age', { age: { t1: '3-5', t2: '6-7', t3: '8-10' }[tier] });
+      $('#rb-q').dataset.words = ''; // page 1 writes its question again, also when the same book is opened twice
       opts.textContent = '';
       opts.dataset.kind = 'cover';
       $('#rb-page').dataset.kind = 'cover';

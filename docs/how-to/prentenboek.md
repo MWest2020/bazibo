@@ -248,6 +248,15 @@ answer is no.
 - [ ] Does the question ask about this picture, in the story's own words, and is the answer really in it?
 - [ ] Does the page follow from the page before (read the two aloud)? Does a face fit the sentence (a mother who is
       "niet blij" does not smile)?
+- [ ] Is everyone the sentence names in the picture, doing what it says (the man at the market, kids at the door
+      that opens), and is nobody there the sentence has sent away (Punt in the garden while "Punt gaat naar bed")?
+- [ ] Does only what is asked look like what is asked? Nobody of the counted kind stands in the cast of that page (a
+      child counts every kid it sees); what was sold or eaten is gone.
+- [ ] Is the text true at every age? "Een gouden ei" above a count of three is not.
+
+The first independent reviews of round 3 scored the books 4.5 and 5.5 on their weakest point although every one of
+Mark's points was done: a review finds what the maker no longer sees (a head cut 18 units beside its curtain, a
+second clock that showed an earlier hour, a kid too many beside the ones to count). Plan for two rounds.
 
 `tests/reis-boek.test.js` holds what can be counted (sizes, floors, openings, subjects of spelling questions, one
 right answer on 300 seeds); the rest is looking.
