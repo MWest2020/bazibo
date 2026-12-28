@@ -23,7 +23,7 @@ Mark's mail of 28 Dec 2026, 09:30: "The story games needs to be redone from scra
 per page some story and a question. What time is it in the picture, how many x. Spell y or seek z." The design is
 [docs/plans/verhaalreis-boek-2026-12.md](../plans/verhaalreis-boek-2026-12.md).
 
-With `'reis-boek'` on (`'test'` since 28 Dec 2026) the menu is a shelf of two books, each with its three ages:
+With `'reis-boek'` on (`'test'` since 28 Dec 2026) the menu is a shelf of two books (four with `'reis-boek-2'`: [the second shelf](#the-second-shelf-flag-reis-boek-2-29-dec-2026)), each with its three ages:
 **De wolf en de zeven geitjes** (11 pages, free) and **Punt en de bonenstaak** (11 pages, the way down as its ending;
 full version). Off: the map stories above. How a book is made, with the checklist for scale, grounding and frames:
 [make a picture book](../how-to/prentenboek.md).
@@ -87,6 +87,77 @@ full version). Off: the map stories above. How a book is made, with the checklis
   at every size, no styles; the style bible and the prompts kept; one size for everyone, openings as big as their
   painted doors, Punt on a leaf, things on the table's top, the goats' ending and no euros there, a subject for every
   word to make); smoke part `reis-boek` (`reis_boek_flow`).
+
+## The second shelf (flag `'reis-boek-2'`, 29 Dec 2026)
+
+Mark's mail of 28 Dec 2026, 19:24, at the end of the review of the first two books: "Also, more stories would be
+fucking awesome." Two more books, made with [the how-to](../how-to/prentenboek.md) from the tale to the reviews, on
+the same engine. They are on the shelf only while `'reis-boek-2'` is on (`BOOK_FLAGS` in `boek.js`; `shownBooks()` in
+`reis.js` lists them, `open()` in `boek-ui.js` refuses a hidden book), so `'reis-boek'` can go live without them: with
+the flag off the game is the two books above and nothing else. Both are part of the full version (only the goats are
+free); on acceptance their headings carry the red mark.
+
+**De drie biggetjes** (Joseph Jacobs, *English Fairy Tales*, 1890, public domain; our own retelling; 11 pages). Nobody
+is caught or eaten: the wolf blows the straw house and the house of sticks away and each pig runs on to the next
+house, cannot blow the brick house down, takes a ladder to the chimney and lands with his tail in the soup ("Plons!
+Au, warm!"), runs out of the door and never comes back; the three pigs live together.
+
+| Page | Picture | The story | 3-5 | 6-7 | 8-10 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `p-road` | three pigs set off between the flowers | count flowers | count flowers | flowers in rows |
+| 2 | `p-straw` | the first builds a house of straw | first letter (huis) | make *stro* | make *huisje* |
+| 3 | `p-sticks` | the second builds with sticks | count sticks | count sticks | strings per stick (`keer`) |
+| 4 | `p-brick` | the third builds with bricks, a tall chimney | which is highest | ten bricks, how many gone (`rest`) | bricks in rows |
+| 5 | `p-straw` | the wolf sneaks up: "laat me binnen!" | find the wolf | find the wolf | find the wolf |
+| 6 | `p-sticks` | "Pffff", the straw flies; the pig runs to the sticks | count wisps | count wisps | twenty flew off, how many gone |
+| 7 | `p-inside` | the sticks blow away too; all three inside, the door locked | the clock (faces) | half hours | five minutes |
+| 8 | `p-roof` | the brick house stands; the wolf takes a ladder | rungs climbed | marks of 2 m | marks of 3 m |
+| 9 | `p-inside` | bumping on the roof: the big pot goes on the fire | count carrots | carrots and onions | carrots in rows |
+| 10 | `p-inside` | "Plons!", tail in the soup, the wolf runs off | first letter (pan) | make *soep* | make *staart* |
+| 11 | `p-inside` | the wolf never comes back; they eat together | the clock (faces) | count bowls | bowls per pig (`keer`) |
+
+**De kleine rode kip** (the English folk tale *The Little Red Hen*, public domain; our own retelling; 11 pages). The hen
+asks "Wie helpt mij?" at sowing, mowing, the mill and baking; the cat, the dog and the duck say "Ik niet" each time.
+The end is kind: "Wie de tafel dekt en straks afwast, eet gezellig mee", they do, and the next time all three call
+"Ik!".
+
+| Page | Picture | The story | 3-5 | 6-7 | 8-10 |
+| --- | --- | --- | --- | --- | --- |
+| 1 | `k-yard` | the hen finds grains on the yard | count grains | count grains | twenty found, how many in the sack (`rest`) |
+| 2 | `k-field` | who helps sow? "Ik niet" three times | find the cat | find the cat | find the cat |
+| 3 | `k-field` | the wheat grows higher and higher | marks high | marks of 10 cm | marks of 25 cm |
+| 4 | `k-field` | who helps mow? "Ik niet" | count sheaves | ten wanted, how many to go (`rest`) | kilos per sheaf (`keer`) |
+| 5 | `k-mill` | who helps carry the sack to the mill? | which is highest | count sacks | sacks in rows |
+| 6 | `k-kitchen` | flour; who helps bake? | first letter (meel) | make *meel* | make *molen* |
+| 7 | `k-kitchen` | the hen kneads; the dough goes in the oven | the clock (faces) | half hours | five minutes |
+| 8 | `k-yard` | the bread cools on the windowsill; they come | count loaves | loaves and rolls | slices per loaf (`keer`) |
+| 9 | `k-kitchen` | who helps eat? whoever lays the table eats along | first letter (brood) | make *brood* | make *tafel* |
+| 10 | `k-kitchen` | they lay the table and eat together | the clock (faces) | half hours | five minutes |
+| 11 | `k-field` | next time: "Ik!" three times | count seedlings | count seedlings | seedlings in rows |
+
+What the engine learnt for them:
+
+- **A book behind a flag of its own:** `BOOK_FLAGS` (`boek.js`); the cover on the shelf is `COVERS[book].img`; a
+  book's colour (its hard cover and end page) is `--rb-cover` per `data-book` in `reis.css`; the smoke test reads the
+  number of pages from `PAGE_COUNT`.
+- **The ruler measures who the page says** (`climb` of a page): Punt on the beanstalk (as it was), the wolf on a
+  ladder whose rungs are the ruler's marks (`'ladder'`, `ladder: [x at the ground, x at the top]`), or the wheat that
+  grows (`'graan'`, `wheat: [x0, x1]`: green while it is low, golden when it is high). `meten(..., 'cm')` labels the
+  choices in centimetres (`reis.unit.cm`).
+- **A room's clock on the pages that do not ask it** shows ten minutes before the first page that asks it, halfway
+  between two that do, ten minutes after the last: the time only goes on (the hen's kitchen is seen before its first
+  clock page).
+- **The drawings** (`boek-art.js`): a little pig, upright in dungarees, 104 high as a kid of the goats, in three colours
+  (`pig`); the goats' own wolf, with a startled face and both paws up where he sits in the soup pot (`soupPot`, the
+  pot's front wall drawn over him); the beanstalk's hen in rust red (`hen(..., red)`: the golden hen is untouched); the
+  cat, the dog and the duckling of the farm games as they are (`FARM_ART`, `farm()` in `boek-ui.js`); things to count
+  (sticks, bricks, wisps of straw in the wind, carrots, onions, bowls, plates, grains, seedlings, sheaves, sacks, loaves,
+  rolls); pictures of the words to make (`WORD_ART`).
+- **Voorlezen:** the voice packs do not hold the second shelf yet (`NOT_READ` in `tools/voorlezen/plan.mjs`): the
+  device's voice reads it while it is `'test'`.
+- **Tests:** `tests/reis-boek.test.js` (the block "the second shelf": the flag and the shelf, variety per age, sizes,
+  the ruler, the clocks, the stories' own lines, the words to make, the docs and the service worker's list); smoke part
+  `reis-boek` (flag off: two books exactly; on: four, both new books to their end at every age).
 
 ## Fairy tales from beginning to end (round 4, 28 Dec 2026)
 

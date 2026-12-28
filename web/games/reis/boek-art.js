@@ -642,13 +642,16 @@ export function seedling(x, y, s) {
     `<path d="M0 -52Q-38 -60 -42 -92Q-10 -90 0 -62Z" fill="#8fd07f" ${pen(k)}/><path d="M0 -58Q34 -62 40 -96Q10 -96 0 -68Z" fill="#a8d96f" ${pen(k)}/>`;
   return at(x, y, k, b);
 }
-/** One stalk of wheat growing from (0, 0) up to `-len`, the ear at its top. */
-const wheatStalk = (k, len, lean = 0) => {
+/** One stalk of wheat growing from (0, 0) up to `-len`, the ear at its top, a leaf halfway; `ripe`: golden (else green). */
+const wheatStalk = (k, len, lean = 0, ripe = true) => {
   const top = -len;
-  const ear = `M${lean} ${top}q-11 14 -7 34q7 6 14 0q4 -20 -7 -34z`;
+  const [stem, ear, vein] = ripe ? [STRAW_DARK, '#e9b43f', '#b97f0a'] : ['#6dbb62', '#a8d96f', '#5f8f3a'];
+  const d = `M0 0Q${r2(lean * 0.3)} ${r2(top * 0.5)} ${lean} ${r2(top + 30)}`;
+  const side = lean >= 0 ? 1 : -1;
   return (
-    limbPath(k, `M0 0Q${lean * 0.3} ${r2(top * 0.5)} ${lean} ${r2(top + 30)}`, 5, STRAW_DARK) +
-    `<path d="${ear}" fill="#e9b43f" ${pen(k)}/><path d="M${lean} ${top + 8}v22" fill="none" stroke="#b97f0a" stroke-width="${r2(2.6 / k)}" stroke-linecap="round"/>`
+    `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(10 / k)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="${r2(4.4 / k)}" stroke-linecap="round"/>` +
+    (len > 90 ? `<path d="M${r2(lean * 0.2)} ${r2(top * 0.42)}q${side * 22} -8 ${side * 30} -34q-${side * 20} 6 -${side * 30} 34z" fill="${stem}" ${thin(k)}/>` : '') +
+    `<path d="M${lean} ${top}q-12 15 -8 36q8 7 16 0q4 -21 -8 -36z" fill="${ear}" ${pen(k)}/><path d="M${lean} ${top + 9}v23M${lean} ${top + 16}l-5 -6M${lean} ${top + 16}l5 -6M${lean} ${top + 25}l-5 -6M${lean} ${top + 25}l5 -6" fill="none" stroke="${vein}" stroke-width="${r2(2.4 / k)}" stroke-linecap="round"/>`
   );
 };
 /** A sheaf of wheat standing on (x, y), `s` high: cut stalks bound with a band. */
@@ -662,17 +665,18 @@ export function sheaf(x, y, s) {
   return at(x, y, k, b);
 }
 /** The wheat of the field as it grows: a row of stalks from `x0` to `x1`, standing in the earth at `ground`, their
- *  ears up at `top` (the ruler's mark): green while it is low, golden when it is high. */
-export function wheatRow(x0, x1, ground, top) {
-  const len = Math.max(40, ground - top);
-  const n = Math.max(2, Math.round((x1 - x0) / 46));
+ *  ears up at `top` (the ruler's mark): green while it is low (under `ripeAt` high), golden when it is high. */
+export function wheatRow(x0, x1, ground, top, ripeAt = 170) {
+  const len = Math.max(50, ground - top);
+  const ripe = len >= ripeAt;
+  const n = Math.max(2, Math.round((x1 - x0) / 32));
   let s = '';
   for (let i = 0; i < n; i++) {
     const x = x0 + ((x1 - x0) * i) / (n - 1);
-    s += `<g transform="translate(${r2(x)} ${ground})">${wheatStalk(1, len - (i % 3 === 1 ? 14 : 0) - (i % 4 === 2 ? 8 : 0), [6, -5, 3, -7][i % 4])}</g>`;
+    s += `<g transform="translate(${r2(x)} ${ground})">${wheatStalk(1, len - [16, 30, 8, 24][i % 4], [6, -5, 3, -7][i % 4], ripe)}</g>`;
   }
-  // the tallest ear in the middle stands exactly at `top`
-  return s + `<g transform="translate(${r2((x0 + x1) / 2 + 23)} ${ground})">${wheatStalk(1, len, 0)}</g>`;
+  // the tallest ear, at the end beside the measuring pole, stands exactly at `top`
+  return s + `<g transform="translate(${r2(x1 + 22)} ${ground})">${wheatStalk(1, len, 0, ripe)}</g>`;
 }
 /** A sack standing on (x, y), `s` high: tied at the top, an ear of wheat on it. */
 export function sack(x, y, s, flour = false) {

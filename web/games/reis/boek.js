@@ -126,7 +126,7 @@ const STICK_LAWN = area(40, 560, 480, 170); // the grass left of the house of st
 const STICK_SKY = area(40, 40, 520, 250); // the sky left of it: the straw blows in from the left
 const BRICK_LAWN = area(420, 590, 540, 140); // the grass in front of and beside the brick house
 const HEARTH_TOP = area(500, 470, 380, 56); // the table top in the pigs' room
-const PIG_FLOOR = area(330, 630, 420, 100); // the floor in front of the table: the three pigs in a row
+const PIG_FLOOR = area(420, 625, 360, 110); // the floor in front of the table: the three pigs in a row
 const BIGGETJES = Object.freeze([
   page('p-road', { t1: tel('bloem', 3, 6, ROADSIDE), t2: tel('bloem', 6, 10, ROADSIDE), t3: rijen('bloem', [2, 2], [3, 5], ROADSIDE) }, { key: 1, cast: ['big0@110,700', 'big1@230,720', 'big2@350,705'] }),
   page('p-straw', { t1: letter('huis', tel('vogel', 2, 5, STRAW_SKY)), t2: spel('stro', tel('vogel', 3, 8, STRAW_SKY)), t3: spel('huisje', tel('vogel', 4, 9, STRAW_SKY)) }, { key: 2, cast: ['big0@620,725'] }),
@@ -243,7 +243,7 @@ export function layout(n, box, rand) {
   return out;
 }
 /** How far below its middle a thing touches the ground, as a part of its size (0: it hangs or flies). */
-const FOOT = Object.freeze({ geitje: 0.45, kip: 0.45, bloem: 0.5, ei: 0.42, boon: 0.3, munt: 0.45, sla: 0.3, big: 0.45, tak: 0.12, steen: 0.24, wortel: 0.18, ui: 0.4, kom: 0.28, bord: 0.16, korrel: 0.24, plantje: 0.45, schoof: 0.48, zak: 0.46, brood: 0.26, bol: 0.26 }); // a wisp of straw in the wind has none
+const FOOT = Object.freeze({ geitje: 0.45, kip: 0.45, bloem: 0.5, ei: 0.42, boon: 0.3, munt: 0.45, sla: 0.3, big: 0.45, tak: 0.12, steen: 0.24, wortel: 0.3, ui: 0.3, kom: 0.28, bord: 0.16, korrel: 0.24, plantje: 0.45, schoof: 0.48, zak: 0.46, brood: 0.26, bol: 0.26 }); // a wisp of straw in the wind has none; two kinds counted together (carrots and onions, loaves and rolls) share one value: they lie on one surface
 export const footOf = (thing) => FOOT[thing.startsWith('munt') ? 'munt' : thing] || 0;
 /**
  * Where a page's counted things are drawn: [{ thing, x, y (its middle), i, size }], the ones at the back first. On a
