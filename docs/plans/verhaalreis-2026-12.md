@@ -121,3 +121,10 @@ fourth story behind its own flag `'reis-terug'`: **De bonenstaak: terug naar ben
 asked for, made safe: the giant plays tag and climbs after Punt always three stones behind; a wrong answer moves
 nobody, so the giant never gets closer and nothing can be lost. At the bottom the giant climbs back up laughing before
 Punt saws the stalk through. Details in [the game's page](../games/reis.md).
+
+## Round 4 (28 Dec 2026): fairy tales
+
+Mark's mail of 28 Dec 2026, 01:08, redirected the game: the story from beginning to end with the questions woven into
+it (the seven kids counted, the clock the youngest hides in, Jack's night of waiting, the cow sold, the metres of the
+stalk). Built that way: two fairy tales whose every question is asked by the story, the train and the car parked.
+Details in [the game's page](../games/reis.md#fairy-tales-from-beginning-to-end-round-4-28-dec-2026).

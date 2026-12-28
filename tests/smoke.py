@@ -37494,7 +37494,7 @@ def reis_flow(browser, base, problems):
     page.screenshot(path=str(SHOTS / "reis-menu-390x844.png"), full_page=True)
     vm_axe(page, "reis-menu", problems)
     locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
-    if len(locked) != 9 or not all(locked):
+    if len(locked) != 6 or not all(locked):
         problems.append(f"{label}: the locked trips {locked}")
     choose(page, "#reis-menu .level-cell[data-round='bonen-t1']", tap=True)
     page.wait_for_timeout(250)
@@ -37502,7 +37502,7 @@ def reis_flow(browser, base, problems):
         problems.append(f"{label}: a locked trip offers {card_buttons(page)}")
     page.click("#ov-buttons button")
     page.wait_for_timeout(150)
-    page.locator("#reis-menu .level-cell[data-round='trein-t1']").tap()
+    page.locator("#reis-menu .level-cell[data-round='geitjes-t1']").tap()
     page.wait_for_timeout(250)
     if page.inner_text("#ov-title").strip() != "Verhaalreis":
         problems.append(f"{label}: no how-to card")
@@ -37512,7 +37512,9 @@ def reis_flow(browser, base, problems):
     # back to the menu and another trip: its own question and choices (never the last trip's buttons)
     page.click("#reis-back")
     page.wait_for_timeout(200)
-    page.locator("#reis-menu .level-cell[data-round='trein-t2']").tap()
+    if page.locator("#reis-menu .level-cell[data-round^='trein-'], #reis-menu .level-cell[data-round^='auto-']").count():
+        problems.append(f"{label}: the parked train or car is in the menu")
+    page.locator("#reis-menu .level-cell[data-round='geitjes-t2']").tap()
     page.wait_for_timeout(250)
     q = rs_hook(page, "state()")["question"]
     shown = sorted(page.eval_on_selector_all("#rs-options .rs-opt", "els => els.map((e) => e.dataset.value)"))
@@ -37520,25 +37522,27 @@ def reis_flow(browser, base, problems):
         problems.append(f"{label}: a new trip shows the last trip's choices {shown}, want {q['options']}")
     page.click("#reis-back")
     page.wait_for_timeout(200)
-    page.locator("#reis-menu .level-cell[data-round='trein-t1']").tap()
+    page.locator("#reis-menu .level-cell[data-round='geitjes-t1']").tap()
     page.wait_for_timeout(250)
-    rs_play(page, label + " trein-t1", problems, wrong_at=(4,))
+    if "Moeder geit" not in page.inner_text("#rs-say") or "geitjes" not in page.inner_text("#rs-q"):
+        problems.append(f"{label}: the tale does not ask its own question: {page.inner_text('#rs-say')!r} / {page.inner_text('#rs-q')!r}")
+    rs_play(page, label + " geitjes-t1", problems, wrong_at=(4,))
     if "Meer verhalen" not in card_buttons(page):
         problems.append(f"{label}: the free story's end offers {card_buttons(page)}")
     vm_axe(page, "reis-end", problems)
-    if rs_hook(page, "stars()").get("trein-t1") != 2:
-        problems.append(f"{label}: trein-t1 saved {rs_hook(page, 'stars()')}")
+    if rs_hook(page, "stars()").get("geitjes-t1") != 2:
+        problems.append(f"{label}: geitjes-t1 saved {rs_hook(page, 'stars()')}")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True, "reis-terug": True})
-    for story in ("trein", "auto", "bonen", "terug"):
+    for story in ("geitjes", "bonen", "terug"):
         for tier in ("t1", "t2", "t3"):
             page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 7)")
             page.wait_for_timeout(250)
             if where(page)[1]:
                 page.click("#ov-buttons button")
                 page.wait_for_timeout(150)
-            shots = f"reis-{story}-390x844" if tier == {"trein": "t1", "auto": "t2", "bonen": "t3", "terug": "t2"}[story] else None
+            shots = f"reis-{story}-390x844" if tier == {"geitjes": "t2", "bonen": "t3", "terug": "t1"}[story] else None
             rs_play(page, f"{label} {story}-{tier}", problems, shots=shots, snore_at=(8,) if story == "bonen" else (), wrong_at=(5,) if story == "terug" and tier == "t1" else ())
             if where(page)[1]:
                 page.click("#ov-buttons button >> text=Verhalen")
@@ -37547,7 +37551,7 @@ def reis_flow(browser, base, problems):
     ctx.close()
     for (w, h) in ((320, 568), (844, 390)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-terug": True})
-        for story, tier in (("bonen", "t3"), ("trein", "t1"), ("auto", "t2"), ("terug", "t2")):
+        for story, tier in (("bonen", "t3"), ("geitjes", "t1"), ("geitjes", "t3"), ("terug", "t2")):
             page.evaluate(f"window.__bubbels.reis.start('{story}', '{tier}', 3)")
             page.wait_for_timeout(250)
             if where(page)[1]:
