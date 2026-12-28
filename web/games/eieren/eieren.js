@@ -5,6 +5,8 @@
 //   4-5  one basket at a time with a sign of 2 to 5 dots: put that many eggs in, then Klaar.
 //   3-5  Wissel (flag 'eieren-wissel', 'test'): first by colour, then the hen shows a card and the same baskets take
 //        the eggs by their number of dots; the first drop by the old rule after the switch costs no star (rules.js).
+//   4-5  with the flag 'eieren-cijfers' ('test') the counting rounds t3c in t3's place: the sign shows its number as
+//        dots, a numeral or a word, dots first (rules.js makeCijfersRound); a numeral or word not yet right gets dots.
 // An egg is dragged to a basket, or tapped (it is picked: a ring) and then the basket tapped. In its own basket it
 // stays; in another one it goes back with a kind line, and after two tries its basket glows (with three baskets; with
 // two the one left is its own). Never "wrong", no timers,
@@ -13,8 +15,8 @@
 // The rounds and a move are pure (rules.js), the drawings in art.js. Saved (games.eieren): stars per round (only ever
 // raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
-import { ROUNDS_PER_TIER, ROUND_LEN, NEST, fixedRound, startSort, dropEgg, sorted, countRight, starsFor, tierOf, menuTiers, WISSEL, WISSEL_FLAG, WISSEL_HALF, WISSEL_COLOURS, dotsOf, startSwitch, dropSwitch, switchRule, switchMistakes } from './rules.js';
-import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg, yardSvg, wisselEggSvg, wisselBasketSvg, switchCardSvg, howWisselSvg } from './art.js';
+import { ROUNDS_PER_TIER, ROUND_LEN, NEST, fixedRound, startSort, dropEgg, sorted, countRight, starsFor, tierOf, menuTiers, nextRoundId, WISSEL, WISSEL_FLAG, WISSEL_HALF, WISSEL_COLOURS, dotsOf, startSwitch, dropSwitch, switchRule, switchMistakes, CIJFERS, CIJFERS_FLAG } from './rules.js';
+import { eggSvg, basketSvg, nestSvg, countSignSvg, signHtml, howSvg, yardSvg, wisselEggSvg, wisselBasketSvg, switchCardSvg, howWisselSvg } from './art.js';
 import { isOn, markTest } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
@@ -72,8 +74,10 @@ export function createEieren(shell) {
 
   // ---------- menu ----------
 
-  const tierLine = (tier) => t('eieren.tierLine', { age: tierOf(tier).age, what: t(`eieren.tier.${tier}`) });
+  // the Cijfers rounds keep the counting row's name ("Eieren tellen")
+  const tierLine = (tier) => t('eieren.tierLine', { age: tierOf(tier).age, what: t(`eieren.tier.${tier === CIJFERS ? 't3' : tier}`) });
   const wisselOn = () => isOn(WISSEL_FLAG);
+  const cijfersOn = () => isOn(CIJFERS_FLAG);
 
   function renderMenu() {
     const box = $('#eieren-menu');
@@ -95,7 +99,7 @@ export function createEieren(shell) {
     head.innerHTML = howSvg();
     box.appendChild(head);
     const got = stars();
-    for (const tier of menuTiers(wisselOn())) {
+    for (const tier of menuTiers(wisselOn(), cijfersOn())) {
       const line = box.appendChild(menuLine(tierLine(tier)));
       const grid = document.createElement('div');
       tagAges(tierOf(tier).range || tierOf(tier).age, line, grid); // Leeftijden (ages.js): '3' is exactly 3, not 3 and up
@@ -117,9 +121,10 @@ export function createEieren(shell) {
         grid.appendChild(b);
       }
       box.appendChild(grid);
-      if (tier === WISSEL) {
-        markTest(line, WISSEL_FLAG); // acceptance only: the red mark while the flag is 'test'
-        markTest(grid, WISSEL_FLAG);
+      if (tier === WISSEL || tier === CIJFERS) {
+        const flag = tier === WISSEL ? WISSEL_FLAG : CIJFERS_FLAG;
+        markTest(line, flag); // acceptance only: the red mark while the flag is 'test'
+        markTest(grid, flag);
       }
     }
     foldLocked(box);
@@ -138,7 +143,7 @@ export function createEieren(shell) {
 
   function startRound(id) {
     const round = fixedRound(id);
-    if (!round || (round.tier === WISSEL && !wisselOn())) return;
+    if (!round || (round.tier === WISSEL && !wisselOn()) || (round.tier === CIJFERS && !cijfersOn())) return;
     if (locked(round.tier)) {
       offer();
       return;
@@ -249,12 +254,25 @@ export function createEieren(shell) {
       b.type = 'button';
       b.className = 'eg-basket eg-count';
       b.dataset.zone = 'count';
-      b.innerHTML = '<span class="eg-basket-art"></span><span class="eg-sign" role="img"></span>';
       b.addEventListener('click', () => {
         if (wasDrag(b)) return;
         if (game?.inBasket.length) toggleEgg(game.inBasket[game.inBasket.length - 1]);
       });
-      baskets.appendChild(b);
+      if (game.round.shows) {
+        // Cijfers: the sign stands on the basket but outside its button, a picture with its own name ("Het bordje: 4"),
+        // so a numeral or a word in letters is never visible text inside a button named otherwise; taps go through it
+        b.innerHTML = '<span class="eg-basket-art"></span>';
+        const wrap = document.createElement('div');
+        wrap.className = 'eg-count-wrap';
+        const sign = document.createElement('span');
+        sign.className = 'eg-sign eg-sign-out';
+        sign.setAttribute('role', 'img');
+        wrap.append(sign, b);
+        baskets.appendChild(wrap);
+      } else {
+        b.innerHTML = '<span class="eg-basket-art"></span><span class="eg-sign" role="img"></span>';
+        baskets.appendChild(b);
+      }
       for (let k = 0; k < NEST; k++) {
         const e = document.createElement('button');
         e.type = 'button';
@@ -327,13 +345,23 @@ export function createEieren(shell) {
       return;
     }
     const n = g.round.counts[g.i];
-    $('#eg-say').textContent = (g.line ? g.line() : t('eieren.askCount', { n }));
+    // Cijfers: the line never says the number (the child reads the sign); the sign's own name says it for screen readers
+    $('#eg-say').textContent = (g.line ? g.line() : g.round.shows ? t('eieren.askCountSign') : t('eieren.askCount', { n }));
     $('#eg-say').classList.toggle('why', !!g.line);
     const b = $('#eg-baskets .eg-count');
     if (!b) return;
     b.querySelector('.eg-basket-art').innerHTML = basketSvg(null, g.inBasket.length);
-    b.querySelector('.eg-sign').innerHTML = countSignSvg(n);
-    b.querySelector('.eg-sign').setAttribute('aria-label', t('eieren.signAria', { n }));
+    const sign = $('#eg-baskets .eg-sign');
+    if (g.round.shows) {
+      // Cijfers: dots, the numeral or the word; a numeral or word not yet right gets the dots under it
+      const show = g.round.shows[g.i];
+      const help = g.counted && show !== 'dots';
+      sign.innerHTML = signHtml(n, show, t(`eieren.num.${n}`), help);
+      sign.dataset.show = show;
+      sign.classList.toggle('wide', show === 'word');
+      sign.classList.toggle('grow', help);
+    } else sign.innerHTML = countSignSvg(n);
+    sign.setAttribute('aria-label', t(g.round.shows ? 'eieren.signOn' : 'eieren.signAria', { n }));
     b.setAttribute('aria-label', t(g.inBasket.length ? 'eieren.countAriaOut' : 'eieren.countAria', { n: g.inBasket.length }));
     b.disabled = g.waiting;
     for (const e of document.querySelectorAll('#eg-nest .eg-egg')) {
@@ -518,7 +546,7 @@ export function createEieren(shell) {
     const g = game;
     const buttons = [];
     let text = t('eieren.winText');
-    const nx = nextRoundId(g.roundId);
+    const nx = nextRoundId(g.roundId, wisselOn(), cijfersOn());
     if (nx && !locked(nx.split('-')[0])) buttons.push([t('eieren.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
     else if (nx) {
       text = `${text} ${t('eieren.lastFree')}`;
@@ -534,14 +562,6 @@ export function createEieren(shell) {
       text,
       buttons,
     });
-  }
-
-  function nextRoundId(id) {
-    const [tier, r] = id.split('-');
-    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
-    const tiers = menuTiers(wisselOn());
-    const k = tiers.indexOf(tier);
-    return k >= 0 && k + 1 < tiers.length ? `${tiers[k + 1]}-1` : null;
   }
 
   // ---------- dragging ----------

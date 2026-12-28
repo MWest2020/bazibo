@@ -4,6 +4,7 @@
 // colour). An egg let go in its own basket stays there; in another one it goes back to the nest, a mistake counted
 // once per egg, and after MAX_TRIES its basket glows. Counting (4-5): ROUND_LEN baskets one after another, each with a
 // sign of 2 to 5 dots; the child puts that many eggs in and says Klaar. Stars count mistakes only, never time.
+// With 'eieren-cijfers' the counting rounds are t3c (below): the sign shows dots, the numeral or the word.
 
 export const ROUNDS_PER_TIER = 6;
 export const ROUND_LEN = 6;
@@ -78,9 +79,9 @@ const fixed = new Map();
 export function fixedRound(id) {
   if (fixed.has(id)) return fixed.get(id);
   const [tier, n] = String(id).split('-');
-  if (!(TIER_IDS.includes(tier) || tier === WISSEL) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
+  if (!(TIER_IDS.includes(tier) || tier === WISSEL || tier === CIJFERS) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
   const seed = hashSeed(`eieren:${id}`);
-  const r = tier === WISSEL ? makeSwitchRound(seed) : makeRound({ tier, seed });
+  const r = tier === WISSEL ? makeSwitchRound(seed) : tier === CIJFERS ? makeCijfersRound(seed, Number(n) > CIJFERS_STAGED, STAGED_WORDS[Number(n)] || []) : makeRound({ tier, seed });
   fixed.set(id, r);
   return r;
 }
@@ -140,10 +141,22 @@ export const WISSEL_DOTS = Object.freeze([Object.freeze([1, 2]), Object.freeze([
 /** Eggs per half: every colour with every number of dots once. */
 export const WISSEL_HALF = 4;
 
-/** A tier by id, Wissel included (never in TIER_IDS: it shows only with its flag, `menuTiers`). */
-export const tierOf = (id) => TIERS[id] || (id === WISSEL ? WISSEL_TIER : null);
-/** The tiers of the menu, in order: Wissel last, only with its flag on. */
-export const menuTiers = (wissel) => (wissel ? [...TIER_IDS, WISSEL] : TIER_IDS.slice());
+/** A tier by id, Wissel and Cijfers included (never in TIER_IDS: each shows only with its flag, `menuTiers`). */
+export const tierOf = (id) => TIERS[id] || (id === WISSEL ? WISSEL_TIER : id === CIJFERS ? CIJFERS_TIER : null);
+/** The tiers of the menu, in order: with 'eieren-cijfers' its counting rounds in the place of t3; Wissel last, only with
+ *  its flag on. Both off: exactly the three rows of before. */
+export const menuTiers = (wissel, cijfers = false) => {
+  const out = cijfers ? TIER_IDS.map((t) => (t === 't3' ? CIJFERS : t)) : TIER_IDS.slice();
+  return wissel ? [...out, WISSEL] : out;
+};
+/** The round after `id` in the menu with these flags (the end card's Volgende ronde), or null after the last row. */
+export function nextRoundId(id, wissel = false, cijfers = false) {
+  const [tier, r] = String(id).split('-');
+  if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
+  const tiers = menuTiers(wissel, cijfers);
+  const k = tiers.indexOf(tier);
+  return k >= 0 && k + 1 < tiers.length ? `${tiers[k + 1]}-1` : null;
+}
 
 /** The basket id of a dot count ("d2"), and back. */
 export const dotsBasket = (n) => `d${n}`;
@@ -214,3 +227,75 @@ export function switchRule(round, sw) {
 export const switchMistakes = (sw) => sw.before + sw.st.mistakes;
 /** Both halves done? */
 export const switchDone = (sw) => sw.half === 1 && sorted(sw.st);
+
+// ---------- Cijfers (flag 'eieren-cijfers', 'test'; Mark, 28 Dec 2026: "Eieren rapen tellen is saai met 6 oefeningen.
+// Misschien ipv dobbelstenen een x cijfers of uitgeschreven?") ----------
+// The counting rounds again, with the number on the basket's sign shown three ways: a die's dots, the numeral ("4")
+// and the word ("vier"). A round goes from what a child of 4 knows to what it is learning: dots first (counted, or
+// seen at a glance), then the numeral, then the word, and in the last three menu rounds the three mixed after one of
+// each. A numeral or a word that was not yet right gets the dots under it (the game shows the way, never a dead end).
+// The counts vary: every number 2 to 5 at least once and at most twice, never the same twice in a row, never three
+// in a row that step by one (2-3-4: a staircase is guessed, not counted), and never the same number shown the same way
+// twice in a round, and never two ways with the same two numbers; the staged rounds 1 to 3 together show every
+// number as a word. These are new rounds with ids of their own (`t3c-1` to `t3c-6`): t3's ids keep their counts and
+// their stars (AGENTS.md: ids keep their meaning), and the menu shows t3c in t3's place only with the flag on.
+
+export const CIJFERS = 't3c';
+export const CIJFERS_FLAG = 'eieren-cijfers';
+export const CIJFERS_TIER = Object.freeze({ age: '4-5', kind: 'count', min: 2, max: 5 });
+/** The ways a sign shows its number: the die's dots, the numeral, the word. */
+export const SHOWS = Object.freeze(['dots', 'digit', 'word']);
+/** Menu rounds 1 to CIJFERS_STAGED keep the stages (two dots, two numerals, two words); the later ones mix. */
+export const CIJFERS_STAGED = 3;
+const STAGED = Object.freeze(['dots', 'dots', 'digit', 'digit', 'word', 'word']);
+
+/** The ways the six signs of a round show their number: staged, or (mixed) one of each and then the three shuffled,
+ *  never in the same order again. */
+export function cijfersShows(rand, mixed) {
+  if (!mixed) return STAGED.slice();
+  let tail;
+  do tail = shuffle(SHOWS.slice(), rand);
+  while (tail.every((s, k) => s === SHOWS[k]));
+  return [...SHOWS, ...tail];
+}
+
+/** Do these counts and shows keep the rules above? */
+export function variedEnough(counts, shows, min = CIJFERS_TIER.min, max = CIJFERS_TIER.max) {
+  for (let n = min; n <= max; n++) {
+    const times = counts.filter((x) => x === n).length;
+    if (times < 1 || times > 2) return false;
+  }
+  for (let k = 1; k < counts.length; k++) if (counts[k] === counts[k - 1]) return false;
+  for (let k = 2; k < counts.length; k++) {
+    const a = counts[k - 1] - counts[k - 2];
+    if (Math.abs(a) === 1 && counts[k] - counts[k - 1] === a) return false;
+  }
+  const pairs = new Set(counts.map((n, k) => `${n}${shows[k]}`));
+  if (pairs.size !== counts.length) return false;
+  // two ways that each come twice never show the same two numbers (dots 2 and 4, then numerals 2 and 4: a repeat)
+  const shown = SHOWS.map((s) => counts.filter((_, k) => shows[k] === s).sort().join(',')).filter((x) => x.includes(','));
+  return new Set(shown).size === shown.length;
+}
+
+/** The numbers the words of staged menu round r must include, so rounds 1 to 3 together show every number 2 to 5 as
+ *  a word (round 3 is free). */
+export const STAGED_WORDS = Object.freeze({ 1: Object.freeze([2, 4]), 2: Object.freeze([3, 5]) });
+
+/**
+ * A Cijfers round: { tier: 't3c', kind: 'count', counts: [n] (ROUND_LEN), shows: ['dots' | 'digit' | 'word'] }.
+ * `words`: numbers that must be among those shown as a word (the staged menu rounds, STAGED_WORDS).
+ */
+export function makeCijfersRound(seed, mixed = false, words = []) {
+  const rand = rng(seed);
+  const t = CIJFERS_TIER;
+  const shows = cijfersShows(rand, mixed);
+  const all = [];
+  for (let n = t.min; n <= t.max; n++) all.push(n);
+  let counts;
+  do {
+    // two more numbers, never the same one twice (so no number comes three times)
+    const extra = shuffle(all.slice(), rand).slice(0, ROUND_LEN - all.length);
+    counts = shuffle([...all, ...extra], rand);
+  } while (!variedEnough(counts, shows) || !words.every((n) => counts.some((x, k) => x === n && shows[k] === 'word')));
+  return { tier: CIJFERS, kind: 'count', counts, shows };
+}

@@ -739,6 +739,14 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   menu and the rhythm list exactly as before; Wissel's stars and Na-doen's stars stay in the save. Marked on acceptance on
   Wissel's menu line and rounds, and on Na-doen's heading and cards. Smoke parts `eieren_wissel` and `drums_nadoen` (each
   off and on).
+  `'test'` since 28 Dec 2026 (Mark's mail of 28 Dec 2026: "Eieren rapen tellen is saai met 6 oefeningen. Misschien ipv
+  dobbelstenen een x cijfers of uitgeschreven?"): `'eieren-cijfers'`, Eieren rapen's counting row with numerals and
+  words: the rounds `t3c-1` to `t3c-6` in t3's place, the basket's sign showing its number as dots, then the numeral,
+  then the word (mixed in rounds 4 to 6), counts that vary more, the dots under a numeral or word not yet right; full
+  version ([Eieren rapen](../games/eieren.md)). Off: the counting row t3 exactly as before (its counts, its dots sign,
+  its stars), no way into t3c; t3c's stars stay in the save. Independent of `'eieren-wissel'` (all four combinations
+  tested). Marked on acceptance on the counting row's menu line and rounds. Smoke part `eieren_cijfers` (off and on, with
+  Wissel off and on).
   `true` since 21 Dec 2026 (Mark's "live, met kanttekening zie connect the dots", mail of 21 Dec 2026, after the accept feedback of #500; on bazibo.nl with the promote after it), `'test'` from 17 Dec 2026 (Mark's mails of 17 Dec 2026, 22:07 and 22:22: a geoboard, each new game behind its own
   flag on acceptance first): `'elastiek'`, the game Elastiekjesbord / Rubber Band Board in Leren right after
   Kralenketting: rubber bands stretched round the pins of a wooden board, Vrij spelen and "Maak deze vorm na" rounds
@@ -817,6 +825,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | `reis-boek` | Verhaalreis's menu (the shelf of picture books) |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
 | `eieren-wissel` | Eieren rapen's menu: the Wissel line and its rounds |
+| `eieren-cijfers` | Eieren rapen's menu: the counting line (4-5 jaar · Eieren tellen) and its rounds t3c-1 to t3c-6 |
 | `drums-nadoen` | Drumstel's rhythm list: the Na-doen heading and its two cards |
 | `kleuren-foto` | Kleurplaten's menu: the Van een foto card; the privacy pages' block |
 | `woorden-fr` | in French: the tiles of Letters, Woordzoeker and Zweedse puzzel, Slangetje's Lettres heading, Egeltje's word card (Doolhof); the website: the French page's game count and the three games, the languages line on every language and teachers' page |
