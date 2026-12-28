@@ -19,7 +19,7 @@ Kids games from age 3, no ads: puzzles, letters, maths, telling time. Offline.
 
 ## Promotional text, App Store only (170)
 
-New: Spot the Difference, Glide Hockey and Read aloud (optional). Over 50 games, like Bubble Shooter, Pairs and Jigsaw. From age 3, no ads.
+New: the home screen in eleven sections, and you choose which ones your child sees. Over 50 games, like Bubble Shooter, Pairs and Jigsaw. No ads, no tracking.
 
 ## Keywords, App Store only (100, commas without spaces)
 
@@ -61,7 +61,7 @@ BOARD GAMES: TOGETHER OR AGAINST THE COMPUTER
 • Chess with all the real rules: tap a piece to see where it may go.
 • Dots and Boxes: close a box and it is yours.
 • Game of the Goose: your child counts every square.
-• Ludo and Pachisi (the original from India), Tigers and Goats (Bagh-Chal, from Nepal), Quartets and Rock, Paper, Scissors.
+• Ludo and Pachisi (from India), Tigers and Goats (Bagh-Chal, from Nepal), Quartets and Rock, Paper, Scissors.
 
 CREATIVE
 • Colouring: 23 pictures from age 3, mandalas from age 7.
@@ -80,11 +80,11 @@ ACTION
 MADE FOR CHILDREN
 • Every colour has its own symbol or pattern, so colour-blind children can play too.
 • Big buttons, short texts; the app follows the device language (or pick one).
-• Read aloud, as an option: off by default; a parent turns it on in Settings › For parents. A speaker button reads the explanations in the games aloud, in the app's own voice. Nothing is sent.
+• Read aloud, as an option: off by default; a parent turns it on in Settings › For parents. A speaker button reads the explanations aloud, in the app's own voice. Nothing is sent.
 
 NO ADS, NO TRACKING
 • No adverts, accounts or trackers: we collect nothing about your child. PEGI 3.
-• Every game has a free part. Paying once unlocks everything, in every game, including later ones, plus endless new puzzles, mandalas and rounds. No subscription. Buying is only possible after a question for parents.
+• Every game has a free part. Paying once unlocks everything, in every game, including later ones, plus endless new puzzles, mandalas and rounds. No subscription. Buying and links out of the app: only after a question for parents.
 
 Privacy and roadmap: https://bazibo.nl
 Open source (MIT): https://github.com/MWest2020/bazibo

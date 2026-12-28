@@ -19,13 +19,43 @@ const art = (id) => (FARM_ART[id] ? [FARM_ART[id], FARM_FRAMES[id]] : GARDEN_ART
 const LINE_REF = 61;
 const lineFor = (inner, f) => inner.replace(/stroke-width="([\d.]+)"/g, (m, w) => `stroke-width="${+(+w * f).toFixed(2)}"`);
 
+// One size table for the farm's animals (Mark's mail of 28 Dec 2026: "animal sizes bit weird: a sheep is smaller than a
+// rabbit or hen"): how tall each one stands next to the others, the horse 100. Closer together than in life, so the
+// smallest still shows its face on a small button (a hen about three quarters of a sheep): paard > koe > schaap > varken > hond > kat > kip > konijn, eend; the young ones
+// (Wie hoort bij wie?) below their mothers. Every farm game that shows animals together draws them by it
+// (animalBox's `among`: Dieren voeren's pen, its big animal and its buttons, Boerderijgeluiden's buttons; tested in
+// tests/voeren.test.js).
+export const ANIMAL_SIZE = Object.freeze({
+  paard: 100, koe: 92, schaap: 80, varken: 76, hond: 74, kat: 64, kip: 62, konijn: 60, eend: 58,
+  veulen: 76, kalf: 70, lam: 62, big: 56, kuiken: 40, eendje: 38,
+});
+/** Every animal Dieren voeren draws (the pen's and the big one's scale: one farm, one size). */
+export const FARM_SET = Object.freeze(['paard', 'koe', 'schaap', 'hond', 'kat', 'kip', 'konijn', 'eend']);
+
+/** The box an animal is drawn in: its own drawing's (a little margin round it), or, with `among` (the animals shown
+ *  together, or a game's whole set), a box as big as the biggest of them by ANIMAL_SIZE, in this animal's units, its feet
+ *  on the bottom in the middle; so in boxes of the same size on screen a hen stands smaller than a sheep. */
+function boxIn(id, among) {
+  const a = art(id);
+  const b = box(a[1], 2);
+  const set = among ? [...new Set([id, ...among])].filter((x) => art(x) && ANIMAL_SIZE[x]) : [];
+  if (set.length < 2 || !ANIMAL_SIZE[id]) return b;
+  const per = (x) => ANIMAL_SIZE[x] / (art(x)[1][3] - art(x)[1][1]); // size per unit of x's drawing
+  const k = per(id);
+  const W = Math.max(...set.map((x) => box(art(x)[1], 2)[2] * per(x)));
+  const H = Math.max(...set.map((x) => box(art(x)[1], 2)[3] * per(x)));
+  const cx = b[0] + b[2] / 2;
+  return [cx - W / k / 2, b[1] + b[3] - H / k, W / k, H / k];
+}
+
 /** An animal, standing on the bottom of its svg, its outline as heavy as every other animal's at the same size. With
  *  `lines: false` its strokes stay as drawn: for a big animal whose stylesheet sets one px line itself (non-scaling
- *  stroke: the pen's animal, Boerderijgeluiden's shadow), where scaled widths would fight that. */
-export function animalSvg(id, cls = '', { lines = true } = {}) {
+ *  stroke: the pen's animal, Boerderijgeluiden's shadow), where scaled widths would fight that. With `among`: at its
+ *  size among those animals (ANIMAL_SIZE, boxIn). */
+export function animalSvg(id, cls = '', { lines = true, among = null } = {}) {
   const a = art(id);
   if (!a) return svg([0, 0, 10, 10], '', cls);
-  const b = box(a[1], 2);
+  const b = boxIn(id, among);
   const s = Math.max(b[3], b[2] / 1.4);
   return svg(b, lines ? lineFor(a[0], s / LINE_REF) : a[0], cls);
 }
@@ -48,20 +78,21 @@ export const FACE = Object.freeze({
   kat: Object.freeze({ eye: [16.2, -27.8], r: 2.18, skin: '#a7a1b8', mouth: [21.2, -22.4] }),
 });
 const n2 = (v) => +v.toFixed(2);
-/** The box an animal is drawn in (animalSvg's viewBox), and its line factor. */
-export function animalBox(id) {
+/** The box an animal is drawn in (animalSvg's viewBox, with the same `among`), and its line factor. */
+export function animalBox(id, among = null) {
   const a = art(id);
   if (!a) return null;
-  const b = box(a[1], 2);
+  const b = boxIn(id, among);
   return { vb: b, line: Math.max(b[3], b[2] / 1.4) / LINE_REF };
 }
 /** An animal's face as it eats or is glad (`mood` 'happy') or says no thank you ('bah'), in animalSvg's box: lay it over
  *  the animal (the same size). The chewing mouth is a group with the class vo-chew (voeren.css opens and closes it).
  *  `px`: for a big animal whose stylesheet draws its lines in screen px (non-scaling stroke: the pen's animal, 4-5's big
- *  one in the farm), so its widths are px; `bottom`: standing on the bottom of its svg (xMidYMax meet, as the pen's). */
-export function faceSvg(id, mood, cls = '', { px = false, bottom = false } = {}) {
+ *  one in the farm), so its widths are px; `bottom`: standing on the bottom of its svg (xMidYMax meet, as the pen's);
+ *  `among`: as animalSvg's, so the face sits on the animal drawn at its size. */
+export function faceSvg(id, mood, cls = '', { px = false, bottom = false, among = null } = {}) {
   const f = FACE[id];
-  const ab = animalBox(id);
+  const ab = animalBox(id, among);
   if (!f || !ab) return svg([0, 0, 10, 10], '', cls);
   const [ex, ey] = f.eye;
   const [mx, my] = f.mouth;
@@ -219,7 +250,9 @@ function henhouse(ground) {
  *  the sky and the hills), tufts of grass. 400 x 360, cut evenly at the sides or at the top (never the meadow the
  *  animal and the trough stand on). Nothing in it moves.
  *  Eieren rapen's yard draws the same farm (`yard`): taller (400 x 600, the meadow's edge in the middle, so its baskets
- *  stand on the grass), the henhouse's side in place of the barn and the hen on the grass beside its ramp. */
+ *  stand on the grass), the henhouse's side in place of the barn and the hen on the grass beside its ramp.
+ *  The hayloft's window sits wholly inside the gable, clear of the roof's inner line (Mark's mail of 28 Dec 2026: "the
+ *  inner window of feed the animal ages 5-6 crossed the roof"; tests/voeren.test.js). */
 export function farmBackdropSvg({ yard = false } = {}) {
   const bx = 262;
   const bw = 104;
@@ -228,7 +261,7 @@ export function farmBackdropSvg({ yard = false } = {}) {
   const trim = '#fff6e0';
   const barn = `<path d="M${bx - 6} ${by + 58}L${bx + bw / 2} ${by}L${bx + bw + 6} ${by + 58}Z" fill="#a8483f" ${LS}/><path d="M${bx + 5} ${by + 56}L${bx + bw / 2} ${by + 12}L${bx + bw - 5} ${by + 56}Z" fill="#e5604d" ${LT}/>
 <rect x="${bx}" y="${by + 54}" width="${bw}" height="${ground - by - 54}" fill="#e5604d" ${LS}/>${[1, 2, 3, 4, 5].map((k) => `<path d="M${bx + (k * bw) / 6} ${by + 56}V${ground}" stroke="#cc5444" stroke-width="2"/>`).join('')}
-<rect x="${bx + bw / 2 - 12}" y="${by + 24}" width="24" height="20" fill="#6b4a32" ${LS}/><rect x="${bx + bw / 2 - 12}" y="${by + 24}" width="24" height="20" fill="none" stroke="${trim}" stroke-width="3"/><path d="M${bx + bw / 2 - 10} ${by + 44}q4-9 10-5q6-5 10 5z" fill="#f2cf6b" ${LT}/>
+<rect x="${bx + bw / 2 - 9}" y="${by + 31}" width="18" height="15" fill="#6b4a32" ${LS}/><rect x="${bx + bw / 2 - 9}" y="${by + 31}" width="18" height="15" fill="none" stroke="${trim}" stroke-width="3"/><path d="M${bx + bw / 2 - 7.5} ${by + 46}q3-7 7.5-4q4.5-4 7.5 4z" fill="#f2cf6b" ${LT}/>
 <rect x="${bx + 18}" y="${by + 64}" width="${bw - 36}" height="${ground - by - 64}" fill="#e5604d" ${LS}/><rect x="${bx + 22}" y="${by + 68}" width="${bw - 44}" height="${ground - by - 68}" fill="none" stroke="${trim}" stroke-width="3.5"/><path d="M${bx + 22} ${by + 68}L${bx + bw - 22} ${ground}M${bx + bw - 22} ${by + 68}L${bx + 22} ${ground}" stroke="${trim}" stroke-width="3.5"/>`;
   const posts = [6, 50, 94, 138, 182, 226, 270, 314, 358].map((x) => `<rect x="${x}" y="224" width="10" height="44" rx="3" fill="#c98a5a" ${LT}/>`).join('');
   const rails = [231, 249].map((y) => `<rect x="-6" y="${y}" width="412" height="8" rx="3" fill="#c98a5a" ${LT}/><path d="M0 ${y + 2.4}H400" stroke="#e2b07a" stroke-width="1.6"/>`).join('');
