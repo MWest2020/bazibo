@@ -263,6 +263,7 @@ test('the fairy tales ask their own questions: every stone, every age, many seed
     assert.ok(sameFace(g[8].t, g[1].answer), `seed ${seed}: home at the time said`);
     assert.ok(sameFace(g[7].answer, g[1].answer), `seed ${seed}: the wolf sleeps until mother is home`);
     assert.ok(g[1].vars.h >= 2 && g[7].vars.h >= 2, 'never "1 heures" / "las 1"');
+    for (const q of [...g, ...makeQuestions({ tier: 't2', seed, steps: STORIES.bonen.steps })]) if (q.vars && 'd' in q.vars) assert.ok(q.vars.d >= 2, `${q.key}: never "1 hours" (${q.vars.d})`);
     const b = makeQuestions({ tier: 't2', seed, steps: STORIES.bonen.steps });
     assert.equal(Math.floor(b[3].t / 60), b[2].vars.m, 'the sun is up at the hour Punt wakes');
     const b3 = makeQuestions({ tier: 't3', seed, steps: STORIES.bonen.steps });

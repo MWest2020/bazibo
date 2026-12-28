@@ -28,7 +28,7 @@ const fiveAfter = (base, lo, hi, rand) => (base + 5 * (lo + Math.floor(rand() * 
 // under the tree and runs off into the forest at the sound of a bell. Seven kids, so seven stays seven.
 const GEITJES = Object.freeze([
   step(tel('geitjes', 1, 'geitje', 7, 7), num('geitjes', 1, 't2', { a: [1, 6] }, ({ a }) => 7 - a), num('geitjes', 1, 't3', { p: [2, 9] }, ({ p }) => 7 * p, 'euro')),
-  step({ kind: 'kleinst', key: k('geitjes', 2, 't1'), thing: 'geitje' }, { kind: 'klokuur', key: k('geitjes', 2, 't2'), vars: { h: [2, 7], d: [3, 4] } }, klok('geitjes', 2, 't3', 't4')),
+  step({ kind: 'kleinst', key: k('geitjes', 2, 't1'), thing: 'geitje' }, { kind: 'klokuur', key: k('geitjes', 2, 't2'), vars: { h: [2, 7], d: [4, 5] } }, klok('geitjes', 2, 't3', 't4')),
   step(tel('geitjes', 3, 'klop', 2, 5), num('geitjes', 3, 't2', { a: [2, 9], b: [2, 9] }, plus), num('geitjes', 3, 't3', { a: [2, 5], b: [2, 6] }, keer)),
   step(tel('geitjes', 4, 'poot', 1, 4), num('geitjes', 4, 't2', { n: [3, 7] }, ({ n }) => 2 * n), num('geitjes', 4, 't3', { n: [3, 7] }, ({ n }) => 4 * n)),
   step(tel('geitjes', 5, 'geitje', 3, 7), num('geitjes', 5, 't2', { a: [2, 4], b: [1, '7-a'] }, plus), num('geitjes', 5, 't3', { a: [3, 7], b: [2, 9] }, keer)),
