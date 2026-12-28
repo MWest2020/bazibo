@@ -78,6 +78,7 @@ const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 66}" y
 export function castArt(who, x, y) {
   if (who === 'moeder') return art.motherGoat(x, y);
   if (who === 'moederschaar') return art.motherGoat(x, y, { scissors: true });
+  if (who === 'moederl') return art.motherGoat(x, y, { flip: true }); // looking left: at whoever stands there
   if (who.startsWith('geitje')) return art.kidGoat(x, y, 104, Number(who.slice(6) || 0) % 2 === 1, Number(who.slice(6) || 0)); // geitje0 … geitje6: each its own colour
   if (who === 'wolf') return art.wolf(x, y, { k: 0.9 });
   if (who === 'wolfbinnen') return art.wolf(x, y, { k: 0.9, flip: true }); // just inside the door, looking into the room
@@ -208,7 +209,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       s += `<path d="M${x - 16} ${at}l-28 -17v34z" fill="#ff8a3d" stroke="${art.INK}" stroke-width="${art.LINE}" stroke-linejoin="round"/>`;
       s += `<path d="M${x - 18} ${y + h + 6}h${w + 46}" stroke="${art.INK}" stroke-width="8" stroke-linecap="round"/>`; // the ground: where the pole starts
     }
-    if (pg.peek && SCENES[pg.img]?.case) s += art.inDoor(SCENES[pg.img].case, { id: 'rb-case', n: 5, leaf: 'right' }); // the youngest in the tall clock's case, its door open
+    if (pg.peek && SCENES[pg.img]?.case) s += art.inDoor(SCENES[pg.img].case, { id: 'rb-case', n: 6, leaf: 'right' }); // the youngest (green dungarees: the one kid that is never among the six counted) in the tall clock's case, its door open
     return s;
   }
 

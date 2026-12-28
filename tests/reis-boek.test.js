@@ -145,7 +145,7 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['moeder', 'moederschaar', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
+const CAST = ['moeder', 'moederl', 'moederschaar', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
