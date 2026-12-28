@@ -14930,7 +14930,7 @@ def kerst_rest(browser, base, problems):
     if errors:
         problems.append(f"{label}: page errors {errors[:2]}")
     ctx.close()
-    # the flag off (as players get it until the store version): the snow falls on, whatever the hook says
+    # the flag off (a kill): the snow falls on, whatever the hook says
     ctx, page, errors, asked = kerst_ctx(browser, more={"kerst-rustig": False})
     ctx.add_init_script("window.__baziboKerstRestMs = 300;")
     start_page(page, base + "/index.html?test", label + " off")
