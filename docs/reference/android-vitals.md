@@ -52,8 +52,11 @@ meeste gebruikers". Data for 29 Nov to 26 Dec 2026 (Play's freshness that day).
 - **Rustige sneeuw** (`'kerst-rustig'`, Android app only): after a minute without a touch, a key or a scroll the
   falling snow fades and leaves the page (`html.kerst-rest`, `display: none`) and the settled snow along the bottom
   stands still; the next touch brings both back (`restAfterIdle` in `web/js/kerst.js`, wired in
-  `web/js/kerst-layer.js`, `REST_MS` 60 s). The website and the iOS app keep the snow as Mark approved it. In the apps
-  only from the first store version built with the flag `true`.
+  `web/js/kerst-layer.js`, `REST_MS` 60 s). The snow comes back at once (no fade-in), its flakes already on their way.
+  A new screen wakes it too (Android's back button fires no key). Nothing to rest with reduced motion. The website
+  and the iOS app keep the snow as Mark approved it; the test builds (acceptance site, previews) rest like the
+  Android app, so it can be seen there first. Smoke part `kerst_rest`. In the apps only from the first store version
+  built with the flag `true`.
 
 ## Not the cause
 

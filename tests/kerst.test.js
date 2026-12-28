@@ -377,10 +377,14 @@ test('rustige sneeuw: stop() leaves no timer and ignores later touches', () => {
 test("rustige sneeuw: only the Android app with 'kerst-rustig', the snow off the page while it rests, all undone on unmount", () => {
   assert.equal(RELEASE['kerst-rustig'], 'test', 'not for players before Mark says so');
   const main = read('web/js/main.js');
-  assert.match(main, /const kerstRestMs = \(\) => \(isOn\('kerst-rustig'\) && window\.Capacitor\?\.getPlatform\?\.\(\) === 'android' \? REST_MS : 0\);/);
+  assert.match(main, /if \(!isOn\('kerst-rustig'\)\) return 0;/);
+  assert.match(main, /if \(TESTING && typeof window\.__baziboKerstRestMs === 'number'\) return window\.__baziboKerstRestMs;/, 'the short rest only with ?test');
+  assert.match(main, /return window\.Capacitor\?\.getPlatform\?\.\(\) === 'android' \|\| TEST_ON \? REST_MS : 0;/, 'the Android app and the test builds, never players on the web');
   assert.match(main, /m\.mountKerst\(\{[^}]*restMs: kerstRestMs\(\)/);
   const layer = read('web/js/kerst-layer.js');
   assert.match(layer, /restMs = 0 \}/, 'off unless asked');
+  assert.match(layer, /const rest = restMs > 0 && count > 0/, 'nothing to rest with reduced motion');
+  assert.match(layer, /if \(snowScreen\(name\)\) rest\?\.poke\(\);/, 'a new screen wakes it');
   assert.match(layer, /onRest: \(\) => root\.classList\.add\('kerst-rest'\)/);
   assert.match(layer, /onWake: \(\) => root\.classList\.remove\('kerst-rest'\)/);
   assert.match(layer, /removeEventListener\(e, poke, \{ capture: true \}\)/);

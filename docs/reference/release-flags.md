@@ -387,7 +387,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `web/js/kerst.js`). Why: the snow makes the WebView draw every frame while a menu is open, and Adreno GPU driver
   crashes and ANRs in that drawing rose about fourfold from 1.19.2, the first store version with Kerstsfeer
   ([Android vitals](android-vitals.md)). Off: the snow falls as long as the screen is open, as before. The website and
-  the iOS app never change. A flag of the whole app (`APP`); its red mark is Settings' Kerstsfeer row. In the Android
+  the iOS app never change for players; the test builds (`TEST_ON`: acceptance site, previews) rest like the Android
+  app, so Mark can see it there. Smoke part `kerst_rest` (a short rest through `?test`'s `window.__baziboKerstRestMs`). A flag of the whole app (`APP`); its red mark is Settings' Kerstsfeer row. In the Android
   app from the first store version built with it `true`.
   On since 14 Dec 2026 (his mail of 12:04: "top, mag live . kunst live"; #405; on bazibo.nl and in the store version
   after 1.19.2), `'test'` before (Mark's mail of 11 Dec 2026: "Iets meer refined images … visje met zwevende staart …

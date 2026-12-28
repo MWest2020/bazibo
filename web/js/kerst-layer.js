@@ -285,7 +285,8 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
 
   // rustige sneeuw (restMs > 0): off the page after restMs without a touch, a key or a scroll, back on the next one
   const WAKE = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
-  const rest = restMs > 0
+  // (none with reduced motion: no flake falls, nothing to rest)
+  const rest = restMs > 0 && count > 0
     ? restAfterIdle({ ms: restMs, onRest: () => root.classList.add('kerst-rest'), onWake: () => root.classList.remove('kerst-rest') })
     : null;
   const poke = () => rest?.poke();
@@ -295,6 +296,7 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
     snow.hidden = !snowScreen(name);
     floor.hidden = name !== 'home'; // hidden it stops; shown again its animation starts from nothing
     if (name === 'home') onResize();
+    if (snowScreen(name)) rest?.poke(); // a new screen (also by Android's back button, which fires no key) wakes it
   };
   setScreen(screen);
   changed();

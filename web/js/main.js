@@ -395,8 +395,13 @@ const kerstFlakes = () =>
   flakeCount({ reduced: reducedMotion(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, width: Math.max(window.innerWidth || 0, 1) });
 // 'kerst-rustig' (docs/reference/android-vitals.md): in the Android app the snow rests after REST_MS without a
 // touch, so the WebView stops drawing frames for it (Adreno GPU driver crashes in that drawing); the website and
-// the iOS app keep it falling as long as the screen is open
-const kerstRestMs = () => (isOn('kerst-rustig') && window.Capacitor?.getPlatform?.() === 'android' ? REST_MS : 0);
+// the iOS app keep it falling as long as the screen is open. The test builds (acceptance, previews: TEST_ON) rest too,
+// so it can be seen before it goes to the store; the smoke test sets a short rest with ?test (__baziboKerstRestMs).
+const kerstRestMs = () => {
+  if (!isOn('kerst-rustig')) return 0;
+  if (TESTING && typeof window.__baziboKerstRestMs === 'number') return window.__baziboKerstRestMs;
+  return window.Capacitor?.getPlatform?.() === 'android' || TEST_ON ? REST_MS : 0;
+};
 function renderKerst() {
   const date = kerstDate();
   $('#setting-kerst').hidden = !kerstOffered({ flag: isOn('kerst'), date });
