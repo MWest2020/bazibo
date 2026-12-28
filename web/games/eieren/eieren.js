@@ -3,15 +3,19 @@
 //   3    two baskets, each with a colour and a pattern: every egg into the basket that looks like it.
 //   4    the same with three baskets.
 //   4-5  one basket at a time with a sign of 2 to 5 dots: put that many eggs in, then Klaar.
+//   3-5  Wissel (flag 'eieren-wissel', 'test'): first by colour, then the hen shows a card and the same baskets take
+//        the eggs by their number of dots; the first drop by the old rule after the switch costs no star (rules.js).
 // An egg is dragged to a basket, or tapped (it is picked: a ring) and then the basket tapped. In its own basket it
-// stays; in another one it goes back with a kind line, and after two tries its basket glows. Never "wrong", no timers,
+// stays; in another one it goes back with a kind line, and after two tries its basket glows (with three baskets; with
+// two the one left is its own). Never "wrong", no timers,
 // nothing spoken (Voorlezen reads the line when a grown-up turned it on).
 //
 // The rounds and a move are pure (rules.js), the drawings in art.js. Saved (games.eieren): stars per round (only ever
 // raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, NEST, fixedRound, startSort, dropEgg, sorted, countRight, starsFor } from './rules.js';
-import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg, yardSvg } from './art.js';
+import { ROUNDS_PER_TIER, ROUND_LEN, NEST, fixedRound, startSort, dropEgg, sorted, countRight, starsFor, tierOf, menuTiers, WISSEL, WISSEL_FLAG, WISSEL_HALF, WISSEL_COLOURS, dotsOf, startSwitch, dropSwitch, switchRule, switchMistakes } from './rules.js';
+import { eggSvg, basketSvg, nestSvg, countSignSvg, howSvg, yardSvg, wisselEggSvg, wisselBasketSvg, switchCardSvg, howWisselSvg } from './art.js';
+import { isOn, markTest } from '../../js/release.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -31,6 +35,7 @@ export function createEieren(shell) {
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
 
   // sort: { tier, roundId, round, st, picked, results, line, done }
+  // switch (Wissel): { tier, roundId, round, sw: { half, st, before, graceUsed }, picked, results, line, waiting, done }
   // count: { tier, roundId, round, i, inBasket, mistakes, counted, results, line, waiting, done }
   let game = null;
   let plays = 0;
@@ -67,7 +72,8 @@ export function createEieren(shell) {
 
   // ---------- menu ----------
 
-  const tierLine = (tier) => t('eieren.tierLine', { age: TIERS[tier].age, what: t(`eieren.tier.${tier}`) });
+  const tierLine = (tier) => t('eieren.tierLine', { age: tierOf(tier).age, what: t(`eieren.tier.${tier}`) });
+  const wisselOn = () => isOn(WISSEL_FLAG);
 
   function renderMenu() {
     const box = $('#eieren-menu');
@@ -89,10 +95,10 @@ export function createEieren(shell) {
     head.innerHTML = howSvg();
     box.appendChild(head);
     const got = stars();
-    for (const tier of TIER_IDS) {
+    for (const tier of menuTiers(wisselOn())) {
       const line = box.appendChild(menuLine(tierLine(tier)));
       const grid = document.createElement('div');
-      tagAges(TIERS[tier].range || TIERS[tier].age, line, grid); // Leeftijden (ages.js): '3' is exactly 3, not 3 and up
+      tagAges(tierOf(tier).range || tierOf(tier).age, line, grid); // Leeftijden (ages.js): '3' is exactly 3, not 3 and up
       grid.className = 'level-grid eg-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = tierLine(tier);
@@ -111,6 +117,10 @@ export function createEieren(shell) {
         grid.appendChild(b);
       }
       box.appendChild(grid);
+      if (tier === WISSEL) {
+        markTest(line, WISSEL_FLAG); // acceptance only: the red mark while the flag is 'test'
+        markTest(grid, WISSEL_FLAG);
+      }
     }
     foldLocked(box);
   }
@@ -128,7 +138,7 @@ export function createEieren(shell) {
 
   function startRound(id) {
     const round = fixedRound(id);
-    if (!round) return;
+    if (!round || (round.tier === WISSEL && !wisselOn())) return;
     if (locked(round.tier)) {
       offer();
       return;
@@ -138,12 +148,14 @@ export function createEieren(shell) {
     if (store.loadGameOption(meta.id, 'lastTier', 't1') !== round.tier) store.saveGameOption(meta.id, 'lastTier', round.tier);
     game = round.kind === 'sort'
       ? { tier: round.tier, roundId: id, round, st: startSort(round), picked: null, results: [], line: null, waiting: false, done: false }
-      : { tier: round.tier, roundId: id, round, i: 0, inBasket: [], mistakes: 0, counted: false, results: [], line: null, waiting: false, done: false };
+      : round.kind === 'switch'
+        ? { tier: round.tier, roundId: id, round, sw: startSwitch(round), picked: null, results: [], line: null, waiting: false, done: false }
+        : { tier: round.tier, roundId: id, round, i: 0, inBasket: [], mistakes: 0, counted: false, results: [], line: null, waiting: false, done: false };
     shell.show('eieren');
     build();
     if (!seenHow()[round.tier]) {
       shell.showOverlay({
-        art: `<span class="eg-ov">${howSvg()}</span>`,
+        art: `<span class="eg-ov">${round.kind === 'switch' ? howWisselSvg() : howSvg()}</span>`,
         title: t('eieren.howTitle'),
         speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`eieren.how.${round.tier}`),
@@ -165,7 +177,7 @@ export function createEieren(shell) {
     if (!game || game.done) return;
     shell.show('eieren');
     build();
-    if (game.waiting) (isSort() ? finish() : next());
+    if (game.waiting) (isSwitch() && game.sw.half === 0 ? showSwitch() : isSort() ? finish() : next());
   }
 
   function leave() {
@@ -181,8 +193,18 @@ export function createEieren(shell) {
 
   // ---------- drawing ----------
 
-  const isSort = () => game?.round.kind === 'sort';
+  /** Sorting by tap or drag: the plain rounds and both halves of Wissel. */
+  const isSort = () => game?.round.kind === 'sort' || game?.round.kind === 'switch';
+  const isSwitch = () => game?.round.kind === 'switch';
+  /** The sorting round now (Wissel: its half) and its state. */
+  const half = () => (isSwitch() ? game.round.halves[game.sw.half] : game.round);
+  const sst = () => (isSwitch() ? game.sw.st : game.st);
   const kindName = (k) => t(`eieren.kind.${k}`);
+  const Cap = (c) => c[0].toUpperCase() + c.slice(1);
+  /** Wissel: a basket's name on its label ("geel", "2 stippen") and for screen readers. */
+  const wBasketName = (b) => (WISSEL_COLOURS[b] ? t(`eieren.w.${b}`) : dotsOf(b) === 1 ? t('eieren.w.dots1') : t('eieren.w.dots', { d: dotsOf(b) }));
+  const wBasketAria = (b, n) => (WISSEL_COLOURS[b] ? t(`eieren.w.basket${Cap(b)}`, { n }) : dotsOf(b) === 1 ? t('eieren.w.basketDots1', { n }) : t('eieren.w.basketDots', { d: dotsOf(b), n }));
+  const wEggAria = (look) => t(`eieren.w.egg${Cap(look.colour)}${look.dots === 1 ? '1' : ''}`, { d: look.dots });
 
   function build() {
     const baskets = $('#eg-baskets');
@@ -194,8 +216,8 @@ export function createEieren(shell) {
     $('#eg-done').hidden = isSort() || game.done;
     if (game.done) return render();
     if (isSort()) {
-      baskets.dataset.n = String(game.round.baskets.length);
-      for (const k of game.round.baskets) {
+      baskets.dataset.n = String(half().baskets.length);
+      for (const k of half().baskets) {
         const b = document.createElement('button');
         b.type = 'button';
         b.className = 'eg-basket';
@@ -207,13 +229,13 @@ export function createEieren(shell) {
         });
         baskets.appendChild(b);
       }
-      game.round.eggs.forEach((kind, k) => {
+      half().eggs.forEach((kind, k) => {
         const e = document.createElement('button');
         e.type = 'button';
         e.className = 'eg-egg eg-drag';
         e.dataset.k = String(k);
         e.dataset.kind = kind;
-        e.innerHTML = `<span class="eg-egg-art">${eggSvg(kind)}</span>`;
+        e.innerHTML = `<span class="eg-egg-art">${isSwitch() ? wisselEggSvg(half().looks[k]) : eggSvg(kind)}</span>`;
         e.addEventListener('click', () => {
           if (wasDrag(e)) return;
           pick(k);
@@ -260,7 +282,7 @@ export function createEieren(shell) {
 
   function render() {
     if (!game) return;
-    $('#eg-sub').textContent = t('eieren.age', { age: TIERS[game.tier].age });
+    $('#eg-sub').textContent = t('eieren.age', { age: tierOf(game.tier).age });
     $('#eg-title').textContent = t('eieren.title', { n: Number(game.roundId.split('-')[1]) });
     renderDots();
     if (isSort()) renderSort();
@@ -269,26 +291,30 @@ export function createEieren(shell) {
 
   function renderSort() {
     const g = game;
-    $('#eg-say').textContent = (g.line ? g.line() : null) || (g.picked !== null ? t('eieren.askBasket') : t('eieren.askSort'));
+    const st = sst();
+    const h = half();
+    const sw = isSwitch();
+    const ask = sw ? (g.sw.half === 0 ? 'eieren.w.askColour' : 'eieren.w.askDots') : 'eieren.askSort';
+    $('#eg-say').textContent = (g.line ? g.line() : null) || (g.picked !== null ? t('eieren.askBasket') : t(ask));
     $('#eg-say').classList.toggle('why', !!g.line);
     for (const b of document.querySelectorAll('#eg-baskets .eg-basket')) {
       const k = b.dataset.zone;
-      const n = g.st.at.filter((x) => x === k).length;
-      b.querySelector('.eg-basket-art').innerHTML = basketSvg(k, n);
-      b.querySelector('.eg-name').textContent = kindName(k);
-      b.setAttribute('aria-label', t('eieren.basketAria', { kind: kindName(k), n }));
+      const n = st.at.filter((x) => x === k).length;
+      b.querySelector('.eg-basket-art').innerHTML = sw ? wisselBasketSvg(k, h.looks.filter((_, i) => st.at[i] === k)) : basketSvg(k, n);
+      b.querySelector('.eg-name').textContent = sw ? wBasketName(k) : kindName(k);
+      b.setAttribute('aria-label', sw ? wBasketAria(k, n) : t('eieren.basketAria', { kind: kindName(k), n }));
       // the egg in hand has been tried in this basket: quiet; tried twice: its own basket glows
-      const tried = g.picked !== null && g.st.tries[g.picked].includes(k);
+      const tried = g.picked !== null && st.tries[g.picked].includes(k);
       b.classList.toggle('tried', tried);
-      b.classList.toggle('help', g.picked !== null && g.st.tries[g.picked].length >= 2 && g.round.eggs[g.picked] === k);
+      b.classList.toggle('help', g.picked !== null && st.tries[g.picked].length >= 2 && h.eggs[g.picked] === k);
     }
     for (const e of document.querySelectorAll('#eg-nest .eg-egg')) {
       const k = Number(e.dataset.k);
-      e.hidden = g.st.at[k] !== null;
+      e.hidden = st.at[k] !== null;
       e.setAttribute('aria-pressed', String(g.picked === k));
-      e.setAttribute('aria-label', t('eieren.eggAria', { kind: kindName(e.dataset.kind) }));
+      e.setAttribute('aria-label', sw ? wEggAria(h.looks[k]) : t('eieren.eggAria', { kind: kindName(e.dataset.kind) }));
     }
-    $('#eg-nest').setAttribute('aria-label', t('eieren.nestAria', { n: g.st.at.filter((x) => x === null).length }));
+    $('#eg-nest').setAttribute('aria-label', t('eieren.nestAria', { n: st.at.filter((x) => x === null).length }));
   }
 
   function renderCount() {
@@ -324,20 +350,21 @@ export function createEieren(shell) {
   function renderDots() {
     const box = $('#eg-dots');
     box.textContent = '';
-    const done = isSort() ? game.st.at.filter((x) => x !== null).length : game.i;
-    for (let k = 0; k < ROUND_LEN; k++) {
+    const total = isSwitch() ? WISSEL_HALF * 2 : ROUND_LEN;
+    const done = isSwitch() ? game.sw.half * WISSEL_HALF + sst().at.filter((x) => x !== null).length : isSort() ? game.st.at.filter((x) => x !== null).length : game.i;
+    for (let k = 0; k < total; k++) {
       const d = document.createElement('span');
       const r = game.results[k];
       d.className = `klok-dot${r === true ? ' good' : r === false ? ' bad' : ''}${k === done && !game.done ? ' now' : ''}`;
       box.appendChild(d);
     }
-    box.setAttribute('aria-label', t('eieren.dots', { done: Math.min(done, ROUND_LEN), total: ROUND_LEN }));
+    box.setAttribute('aria-label', t('eieren.dots', { done: Math.min(done, total), total }));
   }
 
   // ---------- sorting ----------
 
   function pick(k) {
-    if (!game || game.done || game.waiting || !isSort() || game.st.at[k] !== null) return;
+    if (!game || game.done || game.waiting || !isSort() || sst().at[k] !== null) return;
     tap();
     sfx.unlock();
     game.picked = game.picked === k ? null : k;
@@ -360,32 +387,71 @@ export function createEieren(shell) {
   function putEgg(k, kind, fromDrag) {
     const g = game;
     if (!g || g.done || g.waiting) return false;
-    const r = dropEgg(g.round, g.st, k, kind);
+    const sw = isSwitch();
+    const r = sw ? dropSwitch(g.round, g.sw, k, kind) : dropEgg(g.round, g.st, k, kind);
     if (r.again && !r.right) {
       if (!fromDrag) tap();
       return false;
     }
     if (!fromDrag) tap();
     sfx.unlock();
-    g.st = r.st;
+    if (sw) g.sw = r.sw;
+    else g.st = r.st;
+    const st = sst();
     if (r.right) {
-      g.results.push(g.st.tries[k].length === 0);
+      // the free try after Wissel's switch leaves a good dot: it cost nothing
+      g.results.push(st.tries[k].length === 0 || (sw && g.sw.half === 1 && g.sw.graceK === k && st.tries[k].length === 1));
       g.picked = null;
-      g.line = () => t('eieren.yes', { kind: kindName(kind) });
+      const n = dotsOf(kind);
+      g.line = () => (!sw ? t('eieren.yes', { kind: kindName(kind) }) : n === null ? t('eieren.w.yesColour') : n === 1 ? t('eieren.w.yesDots1') : t('eieren.w.yesDots', { d: n }));
       sfx.plink();
       render();
-      if (sorted(g.st)) {
-        g.waiting = true; // the end card comes; leaving meanwhile, Verder spelen brings it (resume)
-        later(900, finish);
+      if (sorted(st)) {
+        g.waiting = true; // the end card (or Wissel's switch card) comes; leaving meanwhile, Verder spelen brings it (resume)
+        later(900, sw && g.sw.half === 0 ? showSwitch : finish);
       }
       else $(`#eg-nest .eg-egg:not([hidden])`)?.focus({ preventScroll: true });
     } else {
       g.picked = k;
-      g.line = () => r.help ? t('eieren.lookGlow') : t('eieren.no');
-      sfx.boop();
+      // Wissel: the first wrong drop after the switch is free, and the hen says it kindly (never "wrong")
+      const why = !sw ? 'eieren.no' : g.sw.half === 0 ? 'eieren.w.noColour' : r.oldRule ? 'eieren.w.grace' : 'eieren.w.noDots';
+      g.line = () => r.help ? t('eieren.lookGlow') : t(why);
+      if (!r.grace) sfx.boop();
       render();
     }
     return true;
+  }
+
+  // ---------- Wissel: the switch ----------
+
+  /** The colour half is done: the hen shows her card, and on OK the same places take the eggs by their dots. */
+  function showSwitch() {
+    const g = game;
+    if (!g || !isSwitch() || g.sw.half !== 0 || !onScreen('eieren')) return;
+    sfx.chime();
+    shell.showOverlay({
+      art: `<span class="eg-ov">${switchCardSvg(g.round.dots[0])}</span>`,
+      title: t('eieren.w.switchTitle'),
+      speak: true, // Voorlezen reads the card when a grown-up turned it on
+      text: t('eieren.w.switchText'),
+      buttons: [
+        [
+          t('common.ok'),
+          'big primary',
+          () => {
+            shell.hideOverlay();
+            if (game !== g) return;
+            g.sw = switchRule(g.round, g.sw);
+            g.waiting = false;
+            g.picked = null;
+            g.line = null;
+            build();
+            // keyboard and screen readers start the new rule on its first egg (the card's OK button is gone)
+            $('#eg-nest .eg-egg:not([hidden])')?.focus({ preventScroll: true });
+          },
+        ],
+      ],
+    });
   }
 
   // ---------- counting ----------
@@ -444,7 +510,7 @@ export function createEieren(shell) {
   function finish() {
     if (!game || game.done) return;
     game.done = true;
-    const mistakes = isSort() ? game.st.mistakes : game.mistakes;
+    const mistakes = isSwitch() ? switchMistakes(game.sw) : isSort() ? game.st.mistakes : game.mistakes;
     const n = starsFor(mistakes);
     store.recordStars(meta.id, game.roundId, n);
     build();
@@ -460,9 +526,10 @@ export function createEieren(shell) {
     }
     buttons.push([t('eieren.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
     buttons.push([t('eieren.rounds'), 'big secondary', () => shell.show('eieren-menu')]);
-    const kinds = isSort() ? g.round.baskets : [null];
+    const kinds = isSort() ? half().baskets : [null];
+    const endBasket = (k) => (isSwitch() ? wisselBasketSvg(k, half().looks.filter((_, i) => sst().at[i] === k)) : basketSvg(k, k ? g.st.at.filter((x) => x === k).length : 3));
     shell.showOverlay({
-      art: `<span class="eg-ov-end"><span class="eg-ov-baskets">${kinds.map((k) => `<span class="eg-ov-basket">${basketSvg(k, k ? g.st.at.filter((x) => x === k).length : 3)}</span>`).join('')}</span><span class="eg-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
+      art: `<span class="eg-ov-end"><span class="eg-ov-baskets">${kinds.map((k) => `<span class="eg-ov-basket">${endBasket(k)}</span>`).join('')}</span><span class="eg-ov-stars">${[0, 1, 2].map((k) => `<svg class="star ${k < n ? 'on' : ''}" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`).join('')}</span></span>`,
       title: t(`eieren.win${n}`),
       text,
       buttons,
@@ -472,8 +539,9 @@ export function createEieren(shell) {
   function nextRoundId(id) {
     const [tier, r] = id.split('-');
     if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
-    const k = TIER_IDS.indexOf(tier);
-    return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
+    const tiers = menuTiers(wisselOn());
+    const k = tiers.indexOf(tier);
+    return k >= 0 && k + 1 < tiers.length ? `${tiers[k + 1]}-1` : null;
   }
 
   // ---------- dragging ----------
@@ -555,9 +623,14 @@ export function createEieren(shell) {
             roundId: game.roundId,
             kind: game.round.kind,
             round: JSON.parse(JSON.stringify(game.round)),
-            at: isSort() ? game.st.at.slice() : null,
+            // the sorting round now (Wissel: its half) for the smoke test
+            eggs: isSort() ? half().eggs.slice() : null,
+            baskets: isSort() ? half().baskets.slice() : null,
+            half: isSwitch() ? game.sw.half : null,
+            graceUsed: isSwitch() ? game.sw.graceUsed : null,
+            at: isSort() ? sst().at.slice() : null,
             picked: isSort() ? game.picked : null,
-            mistakes: isSort() ? game.st.mistakes : game.mistakes,
+            mistakes: isSwitch() ? switchMistakes(game.sw) : isSort() ? game.st.mistakes : game.mistakes,
             i: isSort() ? null : game.i,
             inBasket: isSort() ? null : game.inBasket.slice(),
             waiting: !!game.waiting,

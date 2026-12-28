@@ -32,6 +32,9 @@ const playersOn = () => useFlags(resolveFlags(RELEASE, false), false);
 const SITES = {
   'reis-terug': ['web/games/reis/reis.js', /markTest\(head, STORIES\[story\]\.flag\)/], // Verhaalreis: the heading of the way down
   'kleuren-foto': ['web/games/kleuren/kleuren.js', /markTest\(c, FOTO_FLAG\)/],
+  // the executive function proposals (issue #630): Eieren rapen's Wissel row, Drumstel's Na-doen cards
+  'eieren-wissel': ['web/games/eieren/eieren.js', /markTest\(grid, WISSEL_FLAG\)/],
+  'drums-nadoen': ['web/games/drums/drums.js', /markTest\(b, NADOEN_FLAG\)/],
   'app-code-ios-site': ['web/js/main.js', /marks: \{ note: isOn\('app-code-ios-site'\) && 'app-code-ios-site' \}/],
   // Mijn code: the store purchase's code ('app-code-ophalen'), else the kept code or the store card ('code-andere-apps')
   'app-code-ophalen': ['web/js/code-devices-ui.js', /markTest\(mine, claims\(\) \? 'app-code-ophalen' : 'code-andere-apps'\)/],
