@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-f8dad5700a';
+const VERSION = 'bubbels-d0f1d85d21';
 const ASSETS = [
   './',
   'index.html',
@@ -683,7 +683,7 @@ const HASHES = {
   './': 'acaf9fe5e240f1be',
   'index.html': 'acaf9fe5e240f1be',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': 'e8d7f838e412ec57',
+  'css/groot.css': '14e9df240d5ed8e8',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -694,7 +694,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '08f4c5630a91d89e',
+  'js/release.js': '438a16c8c0bdc8d3',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
