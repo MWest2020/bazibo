@@ -2,7 +2,8 @@
 // what is plainly true and never hangs on a detail: `own` is what the animal is fed on a farm, `never` only food that
 // is plainly not its food. A question offers one `own` food and only `never` foods beside it (or, the other way round,
 // one animal whose `own` it is and only animals whose `never` it is), so there is always exactly one right answer.
-// Nothing is ever hungry and nothing is eaten on screen: the food goes into the animal's trough and the animal is glad.
+// Nothing is ever hungry: the food goes into the animal's trough (the dog's and the cat's: their bowl) and the animal is
+// glad; at 4-5 the right animal eats it, glad (Mark's accept test of 27 Dec 2026).
 // Mark checks this list (as Keukentje's). `unit` is the food a child counts into the trough at 5-7.
 
 export const ANIMALS = Object.freeze({
@@ -16,6 +17,8 @@ export const ANIMALS = Object.freeze({
   kat: Object.freeze({ own: Object.freeze(['vis']), never: Object.freeze(['hooi', 'gras']), unit: 'vis' }),
 });
 export const ANIMAL_IDS = Object.freeze(Object.keys(ANIMALS));
+/** The farm's dog and cat eat from their own bowl, not from the trough (Mark's accept test of 27 Dec 2026): which one. */
+export const BOWLS = Object.freeze({ hond: 'dog', kat: 'cat' });
 /** The foods a child gives (the counted unit `korrel` is one grain of `graan`). */
 export const FOODS = Object.freeze(['gras', 'hooi', 'wortel', 'appel', 'graan', 'koekje', 'vis']);
 /** The unit counted into the trough: its food (for the line "Ja, de kip eet graag graan"). */

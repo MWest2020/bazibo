@@ -34,16 +34,19 @@
   text-wrap: balance;
 }
 .vo-say.why { background: var(--bz-group-tint); color: var(--bz-group-ink); }
+/* "try again" (a food or animal that does not fit, a count not yet right): the quiet brand tint, never red */
+.vo-say.why.again { background: var(--bz-brand-tint); color: var(--bz-ink); }
 
 .vo-scene { flex: 1; min-height: 0; width: min(100%, 560px); display: flex; align-items: flex-end; justify-content: center; }
 /* the pen: the farm behind (farmBackdropSvg, Speelplek's style: sky, barn, fence, meadow), the animal and its trough
    standing on the grass in front of it */
-.vo-pen { position: relative; width: min(100%, 380px); height: 100%; max-height: 500px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: 8px 8px 14px; }
+.vo-pen { position: relative; isolation: isolate; width: min(100%, 380px); height: 100%; max-height: 500px; display: flex; align-items: flex-end; justify-content: center; gap: 0; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); padding: 8px 8px 14px; }
 .vo-bg { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; pointer-events: none; }
 .vo-bg svg { width: 100%; height: 100%; display: block; }
-/* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger */
-.vo-animal-art.big svg * { vector-effect: non-scaling-stroke; }
-.vo-animal-art.big svg g[stroke="#28245c"] { stroke-width: 3px; }
+/* the big animal's outline as heavy on screen as the cards' and the farm's (about 3 px), not drawn five times bigger
+   (4-5's big animal in the farm, .vo-react, the same) */
+.vo-animal-art.big svg *, .vo-react svg * { vector-effect: non-scaling-stroke; }
+.vo-animal-art.big svg g[stroke="#28245c"], .vo-react svg g[stroke="#28245c"] { stroke-width: 3px; }
 .vo-pen.over { outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .vo-animal-art { display: block; transform-origin: 50% 100%; position: relative; }
 .vo-animal-art svg { width: 100%; height: 100%; display: block; overflow: visible; }
@@ -60,11 +63,19 @@
 .vo-trough-front { position: absolute; inset: 0; pointer-events: none; }
 /* the number's sign on the trough's front wall, where it never covers what lies in the trough */
 .vo-sign { position: absolute; bottom: 9%; left: 50%; height: 62%; aspect-ratio: 1; transform: translateX(-50%); pointer-events: none; }
+/* the dog's and the cat's bowl: what lies in it a little deeper, inside its round basin (its foot at y -12 of the
+   box, behind the front wall) */
+.vo-bowl .vo-in { bottom: 50%; }
+.vo-k-count .vo-bowl .vo-in { bottom: 57%; } /* counting: a little higher, so the front row shows enough to count */
 /* counting: the animal behind its long trough, so up to six things lie side by side in it (48 px each, heapSpots) */
 /* (its drawing stands on its box's bottom, preserveAspectRatio xMidYMax: voeren.js; the box by the pen's width and height,
    so a low pen on a short phone keeps the animal inside it) */
-.vo-k-count .vo-animal-art.big { position: absolute; left: 6%; bottom: 30%; width: 44%; height: 56%; }
+.vo-k-count .vo-animal-art.big { position: absolute; left: 6%; bottom: 22%; width: 44%; height: 56%; }
 .vo-k-count .vo-trough { width: 88%; margin-left: 0; }
+/* the dog and the cat bigger beside a bowl smaller than the trough (the re-score reviews of 27 Dec 2026: the bowl was
+   twice the cat), standing on the grass */
+.vo-k-count .vo-pen[data-dish^="bowl"] .vo-animal-art.big { left: 3%; width: 56%; height: 60%; }
+.vo-k-count .vo-trough.vo-bowl { width: 84%; }
 .vo-k-count .vo-trough .vo-trough-art { aspect-ratio: 122 / 26; }
 .vo-sign svg { width: 100%; height: 100%; display: block; }
 
@@ -106,15 +117,40 @@
 .vo-animal-btn.over { background: var(--bz-group-tint); outline: 4px solid var(--bz-group-acc); outline-offset: -4px; }
 .vo-animal-btn.fed { background: var(--bz-group-tint); }
 .vo-card.given { visibility: hidden; }
+/* 4-5: the food card on the right of the meadow, room on the left for the chosen animal, big (.vo-react, voeren.js
+   bigAnimal: glad as it eats, or "nee, dank je"), facing the card */
+.vo-scene.vo-k-animal { justify-content: flex-end; }
+.vo-k-animal .vo-card { margin-right: 2%; }
+.vo-react { position: absolute; left: 2%; bottom: 6%; width: 44%; height: 44%; z-index: 4; pointer-events: none; }
+.vo-react-art { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
+.vo-react-art > svg, .vo-react .vo-face svg { width: 100%; height: 100%; display: block; overflow: visible; }
+/* the focus ring for keyboard play only: never on an option the focus moved to after a tap (data-quiet, voeren.js) */
+.vo-food:focus-visible, .vo-animal-btn:focus-visible, .vo-unit:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+#screen-voeren [data-quiet]:focus-visible { outline: none; }
+/* 4-5, the faces over the chosen animal (art.js faceSvg, in the animal's own box): glad as it eats, a mild "nee, dank je" */
+.vo-face { position: absolute; inset: 0; pointer-events: none; }
+.vo-face:empty { display: none; }
+.vo-face .vo-chew { transform-box: fill-box; transform-origin: 50% 0; transform: scale(1, 0); }
+/* the food on its way to the mouth (voeren.js eat: placed over the card, --vo-dx/--vo-dy/--vo-s to the mouth) */
+.vo-bite { position: fixed; z-index: 40; display: block; pointer-events: none; transform-origin: 50% 50%; }
+.vo-bite svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.vo-bite svg * { vector-effect: non-scaling-stroke; }
+.vo-bite svg g[stroke="#28245c"] { stroke-width: 3px; }
 /* 4-5: the food stands in the same farm as the pens of 3-4 and 5-7, on the meadow */
 .vo-scene.vo-k-animal { position: relative; align-self: center; max-height: 500px; border-radius: var(--bz-radius-xl); background: linear-gradient(#cdeefc 0 60%, #a7dc92 60%); align-items: flex-end; padding: 12px 12px 18px; }
 
 /* the pile at 5-7: round buttons, five a row, the food big in them (64 px, smaller on a narrow phone, never under 48) */
 .vo-options.vo-k-count { --vo-u: clamp(48px, calc((100vw - 64px) / 5), 64px); display: grid; grid-template-columns: repeat(5, var(--vo-u)); justify-content: center; gap: 8px; }
 .vo-unit { width: var(--vo-u, 64px); height: var(--vo-u, 64px); padding: 5px; border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); cursor: pointer; touch-action: none; position: relative; }
-/* in the trough: a heap of whole 48 px squares (voeren.js layHeap places them; the front row lowest and in front) */
-.vo-in .vo-unit { position: absolute; width: 48px; height: 48px; padding: 1px; border-radius: 0; background: transparent; box-shadow: none; }
+/* in the trough: a heap to look at (voeren.js layHeap places them, each resting on what lies under it); a tap goes to the
+   trough's own button (.vo-take), which takes the last one out */
+.vo-in .vo-unit { position: absolute; width: 48px; height: 48px; padding: 1px; border-radius: 0; background: transparent; box-shadow: none; pointer-events: none; }
+.vo-take { position: absolute; left: 0; right: 0; top: 0; bottom: 0; min-height: 48px; z-index: 20; padding: 0; border: 0; border-radius: var(--bz-radius-l); background: transparent; cursor: pointer; touch-action: none; }
+.vo-take:disabled { cursor: default; }
+.vo-take:focus-visible { outline: 4px solid var(--bz-focus); outline-offset: 2px; }
 .vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
+/* a full heap: the drawings a little smaller (heapLayout's scale, --vo-k), standing where they stood */
+.vo-in .vo-unit .vo-unit-art { transform: scale(var(--vo-k, 1)); transform-origin: 50% 100%; }
 /* a flat thing in the trough is drawn wider than its square (foodSvg foot): its drawing never takes a tap */
 .vo-in .vo-unit svg, .vo-in > .vo-unit-art svg { overflow: visible; pointer-events: none; }
 .vo-done { flex: none; min-width: 200px; margin-top: 12px; }
@@ -122,8 +158,43 @@
 @media (prefers-reduced-motion: no-preference) {
   .vo-animal-art.hop { animation: vo-hop 0.6s ease-out 1; }
   .vo-food.help, .vo-animal-btn.help { animation: vo-glow 1.4s ease-in-out infinite; }
+  /* 4-5 eating (EAT_MS, 1.1 s): the food to the mouth in 0.42 s, then three bites, the mouth chewing with each */
+  .vo-bite { animation: vo-eat 1.1s ease-in-out 1 both; }
+  .vo-animal-btn.eat .vo-chew { animation: vo-chew 0.22s ease-in-out 0.4s 3 both; }
+  /* "nee, dank je": a small shake of the head, then quiet like any option tried (the face stays, calm) */
+  .vo-animal-btn.bah .vo-animal-art { animation: vo-nope 0.7s ease-in-out 1, vo-quiet 1.4s ease-in 1 both; }
+  /* the big animal in the farm: it comes in with a small hop (whole, never see-through); eating, it dips its head and
+     chews with each of the three bites, then a calm little bounce, and the glad face stays; "nee, dank je", a polite
+     shake */
+  .vo-react { animation: vo-come 0.3s ease-out 1 both; }
+  .vo-react.eat .vo-react-art { transform-origin: 35% 100%; animation: vo-munch 1.6s ease-in-out 1 both; }
+  .vo-react.eat .vo-chew { animation: vo-chew 0.22s ease-in-out 0.4s 3 both; }
+  .vo-react.bah .vo-react-art { animation: vo-nope 0.8s ease-in-out 0.15s 1 both; }
+}
+/* reduced motion: the end at once (the food gone, the glad face; nothing moves) */
+@media (prefers-reduced-motion: reduce) {
+  .vo-bite { display: none; }
 }
 @keyframes vo-hop { 0%, 100% { transform: translateY(0); } 35% { transform: translateY(-10%); } 60% { transform: translateY(0); } 78% { transform: translateY(-3%); } }
+@keyframes vo-eat {
+  0% { transform: translate(0, 0) scale(1); opacity: 1; }
+  38%, 50% { transform: translate(var(--vo-dx), var(--vo-dy)) scale(var(--vo-s)); }
+  56%, 70% { transform: translate(var(--vo-dx), var(--vo-dy)) scale(calc(var(--vo-s) * 0.66)); }
+  76%, 90% { transform: translate(var(--vo-dx), var(--vo-dy)) scale(calc(var(--vo-s) * 0.34)); opacity: 1; }
+  97%, 100% { transform: translate(var(--vo-dx), var(--vo-dy)) scale(0); opacity: 0; }
+}
+@keyframes vo-come { 0% { transform: translateY(12%); } 60% { transform: translateY(-3%); } 100% { transform: none; } }
+/* the bites of vo-eat land at about 0.62, 0.84 and 1.06 s: a head dip with each, then a bounce from 1.15 s */
+@keyframes vo-munch {
+  0%, 33% { transform: none; }
+  38% { transform: rotate(4deg); } 44% { transform: none; }
+  50% { transform: rotate(4deg); } 57% { transform: none; }
+  63% { transform: rotate(4deg); } 70% { transform: none; }
+  80% { transform: translateY(-6%); } 88% { transform: none; } 93% { transform: translateY(-2%); } 100% { transform: none; }
+}
+@keyframes vo-chew { 0%, 100% { transform: scale(1, 0); } 50% { transform: scale(1, 1); } }
+@keyframes vo-nope { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 45% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
+@keyframes vo-quiet { 0%, 65% { opacity: 1; } 100% { opacity: 0.45; } }
 @keyframes vo-glow { 0%, 100% { outline-color: var(--bz-group-acc); } 50% { outline-color: var(--bz-group-tint); } }
 
 /* sideways phones: the bar a column on the left (as Dogudoku's and Klok kijken's), the farm on the left of the stage and
@@ -139,10 +210,21 @@
   .vo-options { grid-area: opts; align-self: center; }
   #vo-done { grid-area: done; justify-self: stretch; width: 100%; min-width: 0; padding: 0 12px; margin: 0; }
   .vo-card { width: clamp(108px, 38vmin, 200px); }
+  /* 4-5: a narrower card, so the big animal on the left keeps its face clear of it */
+  .vo-k-animal .vo-card { width: clamp(96px, 32vmin, 180px); }
+  .vo-react { width: 40%; }
   .vo-food, .vo-animal-btn { min-height: 0; }
   .vo-card-art { width: min(100%, 84px); }
   .vo-animal-btn .vo-animal-art { height: 52px; }
   .vo-options.vo-k-count { --vo-u: 56px; grid-template-columns: repeat(auto-fill, var(--vo-u)); gap: 6px; }
+  /* the low farm: wider for counting (three fish side by side in the bowl, a full heap in three rows), the bowl as wide
+     as the trough */
+  #vo-stage[data-kind="count"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  #vo-stage[data-kind="count"] .vo-pen { padding-left: 4px; padding-right: 4px; }
+  .vo-k-count .vo-trough.vo-bowl { width: 100%; }
+  #vo-stage[data-kind="count"] .vo-options.vo-k-count { gap: 4px; }
+  #vo-stage[data-kind="count"] .vo-say { font-size: var(--bz-text-s); }
+  .vo-k-count .vo-pen[data-dish^="bowl"] .vo-animal-art.big { bottom: 24%; width: 56%; height: 60%; }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   .vo-options.vo-k-count { --vo-u: 48px; }
