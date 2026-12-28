@@ -285,8 +285,9 @@ export function mountKerst({ doc = globalThis.document, win = globalThis.window,
 
   // rustige sneeuw (restMs > 0): off the page after restMs without a touch, a key or a scroll, back on the next one
   const WAKE = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
-  // (none with reduced motion: no flake falls, nothing to rest)
-  const rest = restMs > 0 && count > 0
+  // (with reduced motion no flake falls and the class changes nothing; the timer stays, so it still rests when
+  // reduced motion is turned off later and setCount() brings the flakes)
+  const rest = restMs > 0
     ? restAfterIdle({ ms: restMs, onRest: () => root.classList.add('kerst-rest'), onWake: () => root.classList.remove('kerst-rest') })
     : null;
   const poke = () => rest?.poke();

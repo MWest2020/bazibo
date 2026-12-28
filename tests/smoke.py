@@ -14708,8 +14708,8 @@ def kerst_on(browser, base, problems):
 def kerst_rest(browser, base, problems):
     """Rustige sneeuw ('kerst-rustig', docs/reference/android-vitals.md): with the ?test hook's short rest
     (window.__baziboKerstRestMs) the falling snow leaves the page after that long without a touch (html.kerst-rest,
-    display none) and the settled snow's animation is paused; a pointerdown brings both back; a new screen keeps it
-    awake. Without the flag the snow never rests."""
+    display none) and the settled snow's animation is paused; a pointerdown brings both back. Without the flag the
+    snow never rests."""
     label = "kerst rest"
     ctx, page, errors, asked = kerst_ctx(browser, more={"kerst-rustig": True})
     ctx.add_init_script("window.__baziboKerstRestMs = 1200;")

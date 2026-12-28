@@ -383,7 +383,7 @@ test("rustige sneeuw: only the Android app with 'kerst-rustig', the snow off the
   assert.match(main, /m\.mountKerst\(\{[^}]*restMs: kerstRestMs\(\)/);
   const layer = read('web/js/kerst-layer.js');
   assert.match(layer, /restMs = 0 \}/, 'off unless asked');
-  assert.match(layer, /const rest = restMs > 0 && count > 0/, 'nothing to rest with reduced motion');
+  assert.match(layer, /const rest = restMs > 0\n/, 'also when it mounts with reduced motion: setCount() may bring flakes later');
   assert.match(layer, /if \(snowScreen\(name\)\) rest\?\.poke\(\);/, 'a new screen wakes it');
   assert.match(layer, /onRest: \(\) => root\.classList\.add\('kerst-rest'\)/);
   assert.match(layer, /onWake: \(\) => root\.classList\.remove\('kerst-rest'\)/);
