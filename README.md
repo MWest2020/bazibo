@@ -33,7 +33,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Afval sorteren / Sort the Rubbish](docs/games/afval.md) | Learning | 3-10 | Drag each thing into the right Dutch bin, with a short why; later the shop's battery box. |
 | [Dieren voeren / Feed the Animals](docs/games/voeren.md) | Learning | 3-7 | Which food for this animal, who eats this, then count the food into the trough (on acceptance first). |
 | [Boerderijgeluiden / Farm Sounds](docs/games/geluiden.md) | Learning | 3-5 | Which animal do you hear? Real recordings of real animals (CC0); with the sound off, its shadow (on acceptance first). |
-| [Eieren rapen / Collect the Eggs](docs/games/eieren.md) | Learning | 3-5 | Eggs into the basket with the same colour and pattern, then count eggs into a basket (on acceptance first). |
+| [Eieren rapen / Collect the Eggs](docs/games/eieren.md) | Learning | 3-5 | Eggs into the basket with the same colour and pattern, then count eggs into a basket. |
 | [Verhaalreis / Story Trip](docs/games/reis.md) | Learning | 3-10 | Every right answer takes the little train, the car or Punt one step further in a story: counting, colours, shapes, sums to 20, tables, the clock (on acceptance first). |
 | [Moestuin / Vegetable Garden](docs/games/moestuin.md) | Learning | 4-7 | Sow, water and harvest in the right order; then a vegetable's pictures from seed to harvest (on acceptance first). |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
@@ -48,13 +48,13 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Dogudoku / Dogudoku](docs/games/dogudoku.md) | Puzzles | 5-10 | A Queens / Star Battle logic puzzle with puppies; 48 puzzles. |
 | [Picturedoku / Picturedoku](docs/games/picturedoku.md) | Puzzles | 3-10 | Sudoku with pictures, 4×4 to 9×9; 60 puzzles. |
 | [Paartjes / Pairs](docs/games/memory.md) | Puzzles | 3+ | Turn over two cards and find the pairs, alone, together or against the computer. |
-| [Wie hoort bij wie? / Who Belongs to Whom?](docs/games/wiebijwie.md) | Puzzles | 3-5 | Turn over cards to find each farm mother and her own young (on acceptance first). |
+| [Wie hoort bij wie? / Who Belongs to Whom?](docs/games/wiebijwie.md) | Puzzles | 3-5 | Turn over cards to find each farm mother and her own young. |
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
 | [Schuifpuzzel / Sliding Puzzle](docs/games/schuif.md) | Puzzles | 3-10 | Slide the pieces of one of our pictures until it is whole; the eye shows it, the bulb helps (on acceptance first). |
 | [Zoek de verschillen / Spot the Difference](docs/games/verschillen.md) | Puzzles | 3-10 | Two of our story pictures, 3, 5 or 7 things different; tap them, the bulb helps (on acceptance first). |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
-| [Trekkerroute / Tractor Route](docs/games/trekker.md) | Puzzles | 6-10 | Lay the tractor's route through every gate to the barn, around stones, ponds and trees (on acceptance first). |
+| [Trekkerroute / Tractor Route](docs/games/trekker.md) | Puzzles | 6-10 | Lay the tractor's route past the cow, the dairy and a happy child, in order, through the gates and around stones, ponds and trees. |
 | [Mollentuin / Mole Garden](docs/games/mollen.md) | Puzzles | 3-10 | Lift the grass where no mole sleeps; the dots or numbers say how many sleep next to it. |
 | [Groeitegels / Grow Tiles](docs/games/groei.md) | Puzzles | 3-10 | Slide the board; two the same grow into one: dots up to a flower for 3-5, numbers up to 64 and 256 (on acceptance first). |
 | [Limonade / Lemonade](docs/games/schenken.md) | Puzzles | 3-10 | Pour lemonade from glass to glass until every glass holds one kind. |
