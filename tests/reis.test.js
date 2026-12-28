@@ -256,6 +256,26 @@ test('the fairy tales ask their own questions: every stone, every age, many seed
     if (q.kind === 'num' && /geitjes (kruipen|komen)/.test(allStrings().nl[q.key])) assert.ok(q.answer <= 7, `${q.key} ${q.answer}`);
     if (q.kind === 'num' && 'n' in q.vars && /geitje/.test(allStrings().nl[q.key])) assert.ok(q.vars.n <= 7);
   }
+  // times that agree within a trip: mother is home when she said; the wolf sleeps until then; the sun is up after Punt
+  // wakes; 8-10: leaving, searching, the clock and coming home in that order (on a 12-hour face)
+  for (let seed = 1; seed <= SEEDS; seed++) {
+    const g = makeQuestions({ tier: 't2', seed, steps: STORIES.geitjes.steps });
+    assert.ok(sameFace(g[8].t, g[1].answer), `seed ${seed}: home at the time said`);
+    assert.ok(sameFace(g[7].answer, g[1].answer), `seed ${seed}: the wolf sleeps until mother is home`);
+    assert.ok(g[1].vars.h >= 2 && g[7].vars.h >= 2, 'never "1 heures" / "las 1"');
+    const b = makeQuestions({ tier: 't2', seed, steps: STORIES.bonen.steps });
+    assert.equal(Math.floor(b[3].t / 60), b[2].vars.m, 'the sun is up at the hour Punt wakes');
+    const b3 = makeQuestions({ tier: 't3', seed, steps: STORIES.bonen.steps });
+    assert.ok(b3[4].answer <= b3[2].answer, `seed ${seed}: the climb (${b3[4].answer} m) fits in the night's growth (${b3[2].answer} m)`);
+    // the answer is not always in the same place among the choices
+  }
+  const place = { 0: 0, 1: 0, 2: 0 };
+  for (let seed = 1; seed <= 600; seed++) for (const q of makeQuestions({ tier: 't3', seed, steps: STORIES.geitjes.steps })) if (q.kind === 'klok') place[q.options.findIndex((o) => isRight(q, o))]++;
+  for (const n of Object.values(place)) assert.ok(n > 400, `the clock answer spread over the places: ${JSON.stringify(place)}`);
+  const mid = { yes: 0, no: 0 };
+  for (let seed = 1; seed <= 600; seed++) { const q = makeQuestions({ tier: 't2', seed, steps: STORIES.geitjes.steps })[1]; const sorted = [...q.options].sort((x, y) => x - y); mid[sorted[1] === q.answer ? 'yes' : 'no']++; }
+  assert.ok(mid.no > 150, `hours later: the answer is not always the middle one ${JSON.stringify(mid)}`);
+  assert.equal(waitKey('bonen', 9), 'reis.bonen.wait', 'the giant is awake at question 10');
   assert.throws(() => fromTemplate({ kind: 'nope' }, () => 0.5));
 });
 

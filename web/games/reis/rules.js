@@ -161,7 +161,7 @@ function bound(x, vars) {
   return m[2] === '+' ? v(m[1]) + v(m[3]) : v(m[1]) - v(m[3]);
 }
 /** One question from a story's template, seeded by `rand`. */
-export function fromTemplate(tpl, rand) {
+export function fromTemplate(tpl, rand, prev = []) {
   const k = tpl.kind;
   if (k === 'tel') {
     const n = between(rand, tpl.min, tpl.max);
@@ -174,19 +174,21 @@ export function fromTemplate(tpl, rand) {
     return { kind: 'num', key: tpl.key, vars, unit: tpl.unit || '', answer, options: nearOptions(answer, 3, rand, 0, Math.max(answer + 10, 20)) };
   }
   if (k === 'klok') {
-    const t = randomTime(tpl.tier, rand);
-    const opts = answerOptions(t, tpl.tier, rand, 'nl').map((o) => o.t).slice(0, 3);
-    if (!opts.some((x) => sameFace(x, t))) opts[0] = t;
+    // the time: from the story so far when the template says so (`time(prev, rand)`: mother comes home when she said),
+    // else any time on Klok kijken's grid; the right one and two of Klok's slips, in any place
+    const t = tpl.time ? tpl.time(prev, rand) : randomTime(tpl.tier, rand);
+    const wrong = answerOptions(t, tpl.tier, rand, 'nl').map((o) => o.t).filter((x) => !sameFace(x, t));
+    const opts = shuffle([t, ...shuffle(wrong, rand).slice(0, 2)], rand);
     return { kind: 'klok', key: tpl.key, t, answer: t, options: opts };
   }
   if (k === 'klokuur') {
-    const h = between(rand, ...tpl.vars.h);
-    const d = between(rand, ...tpl.vars.d);
-    const end = ((h + d - 1) % 12) + 1; // 1..12
-    const others = [end - 1, end + 1, end + 2, end - 2].map((x) => ((x - 1 + 12) % 12) + 1).filter((x) => x !== end);
-    const hours = [end, ...others.slice(0, 2)];
-    const order = shuffle(hours.slice(), rand);
-    return { kind: 'klokuur', key: tpl.key, vars: { h, d }, t: (h % 12) * 60, answer: (end % 12) * 60, options: order.map((x) => (x % 12) * 60) };
+    const { h, d } = tpl.derive ? tpl.derive(prev, rand) : { h: between(rand, ...tpl.vars.h), d: between(rand, ...tpl.vars.d) };
+    const wrap = (x) => ((x - 1 + 120) % 12) + 1; // 1..12
+    const end = wrap(h + d);
+    // the slips: the start hour itself (forgetting to count on) and one hour off on one side, never both sides
+    const hours = [end, wrap(h)];
+    for (const x of [end + (rand() < 0.5 ? 1 : -1), end + 1, end - 1, end + 2]) if (hours.length < 3 && !hours.includes(wrap(x))) hours.push(wrap(x));
+    return { kind: 'klokuur', key: tpl.key, vars: { h, d }, t: (h % 12) * 60, answer: (end % 12) * 60, options: shuffle(hours, rand).map((x) => (x % 12) * 60) };
   }
   if (k === 'zelfde') {
     const t = randomTime('t1', rand);
@@ -213,7 +215,11 @@ export function makeQuestions({ tier, seed, steps = null }) {
   if (!t) throw new Error(`reis: unknown tier ${tier}`);
   const rand = rng(seed);
   // a fairy tale: every stone's question comes from the story (the same order every time, new numbers every trip)
-  if (steps) return steps.map((st) => Object.freeze({ ...fromTemplate(st.q[tier], rand) }));
+  if (steps) {
+    const prev = [];
+    for (const st of steps) prev.push(Object.freeze({ ...fromTemplate(st.q[tier], rand, prev) }));
+    return prev;
+  }
   const start = Math.floor(rand() * t.kinds.length);
   // Tafels' sums, the trivial × 1 left out (Tafels itself keeps them; here a story step should ask something)
   const tafels = t.kinds.includes('keer') ? tafelRound({ tables: TABLES.filter((n) => n > 1), seed: (seed ^ 0x5bd1e995) >>> 0 }).filter((q) => q.a > 1 && q.b > 1) : [];

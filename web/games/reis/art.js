@@ -220,22 +220,22 @@ function bonenMap(pts, pos) {
   // the beanstalk grows in the night: there from the morning (stone 3) up through the stones to the clouds
   let stalk = '';
   if (pos >= 3) {
-    const d = smooth([[178, 360], ...pts.slice(3, 7)]);
+    const d = smooth([[178, 360], ...pts.slice(3, 6), [200, 150]]);
     let leaves = '';
-    for (let i = 3; i <= 6; i++) {
+    for (let i = 3; i <= 5; i++) {
       const [x, y] = pts[i];
       const side = i % 2 ? -1 : 1;
       leaves += `<path d="M${x} ${y + 6}q${side * 14} -2 ${side * 22} -14q${-side * 16} -2 ${-side * 22} 14Z" fill="#7cc47a" ${LT}/>`;
     }
-    for (const [x, y, side] of [[186, 290, 1], [170, 236, -1], [198, 188, 1]]) leaves += `<path d="M${x} ${y + 6}q${side * 12} -2 ${side * 18} -12q${-side * 14} -2 ${-side * 18} 12Z" fill="#7cc47a" ${LT}/>`;
+    for (const [x, y, side] of [[186, 290, 1], [172, 220, -1], [198, 200, 1]]) leaves += `<path d="M${x} ${y + 6}q${side * 12} -2 ${side * 18} -12q${-side * 14} -2 ${-side * 18} 12Z" fill="#7cc47a" ${LT}/>`;
     stalk = `<path d="${d}" fill="none" ${Lw(13, INK)}/><path d="${d}" fill="none" ${Lw(9, '#5bb85d')}/>${leaves}${butterfly(pts[5][0] - 36, pts[5][1] - 12)}`;
   } else if (pos === 2) stalk = '';
   const clouds = `<path d="M28 132Q18 114 40 108Q48 92 72 98Q90 86 112 96Q136 86 158 98Q182 88 204 100Q230 92 250 104Q280 96 300 112Q334 110 340 132Q346 158 316 160H56Q22 160 28 132Z" fill="${WHITE}" ${L}/>`;
   const castle = `<g transform="translate(302 136)"><rect x="-40" y="-60" width="80" height="60" fill="#d8d3ea" ${L}/><rect x="-54" y="-84" width="22" height="84" fill="#c9c2e3" ${L}/><rect x="32" y="-84" width="22" height="84" fill="#c9c2e3" ${L}/><path d="M-58 -84L-43 -104L-28 -84Z" fill="#b58cff" ${L}/><path d="M28 -84L43 -104L58 -84Z" fill="#b58cff" ${L}/><path d="M-14 0V-24Q-14 -38 0 -38Q14 -38 14 -24V0Z" fill="${WOOD}" ${L}/></g>`;
   // the castle's gold (a pile of coins) and the hen on her nest of golden eggs, on the clouds by stones 7 and 8
-  const coins = [[214, 118], [222, 118], [218, 112], [230, 118], [226, 112]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#ffd166" ${Lw(1.4)}/>`).join('');
-  const hen = `<g transform="translate(160 120) scale(0.38)">${FARM_ART.kip}</g><path d="M146 122q14 6 28 0" fill="none" ${Lw(1.6, WOOD)}/>${[150, 158].map((x) => `<ellipse cx="${x}" cy="121" rx="3" ry="4" fill="#ffd166" ${Lw(1.2)}/>`).join('')}`;
-  const trail = `<path d="${smooth(pts.slice(6))}" fill="none" stroke="#c9c2e3" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/>`;
+  const coins = [[244, 118], [252, 118], [248, 112], [260, 118], [256, 112]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="5" ry="3" fill="#ffd166" ${Lw(1.4)}/>`).join('');
+  const hen = `<g transform="translate(206 120) scale(0.38)">${FARM_ART.kip}</g><path d="M192 122q14 6 28 0" fill="none" ${Lw(1.6, WOOD)}/>${[196, 204].map((x) => `<ellipse cx="${x}" cy="121" rx="3" ry="4" fill="#ffd166" ${Lw(1.2)}/>`).join('')}`;
+  const trail = `<path d="${smooth(pts.slice(5))}" fill="none" stroke="#c9c2e3" stroke-width="5" stroke-dasharray="1 9" stroke-linecap="round"/>`;
   const giant = `<g class="rs-giant">${giantAsleep()}</g>`;
   return `${sky}${lm(4, 'wobble', clouds)}${lm(2, 'hop', ground)}${beans}${stalk}${castle}${trail}${lm(8, 'wobble', giant)}${lm(6, 'hop', coins)}${hen}`;
 }
@@ -294,19 +294,19 @@ function geitjesMap(pts, pos) {
   const cupboard = `<rect x="116" y="234" width="28" height="66" rx="2" fill="#7cc6fe" ${LT}/><path d="M130 234V300" ${Lw(1.4)}/>`;
   const table = `<rect x="148" y="266" width="52" height="7" rx="2" fill="#c98a5a" ${LT}/><path d="M154 273V300M194 273V300" ${Lw(3.2, '#a06e48')}/>`;
   const bed = `<rect x="204" y="258" width="8" height="42" rx="2" fill="#a06e48" ${LT}/><rect x="210" y="276" width="46" height="16" rx="3" fill="#b58cff" ${LT}/><path d="M212 292V300M254 292V300" ${Lw(3, '#a06e48')}/><ellipse cx="220" cy="272" rx="9" ry="5" fill="${WHITE}" ${LT}/>`;
-  const hidden = pos >= 5 && pos <= 9;
+  const hidden = pos >= 5 && pos <= 8; // line 6 (searching) to line 9 (mother home); out at line 10 (stone 9)
   const clock = standingClock(276, 300, hidden);
   const kidsIn = pos >= 1 && pos <= 4 ? [158, 172, 186, 214, 228, 242, 256].map((x) => `<g transform="translate(${x} 300)">${goatSvg({ kid: true })}</g>`).join('') : '';
   const kidsHide = hidden ? `${peeking(162, 300)}${peeking(186, 300)}${peeking(226, 280)}${peeking(242, 280)}${peeking(130, 252)}${peeking(176, 218)}` : '';
-  const kidsOut = pos === 0 || pos >= STEPS ? [104, 132, 196, 224, 252, 280, 308].map((x) => `<g transform="translate(${x} 344)">${goatSvg({ kid: true })}</g>`).join('') : '';
-  const moeder = pos === 0 || pos >= STEPS ? `<g transform="translate(64 344)">${goatSvg({ basket: pos >= STEPS })}</g>` : pos === 1 ? `<g transform="translate(40 276) scale(-0.8 0.8)">${goatSvg({ basket: true })}</g>` : pos === 9 ? `<g transform="translate(70 254) scale(0.85)">${goatSvg({ basket: true })}</g>` : '';
+  const kidsOut = pos === 0 || pos >= 9 ? [104, 132, 196, 224, 252, 280, 308].map((x) => `<g transform="translate(${x} 344)">${goatSvg({ kid: true })}</g>`).join('') : '';
+  const moeder = pos === 0 || pos >= 9 ? `<g transform="translate(64 344)">${goatSvg({ basket: pos >= 9 })}</g>` : pos === 1 ? `<g transform="translate(40 276) scale(-0.8 0.8)">${goatSvg({ basket: true })}</g>` : pos === 8 ? `<g transform="translate(70 254) scale(0.85)">${goatSvg({ basket: true })}</g>` : '';
   let wolf = '';
   if (pos === 2 || pos === 4) wolf = `<g transform="translate(66 304)">${wolfSvg({ white: pos === 4 })}</g>`;
   else if (pos === 3) wolf = pawSvg(152, 213);
-  else if (pos >= 5 && pos <= 7) wolf = `<g transform="translate(236 300) scale(0.9)">${wolfSvg({ white: true })}</g>`;
-  else if (pos === 8 || pos === 9) wolf = `<g transform="translate(64 296)">${wolfSvg({ asleep: true })}</g>`;
-  else if (pos >= STEPS) wolf = `<g transform="translate(26 182) scale(-0.42 0.42)">${wolfSvg()}</g>`;
-  const bell = pos >= STEPS ? `<g transform="translate(118 236)"><path d="M-6 6Q-6 -6 0 -6Q6 -6 6 6Z" fill="#ffd166" ${LT}/><circle cx="0" cy="8" r="2" fill="#a06e48"/><path d="M-10 -2q-3 4 0 8M10 -2q3 4 0 8" fill="none" ${Lw(1.4)}/></g>` : '';
+  else if (pos === 5 || pos === 6) wolf = `<g transform="translate(236 300) scale(0.9)">${wolfSvg({ white: true })}</g>`;
+  else if (pos === 7 || pos === 8) wolf = `<g transform="translate(64 296)">${wolfSvg({ asleep: true })}</g>`;
+  else if (pos >= 9) wolf = `<g transform="translate(26 182) scale(-0.42 0.42)">${wolfSvg()}</g>`;
+  const bell = pos >= 9 ? `<g transform="translate(118 236)"><path d="M-6 6Q-6 -6 0 -6Q6 -6 6 6Z" fill="#ffd166" ${LT}/><circle cx="0" cy="8" r="2" fill="#a06e48"/><path d="M-10 -2q-3 4 0 8M10 -2q3 4 0 8" fill="none" ${Lw(1.4)}/></g>` : '';
   return `${sky}${ground}${lm(8, 'wobble', `${tree}${birds}`)}${room}${windowArt}${lm(4, 'hop', door)}${cupboard}${table}${lm(6, 'wobble', bed)}${lm(2, 'hop', clock)}${kidsIn}${kidsHide}${moeder}${wolf}${bell}${kidsOut}`;
 }
 
@@ -400,8 +400,8 @@ export function endSvg(story) {
   if (story === 'auto')
     return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M0 80Q60 86 120 80T240 82V104H0Z" fill="${WATER}" ${L}/><path d="M0 100Q80 94 160 100T240 98V150H0Z" fill="${SAND}" ${L}/><circle cx="34" cy="30" r="13" fill="#ffd166" ${L}/><g transform="translate(160 34) rotate(12)"><path d="M0 -18L13 0L0 18L-13 0Z" fill="#ff8fb1" ${L}/><path d="M0 -18V18M-13 0H13" ${Lw(1.4)}/></g><path d="M160 52Q150 80 130 98" fill="none" ${Lw(1.2)}/><path d="M160 52q-6 8 -2 14q4 6 -2 12" fill="none" ${Lw(1.2, '#e5604d')}/>${friend('bol', 120, 136, 42)}${friend('punt', 86, 138, 38)}<g transform="translate(200 140) scale(1.1)">${carSvg({ kite: false, riders: false })}</g><path d="M30 130l3 -12h10l3 12z" fill="#7cc6fe" ${LT}/></svg>`;
   if (story === 'terug')
-    // the bottom: the giant back on the clouds, laughing and waving; the stalk sawn through and lying in the grass; Punt with the saw and the kite
-    return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M110 82Q100 62 124 56Q150 40 184 50Q214 44 228 62Q246 78 230 88H120Q108 88 110 82Z" fill="${WHITE}" ${L}/>${giantAwake()}<path d="M0 124Q120 114 240 124V150H0Z" fill="${GRASS}" ${L}/><path d="M28 132Q70 126 150 136" fill="none" ${Lw(9, INK)}/><path d="M28 132Q70 126 150 136" fill="none" ${Lw(6, '#5bb85d')}/><path d="M60 128q4 -12 14 -14q-2 12 -14 14ZM110 132q6 -10 16 -10q-4 10 -16 10Z" fill="#7cc47a" ${LT}/><rect x="22" y="122" width="10" height="12" rx="3" fill="#5bb85d" ${LT}/>${friend('punt', 66, 120, 36)}<g transform="translate(86 108) rotate(20)"><rect x="-2" y="-4" width="20" height="7" rx="1" fill="#d6d9e4" ${LT}/><path d="M0 3l2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3 2 -3" fill="none" ${Lw(1.2)}/><rect x="-10" y="-5" width="9" height="9" rx="2" fill="#e5604d" ${LT}/></g><g transform="translate(34 70) rotate(-16)"><path d="M0 -12L9 0L0 12L-9 0Z" fill="#ff8fb1" ${LT}/><path d="M0 -12V12M-9 0H9" ${Lw(1.2)}/></g><path d="M34 82Q44 100 58 104" fill="none" ${Lw(1.2)}/></svg>`;
+    // the bottom: the giant back on the clouds, laughing and waving; the stalk sawn through and lying in the grass; Punt with the saw and the golden egg
+    return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M110 82Q100 62 124 56Q150 40 184 50Q214 44 228 62Q246 78 230 88H120Q108 88 110 82Z" fill="${WHITE}" ${L}/>${giantAwake()}<path d="M0 124Q120 114 240 124V150H0Z" fill="${GRASS}" ${L}/><path d="M28 132Q70 126 150 136" fill="none" ${Lw(9, INK)}/><path d="M28 132Q70 126 150 136" fill="none" ${Lw(6, '#5bb85d')}/><path d="M60 128q4 -12 14 -14q-2 12 -14 14ZM110 132q6 -10 16 -10q-4 10 -16 10Z" fill="#7cc47a" ${LT}/><rect x="22" y="122" width="10" height="12" rx="3" fill="#5bb85d" ${LT}/>${friend('punt', 66, 120, 36)}<g transform="translate(86 108) rotate(20)"><rect x="-2" y="-4" width="20" height="7" rx="1" fill="#d6d9e4" ${LT}/><path d="M0 3l2 3 2 -3 2 3 2 -3 2 3 2 -3 2 3 2 -3" fill="none" ${Lw(1.2)}/><rect x="-10" y="-5" width="9" height="9" rx="2" fill="#e5604d" ${LT}/></g><path d="M40 94Q48 94 48 104Q48 112 40 112Q32 112 32 104Q32 94 40 94Z" fill="#ffd166" ${LT}/></svg>`;
   return `<svg viewBox="0 0 240 150" aria-hidden="true"><rect width="240" height="150" fill="${SKY}"/><path d="M110 82Q100 62 124 56Q150 40 184 50Q214 44 228 62Q246 78 230 88H120Q108 88 110 82Z" fill="${WHITE}" ${L}/>${giantAwake()}<path d="M40 150Q50 110 44 70Q40 40 58 16" fill="none" ${Lw(9, INK)}/><path d="M40 150Q50 110 44 70Q40 40 58 16" fill="none" ${Lw(6, '#5bb85d')}/><path d="M46 104q12 -2 18 -12q-14 -2 -18 12ZM44 70q-12 -2 -18 -12q14 -2 18 12Z" fill="#7cc47a" ${LT}/>${friend('punt', 64, 112, 38)}<path d="M76 92Q84 92 84 102Q84 110 76 110Q68 110 68 102Q68 92 76 92Z" fill="#ffd166" ${LT}/><path d="M0 138Q120 128 240 138V150H0Z" fill="${GRASS}" ${L}/></svg>`;
 }
 
