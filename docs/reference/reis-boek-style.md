@@ -1,54 +1,73 @@
 # Verhaalreis picture books: the style bible
 
 The two picture books (`web/games/reis/boek*.js`, flag `reis-boek`) are painted backgrounds with everything a question
-is about drawn over them in code. This page is what keeps them one book: a reader must see the same house on every page
-it is in, and must not be able to tell what was painted from what was drawn. A new page or drawing follows it; the
-prompts are in `tools/reis-boek-prompts.txt`, the drawings in `web/games/reis/boek-art.js`.
+is about drawn over them in code. This page is what keeps them one book and a Bazibo book: Bazibo's own look (Mijn
+tuintje, the farm, the friends Bol, Blokje and Punt), the same house on every page it is in, and no telling what was
+painted from what was drawn. A new page or drawing follows it; the prompts are in `tools/reis-boek-prompts.txt`, the
+drawings in `web/games/reis/boek-art.js`.
 
-## Line, colour, light
+Mark, 28 Dec 2026, on the first books: "mooie achtergronden, maar niet echt Bazibo. Verder liet de art wat te wensen
+over. Ik zag een zwevende wolfpoot en de wolf zelf meh. Moeder geit was echt een geit, terwijl in het verhaal er
+antropomorfische eigenschappen zijn: ze wonen immers in een huis. Wel is het zeker de richting die we willen." And on
+the map version before it: "Ik bedoel een verhaal. Een paar pagina's."
+
+## Bazibo's house style
 
 | | |
 | --- | --- |
-| Outline | one dark navy, `#28245c`, rounded, the same weight everywhere: about 4.6 units of the 1000 by 750 scene (`LINE`). A drawing keeps that weight at every size (`pen(k)` divides by its scale); inner detail 3 units. Never a brown or black line. |
-| Fills | flat pastel, at most one flat shade shape per object. No gradients, no texture, no light beams. |
-| Light | soft daylight from the upper left; the evening pages (g-home, b-window) a peach sky; b-night the one night. |
-| Camera | a child's eye level, straight on, the horizon at about 45% of the height; rooms as a doll's house. |
-| Sky | `#cfe8f3` by day, white clouds with the outline. |
-| Grass | `#b3d188`. |
-| Walls | cream `#fbf0d9` (both cottages, inside and out). |
+| Shapes | cut paper: few, big, simple, flat. The ground, the sky, hills, paths, floors and walls are plain colour fields **without an outline**; only things (a house, a tree, furniture, a character) have one. |
+| Outline | Bazibo's ink, `#28245c`, thick and rounded, the same weight everywhere: about 4.6 units of the 1000 by 750 scene (`LINE`). A drawing keeps that weight at every size (`pen(k)` divides by its scale); inner detail 3 units. Never a brown or black line. |
+| Fills | flat, clean and friendly, at most one flat shade shape per object. No gradients, no texture, no light beams, no tufts and no small decoration. |
+| Palette | sky `#cdeefc`, grass `#b6e3a1` (Mijn tuintje's), clouds white without an outline, cream walls `#fbf0d9`, honey floors, wood `#c98a5a` / `#a06e48`; accents from Bazibo's five scraps (`#d9663f`, `#3f86d0`, `#c8508a`, `#2a8f88`, `#b97f0a`) and the app's violet. |
+| A page | calm: one clear thing to look at, generous empty space, nothing in the air that should stand. A book is a few strong pages (8 and 9), not as many as the story could have. |
+| Camera | a child's eye level, straight on; rooms as a doll's house. |
 | Never | text, letters, numbers, people, animals or brands in a painted picture: everyone is drawn in code. |
 
-`tools/reis-boek-images.py` holds the palette too: after cutting and scaling it turns the darkest pixels into the navy
+The pictures are made by redrawing a composition with agy's image model with **a screenshot of Bazibo's own Mijn
+tuintje as the style reference** and the already redrawn house as the second one (the prompts file has every prompt).
+`tools/reis-boek-images.py` holds the palette too: after cutting and scaling it turns the darkest pixels into the ink
 and moves the sky and the grass of the daytime pictures to the two colours above.
+
+## The characters
+
+As the classic illustrated tales draw them: they live in a house, so they stand upright and wear clothes.
+
+- **Mother goat:** upright, a blue dress, a white apron with a pocket, a red shawl (the red of her roof), the market
+  basket on her arm; horns, a little beard, a kind eye.
+- **The seven kids:** little goats on two legs in dungarees, each in its own colour (Bazibo's five scraps, violet and
+  green: `geitje0` … `geitje6`), a hand up.
+- **The wolf:** an upright storybook wolf in a violet waistcoat with a bow tie, a bushy tail, half-closed sly eyes and
+  a smirk; never teeth or claws, never scary. At the window he stands outside with a paw on the sill: never a paw
+  alone.
+- **Punt, the cow, the hen, the giant:** Punt as in every game; the cow from the farm games; the giant a big friendly
+  face in a nightcap.
 
 ## The places and what never changes about them
 
-**The goats' house** (reference picture `g-door`; also on `g-cover`, `g-meadow`, `g-home`, far away on `g-tree`):
+**The goats' house** (reference picture `g-door`; also on `g-cover`, `g-meadow` and `g-home`):
 one storey, cream walls, a red scalloped-tile gable roof `#e8635a` with one brick chimney on the right, an arched brown
 plank door `#b9824f` with a round brass knob in the middle, one square window with four sky-blue panes, a white frame
 and sill on each side of the door, a small brass bell on a bracket between the door and the right window, a rain
 barrel left of the door, a round bush right of it, the big tree at the far left, a low red-brick wall at the far right.
-Inside (`g-room`, `g-kitchen`): cream walls, a honey-coloured plank floor, the same arched door, four-pane windows with
+Inside (`g-room`, `g-kitchen`): cream walls, a flat honey floor, the same arched door, four-pane windows with
 flowered curtains (the same curtains in `g-window`, seen from outside), the tall clock right of the bed.
 
 **Punt's cottage** (reference `b-window`; also on `b-cover`, `b-garden`, `b-morning`, tiny on `b-waydown`): cream walls,
 a rose-pink scalloped roof `#e79aa0` with one brick chimney, a plain rectangular plank door, a window with rose
-shutters and a flower box, a plank base, a picket fence and a vegetable patch of dark earth. Inside (`b-home`,
-`b-night`): a plank floor, cream curtains; the bedroom is lilac because it is night.
+shutters and a flower box, a plank base, a picket fence and a vegetable patch of dark earth. Inside (`b-home`): a honey floor, cream curtains.
 
 **The giant's castle** (outside on `b-cover` and `b-clouds`: lilac stone, purple roofs, pink flags; inside, reference
-`b-giantroom`, also `b-hall` and `b-henroom`): pale blue-grey stone blocks, a floor of big grey flagstones, small
-arched windows with a stone surround.
+`b-giantroom`): a pale blue-grey stone wall with a few big blocks drawn, a grey stone floor, a small arched window.
 
 ## What is drawn over a picture
 
-- The same outline and palette as the paintings (above); the white of the goats is `#fffaf0`, the wolf `#9aa0b5`, the
-  mother goat's neckerchief the red of her roof.
+- The same outline and palette as the pictures (above); the white of the goats is `#fffaf0`, the wolf `#9aa0b5`.
 - Nothing floats. Whatever stands or lies on something has a contact shadow (`shadow()`: navy at 17%) and touches its
   surface: a page names its `floor` (the table top, the earth of the flower box, the straw) and the front row of counted
   things stands on it, the full row in front, a row that is not full behind it; a `slope` follows a surface that runs
   across the picture (`placed()` in `boek.js`, tested). Things in the air have wings; apples hang by a stalk.
-- Whoever hides looks out from behind the thing: over its top edge or past its side, cut off at that edge (`peeker()`).
+- Whoever hides looks out from behind the thing: over its top edge or past its side, cut off cleanly at that edge
+  (`peeker()`): never a loose head or paw.
 - A clock painted on a page keeps its painted rim: only its face and hands are drawn (`wallClock(..., { bare })`); a
   small one gets a looking glass with the same hands. The short orange hand is the hours, the long blue one the minutes,
   as in Klok kijken.

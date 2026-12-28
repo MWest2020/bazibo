@@ -27,7 +27,7 @@ const place = (svg, x, y, size) => svg.replace('<svg', `<svg x="${Math.round(x -
 function thingArt(thing, x, y, size, i = 0, pg = {}) {
   const foot = y + footOf(thing) * size;
   if (thing.startsWith('munt')) return art.coin(x, foot, size * 0.86, thing.slice(4));
-  if (thing === 'geitje') return art.kidGoat(x, foot, size * 1.12, i % 3 === 1, i);
+  if (thing === 'geitje') return art.kidGoat(x, foot, size, i % 3 === 1, i);
   if (thing === 'kip') return art.hen(x, foot, size * 0.9, i % 2 === 1);
   if (thing === 'vogel') return art.bird(x, y, size * 0.82, { sits: !!pg.perch, flip: i % 2 === 1 });
   if (thing === 'bloem') return pg.floor ? art.flower(x, pg.floor, Math.min(size * 1.15, 100), i, y) : art.flower(x, foot, size, i);

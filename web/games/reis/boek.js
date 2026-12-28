@@ -56,7 +56,7 @@ const GEITJES = Object.freeze([
   page('g-meadow', { t1: tel('geitje', 3, 7, GRASS), t2: som(['geitje', 'kip'], [3, 7], [2, 5], GRASS), t3: rijen('kip', [2, 3], [3, 6], GRASS) }, { key: 1, cast: ['moeder@150,705'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 2, clock: true, cast: ['moeder@330,725'] }),
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 4 }),
-  page('g-window', { t1: tel('bloem', 2, 6, area(270, 400, 460, 110)), t2: tel('bloem', 6, 10, area(265, 350, 470, 160)), t3: rijen('bloem', [2, 2], [3, 6], area(265, 350, 470, 160)) }, { key: 5, floor: 522, cast: ['wolfraam@118,748'] }),
+  page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 6, 10, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 6], area(250, 330, 510, 165)) }, { key: 5, floor: 512, cast: ['wolfraam@118,748'] }),
   page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 6, floor: 472, cast: ['wolfmeel@250,705'] }),
   page('g-room', { t1: tel('geitje', 1, 4, area(170, 610, 460, 130)), t2: tel('geitje', 4, 7, area(160, 600, 560, 140)), t3: zoek('geitje', 5) }, { key: 7, cast: ['wolf@900,738'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 8, clock: true, peek: true }),
@@ -64,12 +64,12 @@ const GEITJES = Object.freeze([
 ]);
 
 // ---------- Punt en de bonenstaak (the English folk tale, Jack and the Beanstalk, with Punt) ----------
-const JAR = area(200, 335, 120, 200);
+const JAR = area(200, 340, 116, 200);
 const MARKET = area(315, 470, 370, 112);
 const SOIL = area(360, 585, 440, 90);
-const CLOTH = area(220, 450, 580, 84);
+const CLOTH = area(215, 470, 590, 84);
 const BONEN = Object.freeze([
-  page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: geld([1, 2], 2, 5, JAR), t3: geld([1, 2, 5], 3, 5, JAR) }, { key: 1, floor: 545, cast: ['punt@440,735', 'koe@660,738'] }),
+  page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: geld([1, 2], 2, 5, JAR), t3: geld([1, 2, 5], 3, 5, JAR) }, { key: 1, floor: 548, cast: ['punt@520,738', 'koe@715,742'] }),
   page('b-market', { t1: tel('boon', 3, 6, MARKET), t2: som(['boon', 'boon'], [2, 5], [2, 5], MARKET), t3: rijen('boon', [2, 3], [3, 6], MARKET) }, { key: 2, floor: 580, cast: ['punt@150,735', 'koe@855,742'] }),
   page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 3 }),
   page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(50, 30, 480, 210)), t3: rijen('vogel', [2, 3], [3, 6], area(50, 30, 480, 210)) }, { key: 5, cast: ['punt@440,738'] }),
@@ -77,7 +77,7 @@ const BONEN = Object.freeze([
   page('b-clouds', { t1: zoek('kip', 3), t2: zoek('kip', 4), t3: zoek('kip', 4) }, { key: 7 }),
   page('b-giantroom', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 10, clock: true, cast: ['reusslaap@330,640'] }),
   page('b-waydown', { t1: letter('reus', tel('vogel', 2, 5, area(60, 300, 880, 150))), t2: spel('reus', tel('vogel', 3, 8, area(60, 300, 880, 150))), t3: spel('kasteel', tel('vogel', 4, 10, area(60, 300, 880, 150))) }, { key: 11, cast: ['punt@505,665', 'reus@800,170'] }),
-  page('b-home', { t1: tel('ei', 1, 3, CLOTH), t2: som(['ei', 'munt'], [1, 3], [3, 6], CLOTH), t3: geld([1, 2, 5], 5, 7, CLOTH) }, { key: 12, floor: 538, cast: ['punt@120,735'] }),
+  page('b-home', { t1: tel('ei', 1, 3, CLOTH), t2: som(['ei', 'munt'], [1, 3], [3, 6], CLOTH), t3: geld([1, 2, 5], 5, 7, CLOTH) }, { key: 12, floor: 560, cast: ['punt@120,738'] }),
 ]);
 
 export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN });
@@ -85,11 +85,11 @@ export const PAGE_COUNT = Object.freeze({ geitjes: GEITJES.length, bonen: BONEN.
 /** Who stands on each book's cover and on its last picture (the end page): 'who@x,y' as a page's `cast`. */
 export const COVERS = Object.freeze({
   geitjes: Object.freeze({ img: 'g-cover', cast: Object.freeze(['wolfkijkt@166,430', 'moeder@560,710', 'geitje0@330,700', 'geitje1@760,665', 'geitje2@880,725']) }),
-  bonen: Object.freeze({ img: 'b-cover', cast: Object.freeze(['koe@190,738', 'punt@400,738']) }),
+  bonen: Object.freeze({ img: 'b-cover', cast: Object.freeze(['punt@170,738']) }),
 });
 export const ENDS = Object.freeze({
   geitjes: Object.freeze({ img: 'g-home', cast: Object.freeze(['moeder@150,715', 'geitje0@300,735', 'geitje1@400,670', 'geitje2@500,730', 'geitje3@600,670', 'geitje4@700,735', 'geitje5@800,675', 'geitje6@900,735']) }),
-  bonen: Object.freeze({ img: 'b-home', cast: Object.freeze(['punt@120,735', 'kip@900,735', 'goudei@505,440']) }),
+  bonen: Object.freeze({ img: 'b-home', cast: Object.freeze(['punt@120,738', 'kip@900,738', 'goudei@502,432']) }),
 });
 
 /**
@@ -97,16 +97,16 @@ export const ENDS = Object.freeze({
  * is none painted and the whole clock is drawn), a looking glass beside a small clock (`zoom`), its hiding places.
  */
 export const SCENES = Object.freeze({
-  'g-door': Object.freeze({ spots: Object.freeze([spot('ton', 230, 462, 150, 230), spot('struik', 625, 462, 190, 200), spot('boom', 40, 150, 190, 560, [178, 330, 'right']), spot('muur', 835, 355, 165, 300)]) }),
+  'g-door': Object.freeze({ spots: Object.freeze([spot('ton', 230, 462, 150, 230), spot('struik', 625, 462, 190, 200), spot('boom', 30, 150, 190, 560, [166, 330, 'right']), spot('muur', 835, 355, 165, 300)]) }),
   // a small painted clock gets a looking glass beside it (`zoom`), so the hands can be read on a phone
   'g-room': Object.freeze({
     clock: Object.freeze([905, 280, 33]),
     zoom: Object.freeze([715, 200, 92]),
     spots: Object.freeze([spot('bed', 600, 400, 280, 270, [735, 402, 'top']), spot('tafel', 420, 490, 180, 140, [430, 590, 'left']), spot('kast', 160, 432, 175, 160), spot('gordijn', 575, 190, 90, 260, [612, 330, 'right']), spot('deur', 30, 190, 120, 460, [142, 400, 'right'])]),
   }),
-  'g-home': Object.freeze({ clock: Object.freeze([630, 318, 19]), rim: true, zoom: Object.freeze([285, 365, 95]) }),
+  'g-home': Object.freeze({ clock: Object.freeze([760, 322, 19]), rim: true, zoom: Object.freeze([300, 385, 95]) }),
   'b-giantroom': Object.freeze({ clock: Object.freeze([268, 230, 112]) }),
-  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 425, 125, 190, [55, 428, 'top']), spot('wolk', 30, 118, 220, 110, [135, 120, 'top']), spot('toren', 540, 290, 110, 240, [572, 430, 'left']), spot('poort', 695, 440, 120, 110, [752, 528, 'top'])]) }),
+  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 430, 145, 200, [72, 436, 'top']), spot('wolk', 80, 160, 180, 110, [165, 168, 'top']), spot('toren', 545, 300, 110, 240, [573, 450, 'left']), spot('poort', 690, 470, 120, 120, [746, 574, 'top'])]) }),
   'b-morning': Object.freeze({ spots: Object.freeze([spot('huis', 50, 340, 290, 340), spot('appelboom', 350, 300, 170, 340), spot('staak', 540, 10, 300, 700)]) }),
 });
 

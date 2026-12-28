@@ -59,3 +59,17 @@ and what was drawn over the pictures looked pasted on. This round:
 - **The book:** a cover per book (a hard cover, who the story is about, the title on a plate), a leaf with the story
   and the page number, the question apart from it, an end page with everyone in the last picture; room for every kind
   of question at 390x844, 320x568 and 844x390.
+
+### Mark's mail of 28 Dec 2026, 14:13, during that round
+
+"Mooie achtergronden, maar niet echt Bazibo. Verder liet de art wat te wensen over. Ik zag een zwevende wolfpoot en de
+wolf zelf meh. Moeder geit was echt een geit, terwijl in het verhaal er antropomorfische eigenschappen zijn: ze wonen
+immers in een huis. Wel is het zeker de richting die we willen." So, in the same round:
+
+- **Bazibo's own look:** every picture redrawn with a screenshot of Mijn tuintje as its style reference: flat colour
+  fields without an outline for the ground, the sky, walls and floors, few big shapes with the ink outline, calm.
+- **Characters as in the classic tales:** mother goat upright in a dress, an apron and a shawl with her basket; the
+  seven kids in dungarees, each its own colour; the wolf upright in a waistcoat with a sly look, at the window standing
+  outside with a paw on the sill (no paw alone); whoever hides is cut off cleanly at the edge it hides behind.
+- **A few strong pages:** 8 for the goats and 9 for the beanstalk instead of 11 and 12 (left out: the walk to the
+  market, the wolf asleep, mother's coins; Punt's night, the gold on the table, the hen's eggs). Their words stay.

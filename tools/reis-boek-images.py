@@ -51,13 +51,13 @@ def to43(im):
 NAVY = np.array([40, 36, 92], float)  # #28245c, the outline of everything drawn over the pictures
 PALETTE = {
     # family: (target colour, hue from, hue to, saturation from, to, value from, to)
-    'sky': ((207, 232, 243), 175, 215, 0.06, 0.40, 0.80, 1.0),
-    'grass': ((179, 209, 136), 65, 115, 0.20, 0.65, 0.60, 1.0),
+    'sky': ((205, 238, 252), 175, 215, 0.06, 0.40, 0.80, 1.0),  # #cdeefc, the sky of Bazibo's own scenes (Mijn tuintje)
+    'grass': ((182, 227, 161), 65, 135, 0.20, 0.65, 0.60, 1.0),  # #b6e3a1, their grass
 }
 # which pictures have which family (a sunset sky, a night or a stone wall is left alone)
 MATCH = {
-    'sky': {'g-cover', 'g-door', 'g-meadow', 'g-path', 'g-tree', 'b-climb', 'b-cover', 'b-garden', 'b-morning', 'b-market', 'b-waydown'},
-    'grass': {'g-cover', 'g-door', 'g-meadow', 'g-path', 'g-tree', 'g-home', 'g-window', 'b-climb', 'b-cover', 'b-garden', 'b-morning', 'b-window'},
+    'sky': {'g-cover', 'g-door', 'g-meadow', 'b-climb', 'b-cover', 'b-garden', 'b-morning', 'b-market', 'b-clouds'},
+    'grass': {'g-cover', 'g-door', 'g-meadow', 'g-home', 'g-window', 'b-cover', 'b-garden', 'b-morning', 'b-window'},
 }
 SHIFT_MAX = 16
 
@@ -84,6 +84,7 @@ def palette(im, name):
         a[m] = a[m] + shift
     lum = a @ np.array([0.299, 0.587, 0.114])
     w = np.clip((112 - lum) / 40, 0, 1)[..., None]  # 1 where it is as dark as a line, 0 from a mid tone up
+    w = w * (a[..., 0] <= a[..., 2] + 12)[..., None]  # never a dark brown (earth, a stove): only greys, blacks and blues
     tone = np.clip(lum / 72, 0.75, 1.25)[..., None]
     a = a * (1 - w) + np.clip(NAVY * tone, 0, 255) * w
     return Image.fromarray(np.clip(a, 0, 255).astype('uint8'))
