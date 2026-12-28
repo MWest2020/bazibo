@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-306f3724e8';
+const VERSION = 'bubbels-4791410031';
 const ASSETS = [
   './',
   'index.html',
@@ -770,7 +770,7 @@ const HASHES = {
   'games/legpuzzel/pictures.js': '9da844e79a48d20a',
   'games/legpuzzel/rules.js': '20714bdaeeec4c93',
   'games/legpuzzel/strings.js': 'fb1e7b229ef9e459',
-  'games/reis/art.js': 'e20f9b94b360b284',
+  'games/reis/art.js': 'b1e9d36444f71587',
   'games/reis/meta.js': '8379648fba3be4cc',
   'games/reis/reis.css': '66a9e11914991d92',
   'games/reis/reis.js': '84936a8605ae528f',

@@ -299,13 +299,13 @@ function geitjesMap(pts, pos) {
   const kidsIn = pos >= 1 && pos <= 4 ? [158, 172, 186, 214, 228, 242, 256].map((x) => `<g transform="translate(${x} 300)">${goatSvg({ kid: true })}</g>`).join('') : '';
   const kidsHide = hidden ? `${peeking(162, 300)}${peeking(186, 300)}${peeking(226, 280)}${peeking(242, 280)}${peeking(130, 252)}${peeking(176, 218)}` : '';
   const kidsOut = pos === 0 || pos >= 9 ? [104, 132, 196, 224, 252, 280, 308].map((x) => `<g transform="translate(${x} 344)">${goatSvg({ kid: true })}</g>`).join('') : '';
-  const moeder = pos === 0 || pos >= 9 ? `<g transform="translate(64 344)">${goatSvg({ basket: pos >= 9 })}</g>` : pos === 1 ? `<g transform="translate(40 276) scale(-0.8 0.8)">${goatSvg({ basket: true })}</g>` : pos === 8 ? `<g transform="translate(70 254) scale(0.85)">${goatSvg({ basket: true })}</g>` : '';
+  const moeder = pos === 0 || pos >= 9 ? `<g transform="translate(64 344)">${goatSvg({ basket: pos >= 9 })}</g>` : pos === 1 ? `<g transform="translate(40 276) scale(-0.8 0.8)">${goatSvg({ basket: true })}</g>` : pos === 8 ? `<g transform="translate(62 290) scale(0.85)">${goatSvg({ basket: true })}</g>` : '';
   let wolf = '';
   if (pos === 2 || pos === 4) wolf = `<g transform="translate(66 304)">${wolfSvg({ white: pos === 4 })}</g>`;
   else if (pos === 3) wolf = pawSvg(152, 213);
   else if (pos === 5 || pos === 6) wolf = `<g transform="translate(236 300) scale(0.9)">${wolfSvg({ white: true })}</g>`;
   else if (pos === 7 || pos === 8) wolf = `<g transform="translate(64 296)">${wolfSvg({ asleep: true })}</g>`;
-  else if (pos >= 9) wolf = `<g transform="translate(26 182) scale(-0.42 0.42)">${wolfSvg()}</g>`;
+  else if (pos >= 9) wolf = `<g transform="translate(344 330) scale(-0.42 0.42)">${wolfSvg()}</g>`; // off to the forest, small, at the edge
   const bell = pos >= 9 ? `<g transform="translate(118 236)"><path d="M-6 6Q-6 -6 0 -6Q6 -6 6 6Z" fill="#ffd166" ${LT}/><circle cx="0" cy="8" r="2" fill="#a06e48"/><path d="M-10 -2q-3 4 0 8M10 -2q3 4 0 8" fill="none" ${Lw(1.4)}/></g>` : '';
   return `${sky}${ground}${lm(8, 'wobble', `${tree}${birds}`)}${room}${windowArt}${lm(4, 'hop', door)}${cupboard}${table}${lm(6, 'wobble', bed)}${lm(2, 'hop', clock)}${kidsIn}${kidsHide}${moeder}${wolf}${bell}${kidsOut}`;
 }
