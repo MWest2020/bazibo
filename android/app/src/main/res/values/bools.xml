@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- When the WebView's renderer process is gone, start the page anew instead of crashing the app
+         (MainActivity, RendererRecovery; docs/reference/android-vitals.md). false: the app crashes as before. -->
+    <bool name="bazibo_renderer_recover">true</bool>
+</resources>
