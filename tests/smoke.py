@@ -36412,19 +36412,16 @@ MS_FIT_JS = """() => { const box = document.querySelector('#ms-beds').getBoundin
     small: tools.filter((r) => r.width < 44 || r.height < 44).length + beds.filter((r) => r.width < 44 || r.height < 44).length,
     art: Math.round(Math.min(...art)), cardH: Math.round(Math.min(...tools.map((r) => r.height))),
     used: Math.round(beds.reduce((n, r) => n + r.height, 0) / (box.height || 1) * 100), scroll: document.documentElement.scrollWidth > innerWidth,
-    want: (() => { const w = document.querySelector('#ms-beds .ms-want'); if (!w) return null; const a = R(w);
-      const soil = [...document.querySelectorAll('#ms-beds .ms-bed svg path[fill="#8c5d3c"]')].map(R);
-      const far = document.querySelector('#ms-beds .ms-farmer');
-      return { inside: a.top >= box.top - 1 && a.right <= box.right + 1, over: soil.some((r) => over(a, r)) || (far && over(a, R(far))) || tools.some((r) => over(a, r)),
-        aria: w.getAttribute('aria-hidden') === 'true' && getComputedStyle(w).pointerEvents === 'none' }; })() }; }"""
+    label: !!document.querySelector('#ms-beds .ms-bed.big svg rect') }; }"""
 
 
 def ms_fit(page, label, problems):
     """Every bed whole inside the garden, apart from each other and from the tools, every target on screen and 44 px or
     more, no sideways scroll; returns the measurements (the smallest bed drawing's width, the smallest tool's height)."""
     got = page.evaluate(MS_FIT_JS)
-    if got["want"] is not None and (not got["want"]["inside"] or got["want"]["over"] or not got["want"]["aria"]):
-        problems.append(f"{label}: the seed packet is not a picture in the sky clear of the bed: {got['want']}")
+    st = ms_hook(page, "state()")
+    if st["step"]["kind"] == "tool" and st["step"]["stage"] == "bare" and not got["label"]:
+        problems.append(f"{label}: the bare bed of a tool step has no plant label with its vegetable")
     if got["cut"] or got["overlap"] or got["off"] or got["small"] or got["scroll"]:
         problems.append(f"{label}: beds or tools do not fit: {got}")
     ms_farmer_clear(page, label, problems)
@@ -36432,7 +36429,13 @@ def ms_fit(page, label, problems):
 
 
 def ms_order_fit(page, label, problems, n):
-    """The numbered places of an order step inside the garden (n of them), clear of the farmer."""
+    """The numbered places of an order step inside the garden (n of them), clear of the farmer; the pictures to tap on
+    screen and 44 px or more; no sideways scroll."""
+    cards = page.evaluate("""() => { const r = [...document.querySelectorAll('#ms-options .ms-life')].filter((e) => !e.hidden).map((e) => e.getBoundingClientRect());
+      return { off: r.filter((q) => q.left < -1 || q.top < -1 || q.right > innerWidth + 1 || q.bottom > innerHeight + 1).length,
+        small: r.filter((q) => q.width < 44 || q.height < 44).length, scroll: document.documentElement.scrollWidth > innerWidth }; }""")
+    if cards["off"] or cards["small"] or cards["scroll"]:
+        problems.append(f"{label}: the pictures do not fit: {cards}")
     slots = page.evaluate("""() => { const box = document.querySelector('#ms-beds').getBoundingClientRect();
       const all = [...document.querySelectorAll('#ms-beds .ms-slot')].map((e) => e.getBoundingClientRect());
       return [all.length, all.filter((r) => r.left < box.left - 1 || r.right > box.right + 1 || r.top < box.top - 1 || r.bottom > box.bottom + 1).length]; }""")
@@ -36623,7 +36626,7 @@ def moestuin_flow(browser, base, problems):
         problems.append(f"{label}: a card too early was not counted")
     page.locator(f"#ms-options .ms-life[data-choice='{st['step']['cards'][0]}']").tap()
     page.wait_for_timeout(120)
-    if page.inner_text("#ms-say").strip() != "Wat komt daarna?":
+    if page.inner_text("#ms-say").strip() != "Wat komt op plek 2?":
         problems.append(f"{label}: after a placed card the line says {page.inner_text('#ms-say')!r}")
     if page.evaluate("document.activeElement && document.activeElement.closest('#ms-options, #ms-beds') ? document.activeElement.className : ''"):
         problems.append(f"{label}: after a tap a choice has the focus (it looks picked)")
@@ -36675,6 +36678,40 @@ def moestuin_flow(browser, base, problems):
             problems.append(f"{label}: after a step by keys the focus is not on the next choice: {page.evaluate('document.activeElement?.className')}")
     else:
         problems.append(f"{label}: m1-3's fourth step is {st['step']['kind']}, not beds")
+    # a how-to card closed by a key: the focus on the game's first choice (not lost on the page)
+    page.evaluate("window.__bubbels.moestuin.start('m2-2')")  # starts with pictures: their card, not seen yet here
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.focus("#ov-buttons button")
+        page.keyboard.press("Enter")
+        page.wait_for_timeout(150)
+        if not page.evaluate("!!document.activeElement?.closest('#ms-options .ms-life')"):
+            problems.append(f"{label}: after the how-to card closed by a key the focus is on {page.evaluate('document.activeElement?.className')}")
+    else:
+        problems.append(f"{label}: m2-2 showed no how-to card for the pictures")
+    # a tap moves no focus; a screen reader's click (detail 0, no keydown) does
+    st = ms_hook(page, "state()")
+    page.locator(f"#ms-options .ms-life[data-choice='{st['step']['cards'][0]}']").tap()
+    page.wait_for_timeout(120)
+    if page.evaluate("!!document.activeElement?.closest('#ms-options, #ms-beds')"):
+        problems.append(f"{label}: after a tap a choice has the focus")
+    page.evaluate(f"document.querySelector(\"#ms-options .ms-life[data-choice='{st['step']['cards'][1]}']\").click()")
+    page.wait_for_timeout(120)
+    if not page.evaluate("!!document.activeElement?.closest('#ms-options .ms-life')"):
+        problems.append(f"{label}: after a screen reader's click the focus is on {page.evaluate('document.activeElement?.className')}")
+    ctx.close()
+    # French at 568x320 (longer words): the tools, the beds and the pictures fit
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, w=568, h=320, lang="fr", csp=True, owned=True, release={"moestuin": True, "taal-fr": True})
+    if page.evaluate("document.documentElement.lang") != "fr":
+        problems.append(f"{label} fr: the page is in {page.evaluate('document.documentElement.lang')}")
+    for name, rid, kind, n in (("tool", "m1-2", "tool", None), ("bed3", "m2-1", "bed", 3)):
+        ms_goto(page, rid, kind, n)
+        ms_fit(page, f"{label} fr 568x320 {name}", problems)
+        page.screenshot(path=str(SHOTS / f"moestuin-fr-{name}-568x320.png"))
+    ms_goto(page, "m3-2", "order", 4)
+    ms_order_fit(page, f"{label} fr 568x320 order", problems, 4)
+    page.screenshot(path=str(SHOTS / "moestuin-fr-order-568x320.png"))
+    bz_done(f"{label} fr", page, errors, foreign, problems)
     ctx.close()
     # every kind on a shorter phone and on short screens (the reviews of #609 and #617, and the bigger beds of round 2):
     # every bed whole inside the garden, apart from the tools and each other, every target on screen, the farmer clear;

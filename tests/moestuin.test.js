@@ -3,9 +3,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { TIERS, TIER_IDS, RETIRED_TIERS, HOW_KEY, ROUND_LEN, MAX_TRIES, VEGGIES, STAGES, TOOLS, TOOL_FOR, LIFE, fixedRound, makeRound, nextRoundId, stepKey, answerOf, after, startStep, choose, starsFor, harvestOf, endBasket, BASKET_MAX } from '../web/games/moestuin/rules.js';
+import { TIERS, TIER_IDS, RETIRED_TIERS, HOW_KEY, ROUND_LEN, MAX_TRIES, VEGGIES, STAGES, TOOLS, TOOL_FOR, LIFE, fixedRound, makeRound, nextRoundId, stepKey, gardenKey, answerOf, after, startStep, choose, starsFor, harvestOf, endBasket, BASKET_MAX } from '../web/games/moestuin/rules.js';
 import { meta } from '../web/games/moestuin/meta.js';
-import { allArt, bedSvg, farmerSvg, harvestSvg } from '../web/games/moestuin/art.js';
+import { allArt, bedSvg, farmerSvg, harvestSvg, toolSvg } from '../web/games/moestuin/art.js';
 import { GAMES as GROW_GAMES } from '../web/js/groeibeloning.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
@@ -68,6 +68,9 @@ test('the rounds (Mark, 27 Dec 2026: "werkt maar voor elke groente 1x. Geen 6 ro
     assert.equal(runs.length, tier === 'm1' ? 1 : 0, `${tier}: the sequence ${runs}`);
     if (tier !== 'm1') assert.ok(steps.every((s, i) => i === 0 || s.kind !== steps[i - 1].kind), `${tier}: the same kind twice in a row`);
     assert.ok(steps.some((s) => harvestOf(s)), `${tier}: something harvested`);
+    // never the same garden twice in a round (the same vegetables at the same stages, wherever the beds stand)
+    const gardens = steps.filter((s) => s.kind === 'bed').map(gardenKey);
+    assert.equal(new Set(gardens).size, gardens.length, `${tier}: a garden twice: ${gardens}`);
     // a bed step never asks for the same tool twice in a round
     const bedTools = steps.filter((s) => s.kind === 'bed').map((s) => s.tool);
     assert.equal(new Set(bedTools).size, bedTools.length);
@@ -221,6 +224,21 @@ test('the art of the harvest: a grown bed shows its vegetable, the pulled-up one
   assert.ok(harvestSvg(['wortel', 'kool']).includes('#ff8a3d'));
 });
 
+test('the 4-5 tool step: a bare bed shows its plant label (the vegetable on a stake, no tool look), the bed steps\' bare beds do not', () => {
+  for (const v of VEGGIES) {
+    const plain = bedSvg(v, 'bare');
+    const labelled = bedSvg(v, 'bare', { label: true });
+    assert.doesNotMatch(plain, /<rect /);
+    assert.match(labelled, /<rect x="74" y="22"/);
+    assert.ok(bedSvg(v, 'sown').includes(labelled.replace(/^<svg[^>]*>.*?(<path d="M86 54V34")/, '$1').replace('</svg>', '')), 'the same label as a sown bed');
+  }
+  const src = readFileSync(new URL('../web/games/moestuin/moestuin.js', import.meta.url), 'utf8');
+  assert.match(src, /label: true/);
+  // the Zaadjes tool is a plain packet: seeds on it, no vegetable drawing
+  const pack = toolSvg('zaadje');
+  for (const c of ['#7cc47a', '#63ad66', '#8fd18a', '#ff8a3d', '#ff9d3d', '#a7dc92']) assert.ok(!pack.includes(c), c);
+});
+
 test('the farmer (Mark: "Ook een blije boer kan mooi werken."): Blokje in a sun hat, a picture only, out of the way of taps', () => {
   const svg = farmerSvg();
   assert.match(svg, /aria-hidden="true"/);
@@ -232,7 +250,6 @@ test('the farmer (Mark: "Ook een blije boer kan mooi werken."): Blokje in a sun 
   assert.match(src, /farmer\.setAttribute\('aria-hidden', 'true'\)/);
   assert.match(src, /react\('puzzled'\)/);
   assert.match(src, /react\('cheer'\)/);
-  assert.match(src, /want\.setAttribute\('aria-hidden', 'true'\)/, "the tool step's seed packet is a picture only");
   const css = readFileSync(new URL('../web/games/moestuin/moestuin.css', import.meta.url), 'utf8');
   assert.match(css, /\.ms-farmer \{[^}]*pointer-events: none/);
   // never sad or cross: only cheer and a puzzled tilt

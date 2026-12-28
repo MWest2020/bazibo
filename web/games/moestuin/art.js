@@ -37,16 +37,21 @@ function inBasket(veg) {
   return put(veg, x, y, veg === 'kool' ? 0.62 : 0.6);
 }
 
+/** The plant label on its stake at the bed's end, the vegetable drawn on it (looks like no tool). */
+const label = (veg) => `<path d="M86 54V34" ${L}/><rect x="74" y="22" width="24" height="16" rx="3" fill="#fff6e0" ${LT}/><g transform="translate(86 36.5) scale(${veg === 'wortel' ? 0.36 : 0.5})">${FARM_ART[veg]}</g>`;
+
 /**
  * A bed at a stage. Grown: the vegetable shows (the carrots' orange tops, the cabbage, the pumpkin on its vine).
  * Harvested: the holes it left and the basket with the vegetable in it; with `pull` (the moment the basket was used)
  * the vegetable is pulled up out of the soil and goes into the basket (CSS on `ms-pull`, moestuin.css; with reduced
- * motion nothing moves: the basket is full at once).
+ * motion nothing moves: the basket is full at once). Sown, and bare with `label` (the tool step at 4-5, so a child who
+ * does not read sees what this bed is for before it is sown): the plant label on its stake, with the vegetable on it.
  */
-export function bedSvg(veg, stage, { pull = false } = {}) {
+export function bedSvg(veg, stage, { pull = false, label: withLabel = false } = {}) {
   let behind = '';
   let top = '';
-  if (stage === 'sown') top = `${seeds}<path d="M86 54V34" ${L}/><rect x="74" y="22" width="24" height="16" rx="3" fill="#fff6e0" ${LT}/><g transform="translate(86 36.5) scale(${veg === 'wortel' ? 0.36 : 0.5})">${FARM_ART[veg]}</g>`;
+  if (stage === 'sown') top = `${seeds}${label(veg)}`;
+  if (stage === 'bare' && withLabel) top = label(veg); // the tool step: the label is in the soil before the seeds
   if (stage === 'grown') {
     if (veg === 'wortel') behind = CARROTS.map(([x]) => carrotAt(x)).join('');
     else top = veg === 'kool' ? put('kool', 50, 56, 1.3) : `${vine}${put('pompoen', 56, 58, 1.25)}`;
@@ -99,7 +104,7 @@ export function harvestSvg(vegs) {
 }
 
 /** The tools. The seed packet is plain (seeds on it, no vegetable): a vegetable on it pointed non-readers at that
- *  vegetable's bed (the review of round 2); the 4-5 step's own vegetable is on the sky's packet (packetSvg). */
+ *  vegetable's bed (the review of round 2); the 4-5 tool step's own vegetable is on the bed's plant label (bedSvg with label). */
 export function toolSvg(tool) {
   if (tool === 'zaadje') {
     return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 10H46V52H14Z" fill="#fff6e0" ${L}/><path d="M14 10L20 4H40L46 10" fill="#f2cf6b" ${L}/>${[[22, 27, -30], [30, 22, 10], [38, 28, 35], [29, 33, -10]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="3.8" ry="2.5" transform="rotate(${r} ${x} ${y})" fill="#e8b84a" ${LT}/>`).join('')}<path d="M20 42h20M20 47h14" stroke="#c98a5a" stroke-width="2"/>${[[48, 50], [52, 44], [44, 56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.6" fill="#e8b84a" ${LT}/>`).join('')}</svg>`;
@@ -137,20 +142,13 @@ ${['bare', 'sown', 'grown'].map((st, i) => `<g transform="translate(${10 + i * 7
 <path d="M64 84h8M134 84h8" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="M69 80l4 4-4 4M139 80l4 4-4 4" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 
-/** The seed packet of one vegetable (the 4-5 tool step's cue before it is sown: which vegetable this bed is for; the line
- *  names it too). */
-export function packetSvg(veg) {
-  const pic = veg === 'wortel' ? put('wortel', 30, 44, 0.78) : put(veg, 30, 42, 0.95);
-  return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M12 10H48V56H12Z" fill="#fff6e0" ${L}/><path d="M12 10L18 3H42L48 10" fill="#f2cf6b" ${L}/><circle cx="30" cy="31" r="15" fill="#e9f7df"/>${pic}<path d="M20 51h20" stroke="#c98a5a" stroke-width="2"/></svg>`;
-}
-
 /** Every drawing this game makes, for the tests. */
 export function allArt(veggies, stages, tools, life) {
   const out = [tileSvg(), howSvg(), skySvg(), farmerSvg(), harvestSvg([]), harvestSvg(['wortel', 'kool'])];
   for (const v of veggies) {
     for (const s of stages) out.push(bedSvg(v, s), bedSvg(v, s, { pull: true }));
     for (const c of life) out.push(lifeSvg(v, c));
-    out.push(packetSvg(v));
+    out.push(bedSvg(v, 'bare', { label: true }));
   }
   for (const t of tools) out.push(toolSvg(t));
   return out;

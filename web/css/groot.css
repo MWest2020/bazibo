@@ -4815,8 +4815,6 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .ms-card { box-shadow: none; background: var(--bz-group-tint); }
 :where(html.groot-scherm) .ms-tool:focus-visible, :where(html.groot-scherm) .ms-life:focus-visible, :where(html.groot-scherm) .ms-bed:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(3px * var(--bz-ui)); }
 :where(html.groot-scherm) .ms-tool:focus:not(:focus-visible):not(.help), :where(html.groot-scherm) .ms-life:focus:not(:focus-visible):not(.help), :where(html.groot-scherm) .ms-bed:focus:not(:focus-visible):not(.help):not(.over) { outline: none; }
-:where(html.groot-scherm) .ms-want { top: calc(8px * var(--bz-ui)); left: calc(12px * var(--bz-ui)); width: clamp(calc(40px * var(--bz-ui)), 16%, calc(80px * var(--bz-ui))); }
-:where(html.groot-scherm) .ms-want svg { width: 100%; height: 100%; }
 @media (orientation: portrait) and (min-height: 701px) { :where(html.groot-scherm) .ms-tool, :where(html.groot-scherm) .ms-card, :where(html.groot-scherm) .ms-life { min-height: calc(136px * var(--bz-ui)); } }
 @media (orientation: portrait) and (min-height: 701px) { :where(html.groot-scherm) .ms-tool-art, :where(html.groot-scherm) .ms-life-art { width: min(100%, calc(100px * var(--bz-ui))); } }
 @media (orientation: portrait) and (min-height: 701px) { :where(html.groot-scherm) .ms-card { width: clamp(calc(150px * var(--bz-ui)), 44vmin, calc(210px * var(--bz-ui))); } }

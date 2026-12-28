@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-19aaf5aee7';
+const VERSION = 'bubbels-1fd86d0aa4';
 const ASSETS = [
   './',
   'index.html',
@@ -658,7 +658,7 @@ const HASHES = {
   './': 'b081e99e3b587201',
   'index.html': 'b081e99e3b587201',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '77a4bb0cad098f62',
+  'css/groot.css': 'e0326ab7db7deffe',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1230,12 +1230,12 @@ const HASHES = {
   'games/eieren/meta.js': '939b65969db1115a',
   'games/eieren/rules.js': 'c38d153ef55cdba5',
   'games/eieren/strings.js': '782660e42ec4cd69',
-  'games/moestuin/art.js': '33d6fa00c3b36e49',
+  'games/moestuin/art.js': 'bc938bbf76e757ab',
   'games/moestuin/meta.js': '3a7bd9d6d474b10a',
-  'games/moestuin/moestuin.css': '299c6673d52320d4',
-  'games/moestuin/moestuin.js': '30183a8cf7ea0833',
-  'games/moestuin/rules.js': '22129449a16310f5',
-  'games/moestuin/strings.js': '24f00c329a301bf8',
+  'games/moestuin/moestuin.css': '99b77e9041304f90',
+  'games/moestuin/moestuin.js': '37d1ff66ae7c8b32',
+  'games/moestuin/rules.js': '462074963fed0dcd',
+  'games/moestuin/strings.js': '7751ec7780c707b9',
   'games/trekker/art.js': '0bdf1ac2755948f3',
   'games/trekker/meta.js': '994e13c65f42b3ad',
   'games/trekker/rules.js': '377b579d2fc14f00',

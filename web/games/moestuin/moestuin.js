@@ -19,7 +19,7 @@
 // ever raised; the retired t1-t3 rounds keep theirs), the how-to cards seen (per kind, HOW_KEY) and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS, ROUND_LEN, TOOLS, HOW_KEY, fixedRound, nextRoundId, startStep, choose as decide, answerOf, after, starsFor, harvestOf, endBasket } from './rules.js';
-import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg, farmerSvg, harvestSvg, packetSvg } from './art.js';
+import { bedSvg, toolSvg, lifeSvg, howSvg, skySvg, farmerSvg, harvestSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
@@ -45,9 +45,17 @@ export function createMoestuin(shell) {
   //   farmer (his reaction now: '', 'cheer' or 'puzzled') }
   let game = null;
   let plays = 0;
-  let byPointer = true; // the last input a pointer (a tap, a click, a drag), not a key: keepFocus() moves no focus then
+  // How the last thing was activated: a pointer (a tap, a click, a drag), or a key or a screen reader (a click with
+  // detail 0: Enter, Space, NVDA's or JAWS's browse mode, which send no keydown). keepFocus() moves the focus only for the
+  // second, so after a tap no choice ever looks picked (the review of round 2).
+  let byPointer = true;
   window.addEventListener('pointerdown', () => (byPointer = true), true);
-  window.addEventListener('keydown', () => (byPointer = false), true);
+  window.addEventListener('click', (e) => e.detail === 0 && (byPointer = false), true);
+  window.addEventListener('keydown', () => {
+    byPointer = false;
+    // a key with the focus nowhere on this screen: to the first choice (a keyboard child never has to find the game)
+    if (game && onScreen('moestuin') && (!document.activeElement || document.activeElement === document.body) && document.querySelector('#overlay')?.hidden !== false) keepFocus();
+  }, true);
   let timer = null;
   let drag = null;
 
@@ -175,6 +183,7 @@ export function createMoestuin(shell) {
           () => {
             store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [key]: true });
             shell.hideOverlay();
+            keepFocus(); // the card's button went: back to the game's first choice (keys and screen readers only)
           },
         ],
       ],
@@ -219,7 +228,7 @@ export function createMoestuin(shell) {
     if (!s) return '';
     if (s.kind === 'tool') return t(`moestuin.askTool.${s.veg}`);
     if (s.kind === 'bed') return t(`moestuin.askBed.${s.tool}`);
-    return game.st.placed ? t('moestuin.askOrderNext') : t(`moestuin.askOrder.${s.veg}`); // after a placed card: what comes next
+    return game.st.placed ? t('moestuin.askOrderNext', { n: game.st.placed + 1 }) : t(`moestuin.askOrder.${s.veg}`); // after a placed card: the next place by its number (a new line, so it is said again)
   }
 
   function build() {
@@ -247,13 +256,6 @@ export function createMoestuin(shell) {
       beds.appendChild(farmer);
     }
     if (s.kind === 'tool') {
-      // the vegetable's seed packet in the sky, so a child who does not read sees what this bed is for (a picture only;
-      // the line names it)
-      const want = document.createElement('div');
-      want.className = 'ms-want';
-      want.setAttribute('aria-hidden', 'true');
-      want.innerHTML = packetSvg(s.veg);
-      beds.appendChild(want);
       const bed = document.createElement('div');
       bed.className = 'ms-bed big';
       bed.dataset.zone = 'bed';
@@ -320,7 +322,9 @@ export function createMoestuin(shell) {
    *  a tap or a drag nothing is focused, so no choice ever looks picked for a child (the review of round 2). */
   function keepFocus() {
     const a = document.activeElement;
-    if (byPointer || !onScreen('moestuin') || (a && a !== document.body && (!a.closest('#screen-moestuin') || (!a.disabled && !a.hidden && a.isConnected)))) return;
+    if (byPointer || !onScreen('moestuin')) return;
+    const lost = !a || a === document.body || !a.isConnected || a.disabled || a.hidden || !!a.closest('[hidden]'); // gone, or in a card that closed
+    if (!lost) return;
     $('#ms-options button:not(:disabled):not([hidden]), #ms-beds button:not(:disabled)')?.focus({ preventScroll: true });
   }
 
@@ -339,7 +343,7 @@ export function createMoestuin(shell) {
     game.pull = null;
     if (s.kind === 'tool') {
       const bed = $('#ms-beds .ms-bed');
-      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage, { pull: pull === 'bed' })}</span>`;
+      bed.innerHTML = `<span class="ms-bed-art">${bedSvg(s.veg, game.stage, { pull: pull === 'bed', label: true })}</span>`; // bare: the plant label shows the vegetable
       bed.setAttribute('aria-label', t('moestuin.bedAria', { veg: vegName(s.veg), stage: stageName(game.stage) }));
       for (const b of document.querySelectorAll('#ms-options .ms-tool')) {
         const tool = b.dataset.choice;
@@ -478,12 +482,12 @@ export function createMoestuin(shell) {
     const buttons = [];
     let text = t('moestuin.winText');
     const nx = nextRoundId(g.roundId);
-    if (nx && !locked(nx.split('-')[0])) buttons.push([t('moestuin.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
+    if (nx && !locked(nx.split('-')[0])) buttons.push([t('moestuin.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx), keepFocus())]);
     else if (nx) {
       text = `${text} ${t('moestuin.lastFree')}`;
       buttons.push([t('moestuin.more'), 'big primary', () => (shell.show('moestuin-menu'), offer())]);
     }
-    buttons.push([t('moestuin.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId))]);
+    buttons.push([t('moestuin.again'), 'big secondary', () => (shell.hideOverlay(), startRound(g.roundId), keepFocus())]);
     buttons.push([t('moestuin.rounds'), 'big secondary', () => shell.show('moestuin-menu')]);
     shell.showOverlay(grow.endCard({
       // the happy farmer beside the round's harvest in its basket

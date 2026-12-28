@@ -8,9 +8,10 @@
 // rondes." So the tiers have three rounds each and mix the kinds, and no step comes twice in a round:
 //   m1 (4-5)  one vegetable sown, watered and harvested (round n: VEGGIES[n-1], so each vegetable's sequence once), then
 //             two beds twice (the other two vegetables), then that vegetable's three pictures in order.
-//   m2 (5-6)  two of each kind, never the same kind twice in a row: two beds at a single stage (other vegetables, other
-//             tools, so never a sequence), three beds twice, three pictures twice.
+//   m2 (5-6)  two of each kind, never the same kind twice in a row: one bed at a single stage twice (other vegetables,
+//             other stages, so never a sequence), three beds twice, three pictures twice.
 //   m3 (6-7)  three beds three times (each tool once) and four pictures three times (each vegetable once), taking turns.
+// A round's bed steps never show the same garden twice (the same vegetables at the same stages, `gardenKey`).
 // The first version's tiers t1-t3 (six rounds each, 26 Dec 2026) are retired: their round ids keep their stars in a save
 // and are never reused (AGENTS.md: ids keep their meaning).
 // A choice that does not fit changes nothing (a mistake counted once per step); after MAX_TRIES the right one glows.
@@ -80,12 +81,26 @@ export function stepKey(s) {
   return `order:${s.veg}:${s.cards.length}`;
 }
 
-/** n beds at different stages: the one with `veg` is the only one the tool fits. */
-function bedStep(veg, tool, n, rand) {
-  const others = shuffle(VEGGIES.filter((v) => v !== veg), rand);
-  const stages = shuffle(['bare', 'sown', 'grown'].filter((st) => st !== STAGE_FOR[tool]), rand);
-  const beds = shuffle([{ veg, stage: STAGE_FOR[tool] }, ...others.slice(0, n - 1).map((v, k) => ({ veg: v, stage: stages[k] }))], rand);
-  return { kind: 'bed', beds, bed: beds.findIndex((b) => b.veg === veg), tool };
+/** A bed step's garden: which vegetable stands at which stage, wherever the beds stand (tested: never twice a round). */
+export const gardenKey = (s) => s.beds.map((b) => `${b.veg}.${b.stage}`).sort().join(',');
+
+/** n beds at different stages: the one with `veg` is the only one the tool fits; never a garden in `used` (a bed step
+ *  with the same vegetables at the same stages as before in the round). null when every garden is used. */
+function bedStep(veg, tool, n, rand, used = new Set()) {
+  const others = VEGGIES.filter((v) => v !== veg);
+  const stages = ['bare', 'sown', 'grown'].filter((st) => st !== STAGE_FOR[tool]);
+  const options = [];
+  for (const a of others) for (const b of others) for (const sa of stages) for (const sb of stages) {
+    if (n === 2 && (b !== others[0] || sb !== stages[0])) continue; // two beds: one other bed (a and sa vary)
+    if (n === 3 && (a === b || sa === sb)) continue;
+    const beds = [{ veg, stage: STAGE_FOR[tool] }, { veg: a, stage: sa }, ...(n === 3 ? [{ veg: b, stage: sb }] : [])];
+    if (!used.has(gardenKey({ beds }))) options.push(beds);
+  }
+  if (!options.length) return null;
+  const beds = shuffle(options[Math.floor(rand() * options.length)].slice(), rand);
+  const step = { kind: 'bed', beds, bed: beds.findIndex((b) => b.veg === veg), tool };
+  used.add(gardenKey(step));
+  return step;
 }
 function orderStep(veg, n, rand) {
   const cards = CARDS[n].slice();
@@ -114,7 +129,8 @@ export function makeRound({ tier, seed, veg = null }) {
     for (const stage of ['bare', 'sown', 'grown']) steps.push({ kind: 'tool', veg: v, stage });
     const others = shuffle(VEGGIES.filter((x) => x !== v), rand);
     const tools = shuffle(TOOLS.slice(), rand);
-    others.forEach((o, k) => steps.push(bedStep(o, tools[k], t.beds, rand)));
+    const used = new Set();
+    for (const [k, o] of others.entries()) steps.push(bedStep(o, tools[k], t.beds, rand, used)); // two beds: four gardens each, so never all used
     steps.push(orderStep(v, t.cards, rand));
   } else {
     const kinds = tier === 'm2' ? mixed(['tool', 'tool', 'bed', 'bed', 'order', 'order'], rand) : rand() < 0.5 ? ['bed', 'order', 'bed', 'order', 'bed', 'order'] : ['order', 'bed', 'order', 'bed', 'order', 'bed'];
@@ -135,12 +151,16 @@ export function makeRound({ tier, seed, veg = null }) {
       tools = shuffle(TOOLS.slice(), rand);
       stages = shuffle(['bare', 'sown', 'grown'], rand);
     } while (!tools.slice(0, count.bed).includes('mand') && !stages.slice(0, count.tool).includes('grown'));
-    const used = { tool: 0, bed: 0, order: 0 };
+    const at = { tool: 0, bed: 0, order: 0 };
+    const gardens = new Set();
     for (const k of kinds) {
-      const i = used[k]++;
+      const i = at[k]++;
       if (k === 'tool') steps.push({ kind: 'tool', veg: vegs.tool[i], stage: stages[i] });
-      else if (k === 'bed') steps.push(bedStep(vegs.bed[i], tools[i], t.beds, rand));
-      else steps.push(orderStep(vegs.order[i], t.cards, rand));
+      else if (k === 'bed') {
+        const b = bedStep(vegs.bed[i], tools[i], t.beds, rand, gardens);
+        if (!b) return makeRound({ tier, seed: seed + 7919 }); // every garden for this bed used: another round from the seed
+        steps.push(b);
+      } else steps.push(orderStep(vegs.order[i], t.cards, rand));
     }
   }
   return { tier, steps };
