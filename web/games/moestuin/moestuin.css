@@ -254,10 +254,11 @@
 .ms-beds.ms-k-order { container-type: size; }
 .ms-k-order .ms-row { width: auto; display: grid; grid-template-columns: repeat(2, auto); gap: 10px; align-self: center; }
 .ms-k-order .ms-slot { width: 104px; max-width: none; width: min(42cqw, calc(50cqh - 26px)); }
-/* three places one under the other, never two by two with an empty corner (Mark's mail of 28 Dec 2026: "should be below
-   each other with sets of three, four is ok; otherwise the empty spot looks off"); four stay two by two */
-.ms-k-order .ms-row[data-n="3"] { grid-template-columns: auto; }
-.ms-k-order .ms-row[data-n="3"] .ms-slot { width: min(42cqw, calc(33.3cqh - 24px)); }
+/* three places in one row of three, never two by two with an empty corner (Mark's mail of 28 Dec 2026: "should be below
+   each other with sets of three, four is ok; otherwise the empty spot looks off"; one row read 1, 2, 3 from the left,
+   bigger than a column of three, the review of #647); four stay two by two */
+.ms-k-order .ms-row[data-n="3"] { grid-template-columns: repeat(3, auto); }
+.ms-k-order .ms-row[data-n="3"] .ms-slot { width: min(28cqw, calc(100cqh - 26px)); }
 
 /* the tool on a bed step is a picture to drag, never a button to tap: flat, no button edge (the review of round 2) */
 .ms-card { box-shadow: none; background: var(--bz-group-tint); }

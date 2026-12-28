@@ -372,8 +372,10 @@ test('one size table: sheep over hen and rabbit, cow over sheep; drawn among oth
   // the glue: the buttons by the question's animals, the pen's and the big animal by the whole farm
   const src = readFileSync(new URL('../web/games/voeren/voeren.js', import.meta.url), 'utf8');
   assert.ok(src.includes("animalSvg(a, '', { among: x.options })"));
-  assert.equal((src.match(/among: FARM_SET/g) || []).length, 4, 'the pen\'s animal, the big animal and their faces');
-  assert.equal((src.match(/animalBox\([^()]*(\(\))?[^()]*, FARM_SET\)/g) || []).length, 3, 'where the mouth and eye are: the same boxes');
+  assert.equal((src.match(/among: FARM_SET/g) || []).length, 2, '4-5\'s big animal and its face');
+  assert.equal((src.match(/among: penSet\((x|q\(\))\)/g) || []).length, 2, 'the pen\'s animal and its glad face');
+  assert.ok(src.includes("const penSet = (x) => (x?.kind === 'count' ? null : FARM_SET);"), '5-7: as big as the pen lets it (the heap never over its eye)');
+  assert.equal((src.match(/animalBox\([^()]*(\(\))?[^()]*, (FARM_SET|penSet\(q\(\)\))\)/g) || []).length, 3, 'where the mouth and eye are: the same boxes');
   const gl = readFileSync(new URL('../web/games/geluiden/geluiden.js', import.meta.url), 'utf8');
   assert.ok(gl.includes("animalSvg(a, '', { among: q().options })"), 'Boerderijgeluiden\'s buttons by the same table');
 });
