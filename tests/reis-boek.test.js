@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync, statSync } from 'node:fs';
-import { BOOKS, BOOK_IDS, BOOK_TIERS, SCENES, SPELL_LANGS, COVERS, ENDS, PEEK_SIZE, SIZE_CAP, makeBook, pageQuestion, wordQuestion, spellTap, layout, gridLayout, placed, footOf, rng } from '../web/games/reis/boek.js';
+import { BOOKS, BOOK_IDS, BOOK_FLAGS, PAGE_COUNT, BOOK_TIERS, SCENES, SPELL_LANGS, COVERS, ENDS, PEEK_SIZE, SIZE_CAP, makeBook, pageQuestion, wordQuestion, spellTap, layout, gridLayout, placed, footOf, rng } from '../web/games/reis/boek.js';
 import * as art from '../web/games/reis/boek-art.js';
 import { sameFace } from '../web/games/klok/time.js';
 import { RELEASE } from '../web/js/release.js';
@@ -15,10 +15,16 @@ import { hiders } from '../web/games/reis/boek.js';
 const LANGS = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'];
 const inBox = ([x, y], [bx, by, bw, bh]) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
 
-test('two books of 11 pages each (the whole tale, every step bridged to the next: Mark, 28 Dec 2026), the goats first; every page has a background that exists, small enough', () => {
-  assert.deepEqual(BOOK_IDS, ['geitjes', 'bonen']);
-  assert.equal(BOOKS.geitjes.length, 11);
-  assert.equal(BOOKS.bonen.length, 11);
+test('four books of 11 pages each (the whole tale, every step bridged to the next: Mark, 28 Dec 2026), the goats first, the two of the second shelf behind their own flag; every page has a background that exists, small enough', () => {
+  assert.deepEqual(BOOK_IDS, ['geitjes', 'bonen', 'biggetjes', 'rodekip']);
+  for (const id of BOOK_IDS) assert.equal(BOOKS[id].length, 11, id);
+  assert.deepEqual(PAGE_COUNT, { geitjes: 11, bonen: 11, biggetjes: 11, rodekip: 11 });
+  // the second shelf (Mark's mail of 28 Dec 2026, 19:24: "Also, more stories would be fucking awesome."): its two books
+  // are on the shelf only while 'reis-boek-2' is on; the two of 'reis-boek' have no flag of their own
+  assert.deepEqual(BOOK_FLAGS, { biggetjes: 'reis-boek-2', rodekip: 'reis-boek-2' });
+  assert.ok(['test', true, false].includes(RELEASE['reis-boek-2']));
+  assert.deepEqual([COVERS.biggetjes.img, COVERS.rodekip.img], ['p-cover', 'k-cover']);
+  for (const id of ['biggetjes', 'rodekip']) for (const pg of BOOKS[id]) assert.match(pg.img, id === 'biggetjes' ? /^p-/ : /^k-/, `${id}: ${pg.img}`);
   const imgs = new Set(BOOK_IDS.flatMap((id) => [COVERS[id].img, ENDS[id].img]));
   assert.deepEqual([COVERS.geitjes.img, COVERS.bonen.img], ['g-cover', 'b-cover']);
   for (const id of BOOK_IDS) for (const pg of BOOKS[id]) imgs.add(pg.img);
@@ -31,6 +37,7 @@ test('two books of 11 pages each (the whole tale, every step bridged to the next
     total += n;
   }
   assert.ok(total <= 2.6e6, `all backgrounds ${total} bytes`);
+  assert.equal(imgs.size, 31, 'nineteen pictures of the first shelf, twelve of the second');
   assert.ok(['test', true, false].includes(RELEASE['reis-boek']));
   // provenance: every background has its prompt
   const prompts = readFileSync(new URL('../tools/reis-boek-prompts.txt', import.meta.url), 'utf8');
@@ -145,17 +152,17 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['moeder', 'moederschaar', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
+const CAST = ['big', 'wolfblaast', 'pan', 'wolfpan', 'rodekip', 'rodekipl', 'kat', 'katl', 'hond', 'hondl', 'eend', 'eendl', 'graanzak', 'meelzak', 'tafelbrood', 'moeder', 'moederschaar', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
   const byAge = BOOK_IDS.flatMap((id) => BOOKS[id].flatMap((pg) => Object.values(pg.castBy || {})));
-  for (const who of CAST) assert.ok(src.includes(`who === '${who}'`) || src.includes(`who.startsWith('${who}')`), `castArt draws no ${who}`);
+  for (const who of CAST) assert.ok(src.includes(`who === '${who}'`) || src.includes(`who.startsWith('${who}')`) || src.includes(`/^${who}\\d$/.test(who)`), `castArt draws no ${who}`);
   const lists = [...BOOK_IDS.flatMap((id) => BOOKS[id].map((pg) => pg.cast || [])), ...BOOK_IDS.flatMap((id) => [COVERS[id].cast, ENDS[id].cast]), ...byAge];
   for (const list of lists) for (const c of list) {
     const m = /^([a-z0-9]+)@(-?\d+),(-?\d+)$/.exec(c);
     assert.ok(m, c);
-    assert.ok(CAST.includes(m[1].replace(/^geitje\d$/, 'geitje')), `${c}: who is ${m[1]}?`);
+    assert.ok(CAST.includes(m[1].replace(/^(geitje|big)\d$/, '$1')), `${c}: who is ${m[1]}?`);
     assert.ok(Number(m[2]) >= 0 && Number(m[2]) <= 1000 && Number(m[3]) >= 100 && Number(m[3]) <= 750, `${c}: feet off the picture`);
   }
   // the end page of the goats shows all seven kids, each in its own colour
@@ -201,7 +208,7 @@ const it0 = (items) => items[0].size;
 
 test('places to hide: whoever hides looks out over a top edge or past a side, inside the place\'s own box', () => {
   const seek = new Set(BOOK_IDS.flatMap((id) => BOOKS[id].filter((pg) => Object.values(pg.q).some((q) => q.kind === 'zoek')).map((pg) => pg.img)));
-  assert.deepEqual([...seek].sort(), ['b-clouds', 'g-door', 'g-room']);
+  assert.deepEqual([...seek].sort(), ['b-clouds', 'g-door', 'g-room', 'k-field', 'p-straw']);
   for (const [img, sc] of Object.entries(SCENES)) for (const sp of seek.has(img) ? sc.spots : []) {
     const [px, py, side] = sp.peek;
     assert.ok(['top', 'left', 'right', 'under', 'in', 'bed'].includes(side), `${img} ${sp.id}: ${side}`);
@@ -223,6 +230,10 @@ test('the books\' own drawings: one outline (the pictures\' navy), no styles (th
     bean: art.bean(100, 100, 50, 2), coin: art.coin(100, 100, 50, '2'), hen: art.hen(100, 600), giantAsleep: art.giantAsleep(300, 600), giantAwake: art.giantAwake(300, 300), cloudBank: art.cloudBank(300, 300, { outline: true }),
     peekTop: art.peeker('wolf', 300, 300), peekSide: art.peeker('geitje', 300, 300, { side: 'left', ears: true }), peekHen: art.peeker('kip', 300, 300, { side: 'right' }), peekUnder: art.peeker('geitje', 300, 600, { side: 'under', size: 0.5 }), peekIn: art.peeker('geitje', 300, 500, { side: 'in', id: 'rb-hide-9', hole: [270, 300, 60, 200] }), inDoor: art.inDoor([870, 350, 78, 205], { leaf: 'right' }),
     wolfFat: art.wolf(100, 600, { fat: true }), wolfFull: art.wolfAsleep(100, 600, 1, true), wolfWet: art.wolfRun(100, 600, 0.5, true, true), scissors: art.motherGoat(100, 600, { scissors: true }), splash: art.splash(100, 600), lettuce: art.lettuce(100, 600, 60), stalkLeaf: art.stalkLeaf(100, 600), giantUp: art.giantUp(300, 600), nest: art.nest(300, 600), beanHeap: art.beanHeap(300, 600), beansThrown: art.beansThrown(200, 300),
+    // the second shelf
+    pig: art.pig(100, 600, 104, true, 2), redHen: art.hen(100, 600, 90, false, true), wolfOuch: art.wolf(100, 600, { ouch: true, up: true }), peekCat: art.peeker('kat', 300, 300, { size: 0.45 }), stick: art.stick(100, 600, 80, 1), brick: art.brick(100, 600, 70), strawWisp: art.strawWisp(100, 100, 60, 3),
+    carrot: art.carrot(100, 500, 70), onion: art.onion(100, 500, 60), bowl: art.bowl(100, 500, 70), plate: art.plate(100, 500, 70), grain: art.grain(100, 600, 50, 2), seedling: art.seedling(100, 600, 70), sheaf: art.sheaf(100, 600, 90), wheatRow: art.wheatRow(100, 700, 640, 300), sack: art.sack(100, 600, 90), flour: art.sack(100, 600, 90, true),
+    loaf: art.loaf(100, 500, 80), bun: art.bun(100, 500, 60), soupPot: art.soupPot(200, 660), wolfInPot: art.soupPot(200, 660, { inside: art.wolf(200, 648, { k: 0.9, ouch: true }), splash: true }), ladder: art.ladder(700, 690, 650, 160, [590, 490, 390]), blow: art.blow(300, 400, 1), ...Object.fromEntries(Object.entries(art.WORD_ART).map(([w, f]) => [`word ${w}`, f()])),
     wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
   };
   for (const [name, svg] of Object.entries(drawn)) {
@@ -361,4 +372,168 @@ test('the stories: the goats\' tale has its whole ending and no money; the beans
       assert.ok(!words.toLowerCase().includes(T[l][`reis.boek.word.${pg.q[tier].word}`]), `${l} ${book} p${pg.key} ${tier}: the word itself is in the question`);
     }
   }
+});
+
+// ---------- the second shelf ('reis-boek-2'; Mark's mail of 28 Dec 2026, 19:24: "Also, more stories would be fucking awesome.") ----------
+
+const SHELF2 = ['biggetjes', 'rodekip'];
+
+test('the second shelf: on the shelf only with its own flag, the first shelf untouched by it', () => {
+  const reis = readFileSync(new URL('../web/games/reis/reis.js', import.meta.url), 'utf8');
+  assert.match(reis, /const shownBooks = \(\) => BOOK_IDS\.filter\(\(book\) => !BOOK_FLAGS\[book\] \|\| isOn\(BOOK_FLAGS\[book\]\)\);/);
+  assert.match(reis, /for \(const book of shownBooks\(\)\)/, 'the shelf draws only the books that are shown');
+  assert.match(reis, /markTest\(head, BOOK_FLAGS\[book\]\)/, 'a book of a test flag is marked on acceptance');
+  assert.match(reis, /src="games\/reis\/boek\/\$\{COVERS\[book\]\.img\}\.webp"/, 'the cover on the shelf is the book\'s own cover picture');
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /if \(!BOOKS\[book\] \|\| !shown\(book\)\) return;/, 'a hidden book does not open');
+  assert.ok(!BOOK_FLAGS.geitjes && !BOOK_FLAGS.bonen);
+  // each book its own colour on the cover and the end page; the goats' red is the default
+  const css = readFileSync(new URL('../web/games/reis/reis.css', import.meta.url), 'utf8');
+  for (const id of BOOK_IDS.filter((b) => b !== 'geitjes')) assert.match(css, new RegExp(`\\.rb-page\\[data-book="${id}"\\], \\.rb-end\\[data-book="${id}"\\] \\{ --rb-cover: #[0-9a-f]{6}; \\}`), `${id}: no cover colour`);
+  // both are part of the full version: only the goats are free
+  const meta = readFileSync(new URL('../web/games/reis/meta.js', import.meta.url), 'utf8');
+  assert.match(meta, /freeStories: Object\.freeze\(\['geitjes'\]\)/);
+});
+
+test('the second shelf: variety at every age (no kind twice in a row, four kinds or more, at most two spelling pages and two clocks), and what the brief asks for', () => {
+  for (const id of SHELF2) {
+    const all = new Set();
+    for (const tier of BOOK_TIERS) {
+      const kinds = BOOKS[id].map((pg) => pg.q[tier].kind);
+      kinds.forEach((k, i) => assert.ok(i === 0 || k !== kinds[i - 1], `${id} ${tier}: ${k} twice in a row on pages ${i} and ${i + 1}`));
+      assert.ok(new Set(kinds).size >= 4, `${id} ${tier}: only ${[...new Set(kinds)]}`);
+      assert.ok(kinds.filter((k) => k === 'letter' || k === 'spel').length <= 2, `${id} ${tier}: more than two spelling pages`);
+      assert.ok(kinds.filter((k) => k === 'klok').length <= 2, `${id} ${tier}: more than two clocks`);
+      kinds.forEach((k) => all.add(k));
+      // a spelling page has another question for the languages without words
+      for (const pg of BOOKS[id]) if (['letter', 'spel'].includes(pg.q[tier].kind)) assert.equal(pg.q[tier].alt?.kind, 'tel', `${id} p${pg.key} ${tier}: no other question`);
+    }
+    for (const k of ['tel', 'rijen', 'klok', 'zoek', 'letter', 'spel', 'rest', 'keer', 'meten', 'hoogst', 'som']) assert.ok(all.has(k), `${id}: no ${k} page`);
+    // no money in a tale without it
+    assert.ok(!all.has('geld'), `${id}: no euros in this tale`);
+  }
+});
+
+test('the second shelf: one size for everyone (a little pig 104 as a kid of the goats, the wolf of the goats\' book, the hen 90 and red, the golden hen as it was)', () => {
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /if \(\/\^big\\d\$\/\.test\(who\)\) return art\.pig\(x, y, 104,/);
+  assert.match(ui, /who === 'rodekip' \|\| who === 'rodekipl'\) return art\.hen\(x, y, 90, who\.endsWith\('l'\), true\)/, 'the little red hen is the books\' hen, 90 high, in red');
+  assert.match(ui, /if \(who === 'kip'\) return art\.hen\(x, y, 90\);/, 'the hen of the beanstalk stays golden');
+  assert.ok(art.hen(0, 0, 90).includes('#f9d58d') && !art.hen(0, 0, 90).includes('#e2694b'));
+  assert.ok(art.hen(0, 0, 90, false, true).includes('#e2694b') && !art.hen(0, 0, 90, false, true).includes('#f9d58d'));
+  assert.equal(SIZE_CAP.big, 104);
+  assert.ok(PEEK_SIZE.kat >= 0.4 && PEEK_SIZE.kat <= 0.5 && PEEK_SIZE.wolf === 1);
+  // the wolf: the goats' own, at the size of the goats' book (0.9), also where the wolf sits in the soup
+  for (const who of ['wolfblaast', 'wolfpan']) assert.match(ui, new RegExp(`who === '${who}'\\)[^\\n]*art\\.wolf\\([^\\n]*k: 0\\.9`), who);
+  // counted pigs (the last page, 8-10) are the three pigs at 104, never more or fewer than three
+  for (let seed = 1; seed <= 100; seed++) {
+    const q = makeBook({ book: 'biggetjes', tier: 't3', seed, lang: 'nl' }).at(-1);
+    assert.equal(q.kind, 'keer');
+    assert.equal(q.shown, 3);
+    assert.ok(q.size >= 100 && q.size <= 104, `pigs of ${q.size}`);
+  }
+  // the farm's cat, dog and duckling as the farm games draw them
+  const farm = readFileSync(new URL('../web/games/speelplek/farm-art.js', import.meta.url), 'utf8');
+  for (const a of ['kat', 'hond', 'eendje']) assert.match(farm, new RegExp(`^  ${a}: ${a}\\(\\),`, 'm'));
+  for (const a of ['kat', 'hond', 'eendje']) assert.ok(ui.includes(`farm('${a}', x, y,`), `castArt draws the farm's ${a}`);
+});
+
+test('the second shelf: the ruler measures the wolf on a ladder (a rung at every mark) and the wheat that grows (centimetres); Punt\'s stalk as it was', () => {
+  const pg = BOOKS.biggetjes.find((p) => p.climb === 'ladder');
+  assert.equal(pg.img, 'p-roof');
+  assert.ok(Array.isArray(pg.ladder) && pg.ladder.length === 2);
+  const field = BOOKS.rodekip.find((p) => p.climb === 'graan');
+  assert.equal(field.img, 'k-field');
+  assert.equal(field.q.t1.unit, undefined);
+  assert.deepEqual([field.q.t2.unit, field.q.t3.unit], ['cm', 'cm']);
+  assert.ok(field.wheat[0] < field.wheat[1] && field.wheat[1] < field.q.t1.box[0] - 60, 'the wheat stands left of the measuring pole');
+  for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 100; seed++) {
+    const w = makeBook({ book: 'rodekip', tier, seed, lang: 'nl' })[BOOKS.rodekip.indexOf(field)];
+    assert.equal(w.unit, tier === 't1' ? undefined : 'cm');
+    const l = makeBook({ book: 'biggetjes', tier, seed, lang: 'nl' })[BOOKS.biggetjes.indexOf(pg)];
+    // the wolf (140 high on this page, the house far away) stays inside the picture on the highest rung
+    const [, y, , h] = l.box;
+    assert.ok(y + h - l.at * (h / l.ticks) - 170 >= 0, `${tier} ${seed}: the wolf's ears leave the picture`);
+    assert.equal(l.unit, undefined);
+  }
+  assert.equal(BOOKS.bonen.find((p) => p.q.t1.kind === 'meten').climb, undefined);
+  const T = allStrings();
+  for (const l of LANGS) assert.match(T[l]['reis.unit.cm'], /\{n\}/, `${l}: centimetres`);
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /q\.unit === 'cm' \? 'reis\.unit\.cm' : 'reis\.unit\.meter'/);
+});
+
+test('the second shelf: a room\'s clock only goes on, also on the pages before, between and after the ones that ask it', () => {
+  for (const id of SHELF2) for (const tier of BOOK_TIERS) for (let seed = 1; seed <= 300; seed++) {
+    const qs = makeBook({ book: id, tier, seed, lang: 'nl' });
+    const times = qs.filter((q) => q.kind === 'klok').map((q) => q.time);
+    assert.ok(times.length >= 1 && times.length <= 2, `${id} ${tier}`);
+    if (times.length === 2) assert.ok(times[0] <= times[1], `${id} ${tier} ${seed}: ${times}`);
+  }
+  // each book's clocks hang in one room, which has a wall clock of its own, big enough to read
+  for (const [id, img] of [['biggetjes', 'p-inside'], ['rodekip', 'k-kitchen']]) {
+    for (const pg of BOOKS[id]) if (Object.values(pg.q).some((q) => q.kind === 'klok')) assert.equal(pg.img, img);
+    assert.ok(SCENES[img].rim && SCENES[img].clock[2] >= 90);
+  }
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  assert.match(ui, /n - 1 < at\[0\] \? \(asked\[0\] - 10 \+ 720\) % 720 : n - 1 > at\[at\.length - 1\] \? \(asked\[asked\.length - 1\] \+ 10\) % 720/, 'before the first asked page earlier, after the last later');
+});
+
+test('the second shelf, the stories: nobody is caught or eaten, the hen asks four times and shares at the end, every word to make is plain a-z and has its subject', () => {
+  const T = allStrings();
+  const nl = (k) => T.nl[`reis.boek.${k}`];
+  // De drie biggetjes: straw, sticks, bricks; the wolf blows, climbs and lands in the soup; the pigs live together
+  assert.deepEqual(BOOKS.biggetjes.map((pg) => pg.img), ['p-road', 'p-straw', 'p-sticks', 'p-brick', 'p-straw', 'p-sticks', 'p-inside', 'p-roof', 'p-inside', 'p-inside', 'p-inside']);
+  assert.match(nl('biggetjes.p2'), /stro/);
+  assert.match(nl('biggetjes.p3'), /takken/);
+  assert.match(nl('biggetjes.p4'), /stenen/);
+  assert.match(nl('biggetjes.p6'), /Pffff/);
+  assert.match(nl('biggetjes.p8'), /blijft staan/);
+  assert.match(nl('biggetjes.p8'), /schoorsteen/);
+  assert.match(nl('biggetjes.p10'), /Plons! Met de staart in de soep\. Au, warm!/);
+  assert.match(nl('biggetjes.p11'), /samen/);
+  for (let n = 1; n <= 11; n++) assert.doesNotMatch(nl(`biggetjes.p${n}`), /\b(eet de wolf|opgegeten|vangt|gevangen|dood|bijt)\b/i, `p${n}: nothing that frightens`);
+  assert.ok(BOOKS.biggetjes[9].cast.some((c) => c.startsWith('wolfpan@')), 'the wolf sits in the soup pot, whole');
+  // De kleine rode kip: "Wie helpt mij?" at sowing, mowing, the mill and baking, "Ik niet" each time; then kindly
+  for (const n of [2, 4, 5, 6]) {
+    assert.match(nl(`rodekip.p${n}`), /[Ww]ie helpt mij/, `p${n}`);
+    assert.equal(nl(`rodekip.p${n}`).match(/Ik niet/g).length, 3, `p${n}: Ik niet, three times`);
+  }
+  for (const [n, word] of [[2, 'zaaien'], [4, 'maaien'], [5, 'molen'], [6, 'bakken']]) assert.match(nl(`rodekip.p${n}`), new RegExp(word));
+  assert.match(nl('rodekip.p9'), /Wie de tafel dekt en straks afwast, eet gezellig mee/);
+  assert.match(nl('rodekip.p10'), /Samen/);
+  assert.equal(nl('rodekip.p11').match(/Ik!/g).length, 3, 'next time they all help');
+  assert.deepEqual(BOOKS.rodekip.map((pg) => pg.img), ['k-yard', 'k-field', 'k-field', 'k-field', 'k-mill', 'k-kitchen', 'k-kitchen', 'k-yard', 'k-kitchen', 'k-kitchen', 'k-field']);
+  // the same words for every age and at most about 140 characters of Dutch on a page
+  for (const id of SHELF2) for (const pg of BOOKS[id]) assert.ok(nl(`${id}.p${pg.key}`).length <= 142, `${id} p${pg.key}: ${nl(`${id}.p${pg.key}`).length} characters`);
+  for (const id of SHELF2) for (const l of LANGS) for (const k of ['title', 'blurb', 'end']) assert.ok(T[l][`reis.boek.${id}.${k}`], `${l} ${id} ${k}`);
+  // the words to make: plain a-z in Dutch and English, each with a picture of its own
+  const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
+  const words = new Set(SHELF2.flatMap((id) => BOOKS[id].flatMap((pg) => BOOK_TIERS.map((tier) => pg.q[tier].word).filter(Boolean))));
+  assert.deepEqual([...words].sort(), ['brood', 'huis', 'huisje', 'meel', 'molen', 'pan', 'soep', 'staart', 'stro', 'tafel']);
+  for (const w of words) {
+    for (const l of SPELL_LANGS) assert.match(T[l][`reis.boek.word.${w}`], /^[a-z]{3,7}$/, `${l} ${w}`);
+    assert.ok(typeof art.WORD_ART[w] === 'function' || new RegExp(`^    ${w}: \\(\\) =>`, 'm').test(ui), `no picture for the word ${w}`);
+  }
+  // no pronoun for anyone and nothing that hurries, in Dutch and English, in every line of the two books
+  for (const [k, v] of Object.entries(T.nl)) if (/^reis\.boek\.(biggetjes|rodekip)\./.test(k)) assert.doesNotMatch(v, /\b(hij|zij|haar|hem|snel|vlug|haast|gauw|fout)\b/i, `nl ${k}`);
+  for (const [k, v] of Object.entries(T.en)) if (/^reis\.boek\.(biggetjes|rodekip)\./.test(k)) assert.doesNotMatch(v, /\b(he|she|his|her|him|hers|quick|quickly|fast|hurry|hurries|rush|wrong)\b/i, `en ${k}`);
+  // German never the formal Sie; French a non-breaking space before ? ! : ; and the curly apostrophe
+  for (const [k, v] of Object.entries(T.de)) if (/^reis\.boek\.(biggetjes|rodekip)\./.test(k)) assert.doesNotMatch(v, /\b(Sie|Ihnen|Ihr|Ihre)\b/, `de ${k}`);
+  for (const [k, v] of Object.entries(T.fr)) if (/^reis\.boek\.(biggetjes|rodekip)\./.test(k)) {
+    assert.doesNotMatch(v, /[^\u00a0\u202f][?!:;]/, `fr ${k}: ${v}`);
+    assert.doesNotMatch(v, /'/, `fr ${k}: a straight apostrophe`);
+  }
+});
+
+test('the second shelf: the style bible, the prompts and the how-to know the new books', () => {
+  const bible = readFileSync(new URL('../docs/reference/reis-boek-style.md', import.meta.url), 'utf8');
+  for (const word of ['De drie biggetjes', 'De kleine rode kip', 'p-brick', 'k-kitchen', '104', 'canon-brickhouse', 'canon-henfarm']) assert.ok(bible.includes(word), `the style bible does not say ${word}`);
+  const prompts = readFileSync(new URL('../tools/reis-boek-prompts.txt', import.meta.url), 'utf8');
+  for (const canon of ['canon-strawhouse', 'canon-stickhouse', 'canon-brickhouse', 'canon-henfarm']) assert.match(prompts, new RegExp(`^${canon}: `, 'm'));
+  const sw = readFileSync(new URL('../web/sw.js', import.meta.url), 'utf8');
+  for (const id of SHELF2) for (const img of new Set([COVERS[id].img, ENDS[id].img, ...BOOKS[id].map((pg) => pg.img)])) assert.ok(sw.includes(`games/reis/boek/${img}.webp`), `${img}.webp is not in the service worker's list`);
+  // the voice packs do not read the second shelf yet (the device's voice does, while it is 'test')
+  const plan = readFileSync(new URL('../tools/voorlezen/plan.mjs', import.meta.url), 'utf8');
+  assert.match(plan, /reis\\\.boek\\\.\(biggetjes\|rodekip\)\\\./);
 });

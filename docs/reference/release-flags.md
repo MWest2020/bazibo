@@ -729,6 +729,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   bonenstaak), a painted page each with the story and one question about its picture
   ([Verhaalreis](../games/reis.md#the-picture-books-flag-reis-boek-28-dec-2026)). Off: the map stories. Marked on
   acceptance on the menu. Smoke part `reis-boek`.
+  `'test'` since 29 Dec 2026: `'reis-boek-2'`, two more picture books on Verhaalreis's shelf (Mark's mail of 28 Dec 2026,
+  19:24: "Also, more stories would be fucking awesome."): De drie biggetjes and De kleine rode kip, 11 pages each, both
+  in the full version ([Verhaalreis](../games/reis.md#the-second-shelf-flag-reis-boek-2-29-dec-2026)). A part of
+  `'reis-boek'`: a book names its flag in `BOOK_FLAGS` (`boek.js`), the shelf lists and opens only the books that are
+  shown. Off: the shelf is the two books of `'reis-boek'`, nothing else changes. Marked on acceptance on the two
+  books' headings. Smoke part `reis-boek`.
   `'test'` since 27 Dec 2026: `'reis-terug'`, Verhaalreis's fourth story De bonenstaak: terug naar beneden (Punt jumps down
   while the friendly giant plays tag, always three stones behind, never closer; full version; [Verhaalreis](../games/reis.md)).
   Off: no such story in the menu, no way to start it. Marked on acceptance on its menu heading. Smoke part `reis_flow`.
@@ -825,6 +831,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 | --- | --- |
 | (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026), `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `reis-boek` | Verhaalreis's menu (the shelf of picture books) |
+| `reis-boek-2` | Verhaalreis's shelf: the headings of De drie biggetjes and De kleine rode kip |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |
 | `eieren-wissel` | Eieren rapen's menu: the Wissel line and its rounds |
 | `eieren-cijfers` | Eieren rapen's menu: the counting line (4-5 jaar · Eieren tellen) and its rounds t3c-1 to t3c-6 |

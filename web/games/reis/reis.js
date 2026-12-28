@@ -15,7 +15,7 @@ import { STORIES, STORY_IDS, BEATS, lineKey, waitKey, startKey, giantPoint } fro
 import { mapSvg, heroSvg, facing, endSvg, howSvg, countThingSvg, colouredSvg, shapeSvg, dotsSvg, blobSvg, tenFrameSvg, sizeSvg } from './art.js';
 import { isOn, markTest } from '../../js/release.js';
 import { createBoek } from './boek-ui.js';
-import { BOOK_IDS } from './boek.js';
+import { BOOK_IDS, BOOK_FLAGS, COVERS } from './boek.js';
 import { phrase } from '../klok/time.js';
 import { clockSvg } from '../klok/art.js';
 import * as store from '../../js/storage.js';
@@ -74,12 +74,15 @@ export function createReis(shell) {
   // ---------- menu ----------
 
   // the picture books (release flag 'reis-boek', Mark's mail of 28 Dec 2026, 09:30): the shelf replaces the map stories
-  const boek = createBoek(shell, { onLeave: () => shell.show('reis-menu'), locked: (book) => meta.isLocked({ story: book }, shell.unlock.owned), offer: () => offer() });
+  /** The books on the shelf now: a book with a release flag of its own only while it is on (De drie biggetjes and De kleine rode kip, 'reis-boek-2'). */
+  const shownBooks = () => BOOK_IDS.filter((book) => !BOOK_FLAGS[book] || isOn(BOOK_FLAGS[book]));
+  const boek = createBoek(shell, { onLeave: () => shell.show('reis-menu'), locked: (book) => meta.isLocked({ story: book }, shell.unlock.owned), offer: () => offer(), shown: (book) => shownBooks().includes(book) });
   function renderBooks(box) {
     const got = stars();
-    for (const book of BOOK_IDS) {
-      const head = menuHead(t(`reis.boek.${book}.title`), { art: `<img class="rb-cover" src="games/reis/boek/${book === 'geitjes' ? 'g' : 'b'}-cover.webp" alt="">`, sub: t(`reis.boek.${book}.blurb`), cls: 'rs-head' });
+    for (const book of shownBooks()) {
+      const head = menuHead(t(`reis.boek.${book}.title`), { art: `<img class="rb-cover" src="games/reis/boek/${COVERS[book].img}.webp" alt="">`, sub: t(`reis.boek.${book}.blurb`), cls: 'rs-head' });
       head.dataset.book = book;
+      markTest(head, BOOK_FLAGS[book]); // acceptance only: the red mark on a book whose own flag is 'test' (no flag: no mark of its own)
       box.appendChild(head);
       const grid = document.createElement('div');
       grid.className = 'level-grid rs-grid';

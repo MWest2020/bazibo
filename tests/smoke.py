@@ -37957,7 +37957,7 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
     if shots:
         page.screenshot(path=str(SHOTS / f"{shots}-p00.png"))
     page.locator("#rb-options .rb-start").tap()
-    total = {"geitjes": 11, "bonen": 11}[book]
+    total = page.evaluate("(async () => (await import('./games/reis/boek.js')).PAGE_COUNT)()")[book]  # every book says how many pages it has
     for n in range(1, total + 1):
         rb_wait(page, f"window.__bubbels.reis.boek.state().page === {n} && !window.__bubbels.reis.boek.state().turning", f"{label} p{n}", problems)
         page.wait_for_timeout(500)  # the page has turned in
@@ -38024,7 +38024,11 @@ def reis_boek_flow(browser, base, problems):
     cover by real taps to the end card (two wrong choices on page 1: greyed, the page staying, the right one glowing;
     stars saved); the full version: every book at every age to its end card, every page saved (shots/reis-boek-*);
     English (spelling) and German (the other question); axe on the menu, a page and the end card; 320x568 and 844x390
-    with the picture and every choice on screen, the places 44 px or more, no sideways scroll; reduced motion."""
+    with the picture and every choice on screen, the places 44 px or more, no sideways scroll; reduced motion.
+    The second shelf ('reis-boek-2', Mark's mail of 28 Dec 2026, 19:24: "Also, more stories would be fucking awesome."):
+    with that flag off the shelf is exactly the two books above and a hidden book does not open; on: four books, the two
+    new ones locked in the fold; the full version: De drie biggetjes and De kleine rode kip at every age by real taps
+    to their end cards (shots/reis-boek-*), English and German, and their busiest pages at 320x568 and 844x390."""
     label = "reis-boek"
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-boek": False})
     page.locator("#tile-reis").tap()
@@ -38032,12 +38036,19 @@ def reis_boek_flow(browser, base, problems):
     if page.locator("#reis-menu .level-cell[data-round^='boek-']").count():
         problems.append(f"{label}: the books while the flag is off")
     ctx.close()
-    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-boek": True})
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-boek": True, "reis-boek-2": False})
     page.locator("#tile-reis").tap()
     page.wait_for_timeout(300)
     rounds = page.eval_on_selector_all("#reis-menu .level-cell", "els => els.map((e) => e.dataset.round)")
     if rounds != [f"boek-{b}-{t}" for b in ("geitjes", "bonen") for t in ("t1", "t2", "t3")]:
         problems.append(f"{label}: the menu {rounds}")
+    # the second shelf's flag is off: two books exactly, no third heading, and a hidden book does not open
+    if page.locator("#reis-menu .rs-head").count() != 2 or page.locator("#reis-menu [data-book='biggetjes'], #reis-menu [data-book='rodekip']").count():
+        problems.append(f"{label}: books of the second shelf on the shelf while 'reis-boek-2' is off")
+    rb_hook(page, "open('biggetjes', 't1', 3)")
+    page.wait_for_timeout(250)
+    if where(page)[0] != "reis-menu":
+        problems.append(f"{label}: a book whose flag is off opens ({where(page)})")
     page.screenshot(path=str(SHOTS / "reis-boek-menu-390x844.png"), full_page=True)
     vm_axe(page, "reis-boek-menu", problems)
     locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
@@ -38100,6 +38111,48 @@ def reis_boek_flow(browser, base, problems):
         problems.append(f"{label} reduced motion: something moves")
     bz_done(label + " reduced motion", page, errors, foreign, problems)
     ctx.close()
+    # ---------- the second shelf ('reis-boek-2') ----------
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-boek": True, "reis-boek-2": True})
+    page.locator("#tile-reis").tap()
+    page.wait_for_timeout(300)
+    rounds = page.eval_on_selector_all("#reis-menu .level-cell", "els => els.map((e) => e.dataset.round)")
+    if rounds != [f"boek-{b}-{t}" for b in ("geitjes", "bonen", "biggetjes", "rodekip") for t in ("t1", "t2", "t3")]:
+        problems.append(f"{label} shelf 2: the menu {rounds}")
+    heads = page.eval_on_selector_all("#reis-menu .rs-head", "els => els.map((e) => [e.dataset.book, e.querySelector('img.rb-cover').getAttribute('src'), e.querySelector('img.rb-cover').naturalWidth > 0])")
+    if heads != [["geitjes", "games/reis/boek/g-cover.webp", True], ["bonen", "games/reis/boek/b-cover.webp", True], ["biggetjes", "games/reis/boek/p-cover.webp", True], ["rodekip", "games/reis/boek/k-cover.webp", True]]:
+        problems.append(f"{label} shelf 2: the covers on the shelf {heads}")
+    locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 9 or not all(locked):
+        problems.append(f"{label} shelf 2: only the goats are free; locked {locked}")
+    page.screenshot(path=str(SHOTS / "reis-boek-menu-2-390x844.png"), full_page=True)
+    vm_axe(page, "reis-boek-menu-2", problems)
+    bz_done(label + " shelf 2", page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True, "reis-boek": True, "reis-boek-2": True})
+    for book in ("biggetjes", "rodekip"):
+        for tier in ("t1", "t2", "t3"):
+            rb_hook(page, f"open('{book}', '{tier}', 7)")
+            page.wait_for_timeout(300)
+            if where(page) != ["reis-boek", False]:
+                problems.append(f"{label} shelf 2: {book} opens on {where(page)}")
+                continue
+            rb_read(page, f"{label} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{book}-{tier}", wrong_at=(3, 8) if tier == "t1" else (), spell_wrong_at=(2, 6, 9, 10) if tier == "t2" else ())
+            if tier == "t3":
+                vm_axe(page, f"reis-boek-{book}-end", problems)
+            if rs_hook(page, "stars()").get(f"boek-{book}-{tier}") is None:
+                problems.append(f"{label} shelf 2: {book}-{tier} saved no stars: {rs_hook(page, 'stars()')}")
+            if where(page)[1]:
+                page.click("#ov-buttons button >> nth=1")
+                page.wait_for_timeout(200)
+    bz_done(label + " shelf 2 full", page, errors, foreign, problems)
+    ctx.close()
+    for lang, book, tier in (("en", "biggetjes", "t3"), ("en", "rodekip", "t2"), ("de", "biggetjes", "t2"), ("de", "rodekip", "t3")):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, lang=lang, csp=True, owned=True, release={"reis": True, "reis-boek": True, "reis-boek-2": True, "taal-de": True})
+        rb_hook(page, f"open('{book}', '{tier}', 11)")
+        page.wait_for_timeout(300)
+        rb_read(page, f"{label} {lang} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{lang}-{book}-{tier}")
+        bz_done(f"{label} shelf 2 {lang}", page, errors, foreign, problems)
+        ctx.close()
     for lang, book, tier in (("en", "bonen", "t3"), ("de", "geitjes", "t2")):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, lang=lang, csp=True, owned=True, release={"reis": True, "reis-boek": True, "taal-de": True})
         rb_hook(page, f"open('{book}', '{tier}', 11)")
@@ -38108,11 +38161,14 @@ def reis_boek_flow(browser, base, problems):
         bz_done(f"{label} {lang}", page, errors, foreign, problems)
         ctx.close()
     for (w, h) in ((320, 568), (844, 390)):
-        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-boek": True})
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-boek": True, "reis-boek-2": True})
         # also the longest word to spell (kasteel: nine tiles), the youngest's clock faces, the cover (page 0) and the
         # pages with the most words (the goats' pages 7 and 10, the beanstalk's 3 and 9)
         for book, tier, at, n in (("bonen", "t2", "b-clouds", 7), ("geitjes", "t1", "g-door", 3), ("geitjes", "t2", "g-kitchen", 5), ("bonen", "t3", "b-home", 11), ("bonen", "t3", "b-waydown", 10), ("geitjes", "t1", "g-room", 2), ("geitjes", "t3", "g-cover", 0),
-                                  ("geitjes", "t1", "g-room-7", 7), ("geitjes", "t3", "g-tree", 10), ("bonen", "t2", "b-home-3", 3), ("bonen", "t1", "b-giantroom", 9), ("geitjes", "t3", "g-well", 11)):
+                                  ("geitjes", "t1", "g-room-7", 7), ("geitjes", "t3", "g-tree", 10), ("bonen", "t2", "b-home-3", 3), ("bonen", "t1", "b-giantroom", 9), ("geitjes", "t3", "g-well", 11),
+                                  # the second shelf: its covers, a seek page each, the ladder and the wheat with their ruler, the longest words to make (staart, molen), the youngest's clock faces and the pages with the most words
+                                  ("biggetjes", "t1", "p-cover", 0), ("rodekip", "t3", "k-cover", 0), ("biggetjes", "t2", "p-straw", 5), ("rodekip", "t1", "k-field", 2), ("biggetjes", "t3", "p-roof", 8), ("rodekip", "t2", "k-field-3", 3), ("biggetjes", "t3", "p-inside-10", 10),
+                                  ("rodekip", "t3", "k-kitchen-6", 6), ("biggetjes", "t1", "p-inside-7", 7), ("rodekip", "t1", "k-kitchen-10", 10), ("biggetjes", "t3", "p-brick", 4), ("rodekip", "t2", "k-yard-8", 8), ("rodekip", "t1", "k-mill", 5)):
             rb_hook(page, f"open('{book}', '{tier}', 3)")
             page.wait_for_timeout(300)
             page.evaluate(f"window.__bubbels.reis.boek.go({n})")
