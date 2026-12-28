@@ -18,6 +18,8 @@ test('MainActivity handles a renderer that is gone, behind its flag and Renderer
   assert.match(main, /!RECOVERY\.allow\(SystemClock\.elapsedRealtime\(\)\)\) \{[^}]*return false;/, 'past the limit: crash as before');
   assert.match(main, /removeView\(view\);\s*recreate\(\);\s*return true;/, 'the dead WebView off the screen, a fresh activity');
   assert.doesNotMatch(main, /\.reload\(\)|loadUrl\(/, 'never a reload of the dead WebView');
+  assert.match(main, /if \(!seen && !isFinishing\(\) && !isDestroyed\(\)\) \{[^}]*recreateOnStart = true;\s*return true;/, 'in the background: the fresh start waits');
+  assert.match(main, /public void onStart\(\) \{\s*super\.onStart\(\);\s*if \(recreateOnStart\) \{\s*recreateOnStart = false;\s*recreate\(\);/);
 });
 
 test('the flag is a resource, on, and nothing else in the app reads it', () => {
