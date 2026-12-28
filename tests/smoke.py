@@ -38058,7 +38058,7 @@ def reis_boek_flow(browser, base, problems):
     page.locator("#rb-options .rb-start").tap()
     page.wait_for_timeout(900)
     vm_axe(page, "reis-boek-page", problems)
-    if "moeder geit" not in page.inner_text("#rb-text") or "geitjes" not in page.inner_text("#rb-q"):
+    if "moeder geit" not in page.inner_text("#rb-text") or "kippen" not in page.inner_text("#rb-q"):
         problems.append(f"{label}: page 1 {page.inner_text('#rb-text')!r} / {page.inner_text('#rb-q')!r}")
     # back to the menu, open again: a new cover
     page.click("#reis-boek-back")

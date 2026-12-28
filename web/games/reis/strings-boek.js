@@ -7,7 +7,7 @@ import { addStrings } from '../../js/i18n.js';
 addStrings({
   nl: {
     'reis.boek.geitjes.p1': 'Er was eens een moeder geit met zeven geitjes. Ze woonden samen in een huisje bij de wei.',
-    'reis.boek.geitjes.p1.t1': 'Hoeveel geitjes spelen er in de wei?',
+    'reis.boek.geitjes.p1.t1': 'Hoeveel kippen scharrelen er in de wei?',
     'reis.boek.geitjes.p1.t2': 'Hoeveel geitjes en kippen zie je samen?',
     'reis.boek.geitjes.p1.t3': 'De kippen staan in rijtjes. Hoeveel kippen zijn er?',
     'reis.boek.geitjes.p2': 'Op een dag moet moeder geit naar de markt. Doe de deur voor niemand open, zegt ze. Anders komt de wolf binnen!',
@@ -137,7 +137,7 @@ addStrings({
   },
   en: {
     'reis.boek.geitjes.p1': 'Once upon a time, there was a mother goat with seven little goats. They lived together in a little house by the meadow.',
-    'reis.boek.geitjes.p1.t1': 'How many little goats are playing in the meadow?',
+    'reis.boek.geitjes.p1.t1': 'How many hens are in the meadow?',
     'reis.boek.geitjes.p1.t2': 'How many little goats and chickens can you see altogether?',
     'reis.boek.geitjes.p1.t3': 'The chickens are in rows. How many chickens are there?',
     'reis.boek.geitjes.p2': 'One day, Mother Goat has to go to the market. Do not open the door to anyone, says Mother Goat. Or the wolf will come in!',
@@ -267,7 +267,7 @@ addStrings({
   },
   de: {
     'reis.boek.geitjes.p1': 'Es war einmal eine Ziegenmama mit sieben Geißlein. Zusammen wohnten alle in einem Häuschen an der Wiese.',
-    'reis.boek.geitjes.p1.t1': 'Wie viele Geißlein spielen auf der Wiese?',
+    'reis.boek.geitjes.p1.t1': 'Wie viele Hühner sind auf der Wiese?',
     'reis.boek.geitjes.p1.t2': 'Wie viele Geißlein und Hühner siehst du zusammen?',
     'reis.boek.geitjes.p1.t3': 'Die Hühner stehen in Reihen. Wie viele Hühner sind es?',
     'reis.boek.geitjes.p2': 'Eines Tages muss die Ziegenmama auf den Markt. Macht niemandem die Tür auf, sagt sie. Sonst kommt der Wolf herein!',
@@ -397,7 +397,7 @@ addStrings({
   },
   fr: {
     'reis.boek.geitjes.p1': 'Il était une fois une maman chèvre avec sept chevreaux. Ils vivaient ensemble dans une petite maison près du pré.',
-    'reis.boek.geitjes.p1.t1': 'Combien de chevreaux jouent dans le pré ?',
+    'reis.boek.geitjes.p1.t1': 'Combien de poules y a-t-il dans le pré ?',
     'reis.boek.geitjes.p1.t2': 'Combien de chevreaux et de poules vois-tu en tout ?',
     'reis.boek.geitjes.p1.t3': 'Les poules sont en rangées. Combien y a-t-il de poules ?',
     'reis.boek.geitjes.p2': 'Un jour, maman chèvre doit aller au marché. N’ouvrez la porte à personne, dit-elle. Sinon, le loup va entrer !',
@@ -527,7 +527,7 @@ addStrings({
   },
   es: {
     'reis.boek.geitjes.p1': 'Érase una vez una mamá cabra con siete cabritillos. Vivían juntos en una casita junto al prado.',
-    'reis.boek.geitjes.p1.t1': '¿Cuántos cabritillos juegan en el prado?',
+    'reis.boek.geitjes.p1.t1': '¿Cuántas gallinas hay en el prado?',
     'reis.boek.geitjes.p1.t2': '¿Cuántos cabritillos y gallinas ves en total?',
     'reis.boek.geitjes.p1.t3': 'Las gallinas están en filas. ¿Cuántas gallinas hay?',
     'reis.boek.geitjes.p2': 'Un día, mamá cabra tiene que ir al mercado. No abráis la puerta a nadie, les dice. ¡Si no, entrará el lobo!',
@@ -657,7 +657,7 @@ addStrings({
   },
   cs: {
     'reis.boek.geitjes.p1': 'Byla jednou jedna maminka koza se sedmi kůzlátky. Bydleli spolu v domečku u louky.',
-    'reis.boek.geitjes.p1.t1': 'Kolik kůzlátek si hraje na louce?',
+    'reis.boek.geitjes.p1.t1': 'Kolik slepic je na louce?',
     'reis.boek.geitjes.p1.t2': 'Kolik kůzlátek a slepic vidíš dohromady?',
     'reis.boek.geitjes.p1.t3': 'Slepice stojí v řadách. Kolik je tam slepic?',
     'reis.boek.geitjes.p2': 'Jednoho dne musí maminka koza na trh. Nikomu neotvírejte dveře, říká. Jinak vleze dovnitř vlk!',
@@ -787,7 +787,7 @@ addStrings({
   },
   sv: {
     'reis.boek.geitjes.p1': 'Det var en gång en getmamma med sju killingar. De bodde tillsammans i ett litet hus vid ängen.',
-    'reis.boek.geitjes.p1.t1': 'Hur många killingar leker på ängen?',
+    'reis.boek.geitjes.p1.t1': 'Hur många hönor är på ängen?',
     'reis.boek.geitjes.p1.t2': 'Hur många killingar och hönor ser du tillsammans?',
     'reis.boek.geitjes.p1.t3': 'Hönorna står i rader. Hur många hönor är det?',
     'reis.boek.geitjes.p2': 'En dag måste getmamman gå till marknaden. Öppna inte dörren för någon, säger hon. Annars kommer vargen in!',
@@ -917,7 +917,7 @@ addStrings({
   },
   tr: {
     'reis.boek.geitjes.p1': 'Bir varmış bir yokmuş, bir anne keçi ile yedi yavru keçi varmış. Çayırın yanındaki küçük bir evde birlikte yaşarlarmış.',
-    'reis.boek.geitjes.p1.t1': 'Çayırda kaç yavru keçi oynuyor?',
+    'reis.boek.geitjes.p1.t1': 'Çayırda kaç tavuk var?',
     'reis.boek.geitjes.p1.t2': 'Yavru keçiler ve tavuklar, hepsi birlikte kaç tane?',
     'reis.boek.geitjes.p1.t3': 'Tavuklar sıra sıra dizilmiş. Kaç tavuk var?',
     'reis.boek.geitjes.p2': 'Bir gün anne keçinin pazara gitmesi gerekiyor. Kapıyı kimseye açmayın, diyor. Yoksa kurt içeri girer!',

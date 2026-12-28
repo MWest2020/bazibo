@@ -79,7 +79,8 @@ const DANCE = area(200, 585, 500, 160); // in front of the house, left of the we
 const HIDE = area(170, 610, 460, 130);
 const SEVEN = (y) => ['geitje0@300', 'geitje1@395', 'geitje2@490', 'geitje3@585', 'geitje4@680', 'geitje5@775', 'geitje6@870'].map((c) => `${c},${y}`);
 const GEITJES = Object.freeze([
-  page('g-meadow', { t1: tel('geitje', 3, 7, GRASS), t2: som(['geitje', 'kip'], [3, 7], [2, 5], GRASS), t3: rijen('kip', [2, 3], [3, 6], GRASS) }, { key: 1, cast: ['moeder@150,705'], castBy: { t3: SEVEN(532) } }),
+  // the story says seven kids, so the picture has seven at every age: the youngest count the hens
+  page('g-meadow', { t1: tel('kip', 2, 6, GRASS), t2: som(['geitje', 'kip'], [7, 7], [2, 5], area(250, 520, 730, 215)), t3: rijen('kip', [2, 3], [3, 6], GRASS) }, { key: 1, cast: ['moeder@150,705'], castBy: { t1: SEVEN(532), t3: SEVEN(532) } }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 2, clock: true, cast: ['geitje0@372,722', 'moeder@505,728', 'geitje3@650,726'] }),
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 3 }),
   page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 5, 8, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 5], area(250, 330, 510, 165)) }, { key: 4, floor: 512, cast: ['wolfraam@118,748'] }),
@@ -102,7 +103,7 @@ const NEST = area(690, 626, 250, 100); // the hen's nest on the giant's floor
 const BONEN = Object.freeze([
   page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: tel('sla', 5, 10, BED), t3: rijen('sla', [2, 2], [3, 5], BED) }, { key: 1, cast: ['koe@825,744', 'punt@500,734', 'moederpunt@625,740'] }),
   page('b-market', { t1: tel('boon', 3, 6, MARKET), t2: tel('boon', 6, 10, MARKET), t3: rijen('boon', [2, 2], [3, 5], MARKET) }, { key: 2, floor: 580, cast: ['koopman@500,472', 'punt@150,735', 'koe@825,744'] }),
-  page('b-home', { t1: tel('munt1', 1, 3, PURSE), t2: geld([1, 1, 2], 2, 3, PURSE), t3: geld([1, 1, 2], 3, 4, PURSE) }, { key: 3, floor: 538, cast: ['bonen@690,538', 'puntsip@120,738', 'moederboos@885,742'] }),
+  page('b-home', { t1: tel('munt1', 1, 3, PURSE), t2: geld([1, 1, 2], 2, 3, PURSE), t3: geld([1, 1, 2], 3, 4, PURSE) }, { key: 3, floor: 528, cast: ['bonen@690,528', 'puntsip@120,738', 'moederboos@885,742'] }),
   page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 4, cast: ['moederraam@292,372'] }),
   page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(50, 30, 480, 210)), t3: rijen('vogel', [2, 2], [3, 5], area(50, 30, 480, 210)) }, { key: 5, cast: ['punt@430,742'] }),
   page('b-climb', { t1: meten(1, 2, 6, area(900, 50, 40, 640)), t2: meten(2, 2, 6, area(900, 50, 40, 640)), t3: meten(5, 3, 9, area(900, 50, 40, 640)) }, { key: 6 }),
@@ -110,7 +111,7 @@ const BONEN = Object.freeze([
   page('b-giantroom', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 8, clock: true, cast: ['reusslaap@334,593', 'kip@640,744', 'puntklein@760,744'] }),
   page('b-giantroom', { t1: tel('ei', 2, 5, NEST), t2: tel('ei', 5, 9, NEST), t3: rijen('ei', [2, 2], [3, 5], NEST) }, { key: 9, floor: 726, cast: ['reuswakker@334,593', 'nest@815,724', 'puntklein@470,744', 'kip@590,746'] }),
   page('b-waydown', { t1: letter('reus', tel('vogel', 2, 5, area(60, 500, 880, 150))), t2: spel('reus', tel('vogel', 3, 8, area(60, 500, 880, 150))), t3: spel('kasteel', tel('vogel', 4, 10, area(60, 500, 880, 150))) }, { key: 10, cast: ['puntstaak@505,455', 'reus@790,215'] }),
-  page('b-home', { t1: tel('ei', 1, 3, TOP), t2: geld([2], 5, 7, TOP), t3: geld([2, 2, 1], 8, 9, TOP) }, { key: 11, floor: 538, cast: ['punt@120,738', 'kip@300,744', 'moederpunt@885,742'] }),
+  page('b-home', { t1: tel('ei', 1, 3, TOP), t2: geld([2], 5, 7, TOP), t3: geld([2, 2, 1], 8, 9, TOP) }, { key: 11, floor: 528, cast: ['punt@120,738', 'kip@300,744', 'moederpunt@885,742'] }),
 ]);
 
 export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN });
