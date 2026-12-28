@@ -135,7 +135,7 @@ addStrings({
     'geluiden.the.kat': 'cat',
   },
   de: {
-    'games.geluiden': 'Bauernhofgeräusche',
+    'games.geluiden': 'Bauernhof­geräusche', // a soft hyphen: the tile breaks the long word (smoke deutsch_layouts), as Bewegungs­disco
     'geluiden.menu': 'Bauernhofgeräusche',
     'geluiden.tier.t1': 'Drei Tiere',
     'geluiden.tier.t2': 'Vier Tiere',

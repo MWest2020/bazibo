@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-1fe3b54d24';
+const VERSION = 'bubbels-09a9e107b7';
 const ASSETS = [
   './',
   'index.html',
@@ -695,7 +695,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '597385873b6ce1b6',
+  'js/release.js': '10e829bbe2745032',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1312,7 +1312,7 @@ const HASHES = {
   'games/geluiden/sounds/paard.mp3': '89d00ef7ff40f4b1',
   'games/geluiden/sounds/hond.mp3': 'b67615deff11be62',
   'games/geluiden/sounds/kat.mp3': 'a9ff04216e6f2a61',
-  'games/geluiden/strings.js': '918cdfa5a7442a88',
+  'games/geluiden/strings.js': '7401a1099b2d016f',
   'games/schenken/art.js': '4cb6da64acbe8c43',
   'games/schenken/levels.js': '539732fe1c74b0e1',
   'games/schenken/meta.js': '0e498adab1f6a4b2',
@@ -1335,7 +1335,7 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': '7292bbd9d793d014',
+  'sitemap.xml': '45e3aecc0bcafa13',
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',
