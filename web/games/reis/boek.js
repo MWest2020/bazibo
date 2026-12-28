@@ -57,14 +57,14 @@ const GEITJES = Object.freeze([
 // ---------- Punt en de bonenstaak (the English folk tale, Jack and the Beanstalk, with Punt) ----------
 const BONEN = Object.freeze([
   page('b-garden', { t1: tel('vogel', 2, 6, area(300, 40, 640, 140)), t2: geld([1, 2], 2, 5, area(195, 330, 130, 200)), t3: geld([1, 2, 5], 3, 5, area(195, 330, 130, 200)) }, { cast: ['punt@470,720', 'koe@760,640'] }),
-  page('b-market', { t1: tel('boon', 3, 6, area(330, 470, 360, 60)), t2: som(['boon', 'boon'], [2, 6], [2, 6], area(300, 450, 420, 80)), t3: rijen('boon', [2, 3], [3, 6], area(310, 420, 400, 110)) }, { cast: ['punt@140,700', 'koe@860,690'] }),
+  page('b-market', { t1: tel('boon', 3, 6, area(330, 510, 360, 50)), t2: som(['boon', 'boon'], [2, 5], [2, 5], area(300, 470, 420, 90)), t3: rijen('boon', [2, 3], [3, 6], area(310, 450, 400, 110)) }, { cast: ['punt@140,700', 'koe@860,690'] }),
   page('b-window', { t1: letter('boon', tel('boon', 2, 5, area(300, 570, 560, 100))), t2: spel('boon', tel('boon', 3, 8, area(300, 570, 560, 100))), t3: spel('bonen', tel('boon', 4, 9, area(300, 570, 560, 100))) }),
   page('b-night', { t1: klok('t1', 0, 0, 0), t2: klok('t2', 0, 0, 0), t3: klok('t4', 0, 0, 0) }, { clock: true }),
   page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(80, 40, 840, 170)), t3: rijen('vogel', [2, 3], [3, 6], area(80, 40, 840, 170)) }, { cast: ['punt@450,720'] }),
   page('b-climb', { t1: meten(1, 2, 6, area(900, 50, 40, 640)), t2: meten(2, 2, 6, area(900, 50, 40, 640)), t3: meten(5, 3, 9, area(900, 50, 40, 640)) }),
   page('b-clouds', { t1: zoek('kip', 3), t2: zoek('kip', 4), t3: zoek('kip', 4) }),
-  page('b-hall', { t1: tel('munt', 3, 7, area(200, 470, 480, 110)), t2: geld([1, 2], 4, 7, area(200, 470, 480, 110)), t3: geld([1, 2, 5], 5, 8, area(200, 470, 480, 110)) }, { cast: ['punt@880,720'] }),
-  page('b-henroom', { t1: tel('ei', 2, 6, area(500, 420, 460, 80)), t2: som(['ei', 'ei'], [2, 4], [2, 4], area(500, 400, 460, 110)), t3: rijen('ei', [2, 2], [3, 6], area(500, 380, 460, 130)) }, { cast: ['kip@280,690'] }),
+  page('b-hall', { t1: tel('munt', 3, 7, area(200, 410, 480, 90)), t2: geld([1, 2], 4, 7, area(200, 410, 480, 90)), t3: geld([1, 2, 5], 5, 8, area(200, 410, 480, 90)) }, { cast: ['punt@880,720'] }),
+  page('b-henroom', { t1: tel('ei', 2, 6, area(500, 475, 460, 60)), t2: som(['ei', 'ei'], [2, 4], [2, 4], area(500, 455, 460, 90)), t3: rijen('ei', [2, 2], [3, 6], area(500, 420, 460, 120)) }, { cast: ['kip@280,690'] }),
   page('b-giantroom', { t1: klok('t1', 0, 0, 0), t2: klok('t2', 0, 0, 0), t3: klok('t4', 0, 0, 0) }, { clock: true, cast: ['reusslaap@-30,455'] }),
   page('b-waydown', { t1: letter('reus', tel('vogel', 2, 5, area(80, 40, 840, 170))), t2: spel('reus', tel('vogel', 3, 8, area(80, 40, 840, 170))), t3: spel('kasteel', tel('vogel', 4, 10, area(80, 40, 840, 170))) }, { cast: ['punt@500,470', 'reus@113,0'] }),
   page('b-home', { t1: tel('ei', 1, 3, area(240, 440, 520, 80)), t2: som(['ei', 'munt'], [1, 3], [3, 6], area(240, 430, 560, 100)), t3: geld([1, 2, 5], 5, 7, area(240, 430, 560, 100)) }, { cast: ['punt@130,730'] }),

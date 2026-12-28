@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-d0f1d85d21';
+const VERSION = 'bubbels-4849aa081a';
 const ASSETS = [
   './',
   'index.html',
@@ -802,7 +802,7 @@ const HASHES = {
   'games/reis/rules.js': 'd460788c4d14b4e6',
   'games/reis/stories.js': 'af593203fb3bbde4',
   'games/reis/strings.js': '51046fec965e9152',
-  'games/reis/boek.js': '900ab4d5e80f7d82',
+  'games/reis/boek.js': '24501a0f93735ee3',
   'games/reis/boek-ui.js': '5ae47738cd08ba4d',
   'games/reis/strings-boek.js': '84cb6b3da528f087',
   'games/reis/boek/b-climb.webp': 'd22fb54670784030',
