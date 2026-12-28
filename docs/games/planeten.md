@@ -102,6 +102,14 @@ beetje anticlimax."):
   the height it reached, the Sun's face still changes.
 - No timers, no voice, no network; the shell's sounds.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Science knowledge: the planets in order, big and small, warm and cold (NASA).
+- **Secondary:** Comparing quantities: which is bigger, warmer, further.
+- **EF:** not trained (knowledge): facts to explore; nothing to hold, switch or hold back.
+
 ## The facts and where they come from
 
 The moons (`MOONS` in `facts.js`, checked against a second copy in the test): NASA's fact sheets, typed as they

@@ -12,6 +12,13 @@ the red cart and its loads (a milk churn, a wedge of cheese, an ice cream cone) 
 Behind the release flag `trekker`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): lay the route through every gate and the stops in order, around stones and ponds.
+- **Secondary:** Cognitive flexibility (EF): Stap terug and a new way when a stop gets cut off.
+
 ## Playing
 
 Mark's feedback on the first version (mail of 26 Dec 2026): "Ok, maar meer te halen? Boer rijdt langs koe om te melken

@@ -17,6 +17,14 @@ no recordings.
   version adds the other rhythms.
 - Saved under `games.drums`: stars per rhythm played to the end (only ever raised).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Rhythm and beat: free play on a real-looking kit, then play along with rhythms.
+- **Secondary:** Listening: "Luister" plays the rhythm first.
+- **EF:** not trained (music): play-along follows the glowing pad, so nothing is held in mind; a "repeat the rhythm" level is proposed.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

@@ -9,6 +9,14 @@ wrong, no timers.
 Behind the release flag `geluiden`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Auditory discrimination: which animal makes this sound (real recordings).
+- **Secondary:** World knowledge: the farm animals and their calls.
+- **EF:** not trained (knowledge): recognising a sound; nothing to hold, switch or hold back.
+
 ## Playing
 
 - A farm animal calls; the child taps the animal it belongs to: three to choose from at 3, four at 4, six at 5. The

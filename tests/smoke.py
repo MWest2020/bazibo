@@ -20760,6 +20760,57 @@ def fav_grid(browser, base, problems):
         ctx.close()
 
 
+def spellen_review(browser, base, problems):
+    """Single games ('ouders-spellen'), the review before live (bz-golive46), at 390x844 under the real CSP: 1. only
+    Puzzels on and every game of it off but two; one more off: the last one's Uit is quiet; that one on again: the other's
+    Uit can be pressed again at once (it stayed quiet: games.last() read the tiles before the change); 2. Alles tonen,
+    then every game of Puzzels off and every other section off one by one: the last section that still shows a game keeps
+    its Aan quiet, so the games switched off never come back while Onderdelen says Uit."""
+    label = "spellen review"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={**SECTIES_ON, "ouders-spellen": True})
+    page.tap("#btn-settings")
+    page.wait_for_selector("#screen-settings.active")
+    page.evaluate("document.querySelector('#btn-sections').click()")
+    page.wait_for_timeout(250)
+    solve_gate(page, "nl")
+    page.wait_for_selector("#screen-sections.active")
+    page.wait_for_timeout(150)
+    click = lambda sel: (page.locator(sel).evaluate("(b) => b.click()"), page.wait_for_timeout(40))
+    secs = page.eval_on_selector_all("#screen-sections [data-section]", "els => els.map((e) => e.dataset.section)")
+    for sec in secs:
+        if sec != "puzzles":
+            click(f"#screen-sections [data-section='{sec}'] [data-section-on='false']")
+    click("[data-games-open='puzzles']")
+    games = page.eval_on_selector_all("#sections-games-puzzles [data-game]", "els => els.map((e) => e.dataset.game)")
+    for g in games[:-1]:
+        click(f"#sections-games-puzzles [data-game='{g}'] [data-game-on='false']")
+    a, z = games[-2], games[-1]
+    uit = lambda g: page.get_attribute(f"#sections-games-puzzles [data-game='{g}'] [data-game-on='false']", "aria-disabled")
+    if uit(z) != "true":
+        problems.append(f"{label}: the last game's Uit is not quiet ({uit(z)!r})")
+    click(f"#sections-games-puzzles [data-game='{a}'] [data-game-on='true']")
+    if uit(z) == "true":
+        problems.append(f"{label}: {z}'s Uit stays quiet after {a} came back")
+    click("#btn-sections-games-reset")
+    if uit(z) == "true":
+        problems.append(f"{label}: {z}'s Uit stays quiet after Alles tonen")
+    for sec in secs:
+        if sec != "puzzles":
+            click(f"#screen-sections [data-section='{sec}'] [data-section-on='true']")
+    for g in games:
+        click(f"#sections-games-puzzles [data-game='{g}'] [data-game-on='false']")
+    for sec in secs:
+        if sec != "puzzles":
+            click(f"#screen-sections [data-section='{sec}'] [data-section-on='false']")
+    home = page.evaluate("[...document.querySelectorAll('#tile-groups .tile-group:not(.fav-group):not([hidden]) .tile[data-game]:not([hidden])')].map((t) => t.dataset.game)")
+    back = [g for g in games if g in home]
+    if back or not home:
+        problems.append(f"{label}: with Puzzels' games off and the other sections off the home screen shows {home[:5]} (switched off: {back[:3]})")
+    page.screenshot(path=str(SHOTS / "spellen-review-390x844.png"))
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
 def secties_fav(browser, base, problems):
     """Both flags on (Mijn spelletjes and Onderdelen op het beginscherm): Treintje (Puzzels) and Piano (Creatief)
     starred, Puzzels off: Mijn spelletjes shows Piano only, and both again once Puzzels is on (the list kept)."""
@@ -36050,6 +36101,9 @@ def eieren_flow(browser, base, problems):
     page.wait_for_timeout(200)
     if not where(page)[1]:
         problems.append(f"{label}: no end card after t3-1")
+    say = page.inner_text("#eg-say")
+    if "undefined" in say or say.strip() != "Alle eieren liggen veilig in een mandje.":  # the review before live (bz-golive46)
+        problems.append(f"{label}: the line behind t3-1's end card says {say!r}")
     bz_done(label + " full", page, errors, foreign, problems)
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, w=320, h=568, csp=True, owned=True, release={"eieren": True})
@@ -39794,7 +39848,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
-         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow, leeftijd_flow, spellen_flow), "spellen": (spellen_flow,),
+         "secties": (secties_hidden, secties_flow, secties_fav, gratis_flow, leeftijd_flow, spellen_flow, spellen_review), "spellen": (spellen_flow, spellen_review),
          "sectie-tekenen": (tekenen_sectie_off, tekenen_sectie),
          "volgorde": (volgorde_flow,),
          "secties-v2": (secties_v2_off, secties_v2, secties_v2_review),
@@ -40101,6 +40155,7 @@ FULL_RUN = [
     ("secties_hidden", secties_hidden),
     ("secties_flow", secties_flow),
     ("spellen_flow", spellen_flow),
+    ("spellen_review", spellen_review),
     ("secties_fav", secties_fav),
     ("gratis_flow", gratis_flow),
     ("leeftijd_flow", leeftijd_flow),

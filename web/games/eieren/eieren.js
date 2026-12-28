@@ -293,6 +293,13 @@ export function createEieren(shell) {
 
   function renderCount() {
     const g = game;
+    if (g.i >= g.round.counts.length) {
+      // the round is over (finish() builds once more): no basket left to ask for, so never "Doe undefined eieren" (the
+      // review before live, bz-golive46); the live line says the round's end instead
+      $('#eg-say').textContent = t('eieren.winText');
+      $('#eg-say').classList.remove('why');
+      return;
+    }
     const n = g.round.counts[g.i];
     $('#eg-say').textContent = (g.line ? g.line() : t('eieren.askCount', { n }));
     $('#eg-say').classList.toggle('why', !!g.line);

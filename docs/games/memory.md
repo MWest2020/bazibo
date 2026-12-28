@@ -27,6 +27,13 @@ Ravensburger trademark, as "Connect Four" is for Vier op een rij).
   computer per board (counters that only go up), and the last menu choice. A game in progress is
   kept while the app stays open ("keep playing").
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Working memory (EF): remember where each card lay and find the pairs.
+- **Secondary:** Turn-taking: together on one screen, or against a gentle computer.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

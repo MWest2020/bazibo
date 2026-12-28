@@ -94,6 +94,14 @@ no timers, nothing spoken.
   all fit the codes the oldest are left out and the card says how many; a print whose drawing stayed
   behind is not drawn on the other device (tested in `tests/aankleden.test.js` through a whole code).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Creativity: choosing and combining clothes, colouring your own top.
+- **Secondary:** Fine motor control: dragging and placing pieces.
+- **EF:** not trained (creative): free dressing up with nothing to hold in mind or hold back; adding a task would take the free play away.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

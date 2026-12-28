@@ -71,6 +71,14 @@ nothing wrong, no timers, nothing spoken.
   small values, so it travels through Voortgang overzetten as it is; a female blackbird is `merelv`),
   `ownKinds` (which kind each own flower is), `howSeen`, `night` (the night garden is on), and the own flowers' colours as colouring pages (`art`, through `saveArt`).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Creativity: decorate a garden; colour your own flowers.
+- **Secondary:** Fine motor control: dragging and placing things.
+- **EF:** not trained (creative): free decorating, nothing to hold or hold back.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

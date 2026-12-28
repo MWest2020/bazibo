@@ -2060,6 +2060,9 @@ async function boot() {
           store.saveGamesOff([]);
         },
         anyOff: () => readGamesOff(store.loadGamesOff()).some((id) => SHOWN.some((g) => g.id === id)),
+        // whether section `sid` has a game a parent did not switch off (sections-ui.js hideable: a section whose games
+        // are all off does not keep the home screen filled)
+        showsIn: (sid) => tilesOfSection(sid).some((tile) => !gameOff(tile.dataset.game)),
         // the one game that still shows on the home screen: its Uit is quiet, with a line why
         last: () => {
           const shown = shownGames();
