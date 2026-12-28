@@ -106,7 +106,7 @@ import { TIER_IDS as RS_TIERS } from '../web/games/reis/rules.js';
 import { STORY_IDS as RS_STORIES, TALES as RS_TALES } from '../web/games/reis/stories.js';
 import { VEGGIES as MS_VEG, STAGES as MS_STAGES, TOOLS as MS_TOOLS, LIFE as MS_LIFE, TIER_IDS as MS_TIERS, HOW_KEY as MS_HOW } from '../web/games/moestuin/rules.js';
 import { THINGS as TK_THINGS, PRODUCTS as TK_PRODUCTS } from '../web/games/trekker/rules.js';
-import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS } from '../web/games/eieren/rules.js';
+import { KIND_IDS as EG_KINDS, TIER_IDS as EG_TIERS, CIJFERS as EG_CIJFERS } from '../web/games/eieren/rules.js';
 import { ANIMALS as VO_ANIMALS, FOODS as VO_FOODS, UNITS as VO_UNITS, TIER_IDS as VO_TIERS } from '../web/games/voeren/data.js';
 import { askableFoods as voAskable } from '../web/games/voeren/rules.js';
 import { ITEM_IDS as AFVAL_ITEMS, BIN_IDS as AFVAL_BINS, TIER_IDS as AFVAL_TIERS } from '../web/games/afval/items.js';
@@ -397,6 +397,8 @@ test('every key used in index.html and in the code exists', () => {
   for (const f of voAskable(Object.keys(VO_ANIMALS))) used.add(`voeren.q.animal.${f}`);
   for (const n of [1, 2, 3]) used.add(`voeren.win${n}`).add(`eieren.win${n}`);
   for (const id of EG_TIERS) used.add(`eieren.tier.${id}`).add(`eieren.how.${id}`);
+  used.add(`eieren.how.${EG_CIJFERS}`); // Cijfers (flag 'eieren-cijfers'): its own how-to card, the number words on the sign
+  for (let n = 1; n <= 6; n++) used.add(`eieren.num.${n}`);
   for (const k of EG_KINDS) used.add(`eieren.kind.${k}`);
   // Wie hoort bij wie? and Boerderijgeluiden: built as t(`${game}.${kind}.${id}`)
   for (const n of [1, 2, 3]) used.add(`wiebijwie.win${n}`).add(`geluiden.win${n}`);

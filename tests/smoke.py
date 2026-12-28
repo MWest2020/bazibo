@@ -36657,6 +36657,183 @@ def eieren_wissel(browser, base, problems):
     bz_done(label + " 320", page, errors, foreign, problems)
     ctx.close()
 
+EG_NUM_NL = {1: "één", 2: "twee", 3: "drie", 4: "vier", 5: "vijf", 6: "zes"}
+
+
+def eg_sign_in_yard(page, label, problems):
+    """The counting sign (any way, with or without its help dots) inside the yard, on screen, and inside its basket."""
+    got = page.evaluate("""(() => { const r = document.querySelector('#eg-baskets .eg-sign')?.getBoundingClientRect(); const c = document.querySelector('#eg-baskets .eg-sign-card, #eg-baskets .eg-sign svg')?.getBoundingClientRect();
+      const y = document.querySelector('.eg-yard').getBoundingClientRect(); const b = document.querySelector('#eg-baskets .eg-count').getBoundingClientRect();
+      return r && c && [c.top >= y.top - 1, c.bottom <= y.bottom + 1, c.left >= b.left - 1, c.right <= b.right + 1, c.bottom <= b.bottom + 1, c.right <= innerWidth + 1, c.width >= 40]; })()""")
+    if not got or not all(got):
+        problems.append(f"{label}: the sign is cut off or outside its basket {got}")
+
+
+def eg_cijfers_play(page, label, tag, problems, early=None, shots=False):
+    """Plays the counting round on screen to its end card by real taps; for every basket checks the sign's way (dots,
+    numeral, word), that the sign's name and the basket's name say the number the same way in each, and that the live
+    line never names it.
+    `early`: the way at whose first basket Klaar is tapped once too early (the dots then stand under it). Returns the
+    ways seen, in order."""
+    st = eg_hook(page, "state()")
+    counts, shows = st["round"]["counts"], st["round"]["shows"]
+    seen = []
+    for i, n in enumerate(counts):
+        show = shows[i]
+        got = page.evaluate("""(() => { const s = document.querySelector('#eg-baskets .eg-sign'); const b = document.querySelector('#eg-baskets .eg-count');
+          return [s?.dataset.show, s?.querySelector('.eg-sign-text')?.textContent ?? null, s?.querySelectorAll('svg circle').length, s?.getAttribute('aria-label'),
+            b?.getAttribute('aria-label'), document.querySelector('#eg-say').textContent.trim(), s?.querySelector('[aria-hidden="true"]') ? true : false]; })()""")
+        text = {"dots": None, "digit": str(n), "word": EG_NUM_NL[n]}[show]
+        circles = n if show == "dots" else 0
+        # the line never gives the number away (the child reads the sign); the sign's own name says it, the same each way
+        want = [show, text, circles, f"Op het bordje: {n}", "Het mandje: 0 eieren", "Doe zoveel eieren in het mandje als het bordje zegt.", True]
+        if got != want:
+            problems.append(f"{label} {tag} basket {i + 1} ({show} {n}): {got}, want {want}")
+        seen.append(got[0])
+        if shots and show not in [s for s in seen[:-1]]:
+            page.screenshot(path=str(SHOTS / f"eieren-cijfers-{show}-{tag}.png"))
+        if early == show and seen.count(show) == 1:
+            page.locator("#eg-nest .eg-egg[data-k='0']").tap()
+            page.wait_for_timeout(60)
+            page.locator("#eg-done").tap()
+            page.wait_for_timeout(150)
+            pips = page.evaluate("document.querySelectorAll('#eg-baskets .eg-sign .eg-pips circle').length")
+            say = page.inner_text("#eg-say").strip()
+            if pips != n or say != f"In het mandje: 1. Er moeten er {n} in.":
+                problems.append(f"{label} {tag}: after Klaar too early on a {show} sign {pips} help dots (want {n}), {say!r}")
+            eg_sign_in_yard(page, f"{label} {tag} help on {show}", problems)
+            if shots:
+                page.screenshot(path=str(SHOTS / f"eieren-cijfers-{show}-help-{tag}.png"))
+            page.locator("#eg-baskets .eg-count").tap()  # take it out again
+            page.wait_for_timeout(80)
+        for k in range(n):
+            page.locator(f"#eg-nest .eg-egg[data-k='{k}']").tap()
+            page.wait_for_timeout(50)
+        for bad in farm_hits(page, "#eg-nest .eg-egg, #eg-baskets .eg-basket, #eg-done:not([hidden])", "#eg-say"):
+            problems.append(f"{label} {tag} basket {i + 1}: {bad}")
+        eg_sign_in_yard(page, f"{label} {tag} basket {i + 1} ({show})", problems)
+        page.locator("#eg-done").tap()
+        page.wait_for_timeout(120)
+        if not eg_hook(page, "state()")["waiting"]:
+            problems.append(f"{label} {tag}: counting {n} ({show}) was not taken")
+            break
+        eg_hook(page, "next()")
+        page.wait_for_timeout(150)
+    page.wait_for_timeout(250)
+    if not where(page)[1]:
+        problems.append(f"{label} {tag}: no end card ({eg_hook(page, 'state()')})")
+    return seen
+
+
+def eieren_cijfers(browser, base, problems):
+    """Eieren rapen › tellen with numerals and words ('eieren-cijfers', Mark's mail of 28 Dec 2026: "Eieren rapen tellen
+    is saai met 6 oefeningen. Misschien ipv dobbelstenen een x cijfers of uitgeschreven?"), the full version, under the
+    real CSP. All four combinations with 'eieren-wissel': the menu's rows (t3c in t3's place only with the flag), with
+    the flag off t3-1 still the dots sign and nothing else. On: t3c-1 from the menu after its how-to card, played by real
+    taps to the end card at 390x844: dots, then numerals, then words, one Klaar too early on the first numeral (the
+    dots under it), every basket's sign and the basket's name the same way for every kind, the line without the
+    number; axe on a word sign; with both flags the end card of t3c-6 leads to Wissel's t4-1. At 320x568 and 568x320 the mixed round t3c-4
+    by real taps: every egg, basket and Klaar a whole 48 px square, the sign in the yard, each kind seen."""
+    label = "eieren cijfers"
+    rows = {(False, False): ["t1", "t2", "t3"], (True, False): ["t1", "t2", "t3", "t4"], (False, True): ["t1", "t2", "t3c"], (True, True): ["t1", "t2", "t3c", "t4"]}
+    for (wissel, cijfers), want in rows.items():
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"eieren": True, "eieren-wissel": wissel, "eieren-cijfers": cijfers})
+        page.locator("#tile-eieren").scroll_into_view_if_needed()
+        page.locator("#tile-eieren").tap()
+        page.wait_for_timeout(250)
+        tiers = page.eval_on_selector_all("#eieren-menu .eg-grid", "els => els.map((e) => e.dataset.tier)")
+        heads = page.eval_on_selector_all("#eieren-menu .eg-grid", "els => els.map((e) => e.dataset.foldHead)")
+        if tiers != want or heads[2] != "4-5 jaar · Eieren tellen":
+            problems.append(f"{label} wissel={wissel} cijfers={cijfers}: the menu's rows {tiers} {heads}")
+        tag = f"w{int(wissel)}c{int(cijfers)}"
+        if not cijfers:
+            # off: the counting row exactly as before, its sign the die's dots
+            page.locator("#eieren-menu .level-cell[data-round='t3-1']").tap()
+            page.wait_for_timeout(250)
+            if "stippen op het bordje" not in page.inner_text("#ov-text"):
+                problems.append(f"{label} {tag}: t3-1's how-to card {page.inner_text('#ov-text')!r}")
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+            got = page.evaluate("(() => { const s = document.querySelector('#eg-baskets .eg-sign'); return [s.dataset.show ?? null, s.className, !!s.querySelector('.eg-sign-card'), s.querySelectorAll('svg circle').length]; })()")
+            n = eg_hook(page, "state()")["round"]["counts"][0]
+            aria = page.get_attribute("#eg-baskets .eg-sign", "aria-label")
+            if got != [None, "eg-sign", False, n] or eg_hook(page, "state()")["round"].get("shows") is not None or aria != f"Het bordje: {n}" or page.inner_text("#eg-say").strip() != f"Doe {n} eieren in het mandje.":
+                problems.append(f"{label} {tag}: t3-1's sign {got} {aria!r}, line {page.inner_text('#eg-say')!r} (want as before, the dots of {n})")
+            page.evaluate("window.__bubbels.eieren.start('t3c-1')")
+            page.wait_for_timeout(200)
+            if eg_hook(page, "state()")["roundId"] != "t3-1":
+                problems.append(f"{label} {tag}: t3c-1 started with the flag off")
+            bz_done(f"{label} {tag}", page, errors, foreign, problems)
+            ctx.close()
+            continue
+        page.locator("#eieren-menu .eg-grid[data-tier='t3c']").scroll_into_view_if_needed()
+        page.screenshot(path=str(SHOTS / f"eieren-cijfers-menu-{tag}-390x844.png"))
+        if wissel:
+            # both on: t3c-6 played to its end card, whose Volgende ronde is Wissel's t4-1
+            page.evaluate("window.__bubbels.eieren.start('t3c-6')")
+            page.wait_for_timeout(250)
+            if where(page)[1]:
+                page.click("#ov-buttons button")
+                page.wait_for_timeout(150)
+            seen = eg_cijfers_play(page, label, "t3c-6", problems)
+            if set(seen) != {"dots", "digit", "word"}:
+                problems.append(f"{label} t3c-6: the ways {seen}")
+            if card_buttons(page)[:1] != ["Volgende ronde"]:
+                problems.append(f"{label} t3c-6: the end card offers {card_buttons(page)}")
+            else:
+                page.click("#ov-buttons button >> nth=0")
+                page.wait_for_timeout(250)
+                if eg_hook(page, "state()")["roundId"] != "t4-1":
+                    problems.append(f"{label} t3c-6: Volgende ronde went to {eg_hook(page, 'state()')['roundId']}")
+            bz_done(f"{label} {tag}", page, errors, foreign, problems)
+            ctx.close()
+            continue
+        page.locator("#eieren-menu .level-cell[data-round='t3c-1']").tap()
+        page.wait_for_timeout(250)
+        if "cijfer" not in page.inner_text("#ov-text"):
+            problems.append(f"{label}: t3c-1's how-to card {page.inner_text('#ov-text')!r}")
+        page.screenshot(path=str(SHOTS / "eieren-cijfers-how-390x844.png"))
+        page.click("#ov-buttons button")
+        page.wait_for_timeout(150)
+        st = eg_hook(page, "state()")
+        if st["roundId"] != "t3c-1" or st["round"]["shows"] != ["dots", "dots", "digit", "digit", "word", "word"]:
+            problems.append(f"{label}: t3c-1 started as {st['roundId']} {st['round'].get('shows')}")
+        seen = eg_cijfers_play(page, label, "390x844", problems, early="digit", shots=True)
+        if seen != ["dots", "dots", "digit", "digit", "word", "word"]:
+            problems.append(f"{label} 390x844: the ways {seen}")
+        if eg_hook(page, "stars()").get("t3c-1") != 2 or eg_hook(page, "stars()").get("t3-1"):
+            problems.append(f"{label}: t3c-1 saved {eg_hook(page, 'stars()')}")
+        # a word sign under axe: again, to its first word
+        page.click("#ov-buttons button >> text=Nog een keer")
+        page.wait_for_timeout(250)
+        for i in range(4):
+            n = eg_hook(page, "state()")["round"]["counts"][i]
+            for k in range(n):
+                page.locator(f"#eg-nest .eg-egg[data-k='{k}']").tap()
+                page.wait_for_timeout(40)
+            page.locator("#eg-done").tap()
+            page.wait_for_timeout(100)
+            eg_hook(page, "next()")
+            page.wait_for_timeout(120)
+        vm_axe(page, "eieren-cijfers-word", problems)
+        bz_done(f"{label} {tag}", page, errors, foreign, problems)
+        ctx.close()
+    for w, h in ((320, 568), (568, 320)):
+        tag = f"{w}x{h}"
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"eieren": True, "eieren-cijfers": True})
+        page.evaluate("window.__bubbels.eieren.start('t3c-4')")
+        page.wait_for_timeout(250)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(150)
+        seen = eg_cijfers_play(page, label, tag, problems, early="word", shots=True)
+        if set(seen) != {"dots", "digit", "word"}:
+            problems.append(f"{label} {tag}: the ways {seen}")
+        if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+            problems.append(f"{label} {tag}: sideways scroll")
+        bz_done(f"{label} {tag}", page, errors, foreign, problems)
+        ctx.close()
+
 
 def wb_hook(page, js):
     return page.evaluate(f"window.__bubbels.wiebijwie.{js}")
@@ -40713,7 +40890,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow, eieren_wissel), "eieren-wissel": (eieren_wissel,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow, reis_boek_flow), "reis-boek": (reis_boek_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow, eieren_wissel, eieren_cijfers), "eieren-cijfers": (eieren_cijfers,), "eieren-wissel": (eieren_wissel,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow, reis_boek_flow), "reis-boek": (reis_boek_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -40991,6 +41168,7 @@ FULL_RUN = [
     ("voeren_flow", voeren_flow),
     ("eieren_flow", eieren_flow),
     ("eieren_wissel", eieren_wissel),
+    ("eieren_cijfers", eieren_cijfers),
     ("moestuin_flow", moestuin_flow),
     ("ms_end_cards", ms_end_cards),
     ("trekker_flow", trekker_flow),
