@@ -702,7 +702,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `'test'` since 26 Dec 2026 (the same mails): `'wiebijwie'`, the game Wie hoort bij wie? / Who Belongs to Whom? in
   Puzzels (a pairs game of farm mothers and their young, alone: three pairs at 3, four at 4, six at 5; age 3 free;
   [Wie hoort bij wie?](../games/wiebijwie.md); `true` since 27 Dec 2026), and `'geluiden'`, the game Boerderijgeluiden / Farm Sounds in Wereld
-  (which animal do you hear, real CC0 recordings since 27 Dec 2026 ([sound credits](sound-credits.md)); with the sound off its shadow; age 3 free;
+  (which animal do you hear, real CC0 recordings since 27 Dec 2026 ([sound credits](sound-credits.md)); one set of four rounds of 3, 4, 5 and 6 animals since 28 Dec 2026; with the sound off its shadow; the first two rounds (3 and 4 animals) are free;
   [Boerderijgeluiden](../games/geluiden.md)). Off: no tile, its section as before, its Plannen / Roadmap line hidden.
   Smoke parts `wiebijwie_flow` and `geluiden_flow` (each off and on).
   `'test'` since 26 Dec 2026 (the same mails): `'moestuin'`, the game Moestuin / Vegetable Garden in Wereld (which

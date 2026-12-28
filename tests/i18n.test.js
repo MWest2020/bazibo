@@ -98,7 +98,7 @@ import '../web/games/eieren/strings.js';
 import '../web/games/wiebijwie/strings.js';
 import '../web/games/geluiden/strings.js';
 import { ANIMALS as WB_ANIMALS, FAMILY_IDS as WB_FAMILIES, TIER_IDS as WB_TIERS } from '../web/games/wiebijwie/rules.js';
-import { ANIMALS as GL_ANIMALS, TIER_IDS as GL_TIERS } from '../web/games/geluiden/rules.js';
+import { ANIMALS as GL_ANIMALS, TIER_IDS as GL_TIERS, SET as GL_SET } from '../web/games/geluiden/rules.js';
 import '../web/games/moestuin/strings.js';
 import '../web/games/trekker/strings.js';
 import '../web/games/reis/strings.js';
@@ -403,7 +403,8 @@ test('every key used in index.html and in the code exists', () => {
   for (const id of WB_TIERS) used.add(`wiebijwie.tier.${id}`);
   for (const a of WB_ANIMALS) used.add(`wiebijwie.n.${a}`);
   for (const f of WB_FAMILIES) used.add(`wiebijwie.pair.${f}`);
-  for (const id of GL_TIERS) used.add(`geluiden.tier.${id}`).add(`geluiden.how.${id}`);
+  for (const id of GL_TIERS) used.add(`geluiden.tier.${id}`);
+  for (const r of GL_SET) used.add(`geluiden.how.${r.animals.length}`); // the how-to card says how many animals
   for (const a of GL_ANIMALS) used.add(`geluiden.n.${a}`).add(`geluiden.the.${a}`).add(`geluiden.yes.${a}`);
   // Moestuin and Trekkerroute: built as t(`${game}.${kind}.${id}`)
   for (const id of MS_TIERS) used.add(`moestuin.tier.${id}`);
