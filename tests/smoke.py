@@ -14902,6 +14902,46 @@ def kerst_on(browser, base, problems):
     ctx.close()
 
 
+def kerst_rest(browser, base, problems):
+    """Rustige sneeuw ('kerst-rustig', docs/reference/android-vitals.md): with the ?test hook's short rest
+    (window.__baziboKerstRestMs) the falling snow leaves the page after that long without a touch (html.kerst-rest,
+    display none) and the settled snow's animation is paused; a pointerdown brings both back. Without the flag the
+    snow never rests."""
+    label = "kerst rest"
+    ctx, page, errors, asked = kerst_ctx(browser, more={"kerst-rustig": True})
+    ctx.add_init_script("window.__baziboKerstRestMs = 1200;")
+    start_page(page, base + "/index.html?test", label)
+    page.wait_for_selector("#kerst-snow")
+    look = """() => ({ rest: document.documentElement.classList.contains('kerst-rest'),
+      shown: getComputedStyle(document.querySelector('#kerst-snow')).display !== 'none',
+      floor: document.querySelector('#kerst-floor').getAnimations()[0]?.playState || null })"""
+    st = page.evaluate(look)
+    if st["rest"] or not st["shown"]:
+        problems.append(f"{label}: resting at the start: {st}")
+    page.wait_for_timeout(1200 + 1500 + 800)  # the rest, the 1.5 s fade, a margin
+    st = page.evaluate(look)
+    if not (st["rest"] and not st["shown"] and st["floor"] in ("paused", "finished", None)):
+        problems.append(f"{label}: not at rest after the idle time: {st}")
+    page.evaluate("document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))")
+    page.wait_for_timeout(100)
+    st = page.evaluate(look)
+    if st["rest"] or not st["shown"] or st["floor"] == "paused":
+        problems.append(f"{label}: a touch did not bring the snow back: {st}")
+    if errors:
+        problems.append(f"{label}: page errors {errors[:2]}")
+    ctx.close()
+    # the flag off (as players get it until the store version): the snow falls on, whatever the hook says
+    ctx, page, errors, asked = kerst_ctx(browser, more={"kerst-rustig": False})
+    ctx.add_init_script("window.__baziboKerstRestMs = 300;")
+    start_page(page, base + "/index.html?test", label + " off")
+    page.wait_for_selector("#kerst-snow")
+    page.wait_for_timeout(1200)
+    st = page.evaluate(look)
+    if st["rest"] or not st["shown"]:
+        problems.append(f"{label} off: the snow rested without the flag: {st}")
+    ctx.close()
+
+
 def kerst_reduced(browser, base, problems):
     """Kerstsfeer with reduced motion: no flake falls (none made, the layer not shown); the garland and the
     snow caps stay. And sideways and on a tablet: no sideways scroll. Screenshots shots/kerst-reduced-*."""
@@ -40502,7 +40542,8 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "ouders_instagram": (ouders_instagram,),
          "instellingen-tegels": (instellingen_tegels,),
          "donker": (donker_setting, donker_a11y),
-         "kerst": (kerst_off, kerst_on, kerst_reduced),
+         "kerst": (kerst_off, kerst_on, kerst_reduced, kerst_rest),
+         "kerst-rustig": (kerst_rest,),
          "donker_setting": (donker_setting,),
          "donker_a11y": (donker_a11y,),
          "ios": (ios_app,),
@@ -40765,6 +40806,7 @@ FULL_RUN = [
     ("kerst_off", kerst_off),
     ("kerst_on", kerst_on),
     ("kerst_reduced", kerst_reduced),
+    ("kerst_rest", kerst_rest),
     ("web_unlock", web_unlock),
     ("web_unlock_soon", web_unlock_soon),
     ("web_unlock_native", web_unlock_native),
