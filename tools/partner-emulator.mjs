@@ -261,7 +261,7 @@ async function screenCheck() {
 
   // every --expect in one pass down the home screen
   const missing = new Set(EXPECT);
-  for (let i = 0; missing.size && i <= 12; i++) {
+  for (let i = 0; missing.size && i <= 16; i++) { // 16 swipes: the home screen grows with every live game (67 on 28 Dec 2026)
     if (i) {
       swipe(true);
       await sleep(1200);
