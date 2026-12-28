@@ -372,7 +372,8 @@ test('Cijfers counts vary (menu rounds and 2000 seeds per kind): 2 to 5 each onc
   assert.equal(variedEnough([2, 2, 4, 3, 5, 3], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), false, 'twice in a row');
   assert.equal(variedEnough([2, 4, 2, 5, 2, 3], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), false, 'three times');
   assert.equal(variedEnough([2, 4, 3, 2, 5, 3], ['dots', 'digit', 'word', 'dots', 'word', 'digit']), false, '2 as dots twice');
-  assert.equal(variedEnough([2, 4, 3, 5, 2, 4], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), true);
+  assert.equal(variedEnough([2, 4, 3, 5, 2, 4], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), false, 'the words repeat the dots');
+  assert.equal(variedEnough([2, 4, 3, 5, 2, 3], ['dots', 'dots', 'digit', 'digit', 'word', 'word']), true);
 });
 
 test('Cijfers sign: the numeral and the word are hidden from screen readers (the sign\'s name says the number the same way), help adds the dots', () => {
@@ -390,8 +391,9 @@ test('Cijfers sign: the numeral and the word are hidden from screen readers (the
   assert.ok(!signHtml(3, 'word', '<b>&').includes('<b>'), 'the word is text, never markup');
   // the game names the sign and the basket by the number alone, the same for every way it is shown
   const src = readFileSync(new URL('../web/games/eieren/eieren.js', import.meta.url), 'utf8');
-  assert.match(src, /setAttribute\('aria-label', t\('eieren\.signAria', \{ n \}\)\)/);
-  assert.match(src, /t\('eieren\.askCount', \{ n \}\)/);
+  assert.ok(src.includes("sign.setAttribute('aria-label', t(g.round.shows ? 'eieren.signOn' : 'eieren.signAria', { n }));"));
+  // the line never gives the number away in a Cijfers round (the child reads the sign); t3 keeps its line with it
+  assert.ok(src.includes("g.round.shows ? t('eieren.askCountSign') : t('eieren.askCount', { n })"));
 });
 
 test('Cijfers strings: the how-to card and the number words 1 to 6 in all eight languages, each its own word', () => {
@@ -403,9 +405,42 @@ test('Cijfers strings: the how-to card and the number words 1 to 6 in all eight 
     for (const w of words) assert.ok(w && w.trim() && !/\d|\{/.test(w), `${l}: ${w}`);
     assert.equal(new Set(words).size, 6, l);
     assert.equal(T[l]['eieren.num.4'], known[l], l);
+    assert.ok(T[l]['eieren.askCountSign']?.trim() && !/\d|\{/.test(T[l]['eieren.askCountSign']), `${l}: the line names no number`);
+    assert.ok(T[l]['eieren.signOn']?.includes('{n}'), `${l}: the sign's name says the number`);
   }
+  assert.match(T.fr['eieren.signOn'], /\u00a0:/);
   assert.match(T.fr['eieren.how.t3c'], /\u00a0:/, 'French: a no-break space before the colon');
   assert.match(T.cs['eieren.how.t3c'], /\sa\u00a0klepni/, 'Czech: a no-break space after a one-letter word');
   for (const l of ['sv', 'tr']) assert.ok(!T[l]['eieren.how.t3c'].includes('"'), `${l}: no straight double quotes`);
   for (const l of LANGS) assert.ok(!/stippen|dots|Punkte/i.test(T[l]['eieren.how.t3c']) || /cijfer|number|Zahl/i.test(T[l]['eieren.how.t3c']), l);
+});
+
+test('Cijfers menu rounds pinned (AGENTS.md: ids keep their meaning; a change to the generator must not change them)', () => {
+  const D = 'dots', N = 'digit', W = 'word';
+  const PINNED = [
+    [[5, 4, 5, 3, 4, 2], [D, D, N, N, W, W]],
+    [[4, 2, 3, 2, 5, 3], [D, D, N, N, W, W]],
+    [[4, 3, 5, 2, 3, 5], [D, D, N, N, W, W]],
+    [[2, 4, 5, 3, 4, 3], [D, N, W, N, D, W]],
+    [[3, 5, 3, 4, 2, 4], [D, N, W, N, D, W]],
+    [[3, 2, 4, 5, 3, 5], [D, N, W, N, W, D]],
+  ];
+  PINNED.forEach(([counts, shows], k) => assert.deepEqual(fixedRound(`${CIJFERS}-${k + 1}`), { tier: CIJFERS, kind: 'count', counts, shows }, `${CIJFERS}-${k + 1}`));
+});
+
+test('Cijfers staged rounds: the numerals and the words never the same two numbers, and rounds 1 to 3 show every number 2 to 5 as a word', () => {
+  const words = new Set();
+  for (let r = 1; r <= CIJFERS_STAGED; r++) {
+    const { counts, shows } = fixedRound(`${CIJFERS}-${r}`);
+    const of = (s) => counts.filter((_, k) => shows[k] === s).sort().join(',');
+    assert.notEqual(of('digit'), of('word'), `${CIJFERS}-${r}`);
+    assert.notEqual(of('dots'), of('word'), `${CIJFERS}-${r}`);
+    assert.notEqual(of('dots'), of('digit'), `${CIJFERS}-${r}`);
+    counts.forEach((n, k) => shows[k] === 'word' && words.add(n));
+  }
+  assert.deepEqual([...words].sort(), [2, 3, 4, 5]);
+  for (let seed = 1; seed <= 300; seed++) {
+    const round = makeCijfersRound(seed, false, [3, 5]);
+    assert.ok([3, 5].every((n) => round.counts.some((x, k) => x === n && round.shows[k] === 'word')), `seed ${seed}`);
+  }
 });

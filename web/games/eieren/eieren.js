@@ -345,7 +345,8 @@ export function createEieren(shell) {
       return;
     }
     const n = g.round.counts[g.i];
-    $('#eg-say').textContent = (g.line ? g.line() : t('eieren.askCount', { n }));
+    // Cijfers: the line never says the number (the child reads the sign); the sign's own name says it for screen readers
+    $('#eg-say').textContent = (g.line ? g.line() : g.round.shows ? t('eieren.askCountSign') : t('eieren.askCount', { n }));
     $('#eg-say').classList.toggle('why', !!g.line);
     const b = $('#eg-baskets .eg-count');
     if (!b) return;
@@ -360,7 +361,7 @@ export function createEieren(shell) {
       sign.classList.toggle('wide', show === 'word');
       sign.classList.toggle('grow', help);
     } else sign.innerHTML = countSignSvg(n);
-    sign.setAttribute('aria-label', t('eieren.signAria', { n }));
+    sign.setAttribute('aria-label', t(g.round.shows ? 'eieren.signOn' : 'eieren.signAria', { n }));
     b.setAttribute('aria-label', t(g.inBasket.length ? 'eieren.countAriaOut' : 'eieren.countAria', { n: g.inBasket.length }));
     b.disabled = g.waiting;
     for (const e of document.querySelectorAll('#eg-nest .eg-egg')) {

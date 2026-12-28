@@ -77,9 +77,12 @@ export function nestSvg() {
 
 export const countSignSvg = voerenSign;
 
-/** A row of `n` small dots in ink: the help under a numeral or a word that was not yet right (flag 'eieren-cijfers'). */
+/** Where a die puts its dots, 1 to 6 (the sign's own layout, as `countSignSvg`), in steps of one. */
+export const DIE_SPOTS = Object.freeze({ 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]], 5: [[-1, -1], [1, -1], [0, 0], [-1, 1], [1, 1]], 6: [[-1, -1], [1, -1], [-1, 0], [1, 0], [-1, 1], [1, 1]] });
+/** `n` small dots in ink laid out like a die (seen at a glance, not a row to count): the help under a numeral or a word
+ *  that was not yet right (flag 'eieren-cijfers'). */
 export function pipsSvg(n) {
-  return `<svg class="eg-pips" viewBox="0 0 ${n * 10} 10" aria-hidden="true">${Array.from({ length: n }, (_, k) => `<circle cx="${5 + k * 10}" cy="5" r="3.6" fill="${INK}"/>`).join('')}</svg>`;
+  return `<svg class="eg-pips" viewBox="-11 -11 22 22" aria-hidden="true">${(DIE_SPOTS[n] || []).map(([x, y]) => `<circle cx="${x * 7}" cy="${y * 7}" r="3" fill="${INK}"/>`).join('')}</svg>`;
 }
 
 const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');

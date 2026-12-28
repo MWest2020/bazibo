@@ -44,12 +44,15 @@ What the game practises, as the [executive function guideline](../reference/exec
     word only gets a meaning from the numeral and the dots before it. Mixing comes after one of each so the child has
     met every way in that round before it has to switch between them.
   - **Never a dead end.** A numeral or a word that was not yet right (a Klaar too early or too late) gets the dots
-    under it (`pipsSvg`), so a child who cannot read it yet counts them. The miss still counts once per basket, as
+    under it (`pipsSvg`, laid out like a die so they are seen at a glance), so a child who cannot read it yet counts
+    them. The miss still counts once per basket, as
     before.
   - **The counts vary** (`variedEnough`, tested over the menu rounds and 2000 seeds of each kind): every number 2 to 5
     at least once and at most twice, never the same number twice in a row, never three in a row that step by one
     (2-3-4 or 5-4-3: a staircase is guessed, not counted), never the same number shown the same way twice in a round
-    (so no two exercises are alike), and no two menu rounds ask the same counts. Before, one round asked 2 three times.
+    (so no two exercises are alike), never two ways with the same two numbers (dots 2 and 4, then words 2 and 4), and
+    no two menu rounds ask the same counts. The staged rounds 1 to 3 together show every number 2 to 5 as a word
+    (`STAGED_WORDS`). The six menu rounds are pinned in `tests/eieren.test.js`. Before, one round asked 2 three times.
   - **Ids.** The rounds changed (other counts, other signs), so they have ids of their own (`t3c-*`, tier `CIJFERS`);
     t3-1 to t3-6 keep their counts and their stars (a test pins the counts they had live), and `howSeen.t3c` is a card
     of its own ("Op het bordje staat hoeveel eieren erin moeten: stippen, een cijfer of een woord. …"). When the flag
@@ -90,8 +93,11 @@ Every egg and basket is a real button ("Ei met streepjes", "Mandje met stippen. 
 hand `aria-pressed`, Escape puts it down; in counting the eggs say whether a tap puts them in or takes them out, and the
 sign says its number. With `eieren-cijfers` the sign stands beside the basket's button (a picture of its own, its taps
 going through to the basket), and its name, the basket's name and the live line say the number the same way for dots,
-numeral and word ("Het bordje: 4", "Doe 4 eieren in het mandje."); the numeral and the word are hidden from screen
-readers, so nothing is read twice or in two ways. The line (`#eg-say`) is a live region; Voorlezen reads it when a grown-up turned that on. In Wissel
+numeral and word ("Op het bordje: 4"); the numeral and the word are hidden from screen readers, so nothing is read
+twice or in two ways. The live line does not name the number in these rounds ("Doe zoveel eieren in het mandje als het
+bordje zegt.", `eieren.askCountSign`): the child reads the sign, which is the point of the numeral and the word (the
+review of #642; Mark can ask for the number back in the line). After a Klaar too early or too late the line names both
+numbers as in t3 ("In het mandje: 1. Er moeten er 3 in."), the help moment. The line (`#eg-say`) is a live region; Voorlezen reads it when a grown-up turned that on. In Wissel
 the eggs say their colour and dots ("Geel ei met 2 stippen"), the baskets what they take ("Mandje voor 1 stip. Er zitten
 2 eieren in."), and the hen's card is a card like the how-to card (focus on OK).
 
@@ -124,5 +130,5 @@ the old rule after it (not counted, the hen's line), the rest to the end card (2
 card; 390x844 and 320x568 with every egg and basket on screen. `eieren_cijfers` (flags `eieren-cijfers` and
 `eieren-wissel` in all four combinations): the menu's rows in each; off t3-1 with its dots sign as before and no way into
 t3c; on t3c-1 from the menu by real taps to the end card at 390x844 (each way seen, one Klaar too early on a numeral
-bringing the dots, the names and the live line the same for every way, axe on a word sign); both on, t3c-6's
+bringing the dots, the names the same for every way and the line never naming the number, axe on a word sign); both on, t3c-6's
 Volgende ronde is t4-1; 320x568 and 568x320 the mixed t3c-4 with every target 48 px and the sign inside its basket.

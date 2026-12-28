@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-df6fc03d4e';
+const VERSION = 'bubbels-ff55af26ea';
 const ASSETS = [
   './',
   'index.html',
@@ -658,7 +658,7 @@ const HASHES = {
   './': '1ede1672d6e71d13',
   'index.html': '1ede1672d6e71d13',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': '1d6067bb42ce51b7',
+  'css/groot.css': '92fa889909b92496',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -1224,12 +1224,12 @@ const HASHES = {
   'games/voeren/strings.js': '32bd22ebe522b949',
   'games/voeren/voeren.css': '3908772586b6dafa',
   'games/voeren/voeren.js': 'e4cc9d9393b11ac9',
-  'games/eieren/art.js': 'e7240c1fdeb57800',
-  'games/eieren/eieren.css': '1313d0bd1a639b18',
-  'games/eieren/eieren.js': '9fde37cb7ca76f31',
+  'games/eieren/art.js': '71f5ae7fad4b1dc1',
+  'games/eieren/eieren.css': '84f6413a0c56ce22',
+  'games/eieren/eieren.js': 'f7e8f16876047246',
   'games/eieren/meta.js': '939b65969db1115a',
-  'games/eieren/rules.js': '4ae8b79971573020',
-  'games/eieren/strings.js': 'f01aa58095cc0549',
+  'games/eieren/rules.js': '097c711de269cded',
+  'games/eieren/strings.js': '47432e9ab0c51784',
   'games/moestuin/art.js': 'bc938bbf76e757ab',
   'games/moestuin/meta.js': '3a7bd9d6d474b10a',
   'games/moestuin/moestuin.css': '99b77e9041304f90',

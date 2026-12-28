@@ -81,7 +81,7 @@ export function fixedRound(id) {
   const [tier, n] = String(id).split('-');
   if (!(TIER_IDS.includes(tier) || tier === WISSEL || tier === CIJFERS) || !(Number(n) >= 1 && Number(n) <= ROUNDS_PER_TIER)) return null;
   const seed = hashSeed(`eieren:${id}`);
-  const r = tier === WISSEL ? makeSwitchRound(seed) : tier === CIJFERS ? makeCijfersRound(seed, Number(n) > CIJFERS_STAGED) : makeRound({ tier, seed });
+  const r = tier === WISSEL ? makeSwitchRound(seed) : tier === CIJFERS ? makeCijfersRound(seed, Number(n) > CIJFERS_STAGED, STAGED_WORDS[Number(n)] || []) : makeRound({ tier, seed });
   fixed.set(id, r);
   return r;
 }
@@ -236,7 +236,8 @@ export const switchDone = (sw) => sw.half === 1 && sorted(sw.st);
 // each. A numeral or a word that was not yet right gets the dots under it (the game shows the way, never a dead end).
 // The counts vary: every number 2 to 5 at least once and at most twice, never the same twice in a row, never three
 // in a row that step by one (2-3-4: a staircase is guessed, not counted), and never the same number shown the same way
-// twice in a round. These are new rounds with ids of their own (`t3c-1` to `t3c-6`): t3's ids keep their counts and
+// twice in a round, and never two ways with the same two numbers; the staged rounds 1 to 3 together show every
+// number as a word. These are new rounds with ids of their own (`t3c-1` to `t3c-6`): t3's ids keep their counts and
 // their stars (AGENTS.md: ids keep their meaning), and the menu shows t3c in t3's place only with the flag on.
 
 export const CIJFERS = 't3c';
@@ -270,11 +271,21 @@ export function variedEnough(counts, shows, min = CIJFERS_TIER.min, max = CIJFER
     if (Math.abs(a) === 1 && counts[k] - counts[k - 1] === a) return false;
   }
   const pairs = new Set(counts.map((n, k) => `${n}${shows[k]}`));
-  return pairs.size === counts.length;
+  if (pairs.size !== counts.length) return false;
+  // two ways that each come twice never show the same two numbers (dots 2 and 4, then numerals 2 and 4: a repeat)
+  const shown = SHOWS.map((s) => counts.filter((_, k) => shows[k] === s).sort().join(',')).filter((x) => x.includes(','));
+  return new Set(shown).size === shown.length;
 }
 
-/** A Cijfers round: { tier: 't3c', kind: 'count', counts: [n] (ROUND_LEN), shows: ['dots' | 'digit' | 'word'] }. */
-export function makeCijfersRound(seed, mixed = false) {
+/** The numbers the words of staged menu round r must include, so rounds 1 to 3 together show every number 2 to 5 as
+ *  a word (round 3 is free). */
+export const STAGED_WORDS = Object.freeze({ 1: Object.freeze([2, 4]), 2: Object.freeze([3, 5]) });
+
+/**
+ * A Cijfers round: { tier: 't3c', kind: 'count', counts: [n] (ROUND_LEN), shows: ['dots' | 'digit' | 'word'] }.
+ * `words`: numbers that must be among those shown as a word (the staged menu rounds, STAGED_WORDS).
+ */
+export function makeCijfersRound(seed, mixed = false, words = []) {
   const rand = rng(seed);
   const t = CIJFERS_TIER;
   const shows = cijfersShows(rand, mixed);
@@ -285,6 +296,6 @@ export function makeCijfersRound(seed, mixed = false) {
     // two more numbers, never the same one twice (so no number comes three times)
     const extra = shuffle(all.slice(), rand).slice(0, ROUND_LEN - all.length);
     counts = shuffle([...all, ...extra], rand);
-  } while (!variedEnough(counts, shows));
+  } while (!variedEnough(counts, shows) || !words.every((n) => counts.some((x, k) => x === n && shows[k] === 'word')));
   return { tier: CIJFERS, kind: 'count', counts, shows };
 }

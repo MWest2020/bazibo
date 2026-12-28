@@ -36631,7 +36631,8 @@ def eg_sign_in_yard(page, label, problems):
 
 def eg_cijfers_play(page, label, tag, problems, early=None, shots=False):
     """Plays the counting round on screen to its end card by real taps; for every basket checks the sign's way (dots,
-    numeral, word) and that the sign's name, the basket's name and the live line say the number the same way in each.
+    numeral, word), that the sign's name and the basket's name say the number the same way in each, and that the live
+    line never names it.
     `early`: the way at whose first basket Klaar is tapped once too early (the dots then stand under it). Returns the
     ways seen, in order."""
     st = eg_hook(page, "state()")
@@ -36644,7 +36645,8 @@ def eg_cijfers_play(page, label, tag, problems, early=None, shots=False):
             b?.getAttribute('aria-label'), document.querySelector('#eg-say').textContent.trim(), s?.querySelector('[aria-hidden="true"]') ? true : false]; })()""")
         text = {"dots": None, "digit": str(n), "word": EG_NUM_NL[n]}[show]
         circles = n if show == "dots" else 0
-        want = [show, text, circles, f"Het bordje: {n}", "Het mandje: 0 eieren", f"Doe {n} eieren in het mandje.", True]
+        # the line never gives the number away (the child reads the sign); the sign's own name says it, the same each way
+        want = [show, text, circles, f"Op het bordje: {n}", "Het mandje: 0 eieren", "Doe zoveel eieren in het mandje als het bordje zegt.", True]
         if got != want:
             problems.append(f"{label} {tag} basket {i + 1} ({show} {n}): {got}, want {want}")
         seen.append(got[0])
@@ -36689,8 +36691,8 @@ def eieren_cijfers(browser, base, problems):
     real CSP. All four combinations with 'eieren-wissel': the menu's rows (t3c in t3's place only with the flag), with
     the flag off t3-1 still the dots sign and nothing else. On: t3c-1 from the menu after its how-to card, played by real
     taps to the end card at 390x844: dots, then numerals, then words, one Klaar too early on the first numeral (the
-    dots under it), every basket's sign, the basket's name and the live line the same way for every kind; axe on a word
-    sign; with both flags the end card of t3c-6 leads to Wissel's t4-1. At 320x568 and 568x320 the mixed round t3c-4
+    dots under it), every basket's sign and the basket's name the same way for every kind, the line without the
+    number; axe on a word sign; with both flags the end card of t3c-6 leads to Wissel's t4-1. At 320x568 and 568x320 the mixed round t3c-4
     by real taps: every egg, basket and Klaar a whole 48 px square, the sign in the yard, each kind seen."""
     label = "eieren cijfers"
     rows = {(False, False): ["t1", "t2", "t3"], (True, False): ["t1", "t2", "t3", "t4"], (False, True): ["t1", "t2", "t3c"], (True, True): ["t1", "t2", "t3c", "t4"]}
@@ -36714,8 +36716,9 @@ def eieren_cijfers(browser, base, problems):
             page.wait_for_timeout(150)
             got = page.evaluate("(() => { const s = document.querySelector('#eg-baskets .eg-sign'); return [s.dataset.show ?? null, s.className, !!s.querySelector('.eg-sign-card'), s.querySelectorAll('svg circle').length]; })()")
             n = eg_hook(page, "state()")["round"]["counts"][0]
-            if got != [None, "eg-sign", False, n] or eg_hook(page, "state()")["round"].get("shows") is not None:
-                problems.append(f"{label} {tag}: t3-1's sign {got} (want the dots of {n})")
+            aria = page.get_attribute("#eg-baskets .eg-sign", "aria-label")
+            if got != [None, "eg-sign", False, n] or eg_hook(page, "state()")["round"].get("shows") is not None or aria != f"Het bordje: {n}" or page.inner_text("#eg-say").strip() != f"Doe {n} eieren in het mandje.":
+                problems.append(f"{label} {tag}: t3-1's sign {got} {aria!r}, line {page.inner_text('#eg-say')!r} (want as before, the dots of {n})")
             page.evaluate("window.__bubbels.eieren.start('t3c-1')")
             page.wait_for_timeout(200)
             if eg_hook(page, "state()")["roundId"] != "t3-1":
