@@ -51,6 +51,8 @@ const SITES = {
   'site-privacy-us': ['web/en/privacy/index.html', /<div data-release="site-privacy-us" hidden>/],
   // the store apps only (no red marks there): the child's first card at a lock, and the link where a code is (#540)
   'app-vraag-ouder': ['web/js/main.js', /marks: \{ text: 'app-vraag-ouder' \}/],
+  // rustige sneeuw on every platform (Play vitals and Mark's mail of 28 Dec 2026): the Kerstsfeer row of Settings
+  'kerst-rustig': ['web/js/main.js', /markTest\(\$\('#setting-kerst'\), 'kerst-rustig'\)/],
   'app-code-link': ['web/js/code-devices-ui.js', /markTest\(which, inApp && linkInApp \? 'app-code-link' : 'code-andere-apps'\)/],
   // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)
   'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],

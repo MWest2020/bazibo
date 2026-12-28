@@ -102,6 +102,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   motion, inactive text in `--bz-ink-quiet` (never faded text). The smoke part `a11y` (axe-core)
   checks every game's first screen and more; a new game or screen passes it without an entry in
   `tests/a11y-baseline.json`, which only shrinks (`docs/explanation/accessibility.md`).
+- Seasonal or animated themes (Mark's mail of 28 Dec 2026, 09:45, after the Play vitals of Kerstsfeer: "Sneeuw is
+  leuk, thema zeker zo nu en dan, maar dit moeten we altijd in het achterhoofd hebben. Op elk platform."): a theme or
+  decoration that moves idles while nobody touches the screen (no continuous full-screen redraw; `restAfterIdle`,
+  `'kerst-rustig'`), stands still with reduced motion, and its GPU and redraw cost is measured on the website, Android
+  and iOS before it goes live. Why: the falling snow made the Android WebView draw every frame while a menu was open,
+  and the Adreno GPU crashes and ANRs rose about fourfold with it ([Android vitals](android-vitals.md)).
 - Calm: no timers, nothing harder by speed, never "wrong" (every game; stars count mistakes or
   extra tries, never time). The one documented exception is Kleurenkermis's Race mode (Mark, 26 Nov
   2026: race as an option in this game only, "we kunnen de race een speloptie maken"): picked in its
