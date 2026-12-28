@@ -37,16 +37,21 @@ function inBasket(veg) {
   return put(veg, x, y, veg === 'kool' ? 0.62 : 0.6);
 }
 
+/** The plant label on its stake at the bed's end, the vegetable drawn on it (looks like no tool). */
+const label = (veg) => `<path d="M86 54V34" ${L}/><rect x="74" y="22" width="24" height="16" rx="3" fill="#fff6e0" ${LT}/><g transform="translate(86 36.5) scale(${veg === 'wortel' ? 0.36 : 0.5})">${FARM_ART[veg]}</g>`;
+
 /**
  * A bed at a stage. Grown: the vegetable shows (the carrots' orange tops, the cabbage, the pumpkin on its vine).
  * Harvested: the holes it left and the basket with the vegetable in it; with `pull` (the moment the basket was used)
  * the vegetable is pulled up out of the soil and goes into the basket (CSS on `ms-pull`, moestuin.css; with reduced
- * motion nothing moves: the basket is full at once).
+ * motion nothing moves: the basket is full at once). Sown, and bare with `label` (the tool step at 4-5, so a child who
+ * does not read sees what this bed is for before it is sown): the plant label on its stake, with the vegetable on it.
  */
-export function bedSvg(veg, stage, { pull = false } = {}) {
+export function bedSvg(veg, stage, { pull = false, label: withLabel = false } = {}) {
   let behind = '';
   let top = '';
-  if (stage === 'sown') top = `${seeds}<path d="M86 54V34" ${L}/><rect x="74" y="22" width="24" height="16" rx="3" fill="#fff6e0" ${LT}/><g transform="translate(86 36.5) scale(${veg === 'wortel' ? 0.36 : 0.5})">${FARM_ART[veg]}</g>`;
+  if (stage === 'sown') top = `${seeds}${label(veg)}`;
+  if (stage === 'bare' && withLabel) top = label(veg); // the tool step: the label is in the soil before the seeds
   if (stage === 'grown') {
     if (veg === 'wortel') behind = CARROTS.map(([x]) => carrotAt(x)).join('');
     else top = veg === 'kool' ? put('kool', 50, 56, 1.3) : `${vine}${put('pompoen', 56, 58, 1.25)}`;
@@ -98,10 +103,11 @@ export function harvestSvg(vegs) {
   return `<svg viewBox="-2 -6 64 62" aria-hidden="true"><path d="M10 26Q30 0 50 26" fill="none" ${Lw(4)}/><path d="M10 26Q30 0 50 26" fill="none" stroke="#c98a5a" stroke-width="2"/>${veg}<path d="M4 26H56L50 54H10Z" fill="#e9c38a" ${L}/><path d="M8 36H52M10 46H50M20 26L22 54M30 26V54M40 26L38 54" stroke="#c98a5a" stroke-width="2"/></svg>`;
 }
 
-/** The tools. */
+/** The tools. The seed packet is plain (seeds on it, no vegetable): a vegetable on it pointed non-readers at that
+ *  vegetable's bed (the review of round 2); the 4-5 tool step's own vegetable is on the bed's plant label (bedSvg with label). */
 export function toolSvg(tool) {
   if (tool === 'zaadje') {
-    return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 10H46V52H14Z" fill="#fff6e0" ${L}/><path d="M14 10L20 4H40L46 10" fill="#f2cf6b" ${L}/><circle cx="30" cy="28" r="9" fill="#a7dc92" ${LT}/>${sprout(30, 33, 0.8)}<path d="M20 42h20M20 47h14" stroke="#c98a5a" stroke-width="2"/>${[[48, 50], [52, 44], [44, 56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.6" fill="#e8b84a" ${LT}/>`).join('')}</svg>`;
+    return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M14 10H46V52H14Z" fill="#fff6e0" ${L}/><path d="M14 10L20 4H40L46 10" fill="#f2cf6b" ${L}/>${[[22, 27, -30], [30, 22, 10], [38, 28, 35], [29, 33, -10]].map(([x, y, r]) => `<ellipse cx="${x}" cy="${y}" rx="3.8" ry="2.5" transform="rotate(${r} ${x} ${y})" fill="#e8b84a" ${LT}/>`).join('')}<path d="M20 42h20M20 47h14" stroke="#c98a5a" stroke-width="2"/>${[[48, 50], [52, 44], [44, 56]].map(([x, y]) => `<ellipse cx="${x}" cy="${y}" rx="2.4" ry="1.6" fill="#e8b84a" ${LT}/>`).join('')}</svg>`;
   }
   if (tool === 'gieter') {
     return `<svg viewBox="0 0 60 60" aria-hidden="true"><path d="M18 18q8-14 16 0" fill="none" ${Lw(3)}/><path d="M36 36L52 20" ${Lw(5)}/><path d="M36 36L52 20" stroke="#7cc6fe" stroke-width="2.4"/><ellipse cx="53" cy="19" rx="5" ry="3" transform="rotate(-45 53 19)" fill="#5b6ee1" ${LT}/><path d="M10 52L13 20H39L42 52Z" fill="#7cc6fe" ${L}/><path d="M15 28H37" stroke="#bfe8fb" stroke-width="2.4"/></svg>`;
@@ -142,6 +148,7 @@ export function allArt(veggies, stages, tools, life) {
   for (const v of veggies) {
     for (const s of stages) out.push(bedSvg(v, s), bedSvg(v, s, { pull: true }));
     for (const c of life) out.push(lifeSvg(v, c));
+    out.push(bedSvg(v, 'bare', { label: true }));
   }
   for (const t of tools) out.push(toolSvg(t));
   return out;
