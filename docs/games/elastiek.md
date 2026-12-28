@@ -11,6 +11,13 @@ The idea of a board of pins with rubber bands is an old classroom tool (a nail b
 product of that kind: no brand name, our own board, bands, colours and shapes. Names: NL Elastiekjesbord, EN Rubber
 Band Board, DE Gummibandbrett, FR Planche à élastiques, ES Tablero de gomas.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Spatial reasoning and geometry: copy a shape, later mirror it.
+- **Secondary:** Working memory (EF): hold the model's corners in mind while stretching the band on the other board.
+
 ## Playing
 
 - **Stretching a band.** A finger on a pin and a drag: the band follows the finger and hooks onto every pin it comes

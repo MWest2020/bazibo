@@ -10,6 +10,14 @@ benaderingen, overtrekken etc."). Its defaults, unanswered so taken: **first as 
 `'test'`** (later the same code as a separate app "Bazibo Draw", not now), **20 drawings**, **6 free**. Concepts
 only: no drawing app's, book's or video's lessons, art or words were used (Mark, 2 Dec 2026).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Drawing skills: build a drawing from simple shapes, step by step.
+- **Secondary:** Fine motor control: drawing over a dotted line.
+- **EF:** not trained (creative): one step at a time, shown on screen; nothing to hold in mind.
+
 ## What the child does
 
 - **The menu**: twenty drawings as picture cards (each drawn in its own colour, with its number of steps; a tick of

@@ -7,6 +7,13 @@ with their names) is cut into 3 by 3 or 4 by 4 squares, one place empty. The chi
 picture is whole. Behind the release flag `schuif`: `'test'` (acceptance only) from 17 Dec 2026, `true` since Mark's mail of 22 Dec 2026
 ("Woordpuzzels idd leuk! Live . Schuifpuzzels live").
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): plan which square to slide so the picture comes home.
+- **Secondary:** Working memory (EF): hold the whole picture in mind (the eye shows it, free).
+
 ## How it plays
 
 - The menu: "Hoe oud ben je?" with three age cards (3-5 chosen by default and free; 6-7 and 8-10 in the fold of the

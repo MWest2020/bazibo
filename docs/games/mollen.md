@@ -24,6 +24,13 @@ all in one ink.
 - No timers, no voice; the shell's sounds.
 - Saved under `games.mollen`: gardens finished per age, the how-to cards seen and the last age.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): reason from the numbers where a mole sleeps, never by guessing.
+- **Secondary:** Working memory (EF): combine what several numbers say about one square.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

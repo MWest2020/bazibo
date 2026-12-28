@@ -52,6 +52,13 @@ a step that is not allowed simply does not happen, and a short line says why. No
   44 px or more on every screen. "Andere puzzel" gives a new puzzle of the same age.
 - Saved under `games.treintje`: puzzles solved per age, the how-to cards seen and the last age.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): lay one track through every square, past the stations in order.
+- **Secondary:** Cognitive flexibility (EF): when the way runs into a dead end, go back and find another.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

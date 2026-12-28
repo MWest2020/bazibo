@@ -28,6 +28,14 @@ flood fill is needed. Parts are layered (later ones on top), so no shape is cut 
   sliver). `npm test` checks over 200 seeds per tier that every part shows at least 12×12 px:
   7-8 at phone size, 9-10 zoomed in 2.2×.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Creativity: colouring pictures and mandalas.
+- **Secondary:** Fine motor control: tapping regions to colour.
+- **EF:** not trained (creative): free colouring, nothing to hold or hold back.
+
 ## Achtergrond en meer kleurplaten
 
 A parent's mail Mark forwarded on 11 Dec 2026: "Super leuke app, dochter heeft er net voor het eerst dus

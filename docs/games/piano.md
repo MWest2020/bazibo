@@ -19,6 +19,14 @@ and tested; the pictures in `art.js`; the screen in `piano.js`). The sound is sy
 - Saved under `games.piano`: stars per song played to the end (only ever raised) and the piano
   picked (`small` or `big`).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Music: free play and playing along with songs.
+- **Secondary:** Listening: "Luister" plays the song first.
+- **EF:** not trained (music): play-along follows the glowing key, so nothing is held in mind.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.
