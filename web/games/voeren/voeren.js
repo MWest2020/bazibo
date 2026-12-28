@@ -14,13 +14,14 @@
 // Saved (games.voeren): stars per round (only ever raised), the how-to cards seen and the last tier.
 import { meta } from './meta.js';
 import { TIERS, TIER_IDS } from './data.js';
-import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight, heapSpots, nextDelay, dishOf, perRowIn, meetPoint, heapPitch } from './rules.js';
-import { animalSvg, foodSvg, troughSvg, troughBackSvg, troughFrontSvg, bowlSvg, bowlBackSvg, bowlFrontSvg, faceSvg, animalBox, FACE, footWide, farmBackdropSvg, countSignSvg, howSvg } from './art.js';
+import { ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, judgeCount, foodOf, starsFor, isRight, heapSpots, nextDelay, dishOf, perRowIn, meetPoint, heapLayout, heapBottoms } from './rules.js';
+import { animalSvg, foodSvg, troughSvg, troughBackSvg, troughFrontSvg, bowlSvg, bowlBackSvg, bowlFrontSvg, faceSvg, animalBox, FACE, footWide, footBox, farmBackdropSvg, countSignSvg, howSvg } from './art.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuLine, levelCell } from '../../js/menu.js';
 import { tagAges } from '../../js/ages.js';
+import { uiScale } from '../../js/groot.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
@@ -45,6 +46,10 @@ export function createVoeren(shell) {
   // animal read as that one chosen); screen readers keep the focus where it was
   let viaKeys = false;
   document.addEventListener('pointerdown', () => (viaKeys = false), true);
+  // a screen reader's activation (a click with no pointer behind it) counts as keys: its ring shows
+  document.addEventListener('click', (e) => {
+    if (e.detail === 0) viaKeys = true;
+  }, true);
   document.addEventListener('keydown', (e) => {
     if (['Shift', 'Control', 'Alt', 'Meta'].includes(e.key)) return;
     viaKeys = true;
@@ -224,6 +229,7 @@ export function createVoeren(shell) {
     scene.textContent = '';
     opts.textContent = '';
     scene.className = `vo-scene vo-k-${x?.kind || 'none'}`;
+    $('#vo-stage').dataset.kind = x?.kind || 'none'; // (the low sideways farm is wider for counting: voeren.css)
     opts.className = `vo-options vo-k-${x?.kind || 'none'}`;
     $('#vo-done').hidden = !x || x.kind !== 'count';
     if (!x || game.done) return render();
@@ -370,20 +376,24 @@ export function createVoeren(shell) {
   }
 
   /** The trough at 5-7: what lies in it as a heap (heapSpots: first in, lowest and in front; a row on top resting on two
-   *  below it), as many side by side as fit in the trough (or on the bowl's floor, perRowIn), each its whole square to tap. */
+   *  below it). heapLayout spaces them (flat things at their full width, fewer rows first, at most HEAP_ROWS) on the
+   *  trough's width or the bowl's floor (perRowIn). Each thing above the front row lies on the highest drawing under it
+   *  (heapBottoms, art.js footBox), so it rests there, never in the air (the review of #627), and its button (a whole
+   *  48 px square, on top) never lies over a drawing below it: what shows of each drawing is its own to tap. */
   function layHeap(inBox) {
     const items = game.trough.map((k) => inBox.querySelector(`.vo-unit[data-k="${k}"]`)).filter(Boolean);
     if (!items.length) return;
     const u = items[0].offsetWidth || 48;
     const dish = dishOf(q().animal);
-    // flat things (a fish, a bone) side by side at their full width, so none lies over another (heapPitch)
-    const pitch = heapPitch(dish, inBox.clientWidth, u, items.length, Math.max(1, ...items.map((b) => footWide(b.dataset.food))));
+    const { pitch, scale } = heapLayout(dish, inBox.clientWidth, u, items.length, Math.max(1, ...items.map((b) => footWide(b.dataset.food))));
     const spots = heapSpots(items.length, perRowIn(dish, inBox.clientWidth, pitch));
+    const bottoms = heapBottoms(spots, pitch, u, items.map((b) => footBox(b.dataset.food)), scale);
     items.forEach((b, i) => {
       const [x, row] = spots[i];
       b.style.left = `calc(50% + ${x * pitch - u / 2}px)`;
-      b.style.bottom = `${row * u}px`;
-      b.style.zIndex = String(10 - row);
+      b.style.bottom = `${bottoms[i]}px`;
+      b.style.zIndex = String(10 + row);
+      b.style.setProperty('--vo-k', String(scale));
     });
   }
   // a turned phone: the trough is wider or narrower, so the heap is laid again
@@ -427,7 +437,7 @@ export function createVoeren(shell) {
     const src = from || card.querySelector('.vo-card-art').getBoundingClientRect();
     if (!src.width) return;
     const [mx, my, sc] = meetPoint(ab.vb, svgEl.getBoundingClientRect(), FACE[animal].mouth, true);
-    const size = Math.max(28, 9 * FACE[animal].r * sc); // about as big as the animal's head
+    const size = Math.max(28 * uiScale(), 9 * FACE[animal].r * sc); // about as big as the animal's head
     const bite = document.createElement('span');
     bite.className = 'vo-bite';
     bite.setAttribute('aria-hidden', 'true');
@@ -709,6 +719,24 @@ export function createVoeren(shell) {
           };
         },
         start: (id) => startRound(id),
+        // where the pen animal's eye is on the screen (y), for the heap's height in the smoke test
+        eyeY: () => {
+          const svgEl = $('#vo-scene .vo-pen .vo-animal-art.big > svg');
+          const ab = q() && animalBox(q().animal);
+          return svgEl && ab ? meetPoint(ab.vb, svgEl.getBoundingClientRect(), FACE[q().animal].eye, true)[1] : null;
+        },
+        // 4-5: every animal big in the farm in turn: its mouth (x) and the food card's left edge, then gone again
+        reactMouths: () => {
+          const card = $('#vo-scene .vo-card');
+          if (!card) return null;
+          const out = {};
+          for (const a of Object.keys(FACE)) {
+            const svgEl = bigAnimal(a, 'happy');
+            out[a] = [meetPoint(animalBox(a).vb, svgEl.getBoundingClientRect(), FACE[a].mouth, true)[0], card.getBoundingClientRect().left];
+          }
+          $('#vo-scene .vo-react')?.remove();
+          return out;
+        },
         choose: (c) => choose(c),
         isRight: (c) => !!q() && isRight(q(), c),
         unit: (k) => toggleUnit(k),

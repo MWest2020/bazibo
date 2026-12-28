@@ -4647,7 +4647,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .vo-animal-btn.over { background: var(--bz-group-tint); outline: calc(4px * var(--bz-ui)) solid var(--bz-group-acc); outline-offset: calc(-4px * var(--bz-ui)); }
 :where(html.groot-scherm) .vo-animal-btn.fed { background: var(--bz-group-tint); }
 :where(html.groot-scherm) .vo-k-animal .vo-card { margin-right: 2%; }
-:where(html.groot-scherm) .vo-react { left: 3%; bottom: 6%; width: 50%; height: 46%; }
+:where(html.groot-scherm) .vo-react { left: 2%; bottom: 6%; width: 44%; height: 44%; }
 :where(html.groot-scherm) .vo-react-art { width: 100%; height: 100%; transform-origin: 50% 100%; }
 :where(html.groot-scherm) .vo-react-art > svg, :where(html.groot-scherm) .vo-react .vo-face svg { width: 100%; height: 100%; }
 :where(html.groot-scherm) .vo-food:focus-visible, :where(html.groot-scherm) .vo-animal-btn:focus-visible, :where(html.groot-scherm) .vo-unit:focus-visible { outline: calc(4px * var(--bz-ui)) solid var(--bz-focus); outline-offset: calc(3px * var(--bz-ui)); }
@@ -4662,6 +4662,7 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .vo-unit { width: var(--vo-u, calc(64px * var(--bz-ui))); height: var(--vo-u, calc(64px * var(--bz-ui))); padding: calc(5px * var(--bz-ui)); border: 0; border-radius: 50%; background: var(--bz-surface); box-shadow: var(--bz-edge-s) var(--bz-brand-edge); }
 :where(html.groot-scherm) .vo-in .vo-unit { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); padding: calc(1px * var(--bz-ui)); border-radius: 0; background: transparent; box-shadow: none; }
 :where(html.groot-scherm) .vo-unit .vo-unit-art { width: 100%; height: 100%; }
+:where(html.groot-scherm) .vo-in .vo-unit .vo-unit-art { transform: scale(var(--vo-k, 1)); transform-origin: 50% 100%; }
 :where(html.groot-scherm) .vo-done { flex: none; min-width: calc(200px * var(--bz-ui)); margin-top: calc(12px * var(--bz-ui)); }
 @media (prefers-reduced-motion: no-preference) { :where(html.groot-scherm) .vo-react.eat .vo-react-art { transform-origin: 35% 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-voeren { flex-direction: row; } }
@@ -4675,13 +4676,17 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #vo-done { grid-area: done; width: 100%; min-width: 0; padding: 0 calc(12px * var(--bz-ui)); margin: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-card { width: clamp(calc(108px * var(--bz-ui)), 38vmin, calc(200px * var(--bz-ui))); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-k-animal .vo-card { width: clamp(calc(96px * var(--bz-ui)), 32vmin, calc(180px * var(--bz-ui))); } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-react { width: 46%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-react { width: 40%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-food, :where(html.groot-scherm) .vo-animal-btn { min-height: 0; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-card-art { width: min(100%, calc(84px * var(--bz-ui))); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-animal-btn .vo-animal-art { height: calc(52px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-options.vo-k-count { --vo-u: calc(56px * var(--bz-ui)); grid-template-columns: repeat(auto-fill, var(--vo-u)); gap: calc(6px * var(--bz-ui)); } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-k-count .vo-trough.vo-bowl { width: 88%; } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-k-count .vo-pen[data-dish^="bowl"] .vo-animal-art.big { width: 48%; height: 56%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #vo-stage[data-kind="count"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #vo-stage[data-kind="count"] .vo-pen { padding-left: calc(4px * var(--bz-ui)); padding-right: calc(4px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-k-count .vo-trough.vo-bowl { width: 100%; } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #vo-stage[data-kind="count"] .vo-options.vo-k-count { gap: calc(4px * var(--bz-ui)); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #vo-stage[data-kind="count"] .vo-say { font-size: var(--bz-text-s); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .vo-k-count .vo-pen[data-dish^="bowl"] .vo-animal-art.big { bottom: 24%; width: 56%; height: 60%; } }
 @media (orientation: landscape) and (max-height: 360px) { :where(html.groot-scherm) .vo-options.vo-k-count { --vo-u: calc(48px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 360px) { :where(html.groot-scherm) #vo-done { min-height: calc(52px * var(--bz-ui)); font-size: 1.4rem; } }
 /* games/eieren/eieren.css */

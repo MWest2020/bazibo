@@ -121,7 +121,7 @@
    bigAnimal: glad as it eats, or "nee, dank je"), facing the card */
 .vo-scene.vo-k-animal { justify-content: flex-end; }
 .vo-k-animal .vo-card { margin-right: 2%; }
-.vo-react { position: absolute; left: 3%; bottom: 6%; width: 50%; height: 46%; z-index: 4; pointer-events: none; }
+.vo-react { position: absolute; left: 2%; bottom: 6%; width: 44%; height: 44%; z-index: 4; pointer-events: none; }
 .vo-react-art { position: relative; display: block; width: 100%; height: 100%; transform-origin: 50% 100%; }
 .vo-react-art > svg, .vo-react .vo-face svg { width: 100%; height: 100%; display: block; overflow: visible; }
 /* the focus ring for keyboard play only: never on an option the focus moved to after a tap (data-quiet, voeren.js) */
@@ -145,6 +145,8 @@
 /* in the trough: a heap of whole 48 px squares (voeren.js layHeap places them; the front row lowest and in front) */
 .vo-in .vo-unit { position: absolute; width: 48px; height: 48px; padding: 1px; border-radius: 0; background: transparent; box-shadow: none; }
 .vo-unit .vo-unit-art { display: block; width: 100%; height: 100%; }
+/* a full heap: the drawings a little smaller (heapLayout's scale, --vo-k), standing where they stood */
+.vo-in .vo-unit .vo-unit-art { transform: scale(var(--vo-k, 1)); transform-origin: 50% 100%; }
 /* a flat thing in the trough is drawn wider than its square (foodSvg foot): its drawing never takes a tap */
 .vo-in .vo-unit svg, .vo-in > .vo-unit-art svg { overflow: visible; pointer-events: none; }
 .vo-done { flex: none; min-width: 200px; margin-top: 12px; }
@@ -206,14 +208,19 @@
   .vo-card { width: clamp(108px, 38vmin, 200px); }
   /* 4-5: a narrower card, so the big animal on the left keeps its face clear of it */
   .vo-k-animal .vo-card { width: clamp(96px, 32vmin, 180px); }
-  .vo-react { width: 46%; }
+  .vo-react { width: 40%; }
   .vo-food, .vo-animal-btn { min-height: 0; }
   .vo-card-art { width: min(100%, 84px); }
   .vo-animal-btn .vo-animal-art { height: 52px; }
   .vo-options.vo-k-count { --vo-u: 56px; grid-template-columns: repeat(auto-fill, var(--vo-u)); gap: 6px; }
-  /* the low farm: the bowl as wide as the trough, so a full heap stays inside it */
-  .vo-k-count .vo-trough.vo-bowl { width: 88%; }
-  .vo-k-count .vo-pen[data-dish^="bowl"] .vo-animal-art.big { width: 48%; height: 56%; }
+  /* the low farm: wider for counting (three fish side by side in the bowl, a full heap in three rows), the bowl as wide
+     as the trough */
+  #vo-stage[data-kind="count"] { grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); }
+  #vo-stage[data-kind="count"] .vo-pen { padding-left: 4px; padding-right: 4px; }
+  .vo-k-count .vo-trough.vo-bowl { width: 100%; }
+  #vo-stage[data-kind="count"] .vo-options.vo-k-count { gap: 4px; }
+  #vo-stage[data-kind="count"] .vo-say { font-size: var(--bz-text-s); }
+  .vo-k-count .vo-pen[data-dish^="bowl"] .vo-animal-art.big { bottom: 24%; width: 56%; height: 60%; }
 }
 @media (orientation: landscape) and (max-height: 360px) {
   .vo-options.vo-k-count { --vo-u: 48px; }

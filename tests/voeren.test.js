@@ -4,9 +4,9 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { ANIMALS, ANIMAL_IDS, FOODS, UNITS, UNIT_FOOD, TIERS, TIER_IDS, BOWLS } from '../web/games/voeren/data.js';
-import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER, NEXT_MS, nextDelay, EAT_MS, dishOf, perRowIn, BOWL_FIT, meetPoint, heapPitch, HEAP_ROWS } from '../web/games/voeren/rules.js';
+import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER, NEXT_MS, nextDelay, EAT_MS, dishOf, perRowIn, BOWL_FIT, meetPoint, heapLayout, heapBottoms, HEAP_ROWS, PITCH_MIN } from '../web/games/voeren/rules.js';
 import { meta } from '../web/games/voeren/meta.js';
-import { allArt, animalSvg, FACE, faceSvg, animalBox, bowlFrontSvg, bowlBackSvg, bowlSvg, footWide } from '../web/games/voeren/art.js';
+import { allArt, animalSvg, FACE, faceSvg, animalBox, bowlFrontSvg, bowlBackSvg, bowlSvg, footWide, footTall, footBox } from '../web/games/voeren/art.js';
 import { FARM_FRAMES } from '../web/games/speelplek/farm-art.js';
 import { GARDEN_FRAMES } from '../web/games/tuintje/garden-art.js';
 import { RELEASE } from '../web/js/release.js';
@@ -279,23 +279,58 @@ test('the faces of the big animals: px lines (non-scaling stroke) and standing o
   assert.equal((src.match(/(?<!function )glad\(\)/g) || []).length, 2, 'the pen animal glad on 3-4 and 5-7 success');
 });
 
-test('the heap spaces flat things at their full width while it fits in HEAP_ROWS rows, never closer than a square', () => {
+test('the heap: fewer rows first, flat things at their full width while that allows, never closer than a square, at most HEAP_ROWS rows', () => {
   assert.ok(footWide('vis') > 1.3 && footWide('koekje') > 1.3 && footWide('wortel') < 1);
+  assert.ok(footTall('vis') > 0.5 && footTall('vis') < 0.7 && footTall('wortel') > 0.85);
   const u = 48;
+  const rowsOf = (n, dish, w, p) => heapSpots(n, perRowIn(dish, w, p)).at(-1)[1] + 1;
   for (const dish of ['trough', 'bowl-cat']) for (let w = 160; w <= 380; w += 4) for (let n = 1; n <= TIERS.t3.max + PILE_EXTRA + PILE_OTHER; n++) {
-    for (const f of ['vis', 'koekje', 'wortel', 'gras', 'hooi']) {
+    for (const f of ['vis', 'koekje', 'wortel', 'gras', 'hooi', 'korrel']) {
       const wide = Math.max(1, footWide(f));
-      const p = heapPitch(dish, w, u, n, wide);
-      assert.ok(p >= u, 'every square whole');
-      const spots = heapSpots(n, perRowIn(dish, w, p));
-      const rows = spots[spots.length - 1][1] + 1;
-      if (p > u) assert.ok(rows <= HEAP_ROWS, `${dish} ${w}px ${n} ${f}: ${rows} rows`);
-      // the fish of a normal count (up to the most asked, 6) never lie over each other in the cat's bowl on a 390 px
-      // phone (its bowl 273 px) and wider; five even on a 320 px one (218 px)
-      if (w >= 260 && n <= TIERS.t3.max && dish === 'bowl-cat' && f === 'vis') assert.ok(p >= u * wide, `${w}px ${n}: ${p}`);
-      if (w >= 216 && n <= 5 && dish === 'bowl-cat' && f === 'vis') assert.ok(p >= u * wide, `${w}px ${n}: ${p}`);
-      // and never past the rim
-      for (const [x] of spots) assert.ok(Math.abs(x) * p + (p / 2) <= (w * BOWL_FIT.rim) / 2 + 1e-6 || dish === 'trough', `${dish} ${w} ${n}: past the rim`);
+      const { pitch, scale } = heapLayout(dish, w, u, n, wide);
+      assert.ok(pitch >= u, 'every button its whole width');
+      const rows = rowsOf(n, dish, w, pitch);
+      // more rows only where even a square apart they do not fit in HEAP_ROWS (a narrow trough, everything in it)
+      if (rows > HEAP_ROWS) assert.ok(pitch === u && rowsOf(n, dish, w, u) > HEAP_ROWS, `${dish} ${w}px ${n} ${f}: ${rows} rows`);
+      if (scale === 1 && rows <= HEAP_ROWS) {
+        assert.ok(pitch >= Math.min(Math.round(u * PITCH_MIN), Math.round(u * (wide + 0.06))) || pitch === u, `${dish} ${w} ${n} ${f}: tails over each other ${pitch}`);
+        // fewer rows were not possible at any pitch it allows
+        if (rows > 1) assert.ok(rowsOf(n, dish, w, Math.max(u, Math.round(u * Math.min(PITCH_MIN, wide + 0.06)))) >= rows, `${dish} ${w} ${n} ${f}: could have had fewer rows`);
+      } else if (scale < 1) {
+        assert.equal(pitch, u);
+        assert.ok(wide * scale <= PITCH_MIN + 1e-9, 'the drawings smaller, so they still only touch');
+      }
     }
+  }
+  // the review of #627: three fish in one row in the cat's bowl on every phone (its floor 165 px and up)
+  for (const w of [200, 235, 294]) assert.equal(rowsOf(3, 'bowl-cat', w, heapLayout('bowl-cat', w, u, 3, footWide('vis')).pitch), 1, `${w}`);
+  // and the full pile in three rows where the bowl is 229 px or wider
+  for (const w of [229, 260, 294]) assert.ok(rowsOf(11, 'bowl-dog', w, heapLayout('bowl-dog', w, u, 11, footWide('koekje')).pitch) <= HEAP_ROWS, `${w}`);
+});
+
+test('the heap rests: each thing above the front row on the highest drawing under it, its button never over a drawing below', () => {
+  const u = 48;
+  const foods = ['vis', 'koekje', 'hooi', 'gras', 'korrel', 'appel', 'wortel'];
+  for (let seed = 1; seed <= 300; seed++) {
+    let a = seed;
+    const pick = () => foods[(a = (a * 48271) % 2147483647) % foods.length];
+    const n = 2 + (seed % 10);
+    const items = Array.from({ length: n }, pick);
+    const boxes = items.map(footBox);
+    const w = 160 + (seed * 7) % 220;
+    const dish = seed % 2 ? 'trough' : 'bowl-dog';
+    const { pitch, scale } = heapLayout(dish, w, u, n, Math.max(1, ...boxes.map((b) => b.wide)));
+    const spots = heapSpots(n, perRowIn(dish, w, pitch));
+    const bottoms = heapBottoms(spots, pitch, u, boxes, scale);
+    const half = (i) => (Math.max(1, boxes[i].wide * scale) * u) / 2;
+    const top = (i) => bottoms[i] + (boxes[i].foot + boxes[i].tall) * u * scale;
+    spots.forEach(([x, row], i) => {
+      if (row === 0) return assert.equal(bottoms[i], 0);
+      const under = spots.map((sp, j) => j).filter((j) => spots[j][1] < row && Math.abs(x - spots[j][0]) * pitch < half(i) + half(j) - 0.5);
+      assert.ok(under.length, `${seed}: ${items[i]} has something under it`);
+      const foot = bottoms[i] + boxes[i].foot * u * scale;
+      assert.ok(under.some((j) => Math.abs(top(j) - foot) < 0.2), `${seed}: ${items[i]} rests on a drawing`);
+      for (const j of under) assert.ok(top(j) <= foot + 0.2, `${seed}: ${items[i]}'s button over ${items[j]}'s drawing`);
+    });
   }
 });

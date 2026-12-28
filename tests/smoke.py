@@ -35758,6 +35758,50 @@ def farm_hits(page, sel, line_sel):
     )
 
 
+def vo_heap(page, eye=True):
+    """Dieren voeren's heap at 5-7 (the review of #627), as faults: what lies in the trough or bowl, each by its drawing
+    (`svg > g`, without its outline): nothing in the air (a thing above the front row rests on a drawing below it, its
+    foot within 4 px of that drawing's top), no fish or bone over another in its row while their tails could stay apart
+    (at most a small overlap, PITCH_MIN), never past a bowl's rim (BOWL_FIT.rim), nothing above the animal's eye, at most
+    HEAP_ROWS (3) rows, and what shows of each drawing is its own button to tap (elementFromPoint in its middle)."""
+    eye_y = vo_hook(page, "eyeY()") if eye else None
+    return page.evaluate(
+        """([eyeY]) => {
+      const bad = [];
+      const t = document.querySelector('#vo-scene .vo-trough');
+      const art = t.querySelector('.vo-trough-art').getBoundingClientRect();
+      const bowl = t.classList.contains('vo-bowl');
+      const its = [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => ({ b, r: b.getBoundingClientRect(), g: b.querySelector('svg > g').getBoundingClientRect(), name: b.dataset.food + b.dataset.k }));
+      // a thing's row as layHeap lays it (its z-index, 10 + the row)
+      const rowOf = (t) => Number(t.b.style.zIndex) - 10;
+      const nrows = new Set(its.map(rowOf)).size;
+      if (nrows > 3) bad.push(`${nrows} rows`);
+      for (const i of its) {
+        const row = rowOf(i);
+        if (row > 0) {
+          // (a thing's span: its drawing or its button, whichever is wider)
+          const span = (t) => [Math.min(t.g.left, t.r.left), Math.max(t.g.right, t.r.right)];
+          const below = its.filter((o) => rowOf(o) < row && Math.min(span(o)[1], span(i)[1]) - Math.max(span(o)[0], span(i)[0]) > 0.5);
+          const gaps = below.map((o) => o.g.top - i.g.bottom);
+          if (!gaps.some((d) => d <= 4)) bad.push(`${i.name} in row ${row} hangs ${Math.round(Math.min(...gaps))} px in the air`);
+        }
+        for (const o of its) if (o !== i && rowOf(o) === row && o.r.left > i.r.left && i.g.right - o.g.left > 0.2 * i.g.width) bad.push(`${i.name} over ${o.name}`);
+        if (bowl) {
+          const half = (art.width * 0.9) / 2, mid = art.left + art.width / 2;
+          if (i.g.left < mid - half - 2 || i.g.right > mid + half + 2) bad.push(`${i.name} past the bowl's rim`);
+        }
+        if (eyeY != null && i.g.top < eyeY - 1) bad.push(`${i.name} above the animal's eye`);
+        const cx = i.g.left + i.g.width / 2, cy = i.g.top + i.g.height / 2;
+        const at = document.elementFromPoint(cx, cy);
+        if (!at || !(at === i.b || i.b.contains(at))) bad.push(`${i.name}: its middle is not its own button`);
+        if (i.r.width < 47.5 || i.r.height < 47.5) bad.push(`${i.name}: ${Math.round(i.r.width)}x${Math.round(i.r.height)}`);
+      }
+      return bad;
+    }""",
+        [eye_y],
+    )
+
+
 def voeren_layouts(browser, base, problems):
     """Dieren voeren on 390x844, 320x568, 568x320 and 844x390 (the review of #615): 3-4, 4-5, and 5-7 with the trough
     empty, with 6 and with everything from the pile (11) in it; every button a whole 48 px square on screen, nothing
@@ -35766,7 +35810,7 @@ def voeren_layouts(browser, base, problems):
     for w, h in FARM_SIZES:
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"voeren": True})
         tag = f"{w}x{h}"
-        sel = "#vo-options button, #vo-scene .vo-in .vo-unit, #vo-done:not([hidden])"
+        sel = "#vo-options button, #vo-done:not([hidden])"
         for rid in ("t1-2", "t2-2"):
             page.evaluate(f"window.__bubbels.voeren.start('{rid}')")
             page.wait_for_timeout(200)
@@ -35775,6 +35819,11 @@ def voeren_layouts(browser, base, problems):
                 page.wait_for_timeout(120)
             for bad in farm_hits(page, sel + ", #vo-scene .vo-card", "#vo-say"):
                 problems.append(f"{label} {tag} {rid}: {bad}")
+            if rid == "t2-2":
+                # every animal big in the farm keeps its mouth left of the food card (never touching it)
+                for a, (mouth, card) in (vo_hook(page, "reactMouths()") or {}).items():
+                    if mouth > card - 2:
+                        problems.append(f"{label} {tag}: the big {a}'s mouth at {round(mouth)} touches the card at {round(card)}")
             page.screenshot(path=str(SHOTS / f"voeren-{rid}-{tag}.png"))
         page.evaluate("window.__bubbels.voeren.start('t3-2')")
         page.wait_for_timeout(200)
@@ -35791,13 +35840,12 @@ def voeren_layouts(browser, base, problems):
                     vo_hook(page, f"unit({k})")
                     st = vo_hook(page, "state()")
             page.wait_for_timeout(150)
-            for bad in farm_hits(page, sel, "#vo-say"):
+            for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page, eye=False):
                 problems.append(f"{label} {tag} t3 {want} in the trough: {bad}")
             if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
                 problems.append(f"{label} {tag}: sideways scroll")
             page.screenshot(path=str(SHOTS / f"voeren-t3-{want}in-{tag}.png"))
-        # the cat's bowl at 5-7 (t3-1's second question): its fish side by side, none over another (heapPitch), while
-        # they fit in HEAP_ROWS rows
+        # the cat's bowl at 5-7 (t3-1's second question, 3 fish): one row, side by side (heapLayout), and vo_heap
         page.evaluate("window.__bubbels.voeren.start('t3-1')")
         page.wait_for_timeout(200)
         if where(page)[1]:
@@ -35805,19 +35853,23 @@ def voeren_layouts(browser, base, problems):
             page.wait_for_timeout(120)
         vo_answer(page, f"{label} {tag} t3-1", problems)
         q = vo_hook(page, "state()")["q"]
+        put = 0
         for k, u in enumerate(q["pile"]):
-            if u == q["unit"]:
+            if u == q["unit"] and put < q["n"]:
                 vo_hook(page, f"unit({k})")
+                put += 1
         page.wait_for_timeout(150)
         over = page.evaluate("""(() => { const rs = [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => [b.getBoundingClientRect(), b.querySelector('svg > g').getBoundingClientRect()]);
           const rows = new Set(rs.map(([r]) => Math.round(r.bottom)));
           let bad = 0;
           for (const [i, [r, g]] of rs.entries()) for (const [r2, g2] of rs.slice(i + 1)) if (Math.round(r.bottom) === Math.round(r2.bottom) && Math.min(g.right, g2.right) - Math.max(g.left, g2.left) > 1) bad++;
           return [rs.length, rows.size, bad]; })()""")
-        if q["animal"] != "kat" or (over[1] <= 3 and over[2]):
-            problems.append(f"{label} {tag}: the cat's fish lie over each other [fish, rows, overlaps] {over} ({q['animal']})")
-        for bad in farm_hits(page, sel, "#vo-say"):
+        if q["animal"] != "kat":
+            problems.append(f"{label} {tag}: t3-1's second question is not the cat ({q['animal']})")
+        for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page):
             problems.append(f"{label} {tag} the cat's bowl: {bad}")
+        if over[1] != 1:
+            problems.append(f"{label} {tag}: the cat's {over[0]} fish lie in {over[1]} rows (one row fits)")
         page.screenshot(path=str(SHOTS / f"voeren-t3-catbowl-{tag}.png"))
         # the dog's bowl at 5-7 (t3-5's third question: 6 to give, 11 in the pile) with everything in it
         page.evaluate("window.__bubbels.voeren.start('t3-5')")
@@ -35833,7 +35885,7 @@ def voeren_layouts(browser, base, problems):
         for k in range(len(q["pile"])):
             vo_hook(page, f"unit({k})")
         page.wait_for_timeout(150)
-        for bad in farm_hits(page, sel, "#vo-say"):
+        for bad in farm_hits(page, sel, "#vo-say") + vo_heap(page):
             problems.append(f"{label} {tag} the dog's bowl, {len(q['pile'])} in it: {bad}")
         heap = page.evaluate("""(() => { const t = document.querySelector('#vo-scene .vo-trough').getBoundingClientRect(); const pen = document.querySelector('#vo-scene .vo-pen').getBoundingClientRect();
           return [...document.querySelectorAll('#vo-scene .vo-in .vo-unit')].map((b) => b.getBoundingClientRect()).filter((r) => r.left < t.left - 1 || r.right > t.right + 1 || r.top < pen.top - 1).length; })()""")

@@ -86,20 +86,33 @@ export function faceSvg(id, mood, cls = '', { px = false, bottom = false } = {})
   return bottom ? out.replace('<svg ', '<svg preserveAspectRatio="xMidYMax meet" ') : out;
 }
 
+/** The square a food's `foot` drawing (in the trough) takes, in its own units: drawn by its height, a flat one by 0.7
+ *  of its width, so it is wider than its square. */
+const footSide = (fr) => Math.max(fr[3] - fr[1], (fr[2] - fr[0]) * 0.7) * 1.04;
+/** How much wider than its square a food lies in the trough (foodSvg's `foot` drawing; 1 or less: it fits its square),
+ *  so a heap can space flat things (a fish, a bone, a hay bale) to never lie over each other (rules.js heapLayout). */
+export function footWide(id) {
+  const a = art(id);
+  return a ? (a[1][2] - a[1][0]) / footSide(a[1]) : 1;
+}
+/** How tall a food's `foot` drawing is without its outline (the frame holds a 1-unit outline round it; the stylesheet
+ *  draws it 3 px), as a part of its square (a fish about 0.6). */
+export function footTall(id) {
+  const a = art(id);
+  return a ? Math.min(1, (a[1][3] - a[1][1] - 2) / footSide(a[1])) : 1;
+}
+/** A food's `foot` drawing in its square, as parts of the square: { wide (its width, footWide), tall (footTall), foot
+ *  (how far above the square's bottom its drawing starts: the 0.6 margin and the outline's unit) }, so a heap can lay
+ *  each thing on the drawings below it (rules.js heapBottoms). */
+export function footBox(id) {
+  const a = art(id);
+  return a ? { wide: footWide(id), tall: footTall(id), foot: 1.6 / footSide(a[1]) } : { wide: 1, tall: 1, foot: 0 };
+}
+
 /** A food card's picture: the food on a square (graan as its stalks, the counted grain as `korrel`), in its middle.
  *  With `foot`, what lies in the trough: standing on the square's bottom edge (on the trough's floor, never floating),
  *  and drawn by its height (about 0.9 of the square), a flat one (a bone, a hay bale) wider than its square, so a heap
  *  of flat things still lies close; the drawing may reach over its neighbours' squares, its tap stays its own square. */
-/** How much wider than its square a food lies in the trough (foodSvg's `foot` drawing; 1 or less: it fits its square),
- *  so a heap can space flat things (a fish, a bone, a hay bale) to never lie over each other (rules.js heapPitch). */
-export function footWide(id) {
-  const a = art(id);
-  if (!a) return 1;
-  const fr = a[1];
-  const w = fr[2] - fr[0];
-  return w / (Math.max(fr[3] - fr[1], w * 0.7) * 1.04);
-}
-
 export function foodSvg(id, cls = '', foot = false) {
   const a = art(id);
   if (!a) return svg([0, 0, 10, 10], '', cls);
@@ -108,7 +121,7 @@ export function foodSvg(id, cls = '', foot = false) {
   const h = fr[3] - fr[1];
   const cx = (fr[0] + fr[2]) / 2;
   if (foot) {
-    const s = Math.max(h, w * 0.7) * 1.04; // (its outline may reach past the square: overflow visible)
+    const s = footSide(fr); // (its outline may reach past the square: overflow visible)
     return svg([cx - s / 2, fr[3] + 0.6 - s, s, s], a[0], cls);
   }
   const s = Math.max(w, h) + 3; // a thin margin for the outline: the food as big as its card allows

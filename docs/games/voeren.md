@@ -45,7 +45,8 @@ What the game practises, as the [executive function guideline](../reference/exec
   the line stays. **The line's tint**: a right answer in the farm's own tint (`.why`), a "try again" in the quiet brand
   tint (`.why.again`, never red).
 - **The focus ring** is for keyboard play: after a tap the tapped option goes quiet and the focus moves to the next one
-  for screen readers, but without a ring there (`data-quiet`, until a key is pressed), so no other animal looks chosen.
+  for screen readers, but without a ring there (`data-quiet`, until a key is pressed, or a screen reader's activation:
+  a click with no pointer behind it), so no other animal looks chosen.
 - **5-7, Tellen en voeren.** "Geef de kip 3 korrels." A pile of the animal's food with another food mixed in, and a
   sign on the trough's front with the number as a die's dots (so a child who cannot read sees it too). A tap (or a drag) puts
   one in the trough; a tap on one in the trough takes it out. Klaar checks: exactly that many of its food and nothing
@@ -62,8 +63,12 @@ What the game practises, as the [executive function guideline](../reference/exec
   square to tap; the first in lies lowest and in front. The die sign hangs on the trough's front wall, where it never
   covers the food. At 5-7 every animal stands on the grass behind its trough (no longer on the fence line), and flat
   things (a fish, a bone, a hay bale) lie side by side at their full width so none lies over another and each is easy to
-  count (`heapPitch`, art.js `footWide`; closer, never under 48 px, only when the heap would need more than
-  `HEAP_ROWS` (3) rows, as when everything from the pile is in it). **The dog and the cat eat from their own bowl** (Mark's accept test of 27 Dec 2026; `BOWLS` in
+  count (`heapLayout`, art.js `footWide`): fewer rows first (three fish lie in one row on every phone), so for one, then
+  two, then `HEAP_ROWS` (3) rows the widest pitch from their full width down to `PITCH_MIN` (1.15 squares, tails just
+  touching); never closer than 48 px, and when even that needs more than three rows (everything from the pile in it) a
+  square apart with the drawings smaller. Each thing above the front row lies on the highest drawing under it
+  (`heapBottoms`, art.js `footBox`), so it rests there, never in the air (the review of #627: a fish hung 25 px over the
+  cat), and its button, a whole 48 px square on top, never lies over a drawing below it. **The dog and the cat eat from their own bowl** (Mark's accept test of 27 Dec 2026; `BOWLS` in
   `data.js`, `dishOf` in `rules.js`), at every age: a round bowl in Bazibo's farm style, the dog's blue with a white bone
   on its front, the cat's pink with a white fish (so they differ by colour and by mark). It is drawn in the trough's own
   box and layers (`bowlBackSvg` under the food: its wall and dark opening; `bowlFrontSvg` over its foot: the wall with its
@@ -72,7 +77,8 @@ What the game practises, as the [executive function guideline](../reference/exec
   (0.84): `perRowIn` puts as many 48 px squares in the front row as fit on that floor, and `heapSpots` lays the rest on
   them (tested from 160 to 380 px: never past the rim, never floating, no square on another); it has no bone or fish
   on its front (a fish there beside the fish to count got in the way, the re-score reviews of 27 Dec 2026), only its
-  colour and the die sign. The big bowl is 84% of the pen (88% on a low sideways farm) and the dog and the cat stand
+  colour and the die sign. The big bowl is 84% of the pen (on a low sideways farm the whole pen, and the farm wider for counting, so a full heap
+  stays in three rows and under the animal's eye) and the dog and the cat stand
   bigger beside it (the reviews found the bowl twice the cat); what lies in a bowl lies a little deeper in its round
   basin (the dog's biscuit inside it, not on its rim), and a soft shadow under the bowl hides the meadow's tufts there.
   The lines about the trough have bowl versions ("In de bak", "In the bowl", "Im Napf").
@@ -136,5 +142,8 @@ food) and t3-1 (counting by taps, one Klaar too early, one taken out again) in t
 each kind, and 320x568 with every button on screen and 44 px or more. `voeren_layouts` (the review of #615): 390x844,
 320x568, 568x320 and 844x390, each age, and 5-7 with the trough empty, with 6 and with all 11 in it: every button on
 screen with a whole 48 px square that `elementFromPoint` hits (nothing over it), and nothing over the line; the cat's
-bowl with its fish in it (no fish drawn over another while the heap has three rows or fewer) and the dog's bowl with all
-11 in it (nothing outside the bowl or above the pen).
+bowl with its 3 fish (one row) and the dog's bowl with all 11 in it, each heap through `vo_heap`: nothing in the air (a
+thing above the front row within 4 px of a drawing under it), none over another in its row, nothing past a bowl's rim,
+nothing above the animal's eye, at most three rows, the middle of every drawing its own button; and on 4-5 every animal
+big in the farm keeps its mouth left of the food card. The how-to cards and the end card say "trough or bowl" (in Dutch
+"bak" is both).

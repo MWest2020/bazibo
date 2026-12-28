@@ -184,22 +184,50 @@ export function meetPoint(vb, rect, [x, y], bottom = false) {
   return [ox + (x - vb[0]) * s, oy + (y - vb[1]) * s, s];
 }
 
-/** The most rows a heap gets before its things move closer together (heapPitch). */
+/** The most rows a heap gets (the review of #627: a full pile was a tower over the dog's head). */
 export const HEAP_ROWS = 3;
+/** How close flat things may lie, middle to middle, in squares, before the heap takes another row: their tails may
+ *  touch a little (a fish is about 1.4 squares long). */
+export const PITCH_MIN = 1.15;
 
 /**
- * How far apart (px, middle to middle) the things in the trough or bowl lie side by side, so flat ones (a fish, a bone:
- * `wide` times their square, art.js footWide) never lie over each other and stay easy to count (the re-score reviews of
- * 27 Dec 2026): their full width (and a small gap) while the heap of `count` fits in HEAP_ROWS rows on a floor `width`
- * px wide (`dish`'s, perRowIn); closer only when it would not (a child who put everything in), never under `u`, so each
- * keeps its whole square to tap.
+ * How the things in the trough or bowl lie side by side: { pitch (px, middle to middle), scale (of their drawing) }.
+ * Fewer rows first (the review of #627: three fish in two rows left the top one in the air): for one row, then two, then
+ * HEAP_ROWS, the widest pitch from their full width (`wide` times their square `u`, art.js footWide, and a small gap)
+ * down to PITCH_MIN squares that lays all `count` on a floor `width` px wide (`dish`'s, perRowIn). Never closer than `u`,
+ * so every button keeps its whole width; when even that needs more rows, a square apart with the drawings smaller.
  */
-export function heapPitch(dish, width, u, count, wide) {
+export function heapLayout(dish, width, u, count, wide = 1) {
   const full = Math.max(u, Math.round(u * (wide + 0.06)));
-  const rows = (pitch) => {
+  const least = Math.max(u, Math.min(full, Math.round(u * PITCH_MIN)));
+  const rowsAt = (pitch) => {
     const spots = heapSpots(count, perRowIn(dish, width, pitch));
     return spots.length ? spots[spots.length - 1][1] + 1 : 0;
   };
-  for (let pitch = full; pitch > u; pitch -= 2) if (rows(pitch) <= HEAP_ROWS) return pitch;
-  return u;
+  for (let rows = 1; rows <= HEAP_ROWS; rows++) {
+    for (let pitch = full; pitch > least; pitch -= 2) if (rowsAt(pitch) <= rows) return { pitch, scale: 1 };
+    if (rowsAt(least) <= rows) return { pitch: least, scale: 1 };
+  }
+  return { pitch: u, scale: Math.min(1, PITCH_MIN / Math.max(1, wide)) };
+}
+
+/**
+ * How high each thing of a heap lies (px, its button's bottom over the floor), so its drawing rests on the drawings
+ * below it, never in the air, and its button never lies over a drawing below it (the review of #627): `spots` from
+ * heapSpots (front row first), `pitch` and `scale` from heapLayout, `boxes[i]` its food's drawing (art.js footBox:
+ * { wide, tall, foot } as parts of a `u` square). A thing in a row above rests on the highest drawing under it (its
+ * drawing or its button over that one's), so a fish on a bone lies lower than a fish on a bale.
+ */
+export function heapBottoms(spots, pitch, u, boxes, scale = 1) {
+  const half = (i) => (Math.max(1, boxes[i].wide * scale) * u) / 2;
+  const tops = [];
+  return spots.map(([x, row], i) => {
+    let base = 0;
+    for (let j = 0; j < i; j++) {
+      if (spots[j][1] >= row) continue;
+      if (Math.abs(x - spots[j][0]) * pitch < half(i) + half(j) - 0.5) base = Math.max(base, tops[j] - boxes[i].foot * u * scale);
+    }
+    tops[i] = base + (boxes[i].foot + boxes[i].tall) * u * scale;
+    return Math.round(base * 10) / 10;
+  });
 }
