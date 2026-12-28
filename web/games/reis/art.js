@@ -355,6 +355,9 @@ function giantHead(awake) {
 }
 
 /** The giant asleep on a cloud cushion above the path: the big head on a pillow, a patchwork quilt up to the chin. */
+export function giantAsleepSvg() {
+  return giantAsleep();
+}
 function giantAsleep() {
   return (
     `<path d="M22 104Q16 86 36 82Q50 64 90 70Q140 58 190 66Q232 64 238 90Q240 112 214 112H42Q24 112 22 104Z" fill="#eef0fb" ${L}/>` + // the cushion
@@ -406,6 +409,9 @@ export function endSvg(story) {
 }
 
 /** The giant awake, sitting up on the clouds, smiling, one hand raised to wave. */
+export function giantAwakeSvg() {
+  return giantAwake();
+}
 function giantAwake() {
   return (
     `<g transform="translate(176 26)">` +
@@ -488,6 +494,8 @@ export function countThingSvg(thing) {
   if (thing === 'ei') return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 6Q32 6 32 24Q32 34 20 34Q8 34 8 24Q8 6 20 6Z" fill="#ffd166" ${L}/><path d="M14 14q3 -4 7 -4" fill="none" stroke="${WHITE}" stroke-width="2" stroke-linecap="round" opacity="0.8"/></svg>`;
   if (thing === 'zzz') return `<svg viewBox="-8 -18 26 20" aria-hidden="true"><path d="M-5 -14H6L-5 -2H6" fill="none" ${Lw(2.6, '#6b6699')}/></svg>`;
   if (thing === 'cadeau') return `<svg viewBox="0 0 40 40" aria-hidden="true">${present(20, 36, '#ff8fb1', '#ffd166', 1.7)}</svg>`;
+  if (thing === 'bloem') return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 22V38" ${Lw(2.6, '#3fae5e')}/><path d="M20 32q-8 -2 -9 -8q7 0 9 6" fill="#7cc47a" ${L}/>${[0, 72, 144, 216, 288].map((a) => `<circle cx="${20 + 7 * Math.cos((a * Math.PI) / 180)}" cy="${14 + 7 * Math.sin((a * Math.PI) / 180)}" r="6" fill="#ff8fb1" ${L}/>`).join('')}<circle cx="20" cy="14" r="4.5" fill="#ffd166" ${L}/></svg>`;
+  if (thing === 'appel') return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M20 12Q30 6 33 18Q35 32 24 34Q20 33 16 34Q5 32 7 18Q10 6 20 12Z" fill="#ff6b6b" ${L}/><path d="M20 12q0 -5 3 -8" fill="none" ${Lw(2.2, WOOD)}/><path d="M22 8q6 -5 10 -1q-5 4 -10 1z" fill="#7cc47a" ${L}/><path d="M12 18q1 -4 4 -5" fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.7"/></svg>`;
   if (thing === 'schaap') return `<svg viewBox="-32 -50 66 54" aria-hidden="true">${FARM_ART.schaap}</svg>`;
   // a bean: a kidney shape, its little scar on the inside curve
   return `<svg viewBox="0 0 40 40" aria-hidden="true"><path d="M6 22Q4 8 18 8Q26 8 28 14Q30 18 34 18Q38 20 36 26Q32 34 20 34Q8 34 6 22Z" fill="#a8d96f" ${L}/><path d="M26 20q2 2 5 1" fill="none" ${Lw(2, '#5f8f3a')}/><path d="M11 16q3 -4 8 -4" fill="none" stroke="${WHITE}" stroke-width="2" stroke-linecap="round" opacity="0.7"/></svg>`;

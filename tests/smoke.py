@@ -37568,6 +37568,173 @@ def reis_flow(browser, base, problems):
         ctx.close()
 
 
+
+def rb_hook(page, js):
+    return page.evaluate(f"window.__bubbels.reis.boek.{js}")
+
+
+def rb_wait(page, js, label, problems, ms=6000):
+    """Waits until `js` is true (polled: the CSP allows no eval, so no wait_for_function)."""
+    for _ in range(ms // 100):
+        if page.evaluate(js):
+            return True
+        page.wait_for_timeout(100)
+    problems.append(f"{label}: waited in vain for {js}")
+    return False
+
+
+def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wrong_at=(), w=390, h=844):
+    """Reads a picture book from its cover to its end card by real taps, guided by the hook's question: `wrong_at`
+    pages first get two wrong choices (greyed, the page staying, the right one glowing), `spell_wrong_at` a wrong
+    letter tile; `shots` saves every page (shots/<shots>-pNN.png)."""
+    if not page.locator("#rb-options .rb-start").count():
+        problems.append(f"{label}: no cover")
+        return
+    if shots:
+        page.screenshot(path=str(SHOTS / f"{shots}-p00.png"))
+    page.locator("#rb-options .rb-start").tap()
+    total = {"geitjes": 11, "bonen": 12}[book]
+    for n in range(1, total + 1):
+        rb_wait(page, f"window.__bubbels.reis.boek.state().page === {n} && !window.__bubbels.reis.boek.state().turning", f"{label} p{n}", problems)
+        page.wait_for_timeout(500)  # the page has turned in
+        st = rb_hook(page, "state()")
+        q = st["question"]
+        text = page.inner_text("#rb-text") + " " + page.inner_text("#rb-q")
+        if "{" in text or "reis.boek" in text or not page.inner_text("#rb-text").strip():
+            problems.append(f"{label} p{n}: the words {text!r}")
+        if page.inner_text("#rb-num").strip() == "":
+            problems.append(f"{label} p{n}: no page number")
+        if shots:
+            page.screenshot(path=str(SHOTS / f"{shots}-p{n:02d}.png"))
+        kind = q["kind"]
+        if kind == "spel":
+            word = q["text"]
+            if n in spell_wrong_at:
+                bad = next(c for c in q["tiles"] if c != word[0])
+                page.locator(f"#rb-options .rb-tile[data-value='{bad}']").first.tap()
+                page.wait_for_timeout(150)
+                if rb_hook(page, "state()")["spell"] != "" or rb_hook(page, "state()")["page"] != n:
+                    problems.append(f"{label} p{n}: a wrong tile moved on")
+            for c in word:
+                page.locator(f"#rb-options .rb-tile[data-value='{c}']:not([disabled])").first.tap()
+                page.wait_for_timeout(80)
+            continue
+        sel = "#rb-pic .rb-spot" if kind in ("zoek", "hoogst") else "#rb-options .rs-opt"
+        answer = str(q["answer"])
+        if n in wrong_at:
+            wrong = [str(o) for o in q["options"] if str(o) != answer]
+            if kind == "klok":
+                wrong = [str(o) for o in q["options"] if (int(o) - int(answer)) % 720 != 0]
+            before = rb_hook(page, "state()")["mistakes"]
+            for v in wrong[:2]:
+                page.locator(f"{sel}[data-value='{v}']").tap()
+                page.wait_for_timeout(150)
+            st = rb_hook(page, "state()")
+            if st["page"] != n or st["mistakes"] != before + 2:
+                problems.append(f"{label} p{n}: two wrong choices: page {st['page']}, mistakes {st['mistakes']}")
+            if page.locator(f"{sel}.tried").count() != 2 or page.locator(f"{sel}.help[data-value='{answer}']").count() != 1:
+                problems.append(f"{label} p{n}: the wrong ones not greyed or the right one not glowing")
+            if shots:
+                page.screenshot(path=str(SHOTS / f"{shots}-p{n:02d}-hint.png"))
+        page.locator(f"{sel}[data-value='{answer}']").tap()
+    rb_wait(page, "!document.querySelector('#overlay').hidden", f"{label} end", problems)
+    page.wait_for_timeout(300)
+    if shots:
+        page.screenshot(path=str(SHOTS / f"{shots}-end.png"))
+
+
+def reis_boek_flow(browser, base, problems):
+    """Verhaalreis's picture books ('reis-boek', Mark's mail of 28 Dec 2026, 09:30: "pages with per page some story and
+    a question. What time is it in the picture, how many x. Spell y or seek z") at 390x844 under the real CSP. Off: the
+    map stories. On: two books (the goats free, the beanstalk in the fold offering only OK); the goats at 3-5 from the
+    cover by real taps to the end card (two wrong choices on page 1: greyed, the page staying, the right one glowing;
+    stars saved); the full version: every book at every age to its end card, every page saved (shots/reis-boek-*);
+    English (spelling) and German (the other question); axe on the menu, a page and the end card; 320x568 and 844x390
+    with the picture and every choice on screen, the places 44 px or more, no sideways scroll; reduced motion."""
+    label = "reis-boek"
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-boek": False})
+    page.locator("#tile-reis").tap()
+    page.wait_for_timeout(250)
+    if page.locator("#reis-menu .level-cell[data-round^='boek-']").count():
+        problems.append(f"{label}: the books while the flag is off")
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-boek": True})
+    page.locator("#tile-reis").tap()
+    page.wait_for_timeout(300)
+    rounds = page.eval_on_selector_all("#reis-menu .level-cell", "els => els.map((e) => e.dataset.round)")
+    if rounds != [f"boek-{b}-{t}" for b in ("geitjes", "bonen") for t in ("t1", "t2", "t3")]:
+        problems.append(f"{label}: the menu {rounds}")
+    page.screenshot(path=str(SHOTS / "reis-boek-menu-390x844.png"), full_page=True)
+    vm_axe(page, "reis-boek-menu", problems)
+    locked = page.eval_on_selector_all("#reis-menu .level-cell.locked", "els => els.map((e) => !!e.closest('details.full-fold'))")
+    if len(locked) != 3 or not all(locked):
+        problems.append(f"{label}: the locked book {locked}")
+    choose(page, "#reis-menu .level-cell[data-round='boek-bonen-t1']", tap=True)
+    page.wait_for_timeout(250)
+    if card_buttons(page) != ["Oké"]:
+        problems.append(f"{label}: a locked book offers {card_buttons(page)}")
+    page.click("#ov-buttons button")
+    page.wait_for_timeout(150)
+    page.locator("#reis-menu .level-cell[data-round='boek-geitjes-t1']").tap()
+    page.wait_for_timeout(300)
+    if where(page) != ["reis-boek", False]:
+        problems.append(f"{label}: the book opens on {where(page)}")
+    page.locator("#rb-options .rb-start").tap()
+    page.wait_for_timeout(900)
+    vm_axe(page, "reis-boek-page", problems)
+    if "moeder geit" not in page.inner_text("#rb-text") or "geitjes" not in page.inner_text("#rb-q"):
+        problems.append(f"{label}: page 1 {page.inner_text('#rb-text')!r} / {page.inner_text('#rb-q')!r}")
+    # back to the menu, open again: a new cover
+    page.click("#reis-boek-back")
+    page.wait_for_timeout(250)
+    if where(page)[0] != "reis-menu":
+        problems.append(f"{label}: back goes to {where(page)}")
+    page.locator("#reis-menu .level-cell[data-round='boek-geitjes-t1']").tap()
+    page.wait_for_timeout(300)
+    rb_read(page, label + " geitjes-t1", "geitjes", "t1", problems, wrong_at=(1,))
+    if "Meer verhalen" not in card_buttons(page) and "Verhalen" not in " ".join(card_buttons(page)):
+        problems.append(f"{label}: the end offers {card_buttons(page)}")
+    vm_axe(page, "reis-boek-end", problems)
+    if rs_hook(page, "stars()").get("boek-geitjes-t1") != 2:
+        problems.append(f"{label}: geitjes-t1 saved {rs_hook(page, 'stars()')}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+    ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, owned=True, release={"reis": True, "reis-boek": True})
+    for book in ("geitjes", "bonen"):
+        for tier in ("t1", "t2", "t3"):
+            rb_hook(page, f"open('{book}', '{tier}', 7)")
+            page.wait_for_timeout(300)
+            rb_read(page, f"{label} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{book}-{tier}", spell_wrong_at=(3, 11) if tier == "t2" else ())
+            if where(page)[1]:
+                page.click("#ov-buttons button >> nth=1")
+                page.wait_for_timeout(200)
+    bz_done(label + " full", page, errors, foreign, problems)
+    ctx.close()
+    for lang, book, tier in (("en", "bonen", "t3"), ("de", "geitjes", "t2")):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, lang=lang, csp=True, owned=True, release={"reis": True, "reis-boek": True, "taal-de": True})
+        rb_hook(page, f"open('{book}', '{tier}', 11)")
+        page.wait_for_timeout(300)
+        rb_read(page, f"{label} {lang} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{lang}-{book}-{tier}")
+        bz_done(f"{label} {lang}", page, errors, foreign, problems)
+        ctx.close()
+    for (w, h) in ((320, 568), (844, 390)):
+        ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-boek": True})
+        for book, tier, at in (("bonen", "t2", "b-clouds"), ("geitjes", "t1", "g-door"), ("geitjes", "t2", "g-path"), ("bonen", "t3", "b-hall")):
+            rb_hook(page, f"open('{book}', '{tier}', 3)")
+            page.wait_for_timeout(300)
+            n = {"b-clouds": 7, "g-door": 4, "g-path": 3, "b-hall": 8}[at]
+            page.evaluate(f"window.__bubbels.reis.boek.go({n})")
+            page.wait_for_timeout(300)
+            bad = page.eval_on_selector_all("#rb-pic, #rb-text, #rb-q, .rs-opt, .rb-tile, .rb-spot", f"els => els.map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")
+            small = page.eval_on_selector_all(".rs-opt, .rb-tile, .rb-spot", "els => els.map((e) => { const r = e.getBoundingClientRect(); return Math.round(Math.min(r.width, r.height)); }).filter((s) => s < 44)")
+            if bad or small:
+                problems.append(f"{label} {w}x{h} {book}-{tier} {at}: off screen {bad}, small {small}")
+            if page.evaluate("document.documentElement.scrollWidth > innerWidth"):
+                problems.append(f"{label} {w}x{h}: sideways scroll")
+            page.screenshot(path=str(SHOTS / f"reis-boek-{at}-{w}x{h}.png"))
+        bz_done(f"{label} {w}x{h}", page, errors, foreign, problems)
+        ctx.close()
+
 def speelplek_layouts(browser, base, problems):
     """Every size, the full version, reduced motion: the place whole on screen and as big as the room allows, every
     thing inside it, the HUD, the places and every thing 44 px or more, no sideways scroll, nothing moving; the
@@ -40336,7 +40503,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "kaart": (kaart_flow, kaart_nl, kaart_layouts, kaart_de), "kaart-de": (kaart_de,),
          "papegaai": (papegaai_flow, papegaai_no_mic, papegaai_permission, papegaai_layouts),
          "lachspiegel": (lsp_hidden, lsp_menu, lsp_flow, lsp_more),
-         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow, eieren_wissel), "eieren-wissel": (eieren_wissel,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
+         "speelplek": (speelplek_hidden, speelplek_flow, speelplek_full, speelplek_layouts, speelplek_fijn, speelplek_boerderij), "speelplek-fijn": (speelplek_fijn,), "speelplek-boerderij": (speelplek_boerderij,), "voeren": (voeren_flow,), "eieren": (eieren_flow, eieren_wissel), "eieren-wissel": (eieren_wissel,), "moestuin": (moestuin_flow, ms_end_cards), "trekker": (trekker_flow,), "reis": (reis_flow, reis_boek_flow), "reis-boek": (reis_boek_flow,), "wiebijwie": (wiebijwie_flow,), "geluiden": (geluiden_flow,),
          "doolhof": (doolhof_play,),
          "klok": (klok_layouts, klok_touch, klok_digital, klok_digital_layouts, klok_alarm, klok_alarm_layouts),
          "klok-kunst": (klok_kunst,),
@@ -40617,6 +40784,7 @@ FULL_RUN = [
     ("ms_end_cards", ms_end_cards),
     ("trekker_flow", trekker_flow),
     ("reis_flow", reis_flow),
+    ("reis_boek_flow", reis_boek_flow),
     ("wiebijwie_flow", wiebijwie_flow),
     ("geluiden_flow", geluiden_flow),
     ("lsp_hidden", lsp_hidden),

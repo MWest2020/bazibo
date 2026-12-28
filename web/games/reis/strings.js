@@ -4,6 +4,7 @@
 // ({colour}) stands after "is" as a plain adjective (the things are masculine where a language has genders), never with
 // a case ending or a suffix on the placeholder.
 import { addStrings } from '../../js/i18n.js';
+import './strings-boek.js'; // the picture books' words ('reis-boek')
 
 addStrings({
   nl: {
