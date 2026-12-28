@@ -495,6 +495,7 @@ export function createDrums(shell) {
 
   function stopListening() {
     if (!listen) return;
+    if (copy && listen.step >= copy.length - 1) copy.heardAll(); // stopped once the last pad sounded: the row was heard
     for (const id of listen.timers) clearTimeout(id);
     listen = null;
     for (const el of Object.values(padEls)) el.classList.remove('lit');
@@ -559,6 +560,7 @@ export function createDrums(shell) {
     const pads = copy.listen();
     if (!pads.length) return;
     copyLine = null;
+    $('#drums-say').textContent = ''; // a fresh line, so a row starting with the drum just named is announced too
     listen = { timers: [], step: -1 };
     const me = listen;
     const later = (ms, fn) => me.timers.push(setTimeout(() => listen === me && fn(), ms));
@@ -736,6 +738,7 @@ export function createDrums(shell) {
     if (onScreen('drums-list')) renderList();
   });
   shell.onShow((name) => {
+    if (name !== 'drums' && name !== 'drums-list') howShown.clear(); // a new visit to Drumstel shows Na-doen's card again
     if (name === 'drums-list') renderList();
     if (name !== 'drums') {
       stopListening();
