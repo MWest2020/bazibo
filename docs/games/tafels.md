@@ -10,6 +10,14 @@ kan het blikje vallen? Dan live." (mail of 15 Dec 2026, evening; the can falls s
 
 Ages 6-10, in Leren, right after Kangoeroe op de getallenlijn.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Arithmetic: the tables 1 to 10, with dots and a helping sum after a miss.
+- **Secondary:** Number sense: groups of equal size.
+- **EF:** not trained (knowledge): fact retrieval; the sum stays on screen.
+
 ## How it plays
 
 - **The menu:** "Kies je tafels": the tables 1 to 10 as toggles (`aria-pressed`). A tap switches a table on or

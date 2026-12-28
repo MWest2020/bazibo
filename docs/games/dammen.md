@@ -28,6 +28,13 @@ Checkers, in `web/games/dammen/` (rules in `rules.js`, the computer in `ai.js` a
   (`web/js/endboard.js`, `tests/eindbord.test.js`, smoke part `eindbord` at 320x568, 390x844, 568x320 and
   844x390). With the flag off the card comes after a moment, as before. `eindbord live` puts it on for players.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): plan captures and safe moves ahead, against a child or the computer.
+- **Secondary:** Inhibitory control (EF): a capture must be taken (the pieces that must capture glow), even when another move tempts.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

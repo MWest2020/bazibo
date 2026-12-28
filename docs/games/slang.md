@@ -58,6 +58,13 @@ levels spell the French word of the same picture in capitals with accents (`SLAN
 no French word to eat letter by letter (œuf), so its two levels take the bus in French (BUS, `SWAP_FR`, `levelWords`);
 random rounds by the French length (`WORDS_BY_TIER_FR`).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Number and letter order: eat numbers in order, the letters of a word, or one colour.
+- **Secondary:** Inhibitory control (EF): steer past the fruit that is not next; in the older colour levels the colour to eat changes every few fruits.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

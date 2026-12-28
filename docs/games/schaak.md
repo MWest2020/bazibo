@@ -37,6 +37,13 @@ screens in `schaak.js`).
   from his mail together, taken back and mated again; the child's mate against easy counted once; English at
   320x568; the flag off); `schaak_flow` forces it off.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): plan several moves ahead and answer the other side.
+- **Secondary:** Working memory (EF): hold how each piece moves and what it attacks.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

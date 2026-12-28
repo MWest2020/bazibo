@@ -42,6 +42,13 @@ cloth, the pawns and the cowrie shells drawn as SVG in `art.js`). Rules as on Wi
 - Free, in both modes: two players, a child against the easy computer or two children. Full
   version: a 3rd and 4th player and the medium computer.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Number sense: count the pips and the squares.
+- **Secondary:** Planning and problem solving (EF): choose which pawn to move.
+
 ## Rules and internals (from AGENTS.md)
 
 Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short and points here). Nothing was dropped; dates and names are the decisions they record.

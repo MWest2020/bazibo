@@ -8,6 +8,14 @@ preview zien, op boekenplank". A trial with one theme (animals), 30 cards, three
 `weetjes`: `true` since Mark's mail of 15 Dec 2026, 10:06: "Super, mag allemaal live" (`'test'`, the acceptance site only, before); the kill switch can turn it off again
 ([release flags](../reference/release-flags.md)).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** World knowledge: a small stack of animal fact cards a day.
+- **Secondary:** Reading: short cards with a picture.
+- **EF:** not trained (reading): fact cards to read; nothing to hold, switch or hold back.
+
 ## What the child sees
 
 - **The menu:** "Hoe oud ben je?" with 3-5, 6-7 and 8-10 (the choice is kept, as every game keeps its menu choice),

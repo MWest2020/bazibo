@@ -7,6 +7,13 @@ Schuifpuzzel). Two pictures that look the same, a few things different; the chil
 `verschillen`: `'test'` (acceptance only) from 23 Dec 2026, `true` (live on bazibo.nl) since Mark's "live" of 23 Dec
 2026 (mail, ~22:10, on "Zoek de verschillen staat nu op accept").
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Visual attention: find 3, 5 or 7 differences between two pictures.
+- **Secondary:** Working memory (EF): hold one picture in mind while looking at the other.
+
 ## How it plays
 
 - The menu: "Hoe oud ben je?" with three age cards, 3-5 (3 differences), 6-7 (5) and 8-10 (7), all free; the age is

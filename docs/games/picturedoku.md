@@ -32,6 +32,13 @@ puzzle of that size offers "Nog een" (`random.new`) first. Every size has free p
 puzzles themselves are the same on-device generator as the full version's endless play (`tests/picturedoku.solvable.test.js`
 covers it). Off: the random cards stay the full version's. Tests: `tests/doku-meer.test.js`; smoke `doku_meer`.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): sudoku with pictures: apply the row, column and box rules to find each square.
+- **Secondary:** Working memory (EF): hold the pictures already in a row and column in mind.
+
 ## From 4 ('picturedoku-4plus')
 
 The default announced to Mark in the digest of 17 Dec 2026, "build as preview": Picturedoku for 4 and older, with a
