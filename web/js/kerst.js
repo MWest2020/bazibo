@@ -90,3 +90,47 @@ export function flakes(n, rand = seeded(1213)) {
   }
   return out;
 }
+
+/** Rustige sneeuw in the Android app (release flag 'kerst-rustig'; docs/reference/android-vitals.md): after
+ *  REST_MS without a touch, a key or a scroll the falling snow rests (off the page, so the WebView draws no
+ *  frames for it) and the settling snow along the bottom stands still; the next touch brings it back. Why:
+ *  falling snow makes the WebView draw every frame for as long as a menu is open, and on Qualcomm Adreno
+ *  tablets the GPU driver crashes in that drawing now and then (Play vitals, 1.19.2 to 1.22.0). */
+export const REST_MS = 60000;
+
+/**
+ * The idle timer. `onRest()` once REST_MS (or `ms`) passed since the start or the last poke(); `onWake()` on the
+ * first poke() after that. `later(fn, ms)` / `cancel(id)` are setTimeout / clearTimeout (tests pass their own).
+ * Returns { poke(), stop(), resting() }.
+ */
+export function restAfterIdle({ ms = REST_MS, onRest, onWake, later = (fn, t) => setTimeout(fn, t), cancel = (id) => clearTimeout(id) } = {}) {
+  let timer = null;
+  let resting = false;
+  let stopped = false;
+  const arm = () => {
+    if (timer !== null) cancel(timer);
+    timer = later(() => {
+      timer = null;
+      if (stopped || resting) return;
+      resting = true;
+      onRest?.();
+    }, ms);
+  };
+  arm();
+  return {
+    poke() {
+      if (stopped) return;
+      if (resting) {
+        resting = false;
+        onWake?.();
+      }
+      arm();
+    },
+    stop() {
+      stopped = true;
+      if (timer !== null) cancel(timer);
+      timer = null;
+    },
+    resting: () => resting,
+  };
+}

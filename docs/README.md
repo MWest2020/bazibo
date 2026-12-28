@@ -158,6 +158,8 @@ row in the README's games table.
   stayed light, the dark tokens, the choice in Settings, the Android and iOS side.
 - [Save data](reference/save-data.md): the save document and "Voortgang overzetten" (move progress).
 - [Apps](reference/apps.md): building the Android and iOS apps with Capacitor.
+- [Android vitals](reference/android-vitals.md): Play's crash and ANR rates, the investigation of 28 Dec 2026 (Adreno GPU
+  crashes in the WebView's drawing), what changed, and the weekly check.
 - [Roadmap](reference/roadmap.yml): phases and what "done" means, shown on westerweel.work/nu/.
 
 ## Explanation

@@ -7,7 +7,7 @@ import { GAMES, OTHER_GROUP, hiddenForLang, shownHere } from './games.js';
 import { RELEASE, released, useFlags, isOn, resolveFlags, markShownBy, markTest } from './release.js';
 import { useLargeScreens, largeSheets, uiScale, tileScale } from './groot.js';
 import { watchTheme } from './theme.js';
-import { kerstOn, kerstOffered, flakeCount, cleanKerst } from './kerst.js';
+import { kerstOn, kerstOffered, flakeCount, cleanKerst, REST_MS } from './kerst.js';
 import { homeLayout } from './home-grid.js';
 import { setupSections } from './sections-ui.js';
 import { setupSpeeltijd } from './speeltijd-ui.js';
@@ -393,9 +393,14 @@ const reducedMotion = () => {
 };
 const kerstFlakes = () =>
   flakeCount({ reduced: reducedMotion(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency, width: Math.max(window.innerWidth || 0, 1) });
+// 'kerst-rustig' (docs/reference/android-vitals.md): in the Android app the snow rests after REST_MS without a
+// touch, so the WebView stops drawing frames for it (Adreno GPU driver crashes in that drawing); the website and
+// the iOS app keep it falling as long as the screen is open
+const kerstRestMs = () => (isOn('kerst-rustig') && window.Capacitor?.getPlatform?.() === 'android' ? REST_MS : 0);
 function renderKerst() {
   const date = kerstDate();
   $('#setting-kerst').hidden = !kerstOffered({ flag: isOn('kerst'), date });
+  markTest($('#setting-kerst'), 'kerst-rustig'); // the acceptance site's red mark: Kerstsfeer rests in the Android app
   const on = kerstOn({ flag: isOn('kerst'), date, choice: kerst.choice });
   if (!on) {
     kerst.layer?.unmount();
@@ -407,7 +412,7 @@ function renderKerst() {
     .then((m) => {
       // switched off (or out of the window) while it loaded: nothing to put up
       if (!kerstOn({ flag: isOn('kerst'), date: kerstDate(), choice: kerst.choice }) || kerst.layer) return;
-      kerst.layer = m.mountKerst({ doc: document, win: window, count: kerstFlakes(), screen: shownScreen });
+      kerst.layer = m.mountKerst({ doc: document, win: window, count: kerstFlakes(), screen: shownScreen, restMs: kerstRestMs() });
     })
     .catch(() => {}) // a missing layer never stops the app
     .finally(() => {

@@ -1552,6 +1552,11 @@ html.groot-breed .tile-sub { font-size: min(calc(0.72rem * var(--art-k, 1)), 10.
 #kerst-snow .kf-sway-b { animation-name: kerst-sway-b; }
 #kerst-snow .kf-sway-c { animation-name: kerst-sway-c; }
 html.kerst-paused #kerst-snow .kf, html.kerst-paused #kerst-snow .kf-in, html.kerst-paused #kerst-floor { animation-play-state: paused; }
+/* rustige sneeuw ('kerst-rustig', the Android app only; js/kerst.js restAfterIdle): after a minute without a touch the
+   falling snow fades and leaves the page (display: none, so the WebView draws no frames for it) and the settled snow
+   stands still; the next touch brings both back */
+html.kerst-rest #kerst-snow { opacity: 0; display: none; transition: opacity 1.5s, display 1.5s allow-discrete; }
+html.kerst-rest #kerst-floor { animation-play-state: paused; }
 /* to well below the screen: the flake starts 24 px above it, and on a classroom display (groot.css, up to x3) 72 px with a flake of up to 66 px */
 @keyframes kerst-fall { from { transform: translate3d(0, 0, 0); } to { transform: translate3d(0, calc(100vh + 160px), 0); } }
 @keyframes kerst-sway-a { from { transform: translateX(-8px); } to { transform: translateX(8px); } }
