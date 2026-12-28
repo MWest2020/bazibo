@@ -89,7 +89,7 @@ Facts, each checkable on the pages linked below and in the public source code:
 ## Games: Just play (Vrij spelen)
 
 - [Dress Up (Aankleden)](https://bazibo.nl/en/games/dress-up/): ages 3-10. Combining and designing: pick clothes and colour your own top.
-- [Play Spot (Speelplek)](https://bazibo.nl/en/games/play-spot/): ages 3-8. Free play without a goal: making up little stories with Cube, Ball and Tri in a house, a garden and a street.
+- [Play Spot (Speelplek)](https://bazibo.nl/en/games/play-spot/): ages 3-8. Free play without a goal: making up little stories with Cube, Ball and Tri in a house, a garden, a street and on the farm.
 - [My Garden (Mijn tuintje)](https://bazibo.nl/en/games/my-garden/): ages 3-10. Making your own garden with plants and animals.
 - [Calm Table (Rusttafel)](https://bazibo.nl/en/games/calm-table/): no age levels of its own. Calm play with cause and effect: every touch makes sand fall, water ripple or little lights come.
 
