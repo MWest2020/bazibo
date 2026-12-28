@@ -46,7 +46,6 @@ function thingArt(thing, x, y, size, i = 0, pg = {}) {
   if (thing === 'kom') return art.bowl(x, foot, size * 0.9);
   if (thing === 'bord') return art.plate(x, foot, size * 0.94);
   if (thing === 'korrel') return art.grain(x, foot, size * 0.9, i);
-  if (thing === 'plantje') return art.seedling(x, foot, size * 0.9);
   if (thing === 'schoof') return art.sheaf(x, foot, size * 0.96);
   if (thing === 'zak') return art.sack(x, foot, size * 0.92);
   if (thing === 'brood') return art.loaf(x, foot, size * 0.94);
@@ -141,6 +140,8 @@ export function castArt(who, x, y) {
   if (who === 'graanzak') return art.sack(x, y, 104);
   if (who === 'meelzak') return art.sack(x, y, 104, true);
   if (who === 'tafelbrood') return art.loaf(x, y, 120);
+  if (who === 'kommen') return [-100, 0, 100].map((dx) => art.bowl(x + dx, y, 66)).join(''); // three bowls of soup on the table, one for each little pig
+  if (who === 'borden') return [-105, -35, 35, 105].map((dx) => art.plate(x + dx, y, 62)).join(''); // four plates on the table: the hen, the cat, the dog and the duck
   return '';
 }
 const castOf = (list) =>

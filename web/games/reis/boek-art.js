@@ -645,15 +645,6 @@ export function grain(x, y, s, n = 0) {
   const b = shadow(0, -1, 40, 7) + `<g transform="rotate(${[-10, 8, -4, 12][n % 4]} 0 -26)"><path d="M-44 -26Q-20 -56 20 -50Q44 -40 46 -26Q40 -4 8 0Q-28 0 -44 -26Z" fill="#e9b43f" ${pen(k)}/><path d="M-30 -26Q4 -34 36 -26" fill="none" stroke="#b97f0a" stroke-width="${r2(3.4 / k)}" stroke-linecap="round"/><path d="M-22 -38q10 -8 22 -8" fill="none" stroke="#ffffff" stroke-width="${r2(5 / k)}" stroke-linecap="round" opacity="0.7"/></g>`;
   return at(x, y, k, b);
 }
-/** A seedling coming out of the earth at (x, y), `s` high. */
-export function seedling(x, y, s) {
-  const k = s / 100;
-  const b =
-    `<ellipse cx="0" cy="0" rx="30" ry="8" fill="#6b4630" opacity="0.5"/>` +
-    limbPath(k, 'M0 0V-58', 6, '#6dbb62') +
-    `<path d="M0 -52Q-38 -60 -42 -92Q-10 -90 0 -62Z" fill="#8fd07f" ${pen(k)}/><path d="M0 -58Q34 -62 40 -96Q10 -96 0 -68Z" fill="#a8d96f" ${pen(k)}/>`;
-  return at(x, y, k, b);
-}
 /** One stalk of wheat growing from (0, 0) up to `-len`, the ear at its top, a leaf halfway; `ripe`: golden (else green). */
 const wheatStalk = (k, len, lean = 0, ripe = true) => {
   const top = -len;
