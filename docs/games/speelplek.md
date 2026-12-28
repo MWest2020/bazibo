@@ -61,7 +61,7 @@ What the game practises, as the [executive function guideline](../reference/exec
 
 ## The farm
 
-Behind the release flag `'speelplek-boerderij'`, `'test'` (acceptance only) since 26 Dec 2026, on Mark's mail of 26 Dec 2026
+Behind the release flag `'speelplek-boerderij'`: `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:46 CET, answering "mogen Speelplek › Boerderij en 'Spelletjes kiezen' voor ouders ook live?": "Ja, die mogen live"); `'test'` (acceptance only) from 26 Dec 2026, on Mark's mail of 26 Dec 2026
 ("Vrije speelplek: boerderij. Verder boerderij spelletjes." and, after the proposal, "Bouw alle spellen, achter preview
 per spel."). A fourth place, in the full version like the garden and the street; its button carries the red mark on
 acceptance. Off: the three places exactly as before; a farm saved while it was on stays in the save.
