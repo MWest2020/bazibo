@@ -31,6 +31,16 @@ written out in words), and where a code is, "Zie welke apps" opens westerweel.wo
   (was € 0,99), every other territory as before.
 - The partner APK follows (`store/1.22.0`, partner-apk.yml); the watcher `bz-1220-watch` publishes it once Play says
   PUBLISHED.
+- App Store, again: App Review asked the Kids-category Guideline 1.3 questions and Mark's account took 1.22.0 out of
+  review on 28 Dec 2026 (DEVELOPER_REJECTED). On Mark's mail of 28 Dec 2026, 20:31 CET ("Opnieuw indienen, als je dit
+  soort dingen kan doen, altijd doen." and "De store teksten mogen geüpdatet worden.") the same build 16.1 went back to
+  review through the API (review submission debc9763-61f6-4051-a9a3-e6cd11961163, WAITING_FOR_REVIEW), with review
+  notes that answer 1.3 first (no third-party analytics or ads, nothing shared with third parties, the code check as the
+  one request with data, the purchase through Apple, links and the purchase only behind the gate), and in nl-NL, en-US
+  and en-GB the promotional text about the eleven sections (it still named the news of 1.21.1) and "links out of the
+  app" next to buying in the description (`store/listing-nl.md`, `listing-en-us.md`, `listing-en.md`). A featuring
+  nomination for 1.22.0 (APP_ENHANCEMENTS, a6d69788-10ac-4604-8afb-adfa35b8bb1b) went in through the API the same
+  evening.
 
 nl-NL:
 
