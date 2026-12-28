@@ -169,11 +169,13 @@ test('3-4 a quarter of a second quicker after a right answer (Mark, 27 Dec 2026)
   assert.match(css, new RegExp(`\\.vo-bite \\{ animation: vo-eat ${EAT_MS / 1000}s`), 'the eating takes EAT_MS');
   // reduced motion: the eating and the "nee, dank je" shake only move without it; the flying food is gone with it
   const calm = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
-  for (const sel of ['.vo-bite { animation', '.vo-animal-btn.eat .vo-chew { animation', '.vo-animal-btn.bah .vo-animal-art { animation']) {
+  for (const sel of ['.vo-bite { animation', '.vo-animal-btn.eat .vo-chew { animation', '.vo-animal-btn.bah .vo-animal-art { animation', '.vo-react { animation', 'animation: vo-munch']) {
     assert.ok(calm.includes(sel), sel);
     assert.ok(!css.slice(0, css.indexOf('@media (prefers-reduced-motion: no-preference)')).includes(sel), `${sel} outside the motion block`);
   }
   assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.vo-bite \{ display: none; \}/);
+  // the big animal comes in whole: never see-through (no opacity in its hop)
+  assert.ok(!/@keyframes vo-come[^\n]*opacity/.test(css));
 });
 
 test('the faces at 4-5: an anchor for every animal, eye and mouth on its drawing, both moods in its own box', () => {

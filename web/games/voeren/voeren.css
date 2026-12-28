@@ -157,8 +157,11 @@
   .vo-animal-btn.eat .vo-chew { animation: vo-chew 0.22s ease-in-out 0.4s 3 both; }
   /* "nee, dank je": a small shake of the head, then quiet like any option tried (the face stays, calm) */
   .vo-animal-btn.bah .vo-animal-art { animation: vo-nope 0.7s ease-in-out 1, vo-quiet 1.4s ease-in 1 both; }
-  /* the big animal in the farm: it comes in softly; eating, it chews with each bite; "nee, dank je", a polite shake */
-  .vo-react { animation: vo-come 0.25s ease-out 1 both; }
+  /* the big animal in the farm: it comes in with a small hop (whole, never see-through); eating, it dips its head and
+     chews with each of the three bites, then a calm little bounce, and the glad face stays; "nee, dank je", a polite
+     shake */
+  .vo-react { animation: vo-come 0.3s ease-out 1 both; }
+  .vo-react.eat .vo-react-art { transform-origin: 35% 100%; animation: vo-munch 1.6s ease-in-out 1 both; }
   .vo-react.eat .vo-chew { animation: vo-chew 0.22s ease-in-out 0.4s 3 both; }
   .vo-react.bah .vo-react-art { animation: vo-nope 0.8s ease-in-out 0.15s 1 both; }
 }
@@ -174,7 +177,15 @@
   76%, 90% { transform: translate(var(--vo-dx), var(--vo-dy)) scale(calc(var(--vo-s) * 0.34)); opacity: 1; }
   97%, 100% { transform: translate(var(--vo-dx), var(--vo-dy)) scale(0); opacity: 0; }
 }
-@keyframes vo-come { from { opacity: 0; transform: translateY(6%); } to { opacity: 1; transform: none; } }
+@keyframes vo-come { 0% { transform: translateY(12%); } 60% { transform: translateY(-3%); } 100% { transform: none; } }
+/* the bites of vo-eat land at about 0.62, 0.84 and 1.06 s: a head dip with each, then a bounce from 1.15 s */
+@keyframes vo-munch {
+  0%, 33% { transform: none; }
+  38% { transform: rotate(4deg); } 44% { transform: none; }
+  50% { transform: rotate(4deg); } 57% { transform: none; }
+  63% { transform: rotate(4deg); } 70% { transform: none; }
+  80% { transform: translateY(-6%); } 88% { transform: none; } 93% { transform: translateY(-2%); } 100% { transform: none; }
+}
 @keyframes vo-chew { 0%, 100% { transform: scale(1, 0); } 50% { transform: scale(1, 1); } }
 @keyframes vo-nope { 0%, 100% { transform: rotate(0); } 20% { transform: rotate(-4deg); } 45% { transform: rotate(4deg); } 70% { transform: rotate(-2deg); } }
 @keyframes vo-quiet { 0%, 65% { opacity: 1; } 100% { opacity: 0.45; } }

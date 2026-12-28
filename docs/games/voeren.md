@@ -22,7 +22,8 @@ Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, 
   reaction on the 64 px button alone too small to see), and its button shows the same face. Right (Mark's accept test
   of 27 Dec 2026): the animal eats it, glad. Its eye closes in a smile and a smile shows; the food goes from the card (or
   where the finger let it go) to the big animal's mouth and is gone in three bites while the mouth chews (`vo-eat`,
-  `EAT_MS` 1.1 s, after the animal came in softly in 0.25 s); the glad face stays until the next question; the line says
+  `EAT_MS` 1.1 s; the animal comes in with a small hop, whole, never see-through, dips its head with each bite and
+  ends with a calm little bounce, `vo-munch`); the glad face stays until the next question; the line says
   "Ja! De koe smult ervan. Mmm!". Not right: the food stays where it is and the animal makes a polite "nee, dank je"
   face (its eye scrunched shut, a small tongue out, a small shake of the head); its button goes quiet like any option
   tried; the line says "Nee, dank je, zegt de kat. Probeer een ander dier." Never sad or cross, no penalty beyond the
@@ -31,7 +32,7 @@ Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, 
   `FACE` (each animal's eye, its radius, the head's colour round it and its mouth, in its drawing's units), so
   Speelplek's farm art stays as it is (tested: an anchor for every animal, on its own eye); the big animals' faces have
   px lines (`{ px, bottom }`), as the pen's animal. Reduced motion: the end at once (the big animal there, the food
-  gone, the glad face; no coming in, flight, chewing or shake).
+  gone, the glad face; no hop, flight, head dip, chewing, bounce or shake).
 - **Every right answer, a glad animal**: at 3-4 and 5-7 the pen's animal gets the glad face too (`glad`), for as long as
   the line stays. **The line's tint**: a right answer in the farm's own tint (`.why`), a "try again" in the quiet brand
   tint (`.why.again`, never red).
