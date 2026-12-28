@@ -3,10 +3,12 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { ANIMALS, ANIMAL_IDS, FOODS, UNITS, UNIT_FOOD, TIERS, TIER_IDS } from '../web/games/voeren/data.js';
-import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER } from '../web/games/voeren/rules.js';
+import { ANIMALS, ANIMAL_IDS, FOODS, UNITS, UNIT_FOOD, TIERS, TIER_IDS, BOWLS } from '../web/games/voeren/data.js';
+import { ROUND_LEN, ROUNDS_PER_TIER, fixedRound, makeRound, isRight, tryChoice, startQuestion, judgeCount, starsFor, askableFoods, MAX_TRIES, heapSpots, PILE_EXTRA, PILE_OTHER, NEXT_MS, nextDelay, EAT_MS, dishOf, perRowIn, BOWL_FIT, meetPoint, heapLayout, heapBottoms, HEAP_ROWS, PITCH_MIN } from '../web/games/voeren/rules.js';
 import { meta } from '../web/games/voeren/meta.js';
-import { allArt, animalSvg } from '../web/games/voeren/art.js';
+import { allArt, animalSvg, FACE, faceSvg, animalBox, bowlFrontSvg, bowlBackSvg, bowlSvg, footWide, footTall, footBox } from '../web/games/voeren/art.js';
+import { FARM_FRAMES } from '../web/games/speelplek/farm-art.js';
+import { GARDEN_FRAMES } from '../web/games/tuintje/garden-art.js';
 import { RELEASE } from '../web/js/release.js';
 import { GAMES } from '../web/js/games.js';
 import { LOADERS } from '../web/js/game-loaders.js';
@@ -155,4 +157,180 @@ test('every string in the eight languages, the same placeholders', () => {
 test('a round is the same for a seed and different for others', () => {
   assert.deepEqual(makeRound({ tier: 't1', seed: 5 }), makeRound({ tier: 't1', seed: 5 }));
   assert.notDeepEqual(makeRound({ tier: 't1', seed: 5 }), makeRound({ tier: 't1', seed: 6 }));
+});
+
+test('3-4 a quarter of a second quicker after a right answer (Mark, 27 Dec 2026); 4-5 keeps room for the eating', () => {
+  assert.deepEqual(Object.keys(NEXT_MS).sort(), [...TIER_IDS].sort());
+  assert.equal(nextDelay('t1'), nextDelay('t2') - 250);
+  assert.equal(nextDelay('t1'), 1950);
+  assert.ok(nextDelay('t2') >= EAT_MS + 1000, 'the line stays a second after the last bite');
+  assert.ok(EAT_MS >= 800 && EAT_MS <= 1200);
+  const css = readFileSync(new URL('../web/games/voeren/voeren.css', import.meta.url), 'utf8');
+  assert.match(css, new RegExp(`\\.vo-bite \\{ animation: vo-eat ${EAT_MS / 1000}s`), 'the eating takes EAT_MS');
+  // reduced motion: the eating and the "nee, dank je" shake only move without it; the flying food is gone with it
+  const calm = css.slice(css.indexOf('@media (prefers-reduced-motion: no-preference)'));
+  for (const sel of ['.vo-bite { animation', '.vo-animal-btn.eat .vo-chew { animation', '.vo-animal-btn.bah .vo-animal-art { animation', '.vo-react { animation', 'animation: vo-munch']) {
+    assert.ok(calm.includes(sel), sel);
+    assert.ok(!css.slice(0, css.indexOf('@media (prefers-reduced-motion: no-preference)')).includes(sel), `${sel} outside the motion block`);
+  }
+  assert.match(css, /@media \(prefers-reduced-motion: reduce\) \{\s*\.vo-bite \{ display: none; \}/);
+  // the big animal comes in whole: never see-through (no opacity in its hop)
+  assert.ok(!/@keyframes vo-come[^\n]*opacity/.test(css));
+});
+
+test('the faces at 4-5: an anchor for every animal, eye and mouth on its drawing, both moods in its own box', () => {
+  assert.deepEqual(Object.keys(FACE).sort(), [...ANIMAL_IDS].sort(), 'every animal, and only those');
+  for (const a of ANIMAL_IDS) {
+    const f = FACE[a];
+    const fr = FARM_FRAMES[a] || GARDEN_FRAMES[a];
+    assert.ok(fr, a);
+    for (const [x, y] of [f.eye, f.mouth]) assert.ok(x > fr[0] && x < fr[2] && y > fr[1] && y < fr[3], `${a}: ${x},${y} on the drawing`);
+    assert.ok(f.mouth[0] > f.eye[0] && f.mouth[1] > f.eye[1], `${a}: the mouth below the eye and in front of it (facing right)`);
+    assert.ok(f.r > 1 && f.r < 3, a);
+    assert.match(f.skin, /^#[0-9a-f]{6}$/);
+    // the drawing's own eye is where the anchor says (farm-art.js face()/eye(), Mijn tuintje's circles)
+    const own = animalSvg(a, '', { lines: false });
+    assert.ok(own.includes(`cx="${f.eye[0]}" cy="${f.eye[1]}"`), `${a}: its eye at ${f.eye}`);
+    const vb = animalSvg(a).match(/viewBox="([^"]+)"/)[1];
+    assert.deepEqual(animalBox(a).vb.map((v) => +v.toFixed(2)).join(' '), vb);
+    for (const mood of ['happy', 'bah']) {
+      const svg = faceSvg(a, mood);
+      assert.equal(svg.match(/viewBox="([^"]+)"/)[1], vb, `${a} ${mood}: the animal's box, so it lies right over it`);
+      assert.ok(svg.includes(`fill="${f.skin}"`), `${a} ${mood}: the open eye covered`);
+    }
+    assert.ok(faceSvg(a, 'happy').includes('class="vo-chew"'), `${a}: a mouth that chews`);
+    assert.ok(faceSvg(a, 'bah').includes('#ff8fb1'), `${a}: the tongue out`);
+    assert.ok(!faceSvg(a, 'bah').includes('vo-chew'));
+  }
+});
+
+test('the dog and the cat eat from their own bowl, every other animal from the trough', () => {
+  assert.deepEqual(Object.keys(BOWLS).sort(), ['hond', 'kat']);
+  for (const a of ANIMAL_IDS) assert.equal(dishOf(a), a === 'hond' ? 'bowl-dog' : a === 'kat' ? 'bowl-cat' : 'trough', a);
+  // the bowls differ by colour and by their mark (a bone, a fish)
+  assert.notEqual(bowlSvg('dog'), bowlSvg('cat'));
+  assert.ok(bowlSvg('dog').includes('#7f9ccf') && bowlSvg('cat').includes('#f49ac1'));
+  // in the trough's box (what lies in it lies the same way: TROUGH_RIM, TROUGH_FOOT)
+  for (const long of [false, true]) for (const k of ['dog', 'cat']) {
+    const box = (s) => s.match(/viewBox="([^"]+)"/)[1];
+    assert.equal(box(bowlBackSvg(k, long)), long ? '-61 -25 122 26' : '-31 -25 62 26');
+    assert.equal(box(bowlFrontSvg(k, long)), box(bowlBackSvg(k, long)));
+  }
+  // the big bowl of counting carries no bone or fish (nothing beside the things to count looks like one of them)
+  for (const k of ['dog', 'cat']) assert.ok(!bowlFrontSvg(k, true).includes('fill="#ffffff" stroke="none"'), k);
+  assert.ok(bowlFrontSvg('cat').includes('fill="#ffffff" stroke="none"'), 'the small bowls keep their mark');
+});
+
+test('the bowl at 5-7: the heap fits it, every thing on the floor or on two below, never past the rim, never floating', () => {
+  // the long bowl as drawn: its rim (y -20) BOWL_FIT.rim of the box's 122, and at the foot of what lies in it (y -15.5,
+  // behind the front wall) at least BOWL_FIT.floor wide
+  const d = bowlFrontSvg('dog', true).match(/<path d="(M-[\d.]+,-20 A[^"]+)" fill="#7f9ccf"/)[1];
+  const [, rim] = d.match(/^M-([\d.]+),-20/);
+  assert.ok(Math.abs((2 * rim) / 122 - BOWL_FIT.rim) < 0.01, `rim ${rim}`);
+  const c = d.match(/C([\d.]+),(-?[\d.]+) ([\d.]+),(-?[\d.]+) ([\d.]+),(-?[\d.]+)/).slice(1).map(Number);
+  const P = [[+rim, -20], [c[0], c[1]], [c[2], c[3]], [c[4], c[5]]];
+  const at = (t, i) => (1 - t) ** 3 * P[0][i] + 3 * (1 - t) ** 2 * t * P[1][i] + 3 * (1 - t) * t * t * P[2][i] + t ** 3 * P[3][i];
+  let t = 0;
+  while (at(t, 1) < -15.5) t += 0.001;
+  assert.ok((2 * at(t, 0)) / 122 >= BOWL_FIT.floor, `the bowl at the foot: ${((2 * at(t, 0)) / 122).toFixed(3)}`);
+  const most = TIERS.t3.max + PILE_EXTRA + PILE_OTHER;
+  const u = 48;
+  // the long bowl's box on phones from 320 px (sideways too): 160 to 380 px wide
+  for (let w = 160; w <= 380; w += 4) {
+    const k = perRowIn('bowl-dog', w, u);
+    assert.equal(k, perRowIn('bowl-cat', w, u));
+    assert.ok(k >= 2, `${w}px: at least two side by side`);
+    assert.ok(k <= perRowIn('trough', w, u), 'never more than the trough');
+    const floor = (w * BOWL_FIT.floor) / u;
+    const rimU = (w * BOWL_FIT.rim) / u;
+    for (let n = 0; n <= most; n++) {
+      const spots = heapSpots(n, k);
+      assert.equal(spots.length, n);
+      for (const [i, [x, row]] of spots.entries()) {
+        for (const [x2, row2] of spots.slice(i + 1)) assert.ok(row !== row2 || Math.abs(x - x2) >= 1 - 1e-9, `${w}/${n}: on another`);
+        assert.ok(Math.abs(x) + 0.5 <= rimU / 2 + 1e-9, `${w}/${n}: ${x},${row} past the rim`);
+        if (row === 0) assert.ok(Math.abs(x) + 0.5 <= floor / 2 + 1e-9, `${w}/${n}: ${x} off the bowl's floor`);
+        else assert.ok(spots.some(([x2, r2]) => r2 === row - 1 && 1 - Math.abs(x - x2) >= 0.25), `${w}/${n}: ${x},${row} floats`);
+      }
+    }
+  }
+  assert.equal(perRowIn('trough', 300, 48), 6);
+  assert.equal(perRowIn('bowl-dog', 300, 48), 5);
+});
+
+test('meetPoint: a point of a viewBox on the screen, as an svg draws it (xMidYMid meet)', () => {
+  // a 2:1 box in a square: it fills the width and sits in the middle of the height
+  assert.deepEqual(meetPoint([0, 0, 20, 10], { left: 100, top: 50, width: 100, height: 100 }, [10, 5]), [150, 100, 5]);
+  assert.deepEqual(meetPoint([-10, -10, 10, 10], { left: 0, top: 0, width: 40, height: 20 }, [-10, -10]), [10, 0, 2]);
+  // standing on its bottom (xMidYMax meet, the big animals): a wide box in a tall one sits at its foot
+  assert.deepEqual(meetPoint([0, 0, 20, 10], { left: 0, top: 0, width: 100, height: 100 }, [10, 10], true), [50, 100, 5]);
+});
+
+test('the faces of the big animals: px lines (non-scaling stroke) and standing on the bottom, as the pen draws them', () => {
+  for (const a of ANIMAL_IDS) {
+    const big = faceSvg(a, 'happy', '', { px: true, bottom: true });
+    assert.ok(big.startsWith('<svg preserveAspectRatio="xMidYMax meet" '), a);
+    assert.ok(big.includes('stroke-width="3.06"'), `${a}: the eye's line 3 px, as the outline`);
+    assert.equal(big.match(/viewBox="([^"]+)"/)[1], faceSvg(a, 'happy').match(/viewBox="([^"]+)"/)[1]);
+  }
+  // the voeren.js glue: the big animal and the pen's animal get their face; every success line a glad animal
+  const src = readFileSync(new URL('../web/games/voeren/voeren.js', import.meta.url), 'utf8');
+  assert.equal((src.match(/game\.tone = 'yes';/g) || []).length, 2);
+  assert.equal((src.match(/(?<!function )glad\(\)/g) || []).length, 2, 'the pen animal glad on 3-4 and 5-7 success');
+});
+
+test('the heap: fewer rows first, flat things at their full width while that allows, never closer than a square, at most HEAP_ROWS rows', () => {
+  assert.ok(footWide('vis') > 1.3 && footWide('koekje') > 1.3 && footWide('wortel') < 1);
+  assert.ok(footTall('vis') > 0.5 && footTall('vis') < 0.7 && footTall('wortel') > 0.85);
+  const u = 48;
+  const rowsOf = (n, dish, w, p) => heapSpots(n, perRowIn(dish, w, p)).at(-1)[1] + 1;
+  for (const dish of ['trough', 'bowl-cat']) for (let w = 160; w <= 380; w += 4) for (let n = 1; n <= TIERS.t3.max + PILE_EXTRA + PILE_OTHER; n++) {
+    for (const f of ['vis', 'koekje', 'wortel', 'gras', 'hooi', 'korrel']) {
+      const wide = Math.max(1, footWide(f));
+      const { pitch, scale } = heapLayout(dish, w, u, n, wide);
+      assert.ok(pitch >= u, 'every button its whole width');
+      const rows = rowsOf(n, dish, w, pitch);
+      // more rows only where even a square apart they do not fit in HEAP_ROWS (a narrow trough, everything in it)
+      if (rows > HEAP_ROWS) assert.ok(pitch === u && rowsOf(n, dish, w, u) > HEAP_ROWS, `${dish} ${w}px ${n} ${f}: ${rows} rows`);
+      if (scale === 1 && rows <= HEAP_ROWS) {
+        assert.ok(pitch >= Math.min(Math.round(u * PITCH_MIN), Math.round(u * (wide + 0.06))) || pitch === u, `${dish} ${w} ${n} ${f}: tails over each other ${pitch}`);
+        // fewer rows were not possible at any pitch it allows
+        if (rows > 1) assert.ok(rowsOf(n, dish, w, Math.max(u, Math.round(u * Math.min(PITCH_MIN, wide + 0.06)))) >= rows, `${dish} ${w} ${n} ${f}: could have had fewer rows`);
+      } else if (scale < 1) {
+        assert.equal(pitch, u);
+        assert.ok(wide * scale <= PITCH_MIN + 1e-9, 'the drawings smaller, so they still only touch');
+      }
+    }
+  }
+  // the review of #627: three fish in one row in the cat's bowl on every phone (its floor 165 px and up)
+  for (const w of [200, 235, 294]) assert.equal(rowsOf(3, 'bowl-cat', w, heapLayout('bowl-cat', w, u, 3, footWide('vis')).pitch), 1, `${w}`);
+  // and the full pile in three rows where the bowl is 229 px or wider
+  for (const w of [229, 260, 294]) assert.ok(rowsOf(11, 'bowl-dog', w, heapLayout('bowl-dog', w, u, 11, footWide('koekje')).pitch) <= HEAP_ROWS, `${w}`);
+});
+
+test('the heap rests: each thing above the front row on the highest drawing under it, its button never over a drawing below', () => {
+  const u = 48;
+  const foods = ['vis', 'koekje', 'hooi', 'gras', 'korrel', 'appel', 'wortel'];
+  for (let seed = 1; seed <= 300; seed++) {
+    let a = seed;
+    const pick = () => foods[(a = (a * 48271) % 2147483647) % foods.length];
+    const n = 2 + (seed % 10);
+    const items = Array.from({ length: n }, pick);
+    const boxes = items.map(footBox);
+    const w = 160 + (seed * 7) % 220;
+    const dish = seed % 2 ? 'trough' : 'bowl-dog';
+    const { pitch, scale } = heapLayout(dish, w, u, n, Math.max(1, ...boxes.map((b) => b.wide)));
+    const spots = heapSpots(n, perRowIn(dish, w, pitch));
+    const bottoms = heapBottoms(spots, pitch, u, boxes, scale);
+    const half = (i) => (Math.max(1, boxes[i].wide * scale) * u) / 2;
+    const top = (i) => bottoms[i] + (boxes[i].foot + boxes[i].tall) * u * scale;
+    spots.forEach(([x, row], i) => {
+      if (row === 0) return assert.equal(bottoms[i], 0);
+      const under = spots.map((sp, j) => j).filter((j) => spots[j][1] < row && Math.abs(x - spots[j][0]) * pitch < half(i) + half(j) - 0.5);
+      assert.ok(under.length, `${seed}: ${items[i]} has something under it`);
+      const foot = bottoms[i] + boxes[i].foot * u * scale;
+      assert.ok(under.some((j) => Math.abs(top(j) - foot) < 0.2), `${seed}: ${items[i]} rests on a drawing`);
+      for (const j of under) assert.ok(top(j) <= foot + 0.2, `${seed}: ${items[i]}'s button over ${items[j]}'s drawing`);
+    });
+  }
 });
