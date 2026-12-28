@@ -170,6 +170,7 @@
 .rb-page.cover .rb-leaf { padding: 12px 12px 12px 20px; background: #e8635a; }
 .rb-page.cover[data-book="bonen"] .rb-leaf { background: #6dbb62; }
 .rb-page.cover .rb-leaf::before { width: 12px; background: rgba(40, 36, 92, 0.22); }
+.rb-page.cover[data-book="bonen"] .rb-text { left: 16px; transform: rotate(-1.5deg); max-width: 46%; text-align: left; }
 .rb-page.cover .rb-text { position: absolute; top: 22px; left: calc(50% + 4px); transform: translateX(-50%) rotate(-1.5deg); width: max-content; max-width: 78%; margin: 0; padding: 6px 16px 7px; border-radius: 14px; background: #fffaf0; color: #28245c; box-shadow: 0 0 0 2.5px #28245c, 4px 4px 0 rgba(40, 36, 92, 0.22); font-size: 1.4rem; font-weight: var(--bz-weight-brand); line-height: 1.12; text-align: center; }
 .rb-page.cover .rb-q { background: none; box-shadow: none; }
 /* the end: the last picture as the book's last leaf, the stars on a ribbon over its lower edge */

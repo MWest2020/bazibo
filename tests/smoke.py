@@ -37987,6 +37987,14 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
             continue
         sel = "#rb-pic .rb-spot" if kind in ("zoek", "hoogst") else "#rb-options .rs-opt"
         answer = str(q["answer"])
+        if kind == "zoek":
+            # a tap on the face that looks out is a tap on its place (the Opus review of 28 Dec 2026: the face lay outside its button)
+            sp = next(p_ for p_ in q["spots"] if p_["id"] == q["answer"])
+            px, py, side = sp["peek"]
+            fx, fy = (px, py - 25) if side == "top" else (px + (25 if side == "right" else -25), py)
+            hit = page.evaluate(f"(() => {{ const r = document.querySelector('#rb-pic').getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width * {fx} / 1000, r.top + r.height * {fy} / 750); return el && el.dataset ? el.dataset.value || el.tagName : null; }})()")
+            if hit != answer:
+                problems.append(f"{label} p{n}: a tap on the face of the one who hides ({answer}) lands on {hit}")
         if n in wrong_at:
             wrong = [str(o) for o in q["options"] if str(o) != answer]
             if kind == "klok":

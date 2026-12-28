@@ -4,7 +4,7 @@
 // ruler, the characters and the one who hides. The story's lines (#rb-text) and the question (#rb-q) are live and
 // Voorlezen's play lines. A right answer turns the page (a calm slide, nothing with reduced motion); a wrong one greys
 // that choice and the line gives a gentle hint: the book never goes back. Stars count mistakes only.
-import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf } from './boek.js';
+import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders } from './boek.js';
 import { starsFor, rng } from './rules.js';
 import { friend, countThingSvg } from './art.js';
 import * as art from './boek-art.js';
@@ -57,17 +57,18 @@ function wordArt(word) {
 export function castArt(who, x, y) {
   if (who === 'moeder') return art.motherGoat(x, y);
   if (who.startsWith('geitje')) return art.kidGoat(x, y, 104, Number(who.slice(6) || 0) % 2 === 1, Number(who.slice(6) || 0)); // geitje0 … geitje6: each its own colour
-  if (who === 'wolf') return art.wolf(x, y, { k: 0.9 });
+  if (who === 'wolf') return art.wolf(x, y, { k: 0.8 });
   if (who === 'wolfraam') return art.wolf(x, y, { flip: true, k: 0.95, reach: [124, -276] }); // outside under the window, a paw on the sill
   if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true, k: 0.95 });
   if (who === 'wolfslaap') return art.wolfAsleep(x, y, 0.95);
   if (who === 'wolfweg') return art.wolfRun(x, y, 0.55, true);
   if (who === 'wolfkijkt') return art.peeker('wolf', x, y, { side: 'right', id: 'rb-cast-peek' });
   if (who === 'punt') return art.shadow(x, y - 4, 48) + friend('punt', x, y, 190);
+  if (who === 'puntklein') return friend('punt', x, y, 140); // holding on to the beanstalk, high up
   if (who === 'koe') return art.shadow(x, y - 2, 96) + `<g transform="translate(${x} ${y}) scale(2.4)">${FARM_ART.koe}</g>`;
   if (who === 'kip') return art.hen(x, y, 140);
   if (who === 'goudei') return art.egg(x, y, 76);
-  if (who === 'reus') return art.giantAwake(x, y, 0.9) + art.cloudBank(x, y);
+  if (who === 'reus') return art.giantAwake(x, y, 0.85) + art.cloudBank(x, y + 6);
   if (who === 'reusslaap') return art.giantAsleep(x, y);
   return '';
 }
@@ -135,15 +136,22 @@ export function createBoek(shell, { onLeave, locked, offer }) {
     const pg = pageOf(n);
     const q = b.qs[n - 1];
     let s = castOf(pg.cast);
-    s += thingsArt(pg, q);
+    if (pg.hide && q.kind === 'tel') {
+      // the counted kids hide: each looks out of one of the picture's hiding places
+      hiders(q, SCENES[pg.img] || {}).forEach((sp, k) => (s += art.peeker(q.thing, sp.peek[0], sp.peek[1], { side: sp.peek[2], id: `rb-hide-${k}` })));
+    } else s += thingsArt(pg, q);
     if (q.kind === 'klok' && q.at) {
       const [x, y, r] = q.at;
-      s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the painted wall, its hands the question
+      s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question
+      if (q.mini) s += art.wallClock(q.mini[0], q.mini[1], q.mini[2], q.time, { bare: true }); // the tall clock tells the same time
       if (q.zoom) s += art.lens(q.zoom[0], q.zoom[1], q.zoom[2], x, y, q.time); // the same clock, big, in a looking glass
     }
     if (q.kind === 'zoek') {
       const sp = q.spots.find((p) => p.id === q.answer);
-      if (sp) s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3' }); // over the cast: a hider never sits under another drawing
+      if (sp) {
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3' }); // over the cast: a hider never sits under another drawing
+        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 16, { outline: true, k: 0.42 }); // a little cloud in front: an edge to hide behind
+      }
     }
     if (q.kind === 'meten') {
       const [x, y, w, h] = q.box;
@@ -197,7 +205,8 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       pic.innerHTML = pictureHtml(pg.img, sceneSvg(n));
       // seek and find, or which is highest: the places are real buttons over the picture, named for screen readers
       if (q.kind === 'zoek' || q.kind === 'hoogst') {
-        for (const sp of q.spots) {
+        // the place where someone hides last: where two places overlap, a tap on the face is that place
+        for (const sp of [...q.spots].sort((a, c) => (a.id === q.answer) - (c.id === q.answer))) {
           const btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'rb-spot';
