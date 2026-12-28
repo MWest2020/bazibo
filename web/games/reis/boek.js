@@ -74,7 +74,7 @@ const page = (img, q, extra = {}) => Object.freeze({ img, q: Object.freeze(q), .
 const GRASS = area(300, 545, 660, 190);
 const CROWN = area(110, 130, 300, 190); // the apple tree's crown
 const LAWN = area(40, 655, 330, 85);
-const OUT = area(680, 590, 300, 150); // beside the sleeping wolf
+const OUT = area(690, 545, 300, 195); // beside the sleeping wolf
 const DANCE = area(200, 585, 500, 160); // in front of the house, left of the well
 const HIDE = area(170, 610, 460, 130);
 const SEVEN = (y) => ['geitje0@300', 'geitje1@395', 'geitje2@490', 'geitje3@585', 'geitje4@680', 'geitje5@775', 'geitje6@870'].map((c) => `${c},${y}`);
@@ -83,13 +83,13 @@ const GEITJES = Object.freeze([
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 2, clock: true, cast: ['geitje0@372,722', 'moeder@505,728', 'geitje3@650,726'] }),
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 3 }),
   page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 5, 8, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 5], area(250, 330, 510, 165)) }, { key: 4, floor: 512, cast: ['wolfraam@118,748'] }),
-  page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 5, floor: 472, cast: ['wolfmeel@205,712', 'geitje1@470,722', 'geitje4@590,728'] }),
+  page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 5, floor: 472, cast: ['wolfmeel@205,712', 'geitje1@470,722', 'geitje3@590,728'] }),
   page('g-room', { t1: tel('geitje', 2, 4, HIDE), t2: rest('geitje', 7, 2, 4, HIDE), t3: zoek('geitje', 4) }, { key: 6, hide: true, cast: ['wolfbinnen@92,748'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, peek: true, cast: ['wolfdik@480,746'] }),
   page('g-tree', { t1: tel('appel', 2, 6, CROWN), t2: tel('appel', 5, 10, CROWN), t3: rijen('appel', [2, 3], [3, 5], CROWN) }, { key: 8, cast: ['wolfvol@610,690'] }),
-  page('g-door', { t1: letter('mand', tel('bloem', 2, 5, LAWN)), t2: spel('mand', tel('bloem', 3, 6, LAWN)), t3: spel('markt', tel('bloem', 4, 7, LAWN)) }, { key: 9, cast: ['geitje6@420,724', 'moederl@590,726'] }),
+  page('g-door', { t1: letter('mand', tel('bloem', 2, 5, LAWN)), t2: spel('mand', tel('bloem', 3, 6, LAWN)), t3: spel('markt', tel('bloem', 4, 7, LAWN)) }, { key: 9, cast: ['geitje6@370,724', 'moederl@620,726'] }),
   page('g-tree', { t1: tel('geitje', 2, 6, OUT), t2: rest('geitje', 6, 1, 5, OUT), t3: keer('geitje', 2, 6, [2, 5], OUT) }, { key: 10, cast: ['moederschaar@560,650', 'wolfopen@480,668'] }),
-  page('g-well', { t1: tel('geitje', 7, 7, DANCE), t2: som(['geitje', 'kip'], [7, 7], [2, 4], DANCE), t3: keer('geitje', 7, 7, [2, 5], DANCE) }, { key: 11, cast: ['wolfnat@930,590', 'moeder@100,722', 'plons@800,582'] }),
+  page('g-well', { t1: tel('geitje', 7, 7, DANCE), t2: som(['geitje', 'kip'], [7, 7], [2, 4], DANCE), t3: keer('geitje', 7, 7, [2, 5], DANCE) }, { key: 11, cast: ['wolfnat@935,738', 'moeder@100,722', 'plons@800,582'] }),
 ]);
 
 // ---------- Punt en de bonenstaak (the English folk tale, Jack and the Beanstalk, with Punt; our own gentle retelling) ----------
