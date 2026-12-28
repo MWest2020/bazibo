@@ -3,7 +3,8 @@
 // section with a **Primary:** and a **Secondary:** skill. When neither is an executive function skill (marked "(EF)"),
 // an **EF:** line says why not, with one of the reasons of the guideline; when one is, there is no such line. The
 // audit table in docs/reference/executive-function.md has one row per game with the same EF tags, so the overview
-// stays true when a game changes. The guideline: docs/reference/executive-function.md.
+// stays true when a game changes. And the app never names a skill (the last test). The guideline:
+// docs/reference/executive-function.md.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
@@ -95,4 +96,37 @@ test('skillsOf reads a page as the guideline writes it', () => {
   assert.match(off.ef, /^not trained \(music\)/);
   assert.match(skillsOf('# X\n\n## Saved\n').error, /0 "## Skills"/);
   assert.match(skillsOf(page(['- **Primary:** Memory (EF): oops.', '- **Secondary:** X: y.'])).tags[0], /^unknown/);
+});
+
+// Mark, 28 Dec 2026: "Niet direct noemen in de app. Kan bij de info over games op bazibo.nl, maar Bazibo zelf is voor de
+// kinderen." The app (its strings in every language and index.html) and the store texts never name a skill; only
+// bazibo.nl's parent pages may, through site facts (docs/reference/executive-function.md#not-in-the-app).
+const SKILL_WORDS = [
+  /execut\w* (function|functie|funktion)/i, /exekutive\w* Funktion/i, /fonctions? exécutives?/i, /funci[oó]n(es)? ejecutivas?/i,
+  /exekutiv\w* funktion/i, /exekutivní funkc/i, /yürütücü işlev/i,
+  /working memory/i, /werkgeheugen/i, /Arbeitsgedächtnis/i, /mémoire de travail/i, /memoria de trabajo/i, /arbetsminne/i,
+  /pracovní paměť/i, /çalışma belleği/i,
+  /inhibitory control/i, /impulse control/i, /impulscontrole/i, /Impulskontrolle/i, /inhibitie/i, /contrôle inhibiteur/i,
+  /control inhibitorio/i, /impulskontroll/i,
+  /cognitive flexibility/i, /cognitieve flexibiliteit/i, /kognitive Flexibilität/i, /flexibilité cognitive/i,
+  /flexibilidad cognitiva/i, /kognitiv flexibilitet/i,
+  /brain training/i, /hersentraining/i, /Gehirntraining/i, /Gehirnjogging/i,
+];
+
+test('the app and the store texts never name a skill', () => {
+  const files = [
+    'web/js/i18n.js', 'web/index.html',
+    ...readdirSync(join(ROOT, 'web/games')).map((d) => `web/games/${d}/strings.js`).filter((p) => { try { return statSync(join(ROOT, p)).isFile(); } catch { return false; } }),
+    ...readdirSync(join(ROOT, 'store')).filter((f) => /^listing.*\.md$/.test(f)).map((f) => `store/${f}`),
+  ];
+  assert.ok(files.length > 60, `only ${files.length} files to check`);
+  const hits = [];
+  for (const f of files) {
+    const text = read(f);
+    for (const re of SKILL_WORDS) {
+      const m = re.exec(text);
+      if (m) hits.push(`${f}: "${m[0]}"`);
+    }
+  }
+  assert.deepEqual(hits, [], 'skills are named only on bazibo.nl\'s parent pages, never in the app or the store');
 });

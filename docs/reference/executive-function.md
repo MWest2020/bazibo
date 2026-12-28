@@ -44,9 +44,25 @@ games, logic puzzles).
   games, quick stop-and-go games). Bazibo keeps the *waiting* and drops the *speed*: nothing here measures or rewards
   how fast a child reacts.
 
-What we may say: on a game page, store text or the website a game "asks a child to remember where a card was" or "to
-plan the way first" (what the child does). Not: "trains the brain", "improves executive function" or "better at
-school". Website claims go through [site facts](site-facts.md), which needs a source for every learning claim.
+What we may say, on bazibo.nl's parent pages only (see [not in the app](#not-in-the-app)): a game "asks a child to
+remember where a card was" or "to plan the way first" (what the child does). Not: "trains the brain", "improves
+executive function" or "better at school". Website claims go through [site facts](site-facts.md), which needs a source
+for every learning claim.
+
+## Not in the app
+
+Mark, 28 Dec 2026: "Niet direct noemen in de app. Kan bij de info over games op bazibo.nl, maar Bazibo zelf is voor de
+kinderen."
+
+- The app never names a skill: no "traint werkgeheugen", "working memory", "executive function", "impulse control" or
+  "flexible thinking" label on a tile, menu, card, end card or anywhere else a child looks. The `## Skills` section and
+  this page are for us, in `docs/`, which is never served. The store texts do not name them either.
+- The skills may appear only on bazibo.nl's parent-facing pages about the games (the generated game pages and the
+  teachers' pages), in plain, honest words about what the child does, each claim through
+  [site facts](site-facts.md) with its source. Never a promise of an effect.
+- `tests/skills.test.js` fails when `web/js/i18n.js`, a game's `strings.js`, `web/index.html` or a store listing holds an EF skill name
+  (in any of the app's languages) or "brain training". A string about the device's memory says "geheugen van dit
+  toestel", never "werkgeheugen".
 
 ## The skills per age
 

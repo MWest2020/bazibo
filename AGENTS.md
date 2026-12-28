@@ -96,6 +96,11 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   claim is left out; each line, area and groep range in `tools/site/learn.mjs` names it (`src`; `npm test`
   fails when one is missing, review checks what the source says)
   ([site facts](docs/reference/site-facts.md)).
+- Skills are never named in the app (Mark, 28 Dec 2026: "Niet direct noemen in de app. Kan bij de info over games op
+  bazibo.nl, maar Bazibo zelf is voor de kinderen."): no "working memory", "executive function" or other skill label on
+  any screen or card of the app, nor in the store texts; only bazibo.nl's parent pages about the games may say what a game asks of a
+  child, plainly and through site facts ([executive function](docs/reference/executive-function.md#not-in-the-app);
+  `tests/skills.test.js` checks `i18n.js`, every `strings.js`, `index.html` and the store listings).
 - Every visible string goes through `t()` (`web/js/i18n.js`, a game's own `strings.js`) in Dutch,
   English and German (`de` table at the end of each strings file); `npm test` fails on a missing key.
   German shows only while `'taal-de'` is on, always "du", never "Sie" ([Deutsch](docs/reference/i18n-de.md)).
