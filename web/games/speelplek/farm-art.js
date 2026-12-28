@@ -184,11 +184,15 @@ const SPOT = '#3d354b';
 const HOOF = '#3d354b';
 
 // the cow: a white body with black spots, a pink udder, a round head with a pink muzzle and two little horns
+// The udder (Mark's mail of 28 Dec 2026: "the cow udder is off position"; it hung mid-belly, a bowl with a flat top
+// over the belly line) sits where a cow's is: at the back of the belly, just in front of the hind leg, between the hind
+// legs. It is drawn behind the body, so the belly line is where it is attached and the hind leg stands over its back;
+// two teats under it, wide enough that their pink shows inside the outline at card size (agy's review). The calf has none.
+const UDDER = '<path d="M-7.2,-15.4 V-13.4 Q-7.2,-11.6 -5.5,-11.6 Q-3.8,-11.6 -3.8,-13.4 V-15.4 Z M-12.8,-15.4 V-13.2 Q-12.8,-11.4 -11.1,-11.4 Q-9.4,-11.4 -9.4,-13.2 V-15.4 Z" fill="#ffb3c6"/><path d="M-17,-24 H-1 C-0.6,-19.6 -0.8,-16.6 -3,-15.4 C-6,-14 -11,-14 -16,-15.6 Z" fill="#ffb3c6"/>';
 const koe = () =>
   G(`${tube('M-29,-38 C-35,-33 -35,-25 -32.5,-19', 2.6, '#ffffff')}<path d="M-34.6,-21.6 C-37,-18.4 -35,-14.6 -31.6,-15.6 C-29.6,-17 -30,-20.6 -32.4,-21.8 Z" fill="${SPOT}"/>
-${quad({ x0: -31, x1: 24, top: -46, belly: -21, xr: -19, xf: 13, wt: 9.4, wb: 8 }, '#ffffff', HOOF,
+${UDDER}${quad({ x0: -31, x1: 24, top: -46, belly: -21, xr: -19, xf: 13, wt: 9.4, wb: 8 }, '#ffffff', HOOF,
     `<path d="M-23,-44 C-16,-46.5 -7,-44.5 -7,-37.5 C-7,-31 -16,-29 -20.5,-33 C-24.5,-36.5 -27,-42 -23,-44 Z" fill="${SPOT}" stroke="none"/><path d="M2,-33 C6.5,-36.5 13.5,-34.5 13.5,-29 C13.5,-23.5 6.5,-22.5 3.5,-24.5 C0.5,-26.5 -0.5,-31 2,-33 Z" fill="${SPOT}" stroke="none"/>`)}
-<path d="M-5,-21.4 C-5,-15.6 4,-15.6 4,-21.4 Z" fill="#ffb3c6"/>
 <path d="M21.5,-52 C20.5,-55 21.5,-58 23.5,-58.5 C24.5,-56.5 25,-54.5 25,-52 Z M31,-52.5 C31.5,-55.5 33.5,-57.5 35.5,-57 C35.5,-54.5 34.5,-52.5 33.5,-51 Z" fill="#f1dca6"/>
 <path d="M20,-47 C14.5,-50.5 10.5,-46.5 13.5,-43.5 C15.5,-42 18.5,-43 20,-44.5 Z" fill="#ffffff"/>
 <path d="M19,-45 C19,-52 23.5,-55 28.5,-54.5 C34,-54 37.5,-49.5 37.5,-43 C37.5,-36 34.5,-30 28,-30 C22,-30 19,-36 19,-45 Z" fill="#ffffff"/>${mend([[28, -30], [22, -30], [19, -36], [19, -45]], 0.41, 0.9, '#ffffff')}
