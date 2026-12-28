@@ -6,8 +6,8 @@ in `art.js` (the animals are Speelplek's farm art, `speelplek/farm-art.js`, and 
 screens in `voeren.js`. Mark's mail of 26 Dec 2026: "Vrije speelplek: boerderij. Verder boerderij spelletjes.", and
 after the proposal "Bouw alle spellen, achter preview per spel." Never wrong, no timers for the child, nothing spoken.
 
-Behind the release flag `voeren`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
-([release flags](../reference/release-flags.md)). Off: no tile, no way in.
+Behind the release flag `voeren`: `true` since 28 Dec 2026 (Mark's mail of 28 Dec 2026, 19:53 CET: "I love the games now. After fixing feedback, they can go live."); `'test'` (acceptance only, its home tile
+with the red mark) from 26 Dec 2026 ([release flags](../reference/release-flags.md)). Off (a kill): no tile, no way in.
 
 ## Skills
 
