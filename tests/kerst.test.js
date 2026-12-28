@@ -375,7 +375,7 @@ test('rustige sneeuw: stop() leaves no timer and ignores later touches', () => {
 });
 
 test("rustige sneeuw: every platform with 'kerst-rustig', the snow off the page while it rests, all undone on unmount", () => {
-  assert.equal(RELEASE['kerst-rustig'], 'test', 'not for players before Mark says so');
+  assert.ok(RELEASE['kerst-rustig'] === true || RELEASE['kerst-rustig'] === false, "live on Mark's \"Ok live.\" (28 Dec 2026): true, or false after a kill");
   const main = read('web/js/main.js');
   assert.match(main, /if \(!isOn\('kerst-rustig'\)\) return 0;/);
   assert.match(main, /if \(TESTING && typeof window\.__baziboKerstRestMs === 'number'\) return window\.__baziboKerstRestMs;/, 'the short rest only with ?test');

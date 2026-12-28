@@ -55,7 +55,8 @@ meeste gebruikers". Data for 29 Nov to 26 Dec 2026 (Play's freshness that day).
   stands still; the next touch brings both back (`restAfterIdle` in `web/js/kerst.js`, wired in
   `web/js/kerst-layer.js`, `REST_MS` 60 s). The snow comes back at once (no fade-in), its flakes already on their way.
   A new screen wakes it too (Android's back button fires no key). The same on the website, Android and iOS. Smoke
-  part `kerst_rest`. On bazibo.nl on Mark's "live"; in the apps from the first store version built with the flag `true`.
+  part `kerst_rest`. `true` since 28 Dec 2026 on Mark's "Ok live." (mail of 28 Dec 2026, 13:14 CET): on bazibo.nl at
+  once; in the apps from the first store version built with the flag `true`.
 - **A fresh start instead of a crash when the WebView's renderer is gone** (#633, native, resource flag
   `bazibo_renderer_recover` in `android/app/src/main/res/values/bools.xml`, `true`; it changes only with a store
   version, so it is no kill switch). When the renderer process crashes or Android kills it for memory, Capacitor's
@@ -92,7 +93,7 @@ conventions):
 ## What ships when
 
 Nothing reaches the app before a store version, and a store version needs Mark's word. The next Android version
-(1.22.1 or later) carries #632 and #633 as they are, and #631 once `'kerst-rustig'` is `true`. Whether it helped
+(1.22.1 or later) carries #632 and #633 as they are, and #631 with `'kerst-rustig'` `true` (since 28 Dec 2026). Whether it helped
 shows in the weekly check afterwards: the Adreno crash rate per version should fall back to the level before 1.19.2.
 
 ## Not the cause
