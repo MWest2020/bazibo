@@ -214,6 +214,12 @@ function wolfFull(k) {
   );
 }
 
+/** Drops of water flying up round (x, y): someone is dripping wet. */
+export function drops(x, y, k = 1) {
+  const drop = (dx, dy, r) => `<path d="M${dx} ${dy}q${-r} ${r * 1.6} 0 ${r * 2.2}q${r} ${-r * 0.6} 0 ${-r * 2.2}z" fill="#8ccaf7" ${pen(k)}/>`;
+  return at(x, y, k, drop(-84, 10, 9) + drop(-40, -36, 8) + drop(44, -40, 8) + drop(88, 6, 9));
+}
+
 /** A splash of water at (x, y) (the well's rim): the wolf fell in. */
 export function splash(x, y, k = 1) {
   const drop = (dx, dy, r) => `<path d="M${dx} ${dy}q${-r} ${r * 1.6} 0 ${r * 2.2}q${r} ${-r * 0.6} 0 ${-r * 2.2}z" fill="#8ccaf7" ${pen(k)}/>`;
@@ -352,7 +358,7 @@ function henHead(k) {
 /** Whoever hides at a seek page, seen from the front, looking out from behind something: over its top edge at
  *  (x, y) (`side` 'top': the ears or the comb and the eyes), or past its left or right edge (half a face). With `ears`
  *  less of it shows (the oldest look harder). The rest is behind the thing: it is cut off at the edge. */
-export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', size = 1, hole = null, n = 1 } = {}) {
+export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', size = 1, hole = null, n = 1, arc = false } = {}) {
   const k = size;
   const round = 'M-52 0Q-52 -50 0 -50Q52 -50 52 0Q52 46 0 46Q-52 46 -52 0Z';
   const face = (fill) => `<path d="${round}" fill="${fill}" ${pen(k)}/>`;
@@ -376,7 +382,9 @@ export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', 
   if (side === 'bed') return at(x, y - 44 * k, k, head);
   if (side === 'top') {
     const over = ears ? (k < 0.8 ? 40 : 28) : 52; // how much of the head is over the edge
-    return `<defs><clipPath id="${id}"><rect x="${x - 120}" y="${y - 140}" width="240" height="140"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${r2(y + (50 - over) * k)}) scale(${k})">${head}</g></g>`;
+    // `arc`: the thing's top is round (a bush): the cut follows it, lower at the sides, so no wall shows under the head
+    const cut = arc ? `<path d="M${x - 120} ${y - 140}H${x + 120}V${y + 44}Q${x} ${y - 44} ${x - 120} ${y + 44}Z"/>` : `<rect x="${x - 120}" y="${y - 140}" width="240" height="140"/>`;
+    return `<defs><clipPath id="${id}">${cut}</clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${r2(y + (50 - over) * k)}) scale(${k})">${head}</g></g>`;
   }
   const out = ears ? (k < 0.8 ? 46 : 34) : 58; // how far the face comes past the edge (a small face a little further: it must still be found)
   const dir = side === 'right' ? 1 : -1;
@@ -452,9 +460,10 @@ export function giantAsleep(x, y, k = 1) {
 }
 /** The giant sitting up in the same bed, just awake: the quilt over his legs, a hand up. */
 export function giantUp(x, y, k = 1) {
+  // no raised arm here: its shoulder would be under the quilt (an arm alone)
   // the quilt, and its corner turned back over his lap
   const flap = `<path d="M-212 0Q-222 -44 -150 -56L-96 -62V0Z" fill="#8ccaf7" ${pen(k)}/><path d="M-204 -6Q-150 -22 -100 -14V0H-206Z" fill="#6fb4e8"/>`;
-  return at(x, y, k, `<g transform="translate(-124 -18) scale(0.86)">${giantBust(k * 0.86)}</g>` + flap + quilt(k));
+  return at(x, y, k, `<g transform="translate(-124 -18) scale(0.86)">${giantBust(k * 0.86, false)}</g>` + flap + quilt(k));
 }
 /** A flat straw nest on the floor at (x, y), `w` wide: the hen's eggs lie in it. */
 export function nest(x, y, w = 300) {
@@ -476,10 +485,13 @@ export function beanHeap(x, y, s = 44) {
 export function giantAwake(x, y, k = 1) {
   return at(x, y, k, giantBust(k));
 }
-function giantBust(k) {
+function giantBust(k, arm = true) {
   const b =
+    (arm
+      ? 
     `<path d="M70 -40Q118 -76 122 -150" fill="none" stroke="${INK}" stroke-width="${r2(30 + (2 * LINE) / k)}" stroke-linecap="round"/><path d="M70 -40Q118 -76 122 -150" fill="none" stroke="#8ccaf7" stroke-width="30" stroke-linecap="round"/>` +
-    `<circle cx="124" cy="-166" r="24" fill="#f4c79a" ${pen(k)}/>` +
+    `<circle cx="124" cy="-166" r="24" fill="#f4c79a" ${pen(k)}/>`
+      : '') +
     `<path d="M-96 0Q-104 -76 -40 -84H40Q104 -76 96 0Z" fill="#8ccaf7" ${pen(k)}/>` +
     `<circle cx="0" cy="-22" r="6" fill="#ffffff" ${thin(k)}/><circle cx="0" cy="-50" r="6" fill="#ffffff" ${thin(k)}/>` +
     `<g transform="translate(0 -136)">${giantHead(k, true)}</g>`;

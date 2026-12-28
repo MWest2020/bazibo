@@ -145,7 +145,7 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['moeder', 'moederl', 'moederschaar', 'wolfopen', 'puntsip', 'koopman', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
+const CAST = ['moeder', 'moederl', 'moederschaar', 'wolfopen', 'wolfput', 'puntsip', 'koopman', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
@@ -202,6 +202,8 @@ const it0 = (items) => items[0].size;
 test('places to hide: whoever hides looks out over a top edge or past a side, inside the place\'s own box', () => {
   const seek = new Set(BOOK_IDS.flatMap((id) => BOOKS[id].filter((pg) => Object.values(pg.q).some((q) => q.kind === 'zoek')).map((pg) => pg.img)));
   assert.deepEqual([...seek].sort(), ['b-clouds', 'g-door', 'g-room']);
+  // whoever hides stands on something: no place up a tower or in the sky (the reviews of 29 Dec 2026)
+  for (const sp of SCENES['b-clouds'].spots) assert.ok(sp.peek[1] >= 520, `b-clouds ${sp.id}: the hen would hang at ${sp.peek[1]}`);
   for (const [img, sc] of Object.entries(SCENES)) for (const sp of seek.has(img) ? sc.spots : []) {
     const [px, py, side] = sp.peek;
     assert.ok(['top', 'left', 'right', 'under', 'in', 'bed'].includes(side), `${img} ${sp.id}: ${side}`);

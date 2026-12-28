@@ -71,7 +71,8 @@ function mother(x, y, h, crop = false, cross = false) {
   return svg.replace('<svg', `<svg x="${Math.round(x - w / 2)}" y="${Math.round(y - h)}" width="${Math.round(w)}" height="${Math.round(h)}"`);
 }
 /** At the open window (cut off by its frame), the beans in the air. */
-const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 100}" width="132" height="100"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 22, 122, true, true)}</g>` + art.beansThrown(x + 60, y - 40);
+// (x, y): the middle of the flower box's upper edge, which hides her from the shoulders down: the whole face is seen
+const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 54}" y="${y - 112}" width="108" height="112"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y - 14, 96, true, true)}</g>` + art.beansThrown(x + 60, y - 56);
 /** A character of the story with its feet on (x, y). One size each in a book: a kid 104, mother goat 270, the wolf
  *  about 250, Punt 190, Punt's mother 250, the cow 240 at the shoulder's height of a grown-up, the hen 90. */
 export function castArt(who, x, y) {
@@ -91,6 +92,7 @@ export function castArt(who, x, y) {
   if (who === 'wolfnat') return art.wolfRun(x, y, 0.45, true, true); // out of the well, dripping, off to the wood
   if (who === 'wolfloert') return art.wolf(x, y, { flip: true, k: 0.62 }); // on the cover: the whole wolf, by the tree, looking at the house
   if (who === 'plons') return art.splash(x, y, 0.8); // on the well's rim
+  if (who === 'wolfput') return art.splash(x, y - 14, 0.72) + art.peeker('wolf', x, y, { id: 'rb-put', size: 1 }) + art.drops(x, y - 96); // the wolf in the well, at his own size, dripping: only wet
   if (who === 'punt') return art.shadow(x, y - 4, 48) + punt(x, y, 190);
   if (who === 'puntsip') return art.shadow(x, y - 4, 48) + glum(punt(x, y, 190)); // mother is not glad, and neither is Punt
   if (who === 'koopman') return art.shadow(x, y - 4, 62) + friendSvg('bol', ['sjaal'], {}, { viewBox: { x: -2, y: 8, w: 104, h: 132 } }).replace('<svg', `<svg x="${x - 91}" y="${y - 230}" width="182" height="230"`); // the man at the market: a grown-up of Bol's kind, behind the table
@@ -195,7 +197,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       if (sp) {
         // over the cast: a hider never sits under another drawing. Behind a cloud without an outline: a little more of
         // the head, and a little outlined cloud that lies over the cut
-        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3', size: PEEK_SIZE[q.who] || 1, hole: sp.hole });
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3', size: PEEK_SIZE[q.who] || 1, hole: sp.hole, arc: !!sp.round });
         if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 12, { outline: true, k: 0.3 });
       }
     }
