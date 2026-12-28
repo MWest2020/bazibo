@@ -62,6 +62,10 @@
 
 .gl-options { flex: none; width: min(100%, 560px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 .gl-options[data-n="4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+/* five: three over two, the two centred under the three */
+.gl-options[data-n="5"] { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.gl-options[data-n="5"] > .gl-animal { grid-column: span 2; }
+.gl-options[data-n="5"] > .gl-animal:nth-child(4) { grid-column: 2 / span 2; }
 .gl-animal {
   min-height: clamp(132px, 18vh, 190px);
   padding: 8px 4px;

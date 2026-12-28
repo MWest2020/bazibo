@@ -1,16 +1,17 @@
 // Boerderijgeluiden (Farm Sounds; Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes.", "Bouw alle spellen,
 // achter preview per spel."; release flag 'geluiden'). Which animal do you hear? A farm animal calls (a real CC0 recording
 // shipped with the app, sounds.js: no voice, no microphone, nothing from the network); the child taps the animal it belongs to, among three
-// (age 3), four (4) or six (5). The big speaker button plays the call again. With the app's sound off the question
+// (age 3), four (4), then five and six (5): one set of four rounds that grows, each with its own animals (rules.js). The
+// big speaker button plays the call again. With the app's sound off the question
 // becomes a picture: the animal is shown as a shadow ("Wie is dit?"), and the line says the sound is off. Right: the
 // animal hops and the line says what it says ("Ja! De koe zegt boe."). Not right: that animal goes quiet with a kind
 // line; after two tries the right one glows. Never "wrong", no timers; Voorlezen reads the question line when a
 // grown-up turned it on (never the call itself, which is a sound, not speech).
 //
 // The rounds and a choice are pure (rules.js), the calls in sounds.js, the drawings in art.js. Saved (games.geluiden):
-// stars per round (only ever raised), the how-to cards seen and the last tier.
+// stars per round (only ever raised; the set's ids 's1-1' to 's1-4'), the how-to cards seen (per round) and the last tier.
 import { meta } from './meta.js';
-import { TIERS, TIER_IDS, ROUNDS_PER_TIER, ROUND_LEN, fixedRound, startQuestion, tryChoice, starsFor } from './rules.js';
+import { TIERS, TIER_IDS, SET, ROUND_LEN, fixedRound, nextRoundId, roundNumber, startQuestion, tryChoice, starsFor } from './rules.js';
 import { animalSvg, howSvg, SPEAKER, stageSvg } from './art.js';
 import * as sound from './sounds.js';
 import * as store from '../../js/storage.js';
@@ -113,8 +114,8 @@ export function createGeluiden(shell) {
       grid.className = 'level-grid gl-grid';
       grid.dataset.tier = tier;
       grid.dataset.foldHead = tierLine(tier);
-      for (let r = 1; r <= ROUNDS_PER_TIER; r++) {
-        const id = `${tier}-${r}`;
+      for (const { id } of SET.filter((x) => x.tier === tier)) {
+        const r = roundNumber(id);
         const isLocked = locked(tier);
         const n = isLocked ? 0 : got[id] || 0;
         const b = levelCell({ num: r, stars: n, locked: isLocked });
@@ -157,18 +158,18 @@ export function createGeluiden(shell) {
     game = { tier: round.tier, roundId: id, qs: round.questions, i: 0, st: startQuestion(), mistakes: 0, results: [], line: null, waiting: false, done: false };
     shell.show('geluiden');
     build();
-    if (!seenHow()[round.tier]) {
+    if (!seenHow()[id]) {
       shell.showOverlay({
         art: `<span class="gl-ov">${howSvg()}</span>`,
         title: t('geluiden.howTitle'),
         speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
-        text: muted() ? t('geluiden.howShadow') : t(`geluiden.how.${round.tier}`),
+        text: muted() ? t('geluiden.howShadow') : t(`geluiden.how.${round.questions[0].options.length}`), // "Nu zijn er vier dieren."
         buttons: [
           [
             t('common.ok'),
             'big primary',
             () => {
-              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [round.tier]: true });
+              store.saveGameOption(meta.id, 'howSeen', { ...seenHow(), [id]: true });
               shell.hideOverlay();
               sound.unlock();
               call(); // the first call once the card is gone
@@ -249,7 +250,7 @@ export function createGeluiden(shell) {
     const x = q();
     const off = shadowNow();
     $('#gl-sub').textContent = t('geluiden.age', { age: TIERS[game.tier].age });
-    $('#gl-title').textContent = t('geluiden.title', { n: Number(game.roundId.split('-')[1]) });
+    $('#gl-title').textContent = t('geluiden.title', { n: roundNumber(game.roundId) });
     $('#gl-say').textContent = game.line ? game.line() : off ? t('geluiden.askShadow') : t('geluiden.ask'); // a closure: a language change says it again
     $('#gl-say').classList.toggle('why', !!game.line);
     // the question: the speaker (sound on) or the animal's shadow (sound off)
@@ -366,7 +367,7 @@ export function createGeluiden(shell) {
     const buttons = [];
     let text = t('geluiden.winText');
     const nx = nextRoundId(g.roundId);
-    if (nx && !locked(nx.split('-')[0])) buttons.push([t('geluiden.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
+    if (nx && !locked(fixedRound(nx).tier)) buttons.push([t('geluiden.next'), 'big primary', () => (shell.hideOverlay(), startRound(nx))]);
     else if (nx) {
       text = `${text} ${t('geluiden.lastFree')}`;
       buttons.push([t('geluiden.more'), 'big primary', () => (shell.show('geluiden-menu'), offer())]);
@@ -379,13 +380,6 @@ export function createGeluiden(shell) {
       text,
       buttons,
     });
-  }
-
-  function nextRoundId(id) {
-    const [tier, r] = id.split('-');
-    if (Number(r) < ROUNDS_PER_TIER) return `${tier}-${Number(r) + 1}`;
-    const k = TIER_IDS.indexOf(tier);
-    return k >= 0 && k + 1 < TIER_IDS.length ? `${TIER_IDS[k + 1]}-1` : null;
   }
 
   $('#gl-options').addEventListener('animationend', (e) => e.target.classList?.remove('hop'));

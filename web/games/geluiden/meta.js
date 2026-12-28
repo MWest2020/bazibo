@@ -1,5 +1,5 @@
 // What the shell needs to know about Boerderijgeluiden (Farm Sounds), without loading the game.
-// Free: every round for age 3 (three animals to choose from). Age 4 (four) and 5 (six) are part of the full version.
+// Free: the round for age 3 (three animals to choose from). Age 4 (four) and 5 (five, then six) are part of the full version.
 // Mark's mail of 26 Dec 2026: "Verder boerderij spelletjes." / "Bouw alle spellen, achter preview per spel."
 export const meta = Object.freeze({
   id: 'geluiden',

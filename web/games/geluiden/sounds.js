@@ -4,8 +4,8 @@
 // cleaned (high-pass, low-pass, a light denoise) and normalised to the same loudness (-16 LUFS, true peak under
 // -1.5 dBTP), so no animal is louder than another; mono MP3 at 64 kbps, which every WebView decodes (Ogg is not safe on
 // older iOS).
-//   koe     moo          schaap  a bleat         varken  two grunts
-//   kip     clucks and a cackle   eend    a few quacks    paard   a whinny
+//   koe     moo          schaap  a bleat         varken  two grunts      kip    five clucks (tok tok, no cackle)
+//   eend    a few quacks paard   a whinny        hond    two barks       kat    a meow
 // The files are the app's own: fetched from its own origin (relative URLs, `connect-src 'self'`) and precached by the
 // service worker (sw.js ASSETS), so nothing goes over the network; decoded once with the Web Audio API
 // (decodeAudioData, the callback form for older Safari) and played in the game's own audio context. No microphone, no
@@ -25,9 +25,11 @@ export const FILES = Object.freeze({
   kip: 'kip.mp3',
   eend: 'eend.mp3',
   paard: 'paard.mp3',
+  hond: 'hond.mp3',
+  kat: 'kat.mp3',
 });
 /** How long each call lasts (s; the files' lengths), for the replay button's state and the tests. */
-export const LENGTHS = Object.freeze({ koe: 2.24, schaap: 1.14, varken: 1.8, kip: 1.57, eend: 1.29, paard: 1.79 });
+export const LENGTHS = Object.freeze({ koe: 2.24, schaap: 1.14, varken: 1.8, kip: 0.99, eend: 1.29, paard: 1.79, hond: 0.98, kat: 0.9 });
 export const SOUND_ANIMALS = Object.freeze(Object.keys(FILES));
 /** A call that was asked for before its file was decoded (the very first tap) still plays when it is, but not later
  *  than this (ms): a call long after the tap would not belong to anything on the screen. */
