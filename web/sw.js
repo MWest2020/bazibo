@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-3a8923f68d';
+const VERSION = 'bubbels-9bd5539267';
 const ASSETS = [
   './',
   'index.html',
@@ -682,7 +682,7 @@ const HASHES = {
   './': '58dde120f8e4deef',
   'index.html': '58dde120f8e4deef',
   'css/style.css': 'bd1e8e780aeacbe9',
-  'css/groot.css': '875cc7d6c0aa2845',
+  'css/groot.css': '60911084ffb94413',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -796,14 +796,14 @@ const HASHES = {
   'games/legpuzzel/strings.js': 'fb1e7b229ef9e459',
   'games/reis/art.js': 'e9a40a4234f31dc8',
   'games/reis/meta.js': '8379648fba3be4cc',
-  'games/reis/reis.css': '1a4d7ae58273178a',
+  'games/reis/reis.css': 'bec53683e60abf39',
   'games/reis/reis.js': 'b055c313e78c9b82',
   'games/reis/rules.js': 'd460788c4d14b4e6',
   'games/reis/stories.js': 'af593203fb3bbde4',
   'games/reis/strings.js': '51046fec965e9152',
-  'games/reis/boek-art.js': '59e653a601420ee3',
-  'games/reis/boek.js': '83840d45c539e66c',
-  'games/reis/boek-ui.js': 'ca199987cd751984',
+  'games/reis/boek-art.js': 'c4ee9d6dbfeacaa9',
+  'games/reis/boek.js': 'af5aa057f5ec4f8e',
+  'games/reis/boek-ui.js': '5179fd3c7ba391ee',
   'games/reis/strings-boek.js': '84cb6b3da528f087',
   'games/reis/boek/b-climb.webp': 'dddad2796a9b9a1d',
   'games/reis/boek/b-clouds.webp': '58ab439b95e0ef6a',
@@ -812,12 +812,12 @@ const HASHES = {
   'games/reis/boek/b-giantroom.webp': 'e5c8216fea6126dc',
   'games/reis/boek/b-home.webp': 'a2414bd001c68821',
   'games/reis/boek/b-market.webp': 'f29a414c3f4848fe',
-  'games/reis/boek/b-morning.webp': 'a4d11d49235c21fc',
+  'games/reis/boek/b-morning.webp': '8abb51d0b8856f56',
   'games/reis/boek/b-waydown.webp': 'ea27097b31446b2a',
   'games/reis/boek/b-window.webp': '42c0068a492eb3a9',
   'games/reis/boek/g-cover.webp': '02d558c1a338be32',
   'games/reis/boek/g-door.webp': '76deb948a9bf3765',
-  'games/reis/boek/g-home.webp': '8e0c2691483de111',
+  'games/reis/boek/g-home.webp': '08a7fb12061d3a2a',
   'games/reis/boek/g-kitchen.webp': 'c764ffc81c35b26b',
   'games/reis/boek/g-meadow.webp': '8758cb452121648e',
   'games/reis/boek/g-room.webp': '4cfacc5475543270',

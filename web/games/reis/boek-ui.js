@@ -7,6 +7,7 @@
 import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders } from './boek.js';
 import { starsFor, rng } from './rules.js';
 import { friend, countThingSvg } from './art.js';
+import { friendSvg } from '../aankleden/art.js';
 import * as art from './boek-art.js';
 import { FARM_ART } from '../speelplek/farm-art.js';
 import { phrase, sameFace } from '../klok/time.js';
@@ -53,6 +54,13 @@ function wordArt(word) {
   }[word];
   return `<svg viewBox="0 0 100 100" aria-hidden="true">${inner ? inner() : ''}</svg>`;
 }
+/** Punt's mother: a grown-up of Punt's own kind (Aankleden's dress and scarf), `h` high, the feet on (x, y); `crop`:
+ *  only the head and shoulders (at a window), their lower edge on y. */
+function mother(x, y, h, crop = false) {
+  const vb = crop ? { x: 4, y: 12, w: 92, h: 70 } : { x: -2, y: 8, w: 104, h: 132 };
+  const w = (h * vb.w) / vb.h;
+  return friendSvg('punt', ['jurk', 'sjaal'], {}, { viewBox: vb }).replace('<svg', `<svg x="${Math.round(x - w / 2)}" y="${Math.round(y - h)}" width="${Math.round(w)}" height="${Math.round(h)}"`);
+}
 /** A character of the story with its feet on (x, y). */
 export function castArt(who, x, y) {
   if (who === 'moeder') return art.motherGoat(x, y);
@@ -69,7 +77,11 @@ export function castArt(who, x, y) {
   if (who === 'kip') return art.hen(x, y, 140);
   if (who === 'goudei') return art.egg(x, y, 76);
   if (who === 'reus') return art.giantAwake(x, y, 0.85) + art.cloudBank(x, y + 6);
-  if (who === 'reusslaap') return art.giantAsleep(x, y);
+  if (who === 'reusslaap') return art.giantAsleep(x, y, 1.28); // a giant: longer than his own table
+  if (who === 'moederpunt') return art.shadow(x, y - 4, 60) + mother(x, y, 250);
+  if (who === 'moederraam')
+    // at the open window (cut off by its frame), the beans in the air
+    return `<defs><clipPath id="rb-window"><rect x="${x - 66}" y="${y - 100}" width="132" height="100"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y + 22, 122, true)}</g>` + art.beansThrown(x + 60, y - 40);
   return '';
 }
 const castOf = (list) =>
@@ -144,15 +156,20 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       const [x, y, r] = q.at;
       s += art.wallClock(x, y, r, q.time, { bare: !q.rim }); // the clock on the wall, its hands the question
       if (q.mini) s += art.wallClock(q.mini[0], q.mini[1], q.mini[2], q.time, { bare: true }); // the tall clock tells the same time
+    } else if (SCENES[pg.img]?.rim) {
+      // the room's wall clock hangs there on every page: between the times of the pages that ask it (the story's time goes on)
+      const sc = SCENES[pg.img];
+      const asked = b.qs.filter((x, i) => x.kind === 'klok' && pageOf(i + 1).img === pg.img).map((x) => x.time);
+      const now = asked.length === 2 ? Math.round((asked[0] + asked[1]) / 10) * 5 : 610;
+      s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
     }
     if (q.kind === 'zoek') {
       const sp = q.spots.find((p) => p.id === q.answer);
       if (sp) {
         // over the cast: a hider never sits under another drawing. Behind a cloud without an outline: a little more of
         // the head, and a little outlined cloud that lies over the cut
-        const low = sp.puff ? 24 : 0;
-        s += art.peeker(q.who, sp.peek[0], sp.peek[1] + low, { side: sp.peek[2], ears: b.tier === 't3' });
-        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + low + 8, { outline: true, k: 0.42 });
+        s += art.peeker(q.who, sp.peek[0], sp.peek[1], { side: sp.peek[2], ears: b.tier === 't3' });
+        if (sp.puff) s += art.cloudBank(sp.peek[0], sp.peek[1] + 21, { outline: true, k: 0.42 });
       }
     }
     if (q.kind === 'meten') {

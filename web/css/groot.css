@@ -5004,6 +5004,20 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .rb-options[data-kind="spel"] { grid-template-columns: calc(80px * var(--bz-ui)) minmax(0, 1fr); gap: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); }
 :where(html.groot-scherm) .rb-options[data-kind="spel"] .rb-word { width: calc(80px * var(--bz-ui)); height: calc(80px * var(--bz-ui)); padding: calc(2px * var(--bz-ui)); }
 :where(html.groot-scherm) .rb-options[data-kind="spel"] .rb-tiles { grid-column: 1 / -1; }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-page { gap: calc(18px * var(--bz-ui)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-leaf { gap: calc(12px * var(--bz-ui)); padding-bottom: calc(12px * var(--bz-ui)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-text { font-size: 1.15rem; line-height: 1.45; } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-num { font-size: 0.85rem; } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-ask { flex: 1; gap: calc(16px * var(--bz-ui)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-q { font-size: 1.3rem; padding: calc(12px * var(--bz-ui)) calc(14px * var(--bz-ui)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-options .rs-opt { min-height: calc(86px * var(--bz-ui)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-options .rs-num { font-size: 2.3rem; } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-options .rs-time { font-size: 1.2rem; } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-face svg { width: min(100%, calc(104px * var(--bz-ui))); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-tile { height: calc(64px * var(--bz-ui)); font-size: 1.8rem; } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-options[data-kind="letter"] { grid-template-columns: calc(112px * var(--bz-ui)) repeat(3, minmax(0, 1fr)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-options[data-kind="letter"] .rb-word { width: calc(112px * var(--bz-ui)); height: calc(112px * var(--bz-ui)); } }
+@media (min-height: 760px) and (orientation: portrait) { :where(html.groot-scherm) .rb-page.cover .rb-ask { padding-top: calc(8px * var(--bz-ui)); } }
 @media (max-width: 359px) { :where(html.groot-scherm) .rb-slots { font-size: 1.6rem; letter-spacing: 0.18em; } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rb-page { --rb-room: calc(348px * var(--bz-ui)); gap: calc(8px * var(--bz-ui)); padding-top: calc(2px * var(--bz-ui)); } }
 @media (max-height: 640px) { :where(html.groot-scherm) .rb-page[data-kind="spel"] { --rb-room: calc(420px * var(--bz-ui)); } }

@@ -193,6 +193,24 @@
 .rb-options[data-kind="spel"] { display: grid; grid-template-columns: 80px minmax(0, 1fr); align-items: center; gap: 6px 10px; }
 .rb-options[data-kind="spel"] .rb-word { width: 80px; height: 80px; padding: 2px; }
 .rb-options[data-kind="spel"] .rb-tiles { grid-column: 1 / -1; }
+/* a tall phone: the story and the answers use the room under the picture (the reviews of 28 Dec 2026: a third of the
+   screen stood empty) */
+@media (min-height: 760px) and (orientation: portrait) {
+  .rb-page { gap: 18px; }
+  .rb-leaf { gap: 12px; padding-bottom: 12px; }
+  .rb-text { font-size: 1.15rem; line-height: 1.45; }
+  .rb-num { font-size: 0.85rem; }
+  .rb-ask { flex: 1; justify-content: center; gap: 16px; }
+  .rb-q { font-size: 1.3rem; padding: 12px 14px; }
+  .rb-options .rs-opt { min-height: 86px; }
+  .rb-options .rs-num { font-size: 2.3rem; }
+  .rb-options .rs-time { font-size: 1.2rem; }
+  .rb-face svg { width: min(100%, 104px); }
+  .rb-tile { height: 64px; font-size: 1.8rem; }
+  .rb-options[data-kind="letter"] { grid-template-columns: 112px repeat(3, minmax(0, 1fr)); }
+  .rb-options[data-kind="letter"] .rb-word { width: 112px; height: 112px; }
+  .rb-page.cover .rb-ask { justify-content: flex-start; padding-top: 8px; }
+}
 @media (max-width: 359px) {
   .rb-slots { font-size: 1.6rem; letter-spacing: 0.18em; }
 }

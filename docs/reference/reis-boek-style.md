@@ -39,8 +39,9 @@ As the classic illustrated tales draw them: they live in a house, so they stand 
 - **The wolf:** an upright storybook wolf in a violet waistcoat with a bow tie, a bushy tail, half-closed sly eyes and
   a smirk; never teeth or claws, never scary. At the window he stands outside with a paw on the sill: never a paw
   alone.
-- **Punt, the cow, the hen, the giant:** Punt as in every game; the cow from the farm games; the giant a big friendly
-  face in a nightcap.
+- **Punt, Punt's mother, the cow, the hen, the giant:** Punt as in every game; mother a grown-up of Punt's own kind in
+  Aankleden's dress and scarf (at the window on the page where she throws the beans, at home at the end); the cow from
+  the farm games; the giant a big friendly face in a nightcap, longer than his own table.
 
 ## The places and what never changes about them
 
@@ -66,6 +67,10 @@ shutters and a flower box, a plank base, a picket fence and a vegetable patch of
   surface: a page names its `floor` (the table top, the earth of the flower box, the straw) and the front row of counted
   things stands on it, the full row in front, a row that is not full behind it; a `slope` follows a surface that runs
   across the picture (`placed()` in `boek.js`, tested). Things in the air have wings; apples hang by a stalk.
+- Money is what a child knows: 1 and 2 euro coins only (a 5 is a note), lying flat on the table, the grass or the
+  jar's bottom.
+- Where the story names a hiding place, the picture shows that place: under the table (sitting there), in the bed
+  (over the quilt), in the cupboard (its door open on the dark inside), behind the curtain and the door.
 - Whoever hides looks out from behind the thing: over its top edge or past its side, cut off cleanly at that edge
   (`peeker()`): never a loose head or paw.
 - A clock painted on a page keeps its painted rim: only its face and hands are drawn (`wallClock(..., { bare })`); a
