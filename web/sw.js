@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-dd2616b466';
+const VERSION = 'bubbels-e32b2e6e07';
 const ASSETS = [
   './',
   'index.html',
@@ -658,7 +658,7 @@ const HASHES = {
   './': '1ede1672d6e71d13',
   'index.html': '1ede1672d6e71d13',
   'css/style.css': 'e58d5d9561b36ce4',
-  'css/groot.css': 'bb078c29b1721af9',
+  'css/groot.css': 'f81a1c2189662163',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -669,7 +669,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '50dc1b770e5b3ead',
+  'js/release.js': '5b79cb98bead2c7c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -1217,13 +1217,13 @@ const HASHES = {
   'games/afval/meta.js': '90ee9e122d5ea1d7',
   'games/afval/rules.js': '6a98648ff3142df9',
   'games/afval/strings.js': '5bec475bb2e1335e',
-  'games/voeren/art.js': 'dda230e6b2393a6a',
-  'games/voeren/data.js': '6a285a02152ba3e7',
+  'games/voeren/art.js': 'f10a5b1f499ce15c',
+  'games/voeren/data.js': '17d09e7c83288c4d',
   'games/voeren/meta.js': '8d67dc4ccefdbb16',
-  'games/voeren/rules.js': 'c9650a543112570c',
-  'games/voeren/strings.js': '89bc8f0994795201',
-  'games/voeren/voeren.css': 'f767ae511fcd6b6b',
-  'games/voeren/voeren.js': '0057662cc820ae3b',
+  'games/voeren/rules.js': '0c9fddae42146bc7',
+  'games/voeren/strings.js': '32bd22ebe522b949',
+  'games/voeren/voeren.css': '3908772586b6dafa',
+  'games/voeren/voeren.js': 'e4cc9d9393b11ac9',
   'games/eieren/art.js': 'e4ac256ba08338b9',
   'games/eieren/eieren.css': '48fe97d564426d5b',
   'games/eieren/eieren.js': '13fb5239911268e9',
@@ -1283,7 +1283,7 @@ const HASHES = {
   'icons/icon-maskable-512.png': '86f6b8951a7d093d',
   'img/share.png': 'f8260b445a194c70',
   'robots.txt': '67acc06faa792d23',
-  'sitemap.xml': '0275d6bcbd69c0bc',
+  'sitemap.xml': '7292bbd9d793d014',
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',
@@ -1297,8 +1297,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': 'cbc4eaefee7e8f7a',
-  'en/roadmap/index.html': 'cda06779686e6b41',
+  'nl/plannen/index.html': 'ff4374aa608052ae',
+  'en/roadmap/index.html': '737d9bd07de0370d',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };

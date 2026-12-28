@@ -6,8 +6,8 @@ tuintje's duck), the screens in `wiebijwie.js`. Mark's mail of 26 Dec 2026: "Ver
 the proposal "Bouw alle spellen, achter preview per spel." Alone, never wrong, no clock, nothing spoken; the word
 "Memory" never appears (AGENTS.md).
 
-Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
-([release flags](../reference/release-flags.md)). Off: no tile, no way in.
+Behind the release flag `wiebijwie`: `true` since 27 Dec 2026 (Mark's mail of 27 Dec 2026, 22:32 CET, on the farm feedback mail: "De rest is leuk en mag live.", with the farm animals' two-leg art of #620 and #621); `'test'` (acceptance only, its home tile
+with the red mark) from 26 Dec 2026 ([release flags](../reference/release-flags.md)). Off (a kill): no tile, no way in.
 
 ## Skills
 

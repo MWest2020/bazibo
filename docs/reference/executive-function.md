@@ -204,7 +204,7 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Afval sorteren](../games/afval.md) | Learning | live | 3-10 | World knowledge | Sorting by category | - (knowledge) |
 | [Dieren voeren](../games/voeren.md) | Learning | test | 3-7 | World knowledge | Counting | - (knowledge) |
 | [Boerderijgeluiden](../games/geluiden.md) | Learning | test | 3-5 | Auditory discrimination | World knowledge | - (knowledge) |
-| [Eieren rapen](../games/eieren.md) | Learning | test | 3-5 | Sorting and counting | Cognitive flexibility (Wissel, `eieren-wissel`: test) | CF |
+| [Eieren rapen](../games/eieren.md) | Learning | live | 3-5 | Sorting and counting | Cognitive flexibility (Wissel, `eieren-wissel`: test) | CF |
 | [Verhaalreis](../games/reis.md) | Learning | test | 3-10 | Arithmetic and knowledge | Sustained attention | - (knowledge) |
 | [Moestuin](../games/moestuin.md) | Learning | test | 4-7 | Nature knowledge | Planning and problem solving | PL |
 | [Winkeltje](../games/winkel.md) | Learning | live | 3-10 | Money and number | Planning and problem solving | PL |
@@ -219,13 +219,13 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Dogudoku](../games/dogudoku.md) | Puzzles | live | 5-10 | Planning and problem solving | Working memory | PL, WM |
 | [Picturedoku](../games/picturedoku.md) | Puzzles | live | 3-10 | Planning and problem solving | Working memory | PL, WM |
 | [Paartjes](../games/memory.md) | Puzzles | live | 3+ | Working memory | Turn-taking | WM |
-| [Wie hoort bij wie?](../games/wiebijwie.md) | Puzzles | test | 3-5 | Working memory | World knowledge | WM |
+| [Wie hoort bij wie?](../games/wiebijwie.md) | Puzzles | live | 3-5 | Working memory | World knowledge | WM |
 | [Legpuzzel](../games/legpuzzel.md) | Puzzles | live | 3-10 | Visual-spatial skills | Working memory | WM |
 | [Schuifpuzzel](../games/schuif.md) | Puzzles | live | 3-10 | Planning and problem solving | Working memory | PL, WM |
 | [Zoek de verschillen](../games/verschillen.md) | Puzzles | live | 3-10 | Visual attention | Working memory | WM |
 | [Verstoppertje](../games/verstop.md) | Puzzles | live | 3-7 | Visual search | Working memory | WM |
 | [Treintje](../games/treintje.md) | Puzzles | live | 3-10 | Planning and problem solving | Cognitive flexibility | PL, CF |
-| [Trekkerroute](../games/trekker.md) | Puzzles | test | 6-10 | Planning and problem solving | Cognitive flexibility | PL, CF |
+| [Trekkerroute](../games/trekker.md) | Puzzles | live | 6-10 | Planning and problem solving | Cognitive flexibility | PL, CF |
 | [Mollentuin](../games/mollen.md) | Puzzles | live | 3-10 | Planning and problem solving | Working memory | PL, WM |
 | [Groeitegels](../games/groei.md) | Puzzles | live | 3-10 | Planning and problem solving | Number sense | PL |
 | [Limonade](../games/schenken.md) | Puzzles | live | 3-10 | Planning and problem solving | Cognitive flexibility | PL, CF |
@@ -276,8 +276,9 @@ Drumstel's Na-doen, [below](#proposals-for-mark)) counted:
   another way after an undo. A true rule switch is in Kralenketting (6-10), Bagh-Chal (playing the other side),
   Slangetje's older colour levels and, for 3-5, Eieren rapen's Wissel.
 - **Not trained, with a reason**: knowledge 11, creative 5, music 3, free play 3, reading 3, motor 2, calm 1, luck
-  1, social-emotional 1. Of the seven games on acceptance only (test), Trekkerroute, Wie hoort bij wie?, Moestuin (its
-  order) and Eieren rapen (its Wissel) train EF; Boerderijgeluiden, Dieren voeren and Verhaalreis are knowledge games.
+  1, social-emotional 1. Of the seven farm and story games audited on acceptance, Trekkerroute, Wie hoort bij wie?, Moestuin
+  (its order) and Eieren rapen (its Wissel, still `'test'`) train EF; Boerderijgeluiden, Dieren voeren and Verhaalreis
+  are knowledge games. Eieren rapen, Trekkerroute and Wie hoort bij wie? went live on Mark's mail of 27 Dec 2026 (#625).
 
 ## Gaps per age
 
