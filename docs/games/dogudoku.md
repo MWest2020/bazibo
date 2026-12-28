@@ -25,6 +25,13 @@ puzzle of that size offers "Nog een" (`random.new`) first. Every size has free p
 puzzles themselves are the same on-device generator as the full version's endless play (`tests/dogudoku.solvable.test.js`
 covers it). Off: the random cards stay the full version's. Tests: `tests/doku-meer.test.js`; smoke `doku_meer`.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): deduce where each puppy goes from the rules (one per row, column and colour, never touching).
+- **Secondary:** Working memory (EF): hold several rules in mind at once while checking a square.
+
 ## From 6 ('dogudoku-6plus')
 
 Mark's chat of 16 Dec 2026: "Dogudoku is nu vet verwarrend. Age 3+. Geen enkel kind snapt dat." On the proposal to make it

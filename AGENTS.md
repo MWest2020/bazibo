@@ -440,8 +440,9 @@ board or artwork:
 
 ### Docs
 
-- `README.md` stays short (`npm test` fails above 120 lines). A new game adds `docs/games/<id>.md`, a
-  row in the README games table and a line in `docs/README.md`; a change to a game updates its page,
+- `README.md` stays short (`npm test` fails above 120 lines). A new game adds `docs/games/<id>.md` (with its
+  `## Skills`: primary and secondary skill, or why executive function does not apply; [executive function](docs/reference/executive-function.md#the-rule),
+  `tests/skills.test.js`), a row in the README games table and a line in `docs/README.md`; a change to a game updates its page,
   not the README. Every relative link and #heading in README, AGENTS, CREDITS, `store/` and `docs/`
   resolves (`tests/docs.test.js`). `docs/` is never served or bundled.
 - Roadmap: `docs/reference/roadmap.yml`; mark an item done only with evidence, in the same PR.

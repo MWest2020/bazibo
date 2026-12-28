@@ -39,6 +39,13 @@ reaches the age's goal (shown at the top: "Maak:" and the goal tile).
 - Saved under `games.groei`: boards finished per age (`random`), the how-to cards seen (`howSeen`: `a3`, and `a6`
   for both number ages) and the last age (`lastAge`).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): slide the whole board so two the same meet, and keep room to grow.
+- **Secondary:** Number sense: dots to a flower for 3-5, doubling to 64 and 256 later.
+
 ## Rules and internals
 
 - `rules.js`: `TIERS` (size, goal stage, pips, the chance of a 2, gentle; `vrij` with `goal: Infinity` and `endless`,

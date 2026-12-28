@@ -9,6 +9,13 @@ the proposal "Bouw alle spellen, achter preview per spel." Alone, never wrong, n
 Behind the release flag `wiebijwie`: `'test'` (acceptance only) since 26 Dec 2026, its home tile with the red mark
 ([release flags](../reference/release-flags.md)). Off: no tile, no way in.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Working memory (EF): remember where each mother and young lay and find who belongs to whom.
+- **Secondary:** World knowledge: farm mothers and their young.
+
 ## Playing
 
 - Cards lie face down (a straw back with a little barn). A tap turns one over; a second tap another. A mother and her

@@ -191,6 +191,14 @@ to everyone (concepts only).
   own per age table (the garden, the sea, space: frame, top band and its art), not only its own playfield. Not started
   (roadmap).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Hand-eye coordination: flip the ball at the right moment.
+- **Secondary:** Cause and effect: make every star shine, then aim for the hole.
+- **EF:** not trained (motor): a real-time action game; counting EF here would mean reaction speed, which Bazibo never trains or measures.
+
 ## Rules and internals
 
 - **Fixed steps**: the physics runs at `STEP` (120 a second) whatever the screen's frame rate, at most 12 steps a frame

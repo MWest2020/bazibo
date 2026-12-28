@@ -8,6 +8,14 @@ giant." The design, with the name candidates and what was left out, is [docs/pla
 Behind the release flag `reis`: `'test'` (the acceptance site and PR previews only) since 27 Dec 2026, until Mark says
 "live" ([release flags](../reference/release-flags.md)).
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Arithmetic and knowledge: counting, colours, shapes, sums to 20, tables and the clock, along a story.
+- **Secondary:** Sustained attention: a story of ten steps to the end scene.
+- **EF:** not trained (knowledge): the questions come from the learning games; a calm "wait for the green lamp" stop is proposed.
+
 ## Playing
 
 - **The menu**: a heading per story (its map as the picture, a short line), and under it three age cells (3-5, 6-7,

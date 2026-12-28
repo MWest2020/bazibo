@@ -15,6 +15,13 @@ Ages 3-10, in Leren right after Egeltje (the same hedgehog). It was in Puzzels a
 16 Dec 2026: "top, maar kan het naar actie? of een nieuw segment? Het is voor mij learning of actie, niet echt een
 puzzel." Leren, his first word, is where Egeltje's own maze already is; a new section for one game was not needed.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Planning and problem solving (EF): plan then execute: lay all the arrow cards first, then Lopen; later Herhaal and the jump card.
+- **Secondary:** Working memory (EF): keep Egeltje's way in mind while laying the row, without walking it.
+
 ## How it plays
 
 - **The garden:** a board of 3x3 to 6x6 grass squares. Egeltje (the hedgehog of the garden maze, the same drawing)

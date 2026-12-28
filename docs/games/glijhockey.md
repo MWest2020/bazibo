@@ -49,6 +49,14 @@ no scoreboard in the middle; the game itself is old and belongs to everyone (con
   (`howSeen`). A match in hand is kept while the app stays open (Verder spelen in the menu); nothing about a match is
   stored or sent.
 
+## Skills
+
+What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks (audit of 28 Dec 2026).
+
+- **Primary:** Hand-eye coordination: air hockey with a finger per half.
+- **Secondary:** Playing together: two children on one screen, or gentle Bol.
+- **EF:** not trained (motor): a real-time action game; counting EF here would mean reaction speed.
+
 ## Speeds by age
 
 Behind the release flag `'glijhockey-snel'` (`true` since Mark's mail of 24 Dec 2026, 23:54 CET: "hockey live"; `'test'` before that), after Mark's chat of 24 Dec
