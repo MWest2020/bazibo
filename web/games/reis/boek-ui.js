@@ -4,7 +4,7 @@
 // ruler, the characters and the one who hides. The story's lines (#rb-text) and the question (#rb-q) are live and
 // Voorlezen's play lines. A right answer turns the page (a calm slide, nothing with reduced motion); a wrong one greys
 // that choice and the line gives a gentle hint: the book never goes back. Stars count mistakes only.
-import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders, PEEK_SIZE } from './boek.js';
+import { BOOKS, makeBook, wordQuestion, spellTap, SCENES, BOOK_IDS, COVERS, ENDS, placed, footOf, hiders, PEEK_SIZE, faceTime } from './boek.js';
 import { starsFor, rng } from './rules.js';
 import { friend, countThingSvg } from './art.js';
 import { friendSvg } from '../aankleden/art.js';
@@ -59,16 +59,15 @@ function wordArt(word) {
  *  "Tri's arms float"), so in the books the shoulders are moved onto the body's edge. */
 const joined = (svg) => svg.replace('M20 66L', 'M30 66L').replace('M80 66L', 'M70 66L');
 const punt = (x, y, h) => joined(friend('punt', x, y, h));
+/** The same friend not glad: the smile turned down. */
+const glum = (svg) => svg.replace(/M([\d.]+) ([\d.]+)Q50 [\d.]+ ([\d.]+) ([\d.]+)(?=" fill="none" stroke="#28245c")/, (m, x1, y1, x2, y2) => `M${x1} ${Number(y1) + 5}Q50 ${Number(y1) - 2} ${x2} ${Number(y2) + 5}`);
 /** Punt's mother: a grown-up of Punt's own kind (Aankleden's dress and scarf), `h` high, the feet on (x, y); `crop`:
  *  only the head and shoulders (at a window), their lower edge on y; `cross`: not glad (a mouth turned down, a frown). */
 function mother(x, y, h, crop = false, cross = false) {
   const vb = crop ? { x: 4, y: 12, w: 92, h: 70 } : { x: -2, y: 8, w: 104, h: 132 };
   const w = (h * vb.w) / vb.h;
   let svg = joined(friendSvg('punt', ['jurk', 'sjaal'], {}, { viewBox: vb }));
-  if (cross)
-    svg = svg
-      .replace(/M([\d.]+) ([\d.]+)Q50 [\d.]+ ([\d.]+) ([\d.]+)(?=" fill="none" stroke="#28245c")/, (m, x1, y1, x2, y2) => `M${x1} ${Number(y1) + 5}Q50 ${Number(y1) - 2} ${x2} ${Number(y2) + 5}`)
-      .replace('</svg>', `<path d="M33 60l10 4M67 60l-10 4" fill="none" stroke="${art.INK}" stroke-width="3" stroke-linecap="round"/></svg>`);
+  if (cross) svg = glum(svg).replace('</svg>', `<path d="M33 60l10 4M67 60l-10 4" fill="none" stroke="${art.INK}" stroke-width="3" stroke-linecap="round"/></svg>`);
   return svg.replace('<svg', `<svg x="${Math.round(x - w / 2)}" y="${Math.round(y - h)}" width="${Math.round(w)}" height="${Math.round(h)}"`);
 }
 /** At the open window (cut off by its frame), the beans in the air. */
@@ -84,6 +83,7 @@ export function castArt(who, x, y) {
   if (who === 'wolfbinnen') return art.wolf(x, y, { k: 0.9, flip: true }); // just inside the door, looking into the room
   if (who === 'wolfdik') return art.wolf(x, y, { k: 0.95, fat: true }); // six kids in his belly, all well
   if (who === 'wolfvol') return art.wolfAsleep(x, y, 0.95, true); // asleep on his back, the belly full
+  if (who === 'wolfopen') return art.wolfAsleep(x, y, 0.95, true, true); // the same, the belly open where mother cut: the kids come out
   if (who === 'wolfraam') return art.wolf(x, y, { flip: true, k: 0.95, reach: [124, -276] }); // outside under the window, a paw on the sill
   if (who === 'wolfmeel') return art.wolf(x, y, { white: true, flip: true, k: 0.95 });
   if (who === 'wolfslaap') return art.wolfAsleep(x, y, 0.95);
@@ -92,8 +92,10 @@ export function castArt(who, x, y) {
   if (who === 'wolfloert') return art.wolf(x, y, { flip: true, k: 0.62 }); // on the cover: the whole wolf, by the tree, looking at the house
   if (who === 'plons') return art.splash(x, y, 0.8); // on the well's rim
   if (who === 'punt') return art.shadow(x, y - 4, 48) + punt(x, y, 190);
+  if (who === 'puntsip') return art.shadow(x, y - 4, 48) + glum(punt(x, y, 190)); // mother is not glad, and neither is Punt
+  if (who === 'koopman') return art.shadow(x, y - 4, 62) + friendSvg('bol', ['sjaal'], {}, { viewBox: { x: -2, y: 8, w: 104, h: 132 } }).replace('<svg', `<svg x="${x - 91}" y="${y - 230}" width="182" height="230"`); // the man at the market: a grown-up of Bol's kind, behind the table
   if (who === 'puntklein') return art.shadow(x, y - 3, 36) + punt(x, y, 140); // in the giant's castle: a giant's room makes Punt small
-  if (who === 'puntstaak') return art.stalkLeaf(x + 62, y + 2, 150) + punt(x - 20, y, 140) + art.hen(x - 104, y - 6, 64, true); // on a leaf of the beanstalk, high up, the hen beside
+  if (who === 'puntstaak') return art.stalkLeaf(x + 62, y + 2, 190) + punt(x - 10, y, 140) + art.hen(x - 86, y - 8, 64, true); // on a leaf of the beanstalk, high up, the hen beside
   if (who === 'koe') return art.shadow(x, y - 2, 150) + `<g transform="translate(${x} ${y}) scale(4)">${FARM_ART.koe}</g>`; // a cow is bigger than Punt
   if (who === 'kip') return art.hen(x, y, 90);
   if (who === 'goudei') return art.egg(x, y, 76);
@@ -184,7 +186,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       // ten minutes before or after the one page that does (the story's time goes on)
       const sc = SCENES[pg.img];
       const at = b.qs.map((x, i) => (x.kind === 'klok' && pageOf(i + 1).img === pg.img ? i : -1)).filter((i) => i >= 0);
-      const asked = at.map((i) => b.qs[i].time);
+      const asked = at.map((i) => faceTime(b.qs[i].time));
       const now = asked.length === 2 ? Math.round((asked[0] + asked[1]) / 10) * 5 : asked.length === 1 ? (asked[0] + (n - 1 > at[0] ? 10 : -10) + 720) % 720 : 610;
       s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now, { bare: !sc.rim }) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
     }
@@ -259,6 +261,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       pic.innerHTML = pictureHtml(COVERS[b.book].img, castOf(COVERS[b.book].cast)); // the cover: the picture and who the story is about
       $('#rb-text').textContent = t(`reis.boek.${b.book}.title`);
       $('#rb-q').textContent = t('reis.age', { age: { t1: '3-5', t2: '6-7', t3: '8-10' }[tier] });
+      $('#rb-q').dataset.words = ''; // page 1 writes its question again, also when the same book is opened twice
       opts.textContent = '';
       opts.dataset.kind = 'cover';
       $('#rb-page').dataset.kind = 'cover';

@@ -11,7 +11,7 @@ import { allStrings } from '../web/js/i18n.js';
 import '../web/games/reis/strings.js';
 
 const SEEDS = 300;
-import { hiders } from '../web/games/reis/boek.js';
+import { hiders, faceTime } from '../web/games/reis/boek.js';
 const LANGS = ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'];
 const inBox = ([x, y], [bx, by, bw, bh]) => x >= bx && x <= bx + bw && y >= by && y <= by + bh;
 
@@ -145,7 +145,7 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['moeder', 'moederl', 'moederschaar', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
+const CAST = ['moeder', 'moederl', 'moederschaar', 'wolfopen', 'puntsip', 'koopman', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
@@ -286,7 +286,8 @@ test('the story\'s time only goes on: the room\'s clock is later on the later pa
     const qs = makeBook({ book: 'geitjes', tier, seed, lang: 'nl' });
     const times = qs.filter((q, i) => q.kind === 'klok' && BOOKS.geitjes[i].img === 'g-room').map((q) => q.time);
     assert.equal(times.length, 2);
-    assert.ok(times[0] <= times[1], `${tier} ${seed}: ${times}`);
+    const [a, c] = times.map(faceTime);
+    assert.ok(c - a >= 60 && c - a <= 300, `${tier} ${seed}: the faces show ${a} and ${c}: one to five hours later, on the same half of the day`);
   }
 });
 
@@ -333,6 +334,15 @@ test('grounding: Punt stands on a leaf of the stalk, a room\'s clock always has 
   // the tree's trunk ends at x = 150 to 157 where the wolf looks out (measured on g-door): the face is cut there
   const boom = SCENES['g-door'].spots.find((sp) => sp.id === 'boom');
   assert.ok(boom.peek[0] >= 150 && boom.peek[0] <= 157 && boom.peek[2] === 'right');
+  // the shared drawing of Punt still has the arms and the smile the books move (a change there must not pass in silence)
+  const disco = readFileSync(new URL('../web/games/disco/art.js', import.meta.url), 'utf8');
+  assert.match(disco, /const x = side < 0 \? 20 : 80;/);
+  assert.match(disco, /punt: Object\.freeze\(\{ shoulderY: 66,/);
+  // nobody of the kind that is counted stands in the cast of that page (a child counts everyone it sees)
+  for (const id of BOOK_IDS) for (const pg of BOOKS[id]) for (const tier of BOOK_TIERS) {
+    const thing = pg.q[tier].thing || pg.q[tier].things?.[0];
+    if (thing === 'geitje' && ['tel', 'rest', 'keer', 'som'].includes(pg.q[tier].kind)) assert.ok(![...(pg.cast || []), ...(pg.castBy?.[tier] || [])].some((c) => c.startsWith('geitje')), `${id} p${pg.key} ${tier}: a kid in the cast beside the counted kids`);
+  }
   // things on a table lie on its top: the kitchen table's top ends at y = 545 (measured on b-home)
   for (const pg of BOOKS.bonen) if (pg.img === 'b-home') assert.ok(pg.floor <= 540, 'eggs and coins lie on the table, not in front of it (Mark: "golden eggs hover in front of the table")');
 });
@@ -345,7 +355,7 @@ test('the stories: the goats\' tale has its whole ending and no money; the beans
   assert.match(T.nl['reis.boek.geitjes.p7'], /buik/);
   assert.match(T.nl['reis.boek.geitjes.p10'], /springen de geitjes uit de buik/);
   assert.match(T.nl['reis.boek.geitjes.p11'], /put/);
-  assert.match(T.nl['reis.boek.bonen.p11'], /verkoopt het ei/);
+  assert.match(T.nl['reis.boek.bonen.p11'], /verkoopt er een op de markt/);
   assert.match(T.nl['reis.boek.bonen.p11.t3'], /voor het gouden ei/);
   assert.match(T.nl['reis.boek.bonen.p8'], /naar binnen/);
   // the beanstalk: between the cow sold and the beans thrown out, mother is not glad; between the giant asleep and the way down, the hen asks

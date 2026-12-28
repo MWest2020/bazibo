@@ -83,13 +83,13 @@ const GEITJES = Object.freeze([
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 2, clock: true, cast: ['geitje0@372,722', 'moeder@505,728', 'geitje3@650,726'] }),
   page('g-door', { t1: zoek('wolf', 3), t2: zoek('wolf', 4), t3: zoek('wolf', 4) }, { key: 3 }),
   page('g-window', { t1: tel('bloem', 2, 6, area(255, 385, 500, 110)), t2: tel('bloem', 5, 8, area(250, 330, 510, 165)), t3: rijen('bloem', [2, 2], [3, 5], area(250, 330, 510, 165)) }, { key: 4, floor: 512, cast: ['wolfraam@118,748'] }),
-  page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 5, floor: 472, cast: ['wolfmeel@250,705'] }),
+  page('g-kitchen', { t1: letter('deur', tel('ei', 2, 4, area(545, 395, 330, 60))), t2: spel('meel', tel('ei', 3, 6, area(545, 395, 330, 60))), t3: spel('wolf', tel('ei', 3, 6, area(545, 395, 330, 60))) }, { key: 5, floor: 472, cast: ['wolfmeel@205,712', 'geitje1@470,722', 'geitje4@590,728'] }),
   page('g-room', { t1: tel('geitje', 2, 4, HIDE), t2: rest('geitje', 7, 2, 4, HIDE), t3: zoek('geitje', 4) }, { key: 6, hide: true, cast: ['wolfbinnen@92,748'] }),
   page('g-room', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, peek: true, cast: ['wolfdik@480,746'] }),
-  page('g-tree', { t1: tel('vogel', 2, 6, CROWN), t2: tel('appel', 5, 10, CROWN), t3: rijen('appel', [2, 3], [3, 5], CROWN) }, { key: 8, perch: true, cast: ['wolfvol@610,690'] }),
+  page('g-tree', { t1: tel('appel', 2, 6, CROWN), t2: tel('appel', 5, 10, CROWN), t3: rijen('appel', [2, 3], [3, 5], CROWN) }, { key: 8, cast: ['wolfvol@610,690'] }),
   page('g-door', { t1: letter('mand', tel('bloem', 2, 5, LAWN)), t2: spel('mand', tel('bloem', 3, 6, LAWN)), t3: spel('markt', tel('bloem', 4, 7, LAWN)) }, { key: 9, cast: ['geitje6@420,724', 'moederl@590,726'] }),
-  page('g-tree', { t1: tel('geitje', 2, 6, OUT), t2: rest('geitje', 6, 1, 5, OUT), t3: keer('geitje', 2, 6, [2, 5], OUT) }, { key: 10, cast: ['moederschaar@560,650', 'wolfvol@480,668', 'geitje6@300,728'] }),
-  page('g-well', { t1: tel('geitje', 7, 7, DANCE), t2: som(['geitje', 'kip'], [7, 7], [2, 4], DANCE), t3: keer('geitje', 7, 7, [2, 5], DANCE) }, { key: 11, cast: ['wolfnat@905,405', 'moeder@100,722', 'plons@800,582'] }),
+  page('g-tree', { t1: tel('geitje', 2, 6, OUT), t2: rest('geitje', 6, 1, 5, OUT), t3: keer('geitje', 2, 6, [2, 5], OUT) }, { key: 10, cast: ['moederschaar@560,650', 'wolfopen@480,668'] }),
+  page('g-well', { t1: tel('geitje', 7, 7, DANCE), t2: som(['geitje', 'kip'], [7, 7], [2, 4], DANCE), t3: keer('geitje', 7, 7, [2, 5], DANCE) }, { key: 11, cast: ['wolfnat@930,590', 'moeder@100,722', 'plons@800,582'] }),
 ]);
 
 // ---------- Punt en de bonenstaak (the English folk tale, Jack and the Beanstalk, with Punt; our own gentle retelling) ----------
@@ -101,16 +101,16 @@ const PURSE = area(240, 478, 300, 60);
 const NEST = area(690, 626, 250, 100); // the hen's nest on the giant's floor
 const BONEN = Object.freeze([
   page('b-garden', { t1: tel('vogel', 2, 6, area(300, 30, 640, 150)), t2: tel('sla', 5, 10, BED), t3: rijen('sla', [2, 2], [3, 5], BED) }, { key: 1, cast: ['koe@825,744', 'punt@500,734', 'moederpunt@625,740'] }),
-  page('b-market', { t1: tel('boon', 3, 6, MARKET), t2: tel('boon', 6, 10, MARKET), t3: rijen('boon', [2, 2], [3, 5], MARKET) }, { key: 2, floor: 580, cast: ['punt@150,735', 'koe@825,744'] }),
-  page('b-home', { t1: tel('munt1', 1, 3, PURSE), t2: geld([1, 2], 2, 4, PURSE), t3: geld([1, 2], 3, 5, PURSE) }, { key: 3, floor: 538, cast: ['bonen@690,538', 'punt@120,738', 'moederboos@885,742'] }),
-  page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 4, cast: ['punt@150,738', 'moederraam@292,356'] }),
+  page('b-market', { t1: tel('boon', 3, 6, MARKET), t2: tel('boon', 6, 10, MARKET), t3: rijen('boon', [2, 2], [3, 5], MARKET) }, { key: 2, floor: 580, cast: ['koopman@500,472', 'punt@150,735', 'koe@825,744'] }),
+  page('b-home', { t1: tel('munt1', 1, 3, PURSE), t2: geld([1, 2], 2, 4, PURSE), t3: geld([1, 2], 3, 5, PURSE) }, { key: 3, floor: 538, cast: ['bonen@690,538', 'puntsip@120,738', 'moederboos@885,742'] }),
+  page('b-window', { t1: letter('boon', tel('boon', 2, 5, SOIL)), t2: spel('boon', tel('boon', 3, 8, SOIL)), t3: spel('bonen', tel('boon', 4, 9, SOIL)) }, { key: 4, cast: ['moederraam@292,346'] }),
   page('b-morning', { t1: hoogst(3, 'staak'), t2: tel('vogel', 5, 10, area(50, 30, 480, 210)), t3: rijen('vogel', [2, 2], [3, 5], area(50, 30, 480, 210)) }, { key: 5, cast: ['punt@430,742'] }),
   page('b-climb', { t1: meten(1, 2, 6, area(900, 50, 40, 640)), t2: meten(2, 2, 6, area(900, 50, 40, 640)), t3: meten(5, 3, 9, area(900, 50, 40, 640)) }, { key: 6 }),
-  page('b-clouds', { t1: zoek('kip', 3), t2: zoek('kip', 4), t3: zoek('kip', 4) }, { key: 7 }),
+  page('b-clouds', { t1: zoek('kip', 3), t2: zoek('kip', 3), t3: zoek('kip', 3) }, { key: 7, cast: ['puntklein@330,712'] }),
   page('b-giantroom', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 8, clock: true, cast: ['reusslaap@334,593', 'kip@640,744', 'puntklein@760,744'] }),
   page('b-giantroom', { t1: tel('ei', 2, 5, NEST), t2: tel('ei', 5, 9, NEST), t3: rijen('ei', [2, 2], [3, 5], NEST) }, { key: 9, floor: 726, cast: ['reuswakker@334,593', 'nest@815,724', 'puntklein@470,744', 'kip@590,746'] }),
   page('b-waydown', { t1: letter('reus', tel('vogel', 2, 5, area(60, 500, 880, 150))), t2: spel('reus', tel('vogel', 3, 8, area(60, 500, 880, 150))), t3: spel('kasteel', tel('vogel', 4, 10, area(60, 500, 880, 150))) }, { key: 10, cast: ['puntstaak@505,455', 'reus@790,215'] }),
-  page('b-home', { t1: tel('ei', 1, 3, TOP), t2: geld([1, 2], 3, 5, TOP), t3: geld([1, 2], 6, 8, TOP) }, { key: 11, floor: 538, cast: ['punt@120,738', 'kip@300,744', 'moederpunt@885,742'], castBy: { t2: ['goudei@502,432'], t3: ['goudei@502,432'] } }),
+  page('b-home', { t1: tel('ei', 1, 3, TOP), t2: geld([1, 2], 3, 5, TOP), t3: geld([1, 2], 6, 8, TOP) }, { key: 11, floor: 538, cast: ['punt@120,738', 'kip@300,744', 'moederpunt@885,742'] }),
 ]);
 
 export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN });
@@ -131,7 +131,7 @@ export const ENDS = Object.freeze({
  * places, and `case`: the door of the tall clock's case as it is painted (the youngest kid hides in it).
  */
 export const SCENES = Object.freeze({
-  'g-door': Object.freeze({ spots: Object.freeze([spot('ton', 230, 462, 150, 230), spot('struik', 625, 462, 190, 200), spot('boom', 30, 150, 150, 560, [154, 345, 'right']), spot('muur', 835, 355, 165, 300)]) }),
+  'g-door': Object.freeze({ spots: Object.freeze([spot('ton', 230, 462, 150, 230), spot('struik', 625, 462, 190, 200), spot('boom', 30, 150, 150, 560, [152, 430, 'right']), spot('muur', 835, 355, 165, 300)]) }),
   'g-room': Object.freeze({
     // a wall clock of its own between the window and the tall clock (drawn whole); the tall clock's face shows the same time
     clock: Object.freeze([728, 188, 90]),
@@ -140,10 +140,10 @@ export const SCENES = Object.freeze({
     case: Object.freeze([870, 350, 78, 205]),
     // where the story says the kids hide: in the bed (the quilt up to its nose), under the table, in the wardrobe (its
     // left door open: exactly the painted door), behind the long curtain
-    spots: Object.freeze([spot('bed', 590, 400, 300, 270, [730, 494, 'bed']), spot('tafel', 288, 478, 196, 152, [385, 622, 'under']), spot('kast', 160, 262, 172, 325, [208, 563, 'in'], false, [178, 287, 60, 278]), spot('gordijn', 500, 190, 120, 390, [552, 505, 'left'])]),
+    spots: Object.freeze([spot('bed', 590, 400, 300, 270, [730, 494, 'bed']), spot('tafel', 288, 478, 196, 152, [385, 622, 'under']), spot('kast', 160, 262, 172, 325, [208, 563, 'in'], false, [178, 287, 60, 278]), spot('gordijn', 490, 190, 130, 390, [569, 505, 'left'])]),
   }),
   'b-giantroom': Object.freeze({ clock: Object.freeze([268, 232, 114]) }),
-  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 430, 145, 200, [72, 436, 'top']), spot('wolk', 80, 160, 180, 110, [165, 172, 'top'], true), spot('toren', 545, 300, 110, 240, [573, 450, 'left']), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
+  'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 0, 430, 145, 200, [72, 436, 'top']), spot('toren', 545, 300, 110, 240, [573, 450, 'left']), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
   'b-morning': Object.freeze({ spots: Object.freeze([spot('huis', 50, 360, 300, 270), spot('appelboom', 350, 300, 165, 330), spot('staak', 550, 10, 290, 700)]) }),
 });
 /** How big whoever hides is drawn (boek-art.js peeker's `size`): the same kid, hen and wolf as on the other pages. */
@@ -348,9 +348,20 @@ export function makeBook({ book, tier, seed, lang = 'nl', scenes = SCENES }) {
   // every page its own random stream: a language change mid-book leaves the other pages as they were
   const qs = BOOKS[book].map((pg, i) => pageQuestion(pg, tier, lang, rng(seed + 7919 * (i + 1)), scenes[pg.img] || {}));
   // the story's time only goes on: where two pages of one book show the same room's clock, the later page is later
+  // (as the face shows it: one to five hours later, never the same face, never past twelve)
   const clocks = qs.map((q, i) => (q.kind === 'klok' ? i : -1)).filter((i) => i >= 0 && BOOKS[book][i].img === BOOKS[book][qs.findIndex((x) => x.kind === 'klok')].img);
-  if (clocks.length === 2 && qs[clocks[0]].time > qs[clocks[1]].time) [qs[clocks[0]], qs[clocks[1]]] = [qs[clocks[1]], qs[clocks[0]]];
+  if (clocks.length === 2) {
+    const [i, j] = clocks;
+    const again = (n, k) => pageQuestion(BOOKS[book][n], tier, lang, rng(seed + 7919 * (n + 1) + 104729 * k), scenes[BOOKS[book][n].img] || {});
+    for (let k = 1; k <= 80 && (faceTime(qs[i].time) > 600 || faceTime(qs[i].time) < 60); k++) qs[i] = again(i, k);
+    for (let k = 1; k <= 200 && !(faceTime(qs[j].time) - faceTime(qs[i].time) >= 60 && faceTime(qs[j].time) - faceTime(qs[i].time) <= 300); k++) qs[j] = again(j, k);
+  }
   return qs;
+}
+
+/** A time as a clock's face shows it: minutes past twelve (0 to 719). */
+export function faceTime(t) {
+  return ((t % 720) + 720) % 720;
 }
 
 export { rng };

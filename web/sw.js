@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-09a9e107b7';
+const VERSION = 'bubbels-d3f006ae05';
 const ASSETS = [
   './',
   'index.html',
@@ -695,7 +695,7 @@ const HASHES = {
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '8036af786457142a',
-  'js/release.js': '10e829bbe2745032',
+  'js/release.js': 'd5fa4cff08fe8bb6',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -797,16 +797,16 @@ const HASHES = {
   'games/legpuzzel/rules.js': '20714bdaeeec4c93',
   'games/legpuzzel/strings.js': 'fb1e7b229ef9e459',
   'games/reis/art.js': 'e9a40a4234f31dc8',
-  'games/reis/meta.js': '40d3b524af01cfa6',
+  'games/reis/meta.js': '414b978197485790',
   'games/reis/reis.css': '5706051e93a9bbd4',
   'games/reis/reis.js': 'b055c313e78c9b82',
   'games/reis/rules.js': 'd460788c4d14b4e6',
   'games/reis/stories.js': 'af593203fb3bbde4',
   'games/reis/strings.js': '51046fec965e9152',
-  'games/reis/boek-art.js': '84bd9e3e0866e81f',
-  'games/reis/boek.js': '3121971c02b2b614',
-  'games/reis/boek-ui.js': '205cc89b8471a731',
-  'games/reis/strings-boek.js': '402b05ff22354956',
+  'games/reis/boek-art.js': '6422dd48c85bc730',
+  'games/reis/boek.js': 'fd2705ee0f783ff6',
+  'games/reis/boek-ui.js': 'b78dccf128222274',
+  'games/reis/strings-boek.js': 'cb1e75f2abdc9eee',
   'games/reis/boek/b-climb.webp': 'dddad2796a9b9a1d',
   'games/reis/boek/b-clouds.webp': '58ab439b95e0ef6a',
   'games/reis/boek/b-cover.webp': '17606d0080cab7bc',

@@ -185,8 +185,8 @@ export function wolfRun(x, y, k = 1, flip = false, wet = false) {
 }
 
 /** The wolf asleep, lying on (x, y) with the head on the paws, a little z above. */
-export function wolfAsleep(x, y, k = 1, fat = false) {
-  if (fat) return at(x, y, k, wolfFull(k));
+export function wolfAsleep(x, y, k = 1, fat = false, open = false) {
+  if (fat) return at(x, y, k, wolfFull(k) + (open ? `<path d="M22 -138Q58 -104 40 -62Q14 -100 22 -138Z" fill="#5b3f2e" ${pen(k)}/><path d="M22 -138Q2 -110 14 -84" fill="none" ${thin(k)}/>` : ''));
   const b =
     shadow(4, 0, 124, 16) +
     `<path d="M84 -18Q132 -20 124 -62Q104 -50 92 -50Z" fill="${GREY}" ${pen(k)}/>` +
