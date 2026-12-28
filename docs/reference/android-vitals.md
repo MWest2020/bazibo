@@ -57,6 +57,26 @@ meeste gebruikers". Data for 29 Nov to 26 Dec 2026 (Play's freshness that day).
   and the iOS app keep the snow as Mark approved it; the test builds (acceptance site, previews) rest like the
   Android app, so it can be seen there first. Smoke part `kerst_rest`. In the apps only from the first store version
   built with the flag `true`.
+- **A fresh start instead of a crash when the WebView's renderer is gone** (#633, native, resource flag
+  `bazibo_renderer_recover` in `android/app/src/main/res/values/bools.xml`, `true`; it changes only with a store
+  version, so it is no kill switch). When the renderer process crashes or Android kills it for memory, Capacitor's
+  `BridgeWebViewClient` reports it unhandled and the WebView ends the app on purpose. `MainActivity` now takes the
+  dead WebView off the screen and recreates the activity: a fresh bridge and WebView, the home screen, the save as
+  it was. In the background the fresh start waits for `onStart`. At most 3 in 10 minutes (`RendererRecovery`,
+  JUnit-tested); past that the app crashes as before. This is the one start of the page outside the rule "never
+  lose a game in progress": the renderer is already dead, so the game is lost either way, and the app stays open.
+  It does not catch the Adreno crashes (those are in the app's own RenderThread). CI does not build Android: build
+  `:app:testPlayDebugUnitTest :app:compilePlayReleaseJavaWithJavac` locally after a change.
+- **WebView without Google's extras** (#632, `AndroidManifest.xml`): `android.webkit.WebView.MetricsOptOut` true
+  (the WebView sends no usage statistics of its own) and `android.webkit.WebView.EnableSafeBrowsing` false (no
+  Safe Browsing of our own pages; it binds to Google Play services, one ANR in the data). Whether it removes that
+  exact binding is not proven: the WebView's metrics consent can also reach Play services.
+
+## What ships when
+
+Nothing reaches the app before a store version, and a store version needs Mark's word. The next Android version
+(1.22.1 or later) carries #632 and #633 as they are, and #631 once `'kerst-rustig'` is `true`. Whether it helped
+shows in the weekly check afterwards: the Adreno crash rate per version should fall back to the level before 1.19.2.
 
 ## Not the cause
 
