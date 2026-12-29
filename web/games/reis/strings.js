@@ -382,7 +382,7 @@ addStrings({
     'reis.size.hoogte.groot': 'the beanstalk',
   },
   de: {
-    'games.reis': 'Geschichtenreise',
+    'games.reis': 'Geschichten\u00adreise',
     'reis.menu': 'Geschichtenreise',
     'reis.menuBtn': 'Menü',
     'reis.continue': 'Weiterspielen',
