@@ -82,7 +82,7 @@ export function createReis(shell) {
     for (const book of shownBooks()) {
       const head = menuHead(t(`reis.boek.${book}.title`), { art: `<img class="rb-cover" src="games/reis/boek/${COVERS[book].img}.webp" alt="">`, sub: t(`reis.boek.${book}.blurb`), cls: 'rs-head' });
       head.dataset.book = book;
-      markTest(head, BOOK_FLAGS[book]); // acceptance only: the red mark on a book whose own flag is 'test' (no flag: no mark of its own)
+      if (BOOK_FLAGS[book]) markTest(head, BOOK_FLAGS[book]); // acceptance only: the red mark on a book whose own flag is 'test'; a book without one is drawn exactly as before
       box.appendChild(head);
       const grid = document.createElement('div');
       grid.className = 'level-grid rs-grid';
