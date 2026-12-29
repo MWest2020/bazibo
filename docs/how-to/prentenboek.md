@@ -254,6 +254,22 @@ answer is no.
       child counts every kid it sees); what was sold or eaten is gone.
 - [ ] Is the text true at every age? "Een gouden ei" above a count of three is not.
 
+What the reviews of the second shelf (29 Dec 2026) added, each a page that failed:
+
+- [ ] Does a page where somebody refuses look different from the page where they join in? "Ik niet" and "Ik!" over
+      the same staging is the opposite of the text: idle by the fence, then at the work, turned to it.
+- [ ] Is one counted thing one thing? A wisp drawn as three stalks is counted as three.
+- [ ] Does a picture card of a word show that word and nothing nearer (a flour sack with an ear of wheat on it reads
+      "graan")? White things need a tinted card.
+- [ ] Can the cast use the furniture (a table no higher than they are), and is a door the same height inside and out?
+- [ ] Could whoever hides reach where the face shows? A cat on the ground does not look over a haystack; nobody's
+      face lies over a fence that stands in front of the hiding place.
+- [ ] Is nobody's tail, ear or paw over another's face, cut by a clip, or at the picture's edge? Leave 20 units of air.
+- [ ] Do two pages agree about a size or a number (the wheat that is measured and the wheat that is mown, the loaves
+      that are baked and the loaf that is eaten, four eaters and four plates)?
+- [ ] Is a unit believable beside the picture (a ladder's rungs are not metres apart), and a time beside the sentence
+      (dinner at five or six: `clockAt` on the page)?
+
 The first independent reviews of round 3 scored the books 4.5 and 5.5 on their weakest point although every one of
 Mark's points was done: a review finds what the maker no longer sees (a head cut 18 units beside its curtain, a
 second clock that showed an earlier hour, a kid too many beside the ones to count). Plan for two rounds.
