@@ -11,6 +11,10 @@ skills opslaan en een agent aanhouden."
 **No new cast has been chosen.** Until Mark chooses one, Blokje, Bol and Punt stay everywhere. This page is how
 to make and judge a proposal; it changes nothing in the app.
 
+Round 1 (28 Dec) showed three directions. Mark, 29 Dec 2026, on them: "Ik denk een combo? Knipsels bij creatief.
+Verder bosvrienden en prieel. En huisdieren vooral ook uitzoeken." Round 2 is that combo, written down in
+[A combo: several groups, one world](#a-combo-several-groups-one-world); it is a proposal too.
+
 ## Two kinds of picture, never mixed up
 
 | | Made by | Used for |
@@ -74,9 +78,109 @@ The same lock as the picture books, so a character and a page are one drawing:
   existing children's character, brand or toy, and no unfortunate meaning in any of the eight languages: search
   each name ("<name> kinderboek", "<name> character", the trademark registers) and ask a second model, before a
   name goes to Mark. A reviewer's memory is a first filter, not the check.
+- **Names that survive five languages:** only the vowels a, i and o (the Dutch u and the French and English e
+  are said differently in every language), only the consonants p, b, t, d, k, m, n, l, f and s (no r, h, j, g, v,
+  w or z: rolled or not, silent in French and Spanish, or a sound a three-year-old cannot make yet). In a cast
+  every name starts with a different letter, so a child who hears only the start knows who is meant. Every check
+  is written down with the round, also the ones that found nothing: "no character found" is not "free to use", the
+  trademark registers come before a release.
 - **Our own.** Concepts, never copies: nothing that resembles an existing character, and no artist, studio,
   film, book or brand named in a prompt, ever. A reviewer is asked plainly what a character reminds them of;
   one clear "that is X" and the character is redrawn or dropped.
+
+## A combo: several groups, one world
+
+Round 2 (29 Dec 2026) put four groups in one cast: De Knipsels (paper scraps from the logo), de bosvrienden (forest
+animals), het prieel (garden animals) and de huisdieren (pets). A combo gives **every section of the home screen a
+host**, who greets, gives the hint and cheers there; the others may visit. A group hosts the sections that fit where
+it lives, and one host may have two sections: **fewer characters beat one per section**. Round 2's first version had
+eleven hosts, sixteen characters and three birds; both reviewers called it too many for a child of three to bond
+with, and the names began to rhyme. Its third version, the proposal to Mark:
+
+| Group | Lives | Hosts | Why |
+| --- | --- | --- | --- |
+| De Knipsels | on the drawing table | the square scrap: Tekenen; the triangle: Muziek | paper is what you draw on; strip legs dance in Disco |
+| De bosvrienden | in the forest | the owl: Boekenplank and Taal; the otter: Wereld; the hare: Rekenen | reading aloud and letters, exploring, hopping along the number line |
+| Het prieel | in the garden | the snail: Puzzels; the toad: Actie | the patient hint-giver, the one who jumps first |
+| De huisdieren | at home | the dog: Dit ben ik; the cat: Bordspellen | feelings at home; the cat thinks before a move; the host heads are the pawns |
+
+Vrij spelen and Mijn spelletjes have no host: they belong to the whole cast. Which character is the hero of a
+picture book in Verhaalreis is decided per book, and the first doll of Aankleden needs a neck and a waist (both
+reviewers: not a square scrap; the dog or the cat). Explored and set aside: a garden bird and a budgie (with the owl,
+three birds), a worm, a guinea pig and a goldfish (no limbs or a bowl; noise at 48 px), a round scrap (its curl
+read as a bomb's fuse).
+
+A combo only works when a paper scrap and an otter can stand side by side in one picture. These rules make that so;
+they **replace the face and the colour rule of the style lock for a combo**, the rest of the lock stays:
+
+- **Cut from the same paper.** The six colours, cream only for a face patch or a muzzle, one navy outline
+  of one weight. Every outline, of a scrap or of an animal, is made of short straight scissor cuts (slightly
+  faceted, never smooth vector curves), and **every animal is built like a Knipsel**: two or three big flat polygons
+  with hard straight corners (a head, a body, ears), the same thin strip limbs as the scraps. Round 2's first two
+  versions drew ordinary storybook animals with a faceted edge; both reviewers read them as "a sticker pack sharing a
+  palette" next to the scraps. Only the third, built from polygons, stood in one picture with them.
+- **One fold each.** Every character has exactly one folded paper tip showing a lighter underside, always the same
+  one (written in its detail list: the top right corner, the left ear tip), on the head so it still shows on a
+  pawn and at 48 px (a fold on a tail or a foot was lost on every token), and never on or next to an eye (round
+  2's toad had it on an eye bump: it read as a bruised or squinting eyelid). It joins in a feeling: up when happy,
+  down when sorry. The face says the feeling alone too.
+- **One build, one scale.** A big head and a small body, about two heads tall, short strip-like limbs of one
+  thickness, the feet of a row on one line, and the paper scraps as big as the animals (crayon-sized scraps on a
+  table next to child-sized animals split the world in two). The size chart is the line-up sheet; the proof is one
+  page with every host on it.
+- **No mascot look-alikes by colour.** The reviewers' first thought is the test: a violet owl in a learning app
+  reads as a known app mascot, a blue cat as a famous picture-book cat, a round red bird with a crest as a famous
+  game bird. Pick the colour and the shape away from it (round 2: an ochre barn owl, a violet cat, no red bird).
+- **One face.** White oval eyes almost filled by a big navy pupil with one white glint, the same size on everyone, a
+  small mouth, two pink cheek dots, on every character without exception (an owl's round eyes are the usual
+  exception the model makes; hold it to the rule). Dot eyes straight on the body (the style lock) were lost on teal
+  and violet in round 1; a white eye reads on every colour. An animal's face sits on one cream cut shape (muzzle or
+  face patch); a cream belly is left out, so the animals stay as plain as the scraps. A small navy nose is the only
+  extra.
+- **Colours per group.** No two characters of one group share a main colour; across groups a colour comes back, and
+  then the silhouette differs (an otter and a toad, a dog and a bird). Put the cast through `tools/colour-vision.mjs`:
+  with the six colours, pink and teal lie only 5.8 apart for red-green colour blindness and terracotta and ochre
+  14.4, so two characters in those colours are never told apart by colour alone (pawns, a sign in a box).
+- **Nothing built in.** No clothes, scarf, bag, hat or shoes (round 1's forest friends wore them, which left
+  Aankleden nothing to do), no whiskers, feather marks, spots, stripes or fur lines (noise at 48 px).
+- **No limbs, no limb jobs.** A character without arms and legs (a snail, a worm, a goldfish, a confetti scrap) gets
+  a job that needs none: the hint, the one to find, the calm one. It never appears in Disco, Beweegdisco or
+  Aankleden, and the sheet does not give it an arm the scene then grows.
+- **Pawns and tiles share one footprint.** Every host as the same round token: head only, the same face size and
+  eye position in every token, long parts (ears, stalks, a shell) cut off by the edge, a tinted backing per host
+  instead of cream (a cream snail vanishes on a cream token). Tested at 48 and at 32 px. A cast of whole scraps,
+  round heads and tall ears cannot be pawns side by side.
+- **Names as a set.** Beside the name rules above: two characters that share a colour also differ in the sound of
+  their name (round 2 had Kado and Fabo both terracotta and both "a-o"), and a name is read in every language for
+  what it means in the playground (a noodle dish, "fat", a tile brand: all found in round 2). A name that passed
+  the web search can still be a children's series in another country (Mati: an Italian art series for children,
+  found by the second reviewer): ask both reviewers, every round.
+- **The 48 px version is the head.** For a scrap: the whole scrap without limbs. Long ears and eye stalks eat the
+  height of a tile and shrink the face (the hare and the snail of round 2): the head grid draws the ears shorter, or
+  the small version cuts them off at the tile edge. A crowd (the confetti) never goes on a tile.
+
+A combo's prompts put one more paragraph, **ONE WORLD**, between the cast and the style line (round 2's is kept with
+its pictures; `prompts/world-v3.txt` is the version that worked), and its style line says "Faces exactly as in ONE
+WORLD above" instead of the dot eyes. Its sheets: the line-up of the whole cast first (all hosts, two rows, by
+group), then a sheet per group that is new (made with the line-up as its first reference image), the pawn set (every
+host as the same round token, 3 by 3 on cream, cut up for the 48 px test), one page with every host playing together
+in one flat cut-paper place, and one scene per group in one of its sections. Ask for the place as "flat layered cut
+paper, angular, no perspective lines, no gradients": a plain "garden" comes back as vector art with a drawn gazebo.
+
+What round 2 learned about the image model:
+
+- It gets a combo to one world, not to an own cast. Three versions scored 29, 30 and 30 of 50 (Opus) and 23, 30 and
+  31 (agy): "one world" rose from 5 to 7, distinctiveness stayed at 4 to 5 ("standard cute low-poly animals"). What
+  is left is a design decision for the SVG, not a prompt: one head polygon and one body polygon from a shared kit,
+  a thin offset under-layer as the paper cue, a stronger own cut per animal. Stop prompting at that point.
+
+- Once a detail is in a reference image (the budgie's feather marks, a glass fish bowl with highlights), "no feather
+  marks" in the prompt does not remove it. Leave it to the SVG, or make the character again without the reference.
+- A scene drifts further from the model than a sheet: smoother outlines, rounder bodies, fingers. Judge a
+  character on its sheet and its head, and a scene only on scale and on being one world.
+- Painted backgrounds drift toward texture (wood grain, a detailed gazebo) while the characters stay on model: ask
+  for "flat" per thing in the place, or accept it, since the app's pages are painted separately anyway.
+- The image model sometimes answers "no capacity" (HTTP 503): run the same prompt again a minute later.
 
 ## Prompt templates
 
