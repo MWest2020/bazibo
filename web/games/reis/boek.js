@@ -225,10 +225,6 @@ export const SIZE_CAP = Object.freeze({
   // the second shelf: things on a table or a sill fit a pig's or a hen's hands
   tak: 96, steen: 76, strootje: 74, blok: 88, kom: 70, bord: 78, korrel: 52, schoof: 104, zak: 80, brood: 64, bol: 64,
 });
-/** How big whoever hides is drawn (boek-art.js peeker's `size`): the same kid, hen and wolf as on the other pages. */
-export const PEEK_SIZE = Object.freeze({ geitje: 0.5, kip: 0.36, wolf: 1 });
-/** The biggest a counted thing is drawn: a kid is the same kid on every page (104 high where it stands in the cast). */
-export const SIZE_CAP = Object.freeze({ geitje: 108, kip: 84, sla: 72, ei: 62, boon: 64, appel: 72, munt1: 74, munt2: 74 });
 
 const between = (rand, [lo, hi]) => lo + Math.floor(rand() * (hi - lo + 1));
 const shuffle = (a, rand) => {
