@@ -56,7 +56,10 @@ export const SHELL_READ = Object.freeze(['voorlezen.sample']);
 // also never spoken in advance: Verhaalreis's parked train and car (release flag 'reis-reizen' off; their lines and own
 // questions stay in strings.js so the flag can bring them back, the device's voice reads them then; since 28 Dec 2026 also
 // the map stories of the fairy tales (reis.geitjes/bonen/terug.*), replaced by the picture books' own words, reis.boek.*)
-export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock|^reis\.(trein|auto|geitjes|bonen|terug)\.|^reis\.q\.(tel\.(cadeau|schaap)|kleur\.(ballon|emmer))$/;
+// the second shelf of picture books (reis.boek.biggetjes.* and reis.boek.rodekip.*, their words to make, their places
+// and reis.unit.cm; flag 'reis-boek-2'): the device's voice reads them while they are 'test'; they join the packs with
+// the next recording, so the packs' coverage does not move for a book Mark has not seen yet
+export const NOT_READ = /aria|lastFree|[lL]ocked|\.more$|fullVersion|[uU]nlock|^reis\.boek\.(biggetjes|rodekip)\.|^reis\.boek\.word\.(huis|stro|huisje|pan|soep|staart|oven|brood|tafel|witmeel)$|^reis\.boek\.spot\.(hooiberg|strohuis|steenhuis|boompje|struikje|molen|schuurtje)$|^reis\.unit\.cm$|^reis\.(trein|auto|geitjes|bonen|terug)\.|^reis\.q\.(tel\.(cadeau|schaap)|kleur\.(ballon|emmer))$/;
 
 /** Every string table, with the game (folder) each key comes from (read from its strings.js, so it does not matter
  *  what was imported before), the shell's keys 'app': { T, owner: Map key -> owner }. */
