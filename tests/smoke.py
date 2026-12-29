@@ -37848,7 +37848,7 @@ def reis_flow(browser, base, problems):
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-terug": True})
     group = page.evaluate("document.querySelector('#tile-reis')?.closest('.tile-group')?.dataset.group")
-    if group not in ("learning", "rekenen"):
+    if group != "books":  # on the Boekenplank (Mark, 28 Dec 2026: "story trip on bookshelf imho")
         problems.append(f"{label}: the tile is in {group}")
     page.locator("#tile-reis").scroll_into_view_if_needed()
     page.locator("#tile-reis").screenshot(path=str(SHOTS / "reis-tile.png"))
