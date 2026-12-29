@@ -131,17 +131,17 @@ const LADDER = area(905, 220, 40, 400); // the measuring pole beside the brick h
 const MANTEL = area(70, 108, 420, 52); // the shelf over the pigs' fireplace: bowls stand on it (its upper edge is y 163)
 const WOOD = area(600, 652, 370, 92); // the floor right of the table: the firewood
 const BIGGETJES = Object.freeze([
-  page('p-road', { t1: tel('bloem', 3, 6, area(440, 610, 520, 84)), t2: tel('bloem', 6, 10, ROADSIDE), t3: rijen('bloem', [2, 2], [5, 7], ROADSIDE) }, { key: 1, cast: ['big2@295,598', 'big1@188,652', 'big0@82,712'] }),
+  page('p-road', { t1: tel('bloem', 3, 6, area(440, 610, 520, 84)), t2: tel('bloem', 6, 10, area(440, 560, 520, 150)), t3: rijen('bloem', [2, 2], [5, 7], ROADSIDE) }, { key: 1, cast: ['big2@295,598', 'big1@188,652', 'big0@82,712'] }),
   page('p-straw', { t1: letter('huis', tel('vogel', 2, 5, STRAW_SKY)), t2: spel('stro', tel('vogel', 3, 8, STRAW_SKY)), t3: spel('huisje', tel('vogel', 4, 9, STRAW_SKY)) }, { key: 2, cast: ['big0@520,660'] }),
   page('p-sticks', { t1: tel('tak', 3, 6, STICK_LAWN), t2: tel('tak', 6, 10, STICK_LAWN), t3: keer('tak', 3, 6, [2, 5], STICK_LAWN) }, { key: 3, cast: ['big1@610,610'] }),
   page('p-brick', { t1: hoogst(3, 'steenhuis'), t2: rest('steen', 10, 3, 7, BRICK_LAWN), t3: rijen('steen', [2, 2], [3, 6], area(300, 612, 470, 126)) }, { key: 4, cast: ['big2@170,690'] }),
   page('p-straw', { t1: zoek('wolf', 3), t2: zoek('wolf', 3), t3: zoek('wolf', 3) }, { key: 5, cast: ['bigraam@508,471'] }), // the little pig is inside: its face at the round window
-  page('p-sticks', { t1: tel('strootje', 2, 6, STICK_SKY), t2: tel('strootje', 6, 10, STICK_SKY), t3: rest('strootje', 20, 8, 14, STICK_SKY) }, { key: 6, cast: ['big1@640,612', 'wolfblaast@110,735', 'big0@440,690'] }),
+  page('p-sticks', { t1: tel('strootje', 2, 6, STICK_SKY), t2: tel('strootje', 6, 10, STICK_SKY), t3: rest('strootje', 20, 8, 14, STICK_SKY) }, { key: 6, cast: ['big1@640,612', 'wolfblaast@110,728', 'big0@440,690'] }),
   page('p-inside', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, clockAt: Object.freeze([180, 270]), cast: ['big0@250,722', 'big1@400,732', 'big2@882,694'] }), // the third little pig at the door: it goes on the lock
   page('p-roof', { t1: meten(1, 1, 4, LADDER), t2: meten(50, 1, 4, LADDER, 'cm'), t3: meten(60, 2, 4, LADDER, 'cm') }, { key: 8, climb: 'ladder', ladder: Object.freeze([520, 412, 204]) }), // the ladder: its foot on the grass, its top against the chimney ([x at the ground, x at the top, y of the top])
   page('p-inside', { t1: tel('blok', 2, 5, area(600, 664, 370, 76)), t2: som(['blok', 'tak'], [2, 4], [2, 3], WOOD), t3: rijen('blok', [2, 2], [3, 5], WOOD) }, { key: 9, cast: ['pan@281,590', 'big1@60,716', 'big0@135,740', 'big2@455,708'] }),
   page('p-inside', { t1: letter('pan', tel('kom', 2, 5, MANTEL)), t2: spel('soep', tel('kom', 3, 6, MANTEL)), t3: spel('staart', tel('kom', 3, 6, MANTEL)) }, { key: 10, floor: 163, cast: ['wolfpan@281,590', 'big2@470,712', 'big0@612,732', 'big1@762,716'] }),
-  page('p-inside', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 11, clock: true, clockAt: Object.freeze([300, 390]), cast: ['pan@281,590', 'kommen@656,553', 'big2@468,690', 'big0@656,742', 'big1@845,694'] }), // three bowls of soup on the table, one for each little pig
+  page('p-inside', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 11, clock: true, clockAt: Object.freeze([300, 390]), cast: ['pan@281,590', 'kommen@656,544', 'big2@468,690', 'big0@656,742', 'big1@845,694'] }), // three bowls of soup on the table, one for each little pig
 ]);
 
 // ---------- De kleine rode kip (the English folk tale The Little Red Hen, public domain; our own retelling with a ----------
@@ -155,15 +155,15 @@ const KITCHEN_TOP = area(350, 516, 320, 52); // the kitchen table's top
 const RODEKIP = Object.freeze([
   page('k-yard', { t1: tel('korrel', 3, 6, YARD), t2: tel('korrel', 6, 10, YARD), t3: rest('korrel', 20, 8, 14, YARD) }, { key: 1, cast: ['rodekip@75,705', 'katl@745,655', 'eendl@690,742', 'hondl@895,738'], castBy: { t3: ['graanzak@175,722'] } }),
   page('k-field', { t1: zoek('kat', 3), t2: zoek('kat', 3), t3: zoek('kat', 3) }, { key: 2, cast: ['rodekip@250,640', 'graanzak@150,648', 'eendl@520,742', 'hondl@690,746'] }),
-  page('k-field', { t1: meten(1, 2, 5, area(905, 330, 40, 320)), t2: meten(10, 2, 6, area(905, 330, 40, 320), 'cm'), t3: meten(25, 2, 6, area(905, 330, 40, 320), 'cm') }, { key: 3, climb: 'graan', wheat: Object.freeze([70, 770]), cast: ['rodekip@90,742'] }),
+  page('k-field', { t1: meten(1, 3, 5, area(905, 330, 40, 320)), t2: meten(10, 4, 6, area(905, 330, 40, 320), 'cm'), t3: meten(25, 4, 6, area(905, 330, 40, 320), 'cm') }, { key: 3, climb: 'graan', wheat: Object.freeze([70, 770]), cast: ['rodekip@90,742'] }),
   page('k-field', { t1: tel('schoof', 3, 6, EARTH), t2: rest('schoof', 10, 4, 8, EARTH), t3: keer('schoof', 3, 6, [2, 5], EARTH) }, { key: 4, floor: 648, cast: ['katl@225,540', 'eendl@540,540', 'hondl@672,542', 'staandgraan@850,648', 'rodekip@70,734'] }), // the three stand behind the field, in front of the fence: nobody over a sheaf
-  page('k-mill', { t1: hoogst(3, 'molen'), t2: tel('zak', 4, 7, area(40, 652, 520, 76)), t3: rijen('zak', [2, 2], [3, 5], MILL_GRASS) }, { key: 5, cast: ['kat@105,578', 'eendl@650,604', 'hondl@835,652', 'rodekipl@560,700'], castBy: { t1: ['graanzak@470,682'] } }), // the three who said "Ik niet" watch from the shed // 6-7 and 8-10 count the sacks: the hen's own stands among them, never one more beside her
-  page('k-kitchen', { t1: letter('witmeel', tel('kom', 2, 5, KITCHEN_TOP)), t2: spel('witmeel', tel('kom', 3, 6, KITCHEN_TOP)), t3: spel('oven', tel('kom', 3, 6, KITCHEN_TOP)) }, { key: 6, floor: 570, cast: ['meelzak@165,706', 'rodekip@270,712', 'katl@530,722', 'hondl@740,728', 'eendl@915,722'] }),
+  page('k-mill', { t1: hoogst(3, 'molen'), t2: tel('zak', 4, 7, area(40, 652, 520, 76)), t3: rijen('zak', [2, 2], [3, 5], MILL_GRASS) }, { key: 5, cast: ['kat@105,578', 'eendl@650,604', 'hondl@835,652', 'rodekipl@650,708'], castBy: { t1: ['graanzak@560,700'] } }), // the three who said "Ik niet" watch from the shed // 6-7 and 8-10 count the sacks: the hen's own stands among them, never one more beside her
+  page('k-kitchen', { t1: letter('witmeel', tel('kom', 2, 5, KITCHEN_TOP)), t2: spel('witmeel', tel('kom', 3, 6, KITCHEN_TOP)), t3: spel('oven', tel('kom', 3, 6, KITCHEN_TOP)) }, { key: 6, floor: 560, cast: ['meelzak@165,706', 'rodekip@270,712', 'katl@530,722', 'hondl@740,728', 'eendl@915,722'] }),
   page('k-kitchen', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, clockAt: Object.freeze([180, 240]), cast: ['ovenvuur@176,448', 'rodekip@225,700'] }), // the dough in the oven's warm mouth, the hen beside it; three or four o'clock
   page('k-yard', { t1: tel('brood', 2, 4, SILL), t2: som(['brood', 'bol'], [1, 2], [1, 2], SILL), t3: keer('brood', 2, 4, [4, 8], SILL) }, { key: 8, floor: 482, cast: ['kat@250,712', 'hond@450,722', 'eend@620,716'] }),
-  page('k-kitchen', { t1: letter('brood', tel('bord', 2, 5, KITCHEN_TOP)), t2: spel('brood', tel('bord', 3, 6, KITCHEN_TOP)), t3: spel('tafel', tel('bord', 3, 6, KITCHEN_TOP)) }, { key: 9, floor: 570, cast: ['tafelbrood@800,462', 'tafelbrood@878,462', 'hond@455,735', 'kat@625,722', 'eend@760,738', 'rodekipl@925,715'] }), // all three have turned to the bread on the cupboard, the hen beside it
-  page('k-kitchen', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 10, clock: true, clockAt: Object.freeze([300, 360]), cast: ['tafelbrood@510,570', 'borden@510,570', 'rodekip@225,655', 'katl@805,665', 'hondbord@425,748', 'eendl@665,746'] }), // round the table: the dog brings the last plate; five or six o'clock
-  page('k-field', { t1: tel('korrel', 3, 6, SEEDS), t2: tel('korrel', 6, 10, SEEDS), t3: rijen('korrel', [2, 2], [3, 6], SEEDS) }, { key: 11, cast: ['rodekip@150,640', 'graanzak@248,648', 'hondl@880,655', 'eend@70,746', 'kat@335,748'] }), // all four at the field now: the hen and the cat on the earth, the seed sack between them
+  page('k-kitchen', { t1: letter('brood', tel('bord', 2, 5, KITCHEN_TOP)), t2: spel('brood', tel('bord', 3, 6, KITCHEN_TOP)), t3: spel('tafel', tel('bord', 3, 6, KITCHEN_TOP)) }, { key: 9, floor: 560, cast: ['tafelbrood@800,462', 'tafelbrood@878,462', 'hond@455,735', 'kat@625,722', 'eend@760,738', 'rodekipl@925,715'] }), // all three have turned to the bread on the cupboard, the hen beside it
+  page('k-kitchen', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 10, clock: true, clockAt: Object.freeze([300, 360]), cast: ['tafelbrood@510,558', 'borden@510,558', 'rodekip@225,655', 'katl@805,665', 'hondbord@425,748', 'eendl@665,746'] }), // round the table: the dog brings the last plate; five or six o'clock
+  page('k-field', { t1: tel('korrel', 3, 6, SEEDS), t2: tel('korrel', 6, 10, SEEDS), t3: rijen('korrel', [2, 2], [3, 6], SEEDS) }, { key: 11, cast: ['rodekip@150,640', 'graanzak@248,648', 'hondl@880,655', 'eend@70,738', 'kat@335,738'] }), // all four at the field now: the hen and the cat on the earth, the seed sack between them
 ]);
 
 export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN, biggetjes: BIGGETJES, rodekip: RODEKIP });
@@ -179,7 +179,7 @@ export const ENDS = Object.freeze({
   geitjes: Object.freeze({ img: 'g-home', cast: Object.freeze(['moeder@150,665', 'geitje0@300,660', 'geitje1@400,610', 'geitje2@500,660', 'geitje3@600,610', 'geitje4@700,660', 'geitje5@800,610', 'geitje6@900,660']) }),
   bonen: Object.freeze({ img: 'b-home', cast: Object.freeze(['punt@120,738', 'kip@300,744', 'moederpunt@885,742', 'goudei@502,432']) }),
   biggetjes: Object.freeze({ img: 'p-brick', cast: Object.freeze(['big0@250,690', 'big1@400,712', 'big2@550,690']) }),
-  rodekip: Object.freeze({ img: 'k-kitchen', cast: Object.freeze(['tafelbrood@510,570', 'borden@510,570', 'rodekip@225,655', 'katl@805,665', 'hondbord@425,748', 'eendl@665,746']) }),
+  rodekip: Object.freeze({ img: 'k-kitchen', cast: Object.freeze(['tafelbrood@510,558', 'borden@510,558', 'rodekip@225,655', 'katl@805,665', 'hondbord@425,748', 'eendl@665,746']) }),
 });
 
 /**

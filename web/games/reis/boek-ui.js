@@ -139,7 +139,7 @@ export function castArt(who, x, y) {
   if (who === 'hond' || who === 'hondl') return farm('hond', x, y, 2.9, who === 'hondl', 76);
   if (who === 'eend' || who === 'eendl') return farm('eend', x, y, 2.9, who === 'eendl', 42, GARDEN_ART); // Mijn tuintje's white duck: a grown duck, never taken for a chick beside the hen
   if (who === 'staandgraan') return art.wheatRow(x - 90, x + 70, y, y - 250); // the wheat that still stands at the field's end: the hen is mowing
-  if (who === 'hondbord') return farm('hond', x, y, 2.9, false, 76) + art.plate(x + 118, y - 78, 52); // the dog brings a plate
+  if (who === 'hondbord') return farm('hond', x, y, 2.9, false, 76) + art.plate(x + 104, y - 72, 52, false); // the dog brings a plate, in its mouth (no shadow: it is carried)
   if (who === 'bigraam') return art.pigAtWindow(x, y, 27); // the first little pig, safe inside, at the straw house's round window
   if (who === 'ovenvuur') return art.ovenGlow(x - 57, y - 90, 114, 90); // the oven's mouth (k-kitchen): a warm glow and the dough in it
   if (who === 'graanzak') return art.sack(x, y, 80);

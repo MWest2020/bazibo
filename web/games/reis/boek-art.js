@@ -645,9 +645,9 @@ export function bowl(x, y, s, soup = true) {
   return at(x, y, k, b);
 }
 /** A plate lying on (x, y) (a table), `s` wide, seen a little from above. */
-export function plate(x, y, s) {
+export function plate(x, y, s, lies = true) {
   const k = s / 100;
-  const b = shadow(0, 2, 46, 7) + `<ellipse cx="0" cy="-17" rx="46" ry="17" fill="#fffaf0" ${pen(k)}/><ellipse cx="0" cy="-18" rx="29" ry="9.5" fill="none" stroke="#8ccaf7" stroke-width="${r2(4 / k)}"/>`;
+  const b = (lies ? shadow(0, 2, 46, 7) : '') + `<ellipse cx="0" cy="-17" rx="46" ry="17" fill="#fffaf0" ${pen(k)}/><ellipse cx="0" cy="-18" rx="29" ry="9.5" fill="none" stroke="#8ccaf7" stroke-width="${r2(4 / k)}"/>`;
   return at(x, y, k, b);
 }
 /** A grain of wheat lying on (x, y), `s` wide. */
