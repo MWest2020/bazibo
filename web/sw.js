@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-2d8ba7c927';
+const VERSION = 'bubbels-599d5e4eee';
 const ASSETS = [
   './',
   'index.html',
@@ -815,10 +815,10 @@ const HASHES = {
   'games/reis/rules.js': 'd460788c4d14b4e6',
   'games/reis/stories.js': 'af593203fb3bbde4',
   'games/reis/strings.js': '51046fec965e9152',
-  'games/reis/boek-art.js': 'c4c0296660cb14f6',
-  'games/reis/boek.js': '88b3d12a035d2f9c',
-  'games/reis/boek-ui.js': '854a0d155aaccbdc',
-  'games/reis/strings-boek.js': '58f8d31ee0e698a7',
+  'games/reis/boek-art.js': '806d23b71e8a9f71',
+  'games/reis/boek.js': 'debedd65d9a54985',
+  'games/reis/boek-ui.js': '55151a5d94bcde54',
+  'games/reis/strings-boek.js': 'aa59166c2c22f67c',
   'games/reis/boek/b-climb.webp': 'dddad2796a9b9a1d',
   'games/reis/boek/b-clouds.webp': '58ab439b95e0ef6a',
   'games/reis/boek/b-cover.webp': '17606d0080cab7bc',
@@ -840,12 +840,12 @@ const HASHES = {
   'games/reis/boek/g-window.webp': '89f258fe369aee0c',
   'games/reis/boek/k-cover.webp': '068ce6791b14081d',
   'games/reis/boek/k-field.webp': 'bb04c3fd02b3f080',
-  'games/reis/boek/k-kitchen.webp': 'ab40cb9e8597bd7b',
+  'games/reis/boek/k-kitchen.webp': 'c83440a176765cb3',
   'games/reis/boek/k-mill.webp': 'e5785bff197bc840',
   'games/reis/boek/k-yard.webp': '78744a3223ed9235',
   'games/reis/boek/p-brick.webp': 'cbfbeca29ed786f5',
   'games/reis/boek/p-cover.webp': '227d72307e22e88b',
-  'games/reis/boek/p-inside.webp': '4266c758273f218e',
+  'games/reis/boek/p-inside.webp': '485ce17e861fd8cc',
   'games/reis/boek/p-road.webp': '4f49bea01a5b0bc7',
   'games/reis/boek/p-roof.webp': 'e5cf87ca5d457ca1',
   'games/reis/boek/p-sticks.webp': '558e30b4acbf81ef',

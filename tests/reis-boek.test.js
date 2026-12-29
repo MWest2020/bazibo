@@ -152,7 +152,7 @@ test('pure: the same seed, the same book', () => {
 
 // ---------- the polish round (28 Dec 2026): one place looks like one place, nothing drawn floats ----------
 
-const CAST = ['big', 'wolfblaast', 'pan', 'wolfpan', 'rodekip', 'rodekipl', 'kat', 'katl', 'hond', 'hondl', 'eend', 'eendl', 'graanzak', 'meelzak', 'tafelbrood', 'kommen', 'borden', 'moeder', 'moederl', 'moederschaar', 'wolfopen', 'wolfput', 'appels', 'puntsip', 'koopman', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
+const CAST = ['big', 'wolfblaast', 'pan', 'wolfpan', 'rodekip', 'rodekipl', 'kat', 'katl', 'hond', 'hondl', 'eend', 'eendl', 'graanzak', 'meelzak', 'tafelbrood', 'kommen', 'borden', 'hondbord', 'bigraam', 'ovenvuur', 'staandgraan', 'moeder', 'moederl', 'moederschaar', 'wolfopen', 'wolfput', 'appels', 'puntsip', 'koopman', 'geitje', 'wolf', 'wolfbinnen', 'wolfdik', 'wolfvol', 'wolfraam', 'wolfmeel', 'wolfslaap', 'wolfweg', 'wolfnat', 'wolfloert', 'plons', 'punt', 'puntklein', 'puntstaak', 'moederpunt', 'moederboos', 'moederraam', 'koe', 'kip', 'goudei', 'bonen', 'nest', 'reus', 'reusslaap', 'reuswakker'];
 
 test('everyone drawn on a page, a cover or an end page is someone the book can draw, standing inside the picture', () => {
   const src = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
@@ -227,6 +227,7 @@ test('places to hide: whoever hides looks out over a top edge or past a side, in
 
 test('the books\' own drawings: one outline (the pictures\' navy), no styles (the CSP), no ids but a clip, never NaN', () => {
   const drawn = {
+    pigAtWindow: art.pigAtWindow(500, 470, 27), ovenGlow: art.ovenGlow(113, 360, 114, 90),
     motherGoat: art.motherGoat(100, 600), kidGoat: art.kidGoat(100, 600, 80, true), wolf: art.wolf(100, 600, { white: true }), wolfAsleep: art.wolfAsleep(100, 600), wolfRun: art.wolfRun(100, 600, 0.5),
     wolfReach: art.wolf(100, 700, { flip: true, reach: [120, -260] }), bird: art.bird(100, 100, 60), birdSits: art.bird(100, 100, 60, { sits: true }), flower: art.flower(100, 500, 80, 1, 420), apple: art.apple(100, 100, 50), egg: art.egg(100, 100, 50),
     bean: art.bean(100, 100, 50, 2), coin: art.coin(100, 100, 50, '2'), hen: art.hen(100, 600), giantAsleep: art.giantAsleep(300, 600), giantAwake: art.giantAwake(300, 300), cloudBank: art.cloudBank(300, 300, { outline: true }),
@@ -441,8 +442,10 @@ test('the second shelf: one size for everyone (a little pig 104 as a kid of the 
   for (const pg of BOOKS.biggetjes) for (const tier of BOOK_TIERS) assert.notEqual(pg.q[tier].thing, 'big');
   // the farm's cat, dog and duckling as the farm games draw them
   const farm = readFileSync(new URL('../web/games/speelplek/farm-art.js', import.meta.url), 'utf8');
-  for (const a of ['kat', 'hond', 'eendje']) assert.match(farm, new RegExp(`^  ${a}: ${a}\\(\\),`, 'm'));
-  for (const a of ['kat', 'hond', 'eendje']) assert.ok(ui.includes(`farm('${a}', x, y,`), `castArt draws the farm's ${a}`);
+  for (const a of ['kat', 'hond']) assert.match(farm, new RegExp(`^  ${a}: ${a}\\(\\),`, 'm'));
+  for (const a of ['kat', 'hond']) assert.ok(ui.includes(`farm('${a}', x, y,`), `castArt draws the farm's ${a}`);
+  // the duck is Mijn tuintje's white duck (the first review: the farm's yellow duckling reads as a chick beside a hen)
+  assert.match(ui, /farm\('eend', x, y, 2\.9, who === 'eendl', 42, GARDEN_ART\)/);
 });
 
 test('the second shelf: the ruler measures the wolf on a ladder (a rung at every mark) and the wheat that grows (centimetres); Punt\'s stalk as it was', () => {
@@ -461,7 +464,7 @@ test('the second shelf: the ruler measures the wolf on a ladder (a rung at every
     // the wolf (190 high on this page, the house seen from farther away; 225 with his ears) stays inside the picture on the highest rung
     const [, y, , h] = l.box;
     assert.ok(y + h - l.at * (h / l.ticks) - 226 >= 0, `${tier} ${seed}: the wolf's ears leave the picture`);
-    assert.equal(l.unit, undefined);
+    assert.equal(l.unit, tier === 't1' ? undefined : 'cm', 'rungs for the youngest, centimetres from 6: a rung every 50 or 60 cm is a ladder');
   }
   assert.equal(BOOKS.bonen.find((p) => p.q.t1.kind === 'meten').climb, undefined);
   const T = allStrings();
@@ -475,7 +478,12 @@ test('the second shelf: a room\'s clock only goes on, also on the pages before, 
     const qs = makeBook({ book: id, tier, seed, lang: 'nl' });
     const times = qs.filter((q) => q.kind === 'klok').map((q) => faceTime(q.time)); // as the face shows it
     assert.ok(times.length >= 1 && times.length <= 2, `${id} ${tier}`);
-    if (times.length === 2) assert.ok(times[1] - times[0] >= 60 && times[1] - times[0] <= 300, `${id} ${tier} ${seed}: ${times} (the later page one to five hours later)`);
+    if (times.length === 2) assert.ok(times[1] - times[0] >= 30 && times[1] - times[0] <= 300, `${id} ${tier} ${seed}: ${times} (the later page later, at most five hours)`);
+    // a page that says when it is: the afternoon when the door is locked or the dough goes in, five or six o'clock at table
+    qs.forEach((q, n) => {
+      const at = BOOKS[id][n].clockAt;
+      if (at && q.kind === 'klok') assert.ok(faceTime(q.time) >= at[0] && faceTime(q.time) <= at[1], `${id} p${n + 1} ${tier} ${seed}: ${faceTime(q.time)} outside ${at}`);
+    });
   }
   // each book's clocks hang in one room, which has a wall clock of its own, big enough to read
   for (const [id, img] of [['biggetjes', 'p-inside'], ['rodekip', 'k-kitchen']]) {
@@ -517,7 +525,7 @@ test('the second shelf, the stories: nobody is caught or eaten, the hen asks fou
   // the words to make: plain a-z in Dutch and English, each with a picture of its own
   const ui = readFileSync(new URL('../web/games/reis/boek-ui.js', import.meta.url), 'utf8');
   const words = new Set(SHELF2.flatMap((id) => BOOKS[id].flatMap((pg) => BOOK_TIERS.map((tier) => pg.q[tier].word).filter(Boolean))));
-  assert.deepEqual([...words].sort(), ['brood', 'huis', 'huisje', 'meel', 'molen', 'pan', 'soep', 'staart', 'stro', 'tafel']);
+  assert.deepEqual([...words].sort(), ['brood', 'huis', 'huisje', 'oven', 'pan', 'soep', 'staart', 'stro', 'tafel', 'witmeel']);
   for (const w of words) {
     for (const l of SPELL_LANGS) assert.match(T[l][`reis.boek.word.${w}`], /^[a-z]{3,7}$/, `${l} ${w}`);
     assert.ok(typeof art.WORD_ART[w] === 'function' || new RegExp(`^    ${w}: \\(\\) =>`, 'm').test(ui), `no picture for the word ${w}`);

@@ -10,6 +10,7 @@ import { friend, countThingSvg } from './art.js';
 import { friendSvg } from '../aankleden/art.js';
 import * as art from './boek-art.js';
 import { FARM_ART } from '../speelplek/farm-art.js';
+import { GARDEN_ART } from '../tuintje/garden-art.js';
 import { phrase, sameFace } from '../klok/time.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
@@ -89,7 +90,7 @@ function mother(x, y, h, crop = false, cross = false) {
 // (x, y): the middle of the flower box's upper edge, which hides her from the shoulders down: the whole face is seen
 const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 54}" y="${y - 112}" width="108" height="112"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y - 14, 96, true, true)}</g>` + art.beansThrown(x + 60, y - 56);
 /** An animal of the farm games (speelplek/farm-art.js, drawn as it is there) with its feet on (x, y), `k` times its own size. */
-const farm = (id, x, y, k, left, shade) => art.shadow(x, y - 2, shade) + `<g transform="translate(${x} ${y}) scale(${left ? -k : k} ${k})">${FARM_ART[id]}</g>`;
+const farm = (id, x, y, k, left, shade, from = FARM_ART) => art.shadow(x, y - 2, shade) + `<g transform="translate(${x} ${y}) scale(${left ? -k : k} ${k})">${from[id]}</g>`;
 /** A character of the story with its feet on (x, y). One size each in a book: a kid 104, mother goat 270, the wolf
  *  about 250, Punt 190, Punt's mother 250, the cow 240 at the shoulder's height of a grown-up, the hen 90. */
 export function castArt(who, x, y) {
@@ -136,12 +137,16 @@ export function castArt(who, x, y) {
   if (who === 'rodekip' || who === 'rodekipl') return art.hen(x, y, 90, who.endsWith('l'), true);
   if (who === 'kat' || who === 'katl') return farm('kat', x, y, 2.6, who === 'katl', 62);
   if (who === 'hond' || who === 'hondl') return farm('hond', x, y, 2.9, who === 'hondl', 76);
-  if (who === 'eend' || who === 'eendl') return farm('eendje', x, y, 3.6, who === 'eendl', 40);
-  if (who === 'graanzak') return art.sack(x, y, 104);
-  if (who === 'meelzak') return art.sack(x, y, 104, true);
-  if (who === 'tafelbrood') return art.loaf(x, y, 92);
+  if (who === 'eend' || who === 'eendl') return farm('eend', x, y, 2.9, who === 'eendl', 42, GARDEN_ART); // Mijn tuintje's white duck: a grown duck, never taken for a chick beside the hen
+  if (who === 'staandgraan') return art.wheatRow(x - 90, x + 70, y, y - 190); // the wheat that still stands at the field's end: the hen is mowing
+  if (who === 'hondbord') return farm('hond', x, y, 2.9, false, 76) + art.plate(x + 118, y - 78, 52); // the dog brings a plate
+  if (who === 'bigraam') return art.pigAtWindow(x, y, 27); // the first little pig, safe inside, at the straw house's round window
+  if (who === 'ovenvuur') return art.ovenGlow(x - 57, y - 90, 114, 90); // the oven's mouth (k-kitchen): a warm glow and the dough in it
+  if (who === 'graanzak') return art.sack(x, y, 80);
+  if (who === 'meelzak') return art.sack(x, y, 80, true);
+  if (who === 'tafelbrood') return art.loaf(x, y, 64);
   if (who === 'kommen') return [-68, 0, 68].map((dx) => art.bowl(x + dx, y, 56)).join(''); // three bowls of soup on the table, one for each little pig
-  if (who === 'borden') return [-142, -86, 86, 142].map((dx) => art.plate(x + dx, y, 52)).join(''); // four plates on the table: the hen, the cat, the dog and the duck
+  if (who === 'borden') return [-136, -80, 80, 136].map((dx) => art.plate(x + dx, y, 52)).join(''); // four plates on the table: the hen, the cat, the dog and the duck
   return '';
 }
 const castOf = (list) =>
