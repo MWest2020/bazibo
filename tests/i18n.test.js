@@ -57,10 +57,12 @@ import '../web/games/puntjes/strings.js';
 import { SHAPE_IDS as PUNTJES_SHAPES, SET_IDS as PUNTJES_SETS } from '../web/games/puntjes/pictures.js';
 import { pageOf as puntjesPage, partKey as puntjesPart } from '../web/games/puntjes/rules.js';
 import '../web/games/schuif/strings.js';
+import '../web/games/stapeltjes/strings.js';
 import '../web/games/verschillen/strings.js';
 import { AGE_IDS as VERSCHILLEN_AGES } from '../web/games/verschillen/rules.js';
 import { THING_NAMES as VERSCHILLEN_THINGS } from '../web/games/verschillen/strings.js';
 import { AGE_IDS as SCHUIF_AGES } from '../web/games/schuif/rules.js';
+import { AGES as ST_AGES, AGE_IDS as ST_AGE_IDS } from '../web/games/stapeltjes/rules.js';
 import '../web/games/elastiek/strings.js';
 import { AGE_IDS as TREINTJE_AGES } from '../web/games/treintje/generate.js';
 import '../web/games/blokken/strings.js';
@@ -281,6 +283,15 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['open', 'closed', 'lid', 'noLid', 'flower', 'noFlower', 'waves']) used.add(`verschillen.aria.state.${k}`);
   for (const k of ['bigger', 'smaller', 'turned', 'dark']) used.add(`verschillen.aria.change.${k}`);
   for (const k of VERSCHILLEN_THINGS) used.add(`verschillen.aria.thing.${k}`);
+  // Stapeltjes: built as t(`stapeltjes.age.${a}`), t(`stapeltjes.sub.${a}`), t(`stapeltjes.layout.${id}`), t(`stapeltjes.how.${how}`), t(`stapeltjes.win${n}`), the line's keys
+  for (const id of ST_AGE_IDS) {
+    used.add(`stapeltjes.age.${id}`).add(`stapeltjes.sub.${id}`);
+    for (const l of ST_AGES[id].layouts) used.add(`stapeltjes.layout.${l.id}`);
+  }
+  for (const k of ['a3', 'a6']) used.add(`stapeltjes.how.${k}`);
+  for (const n of [1, 2, 3]) used.add(`stapeltjes.win${n}`);
+  for (const k of ['tile.stuckTop', 'tile.stuckSides']) used.add(`stapeltjes.${k}`);
+  for (const k of ['lead', 'leadPicked', 'leadPickedStuck', 'leadPickedCovered', 'leadStuckTop', 'leadStuckSides', 'leadTaken', 'leadHint', 'leadHintPicked', 'leadShuffle', 'leadWon']) used.add(`stapeltjes.${k}`);
   // Schuifpuzzel: built as t(`schuif.age.${age}`), t(`schuif.sub.${age}`), t(`schuif.how.${how}`), t(`schuif.win${n}`), the line's keys
   for (const id of SCHUIF_AGES) used.add(`schuif.age.${id}`).add(`schuif.sub.${id}`);
   for (const k of ['a3', 'a6']) used.add(`schuif.how.${k}`);

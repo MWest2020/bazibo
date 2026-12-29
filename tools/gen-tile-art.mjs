@@ -15,6 +15,7 @@ import { tokenSvg } from '../web/games/vier/art.js';
 import { tileSvg as memory } from '../web/games/memory/art.js';
 import { tileSvg as legpuzzel } from '../web/games/legpuzzel/art.js';
 import { tileSvg as schuif } from '../web/games/schuif/art.js';
+import { tileSvg as stapeltjes } from '../web/games/stapeltjes/art.js';
 import { tileSvg as verschillen } from '../web/games/verschillen/art.js';
 import { tileSvg as dammen } from '../web/games/dammen/art.js';
 import { tileSvg as baghchal } from '../web/games/baghchal/art.js';
@@ -115,6 +116,7 @@ function drawTilePictures() {
     memory: memory(),
     legpuzzel: legpuzzel(),
     schuif: schuif(),
+    stapeltjes: stapeltjes(),
     verschillen: verschillen(),
     dammen: dammen(),
     baghchal: baghchal(),

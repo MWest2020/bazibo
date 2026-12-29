@@ -96,6 +96,7 @@
   <link rel="modulepreload" href="games/picturedoku/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dogudoku/art.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schuif/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/stapeltjes/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verschillen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verhalen/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verstop/meta.js" fetchpriority="low">
@@ -220,6 +221,7 @@
   <link rel="modulepreload" href="games/memory/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/legpuzzel/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schuif/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/stapeltjes/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/verschillen/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/vier/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/dammen/strings.js" fetchpriority="low">
@@ -294,6 +296,7 @@
   <link rel="stylesheet" href="games/memory/memory.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/legpuzzel/legpuzzel.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/schuif/schuif.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/stapeltjes/stapeltjes.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/verschillen/verschillen.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/vier/vier.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/dammen/dammen.css" media="print" data-app-styles>
@@ -728,6 +731,43 @@
           <div id="legpuzzel-world" class="puzzel-world"><div id="legpuzzel-board" class="puzzel-board"></div></div>
         </div>
         <p id="legpuzzel-status" class="puzzel-status" aria-live="polite"></p>
+      </div>
+    </section>
+
+    <!-- Stapeltjes: choose an age, then a stack (an endless stream of deals) -->
+    <section id="screen-stapeltjes-menu" class="screen" data-i18n-aria="games.stapeltjes" aria-label="Stapeltjes">
+      <header class="bar">
+        <button id="stapeltjes-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="stapeltjes.menu">Stapeltjes</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="stapeltjes-menu" class="menu"></div></div>
+    </section>
+
+    <!-- Stapeltjes: take away pairs of free tiles with the same picture until the table is empty (no timer) -->
+    <section id="screen-stapeltjes" class="screen" data-i18n-aria="games.stapeltjes" aria-label="Stapeltjes">
+      <header class="bar dogu-hud st-hud">
+        <button id="stapeltjes-back" class="btn icon" type="button" data-i18n-aria="stapeltjes.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="st-sub" class="hud-level"></div>
+          <div id="st-title" class="dogu-title"></div>
+        </div>
+        <button id="stapeltjes-new" class="btn icon" type="button" data-i18n-aria="stapeltjes.newBtn" aria-label="Nieuwe stapel">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </header>
+      <div id="st-stage">
+        <p id="st-status" class="st-status"></p>
+        <p id="st-say" class="sr-only" aria-live="polite"></p>
+        <div id="st-boardbox"><div id="st-board" role="group" data-i18n-aria="stapeltjes.board" aria-label="De tegels op tafel"></div></div>
+        <div class="st-tools">
+          <p id="st-left" class="st-left"></p>
+          <button id="st-hint" class="btn secondary" type="button" data-i18n-aria="stapeltjes.hint" aria-label="Hulp"></button>
+        </div>
       </div>
     </section>
 
