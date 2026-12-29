@@ -234,7 +234,7 @@ test('the books\' own drawings: one outline (the pictures\' navy), no styles (th
     wolfFat: art.wolf(100, 600, { fat: true }), wolfFull: art.wolfAsleep(100, 600, 1, true), wolfWet: art.wolfRun(100, 600, 0.5, true, true), scissors: art.motherGoat(100, 600, { scissors: true }), splash: art.splash(100, 600), lettuce: art.lettuce(100, 600, 60), stalkLeaf: art.stalkLeaf(100, 600), giantUp: art.giantUp(300, 600), nest: art.nest(300, 600), beanHeap: art.beanHeap(300, 600), beansThrown: art.beansThrown(200, 300),
     // the second shelf
     pig: art.pig(100, 600, 104, true, 2), redHen: art.hen(100, 600, 90, false, true), wolfOuch: art.wolf(100, 600, { ouch: true, up: true }), peekCat: art.peeker('kat', 300, 300, { size: 0.45 }), stick: art.stick(100, 600, 80, 1), brick: art.brick(100, 600, 70), strawWisp: art.strawWisp(100, 100, 60, 3),
-    carrot: art.carrot(100, 500, 70), onion: art.onion(100, 500, 60), bowl: art.bowl(100, 500, 70), plate: art.plate(100, 500, 70), grain: art.grain(100, 600, 50, 2), sheaf: art.sheaf(100, 600, 90), wheatRow: art.wheatRow(100, 700, 640, 300), wheatLow: art.wheatRow(100, 700, 640, 560), sack: art.sack(100, 600, 90), flour: art.sack(100, 600, 90, true),
+    log: art.log(100, 600, 70), bowl: art.bowl(100, 500, 70), plate: art.plate(100, 500, 70), grain: art.grain(100, 600, 50, 2), sheaf: art.sheaf(100, 600, 90), wheatRow: art.wheatRow(100, 700, 640, 300), wheatLow: art.wheatRow(100, 700, 640, 560), sack: art.sack(100, 600, 90), flour: art.sack(100, 600, 90, true),
     loaf: art.loaf(100, 500, 80), bun: art.bun(100, 500, 60), soupPot: art.soupPot(200, 660), wolfInPot: art.soupPot(200, 660, { inside: art.wolf(200, 648, { k: 0.9, ouch: true }), splash: true }), ladder: art.ladder(700, 690, 650, 160, [590, 490, 390]), blow: art.blow(300, 400, 1), ...Object.fromEntries(Object.entries(art.WORD_ART).map(([w, f]) => [`word ${w}`, f()])),
     wallClock: art.wallClock(300, 300, 100, 195), bare: art.wallClock(300, 300, 30, 600, { bare: true }), clockFace: art.clockFace(90), wolfFace: art.wolfFace(), giantFace: art.giantFace(),
   };
@@ -434,17 +434,11 @@ test('the second shelf: one size for everyone (a little pig 104 as a kid of the 
   assert.match(ui, /if \(who === 'kip'\) return art\.hen\(x, y, 90\);/, 'the hen of the beanstalk stays golden');
   assert.ok(art.hen(0, 0, 90).includes('#f9d58d') && !art.hen(0, 0, 90).includes('#e2694b'));
   assert.ok(art.hen(0, 0, 90, false, true).includes('#e2694b') && !art.hen(0, 0, 90, false, true).includes('#f9d58d'));
-  assert.equal(SIZE_CAP.big, 104);
   assert.ok(PEEK_SIZE.kat >= 0.4 && PEEK_SIZE.kat <= 0.5 && PEEK_SIZE.wolf === 1);
   // the wolf: the goats' own, at the size of the goats' book (0.9), also where the wolf sits in the soup
   for (const who of ['wolfblaast', 'wolfpan']) assert.match(ui, new RegExp(`who === '${who}'\\)[^\\n]*art\\.wolf\\([^\\n]*k: 0\\.9`), who);
-  // counted pigs (the last page, 8-10) are the three pigs at 104, never more or fewer than three
-  for (let seed = 1; seed <= 100; seed++) {
-    const q = makeBook({ book: 'biggetjes', tier: 't3', seed, lang: 'nl' }).at(-1);
-    assert.equal(q.kind, 'keer');
-    assert.equal(q.shown, 3);
-    assert.ok(q.size >= 100 && q.size <= 104, `pigs of ${q.size}`);
-  }
+  // the three pigs are never counted (always three): no page asks how many pigs there are
+  for (const pg of BOOKS.biggetjes) for (const tier of BOOK_TIERS) assert.notEqual(pg.q[tier].thing, 'big');
   // the farm's cat, dog and duckling as the farm games draw them
   const farm = readFileSync(new URL('../web/games/speelplek/farm-art.js', import.meta.url), 'utf8');
   for (const a of ['kat', 'hond', 'eendje']) assert.match(farm, new RegExp(`^  ${a}: ${a}\\(\\),`, 'm'));
@@ -454,7 +448,7 @@ test('the second shelf: one size for everyone (a little pig 104 as a kid of the 
 test('the second shelf: the ruler measures the wolf on a ladder (a rung at every mark) and the wheat that grows (centimetres); Punt\'s stalk as it was', () => {
   const pg = BOOKS.biggetjes.find((p) => p.climb === 'ladder');
   assert.equal(pg.img, 'p-roof');
-  assert.ok(Array.isArray(pg.ladder) && pg.ladder.length === 2);
+  assert.ok(Array.isArray(pg.ladder) && pg.ladder.length === 3 && pg.ladder[2] < pg.q.t1.box[1], 'the ladder reaches above the highest mark');
   const field = BOOKS.rodekip.find((p) => p.climb === 'graan');
   assert.equal(field.img, 'k-field');
   assert.equal(field.q.t1.unit, undefined);
@@ -464,9 +458,9 @@ test('the second shelf: the ruler measures the wolf on a ladder (a rung at every
     const w = makeBook({ book: 'rodekip', tier, seed, lang: 'nl' })[BOOKS.rodekip.indexOf(field)];
     assert.equal(w.unit, tier === 't1' ? undefined : 'cm');
     const l = makeBook({ book: 'biggetjes', tier, seed, lang: 'nl' })[BOOKS.biggetjes.indexOf(pg)];
-    // the wolf (140 high on this page, the house far away) stays inside the picture on the highest rung
+    // the wolf (190 high on this page, the house seen from farther away; 225 with his ears) stays inside the picture on the highest rung
     const [, y, , h] = l.box;
-    assert.ok(y + h - l.at * (h / l.ticks) - 170 >= 0, `${tier} ${seed}: the wolf's ears leave the picture`);
+    assert.ok(y + h - l.at * (h / l.ticks) - 226 >= 0, `${tier} ${seed}: the wolf's ears leave the picture`);
     assert.equal(l.unit, undefined);
   }
   assert.equal(BOOKS.bonen.find((p) => p.q.t1.kind === 'meten').climb, undefined);

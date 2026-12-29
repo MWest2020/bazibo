@@ -19,6 +19,8 @@ const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const TURN_MS = 450;
+/** The wolf on the ladder: the brick house of that page (p-roof) is 0.76 of the house on the other pages, the wolf 0.76 of his 0.9. */
+const LADDER_WOLF = 0.68;
 const INK = `stroke="${art.INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 
 /** An svg string drawn centred on (x, y) at `size` units wide (its own viewBox kept). */
@@ -37,12 +39,10 @@ function thingArt(thing, x, y, size, i = 0, pg = {}) {
   if (thing === 'boon') return art.bean(x, foot, size * 0.84, i);
   if (thing === 'sla') return art.lettuce(x, foot, size * 0.92);
   // the second shelf ('reis-boek-2')
-  if (thing === 'big') return art.pig(x, foot, size, i % 3 === 1, i);
   if (thing === 'tak') return art.stick(x, foot, size * 0.94, i);
   if (thing === 'steen') return art.brick(x, foot, size * 0.9);
   if (thing === 'strootje') return art.strawWisp(x, y, size * 0.84, i);
-  if (thing === 'wortel') return art.carrot(x, foot, size * 0.92);
-  if (thing === 'ui') return art.onion(x, foot, size * 0.8);
+  if (thing === 'blok') return art.log(x, foot, size * 0.92);
   if (thing === 'kom') return art.bowl(x, foot, size * 0.9);
   if (thing === 'bord') return art.plate(x, foot, size * 0.94);
   if (thing === 'korrel') return art.grain(x, foot, size * 0.9, i);
@@ -131,7 +131,7 @@ export function castArt(who, x, y) {
   if (/^big\d$/.test(who)) return art.pig(x, y, 104, Number(who.slice(3)) % 2 === 1, Number(who.slice(3))); // big0, big1, big2: each its own colour, 104 high as a kid of the goats
   if (who === 'wolfblaast') return art.wolf(x, y, { k: 0.9, flip: true }) + art.blow(x + 112, y - 198, 1); // the wolf blows: his breath goes to the right
   if (who === 'pan') return art.soupPot(x, y); // the big soup pot on the fire
-  if (who === 'wolfpan') return art.soupPot(x, y, { inside: art.wolf(x, y - 12, { k: 0.9, ouch: true, up: true }), splash: true }); // "Plons! Au, warm!": the same wolf, sitting in the soup
+  if (who === 'wolfpan') return art.soupPot(x, y, { inside: art.wolf(x, y + 30, { k: 0.9, ouch: true, up: true, ground: false }), splash: true }); // "Plons! Au, warm!": the same wolf at the same size, sitting in the soup up to the chest (the pot's front wall over the rest)
   // ----- De kleine rode kip: the hen in red, the farm games' cat, dog and duckling (a trailing l: looking left) -----
   if (who === 'rodekip' || who === 'rodekipl') return art.hen(x, y, 90, who.endsWith('l'), true);
   if (who === 'kat' || who === 'katl') return farm('kat', x, y, 2.6, who === 'katl', 62);
@@ -139,9 +139,9 @@ export function castArt(who, x, y) {
   if (who === 'eend' || who === 'eendl') return farm('eendje', x, y, 3.6, who === 'eendl', 40);
   if (who === 'graanzak') return art.sack(x, y, 104);
   if (who === 'meelzak') return art.sack(x, y, 104, true);
-  if (who === 'tafelbrood') return art.loaf(x, y, 120);
-  if (who === 'kommen') return [-100, 0, 100].map((dx) => art.bowl(x + dx, y, 66)).join(''); // three bowls of soup on the table, one for each little pig
-  if (who === 'borden') return [-105, -35, 35, 105].map((dx) => art.plate(x + dx, y, 62)).join(''); // four plates on the table: the hen, the cat, the dog and the duck
+  if (who === 'tafelbrood') return art.loaf(x, y, 92);
+  if (who === 'kommen') return [-68, 0, 68].map((dx) => art.bowl(x + dx, y, 56)).join(''); // three bowls of soup on the table, one for each little pig
+  if (who === 'borden') return [-142, -86, 86, 142].map((dx) => art.plate(x + dx, y, 52)).join(''); // four plates on the table: the hen, the cat, the dog and the duck
   return '';
 }
 const castOf = (list) =>
@@ -244,12 +244,11 @@ export function createBoek(shell, { onLeave, locked, offer, shown = () => true }
       let from = 450; // where the dotted line to the measuring pole starts
       if (pg.climb === 'ladder') {
         // the wolf on a ladder against the house (De drie biggetjes): a rung at every mark, the wolf's feet on the rung asked
-        const [x0, x1] = pg.ladder;
-        const top = y - 26;
+        const [x0, x1, top] = pg.ladder;
         const xa = (yy) => x0 + ((x1 - x0) * (y + h - yy)) / (y + h - top);
-        s += art.ladder(x0, y + h, x1, top, Array.from({ length: q.ticks }, (_, k) => y + h - (k + 1) * step));
-        s += art.wolf(xa(at), at + 3, { k: 0.5, up: true }); // far away: the whole house fits the picture, so the wolf is small here
-        from = xa(at) + 58;
+        s += art.ladder(x0, y + h, x1, top, Array.from({ length: q.ticks }, (_, k) => y + h - (k + 1) * step).filter((yy) => yy > top + 8));
+        s += art.wolf(xa(at), at + 3, { k: LADDER_WOLF, up: true, ground: false }); // the house is seen from farther away here (its door three quarters as high), and so is the wolf
+        from = xa(at) + 78;
       } else if (pg.climb === 'graan') {
         // the wheat that grows (De kleine rode kip): a row of stalks in the earth, the ears at the mark asked
         s = art.wheatRow(pg.wheat[0], pg.wheat[1], y + h, at) + s;

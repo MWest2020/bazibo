@@ -144,14 +144,14 @@ const VEST = '#7a6cdc';
  * feet on (x, y), about 280 high, looking left. `white`: one paw held up, white with flour. `reach`: [dx, dy] from
  * his feet to where his paw rests (the window sill): the arm goes there.
  */
-export function wolf(x, y, { white = false, reach = null, fat = false, k = 1, flip = false, ouch = false, up = false } = {}) {
+export function wolf(x, y, { white = false, reach = null, fat = false, k = 1, flip = false, ouch = false, up = false, ground = true } = {}) {
   const torso = 'M-46 -72Q-58 -150 -26 -182H26Q56 -150 46 -72Q0 -58 -46 -72Z';
   const foot = (fx) => `<path d="M${fx - 22} -16h34q8 0 8 8t-8 8h-36q-8 0 -8 -8t10 -8z" fill="${GREY}" ${pen(k)}/>`;
   if (reach && flip) reach = [-reach[0], reach[1]]; // drawn mirrored: the paw still lands where it was asked
   const far = reach ? `M-30 -160Q${r2(reach[0] * 0.45 - 10)} ${r2(reach[1] * 0.55 - 70)} ${reach[0]} ${reach[1] - 6}` : white || up ? 'M-34 -158Q-86 -150 -96 -196' : 'M-36 -158Q-62 -128 -52 -98';
   const tip = reach ? [reach[0], reach[1] - 10] : white || up ? [-97, -202] : [-51, -92];
   const b =
-    shadow(6, 0, 86) +
+    (ground ? shadow(6, 0, 86) : '') + // no shadow where he stands on a rung or sits in the soup
     `<path d="M30 -64Q100 -58 112 -134Q84 -124 72 -106Q58 -92 32 -96Z" fill="${GREY}" ${pen(k)}/><path d="M94 -98Q106 -112 111 -132Q88 -124 78 -110Q90 -108 94 -98Z" fill="${GREY_LIGHT}"/>` +
     `<path d="M-34 -76h28l-3 62h-22zM8 -76h28l-3 62h-22z" fill="${GREY}" ${pen(k)}/>` + foot(-18) + foot(24) +
     `<path d="${torso}" fill="${GREY}" ${pen(k)}/>` +
@@ -607,20 +607,22 @@ export function brick(x, y, s) {
 /** A wisp of straw in the wind, its middle on (x, y), `s` wide: blown along, with the wind's line behind it. */
 export function strawWisp(x, y, s, n = 0) {
   const k = s / 100;
-  const ds = ['M-34 8Q-4 -4 36 -14', 'M-36 -6Q-6 -6 34 6', 'M-30 16Q0 14 30 20'];
-  const b = `<path d="M-50 30q-14 2 -22 -6" fill="none" ${thin(k)} opacity="0.55"/><g transform="rotate(${[-14, 10, -4, 18][n % 4]})">` + limbPath(k, ds[0], 7, STRAW_DARK) + limbPath(k, ds[2], 7, STRAW_DARK) + limbPath(k, ds[1], 7, STRAW) + `</g>`;
+  // three blades side by side: first all their ink, then the gold over it, so the wisp is one golden tuft with fine lines
+  const ds = ['M-36 -15Q0 -23 38 -19', 'M-42 2Q0 -5 42 3', 'M-34 19Q0 14 36 23'];
+  const ink = ds.map((d) => `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(13 + (2 * LINE) / k)}" stroke-linecap="round"/>`).join('');
+  const gold = ds.map((d, i) => `<path d="${d}" fill="none" stroke="${i === 1 ? STRAW : STRAW_DARK}" stroke-width="13" stroke-linecap="round"/>`).join('');
+  const b = `<path d="M-58 34q-16 2 -24 -8M-66 -20q-12 -2 -16 -12" fill="none" ${thin(k)} opacity="0.5"/><g transform="rotate(${[-14, 10, -4, 18][n % 4]})">${ink}${gold}</g>`;
   return at(x, y, k, b);
 }
-/** A carrot lying on (x, y) (a table), `s` wide. */
-export function carrot(x, y, s) {
+/** A block of firewood lying on (x, y), `s` wide: a short log, its sawn end to the right. */
+export function log(x, y, s) {
   const k = s / 100;
-  const b = shadow(0, -1, 44, 7) + `<path d="M22 -22q10 -16 24 -14q-2 8 -12 12q14 -2 14 8q-12 6 -24 0z" fill="#6dbb62" ${pen(k)}/><path d="M-46 -12Q-10 -40 22 -32Q34 -22 24 -8Q-6 -2 -46 -12Z" fill="#f08a3d" ${pen(k)}/><path d="M-14 -24v8M4 -28v7" fill="none" stroke="#c9601f" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>`;
-  return at(x, y, k, b);
-}
-/** An onion standing on (x, y), `s` high. */
-export function onion(x, y, s) {
-  const k = s / 100;
-  const b = shadow(0, -1, 34, 7) + `<path d="M-4 -70q-2 -16 6 -24q6 10 4 24z" fill="#8fd07f" ${pen(k)}/><path d="M0 -76Q36 -62 36 -30Q34 0 0 0Q-34 0 -36 -30Q-36 -62 0 -76Z" fill="#f6dd9a" ${pen(k)}/><path d="M0 -70Q14 -40 4 -4M0 -70Q-14 -40 -6 -4" fill="none" stroke="#d9b45a" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>`;
+  const b =
+    shadow(0, -1, 46, 7) +
+    `<path d="M-34 -44H30Q46 -44 46 -22Q46 0 30 0H-34Q-46 0 -46 -22Q-46 -44 -34 -44Z" fill="#b9824f" ${pen(k)}/>` +
+    `<path d="M-38 -10Q0 -4 30 -8Q24 -2 18 0H-34Q-40 -2 -38 -10Z" fill="#a06e48"/>` +
+    `<ellipse cx="30" cy="-22" rx="15" ry="22" fill="#f1d6a8" ${pen(k)}/><ellipse cx="30" cy="-22" rx="6.5" ry="10" fill="none" stroke="#c98a5a" stroke-width="${r2(3 / k)}"/>` +
+    `<path d="M-28 -32h22M-20 -18h18" fill="none" stroke="#8a5a3c" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>`;
   return at(x, y, k, b);
 }
 /** A bowl standing on (x, y) (a table), `s` wide, seen a little from above; `soup`: full of soup. */
@@ -645,18 +647,6 @@ export function grain(x, y, s, n = 0) {
   const b = shadow(0, -1, 40, 7) + `<g transform="rotate(${[-10, 8, -4, 12][n % 4]} 0 -26)"><path d="M-44 -26Q-20 -56 20 -50Q44 -40 46 -26Q40 -4 8 0Q-28 0 -44 -26Z" fill="#e9b43f" ${pen(k)}/><path d="M-30 -26Q4 -34 36 -26" fill="none" stroke="#b97f0a" stroke-width="${r2(3.4 / k)}" stroke-linecap="round"/><path d="M-22 -38q10 -8 22 -8" fill="none" stroke="#ffffff" stroke-width="${r2(5 / k)}" stroke-linecap="round" opacity="0.7"/></g>`;
   return at(x, y, k, b);
 }
-/** One stalk of wheat growing from (0, 0) up to `-len`, the ear at its top, a leaf halfway; `ripe`: golden (else green). */
-const wheatStalk = (k, len, lean = 0, ripe = true) => {
-  const top = -len;
-  const [stem, ear, vein] = ripe ? [STRAW_DARK, '#e9b43f', '#b97f0a'] : ['#6dbb62', '#a8d96f', '#5f8f3a'];
-  const d = `M0 0Q${r2(lean * 0.3)} ${r2(top * 0.5)} ${lean} ${r2(top + 30)}`;
-  const side = lean >= 0 ? 1 : -1;
-  return (
-    `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(10 / k)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="${r2(4.4 / k)}" stroke-linecap="round"/>` +
-    (len > 90 ? `<path d="M${r2(lean * 0.2)} ${r2(top * 0.42)}q${side * 22} -8 ${side * 30} -34q${-side * 20} 6 ${-side * 30} 34z" fill="${stem}" ${thin(k)}/>` : '') +
-    `<path d="M${lean} ${top}q-12 15 -8 36q8 7 16 0q4 -21 -8 -36z" fill="${ear}" ${pen(k)}/><path d="M${lean} ${top + 9}v23M${lean} ${top + 16}l-5 -6M${lean} ${top + 16}l5 -6M${lean} ${top + 25}l-5 -6M${lean} ${top + 25}l5 -6" fill="none" stroke="${vein}" stroke-width="${r2(2.4 / k)}" stroke-linecap="round"/>`
-  );
-};
 /** A sheaf of wheat standing on (x, y), `s` high: cut stalks bound with a band. */
 export function sheaf(x, y, s) {
   const k = s / 100;
@@ -667,19 +657,32 @@ export function sheaf(x, y, s) {
     `<path d="M-12 -56Q0 -48 12 -56L12 -46Q0 -38 -12 -46Z" fill="#d9663f" ${pen(k)}/>`;
   return at(x, y, k, b);
 }
-/** The wheat of the field as it grows: a row of stalks from `x0` to `x1`, standing in the earth at `ground`, their
- *  ears up at `top` (the ruler's mark): green while it is low (under `ripeAt` high), golden when it is high. */
+/** An ear of wheat on its stem: the stem from (0, 0) up `len`, the ear above it; `ripe`: golden (else green). */
+const wheatEar = (len, lean, ripe) => {
+  const [stem, ear, vein] = ripe ? [STRAW_DARK, '#e9b43f', '#b97f0a'] : ['#6dbb62', '#a8d96f', '#5f8f3a'];
+  const d = `M0 0Q${r2(lean * 0.4)} ${r2(-len * 0.5)} ${lean} ${-len}`;
+  return (
+    `<path d="${d}" fill="none" stroke="${INK}" stroke-width="${r2(6 + 2 * 3)}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${stem}" stroke-width="6" stroke-linecap="round"/>` +
+    `<path d="M${lean} ${-len - 40}q-13 16 -9 38q9 8 18 0q4 -22 -9 -38z" fill="${ear}" ${pen(1)}/><path d="M${lean} ${-len - 30}v24M${lean} ${-len - 22}l-5 -6M${lean} ${-len - 22}l5 -6M${lean} ${-len - 12}l-5 -6M${lean} ${-len - 12}l5 -6" fill="none" stroke="${vein}" stroke-width="2.4" stroke-linecap="round"/>`
+  );
+};
+/** The wheat of the field as it grows, from `x0` to `x1`, standing in the earth at `ground`: one flat field of stalks
+ *  (a plain colour without an outline, as the grass and the earth are) with its ears above it; the highest ear, at the
+ *  end beside the measuring pole, stands exactly at `top` (the ruler's mark). Green while it is low (under `ripeAt`
+ *  high), golden when it is high. */
 export function wheatRow(x0, x1, ground, top, ripeAt = 170) {
-  const len = Math.max(50, ground - top);
+  const len = Math.max(70, ground - top);
   const ripe = len >= ripeAt;
-  const n = Math.max(2, Math.round((x1 - x0) / 32));
-  let s = '';
-  for (let i = 0; i < n; i++) {
-    const x = x0 + ((x1 - x0) * i) / (n - 1);
-    s += `<g transform="translate(${r2(x)} ${ground})">${wheatStalk(1, len - [16, 30, 8, 24][i % 4], [6, -5, 3, -7][i % 4], ripe)}</g>`;
-  }
-  // the tallest ear, at the end beside the measuring pole, stands exactly at `top`
-  return s + `<g transform="translate(${r2(x1 + 22)} ${ground})">${wheatStalk(1, len, 0, ripe)}</g>`;
+  const [field, line] = ripe ? [STRAW, STRAW_DARK] : ['#a8d96f', '#86bf55'];
+  const edge = ground - len + 62; // the field's upper edge: the stems of the ears come out of it
+  const n = Math.max(3, Math.round((x1 - x0) / 46));
+  const step = (x1 - x0) / (n - 1);
+  let wave = `M${x0 - 22} ${ground}V${edge + 8}`;
+  for (let i = 0; i < n; i++) wave += `Q${r2(x0 + step * i - 22 + step / 2)} ${edge - 30} ${r2(x0 + step * (i + 1) - 22)} ${edge + 8}`;
+  let s = `<path d="${wave}V${ground}Z" fill="${field}"/>`;
+  for (let i = 0; i <= n * 2; i++) s += `<path d="M${r2(x0 - 10 + (step / 2) * i)} ${ground - 4}V${edge + 12}" fill="none" stroke="${line}" stroke-width="4" stroke-linecap="round"/>`;
+  for (let i = 0; i < n; i++) s += `<g transform="translate(${r2(x0 + step * i)} ${edge + 4})">${wheatEar(22 - [14, 0, 20, 8][i % 4], [5, -5, 3, -6][i % 4], ripe)}</g>`;
+  return s + `<g transform="translate(${r2(x1 + 22)} ${edge + 4})">${wheatEar(22, 0, ripe)}</g>`; // 62 - 4 - 22 - 40 + 4: its tip at `top`
 }
 /** A sack standing on (x, y), `s` high: tied at the top, an ear of wheat on it. */
 export function sack(x, y, s, flour = false) {
