@@ -34,7 +34,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Dieren voeren / Feed the Animals](docs/games/voeren.md) | Learning | 3-7 | Which food for this animal, who eats this, then count the food into the trough. |
 | [Boerderijgeluiden / Farm Sounds](docs/games/geluiden.md) | Learning | 3-5 | Which animal do you hear? Real recordings of real animals (CC0); with the sound off, its shadow. |
 | [Eieren rapen / Collect the Eggs](docs/games/eieren.md) | Learning | 3-5 | Eggs into the basket with the same colour and pattern, then count eggs into a basket. |
-| [Verhaalreis / Story Trip](docs/games/reis.md) | Learning | 3-10 | Every right answer takes the little train, the car or Punt one step further in a story: counting, colours, shapes, sums to 20, tables, the clock (on acceptance first). |
+| [Verhaalreis / Story Trip](docs/games/reis.md) | Bookshelf | 3-10 | Picture books with a question about every page's picture: De wolf en de zeven geitjes and Punt en de bonenstaak (count, the clock, seek and find, letters and words, coins, a ruler). |
 | [Moestuin / Vegetable Garden](docs/games/moestuin.md) | Learning | 4-7 | Sow, water and harvest in the right order; then a vegetable's pictures from seed to harvest. |
 | [Winkeltje / Little Shop](docs/games/winkel.md) | Learning | 3-10 | Pay with euro coins and notes, later with cents and change. |
 | [Kleurenkermis / Colour Fair](docs/games/kermis.md) | Learning | 3-10 | Does the colour match? Calm by default, or as a race on one tablet. |

@@ -276,7 +276,7 @@ async function screenCheck() {
     }
   }
   for (const re of missing) problems.push(`${re} is not on the home screen`);
-  const gear = await seek(UI.settings, 12, false);
+  const gear = await seek(UI.settings, 20, false); // back up from wherever the last game was found (the home screen is one tile longer with every live game: 68 on 29 Dec 2026)
   if (!gear) return problems.push('no Settings button on the home screen');
   await tap(gear);
   seen.length = 0;
