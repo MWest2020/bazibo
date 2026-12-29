@@ -722,7 +722,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Roadmap line hidden. Smoke parts `moestuin_flow` and `trekker_flow` (each off and on).
   `'test'` since 29 Dec 2026 (Mark in chat, 29 Dec 2026: "mahjong voor cortibo? en misschien een makkelijkere versie voor
   bazibo?"): `'stapeltjes'`, the game Stapeltjes / Tile Stacks in Puzzels (after Paartjes; the old tile patience made small:
-  picture tiles in one layer for 3-5, six pairs, or two layers for 6-7 and 8-10, 10 to 20 pairs; two free tiles with the same
+  picture tiles in one layer for 3-5, six pairs, or two layers for 6-7 and 8-10, 11 to 20 pairs; two free tiles with the same
   picture go away, a tile that is not free yet is grey; every picture one pair, so a child can never get stuck; the light
   bulb rings a pair; 3-5 free; [Stapeltjes](../games/stapeltjes.md)). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `stapeltjes_hidden` (off), `stapeltjes_flow` and `stapeltjes_layouts` (on).

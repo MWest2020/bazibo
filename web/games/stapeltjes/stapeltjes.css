@@ -38,6 +38,8 @@
   text-wrap: balance;
 }
 #st-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+/* a screen too short for the table at 48 px a tile: the table scrolls up and down inside its box (never sideways) */
+#st-boardbox.st-scroll { align-items: flex-start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; }
 #st-board {
   --st-cell: 56px;
   position: relative;
@@ -72,11 +74,12 @@
   background: #fffdf6;
   box-shadow: 0 0 0 1.5px #28245c, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 1.5px #28245c;
 }
-.st-face .st-pic { width: 82%; height: 82%; display: block; pointer-events: none; }
+.st-face .st-pic { width: 82%; height: 82%; display: block; pointer-events: none; transition: opacity 0.2s ease-out, filter 0.2s ease-out; }
+.st-face { transition: background-color 0.2s ease-out; }
 /* not free yet: cool grey paper, the picture faint (the rule, visible; the words say it too) */
 .st-tile.st-stuck { cursor: default; }
 .st-tile.st-stuck .st-face { background: #cfd2db; }
-.st-tile.st-stuck .st-pic { opacity: 0.35; filter: grayscale(0.8); }
+.st-tile.st-stuck .st-pic { opacity: 0.6; filter: grayscale(0.7); }
 /* the bulb's pair: a dark orange ring (3:1 or more on the white face), breathing slowly by its width, never fading
    (standing still with reduced motion) */
 .st-tile.st-hint .st-face { box-shadow: 0 0 0 5px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #c45f00; animation: st-help 1.4s ease-in-out infinite; }
@@ -84,6 +87,8 @@
 /* the tile picked (also one with the bulb's ring): a thick edge in the brand colour, lifted a little */
 .st-tile.st-picked { transform: translateY(calc(var(--st-cell) * -0.08)); }
 .st-tile.st-picked .st-face { background: #fff6c9; box-shadow: 0 0 0 5px var(--bz-brand), 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px var(--bz-brand); animation: none; }
+/* picked and one of the bulb's pair: the purple edge with the orange ring round it, so both tiles of the pair wear it */
+.st-tile.st-picked.st-hint .st-face { box-shadow: 0 0 0 5px var(--bz-brand), 0 0 0 9px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 9px #c45f00; }
 /* keyboard focus: a ring of dark ink inside the white face, clear in the light and the dark look */
 .st-tile:focus-visible { outline: none; }
 .st-tile:focus-visible .st-face { outline: 4px solid #28245c; outline-offset: -7px; }
@@ -94,7 +99,7 @@
 .st-tile.st-wiggle { animation: st-wiggle 0.3s ease-in-out; }
 @keyframes st-wiggle { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
 @media (prefers-reduced-motion: reduce) {
-  .st-tile { transition: none; }
+  .st-tile, .st-face, .st-face .st-pic { transition: none; }
   .st-tile.st-hint .st-face, .st-tile.st-going, .st-tile.st-wiggle { animation: none; }
 }
 .st-tools { flex: none; display: flex; gap: 14px; align-items: center; justify-content: center; }
@@ -110,12 +115,12 @@
     display: grid;
     flex: 1;
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(120px, 28%);
+    grid-template-columns: minmax(0, 1fr) minmax(104px, 22%);
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "board status" "board tools";
     align-items: center;
-    gap: 6px 12px;
-    padding: 4px 12px 8px;
+    gap: 6px 10px;
+    padding: 4px 8px 8px;
   }
   .st-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-s); }
   #st-boardbox { grid-area: board; height: 100%; }

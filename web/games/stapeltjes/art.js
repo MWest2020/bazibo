@@ -69,7 +69,9 @@ export function howSvg(twoLayers = false) {
     out += tileAt(102, 20, w, h, 'banana', { dim: true });
     out += tileAt(150, 20, w, h, 'fish', { ring: true });
     out += `<path d="M28 12V6H172V12" fill="none" stroke="#c45f00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-    return `<svg class="st-how-svg" viewBox="0 0 200 86" aria-hidden="true">${out}</svg>`;
+    // the open side of each free end: a little arrow pointing out
+    out += `<path d="M5 47h-4m3-4-3 4 3 4M195 47h4m-3-4 3 4-3 4" fill="none" stroke="#c45f00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<svg class="st-how-svg" viewBox="-6 0 212 86" aria-hidden="true">${out}</svg>`;
   }
   out += tileAt(30, 40, w, h, 'fish', { ring: true });
   out += tileAt(78, 40, w, h, 'car', { dim: true });

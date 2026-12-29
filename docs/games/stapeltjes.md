@@ -39,7 +39,7 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   over: N" beside the bulb.
 - Nieuwe stapel (the round arrow in the bar) deals the same layout again with other pictures.
 - When the table is empty: a chime, then the end card: Nog een keer (the same layout, a new deal) or Andere stapel.
-- 3-5: one flat layer of six pairs (Rijtjes 4 by 3, Bloem, Hartje; at least six of the twelve tiles free at the start),
+- 3-5: one flat layer of six pairs (Rijtjes 4 by 3, Bloem, Vlinder; at least six of the twelve tiles free at the start),
   the pictures children name first (six animals, three things that ride, three fruits). 6-7: two layers, 11 or 12 pairs
   (Heuvel with six tiles half over the ones under them, Brug over a bridge's deck, Toren up a tower). 8-10: two
   layers, 16 to 20 pairs (Berg, Kasteel, Golf). The 6-7 and 8-10 pictures: all 22 of Paartjes' fruit and picture-book
@@ -64,8 +64,9 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
 - Free part (`meta.js`): 3-5 (`freeAges`), every layout. 6-7 and 8-10 offer the full version through `offerUnlock`.
 - The table: one button per tile, laid out absolutely (the layer up lies a little higher, straight up, so it never
   hides a free tile's side, with a soft shadow; painted bottom layer first), its size from the space there is
-  (`layout`: at most 110 px a tile, scaled on large screens); every tile is 48 px or more wide from a 320 px phone and
-  568x320 on its side, and every free tile can be tapped across its whole width. Free tiles are in the tab order; Enter
+  (`layout`: at most 110 px a tile, scaled on large screens); every tile is 48 px or more wide from a 320 px phone (44 px, this page's minimum, only on a
+  small phone on its side such as 568x320 when the width has no room for more; a short screen scrolls the table up and
+  down, never sideways), and every free tile can be tapped across its whole width. Free tiles are in the tab order; Enter
   or space on one is a tap; the keyboard focus is a ring of dark ink inside the white face (clear in both looks).
 - A screen reader hears what happens through `#st-say` (polite; the same words again are heard again); the visible
   line `#st-status` is not live, so nothing is heard twice. Grey tiles have no `aria-pressed`.

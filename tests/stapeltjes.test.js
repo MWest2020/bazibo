@@ -4,7 +4,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { AGES, AGE_IDS, ALL_PICTURES, places, geometry, isFree, freeTiles, freePairs, deal, reshuffle, hintPair, clearingOrder, starsFor, layoutOf, rng } from '../web/games/stapeltjes/rules.js';
+import { AGES, AGE_IDS, ALL_PICTURES, START_PAIRS, places, geometry, isFree, freeTiles, freePairs, deal, reshuffle, hintPair, clearingOrder, starsFor, layoutOf, rng, covered } from '../web/games/stapeltjes/rules.js';
 import { meta } from '../web/games/stapeltjes/meta.js';
 import { tileSvg, howSvg, layoutArt } from '../web/games/stapeltjes/art.js';
 import { THEMES } from '../web/games/memory/art.js';
@@ -69,7 +69,7 @@ test('every layout: tiles rest fully on the layer under them, never overlap, an 
   assert.equal(layoutOf('a3', 'kasteel'), null, 'a layout belongs to its age');
 });
 
-test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two layers from 6, the top layer at least 6 tiles', () => {
+test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two layers from 6, a real second layer of four or more', () => {
   const pairs = (age) => AGES[age].layouts.map((l) => places(l).length / 2);
   const layers = (age) => AGES[age].layouts.map((l) => l.layers.length);
   assert.deepEqual(pairs('a3'), [6, 6, 6]);
@@ -78,7 +78,7 @@ test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two l
   for (const n of pairs('a8')) assert.ok(n >= 16 && n <= 20);
   assert.ok(layers('a6').every((n) => n === 2) && layers('a8').every((n) => n === 2));
   for (const age of ['a6', 'a8']) for (const l of AGES[age].layouts) assert.ok(places(l).filter((p) => p.z === 1).length >= 4, `${l.id}: a real second layer`);
-  // 3-5: at least eight of the twelve tiles free at the start (a child sees choices at once)
+  // 3-5: at least six of the twelve tiles free at the start (a child sees choices at once)
   for (const l of AGES.a3.layouts) assert.ok(freeTiles(places(l).map(() => true), geometry(places(l))).length >= 6, l.id);
   // every picture is one of Paartjes' (its name and drawing exist), and an age has enough for its biggest stack
   const paartjes = new Set([...THEMES.fruit, ...THEMES.book]);
@@ -141,6 +141,37 @@ test('the bulb\'s pair is always free and the same picture; reshuffle keeps ever
   assert.equal(hintPair(on, d.pics, d.geo, d.order), null);
 });
 
+test('every deal starts with two pairs or more to choose from, and partners seldom lie side by side', () => {
+  for (const age of AGE_IDS) {
+    for (const l of AGES[age].layouts) {
+      let side = 0;
+      let all = 0;
+      for (let s = 1; s <= 300; s++) {
+        const d = deal(age, l.id, s * 7919);
+        const on = d.places.map(() => true);
+        assert.ok(freePairs(on, d.pics, d.geo).length >= START_PAIRS[age], `${l.id} seed ${s}`);
+        for (const [a, b] of d.order) {
+          all++;
+          if (d.geo.left[a].includes(b) || d.geo.right[a].includes(b)) side++;
+        }
+      }
+      assert.ok(side / all < 0.2, `${l.id}: ${Math.round((100 * side) / all)}% of pairs side by side`);
+    }
+  }
+});
+
+test('covered: a tile is hidden only when every quarter of it lies under a tile of the layer up', () => {
+  // a tile straight on top hides the one under it; a tile half over two hides neither
+  const pl = places(lay(['xxx'], [{ dx: 0, rows: ['x'] }]));
+  const g = geometry(pl);
+  assert.equal(covered(0, [true, true, true, true], g, pl), true);
+  assert.equal(covered(0, [true, true, true, false], g, pl), false);
+  const pl2 = places(lay(['xx'], [{ dx: 1, rows: ['x'] }]));
+  const g2 = geometry(pl2);
+  assert.equal(covered(0, [true, true, true], g2, pl2), false);
+  assert.equal(covered(1, [true, true, true], g2, pl2), false);
+});
+
 test('stars count only the light bulb', () => {
   assert.deepEqual([0, 1, 2, 3, 9].map(starsFor), [3, 2, 2, 1, 1]);
 });
@@ -161,6 +192,10 @@ test('the drawings: no ids, url(#), <use>, style or text', () => {
 
 test('calm: no timers that change play, no "fout", no speech, no storage outside storage.js; every language', () => {
   const js = src('stapeltjes.js') + src('rules.js');
+  // 8-10: the ring never comes by itself (the bulb only); tiles never narrower than 48 px
+  assert.match(src('stapeltjes.js'), /IDLE_MS = \{ a3: \d+, a6: \d+, a8: 0 \}/);
+  assert.match(src('stapeltjes.js'), /MIN_CELL = 48;/);
+  assert.match(src('stapeltjes.js'), /MIN_CELL_NARROW = 44;/);
   assert.doesNotMatch(js, /setInterval|speechSynthesis|localStorage|sessionStorage|indexedDB|fetch\(|XMLHttpRequest|Math\.random/);
   assert.doesNotMatch(src('rules.js'), /document|window\./, 'rules.js is pure');
   const T = allStrings();

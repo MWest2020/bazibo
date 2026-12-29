@@ -8438,7 +8438,7 @@ def schuif_layouts(browser, base, problems):
 # ---------- Stapeltjes (Tile Stacks) ----------
 
 ST_ON = {"stapeltjes": True}
-ST_LAYOUTS = {"a3": ["rijtjes", "bloem", "hart"], "a6": ["heuvel", "brug", "toren"], "a8": ["berg", "kasteel", "golf"]}
+ST_LAYOUTS = {"a3": ["rijtjes", "bloem", "vlinder"], "a6": ["heuvel", "brug", "toren"], "a8": ["berg", "kasteel", "golf"]}
 
 
 def st_state(page):
@@ -8570,8 +8570,8 @@ def stapeltjes_flow(browser, base, problems):
     page.wait_for_timeout(150)
     st = st_state(page)
     ring = page.evaluate("[...document.querySelectorAll('#st-board .st-tile')].map((b, i) => b.classList.contains('st-hint') && getComputedStyle(b.querySelector('.st-face')).boxShadow.includes('196, 95, 0') ? i : -1).filter((i) => i >= 0)")
-    # the picked one of the pair keeps its purple pick edge; the other wears the orange ring
-    want_ring = sorted(i for i in (st["hint"] or []) if i != st["picked"])
+    # both tiles of the pair wear the orange ring (the picked one round its purple pick edge)
+    want_ring = sorted(st["hint"] or [])
     if not st["hint"] or st["hints"] != 1 or sorted(ring) != want_ring or "oranje rand" not in page.inner_text("#st-status"):
         problems.append(f"{label}: the bulb: hint {st['hint']} hints {st['hints']} ring {ring} says {page.inner_text('#st-status')!r}")
     page.screenshot(path=str(SHOTS / "stapeltjes-hint-390x844.png"))
@@ -8642,7 +8642,8 @@ def stapeltjes_layouts(browser, base, problems):
     every tile on screen and 48 px or more wide, the bulb 48 px or more and clear of the table, no sideways scroll; the
     English names (Tile Stacks); an 8-10 deal played to its end card by real taps along the bulb at 390x844 in English;
     dark at 390x844."""
-    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (1280, 800, "en")):
+    # 320x454 and 568x232: a phone with its browser bars showing; there the table may scroll up and down
+    for w, h, lang in ((320, 568, "nl"), (320, 454, "nl"), (390, 844, "en"), (568, 320, "nl"), (568, 232, "nl"), (844, 390, "nl"), (1280, 800, "en")):
         mobile = w < 1100
         label = f"stapeltjes {w}x{h} {lang}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, release=ST_ON)
@@ -8661,20 +8662,27 @@ def stapeltjes_layouts(browser, base, problems):
                     page.click("#ov-buttons button")
                     page.wait_for_timeout(150)
                 st = st_state(page)
-                if st["cell"] < 48:
+                if st["cell"] < (44 if h <= 320 else 48):  # 44 only on a small phone on its side (the game's page)
                     problems.append(f"{label} {lay}: tiles of {st['cell']} px")
                 board = page.locator("#st-board").bounding_box()
                 boxes = page.eval_on_selector_all("#st-board .st-tile", "els => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })")
-                off = [i for i, b in enumerate(boxes) if not bz_on_screen(b, w, h)]
+                scrolls = page.evaluate("document.querySelector('#st-boardbox').classList.contains('st-scroll')")
+                if scrolls and h > 500:
+                    problems.append(f"{label} {lay}: the table scrolls on a tall screen")
+                wide = page.evaluate("(() => { const b = document.querySelector('#st-boardbox'); return b.scrollWidth > b.clientWidth + 1 ? [b.scrollWidth, b.clientWidth, document.querySelector('#st-board').offsetWidth] : null; })()")
+                if wide:
+                    problems.append(f"{label} {lay}: the table scrolls sideways {wide} (tiles of {st['cell']} px)")
+                off = [] if scrolls else [i for i, b in enumerate(boxes) if not bz_on_screen(b, w, h)]
                 if off:
                     problems.append(f"{label} {lay}: tiles {off[:4]} off screen")
                 # every free tile can be tapped across its width: nothing of the layer up lies over it
                 covered = page.evaluate("""(() => {
                   const out = [];
                   document.querySelectorAll('#st-board .st-tile.st-free').forEach((b) => {
+                    b.scrollIntoView({ block: 'nearest' });
                     const r = b.getBoundingClientRect();
-                    for (const fx of [0.08, 0.5, 0.92]) {
-                      const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * 0.5)?.closest('.st-tile');
+                    for (const [fx, fy] of [[0.08, 0.5], [0.5, 0.5], [0.92, 0.5], [0.5, 0.12], [0.5, 0.86]]) {
+                      const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * fy)?.closest('.st-tile');
                       if (hit !== b) { out.push(b.dataset.i); break; }
                     }
                   });
@@ -8686,7 +8694,7 @@ def stapeltjes_layouts(browser, base, problems):
                     b = page.locator(sel).bounding_box()
                     if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
                         problems.append(f"{label} {lay}: {sel} is {b}")
-                    elif sel == "#st-hint" and bz_overlap(b, board):
+                    elif sel == "#st-hint" and bz_overlap(b, page.locator("#st-boardbox").bounding_box() if scrolls else board):
                         problems.append(f"{label} {lay}: the bulb covers the table")
                 if not bz_on_screen(page.locator("#st-status").bounding_box(), w, h):
                     problems.append(f"{label} {lay}: the line of help is off screen")
