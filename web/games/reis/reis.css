@@ -175,16 +175,18 @@
 @keyframes rb-in { from { transform: perspective(1200px) rotateY(18deg) translateX(10%); opacity: 0; } }
 @keyframes rb-shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
 /* the cover: a hard cover in the book's own colour, the title on a plate over the picture */
-.rb-page.cover .rb-leaf { padding: 12px 12px 12px 20px; background: #e8635a; }
-.rb-page.cover[data-book="bonen"] .rb-leaf { background: #6dbb62; }
+/* a book's own colour (its hard cover and its end page); the goats' red where a book names none */
+.rb-page[data-book="bonen"], .rb-end[data-book="bonen"] { --rb-cover: #6dbb62; }
+.rb-page[data-book="biggetjes"], .rb-end[data-book="biggetjes"] { --rb-cover: #5aa0e0; }
+.rb-page[data-book="rodekip"], .rb-end[data-book="rodekip"] { --rb-cover: #f2b23e; }
+.rb-page.cover .rb-leaf { padding: 12px 12px 12px 20px; background: var(--rb-cover, #e8635a); }
 .rb-page.cover .rb-leaf::before { width: 12px; background: rgba(40, 36, 92, 0.22); }
 .rb-page.cover[data-book="bonen"] .rb-text { left: 16px; transform: rotate(-1.5deg); max-width: 46%; text-align: left; }
 .rb-page.cover .rb-text { position: absolute; top: 22px; left: calc(50% + 4px); transform: translateX(-50%) rotate(-1.5deg); width: max-content; max-width: 78%; margin: 0; padding: 6px 16px 7px; border-radius: 14px; background: #fffaf0; color: #28245c; box-shadow: 0 0 0 2.5px #28245c, 4px 4px 0 rgba(40, 36, 92, 0.22); font-size: 1.4rem; font-weight: var(--bz-weight-brand); line-height: 1.12; text-align: center; }
 .rb-page.cover .rb-q { background: none; box-shadow: none; }
 /* the end: the last picture as the book's last leaf, the stars on a ribbon over its lower edge */
 .ov-art:has(.rb-end) { display: block; }
-.rb-end { position: relative; display: block; box-sizing: border-box; width: 100%; max-width: 340px; margin: 0 auto 30px; padding: 8px 8px 8px 14px; border-radius: 6px 16px 16px 6px; background: #e8635a; box-shadow: 0 0 0 2.5px #28245c, 5px 5px 0 rgba(40, 36, 92, 0.12); }
-.rb-end[data-book="bonen"] { background: #6dbb62; }
+.rb-end { position: relative; display: block; box-sizing: border-box; width: 100%; max-width: 340px; margin: 0 auto 30px; padding: 8px 8px 8px 14px; border-radius: 6px 16px 16px 6px; background: var(--rb-cover, #e8635a); box-shadow: 0 0 0 2.5px #28245c, 5px 5px 0 rgba(40, 36, 92, 0.12); }
 .rb-end-pic { position: relative; display: block; aspect-ratio: 4 / 3; border-radius: 8px; overflow: hidden; box-shadow: 0 0 0 2px #28245c; background: #f4efe4; }
 .rb-ribbon { position: absolute; left: 50%; bottom: -30px; transform: translateX(-50%); width: max-content; margin: 0; padding: 4px 16px 2px; border-radius: 999px; background: #fffaf0; box-shadow: 0 0 0 2.5px #28245c, 3px 3px 0 rgba(40, 36, 92, 0.18); }
 .ov-art .rb-ribbon .star { width: 46px; height: 46px; }

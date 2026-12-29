@@ -56,8 +56,10 @@ PALETTE = {
 }
 # which pictures have which family (a sunset sky, a night or a stone wall is left alone)
 MATCH = {
-    'sky': {'g-cover', 'g-door', 'g-meadow', 'g-tree', 'b-climb', 'b-cover', 'b-garden', 'b-morning', 'b-market', 'b-clouds'},
-    'grass': {'g-cover', 'g-door', 'g-meadow', 'g-home', 'g-window', 'g-tree', 'g-well', 'b-cover', 'b-garden', 'b-morning', 'b-window'},
+    'sky': {'g-cover', 'g-door', 'g-meadow', 'g-tree', 'b-climb', 'b-cover', 'b-garden', 'b-morning', 'b-market', 'b-clouds',
+            'p-cover', 'p-road', 'p-straw', 'p-sticks', 'p-brick', 'p-roof', 'k-cover', 'k-yard', 'k-field', 'k-mill'},  # the second shelf
+    'grass': {'g-cover', 'g-door', 'g-meadow', 'g-home', 'g-window', 'g-tree', 'g-well', 'b-cover', 'b-garden', 'b-morning', 'b-window',
+              'p-cover', 'p-road', 'p-straw', 'p-sticks', 'p-brick', 'p-roof', 'k-cover', 'k-field', 'k-mill'},
 }
 SHIFT_MAX = 16
 

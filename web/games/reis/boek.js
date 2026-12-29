@@ -7,7 +7,10 @@
 import { randomTime, answerOptions, sameFace } from '../klok/time.js';
 import { rng, nearOptions } from './rules.js';
 
-export const BOOK_IDS = Object.freeze(['geitjes', 'bonen']);
+export const BOOK_IDS = Object.freeze(['geitjes', 'bonen', 'biggetjes', 'rodekip']);
+/** A book with a release flag of its own is on the shelf only while that flag is on (web/js/release.js): the two
+ *  books of 'reis-boek-2' (Mark's mail of 28 Dec 2026, 19:24: "Also, more stories would be fucking awesome."). */
+export const BOOK_FLAGS = Object.freeze({ biggetjes: 'reis-boek-2', rodekip: 'reis-boek-2' });
 export const BOOK_TIERS = Object.freeze(['t1', 't2', 't3']);
 /** Languages with words to spell (the word games' rule): elsewhere a spelling page asks its `alt` question. */
 export const SPELL_LANGS = Object.freeze(['nl', 'en']);
@@ -55,8 +58,11 @@ const letter = (word, alt) => ({ kind: 'letter', word, alt });
 const spel = (word, alt) => ({ kind: 'spel', word, alt });
 /** Coins in `box` (values from `coins`, `n` of them): how many euro together. */
 const geld = (coins, min, max, box) => ({ kind: 'geld', coins, min, max, box });
-/** A ruler along `box` with ticks of `step` metres: how high is Punt (at tick k of min..max). */
-const meten = (step, min, max, box) => ({ kind: 'meten', step, min, max, box });
+/** A ruler along `box` with ticks of `step` metres: how high is Punt (at tick k of min..max). A page says who or what
+ *  is measured with `climb`: Punt on the beanstalk (none), the wolf on a ladder ('ladder', its rungs the ruler's marks;
+ *  `ladder`: [x at the ground, x at the top, y of the top])
+ *  or the wheat that grows ('graan'). */
+const meten = (step, min, max, box, unit = null) => ({ kind: 'meten', step, min, max, box, ...(unit ? { unit } : {}) }); // `unit` 'cm': the marks are centimetres (the wheat), else metres
 /**
  * A page: its picture, its question per age, and what the picture needs to know to draw things where they belong:
  * `cast` (who stands where: 'who@x,y', the point their feet touch), `floor` (the y of the surface the counted things
@@ -114,16 +120,66 @@ const BONEN = Object.freeze([
   page('b-home', { t1: tel('ei', 1, 3, TOP), t2: geld([2], 5, 7, TOP), t3: geld([2, 2, 1], 8, 9, TOP) }, { key: 11, floor: 528, cast: ['punt@120,738', 'kip@300,744', 'moederpunt@885,742'] }),
 ]);
 
-export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN });
-export const PAGE_COUNT = Object.freeze({ geitjes: GEITJES.length, bonen: BONEN.length });
+// ---------- De drie biggetjes (Joseph Jacobs, English Fairy Tales, 1890, public domain; our own gentle retelling: ----------
+// the wolf blows two houses away and nobody is caught, lands with his tail in the soup and runs off; flag 'reis-boek-2')
+const ROADSIDE = area(440, 510, 520, 215); // the meadow right of the path
+const STRAW_SKY = area(620, 50, 350, 230); // the empty sky right of the straw house's roof, over the haystack and the bush
+const STICK_LAWN = area(50, 585, 450, 145); // the grass left of the house of sticks
+const STICK_SKY = area(240, 50, 300, 400); // the air between the wolf and the house of sticks: the straw flies where the wind blows
+const BRICK_LAWN = area(300, 616, 640, 122); // the grass in front of and beside the brick house
+const LADDER = area(905, 220, 40, 400); // the measuring pole beside the brick house seen from farther away: its foot on the grass where the ladder stands
+const MANTEL = area(70, 108, 420, 52); // the shelf over the pigs' fireplace: bowls stand on it (its upper edge is y 163)
+const WOOD = area(600, 652, 370, 92); // the floor right of the table: the firewood
+const BIGGETJES = Object.freeze([
+  page('p-road', { t1: tel('bloem', 3, 6, area(440, 610, 520, 84)), t2: tel('bloem', 6, 10, area(440, 560, 520, 150)), t3: rijen('bloem', [2, 2], [5, 7], ROADSIDE) }, { key: 1, cast: ['big2@295,598', 'big1@188,652', 'big0@82,712'] }),
+  page('p-straw', { t1: letter('huis', tel('vogel', 2, 5, STRAW_SKY)), t2: spel('stro', tel('vogel', 3, 8, STRAW_SKY)), t3: spel('huisje', tel('vogel', 4, 9, STRAW_SKY)) }, { key: 2, cast: ['big0@520,660'] }),
+  page('p-sticks', { t1: tel('tak', 3, 6, STICK_LAWN), t2: tel('tak', 6, 10, STICK_LAWN), t3: keer('tak', 3, 6, [2, 5], STICK_LAWN) }, { key: 3, cast: ['big1@610,610'] }),
+  page('p-brick', { t1: hoogst(3, 'steenhuis'), t2: rest('steen', 10, 3, 7, BRICK_LAWN), t3: rijen('steen', [2, 2], [3, 6], area(300, 612, 470, 126)) }, { key: 4, cast: ['big2@170,690'] }),
+  page('p-straw', { t1: zoek('wolf', 3), t2: zoek('wolf', 3), t3: zoek('wolf', 3) }, { key: 5, cast: ['bigraam@508,471'] }), // the little pig is inside: its face at the round window
+  page('p-sticks', { t1: tel('strootje', 2, 6, STICK_SKY), t2: tel('strootje', 6, 10, STICK_SKY), t3: rest('strootje', 20, 8, 14, STICK_SKY) }, { key: 6, cast: ['big1@640,612', 'wolfblaast@110,728', 'big0@440,690'] }),
+  page('p-inside', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, clockAt: Object.freeze([180, 270]), cast: ['big0@250,722', 'big1@400,732', 'big2@882,694'] }), // the third little pig at the door: it goes on the lock
+  page('p-roof', { t1: meten(1, 1, 4, LADDER), t2: meten(50, 1, 4, LADDER, 'cm'), t3: meten(60, 2, 4, LADDER, 'cm') }, { key: 8, climb: 'ladder', ladder: Object.freeze([520, 412, 204]) }), // the ladder: its foot on the grass, its top against the chimney ([x at the ground, x at the top, y of the top])
+  page('p-inside', { t1: tel('blok', 2, 5, area(600, 664, 370, 76)), t2: som(['blok', 'tak'], [2, 4], [2, 3], WOOD), t3: rijen('blok', [2, 2], [3, 5], WOOD) }, { key: 9, cast: ['pan@281,590', 'big1@60,716', 'big0@135,740', 'big2@455,708'] }),
+  page('p-inside', { t1: letter('pan', tel('kom', 2, 5, MANTEL)), t2: spel('soep', tel('kom', 3, 6, MANTEL)), t3: spel('staart', tel('kom', 3, 6, MANTEL)) }, { key: 10, floor: 163, cast: ['wolfpan@281,590', 'big2@470,712', 'big0@612,732', 'big1@762,716'] }),
+  page('p-inside', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 11, clock: true, clockAt: Object.freeze([300, 390]), cast: ['pan@281,590', 'kommen@656,544', 'big2@468,690', 'big0@656,742', 'big1@845,694'] }), // three bowls of soup on the table, one for each little pig
+]);
+
+// ---------- De kleine rode kip (the English folk tale The Little Red Hen, public domain; our own retelling with a ----------
+// kind ending: whoever lays the table and washes up eats along, and next time everyone helps; flag 'reis-boek-2')
+const YARD = area(250, 600, 380, 120); // the sand of the farmyard
+const SILL = area(486, 434, 240, 46); // the kitchen window's sill, seen from the yard
+const EARTH = area(130, 562, 590, 80); // the field's band of earth
+const SEEDS = area(340, 564, 420, 78); // the middle of the field: where the four of them sow
+const MILL_GRASS = area(60, 590, 480, 150); // the grass left of the path to the mill
+const KITCHEN_TOP = area(350, 516, 320, 52); // the kitchen table's top
+const RODEKIP = Object.freeze([
+  page('k-yard', { t1: tel('korrel', 3, 6, YARD), t2: tel('korrel', 6, 10, YARD), t3: rest('korrel', 20, 8, 14, YARD) }, { key: 1, cast: ['rodekip@75,705', 'katl@745,655', 'eendl@690,742', 'hondl@895,738'], castBy: { t3: ['graanzak@175,722'] } }),
+  page('k-field', { t1: zoek('kat', 3), t2: zoek('kat', 3), t3: zoek('kat', 3) }, { key: 2, cast: ['rodekip@250,640', 'graanzak@150,648', 'eendl@520,742', 'hondl@690,746'] }),
+  page('k-field', { t1: meten(1, 3, 5, area(905, 330, 40, 320)), t2: meten(10, 4, 6, area(905, 330, 40, 320), 'cm'), t3: meten(25, 4, 6, area(905, 330, 40, 320), 'cm') }, { key: 3, climb: 'graan', wheat: Object.freeze([70, 770]), cast: ['rodekip@90,742'] }),
+  page('k-field', { t1: tel('schoof', 3, 6, EARTH), t2: rest('schoof', 10, 4, 8, EARTH), t3: keer('schoof', 3, 6, [2, 5], EARTH) }, { key: 4, floor: 648, cast: ['katl@225,540', 'eendl@540,540', 'hondl@672,542', 'staandgraan@850,648', 'rodekip@70,734'] }), // the three stand behind the field, in front of the fence: nobody over a sheaf
+  page('k-mill', { t1: hoogst(3, 'molen'), t2: tel('zak', 4, 7, area(40, 652, 520, 76)), t3: rijen('zak', [2, 2], [3, 5], MILL_GRASS) }, { key: 5, cast: ['kat@105,578', 'eendl@650,604', 'hondl@835,652', 'rodekipl@650,708'], castBy: { t1: ['graanzak@560,700'] } }), // the three who said "Ik niet" watch from the shed // 6-7 and 8-10 count the sacks: the hen's own stands among them, never one more beside her
+  page('k-kitchen', { t1: letter('witmeel', tel('kom', 2, 5, KITCHEN_TOP)), t2: spel('witmeel', tel('kom', 3, 6, KITCHEN_TOP)), t3: spel('oven', tel('kom', 3, 6, KITCHEN_TOP)) }, { key: 6, floor: 560, cast: ['meelzak@165,706', 'rodekip@270,712', 'katl@530,722', 'hondl@740,728', 'eendl@915,722'] }),
+  page('k-kitchen', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 7, clock: true, clockAt: Object.freeze([180, 240]), cast: ['ovenvuur@176,448', 'rodekip@225,700'] }), // the dough in the oven's warm mouth, the hen beside it; three or four o'clock
+  page('k-yard', { t1: tel('brood', 2, 4, SILL), t2: som(['brood', 'bol'], [1, 2], [1, 2], SILL), t3: keer('brood', 2, 4, [4, 8], SILL) }, { key: 8, floor: 482, cast: ['kat@250,712', 'hond@450,722', 'eend@620,716'] }),
+  page('k-kitchen', { t1: letter('brood', tel('bord', 2, 5, KITCHEN_TOP)), t2: spel('brood', tel('bord', 3, 6, KITCHEN_TOP)), t3: spel('tafel', tel('bord', 3, 6, KITCHEN_TOP)) }, { key: 9, floor: 560, cast: ['tafelbrood@800,462', 'tafelbrood@878,462', 'hond@455,735', 'kat@625,722', 'eend@760,738', 'rodekipl@925,715'] }), // all three have turned to the bread on the cupboard, the hen beside it
+  page('k-kitchen', { t1: klok('t1'), t2: klok('t2'), t3: klok('t4') }, { key: 10, clock: true, clockAt: Object.freeze([300, 360]), cast: ['tafelbrood@510,558', 'borden@510,558', 'rodekip@225,655', 'katl@805,665', 'hondbord@425,748', 'eendl@665,746'] }), // round the table: the dog brings the last plate; five or six o'clock
+  page('k-field', { t1: tel('korrel', 3, 6, SEEDS), t2: tel('korrel', 6, 10, SEEDS), t3: rijen('korrel', [2, 2], [3, 6], SEEDS) }, { key: 11, cast: ['rodekip@150,640', 'graanzak@248,648', 'hondl@880,655', 'eend@70,738', 'kat@335,738'] }), // all four at the field now: the hen and the cat on the earth, the seed sack between them
+]);
+
+export const BOOKS = Object.freeze({ geitjes: GEITJES, bonen: BONEN, biggetjes: BIGGETJES, rodekip: RODEKIP });
+export const PAGE_COUNT = Object.freeze({ geitjes: GEITJES.length, bonen: BONEN.length, biggetjes: BIGGETJES.length, rodekip: RODEKIP.length });
 /** Who stands on each book's cover and on its last picture (the end page): 'who@x,y' as a page's `cast`. */
 export const COVERS = Object.freeze({
   geitjes: Object.freeze({ img: 'g-cover', cast: Object.freeze(['wolfloert@70,640', 'moeder@560,710', 'geitje0@330,700', 'geitje1@760,665', 'geitje2@880,725']) }),
   bonen: Object.freeze({ img: 'b-cover', cast: Object.freeze(['punt@170,738']) }),
+  biggetjes: Object.freeze({ img: 'p-cover', cast: Object.freeze(['big0@180,668', 'big1@480,684', 'big2@800,668']) }), // each little pig in front of its own house
+  rodekip: Object.freeze({ img: 'k-cover', cast: Object.freeze(['rodekip@280,665', 'eendl@470,725', 'katl@615,690', 'hondl@850,712']) }),
 });
 export const ENDS = Object.freeze({
   geitjes: Object.freeze({ img: 'g-home', cast: Object.freeze(['moeder@150,665', 'geitje0@300,660', 'geitje1@400,610', 'geitje2@500,660', 'geitje3@600,610', 'geitje4@700,660', 'geitje5@800,610', 'geitje6@900,660']) }),
   bonen: Object.freeze({ img: 'b-home', cast: Object.freeze(['punt@120,738', 'kip@300,744', 'moederpunt@885,742', 'goudei@502,432']) }),
+  biggetjes: Object.freeze({ img: 'p-brick', cast: Object.freeze(['big0@250,690', 'big1@400,712', 'big2@550,690']) }),
+  rodekip: Object.freeze({ img: 'k-kitchen', cast: Object.freeze(['tafelbrood@510,558', 'borden@510,558', 'rodekip@225,655', 'katl@805,665', 'hondbord@425,748', 'eendl@665,746']) }),
 });
 
 /**
@@ -146,11 +202,29 @@ export const SCENES = Object.freeze({
   'b-giantroom': Object.freeze({ clock: Object.freeze([268, 232, 114]) }),
   'b-clouds': Object.freeze({ spots: Object.freeze([spot('wolkstruik', 110, 590, 190, 130, [200, 700, 'top'], true), spot('wolk', 520, 440, 170, 130, [600, 530, 'top'], true), spot('poort', 690, 470, 120, 120, [746, 566, 'top'], true)]) }),
   'b-morning': Object.freeze({ spots: Object.freeze([spot('huis', 50, 360, 300, 270), spot('appelboom', 350, 300, 165, 330), spot('staak', 550, 10, 290, 700)]) }),
+  // ----- De drie biggetjes -----
+  // the wolf looks out past the straw house's left wall (the open grass between the tree and the house), over the big
+  // haystack or over the big bush (round tops: the cut follows them)
+  'p-straw': Object.freeze({ spots: Object.freeze([spot('strohuis', 283, 235, 320, 335, [316, 486, 'left']), { ...spot('hooiberg', 590, 372, 215, 198, [702, 386, 'top']), round: true }, { ...spot('struik', 797, 428, 171, 142, [882, 440, 'top']), round: true }]) }),
+  'p-brick': Object.freeze({ spots: Object.freeze([spot('steenhuis', 68, 60, 500, 530), spot('boompje', 606, 318, 216, 272), spot('struikje', 820, 495, 180, 95)]) }),
+  // the pigs' room has no painted clock: its wall clock is drawn whole, on the wall above the table
+  'p-inside': Object.freeze({ clock: Object.freeze([660, 215, 100]), rim: true }),
+  // ----- De kleine rode kip -----
+  // the cat is 107 high: it looks out past the bush's left side (clear of the fence's posts), over the rain barrel (as
+  // high as the cat itself) or from behind the tree's trunk, up where a cat climbs (above the fence's rails); never over
+  // the haystack, which stands behind the fence and is far higher than a cat (the reviews)
+  'k-field': Object.freeze({ spots: Object.freeze([spot('struik', 313, 410, 156, 110, [314, 478, 'left']), spot('ton', 695, 420, 86, 110, [737, 424, 'top']), spot('boom', 730, 155, 235, 330, [880, 400, 'right'])]) }),
+  'k-mill': Object.freeze({ spots: Object.freeze([spot('molen', 198, 62, 355, 505), spot('boompje', 575, 313, 183, 245), spot('schuurtje', 760, 460, 205, 112)]) }),
+  'k-kitchen': Object.freeze({ clock: Object.freeze([505, 250, 104]), rim: true }),
 });
 /** How big whoever hides is drawn (boek-art.js peeker's `size`): the same kid, hen and wolf as on the other pages. */
-export const PEEK_SIZE = Object.freeze({ geitje: 0.5, kip: 0.36, wolf: 1 });
+export const PEEK_SIZE = Object.freeze({ geitje: 0.5, kip: 0.36, wolf: 1, kat: 0.45 }); // the farm's cat is about 107 high where it stands: its head as wide as a kid's
 /** The biggest a counted thing is drawn: a kid is the same kid on every page (104 high where it stands in the cast). */
-export const SIZE_CAP = Object.freeze({ geitje: 108, kip: 84, sla: 72, ei: 62, boon: 64, appel: 72, munt1: 74, munt2: 74 });
+export const SIZE_CAP = Object.freeze({
+  geitje: 108, kip: 84, sla: 72, ei: 62, boon: 64, appel: 72, munt1: 74, munt2: 74,
+  // the second shelf: things on a table or a sill fit a pig's or a hen's hands
+  tak: 96, steen: 76, strootje: 74, blok: 88, kom: 70, bord: 78, korrel: 52, schoof: 104, zak: 80, brood: 64, bol: 64,
+});
 
 const between = (rand, [lo, hi]) => lo + Math.floor(rand() * (hi - lo + 1));
 const shuffle = (a, rand) => {
@@ -177,7 +251,7 @@ export function layout(n, box, rand) {
   return out;
 }
 /** How far below its middle a thing touches the ground, as a part of its size (0: it hangs or flies). */
-const FOOT = Object.freeze({ geitje: 0.45, kip: 0.45, bloem: 0.5, ei: 0.42, boon: 0.3, munt: 0.45, sla: 0.3 });
+const FOOT = Object.freeze({ geitje: 0.45, kip: 0.45, bloem: 0.5, ei: 0.42, boon: 0.3, munt: 0.45, sla: 0.3, tak: 0.16, blok: 0.16, steen: 0.24, kom: 0.28, bord: 0.16, korrel: 0.24, schoof: 0.48, zak: 0.46, brood: 0.26, bol: 0.26 }); // a wisp of straw in the wind has none; two kinds counted together (blocks and sticks, loaves and rolls) share one value: they lie on one surface
 export const footOf = (thing) => FOOT[thing.startsWith('munt') ? 'munt' : thing] || 0;
 /**
  * Where a page's counted things are drawn: [{ thing, x, y (its middle), i, size }], the ones at the back first. On a
@@ -315,7 +389,7 @@ function question(q, rand, scene) {
   }
   if (q.kind === 'meten') {
     const k = between(rand, [q.min, q.max]);
-    return { kind: 'meten', step: q.step, ticks: q.max + 1, at: k, answer: k * q.step, options: stepOptions(k, q.step, q.max, rand), box: q.box };
+    return { kind: 'meten', step: q.step, ticks: q.max + 1, at: k, answer: k * q.step, options: stepOptions(k, q.step, q.max, rand), box: q.box, ...(q.unit ? { unit: q.unit } : {}) };
   }
   throw new Error(`reis boek: unknown question ${q.kind}`);
 }
@@ -351,7 +425,12 @@ export function makeBook({ book, tier, seed, lang = 'nl', scenes = SCENES }) {
   // the story's time only goes on: where two pages of one book show the same room's clock, the later page is later
   // (as the face shows it: one to five hours later, never the same face, never past twelve)
   const clocks = qs.map((q, i) => (q.kind === 'klok' ? i : -1)).filter((i) => i >= 0 && BOOKS[book][i].img === BOOKS[book][qs.findIndex((x) => x.kind === 'klok')].img);
-  if (clocks.length === 2) {
+  // a page may say when it is (`clockAt`: [from, to] in minutes on the face: dinner is at five or six): its time is drawn again until it is
+  qs.forEach((q, n) => {
+    const at = BOOKS[book][n].clockAt;
+    for (let k = 1; at && q.kind === 'klok' && k <= 400 && !(faceTime(qs[n].time) >= at[0] && faceTime(qs[n].time) <= at[1]); k++) qs[n] = pageQuestion(BOOKS[book][n], tier, lang, rng(seed + 7919 * (n + 1) + 15485863 * k), scenes[BOOKS[book][n].img] || {});
+  });
+  if (clocks.length === 2 && !clocks.some((n) => BOOKS[book][n].clockAt)) {
     const [i, j] = clocks;
     const again = (n, k) => pageQuestion(BOOKS[book][n], tier, lang, rng(seed + 7919 * (n + 1) + 104729 * k), scenes[BOOKS[book][n].img] || {});
     for (let k = 1; k <= 80 && (faceTime(qs[i].time) > 600 || faceTime(qs[i].time) < 60); k++) qs[i] = again(i, k);

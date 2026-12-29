@@ -10,6 +10,7 @@ import { friend, countThingSvg } from './art.js';
 import { friendSvg } from '../aankleden/art.js';
 import * as art from './boek-art.js';
 import { FARM_ART } from '../speelplek/farm-art.js';
+import { GARDEN_ART } from '../tuintje/garden-art.js';
 import { phrase, sameFace } from '../klok/time.js';
 import { getLang } from '../../js/i18n.js';
 import * as store from '../../js/storage.js';
@@ -19,6 +20,8 @@ const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const capital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const TURN_MS = 450;
+/** The wolf on the ladder: the brick house of that page (p-roof) is 0.76 of the house on the other pages, the wolf 0.76 of his 0.9. */
+const LADDER_WOLF = 0.68;
 const INK = `stroke="${art.INK}" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"`;
 
 /** An svg string drawn centred on (x, y) at `size` units wide (its own viewBox kept). */
@@ -36,6 +39,18 @@ function thingArt(thing, x, y, size, i = 0, pg = {}) {
   if (thing === 'ei') return art.egg(x, foot, size * 0.84);
   if (thing === 'boon') return art.bean(x, foot, size * 0.84, i);
   if (thing === 'sla') return art.lettuce(x, foot, size * 0.92);
+  // the second shelf ('reis-boek-2')
+  if (thing === 'tak') return art.stick(x, foot, size * 0.94, i);
+  if (thing === 'steen') return art.brick(x, foot, size * 0.9);
+  if (thing === 'strootje') return art.strawWisp(x, y, size * 0.84, i);
+  if (thing === 'blok') return art.log(x, foot, size * 0.92);
+  if (thing === 'kom') return art.bowl(x, foot, size * 0.9);
+  if (thing === 'bord') return art.plate(x, foot, size * 0.94);
+  if (thing === 'korrel') return art.grain(x, foot, size * 0.9, i);
+  if (thing === 'schoof') return art.sheaf(x, foot, size * 0.96);
+  if (thing === 'zak') return art.sack(x, foot, size * 0.92);
+  if (thing === 'brood') return art.loaf(x, foot, size * 0.94);
+  if (thing === 'bol') return art.bun(x, foot, size * 0.9);
   return place(countThingSvg(thing), x, y, size);
 }
 /** The things a page's question is about, where they belong (boek.js `placed`). */
@@ -53,7 +68,8 @@ function wordArt(word) {
     markt: () => `<path d="M14 40L22 18H78L86 40Z" fill="#f7a8b8" ${INK}/><path d="M34 18L30 40M50 18V40M66 18L70 40" stroke="#ffffff" stroke-width="6"/><path d="M14 40L22 18H78L86 40Z" fill="none" ${INK}/><path d="M20 40V88M80 40V88" ${INK}/><rect x="16" y="62" width="68" height="14" rx="3" fill="#c98a5a" ${INK}/><circle cx="34" cy="56" r="6" fill="#f0626a" ${INK}/><circle cx="50" cy="56" r="6" fill="#ffd166" ${INK}/><circle cx="66" cy="56" r="6" fill="#8fd07f" ${INK}/>`,
     kasteel: () => `<path d="M14 90V40H30V90M70 90V40H86V90" fill="#d9d2f5" ${INK}/><path d="M28 90V54H72V90Z" fill="#e8e2fb" ${INK}/><path d="M42 90V74Q50 64 58 74V90Z" fill="#a06e48" ${INK}/><path d="M12 40L22 22L32 40ZM68 40L78 22L88 40Z" fill="#9a8cf0" ${INK}/><path d="M22 22V10l10 4l-10 4" fill="#f7a8b8" ${INK}/><path d="M8 90H92" ${INK}/>`,
   }[word];
-  return `<svg viewBox="0 0 100 100" aria-hidden="true">${inner ? inner() : ''}</svg>`;
+  const draw = inner || art.WORD_ART[word]; // the second shelf's words are drawn in boek-art.js
+  return `<svg viewBox="0 0 100 100" aria-hidden="true">${draw ? draw() : ''}</svg>`;
 }
 /** Punt's arms begin at Punt's side: the shared drawing starts them a little outside the triangle (Mark, 28 Dec 2026:
  *  "Tri's arms float"), so in the books the shoulders are moved onto the body's edge. */
@@ -73,6 +89,8 @@ function mother(x, y, h, crop = false, cross = false) {
 /** At the open window (cut off by its frame), the beans in the air. */
 // (x, y): the middle of the flower box's upper edge, which hides her from the shoulders down: the whole face is seen
 const atWindow = (x, y) => `<defs><clipPath id="rb-window"><rect x="${x - 54}" y="${y - 112}" width="108" height="112"/></clipPath></defs><g clip-path="url(#rb-window)">${mother(x, y - 14, 96, true, true)}</g>` + art.beansThrown(x + 60, y - 56);
+/** An animal of the farm games (speelplek/farm-art.js, drawn as it is there) with its feet on (x, y), `k` times its own size. */
+const farm = (id, x, y, k, left, shade, from = FARM_ART) => art.shadow(x, y - 2, shade) + `<g transform="translate(${x} ${y}) scale(${left ? -k : k} ${k})">${from[id]}</g>`;
 /** A character of the story with its feet on (x, y). One size each in a book: a kid 104, mother goat 270, the wolf
  *  about 250, Punt 190, Punt's mother 250, the cow 240 at the shoulder's height of a grown-up, the hen 90. */
 export function castArt(who, x, y) {
@@ -110,6 +128,25 @@ export function castArt(who, x, y) {
   if (who === 'moederpunt') return art.shadow(x, y - 4, 60) + mother(x, y, 250);
   if (who === 'moederboos') return art.shadow(x, y - 4, 60) + mother(x, y, 250, false, true);
   if (who === 'moederraam') return atWindow(x, y);
+  // ----- the second shelf ('reis-boek-2'): De drie biggetjes -----
+  if (/^big\d$/.test(who)) return art.pig(x, y, 104, Number(who.slice(3)) % 2 === 1, Number(who.slice(3))); // big0, big1, big2: each its own colour, 104 high as a kid of the goats
+  if (who === 'wolfblaast') return art.wolf(x, y, { k: 0.9, flip: true, puff: true }) + art.blow(x + 112, y - 198, 1); // the wolf blows: his breath goes to the right
+  if (who === 'pan') return art.soupPot(x, y); // the big soup pot on the fire
+  if (who === 'wolfpan') return art.soupPot(x, y, { inside: art.wolf(x, y + 30, { k: 0.9, ouch: true, up: true, ground: false }), splash: true }); // "Plons! Au, warm!": the same wolf at the same size, sitting in the soup up to the chest (the pot's front wall over the rest)
+  // ----- De kleine rode kip: the hen in red, the farm games' cat, dog and duckling (a trailing l: looking left) -----
+  if (who === 'rodekip' || who === 'rodekipl') return art.hen(x, y, 90, who.endsWith('l'), true);
+  if (who === 'kat' || who === 'katl') return farm('kat', x, y, 2.6, who === 'katl', 62);
+  if (who === 'hond' || who === 'hondl') return farm('hond', x, y, 2.9, who === 'hondl', 76);
+  if (who === 'eend' || who === 'eendl') return farm('eend', x, y, 2.9, who === 'eendl', 42, GARDEN_ART); // Mijn tuintje's white duck: a grown duck, never taken for a chick beside the hen
+  if (who === 'staandgraan') return art.wheatRow(x - 90, x + 70, y, y - 250); // the wheat that still stands at the field's end: the hen is mowing
+  if (who === 'hondbord') return farm('hond', x, y, 2.9, false, 76) + art.plate(x + 104, y - 72, 52, false); // the dog brings a plate, in its mouth (no shadow: it is carried)
+  if (who === 'bigraam') return art.pigAtWindow(x, y, 27); // the first little pig, safe inside, at the straw house's round window
+  if (who === 'ovenvuur') return art.ovenGlow(x - 57, y - 90, 114, 90); // the oven's mouth (k-kitchen): a warm glow and the dough in it
+  if (who === 'graanzak') return art.sack(x, y, 80);
+  if (who === 'meelzak') return art.sack(x, y, 80, true);
+  if (who === 'tafelbrood') return art.loaf(x, y, 52);
+  if (who === 'kommen') return [-68, 0, 68].map((dx) => art.bowl(x + dx, y, 56)).join(''); // three bowls of soup on the table, one for each little pig
+  if (who === 'borden') return [-136, -80, 108].map((dx) => art.plate(x + dx, y, 52)).join(''); // three plates on the table; the dog brings the fourth
   return '';
 }
 const castOf = (list) =>
@@ -123,7 +160,7 @@ const castOf = (list) =>
 /** A painted picture with what is drawn over it. */
 const pictureHtml = (img, svg) => `<img src="games/reis/boek/${img}.webp" alt="" draggable="false"><svg viewBox="0 0 1000 750" aria-hidden="true">${svg}</svg>`;
 
-export function createBoek(shell, { onLeave, locked, offer }) {
+export function createBoek(shell, { onLeave, locked, offer, shown = () => true }) {
   const { t, tap } = shell;
   // { book, tier, seed, qs, page (0 = the cover), tried, mistakes, spell, done, turning }
   let b = null;
@@ -141,7 +178,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
   });
 
   function open(book, tier, seed = null, at = 0) {
-    if (!BOOKS[book]) return;
+    if (!BOOKS[book] || !shown(book)) return; // a book whose release flag is off is not on the shelf and does not open
     if (locked(book)) return offer();
     clearTimeout(turnTimer);
     const s = seed ?? crypto.getRandomValues(new Uint32Array(1))[0];
@@ -192,7 +229,8 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       const sc = SCENES[pg.img];
       const at = b.qs.map((x, i) => (x.kind === 'klok' && pageOf(i + 1).img === pg.img ? i : -1)).filter((i) => i >= 0);
       const asked = at.map((i) => faceTime(b.qs[i].time));
-      const now = asked.length === 2 ? Math.round((asked[0] + asked[1]) / 10) * 5 : asked.length === 1 ? (asked[0] + (n - 1 > at[0] ? 10 : -10) + 720) % 720 : 610;
+      // before the first page that asks it ten minutes earlier, after the last ten minutes later, between two of them halfway
+      const now = !asked.length ? 610 : n - 1 < at[0] ? (asked[0] - 10 + 720) % 720 : n - 1 > at[at.length - 1] ? (asked[asked.length - 1] + 10) % 720 : Math.round((asked[0] + asked[1]) / 10) * 5;
       s = art.wallClock(sc.clock[0], sc.clock[1], sc.clock[2], now, { bare: !sc.rim }) + (sc.mini ? art.wallClock(sc.mini[0], sc.mini[1], sc.mini[2], now, { bare: true }) : '') + s;
     }
     if (q.kind === 'zoek') {
@@ -208,9 +246,23 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       const [x, y, w, h] = q.box;
       const step = h / q.ticks;
       const at = y + h - q.at * step;
-      // Punt on the beanstalk, a dotted line across to the measuring pole (a mark per step, from the ground up)
-      s += art.stalkLeaf(468, at + 64, 150) + punt(392, at + 62, 124); // on a leaf of the stalk: nobody hangs in the air
-      s += `<path d="M450 ${at}H${x - 46}" fill="none" stroke="${art.INK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/>`;
+      let from = 450; // where the dotted line to the measuring pole starts
+      if (pg.climb === 'ladder') {
+        // the wolf on a ladder against the house (De drie biggetjes): a rung at every mark, the wolf's feet on the rung asked
+        const [x0, x1, top] = pg.ladder;
+        const xa = (yy) => x0 + ((x1 - x0) * (y + h - yy)) / (y + h - top);
+        s += art.ladder(x0, y + h, x1, top, Array.from({ length: q.ticks }, (_, k) => y + h - (k + 1) * step).filter((yy) => yy > top + 8));
+        s += art.wolf(xa(at), at + 3, { k: LADDER_WOLF, up: true, ground: false }); // the house is seen from farther away here (its door three quarters as high), and so is the wolf
+        from = xa(at) + 78;
+      } else if (pg.climb === 'graan') {
+        // the wheat that grows (De kleine rode kip): a row of stalks in the earth, the ears at the mark asked
+        s = art.wheatRow(pg.wheat[0], pg.wheat[1], y + h, at) + s;
+        from = pg.wheat[1] + 40;
+      } else {
+        // Punt on the beanstalk, a dotted line across to the measuring pole (a mark per step, from the ground up)
+        s += art.stalkLeaf(468, at + 64, 150) + punt(392, at + 62, 124); // on a leaf of the stalk: nobody hangs in the air
+      }
+      s += `<path d="M${Math.round(from)} ${at}H${x - 46}" fill="none" stroke="${art.INK}" stroke-width="5" stroke-linecap="round" stroke-dasharray="2 16"/>`;
       s += `<rect x="${x - 10}" y="${y - 10}" width="${w + 30}" height="${h + 20}" rx="10" fill="#ffd166" stroke="${art.INK}" stroke-width="${art.LINE}"/>`;
       for (let k = 1; k <= q.ticks; k++) s += `<path d="M${x - 10} ${y + h - k * step}h${w}" stroke="${art.INK}" stroke-width="${art.LINE}" stroke-linecap="round"/>`;
       s += `<path d="M${x - 16} ${at}l-28 -17v34z" fill="#ff8a3d" stroke="${art.INK}" stroke-width="${art.LINE}" stroke-linejoin="round"/>`;
@@ -382,7 +434,7 @@ export function createBoek(shell, { onLeave, locked, offer }) {
       btn.type = 'button';
       btn.className = 'btn secondary rs-opt';
       btn.dataset.value = String(v);
-      const label = q.kind === 'klok' ? capital(phrase(v, getLang())) : q.kind === 'geld' ? t('reis.unit.euro', { n: v }) : q.kind === 'meten' && q.step > 1 ? t('reis.unit.meter', { n: v }) : String(v);
+      const label = q.kind === 'klok' ? capital(phrase(v, getLang())) : q.kind === 'geld' ? t('reis.unit.euro', { n: v }) : q.kind === 'meten' && q.step > 1 ? t(q.unit === 'cm' ? 'reis.unit.cm' : 'reis.unit.meter', { n: v }) : String(v);
       if (q.kind === 'klok' && b.tier === 't1') {
         // the youngest cannot read "drie uur": they find the same clock (its words for Voorlezen and screen readers)
         btn.classList.add('rb-face');

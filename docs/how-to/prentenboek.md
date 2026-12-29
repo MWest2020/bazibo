@@ -26,13 +26,20 @@ drawn in code, so the answer changes with every reading and is always really in 
    the place changes ("Punt loopt achter de kip aan naar binnen"). If something has to happen between two pictures (a
    mother who is not glad before she throws the beans out, a hen that asks to come along before the giant calls after
    her), that is a page of its own, not half a sentence.
-4. **A happy end, always, and nothing that frightens.** The wolf swallows the kids whole ("Hap, slok!") and they jump
+4. **A place that changes is told, not painted twice.** A house that is blown away, a field that is mown: show the
+   moment before (the wolf at the straw house) and tell the result on the next page, at the next place ("Pffff, daar
+   vliegt het stro. Het biggetje holt naar het huisje van takken"), with what is left of it drawn in code (wisps of
+   straw in the wind). What grows or appears on a place that stays (the wheat on the field, the pot on the fire) is
+   drawn in code over one painted picture.
+5. **A happy end, always, and nothing that frightens.** The wolf swallows the kids whole ("Hap, slok!") and they jump
    out "heel en vrolijk"; the wolf falls in the well and runs off dripping, nobody is hurt, nobody dies. The giant
    wants to play tag. No stealing that the story rewards: the hen asks to come along and the giant visits her.
-5. **The same words for every age**; only the question differs. No "hij", "zij", "zijn" or "haar" for a friend (Punt)
+6. **The same words for every age**; only the question differs. No "hij", "zij", "zijn" or "haar" for a friend (Punt)
    and, as the tests ask it of every `reis.*` line, for nobody in Dutch and English: repeat the name. Never a word
-   that hurries (*snel*, *vlug*, *quick*). Never the name of a skill.
-6. **The end card** has one closing sentence (`reis.boek.<book>.end`) that says how everyone is.
+   that hurries (*snel*, *vlug*, *quick*). Never the name of a skill. Mind *zijn*: `tests/reis.test.js` takes it for a
+   possessive unless *dat*, *er*, *ze*, *het* or a number follows ("De takken die over zijn, liggen" fails: write
+   "die overblijven").
+7. **The end card** has one closing sentence (`reis.boek.<book>.end`) that says how everyone is.
 
 ## 2. A question per page
 
@@ -50,7 +57,7 @@ One question about the picture of that page, per age band (`t1` 3-5, `t2` 6-7, `
 | `hoogst` | taps the highest | things of clearly different height | t1 |
 | `letter` / `spel` | first letter / builds the word from tiles | the page has one thing whose word is short and plain a-z in Dutch and English | t1 letter, t2 4 letters, t3 5 to 7 |
 | `geld` | adds 1 and 2 euro coins | the story is about money (never in a tale without it: no euros for the goats) | t2, t3 |
-| `meten` | reads a ruler | something is climbed or grows | all |
+| `meten` | reads a ruler | something is climbed or grows: Punt on the stalk, the wolf on a ladder (`climb: 'ladder'`, a rung at every mark), wheat (`climb: 'graan'`); `meten(step, min, max, box, 'cm')` for centimetres | all |
 
 Rules that came out of the reviews:
 
@@ -60,11 +67,21 @@ Rules that came out of the reviews:
   cloud"): first a question about the picture or the story, then the task, and never the word itself: "Wat gooit
   moeder uit het raam? Maak het woord." The picture beside the tiles shows the thing. A spelling page has an `alt`
   question (a count) for the languages without words.
+- **Plan the kinds as a table before writing a page**: pages down, the three ages across (as the tables of the second
+  shelf in [Verhaalreis](../games/reis.md#the-second-shelf-flag-reis-boek-2-29-dec-2026)). "No kind twice in a row" is
+  per age, and one page's choice moves its neighbours': a book of mostly counting pages for 3-5 needs a clock, a seek,
+  a highest or a ruler page between every two of them, so decide where those fall first (the clock where the story
+  says a moment, the seek where somebody hides) and fill the counts in around them.
 - **Vary**: no kind twice in a row, at most two spelling pages and two clocks in a book, every age at least four
   different kinds. A 3-to-5-year-old must be able to relate to what is asked: things, animals, a clock face, never an
   empty jar that stands for "no money".
 - Counted things need room: a box on a real surface of the picture, at least 40 units per thing at the most there can
-  be (`thingSize`), at most the size the same thing has elsewhere (`SIZE_CAP`).
+  be (`thingSize`), at most the size the same thing has elsewhere (`SIZE_CAP`). The layout makes as many columns as
+  `sqrt(n * width / height)`: a low box (a windowsill, a table top: 50 to 60 high) keeps everything in one row, a
+  higher one makes a second row that is half as big. Try the most and the fewest there can be before measuring further.
+- A unit must be believable beside the picture: metres for a beanstalk or a tall chimney, centimetres for wheat.
+- Two clock pages in one room only go on in time (`makeBook` swaps them if need be); the pages of that room that do not
+  ask the clock show it ten minutes before the first, halfway between the two, ten minutes after the last.
 
 ## 3. The pictures
 
@@ -82,7 +99,10 @@ The image tool gets reference pictures, and the order matters:
 
 1. for a **new** picture: a composition to redraw if there is one, then `store/screenshots/de/play-phone-1080x1920/7-tuintje.png`
    (Mijn tuintje, the garden cut out of it: the style), then the already made picture of the same place (the goats'
-   house `g-door`, its room `g-room`, Punt's cottage `b-window`, the castle `b-giantroom`);
+   house `g-door`, its room `g-room`, Punt's cottage `b-window`, the castle `b-giantroom`). A new book has **no
+   composition to redraw**: the first reference is then a finished page of the series of the same kind (outside:
+   `g-meadow`; a room: `g-room`; a cover: `g-cover`), named in the prompt as "use it only for the camera, the calm and
+   the scale", so the style line's "second reference image" is still Mijn tuintje (template below);
 2. for an **edit** (something must go or change): only the current picture of that page, and a prompt that begins
    "Edit the reference image. Keep ... exactly as they are" and then lists what changes.
 
@@ -99,6 +119,18 @@ New picture:
 > half")*. *(The canon sentence of a place that comes back: "The cottage must be the very same cottage as in the third
 > reference image: ...")* Simplify everything to the house style. *(style-bazibo)*
 
+New picture of a new book (no composition yet):
+
+> Draw a new picture for the same picture-book series as the first reference image (use the first image only for how
+> a finished page of the series looks: its camera, its calm and its scale), in the house style of the second reference
+> image. The new picture shows: *(the scene, from left to right, each thing with its size as a part of the picture and
+> every colour that matters as a hex value; what stays EMPTY)*. *(For a place that comes back: "It must be the very
+> same house as in the third reference image:" and its canon sentence.)* Simplify everything to the house style.
+> *(style-bazibo)*
+
+Make the picture of a place first (the brick house from near), pick it, and only then the pictures that show the place
+again (from far, on the cover) with the picked one as the third reference.
+
 Edit:
 
 > Edit the reference image (*what it is*, already in the house style). Keep *(everything that stays)* exactly as they
@@ -112,7 +144,16 @@ What to ask for, so the drawings fit later:
 - **hiding places that can be true**: a wardrobe with doors, a table with nothing under it, curtains down to the
   floor, a clock or a barrel big enough for whoever hides; never a door shut in its wall;
 - **furniture of one scale**: "a cup about one fifth of the table's width", "a bed about half the picture wide";
-- a **blank clock face** ("completely blank white, no hands, no numbers") if the page reads a clock.
+- a **blank clock face** ("completely blank white, no hands, no numbers") if the page reads a clock; or, simpler and
+  never wrong in size, **no clock at all** and "the wall above the table is completely empty": the room's clock is then
+  drawn whole (`SCENES[img]: { clock: [x, y, r], rim: true }`, r at least 90);
+- **nothing the story adds or takes away**: an empty fireplace (the pot and its fire are drawn, so the wolf can sit in
+  the soup behind the pot's front wall), a bare field (the wheat, the sheaves and the seedlings are drawn), an empty
+  windowsill (the loaves);
+- for a page with a ruler, **an empty half**: the pole stands at the right edge and whoever is measured beside it, so
+  ask for the house or the tree in the left half and "the whole right half empty";
+- for a "which is highest" page, **three things of clearly different height** with their tops named as parts of the
+  picture ("its top at about half the picture's height", "only about one fifth of the picture high").
 
 ### Making them
 
@@ -123,7 +164,13 @@ tools/reis-boek-gen.sh $W <id>-a $W/prompts/<id>.txt $W/ref/<first>.jpg $W/ref/<
 
 `tools/reis-boek-gen.sh` makes one `generate_image` call through agy (Mark's Antigravity login; it runs agy from the
 run folder and tells it to pass the prompt word for word and the references in order) and copies the picture to
-`$W/raw/`. One call takes a minute or two; run them one after another. Make **two candidates** per picture (`-a`,
+`$W/raw/`. One call takes a minute or two; run them one after another, never two at once (the login is shared). The
+image model has **a quota of its own**: when it is used up the call fails with "image generation quota exceeded ...
+Your quota will reset after 1h30m" (the script prints `FAIL <id>` and that line). Stop the batch, do not retry in a
+loop, and use the wait for what needs no picture: the pages as data with estimated places, the drawings (looked at
+alone, section 4), the words and their translations (the text model has a quota of its own), the tests and the docs;
+a loop that sleeps until the reset and then runs the batch can wait for you. A book of six pictures and a cover, two
+candidates each, is about fourteen calls: write every prompt before the first call. Make **two candidates** per picture (`-a`,
 `-b`), look at both, copy the better one to `pick/<id>.jpg`, then:
 
 ```
@@ -150,9 +197,18 @@ every 50 units) and write down
 ## 4. The drawings
 
 `boek-art.js`: the ink outline at the same weight at every size (`pen(k)`), flat fills with one shade, a contact
-shadow under whatever stands. A new character is drawn upright and dressed if the tale gives it a house; farm animals
-come from `speelplek/farm-art.js`, Punt from the friends (`punt()` in `boek-ui.js`, which sets the arms on the body).
-Look at every new drawing alone on a plain ground before it goes on a page.
+shadow under whatever stands. A new character is drawn upright and dressed if the tale gives it a house (the little pigs:
+the kid's body plan with a head of its own, the same 104); farm animals come from `speelplek/farm-art.js` as they are
+(`farm(id, x, y, k, left, shade)` in `boek-ui.js`: the cow at 4, the dog 2.9, the cat 2.6, the duckling 3.6 times
+their own size), Punt from the friends (`punt()` in `boek-ui.js`, which sets the arms on the body). A character that
+exists is reused, not redrawn: the pigs' wolf is the goats' wolf, the red hen the beanstalk's hen with a colour
+option (and a test that the old one did not change). Look at every new drawing alone on a plain ground before it goes
+on a page (`draw.mjs` and `svgshot.py` of a run folder: every new thing on one sheet beside a kid, a hen and the wolf
+shows a wrong size or a wrong line weight at once). A thin thing (a stalk, a stick, a wisp) is a line of colour
+inside the ink (`limbPath`), its ink never wider than the colour.
+
+Somebody **in** something (the wolf in the soup pot) is drawn between its back and its front: the back, then the one
+inside cut off by a clip, then the front wall over the rest (`soupPot`), as `inDoor` does for a wardrobe.
 
 ## 5. The checklist that would have caught Mark's points
 
@@ -198,6 +254,22 @@ answer is no.
       child counts every kid it sees); what was sold or eaten is gone.
 - [ ] Is the text true at every age? "Een gouden ei" above a count of three is not.
 
+What the reviews of the second shelf (29 Dec 2026) added, each a page that failed:
+
+- [ ] Does a page where somebody refuses look different from the page where they join in? "Ik niet" and "Ik!" over
+      the same staging is the opposite of the text: idle by the fence, then at the work, turned to it.
+- [ ] Is one counted thing one thing? A wisp drawn as three stalks is counted as three.
+- [ ] Does a picture card of a word show that word and nothing nearer (a flour sack with an ear of wheat on it reads
+      "graan")? White things need a tinted card.
+- [ ] Can the cast use the furniture (a table no higher than they are), and is a door the same height inside and out?
+- [ ] Could whoever hides reach where the face shows? A cat on the ground does not look over a haystack; nobody's
+      face lies over a fence that stands in front of the hiding place.
+- [ ] Is nobody's tail, ear or paw over another's face, cut by a clip, or at the picture's edge? Leave 20 units of air.
+- [ ] Do two pages agree about a size or a number (the wheat that is measured and the wheat that is mown, the loaves
+      that are baked and the loaf that is eaten, four eaters and four plates)?
+- [ ] Is a unit believable beside the picture (a ladder's rungs are not metres apart), and a time beside the sentence
+      (dinner at five or six: `clockAt` on the page)?
+
 The first independent reviews of round 3 scored the books 4.5 and 5.5 on their weakest point although every one of
 Mark's points was done: a review finds what the maker no longer sees (a head cut 18 units beside its curtain, a
 second clock that showed an earlier hour, a kid too many beside the ones to count). Plan for two rounds.
@@ -209,11 +281,35 @@ right answer on 300 seeds); the rest is looking.
 
 Write the Dutch. The other seven are drafted by agy from the Dutch with the rules (Punt's name per language: Tri,
 Dreieck, Pointu, Picudo, Špička, Spetsen, Sivri; "du"/"tu"/"tú"/"ty"/"sen"; no suffix on a `{placeholder}`; no skill
-named; a spelling question never holds its word), then read again. Words to spell exist only in Dutch and English.
+named; a spelling question never holds its word), then read again. Words to spell exist only in Dutch and English; give the translator a glossary of the tale's own words and say that
+nobody gets a pronoun, in any language. What the tests then still catch: an English word that is British only
+(`tests/en-us.test.js`), a German *Sie*, a French `?` without its non-breaking space or a straight apostrophe, a word
+to make inside its own question (English "pot" in "spot").
 After changing strings that Voorlezen reads: `node tools/voorlezen/plan.mjs` and `render.py`
 ([Voorlezen](../reference/shell-ui.md#voorlezen)); until then the device's voice reads the new lines.
 
-## 7. Review, then acceptance
+## 7. Wiring a new book
+
+A book is more than its four parts. The places that must know it, in the order to do them:
+
+1. **A flag of its own** if the shelf it joins may go live without it: `web/js/release.js` (`'test'`, a comment that
+   quotes Mark), `BOOK_FLAGS` in `boek.js` (the shelf and `open()` follow it), a line in
+   `docs/reference/release-flags.md` (the list and the table of marks) and in `tests/accept-marks.test.js` (`SITES`).
+2. `boek.js`: the id in `BOOK_IDS` (the tale's source in a comment), its pages, `BOOKS`, `PAGE_COUNT`, `COVERS`, `ENDS`,
+   `SCENES` for every picture with a clock or places, `PEEK_SIZE`, `SIZE_CAP` and `FOOT` for new things.
+3. `boek-ui.js`: `castArt` (who stands on a page), `thingArt` (what is counted), a picture for every word to make
+   (`WORD_ART` in `boek-art.js`).
+4. `reis.css`: the book's colour (`--rb-cover` for its `data-book`).
+5. `meta.js`: free or the full version (only the goats are free; say the choice in the PR).
+6. The pictures: `web/games/reis/boek/<img>.webp`, each added **by hand** to `ASSETS` in `web/sw.js`, its prompt in
+   `tools/reis-boek-prompts.txt`, its id in `MATCH` of `tools/reis-boek-images.py` if it has a daytime sky or grass;
+   then `git add` and `npm run stamp`.
+7. The words (section 6), and `NOT_READ` in `tools/voorlezen/plan.mjs` while the voice packs do not hold them.
+8. `tests/reis-boek.test.js` (the counts, `CAST`, the seek pictures, what is the book's own) and
+   `reis_boek_flow` in `tests/smoke.py` (the shelf with the flag off and on, the book to its end at every age).
+9. The docs: `docs/games/reis.md`, the style bible (characters, places, canon lines), `docs/reference/roadmap.yml`.
+
+## 8. Review, then acceptance
 
 1. `npm test`, `uv run --with playwright python tests/smoke.py reis-boek` (run Chrome with a memory cap:
    `systemd-run --user --scope -p MemoryMax=1500M -p MemorySwapMax=0 ...`).
