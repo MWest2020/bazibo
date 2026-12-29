@@ -24,7 +24,7 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   full version), then "Kies een stapel" with that age's three layouts, each drawn from above. A layout starts a deal.
 - A tile is **free** when nothing lies on it (not even a bit) and nothing lies next to it on its left or on its right in
   the same layer. Free tiles are white with their picture in full colour; tiles that are not free yet are grey with a
-  faint picture, so the rule shows itself, and their name says it too ("Poes, zit nog vast").
+  faint picture, so the rule shows itself, and their name says why ("poes, er ligt nog een tegel op").
 - A tap on a free tile picks it (a thick purple edge, a little higher; the line says "Zoek de tweede tegel: poes.", or,
   when the other cat is still held in, "De tweede tegel zit nog vast: poes. Kies eerst een ander paartje.", and that
   grey cat gets a dashed outline and a tiny shake for a moment).

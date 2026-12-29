@@ -97,7 +97,7 @@ export function createStapeltjes(shell) {
 
   /** No sound or ring waiting to come (leaving, the background). */
   function quiet() {
-    clearTimeout(showTimer);
+    clearShow();
     clearTimeout(idleTimer);
     clearTimeout(noteTimer);
     clearTimeout(sayTimer);
@@ -419,6 +419,7 @@ export function createStapeltjes(shell) {
   function press(i) {
     if (!playing() || !game.on[i]) return;
     idle();
+    clearShow();
     const name = picName(game.pics[i]);
     if (!isFree(i, game.on, game.geo)) {
       sfx.boop();
@@ -446,8 +447,9 @@ export function createStapeltjes(shell) {
     sfx.plink(3);
     // the second tile of this picture still held in: say so, so the child takes another pair first
     const partner = game.pics.findIndex((x, k) => k !== i && game.on[k] && x === game.pics[i]);
+    // a partner with any tile on it is 'under another tile' (most of its face is hidden); else held in by its sides
     const key = partner < 0 || isFree(partner, game.on, game.geo) ? 'stapeltjes.leadPicked'
-      : covered(partner, game.on, game.geo, game.places) ? 'stapeltjes.leadPickedCovered' : 'stapeltjes.leadPickedStuck';
+      : game.geo.above[partner].some((j) => game.on[j]) ? 'stapeltjes.leadPickedCovered' : 'stapeltjes.leadPickedStuck';
     line(key, { pic: game.pics[i] });
     say(t(key, { name }));
     render();
@@ -464,8 +466,8 @@ export function createStapeltjes(shell) {
     game.on[a] = false;
     game.on[b] = false;
     game.picked = -1;
-    if (game.hint && (game.hint.includes(a) || game.hint.includes(b))) game.hint = null;
-    if (game.hint && !(game.on[game.hint[0]] && game.on[game.hint[1]])) game.hint = null;
+    // any pair taken: the ring goes (the child goes on alone; the bulb rings again when asked)
+    game.hint = null;
     game.idleHint = false;
     goAway([a, b]);
     sfx.plink(5);
@@ -531,10 +533,15 @@ export function createStapeltjes(shell) {
     el.classList.add('st-wiggle');
   }
 
-  /** Outlines tiles for a moment (what holds a grey tile in, or a held-in partner); standing still with reduced motion. */
-  function show(list) {
+  /** No outline left from a moment before. */
+  function clearShow() {
     clearTimeout(showTimer);
     for (const el of boardButtons()) el.classList.remove('st-show');
+  }
+
+  /** Outlines tiles for a moment (what holds a grey tile in, or a held-in partner); standing still with reduced motion. */
+  function show(list) {
+    clearShow();
     for (const j of list) boardButtons()[j]?.classList.add('st-show');
     showTimer = setTimeout(() => { for (const el of boardButtons()) el.classList.remove('st-show'); }, 1500);
   }
@@ -567,14 +574,16 @@ export function createStapeltjes(shell) {
   }
 
   const board = $('#st-board');
+  // Escape puts a pick down from anywhere on the play screen (the bulb, the bar)
+  $('#screen-stapeltjes').addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && playing() && game.picked >= 0) {
+      e.preventDefault();
+      putDown();
+    }
+  });
   board.addEventListener('keydown', (e) => {
     if (!playing() || e.altKey || e.ctrlKey || e.metaKey) return;
     const el = e.target.closest?.('.st-tile');
-    if (e.key === 'Escape' && game.picked >= 0) {
-      e.preventDefault();
-      putDown();
-      return;
-    }
     const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
     if (!dir || !el) return;
     e.preventDefault();
@@ -590,6 +599,8 @@ export function createStapeltjes(shell) {
   // ---------- the end ----------
 
   function finish() {
+    // the keyboard leaves the last tile before it goes (never focus on a hidden tile)
+    if (document.activeElement?.closest?.('#st-board')) $('#st-hint').focus({ preventScroll: true });
     game.done = true;
     game.hint = null;
     game.picked = -1;

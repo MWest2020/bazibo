@@ -44,7 +44,7 @@ export function layoutArt(layout) {
   const fills = ['#8fd0c9', '#ffd23f'];
   let out = '';
   for (const p of pl.slice().sort((a, b) => a.z - b.z)) {
-    const x = (p.x / 2) * u * 2 - p.z * lift + 2;
+    const x = (p.x / 2) * u * 2 + 2; // the layer up straight up, as on the table
     const y = (p.y / 2) * u * 2.3 - p.z * lift + 2;
     out += `<rect x="${n(x + 1.5)}" y="${n(y + 2.5)}" width="${n(u * 2 - 3)}" height="${n(u * 2.3 - 3)}" rx="3" fill="#5f8f8a"/>`;
     out += `<rect x="${n(x + 1.5)}" y="${n(y + 1)}" width="${n(u * 2 - 3)}" height="${n(u * 2.3 - 3)}" rx="3" fill="${fills[p.z] ?? fills[1]}" stroke="${INK}" stroke-width="1.2"/>`;

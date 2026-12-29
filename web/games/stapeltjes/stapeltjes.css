@@ -39,7 +39,7 @@
 }
 #st-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
 /* a screen too short for the table at 48 px a tile: the table scrolls up and down inside its box (never sideways) */
-#st-boardbox.st-scroll { align-items: flex-start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; }
+#st-boardbox.st-scroll { scrollbar-gutter: stable both-edges; align-items: flex-start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; }
 #st-board {
   --st-cell: 56px;
   position: relative;
@@ -93,7 +93,7 @@
 .st-tile.st-picked.st-hint .st-face { box-shadow: 0 0 0 5px var(--bz-brand), 0 0 0 9px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 9px #c45f00; }
 /* keyboard focus: a ring of dark ink inside the white face, clear in the light and the dark look */
 /* for a moment: what holds a tapped grey tile in, or a picked tile's partner that is held in (a dashed dark outline) */
-.st-tile.st-show .st-face { outline: 4px dashed #28245c; outline-offset: 2px; }
+.st-tile.st-show .st-face { outline: 4px dashed #28245c; outline-offset: -8px; }
 .st-tile:focus-visible { outline: none; }
 .st-tile:focus-visible .st-face { outline: 4px solid #28245c; outline-offset: -7px; }
 /* a pair going away: a short pop together, then a fade and shrink */
