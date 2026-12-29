@@ -1,6 +1,7 @@
 # Verhaalreis (Story Trip)
 
-A story that goes on with every right answer, in `web/games/reis/` (id `reis`; Rekenen, ages 3-10). Mark in chat,
+A story that goes on with every right answer, in `web/games/reis/` (id `reis`; on the Boekenplank since
+28 Dec 2026, Mark: "story trip on bookshelf imho"; Rekenen before that; ages 3-10). Mark in chat,
 27 Dec 2026: "for bazibo a game that progresses on each right answer. like a train or car. with an actual story. could
 also do a [Jack] and the giant beanstalk [sort of thing] where good answers is a further climb up or running from the
 giant." The design, with the name candidates and what was left out, is [docs/plans/verhaalreis-2026-12.md](../plans/verhaalreis-2026-12.md).
@@ -23,8 +24,9 @@ per page some story and a question. What time is it in the picture, how many x. 
 [docs/plans/verhaalreis-boek-2026-12.md](../plans/verhaalreis-boek-2026-12.md).
 
 With `'reis-boek'` on (`'test'` since 28 Dec 2026) the menu is a shelf of two books, each with its three ages:
-**De wolf en de zeven geitjes** (8 pages, free) and **Punt en de bonenstaak** (9 pages, the way down as its ending;
-full version). Off: the map stories above.
+**De wolf en de zeven geitjes** (11 pages, free) and **Punt en de bonenstaak** (11 pages, the way down as its ending;
+full version). Off: the map stories above. How a book is made, with the checklist for scale, grounding and frames:
+[make a picture book](../how-to/prentenboek.md).
 
 - **A page** (`boek-ui.js`) is a painted background (`web/games/reis/boek/<img>.webp`), one to three lines of the story
   (`#rb-text`, `reis.boek.<book>.p<n>`) and one question about the picture (`#rb-q`, `reis.boek.<book>.p<n>.<tier>`). A
@@ -36,7 +38,8 @@ full version). Off: the map stories above.
   and the title on a plate (`COVERS`); the end card is the last picture with everyone in it and the stars (mistakes
   only) on a ribbon (`ENDS`). `--rb-room` in `reis.css` gives each kind of question the room it needs.
 - **The questions** (`boek.js`, pure and seeded): counting things drawn in the picture, sums of two kinds, rows to
-  multiply, the clock in the picture (whole hours, half hours, five minutes; always a big clock, its hands inside the ring of
+  multiply, how many of a known number are not in the picture (`rest`: "Zeven geitjes wonen hier. Hoeveel zie je niet meer?"), so many
+  times so many (`keer`: each kid in the picture gets {c} apples), the clock in the picture (whole hours, half hours, five minutes; always a big clock, its hands inside the ring of
   numbers), seek and find (who hides at one of the named places: tap it in the picture; every place is a button
   with its name for screen readers), which is the highest, the first letter or the whole word from letter tiles, coins
   (euros) and a ruler (steps of 1, 2 or 5 metres). Ages 3-5: count, find, whole hours, first letters; 6-7: higher
@@ -48,10 +51,20 @@ full version). Off: the map stories above.
 - **The youngest's clocks** (3-5) answer with three small clock faces to match the one in the picture, their words for
   Voorlezen and screen readers; from 6 the choices are the words ("half vijf").
 - **Seek and find:** the hider looks out from behind the place, over its top edge or past its side (`peek` of a
-  spot), cut off at that edge; the oldest see less of the head.
-- **A few strong pages** (Mark, 28 Dec 2026: "Een paar pagina's"): each book keeps the pages that carry the story; a
-  page's words go by its `key` (`reis.boek.<book>.p<key>`), and the words of the pages left out (the goats' 3, 9 and
-  10, the beanstalk's 4, 8 and 9) stay in `strings-boek.js` and in the voice packs, so nothing was recorded again.
+  spot), cut off at that edge; the oldest see less of the head. Where the story says "in" or "under", the one who
+  hides is there whole and at its own size: sitting under the table, the head on the pillow in the bed, standing in the
+  wardrobe or the tall clock whose door stands open on exactly its painted door (`hole`, `case`).
+- **The whole tale, every page bridged to the next** (Mark's review of 28 Dec 2026, 19:24): the goats' tale has its
+  ending (the wolf swallows six kids whole, falls asleep under the apple tree, mother cuts them out "heel en
+  vrolijk", the wolf falls in the well and runs off dripping: nobody is hurt) and no money; the beanstalk has the page
+  where mother is not glad (the last coins on the table) before she throws the beans out, a giant asleep in a bed, the
+  page where the hen asks to come along and the giant wakes, and a last page that says what the coins are ("Punt
+  verkoopt het ei"). A page's words go by its `key` (`reis.boek.<book>.p<key>`), 1 to 11 in both books.
+- **A word to make always has its subject**: the question first asks about the picture or the story ("Wat gooit moeder
+  uit het raam? Maak het woord."), never only "make this word" (tested for Dutch and English).
+- **One size for everyone** (`castArt` in `boek-ui.js`, `PEEK_SIZE` and `SIZE_CAP` in `boek.js`): a kid is 104 high
+  on every page, also when it hides or is counted; the hen at the castle is a hen; the cow is bigger than Punt; Punt's
+  arms begin at Punt's side (`joined()`), mother goat has a neck. A room's clock has hands on every page it is on.
 - **Bazibo's house style** ([the style bible](../reference/reis-boek-style.md)): cut-paper flat pictures in the look of
   Mijn tuintje; a place is the same place on every page (the goats' house, Punt's cottage, the castle); the characters
   as the classic tales draw them (mother goat upright in a dress, an apron and a shawl, the kids in dungarees, the wolf
@@ -71,7 +84,9 @@ full version). Off: the map stories above.
   choices, the picture holding exactly what is asked, the clock on its age's grid, the backgrounds and prompts present,
   every string in eight languages, no skill names; everyone on a page, cover or end page drawable and inside the
   picture; counted things on their floor, the full row in front, the back row drawn first; the drawings' one outline
-  at every size, no styles; the style bible and the prompts kept); smoke part `reis-boek` (`reis_boek_flow`).
+  at every size, no styles; the style bible and the prompts kept; one size for everyone, openings as big as their
+  painted doors, Punt on a leaf, things on the table's top, the goats' ending and no euros there, a subject for every
+  word to make); smoke part `reis-boek` (`reis_boek_flow`).
 
 ## Fairy tales from beginning to end (round 4, 28 Dec 2026)
 

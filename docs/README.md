@@ -102,6 +102,9 @@ row in the README's games table.
   makes the Instagram post (1 image or a carousel of 2-3) and a draft caption; Mark posts by hand.
 - [Flyer and poster](how-to/flyer.md): the printed A4 poster and A5 flyer for libraries and schools,
   print-ready PDFs (3 mm bleed, crop marks, CMYK) from `tools/flyer/`, and what the printer needs.
+- [Make a picture book](how-to/prentenboek.md): a new book for Verhaalreis: the story (bridges, a happy end), a
+  question per page and age, the pictures with agy (style lock, references, prompt templates), measuring, the
+  checklist for scale, grounding and frames, the review rubric.
 - [Design a character](how-to/characters.md): a proposal for a Bazibo character or cast: the style lock, the prompt
   templates for the image model, the rules for a reference sheet, the expression set, the 48 px test and the review.
 - [Everyday changes](how-to/everyday-changes.md): generators and random play, `npm run stamp`, the

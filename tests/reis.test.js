@@ -285,12 +285,15 @@ test('the shell knows it: in GAMES, a loader, back to its menu, the goats free, 
   assert.equal(typeof LOADERS.reis, 'function');
   assert.equal(backAction({ screen: 'reis' }), 'reis-menu');
   assert.equal(backAction({ screen: 'reis', overlay: 'card' }), 'reis-menu');
-  assert.equal(meta.isLocked({ story: 'geitjes' }, false), false);
-  assert.equal(meta.isLocked({ story: 'auto' }, false), true);
+  const off = () => false;
+  assert.equal(meta.isLocked({ story: 'geitjes' }, false, off), false);
+  assert.equal(meta.isLocked({ story: 'auto' }, false, off), true);
   assert.equal(RELEASE['reis-reizen'], false, 'the train and the car are parked');
-  assert.equal(meta.isLocked({ story: 'bonen' }, false), true);
+  assert.equal(meta.isLocked({ story: 'bonen' }, false, off), true);
+  // on the Boekenplank everything is free while 'boekenplank-gratis' is on (Mark, 22 Dec 2026): Verhaalreis stands there since 28 Dec
+  assert.equal(meta.isLocked({ story: 'bonen' }, false, (f) => f === 'boekenplank-gratis'), false);
   assert.equal(meta.isLocked({ story: 'bonen' }, true), false);
-  assert.equal(meta.isLocked({ story: 'terug' }, false), true);
+  assert.equal(meta.isLocked({ story: 'terug' }, false, off), true);
   assert.ok(['test', true, false].includes(RELEASE['reis-terug']));
   assert.ok(['test', true, false].includes(RELEASE.reis));
   for (const f of ['reis.js', 'rules.js', 'stories.js', 'art.js', 'meta.js']) {

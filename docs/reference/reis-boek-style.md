@@ -39,9 +39,15 @@ As the classic illustrated tales draw them: they live in a house, so they stand 
 - **The wolf:** an upright storybook wolf in a violet waistcoat with a bow tie, a bushy tail, half-closed sly eyes and
   a smirk; never teeth or claws, never scary. At the window he stands outside with a paw on the sill: never a paw
   alone.
-- **Punt, Punt's mother, the cow, the hen, the giant:** Punt as in every game; mother a grown-up of Punt's own kind in
-  Aankleden's dress and scarf (at the window on the page where she throws the beans, at home at the end); the cow from
-  the farm games; the giant a big friendly face in a nightcap, longer than his own table.
+- **Punt, Punt's mother, the cow, the hen, the giant:** Punt as in every game, with the arms set on the body's edge
+  (`joined()` in `boek-ui.js`: the shared drawing starts them outside the triangle); mother a grown-up of Punt's own
+  kind in Aankleden's dress and scarf, her mouth turned down and a frown where the story says she is not glad; the cow
+  from the farm games, bigger than Punt; the giant a big friendly face in a nightcap, asleep in his own bed.
+
+One size each, on every page of a book (Mark, 28 Dec 2026: "cow needs to be bigger", "hen too big", "the kid is a lot
+smaller"): a kid 104 high (also the one that hides, is counted or stands in the clock), mother goat 270, the wolf about
+250, Punt 190 (140 in the giant's castle and on the stalk), Punt's mother 250, the cow 240, the hen 90, an egg at most
+62.
 
 ## The places and what never changes about them
 
@@ -51,14 +57,17 @@ plank door `#b9824f` with a round brass knob in the middle, one square window wi
 and sill on each side of the door, a small brass bell on a bracket between the door and the right window, a rain
 barrel left of the door, a round bush right of it, the big tree at the far left, a low red-brick wall at the far right.
 Inside (`g-room`, `g-kitchen`): cream walls, a flat honey floor, the same arched door, four-pane windows with
-flowered curtains (the same curtains in `g-window`, seen from outside), the tall clock right of the bed.
+flowered curtains (the same curtains in `g-window`, seen from outside; in the room they hang to the floor), a tall
+wardrobe, a table with nothing under it, the tall clock right of the bed, its case big enough for a kid. Outside also
+on `g-tree` (far away, beside the apple tree) and `g-well` (the well in front of it, in the evening).
 
 **Punt's cottage** (reference `b-window`; also on `b-cover`, `b-garden`, `b-morning`, tiny on `b-waydown`): cream walls,
 a rose-pink scalloped roof `#e79aa0` with one brick chimney, a plain rectangular plank door, a window with rose
 shutters and a flower box, a plank base, a picket fence and a vegetable patch of dark earth. Inside (`b-home`): a honey floor, cream curtains.
 
 **The giant's castle** (outside on `b-cover` and `b-clouds`: lilac stone, purple roofs, pink flags; inside, reference
-`b-giantroom`): a pale blue-grey stone wall with a few big blocks drawn, a grey stone floor, a small arched window.
+`b-giantroom`): a pale blue-grey stone wall with a few big blocks drawn, a grey stone floor, a small arched window, the
+giant's wooden bed under the big clock and a table with a cup of a size that fits it.
 
 ## What is drawn over a picture
 
@@ -69,8 +78,11 @@ shutters and a flower box, a plank base, a picket fence and a vegetable patch of
   across the picture (`placed()` in `boek.js`, tested). Things in the air have wings; apples hang by a stalk.
 - Money is what a child knows: 1 and 2 euro coins only (a 5 is a note), lying flat on the table, the grass or the
   jar's bottom.
-- Where the story names a hiding place, the picture shows that place: under the table (sitting there), in the bed
-  (over the quilt), in the cupboard (its door open on the dark inside), behind the curtain and the door.
+- Where the story names a hiding place, the picture shows that place and whoever hides could really be there: under
+  the table (sitting there), in the bed (the head on the pillow), in the wardrobe or the clock (its door open on
+  exactly the painted door, the kid standing inside at its own size), behind the curtain that hangs to the floor.
+  Never behind a door shut in its wall, never an opening bigger than the thing.
+- Nobody hangs in the air: Punt stands on a leaf of the beanstalk; a room's clock has hands on every page.
 - Whoever hides looks out from behind the thing: over its top edge or past its side, cut off cleanly at that edge
   (`peeker()`): never a loose head or paw.
 - A clock painted on a page keeps its painted rim: only its face and hands are drawn (`wallClock(..., { bare })`); a

@@ -37848,7 +37848,7 @@ def reis_flow(browser, base, problems):
     ctx.close()
     ctx, page, cdp, errors, foreign = bz_page(browser, base, csp=True, release={"reis": True, "reis-terug": True})
     group = page.evaluate("document.querySelector('#tile-reis')?.closest('.tile-group')?.dataset.group")
-    if group not in ("learning", "rekenen"):
+    if group != "books":  # on the Boekenplank (Mark, 28 Dec 2026: "story trip on bookshelf imho")
         problems.append(f"{label}: the tile is in {group}")
     page.locator("#tile-reis").scroll_into_view_if_needed()
     page.locator("#tile-reis").screenshot(path=str(SHOTS / "reis-tile.png"))
@@ -37959,7 +37959,7 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
     if shots:
         page.screenshot(path=str(SHOTS / f"{shots}-p00.png"))
     page.locator("#rb-options .rb-start").tap()
-    total = {"geitjes": 8, "bonen": 9}[book]
+    total = {"geitjes": 11, "bonen": 11}[book]
     for n in range(1, total + 1):
         rb_wait(page, f"window.__bubbels.reis.boek.state().page === {n} && !window.__bubbels.reis.boek.state().turning", f"{label} p{n}", problems)
         page.wait_for_timeout(500)  # the page has turned in
@@ -37993,7 +37993,7 @@ def rb_read(page, label, book, tier, problems, shots=None, wrong_at=(), spell_wr
             # a tap on the face that looks out is a tap on its place (the Opus review of 28 Dec 2026: the face lay outside its button)
             sp = next(p_ for p_ in q["spots"] if p_["id"] == q["answer"])
             px, py, side = sp["peek"]
-            fx, fy = (px, py - 25) if side == "top" else (px + (25 if side == "right" else -25), py)
+            fx, fy = (px, py - 25) if side == "top" else (px + 25, py) if side == "right" else (px - 25, py) if side == "left" else (px, py - 40)  # under, in a door, in the bed: the one who hides is whole
             hit = page.evaluate(f"(() => {{ const r = document.querySelector('#rb-pic').getBoundingClientRect(); const el = document.elementFromPoint(r.left + r.width * {fx} / 1000, r.top + r.height * {fy} / 750); return el && el.dataset ? el.dataset.value || el.tagName : null; }})()")
             if hit != answer:
                 problems.append(f"{label} p{n}: a tap on the face of the one who hides ({answer}) lands on {hit}")
@@ -38058,7 +38058,7 @@ def reis_boek_flow(browser, base, problems):
     page.locator("#rb-options .rb-start").tap()
     page.wait_for_timeout(900)
     vm_axe(page, "reis-boek-page", problems)
-    if "moeder geit" not in page.inner_text("#rb-text") or "geitjes" not in page.inner_text("#rb-q"):
+    if "moeder geit" not in page.inner_text("#rb-text") or "kippen" not in page.inner_text("#rb-q"):
         problems.append(f"{label}: page 1 {page.inner_text('#rb-text')!r} / {page.inner_text('#rb-q')!r}")
     # back to the menu, open again: a new cover
     page.click("#reis-boek-back")
@@ -38080,7 +38080,7 @@ def reis_boek_flow(browser, base, problems):
         for tier in ("t1", "t2", "t3"):
             rb_hook(page, f"open('{book}', '{tier}', 7)")
             page.wait_for_timeout(300)
-            rb_read(page, f"{label} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{book}-{tier}", spell_wrong_at=(3, 5, 8) if tier == "t2" else ())
+            rb_read(page, f"{label} {book}-{tier}", book, tier, problems, shots=f"reis-boek-{book}-{tier}", spell_wrong_at=(4, 5, 9, 10) if tier == "t2" else ())
             if where(page)[1]:
                 page.click("#ov-buttons button >> nth=1")
                 page.wait_for_timeout(200)
@@ -38111,11 +38111,12 @@ def reis_boek_flow(browser, base, problems):
         ctx.close()
     for (w, h) in ((320, 568), (844, 390)):
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w=w, h=h, csp=True, owned=True, release={"reis": True, "reis-boek": True})
-        # also the longest word to spell (kasteel: nine tiles), the youngest's clock faces and the cover (page 0)
-        for book, tier, at in (("bonen", "t2", "b-clouds"), ("geitjes", "t1", "g-door"), ("geitjes", "t2", "g-kitchen"), ("bonen", "t3", "b-home"), ("bonen", "t3", "b-waydown"), ("geitjes", "t1", "g-room"), ("geitjes", "t3", "g-cover")):
+        # also the longest word to spell (kasteel: nine tiles), the youngest's clock faces, the cover (page 0) and the
+        # pages with the most words (the goats' pages 7 and 10, the beanstalk's 3 and 9)
+        for book, tier, at, n in (("bonen", "t2", "b-clouds", 7), ("geitjes", "t1", "g-door", 3), ("geitjes", "t2", "g-kitchen", 5), ("bonen", "t3", "b-home", 11), ("bonen", "t3", "b-waydown", 10), ("geitjes", "t1", "g-room", 2), ("geitjes", "t3", "g-cover", 0),
+                                  ("geitjes", "t1", "g-room-7", 7), ("geitjes", "t3", "g-tree", 10), ("bonen", "t2", "b-home-3", 3), ("bonen", "t1", "b-giantroom", 9), ("geitjes", "t3", "g-well", 11)):
             rb_hook(page, f"open('{book}', '{tier}', 3)")
             page.wait_for_timeout(300)
-            n = {"b-clouds": 6, "g-door": 3, "g-kitchen": 5, "b-home": 9, "b-waydown": 8, "g-room": 2, "g-cover": 0}[at]
             page.evaluate(f"window.__bubbels.reis.boek.go({n})")
             page.wait_for_timeout(300)
             bad = page.eval_on_selector_all("#rb-pic, #rb-text, #rb-num, #rb-q, .rs-opt, .rb-tile, .rb-spot, .rb-start", f"els => els.filter((e) => e.getClientRects().length).map((e) => {{ const r = e.getBoundingClientRect(); return [e.id || e.className, Math.round(r.left), Math.round(r.top), Math.round(r.right), Math.round(r.bottom), Math.round(Math.min(r.width, r.height))]; }}).filter(([, l, t, r, b, s]) => l < -1 || t < -1 || r > {w + 1} || b > {h + 1} || s < 1)")

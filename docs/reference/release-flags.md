@@ -721,7 +721,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `moestuin_flow` and `trekker_flow` (each off and on).
   `'test'` since 27 Dec 2026 (Mark in chat, 27 Dec 2026: "a game that progresses on each right answer. like a train or car.
-  with an actual story."): `'reis'`, the game Verhaalreis / Story Trip in Rekenen (three stories of ten steps on one
+  with an actual story."): `'reis'`, the game Verhaalreis / Story Trip on the Boekenplank (in Rekenen until Mark's "story trip on bookshelf imho" of 28 Dec 2026; three stories of ten steps on one
   engine: Het feesttreintje, Naar de zee, De bonenstaak; each right answer moves the train, the car or Punt one stone on,
   a wrong answer only greys that choice and never sets the child back; questions per age from Tafels, Klok kijken and
   Kleurenkermis plus counting, shapes and sums to 20; the train free at every age (from 28 Dec 2026 the fairy tales: De wolf en de zeven geitjes free, Punt en de bonenstaak; the train and the car parked behind `'reis-reizen'`); [Verhaalreis](../games/reis.md)). Off: no

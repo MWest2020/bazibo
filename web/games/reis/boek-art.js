@@ -65,7 +65,7 @@ const hoofFoot = (k, x) => `<path d="M${x - 15} -16h26q8 0 8 8t-8 8h-26q-4 0 -4 
 
 /** Mother goat as the old picture books draw her: upright, in a blue dress with a white apron and a red shawl, the
  *  market basket on her arm. Her feet on (x, y), about 270 high, looking right. */
-export function motherGoat(x, y, { basket = true, k = 1, flip = false } = {}) {
+export function motherGoat(x, y, { basket = true, scissors = false, k = 1, flip = false } = {}) {
   const dress = 'M-62 -20Q-74 -112 -38 -160H38Q74 -112 62 -20Q0 -6 -62 -20Z';
   const b =
     shadow(0, 0, 84) +
@@ -76,12 +76,16 @@ export function motherGoat(x, y, { basket = true, k = 1, flip = false } = {}) {
     `<path d="M-32 -26Q-38 -104 -24 -146H24Q38 -104 32 -26Q0 -18 -32 -26Z" fill="${WHITE}" ${pen(k)}/>` + // the apron
     `<path d="M-14 -84h28v18q0 12 -14 12t-14 -12z" fill="${CREAM}" ${thin(k)}/>` +
     `<path d="${dress}" fill="none" ${pen(k)}/>` +
-    (basket
+    (basket && !scissors
       ? `<path d="M50 -106Q74 -150 98 -106" fill="none" stroke="${INK}" stroke-width="${r2(6 + (2 * LINE) / k)}" stroke-linecap="round"/><path d="M50 -106Q74 -150 98 -106" fill="none" stroke="#a06e48" stroke-width="6" stroke-linecap="round"/>` +
         `<path d="M40 -106H108L98 -64Q96 -56 88 -56H60Q52 -56 50 -64Z" fill="#e2b07a" ${pen(k)}/><path d="M46 -90H102M50 -74H98" fill="none" stroke="#c18a55" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>` +
         `<rect x="36" y="-112" width="76" height="12" rx="6" fill="#c98a5a" ${pen(k)}/>`
       : '') +
-    limbPath(k, 'M38 -146Q70 -138 72 -116', 24, '#6fa8dc') + `<circle cx="73" cy="-112" r="13" fill="${WHITE}" ${pen(k)}/>` +
+    limbPath(k, scissors ? 'M38 -146Q66 -146 82 -126' : 'M38 -146Q70 -138 72 -116', 24, '#6fa8dc') + `<circle cx="${scissors ? 84 : 73}" cy="${scissors ? -122 : -112}" r="13" fill="${WHITE}" ${pen(k)}/>` +
+    (scissors
+      ? `<g transform="translate(86 -128) rotate(-28)"><path d="M0 0L-10 -44M0 0L10 -44" fill="none" ${pen(k, 11)}/><path d="M0 0L-10 -44M0 0L10 -44" fill="none" stroke="#d5d8e4" stroke-width="5" stroke-linecap="round"/><circle cx="-8" cy="12" r="9" fill="none" ${pen(k, 6)}/><circle cx="8" cy="12" r="9" fill="none" ${pen(k, 6)}/><circle cx="0" cy="0" r="3" fill="${INK}"/></g>`
+      : '') +
+    `<path d="M-15 -168L-12 -198H16L18 -168Z" fill="${WHITE}" ${pen(k)}/>` + // the neck: the head sits on it, the shawl round it
     `<path d="M-50 -150Q0 -118 50 -150L36 -176Q0 -162 -36 -176Z" fill="#e8635a" ${pen(k)}/>` + // the shawl
     `<path d="M-8 -140Q-4 -112 -14 -100Q-22 -116 -16 -140ZM8 -140Q4 -112 14 -100Q22 -116 16 -140Z" fill="#e8635a" ${pen(k)}/><circle cx="0" cy="-142" r="9" fill="#d24f48" ${pen(k)}/>` +
     `<g transform="translate(0 -214)">${goatHead(k, false)}</g>`;
@@ -137,7 +141,7 @@ const VEST = '#7a6cdc';
  * feet on (x, y), about 280 high, looking left. `white`: one paw held up, white with flour. `reach`: [dx, dy] from
  * his feet to where his paw rests (the window sill): the arm goes there.
  */
-export function wolf(x, y, { white = false, reach = null, k = 1, flip = false } = {}) {
+export function wolf(x, y, { white = false, reach = null, fat = false, k = 1, flip = false } = {}) {
   const torso = 'M-46 -72Q-58 -150 -26 -182H26Q56 -150 46 -72Q0 -58 -46 -72Z';
   const foot = (fx) => `<path d="M${fx - 22} -16h34q8 0 8 8t-8 8h-36q-8 0 -8 -8t10 -8z" fill="${GREY}" ${pen(k)}/>`;
   if (reach && flip) reach = [-reach[0], reach[1]]; // drawn mirrored: the paw still lands where it was asked
@@ -152,6 +156,8 @@ export function wolf(x, y, { white = false, reach = null, k = 1, flip = false } 
     `<path d="M-8 -118L-14 -78Q0 -74 14 -78L8 -118Q0 -108 -8 -118Z" fill="${GREY_LIGHT}"/>` +
     `<path d="M-28 -180L-8 -118L-14 -78M28 -180L8 -118L14 -78" fill="none" ${thin(k)}/><circle cx="-22" cy="-108" r="4" fill="#ffd166" ${thin(k)}/><circle cx="-24" cy="-90" r="4" fill="#ffd166" ${thin(k)}/>` +
     `<path d="${torso}" fill="none" ${pen(k)}/>` +
+    // a full belly: round, out of the waistcoat, its lowest button popped open
+    (fat ? `<path d="M-18 -150Q-92 -146 -90 -98Q-88 -56 -20 -60Q30 -62 30 -104Q30 -148 -18 -150Z" fill="${GREY_LIGHT}" ${pen(k)}/><path d="M-70 -86q14 10 30 8" fill="none" ${thin(k)}/>` : '') +
     limbPath(k, 'M36 -158Q62 -130 52 -100', 24, GREY) + `<circle cx="51" cy="-94" r="14" fill="${GREY}" ${pen(k)}/>` +
     limbPath(k, far, 24, GREY) + `<circle cx="${tip[0]}" cy="${tip[1]}" r="15" fill="${white ? '#ffffff' : GREY}" ${pen(k)}/>` +
     (white ? `<circle cx="${tip[0] - 22}" cy="${tip[1] + 22}" r="3.4" fill="#ffffff"/><circle cx="${tip[0] + 16}" cy="${tip[1] + 30}" r="2.8" fill="#ffffff"/><circle cx="${tip[0] - 8}" cy="${tip[1] + 40}" r="2.4" fill="#ffffff"/>` : '') +
@@ -161,8 +167,10 @@ export function wolf(x, y, { white = false, reach = null, k = 1, flip = false } 
 }
 
 /** The wolf running off, feet on (x, y), looking left (flip: to the right): leaning into it, a puff of dust behind. */
-export function wolfRun(x, y, k = 1, flip = false) {
+export function wolfRun(x, y, k = 1, flip = false, wet = false) {
+  const drop = (dx, dy) => `<path d="M${dx} ${dy}q-9 14 0 20q9 -6 0 -20z" fill="#8ccaf7" ${pen(k)}/>`;
   const b =
+    (wet ? drop(-96, -150) + drop(-60, -292) + drop(60, -250) + drop(108, -170) + drop(-110, -230) : '') +
     shadow(0, 0, 80, 10) +
     `<circle cx="86" cy="-14" r="14" fill="#ffffff" ${pen(k)}/><circle cx="112" cy="-24" r="10" fill="#ffffff" ${pen(k)}/><circle cx="104" cy="-4" r="8" fill="#ffffff" ${pen(k)}/>` +
     `<g transform="rotate(-16 0 -60)">` +
@@ -177,7 +185,8 @@ export function wolfRun(x, y, k = 1, flip = false) {
 }
 
 /** The wolf asleep, lying on (x, y) with the head on the paws, a little z above. */
-export function wolfAsleep(x, y, k = 1) {
+export function wolfAsleep(x, y, k = 1, fat = false, open = false) {
+  if (fat) return at(x, y, k, wolfFull(k) + (open ? `<path d="M22 -138Q58 -104 40 -62Q14 -100 22 -138Z" fill="#5b3f2e" ${pen(k)}/><path d="M22 -138Q2 -110 14 -84" fill="none" ${thin(k)}/>` : ''));
   const b =
     shadow(4, 0, 124, 16) +
     `<path d="M84 -18Q132 -20 124 -62Q104 -50 92 -50Z" fill="${GREY}" ${pen(k)}/>` +
@@ -188,6 +197,51 @@ export function wolfAsleep(x, y, k = 1) {
     `<g transform="translate(-70 -40)">${wolfHead(k, true)}</g>` +
     `<path d="M-40 -104h18l-18 20h18M-8 -132h13l-13 15h13" fill="none" ${pen(k, 4)} opacity="0.7"/>`;
   return at(x, y, k, b);
+}
+
+/** The wolf asleep on his back at (x, y) with a very full, round belly (six kids inside, all well), the head on the
+ *  left, snoring. */
+function wolfFull(k) {
+  return (
+    shadow(10, 0, 150, 18) +
+    `<path d="M120 -20Q176 -24 170 -70Q146 -56 128 -54Z" fill="${GREY}" ${pen(k)}/>` + // the tail
+    `<path d="M-96 0Q-104 -52 -60 -62Q-30 -150 44 -146Q124 -140 132 -40Q134 0 110 0Z" fill="${GREY}" ${pen(k)}/>` +
+    `<path d="M-40 -66Q-16 -128 44 -126Q104 -120 112 -44Q60 -84 -40 -66Z" fill="${GREY_LIGHT}"/>` +
+    `<path d="M-96 0Q-104 -52 -60 -62Q-30 -150 44 -146Q124 -140 132 -40Q134 0 110 0Z" fill="none" ${pen(k)}/>` +
+    `<path d="M-52 -10h30q8 0 8 5t-8 5h-30zM84 -10h30q8 0 8 5t-8 5h-30z" fill="${GREY}" ${pen(k)}/>` +
+    `<g transform="translate(-98 -44)">${wolfHead(k, true)}</g>` +
+    `<path d="M-70 -112h18l-18 20h18M-38 -140h13l-13 15h13" fill="none" ${pen(k, 4)} opacity="0.7"/>`
+  );
+}
+
+/** Drops of water flying up round (x, y): someone is dripping wet. */
+export function drops(x, y, k = 1) {
+  const drop = (dx, dy, r) => `<path d="M${dx} ${dy}q${-r} ${r * 1.6} 0 ${r * 2.2}q${r} ${-r * 0.6} 0 ${-r * 2.2}z" fill="#8ccaf7" ${pen(k)}/>`;
+  return at(x, y, k, drop(-84, 10, 9) + drop(-40, -36, 8) + drop(44, -40, 8) + drop(88, 6, 9));
+}
+
+/** A splash of water at (x, y) (the well's rim): the wolf fell in. */
+export function splash(x, y, k = 1) {
+  const drop = (dx, dy, r) => `<path d="M${dx} ${dy}q${-r} ${r * 1.6} 0 ${r * 2.2}q${r} ${-r * 0.6} 0 ${-r * 2.2}z" fill="#8ccaf7" ${pen(k)}/>`;
+  return at(x, y, k, `<path d="M-70 0Q-84 -46 -48 -40Q-50 -84 -14 -62Q0 -104 16 -62Q52 -84 48 -40Q84 -46 70 0Z" fill="#bfe3fb" ${pen(k)}/>` + drop(-74, -92, 9) + drop(0, -140, 10) + drop(72, -96, 9) + drop(-36, -124, 7) + drop(40, -128, 7));
+}
+
+/** A head of lettuce growing in the earth at (x, y), `s` wide. */
+export function lettuce(x, y, s) {
+  const k = s / 100;
+  const b =
+    shadow(0, -2, 42, 8) +
+    `<path d="M-46 -20Q-56 -52 -26 -56Q-14 -78 6 -62Q30 -76 38 -52Q58 -40 44 -16Q30 0 0 0Q-34 0 -46 -20Z" fill="#8fd07f" ${pen(k)}/>` +
+    `<path d="M-22 -14Q-28 -44 0 -48Q28 -44 22 -14Q0 -4 -22 -14Z" fill="#b6e58f" ${thin(k)}/>` +
+    `<path d="M0 -44V-12M-12 -30Q0 -22 12 -30" fill="none" stroke="#6dbb62" stroke-width="${r2(3 / k)}" stroke-linecap="round"/>`;
+  return at(x, y, k, b);
+}
+
+/** A big leaf of the beanstalk growing from (x, y) (on the stalk) to the left or the right (`dir`), `len` long: what
+ *  a climber stands on. The stalk's own greens. */
+export function stalkLeaf(x, y, len = 120, dir = -1) {
+  const d = `M0 0Q${-len * 0.3} ${-len * 0.28} ${-len} ${-len * 0.1}Q${-len * 0.62} ${len * 0.22} 0 ${len * 0.08}Z`;
+  return `<g transform="translate(${r2(x)} ${r2(y)}) scale(${dir < 0 ? 1 : -1} 1)"><path d="${d}" fill="#6dbb62" ${pen(1)}/><path d="M0 2Q${-len * 0.5} ${len * 0.02} ${-len * 0.9} ${-len * 0.08}" fill="none" ${thin(1)}/></g>`;
 }
 
 // ---------- the things to count ----------
@@ -304,7 +358,7 @@ function henHead(k) {
 /** Whoever hides at a seek page, seen from the front, looking out from behind something: over its top edge at
  *  (x, y) (`side` 'top': the ears or the comb and the eyes), or past its left or right edge (half a face). With `ears`
  *  less of it shows (the oldest look harder). The rest is behind the thing: it is cut off at the edge. */
-export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', size = 1 } = {}) {
+export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', size = 1, hole = null, n = 1, arc = false } = {}) {
   const k = size;
   const round = 'M-52 0Q-52 -50 0 -50Q52 -50 52 0Q52 46 0 46Q-52 46 -52 0Z';
   const face = (fill) => `<path d="${round}" fill="${fill}" ${pen(k)}/>`;
@@ -323,31 +377,33 @@ export function peeker(who, x, y, { ears = false, side = 'top', id = 'rb-peek', 
     // sitting under it (a table): the whole little one on the floor at (x, y), in its shadow
     return who === 'geitje' ? kidGoat(x, y, 104, false, 3) : at(x, y - 46 * k, k, head);
   }
-  if (side === 'in') {
-    // inside it (a cupboard), its door open on the dark inside: (x, y) the foot of the opening
-    const hole = `x="${x - 40}" y="${y - 96}" width="80" height="96" rx="8"`;
-    return `<defs><clipPath id="${id}"><rect ${hole}/></clipPath></defs><rect ${hole} fill="#5b3f2e" stroke="${INK}" stroke-width="${LINE}"/><g clip-path="url(#${id})"><g transform="translate(${x} ${y - 40}) scale(${r2(k * 0.72)})">${head}</g></g><rect ${hole} fill="none" stroke="${INK}" stroke-width="${LINE}"/><path d="M${x + 40} ${y - 96}l26 10v84l-26 2z" fill="#c98a5a" stroke="${INK}" stroke-width="${LINE}" stroke-linejoin="round"/>`;
-  }
+  if (side === 'in') return inDoor(hole || [x - 30, y - 200, 60, 200], { id, n });
+  // in a bed: the head on the pillow, the chin at the quilt's edge (x, y): the painted quilt is over the rest
+  if (side === 'bed') return at(x, y - 44 * k, k, head);
   if (side === 'top') {
-    const over = ears ? 28 : 52; // how much of the head is over the edge
-    return `<defs><clipPath id="${id}"><rect x="${x - 120}" y="${y - 140}" width="240" height="140"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${r2(y + (50 - over) * k)}) scale(${k})">${head}</g></g>`;
+    const over = ears ? (k < 0.8 ? 40 : 28) : 52; // how much of the head is over the edge
+    // `arc`: the thing's top is round (a bush): the cut follows it, lower at the sides, so no wall shows under the head
+    const cut = arc ? `<path d="M${x - 120} ${y - 140}H${x + 120}V${y + 44}Q${x} ${y - 44} ${x - 120} ${y + 44}Z"/>` : `<rect x="${x - 120}" y="${y - 140}" width="240" height="140"/>`;
+    return `<defs><clipPath id="${id}">${cut}</clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${x} ${r2(y + (50 - over) * k)}) scale(${k})">${head}</g></g>`;
   }
-  const out = ears ? 34 : 58; // how far the face comes past the edge
+  const out = ears ? (k < 0.8 ? 46 : 34) : 58; // how far the face comes past the edge (a small face a little further: it must still be found)
   const dir = side === 'right' ? 1 : -1;
   const clip = side === 'right' ? `x="${x}" width="160"` : `x="${x - 160}" width="160"`;
   return `<defs><clipPath id="${id}"><rect ${clip} y="${y - 110}" height="220"/></clipPath></defs><g clip-path="url(#${id})"><g transform="translate(${r2(x + dir * (out - 52) * k)} ${y}) rotate(${dir * 12}) scale(${k})">${head}</g></g>`;
 }
 
-/** The youngest kid in the tall clock's case at (x, y): the case's door is open on its dark inside, and a little
- *  face looks out of it, cut off by the opening. */
-export function inClock(x, y) {
-  const k = 0.4;
-  const head =
-    `<path d="M-52 0Q-52 -50 0 -50Q52 -50 52 0Q52 46 0 46Q-52 46 -52 0Z" fill="${WHITE}" ${pen(k)}/>` +
-    eye(-20, -6, 9) + eye(20, -6, 9) + `<path d="M-7 12q7 -3 14 0q-3 8 -7 8t-7 -8z" fill="#ef8fa3"/><circle cx="-30" cy="14" r="9" fill="${PINK}" opacity="0.8"/><circle cx="30" cy="14" r="9" fill="${PINK}" opacity="0.8"/>` +
-    `<path d="M-18 -44q-6 -20 8 -26q6 14 6 24zM18 -44q6 -20 -8 -26q-6 14 -6 24z" fill="${HORN}" ${pen(k)}/>`;
-  const hole = `x="${x - 25}" y="${y - 46}" width="50" height="92" rx="10"`;
-  return `<defs><clipPath id="rb-case"><rect ${hole}/></clipPath></defs><rect ${hole} fill="#5b3f2e" stroke="${INK}" stroke-width="${LINE}"/><g clip-path="url(#rb-case)">${at(x, y + 12, k, head)}</g><rect ${hole} fill="none" stroke="${INK}" stroke-width="${LINE}"/>`;
+/** A kid standing inside a piece of furniture whose door stands open: `hole` ([x, y, w, h]) is that door as it is
+ *  painted, so the dark opening is exactly as big as the door and the kid (the same 104 high as everywhere) stands on
+ *  its floor, cut off by the opening. The door itself hangs open beside it, on the `leaf` side. */
+export function inDoor(hole, { id = 'rb-in', n = 1, leaf = 'left' } = {}) {
+  const [x, y, w, h] = hole;
+  const box = `x="${x}" y="${y}" width="${w}" height="${h}" rx="4"`;
+  const d = leaf === 'left' ? `M${x} ${y}l-17 9v${h - 4}l17 -5z` : `M${x + w} ${y}l17 9v${h - 4}l-17 -5z`;
+  return (
+    `<defs><clipPath id="${id}"><rect ${box}/></clipPath></defs><rect ${box} fill="#5b3f2e" stroke="${INK}" stroke-width="${LINE}"/>` +
+    `<g clip-path="url(#${id})">${kidGoat(x + w / 2, y + h - 5, 104, false, n)}</g><rect ${box} fill="none" stroke="${INK}" stroke-width="${LINE}"/>` +
+    `<path d="${d}" fill="#b9824f" stroke="${INK}" stroke-width="${LINE}" stroke-linejoin="round"/>`
+  );
 }
 
 /** A head as a picture of a word ('wolf'), in a box of 100 round (50, 50). */
@@ -390,27 +446,56 @@ function giantHead(k, awake) {
     `<circle cx="-40" cy="22" r="11" fill="${PINK}" opacity="0.8"/><circle cx="40" cy="22" r="11" fill="${PINK}" opacity="0.8"/>`
   );
 }
-/** The giant asleep, lying on (x, y) (the big cushion): the head with the nightcap, a blanket up to the chin. */
+const QUILT = 'M-116 0Q-150 -78 -70 -96Q20 -124 130 -100Q214 -84 208 -22Q206 0 180 0Z';
+const quilt = (k) =>
+  `<path d="${QUILT}" fill="#8ccaf7" ${pen(k)}/>` +
+  `<path d="M-100 -6Q20 -30 196 -12Q200 -4 180 0H-110Z" fill="#6fb4e8"/>` +
+  `<path d="M-40 -104Q-30 -50 -36 0M40 -112Q52 -60 48 0M120 -102Q134 -54 130 0" fill="none" stroke="#5fa2d8" stroke-width="${r2(3 / k)}"/>` +
+  `<path d="${QUILT}" fill="none" ${pen(k)}/>`;
+/** The giant asleep in his bed: (x, y) the foot of the quilt's middle (the mattress), the head with the nightcap on
+ *  the pillow at the left, the quilt up to the chin. */
 export function giantAsleep(x, y, k = 1) {
-  const quilt = 'M-116 0Q-150 -78 -70 -96Q20 -124 130 -100Q214 -84 208 -22Q206 0 180 0Z';
-  const b =
-    `<path d="${quilt}" fill="#8ccaf7" ${pen(k)}/>` +
-    `<path d="M-100 -6Q20 -30 196 -12Q200 -4 180 0H-110Z" fill="#6fb4e8"/>` +
-    `<path d="M-40 -104Q-30 -50 -36 0M40 -112Q52 -60 48 0M120 -102Q134 -54 130 0" fill="none" stroke="#5fa2d8" stroke-width="${r2(3 / k)}"/>` +
-    `<path d="${quilt}" fill="none" ${pen(k)}/>` +
-    `<g transform="translate(-158 -66) rotate(-8)">${giantHead(k, false)}</g>` +
-    `<path d="M-66 -168h22l-22 24h22M-22 -206h16l-16 18h16" fill="none" ${pen(k, 4.6)} opacity="0.7"/>`;
+  const b = quilt(k) + `<g transform="translate(-158 -66) rotate(-8)">${giantHead(k, false)}</g>` + `<path d="M-66 -168h22l-22 24h22M-22 -206h16l-16 18h16" fill="none" ${pen(k, 4.6)} opacity="0.7"/>`;
   return at(x, y, k, b);
+}
+/** The giant sitting up in the same bed, just awake: the quilt over his legs, a hand up. */
+export function giantUp(x, y, k = 1) {
+  // no raised arm here: its shoulder would be under the quilt (an arm alone)
+  // the quilt, and its corner turned back over his lap
+  const flap = `<path d="M-212 0Q-222 -44 -150 -56L-96 -62V0Z" fill="#8ccaf7" ${pen(k)}/><path d="M-204 -6Q-150 -22 -100 -14V0H-206Z" fill="#6fb4e8"/>`;
+  return at(x, y, k, `<g transform="translate(-124 -18) scale(0.86)">${giantBust(k * 0.86, false)}</g>` + flap + quilt(k));
+}
+/** A flat straw nest on the floor at (x, y), `w` wide: the hen's eggs lie in it. */
+export function nest(x, y, w = 300) {
+  const rx = w / 2;
+  const ry = Math.round(w * 0.2);
+  // seen a little from above, deep enough for two rows of eggs: (x, y) is where the front row lies
+  return (
+    shadow(x, y + 12, rx * 1.02, 14) +
+    `<ellipse cx="${x}" cy="${y - ry + 16}" rx="${rx}" ry="${ry}" fill="#c98a5a" stroke="${INK}" stroke-width="${LINE}"/>` +
+    `<ellipse cx="${x}" cy="${y - ry + 10}" rx="${r2(rx * 0.88)}" ry="${r2(ry * 0.8)}" fill="#a06e48"/>` +
+    `<path d="M${x - rx + 12} ${y - ry + 20}q10 16 26 22M${x + rx - 12} ${y - ry + 20}q-10 16 -26 22M${x - 20} ${y + 12}h40" fill="none" stroke="#b97f0a" stroke-width="3" stroke-linecap="round"/>`
+  );
+}
+/** A handful of magic beans lying on (x, y) (a table). */
+export function beanHeap(x, y, s = 44) {
+  return bean(x - s * 0.7, y, s, 0) + bean(x + s * 0.7, y, s, 1) + bean(x, y - s * 0.34, s, 2) + bean(x + s * 0.1, y + 3, s, 3);
 }
 /** The giant awake, from the chest up at (x, y) = the middle of the lower edge (behind a cloud): waving and smiling. */
 export function giantAwake(x, y, k = 1) {
+  return at(x, y, k, giantBust(k));
+}
+function giantBust(k, arm = true) {
   const b =
+    (arm
+      ? 
     `<path d="M70 -40Q118 -76 122 -150" fill="none" stroke="${INK}" stroke-width="${r2(30 + (2 * LINE) / k)}" stroke-linecap="round"/><path d="M70 -40Q118 -76 122 -150" fill="none" stroke="#8ccaf7" stroke-width="30" stroke-linecap="round"/>` +
-    `<circle cx="124" cy="-166" r="24" fill="#f4c79a" ${pen(k)}/>` +
+    `<circle cx="124" cy="-166" r="24" fill="#f4c79a" ${pen(k)}/>`
+      : '') +
     `<path d="M-96 0Q-104 -76 -40 -84H40Q104 -76 96 0Z" fill="#8ccaf7" ${pen(k)}/>` +
     `<circle cx="0" cy="-22" r="6" fill="#ffffff" ${thin(k)}/><circle cx="0" cy="-50" r="6" fill="#ffffff" ${thin(k)}/>` +
     `<g transform="translate(0 -136)">${giantHead(k, true)}</g>`;
-  return at(x, y, k, b);
+  return b;
 }
 /** A bank of cloud in front of (x, y): whoever is drawn there looks out over it. */
 export function cloudBank(x, y, { outline = false, k = 1 } = {}) {
