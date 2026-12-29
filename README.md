@@ -51,6 +51,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Wie hoort bij wie? / Who Belongs to Whom?](docs/games/wiebijwie.md) | Puzzles | 3-5 | Turn over cards to find each farm mother and her own young. |
 | [Legpuzzel / Jigsaw](docs/games/legpuzzel.md) | Puzzles | 3-10 | A jigsaw of 9 to 60 pieces, with a magnifier on phones. |
 | [Schuifpuzzel / Sliding Puzzle](docs/games/schuif.md) | Puzzles | 3-10 | Slide the pieces of one of our pictures until it is whole; the eye shows it, the bulb helps (on acceptance first). |
+| [Stapeltjes / Tile Stacks](docs/games/stapeltjes.md) | Puzzles | 3-10 | Tap two free tiles with the same picture until the table is empty; grey tiles are not free yet, the bulb helps (on acceptance first). |
 | [Zoek de verschillen / Spot the Difference](docs/games/verschillen.md) | Puzzles | 3-10 | Two of our story pictures, 3, 5 or 7 things different; tap them, the bulb helps (on acceptance first). |
 | [Verstoppertje / Hide and Seek](docs/games/verstop.md) | Puzzles | 3-7 | Find the little animal behind a stone, a bush or a little door. |
 | [Treintje / Train Tracks](docs/games/treintje.md) | Puzzles | 3-10 | Lay one railway through every square past the stations in order. |
@@ -110,9 +111,7 @@ Everything else lives in [`docs/`](docs/README.md):
 - [Save data](docs/reference/save-data.md): the save document and moving progress to another device.
 - [Apps](docs/reference/apps.md) and [Release](docs/release.md): building and releasing the Android and iOS apps.
 - [Roadmap](docs/reference/roadmap.yml): phases and what "done" means, for westerweel.work/nu/.
-- [Design](docs/design/) and [Marketing](docs/marketing/).
-
-For agents and contributors: [AGENTS.md](AGENTS.md).
+- [Design](docs/design/) and [Marketing](docs/marketing/). For agents and contributors: [AGENTS.md](AGENTS.md).
 
 ## Licence
 

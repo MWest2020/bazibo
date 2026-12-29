@@ -720,6 +720,12 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the stops in order, through every gate from 5 by 5 up, on fields of 4 by 4 to 7 by 7, every field proved solvable
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `moestuin_flow` and `trekker_flow` (each off and on).
+  `'test'` since 29 Dec 2026 (Mark in chat, 29 Dec 2026: "mahjong voor cortibo? en misschien een makkelijkere versie voor
+  bazibo?"): `'stapeltjes'`, the game Stapeltjes / Tile Stacks in Puzzels (after Paartjes; the old tile patience made small:
+  picture tiles in one layer for 3-5, six pairs, or two layers for 6-7 and 8-10, 10 to 20 pairs; two free tiles with the same
+  picture go away, a tile that is not free yet is grey; every picture one pair, so a child can never get stuck; the light
+  bulb rings a pair; 3-5 free; [Stapeltjes](../games/stapeltjes.md)). Off: no tile, its section as before, its Plannen /
+  Roadmap line hidden. Smoke parts `stapeltjes_hidden` (off), `stapeltjes_flow` and `stapeltjes_layouts` (on).
   `'test'` since 27 Dec 2026 (Mark in chat, 27 Dec 2026: "a game that progresses on each right answer. like a train or car.
   with an actual story."): `'reis'`, the game Verhaalreis / Story Trip on the Boekenplank (in Rekenen until Mark's "story trip on bookshelf imho" of 28 Dec 2026; three stories of ten steps on one
   engine: Het feesttreintje, Naar de zee, De bonenstaak; each right answer moves the train, the car or Punt one stone on,
@@ -836,7 +842,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| (`reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026) until they went live on 28 Dec 2026, `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| (`stapeltjes` (29 Dec 2026), `reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026) until they went live on 28 Dec 2026, `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `reis-boek` | Verhaalreis's menu (the shelf of picture books) |
 | `reis-boek-2` | Verhaalreis's shelf: the headings of De drie biggetjes and De kleine rode kip |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |

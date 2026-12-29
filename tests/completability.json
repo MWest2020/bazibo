@@ -21,6 +21,7 @@
     "legpuzzel": "every picture and size: every piece has exactly one place",
     "letters": "every round has its answer among the tiles",
     "memory": "every board and theme: every card has its pair",
+    "stapeltjes": "every deal of every layout and age is built backwards from the full table with each picture one pair, so the deal's own order clears it and any child can never get stuck (the first pair of that order still on the table is always free); its own order, random children and the light bulb clear thousands of deals per age",
     "schuif": "every shuffle of every age is a walk of legal moves from the solved picture (so it can always be slid back; the parity rule agrees), 3 by 3 is solved shortest by the solver and 4 by 4 by its kept way home, and from any position a random child reaches the light bulb's way leads to the whole picture",
     "verschillen": "every banked puzzle of every age (a page and a seed per story, so a picture card always opens one) and every fresh one is finished by a tap on each difference, and by the keyboard and screen-reader buttons alone; every difference is apart, at least MIN_HIT to tap and never colour only (tests/verschillen.test.js); a tap on nothing counts for nothing and the light bulb shows where one is",
     "mollen": "every garden can be cleared without guessing, and with a sign on every closed square the line says to tap one away",

@@ -74,7 +74,7 @@ export const LAYOUTS = freeze([
     // books
     verhalen: 'books', weetjes: 'books', uitleg: 'books', reis: 'books', // Verhaalreis's picture books: Mark, 28 Dec 2026, "story trip on bookshelf imho"
     // puzzles
-    legpuzzel: 'puzzles', memory: 'puzzles', wiebijwie: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', trekker: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
+    legpuzzel: 'puzzles', memory: 'puzzles', stapeltjes: 'puzzles', wiebijwie: 'puzzles', verstop: 'puzzles', verschillen: 'puzzles', schuif: 'puzzles', elastiek: 'puzzles', kermis: 'puzzles', picturedoku: 'puzzles', treintje: 'puzzles', trekker: 'puzzles', mollen: 'puzzles', schenken: 'puzzles', groei: 'puzzles', dogudoku: 'puzzles',
     // board
     vier: 'board', dammen: 'board', baghchal: 'board', kamertje: 'board', schaak: 'board', ganzen: 'board', pachisi: 'board', kwartet: 'board', sps: 'board',
     // tekenen

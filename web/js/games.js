@@ -10,6 +10,7 @@ import { meta as picturedoku } from '../games/picturedoku/meta.js';
 import { meta as memory } from '../games/memory/meta.js';
 import { meta as legpuzzel } from '../games/legpuzzel/meta.js';
 import { meta as schuif } from '../games/schuif/meta.js';
+import { meta as stapeltjes } from '../games/stapeltjes/meta.js';
 import { meta as verschillen } from '../games/verschillen/meta.js';
 import { meta as verstop } from '../games/verstop/meta.js';
 import { meta as treintje } from '../games/treintje/meta.js';
@@ -128,6 +129,7 @@ export const GAMES = [
   { ...dogudoku, status: 'ready' },
   { ...picturedoku, status: 'ready' },
   { ...memory, status: 'ready' },
+  { ...stapeltjes, status: 'ready' },
   { ...legpuzzel, status: 'ready' },
   { ...schuif, status: 'ready' },
   { ...verschillen, status: 'ready' },

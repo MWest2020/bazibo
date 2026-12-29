@@ -1,0 +1,121 @@
+/* Stapeltjes (Tile Stacks): home tile, the age and layout cards, the table (one button per tile, laid out absolutely
+   by stapeltjes.js), the line of help and the light bulb. Shared look lives in css/style.css; the HUD is Dogudoku's.
+   A free tile is white with its picture in full colour; a tile that is not free yet is grey with its picture faint
+   (the rule, visible); the tile picked has a thick brand-coloured edge and stands a little higher, the bulb's pair an
+   orange ring (as Schuifpuzzel's and Treintje's help). */
+
+/* ---------- home tile and menu ---------- */
+#tile-stapeltjes .tile-art { display: flex; align-items: center; justify-content: center; }
+.st-tile-svg { width: 100%; height: 100%; max-width: 104px; display: block; }
+.st-age .option-art > svg,
+.st-layout .option-art > svg { width: 100%; height: 100%; display: block; }
+.st-how-svg { width: min(100%, 260px); height: auto; display: block; margin: 0 auto; }
+
+/* ---------- the table ---------- */
+#st-stage {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 12px;
+}
+.st-status {
+  flex: none;
+  margin: 0;
+  min-height: 2.5em;
+  width: min(100%, 560px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  font-size: var(--bz-text-m);
+  font-weight: var(--bz-weight-head);
+  line-height: 1.25;
+  color: var(--bz-ink);
+  text-align: center;
+  text-wrap: balance;
+}
+#st-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+#st-board {
+  --st-cell: 56px;
+  position: relative;
+  flex: none;
+  isolation: isolate; /* the tiles' z-index stays inside the table, under the cards */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.st-tile {
+  position: absolute;
+  margin: 0;
+  padding: 0 0 calc(var(--st-cell) * 0.1);
+  border: 0;
+  background: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 0.12s ease-out;
+}
+.st-tile[hidden] { display: none; }
+/* a tile in the layer up casts a soft shadow on the tiles under it, so the two layers read apart */
+.st-tile.st-up { filter: drop-shadow(-2px 5px 4px rgba(40, 36, 92, 0.4)); }
+/* the face: white paper with a pale edge under it (the tile's thickness) */
+.st-face {
+  position: absolute;
+  inset: 0 0 calc(var(--st-cell) * 0.1) 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: calc(var(--st-cell) * 0.16);
+  background: #fffdf6;
+  box-shadow: 0 0 0 1.5px #28245c, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 1.5px #28245c;
+}
+.st-face .st-pic { width: 82%; height: 82%; display: block; pointer-events: none; }
+/* not free yet: grey paper, the picture faint (the rule, visible; the words say it too) */
+.st-tile.st-stuck { cursor: default; }
+.st-tile.st-stuck .st-face { background: #dcd7cc; }
+.st-tile.st-stuck .st-pic { opacity: 0.38; filter: grayscale(0.6); }
+/* the tile picked: a thick edge in the brand colour, lifted a little */
+.st-tile.st-picked { transform: translateY(calc(var(--st-cell) * -0.08)); }
+.st-tile.st-picked .st-face { background: #fff6c9; box-shadow: 0 0 0 5px #5b3fa8, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #5b3fa8; }
+/* the bulb's pair: an orange ring, breathing slowly (standing still with reduced motion) */
+.st-tile.st-hint .st-face { box-shadow: 0 0 0 5px #f08a2c, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #f08a2c; animation: st-help 1.4s ease-in-out infinite; }
+@keyframes st-help { 50% { box-shadow: 0 0 0 5px rgba(240, 138, 44, 0.5), 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px rgba(240, 138, 44, 0.5); } }
+.st-tile:focus-visible { outline: none; }
+.st-tile:focus-visible .st-face { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
+/* a pair going away: a short fade and shrink */
+.st-tile.st-going { pointer-events: none; animation: st-go 0.26s ease-in forwards; }
+@keyframes st-go { to { opacity: 0; transform: scale(0.7); } }
+/* a grey tile tapped: a tiny shake */
+.st-tile.st-wiggle { animation: st-wiggle 0.3s ease-in-out; }
+@keyframes st-wiggle { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
+@media (prefers-reduced-motion: reduce) {
+  .st-tile { transition: none; }
+  .st-tile.st-hint .st-face, .st-tile.st-going, .st-tile.st-wiggle { animation: none; }
+}
+.st-tools { flex: none; display: flex; gap: 14px; align-items: center; justify-content: center; }
+.st-tools .btn { width: 60px; height: 60px; min-height: 60px; padding: 0; }
+.st-tools .btn svg { width: 32px; height: 32px; }
+.st-left { margin: 0; min-width: 7em; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink-soft); text-align: center; }
+
+/* short sideways phones: the bar a column on the left (as in the other games), the table, then the line and the
+   tools on the right */
+@media (orientation: landscape) and (max-height: 520px) {
+  #screen-stapeltjes { flex-direction: row; }
+  #st-stage {
+    display: grid;
+    flex: 1;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr) minmax(150px, 34%);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: "board status" "board tools";
+    align-items: center;
+    gap: 6px 12px;
+    padding: 4px 12px 8px;
+  }
+  .st-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-s); }
+  #st-boardbox { grid-area: board; height: 100%; }
+  .st-tools { grid-area: tools; flex-wrap: wrap; }
+}
