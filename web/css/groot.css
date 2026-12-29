@@ -717,21 +717,24 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .st-tile.st-up { filter: drop-shadow(calc(-2px * var(--bz-ui)) calc(5px * var(--bz-ui)) calc(4px * var(--bz-ui)) rgba(40, 36, 92, 0.4)); }
 :where(html.groot-scherm) .st-face { inset: 0 0 calc(var(--st-cell) * 0.1) 0; border-radius: calc(var(--st-cell) * 0.16); background: #fffdf6; box-shadow: 0 0 0 calc(1.5px * var(--bz-ui)) #28245c, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 calc(1.5px * var(--bz-ui)) #28245c; }
 :where(html.groot-scherm) .st-face .st-pic { width: 82%; height: 82%; }
-:where(html.groot-scherm) .st-tile.st-stuck .st-face { background: #cfd2db; }
+:where(html.groot-scherm) .st-tile.st-stuck .st-face { background: #b9bfcc; box-shadow: 0 0 0 calc(1.5px * var(--bz-ui)) #28245c, inset 0 calc(3px * var(--bz-ui)) calc(6px * var(--bz-ui)) rgba(40, 36, 92, 0.3); }
+:where(html.groot-scherm) .st-tile.st-stuck .st-face { inset: calc(var(--st-cell) * 0.1) 0 0 0; }
 :where(html.groot-scherm) .st-tile.st-stuck .st-pic { filter: grayscale(0.7); }
 :where(html.groot-scherm) .st-tile.st-hint .st-face { box-shadow: 0 0 0 calc(5px * var(--bz-ui)) #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 calc(5px * var(--bz-ui)) #c45f00; }
 :where(html.groot-scherm) .st-tile.st-picked { transform: translateY(calc(var(--st-cell) * -0.08)); }
 :where(html.groot-scherm) .st-tile.st-picked .st-face { background: #fff6c9; box-shadow: 0 0 0 calc(5px * var(--bz-ui)) var(--bz-brand), 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 calc(5px * var(--bz-ui)) var(--bz-brand); }
 :where(html.groot-scherm) .st-tile.st-picked.st-hint .st-face { box-shadow: 0 0 0 calc(5px * var(--bz-ui)) var(--bz-brand), 0 0 0 calc(9px * var(--bz-ui)) #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 calc(9px * var(--bz-ui)) #c45f00; }
+:where(html.groot-scherm) .st-tile.st-show .st-face { outline: calc(4px * var(--bz-ui)) dashed #28245c; outline-offset: calc(2px * var(--bz-ui)); }
 :where(html.groot-scherm) .st-tile:focus-visible { outline: none; }
 :where(html.groot-scherm) .st-tile:focus-visible .st-face { outline: calc(4px * var(--bz-ui)) solid #28245c; outline-offset: calc(-7px * var(--bz-ui)); }
 :where(html.groot-scherm) .st-tools { flex: none; gap: calc(14px * var(--bz-ui)); }
 :where(html.groot-scherm) .st-tools .btn { width: calc(60px * var(--bz-ui)); height: calc(60px * var(--bz-ui)); min-height: calc(60px * var(--bz-ui)); padding: 0; }
 :where(html.groot-scherm) .st-tools .btn svg { width: calc(32px * var(--bz-ui)); height: calc(32px * var(--bz-ui)); }
-:where(html.groot-scherm) .st-left { margin: 0; min-width: 7em; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .st-left { margin: 0; min-width: 7em; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #screen-stapeltjes { flex-direction: row; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #st-stage { flex: 1; min-width: 0; grid-template-columns: minmax(0, 1fr) minmax(calc(104px * var(--bz-ui)), 22%); grid-template-rows: minmax(0, 1fr) auto; grid-template-areas: "board status" "board tools"; gap: calc(6px * var(--bz-ui)) calc(10px * var(--bz-ui)); padding: calc(4px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(8px * var(--bz-ui)); } }
-@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .st-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-s); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .st-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-m); } }
+@media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .st-hud .hud-mid { max-width: calc(104px * var(--bz-ui)); } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) #st-boardbox { grid-area: board; height: 100%; } }
 @media (orientation: landscape) and (max-height: 520px) { :where(html.groot-scherm) .st-tools { grid-area: tools; flex-wrap: wrap; } }
 /* games/verschillen/verschillen.css */

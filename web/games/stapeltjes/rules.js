@@ -18,6 +18,8 @@ const ANIMALS = ['dog', 'cat', 'fish', 'bird', 'turtle', 'elephant'];
 const VEHICLES = ['car', 'boat', 'rocket'];
 const FRUIT = ['apple', 'banana', 'grapes', 'carrot', 'pear', 'mushroom', 'strawberry', 'cherries', 'lemon', 'melon'];
 const MORE = ['sun', 'house', 'flower'];
+// Paartjes' friendly shapes (each its own shape and colour), only at 8-10: the big tables get more different pictures
+const SHAPES = ['heart', 'star', 'circle', 'triangle', 'square', 'diamond', 'moon', 'cloud', 'drop', 'hexagon'];
 
 export const AGES = Object.freeze({
   // 3-5: one flat layer, six pairs; the pictures children name first (animals, things that ride, three fruits)
@@ -39,18 +41,18 @@ export const AGES = Object.freeze({
       L('toren', [{ rows: ['.xx.', 'xxxx', 'xxxx', 'xxxx', 'xxxx'] }, { dx: 2, dy: 3, rows: ['xx', 'xx', 'xx'] }]),
     ]),
   }),
-  // 8-10: two layers, sixteen to twenty pairs
+  // 8-10: two layers, sixteen to twenty pairs, from 32 pictures (so a big table looks different every time)
   a8: Object.freeze({
-    pictures: Object.freeze([...ANIMALS, ...VEHICLES, ...FRUIT, ...MORE]),
+    pictures: Object.freeze([...ANIMALS, ...VEHICLES, ...FRUIT, ...MORE, ...SHAPES]),
     layouts: Object.freeze([
       L('berg', [{ rows: ['xxxxxx', 'xxxxxx', 'xxxxxx', 'xxxxxx'] }, { dx: 2, dy: 1, rows: ['xxxx', 'xxxx'] }]),
       L('kasteel', [{ rows: ['xxxxxx', 'xxxxxx', 'xxxxxx', 'xxxxxx', 'xxxxxx'] }, { dx: 2, dy: 1, rows: ['xxxx', 'x..x', 'xxxx'] }]),
-      L('golf', [{ rows: ['.xxxx.', 'xxxxxx', 'xxxxxx', 'xxxxxx', '.xxxx.'] }, { dx: 1, dy: 2, rows: ['xxxxx', 'xxxxx'] }]),
+      L('golf', [{ rows: ['.xxxx.', 'xxxxxx', 'xxxxxx', 'xxxxxx', '.xxxx.'] }, { dx: 1, dy: 3, rows: ['xxxxx', 'xxxxx'] }]),
     ]),
   }),
 });
 export const AGE_IDS = Object.freeze(Object.keys(AGES));
-export const ALL_PICTURES = Object.freeze([...ANIMALS, ...VEHICLES, ...FRUIT, ...MORE]);
+export const ALL_PICTURES = Object.freeze([...ANIMALS, ...VEHICLES, ...FRUIT, ...MORE, ...SHAPES]);
 
 /** The layout of an age with this id, or null. */
 export function layoutOf(age, id) {
@@ -192,10 +194,12 @@ export function deal(age, layoutId, seed) {
   const want = START_PAIRS[age] ?? 2;
   const on = pl.map(() => true);
   let order = null;
-  for (let tries = 0; tries < 200; tries++) {
-    order = clearingOrder(on, geo, rand, 400);
-    if (!order) throw new Error(`stapeltjes: layout ${layout.id} cannot be cleared`);
-    if (startPairs(order, on, geo) >= want) break;
+  let best = -1;
+  for (let tries = 0; tries < 200 && best < want; tries++) {
+    const o = clearingOrder(on, geo, rand, 400);
+    if (!o) throw new Error(`stapeltjes: layout ${layout.id} cannot be cleared`);
+    const n = startPairs(o, on, geo);
+    if (n > best) { best = n; order = o; }
   }
   const chosen = shuffled(spec.pictures, rand).slice(0, order.length);
   const pics = new Array(pl.length);
@@ -206,8 +210,9 @@ export function deal(age, layoutId, seed) {
 /** How many pairs of `order` are free together at `on`. */
 const startPairs = (order, on, geo) => order.filter(([a, b]) => isFree(a, on, geo) && isFree(b, on, geo)).length;
 
-/** At least this many pairs free at the start of a deal, so the first taps seldom meet a partner that is held in. */
-export const START_PAIRS = Object.freeze({ a3: 2, a6: 2, a8: 2 });
+/** At least this many pairs free at the start of a deal, so the first taps seldom meet a partner that is held in (3-5
+ *  two: Rijtjes has only six free tiles at the start). */
+export const START_PAIRS = Object.freeze({ a3: 2, a6: 3, a8: 3 });
 
 /** True when every quarter of tile i is under a tile of the layer above (the child cannot see its picture). */
 export function covered(i, on, geo, pl) {

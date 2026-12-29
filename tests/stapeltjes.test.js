@@ -81,7 +81,7 @@ test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two l
   // 3-5: at least six of the twelve tiles free at the start (a child sees choices at once)
   for (const l of AGES.a3.layouts) assert.ok(freeTiles(places(l).map(() => true), geometry(places(l))).length >= 6, l.id);
   // every picture is one of Paartjes' (its name and drawing exist), and an age has enough for its biggest stack
-  const paartjes = new Set([...THEMES.fruit, ...THEMES.book]);
+  const paartjes = new Set([...THEMES.fruit, ...THEMES.book, ...THEMES.shapes]);
   for (const age of AGE_IDS) {
     for (const p of AGES[age].pictures) assert.ok(paartjes.has(p), p);
     assert.ok(AGES[age].pictures.length >= Math.max(...pairs(age)), age);

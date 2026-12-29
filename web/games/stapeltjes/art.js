@@ -73,11 +73,16 @@ export function howSvg(twoLayers = false) {
     out += `<path d="M5 47h-4m3-4-3 4 3 4M195 47h4m-3-4 3 4-3 4" fill="none" stroke="#c45f00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
     return `<svg class="st-how-svg" viewBox="-6 0 212 86" aria-hidden="true">${out}</svg>`;
   }
-  out += tileAt(30, 40, w, h, 'fish', { ring: true });
-  out += tileAt(78, 40, w, h, 'car', { dim: true });
-  out += tileAt(126, 40, w, h, 'banana', { dim: true });
-  out += tileAt(102, 14, w, h, 'fish', { ring: true });
-  return `<svg class="st-how-svg" viewBox="0 0 200 104" aria-hidden="true">${out}</svg>`;
+  out += tileAt(30, 44, w, h, 'fish', { ring: true });
+  out += tileAt(78, 44, w, h, 'car', { dim: true });
+  out += tileAt(126, 44, w, h, 'banana', { dim: true });
+  // the tile on top: a soft shadow on the two under it, then the tile
+  out += `<rect x="99" y="25" width="${w}" height="${h}" rx="7" fill="#28245c" opacity="0.25"/>`;
+  out += tileAt(102, 18, w, h, 'fish', { ring: true });
+  // the pair's bracket and the free fish's open side
+  out += `<path d="M52 36V10H124V14" fill="none" stroke="#c45f00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+  out += `<path d="M27 71h-4m3-4-3 4 3 4" fill="none" stroke="#c45f00" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>`;
+  return `<svg class="st-how-svg" viewBox="0 0 200 110" aria-hidden="true">${out}</svg>`;
 }
 
 export const BULB = '<path d="M12 2.8a6.6 6.6 0 0 0-4 11.9c.7.6 1.1 1.4 1.1 2.3v.6h5.8V17c0-.9.4-1.7 1.1-2.3A6.6 6.6 0 0 0 12 2.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.4 20.2h5.2M10.4 22.4h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';

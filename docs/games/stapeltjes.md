@@ -26,16 +26,21 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   the same layer. Free tiles are white with their picture in full colour; tiles that are not free yet are grey with a
   faint picture, so the rule shows itself, and their name says it too ("Poes, zit nog vast").
 - A tap on a free tile picks it (a thick purple edge, a little higher; the line says "Zoek de tweede tegel: poes.", or,
-  when the other cat is still held in, "De tweede tegel zit nog vast: poes. Kies eerst een ander paartje.").
+  when the other cat is still held in, "De tweede tegel zit nog vast: poes. Kies eerst een ander paartje.", and that
+  grey cat gets a dashed outline and a tiny shake for a moment).
   A tap on a free tile with the same picture takes both away (a short pop together and a fade, two notes; none with
   reduced motion), and the keyboard focus goes to the nearest free tile. A tap on a
   free tile with another picture picks that one instead; a tap on the picked one puts it down. A tap on a grey tile
-  only gives a soft boop and a tiny shake (none with reduced motion), and the line says it is not free yet. Never a
-  "wrong".
+  only gives a soft boop and a tiny shake (none with reduced motion), and the line says why it is not free yet (a tile
+  lies on it, or it has neighbours on both sides), and what holds it in gets a dashed outline for a moment. Never a
+  "wrong". Grey tiles lie flat (no thickness), free tiles
+  stand up. Escape puts a pick down; the arrow keys move between free tiles as the table looks.
 - The light bulb (`#st-hint`) rings a pair in dark orange (3:1 or more on the white face; as Schuifpuzzel, Treintje and
-  Mollentuin help); a tile already picked keeps its pick and the ring shows its partner when that one is free. After a
-  quiet moment (12 s at 3-5, 20 s at 6-7, 25 s at 8-10) the same ring comes by itself, which does not count; the bulb
-  on a ring already shown does not count either. The ring is in the tiles' names too ("(oranje rand)"). "Paartjes
+  Mollentuin help); a tile already picked keeps its pick and the ring shows its partner with it when that one is free
+  (the line then says to tap the other ringed tile); a pick whose partner is held in is put down and another pair is
+  ringed. After a quiet moment (12 s at 3-5, 20 s at 6-7; never at 8-10, where it would spoil the search on a big
+  table: the bulb only) the same ring comes by itself, which does not count; the bulb on a ring already shown does not
+  count either. The ring is in the tiles' names too ("(oranje rand)"). "Paartjes
   over: N" beside the bulb.
 - Nieuwe stapel (the round arrow in the bar) deals the same layout again with other pictures.
 - When the table is empty: a chime, then the end card: Nog een keer (the same layout, a new deal) or Andere stapel.
@@ -43,13 +48,16 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   the pictures children name first (six animals, three things that ride, three fruits). 6-7: two layers, 11 or 12 pairs
   (Heuvel with six tiles half over the ones under them, Brug over a bridge's deck, Toren up a tower). 8-10: two
   layers, 16 to 20 pairs (Berg, Kasteel, Golf). The 6-7 and 8-10 pictures: all 22 of Paartjes' fruit and picture-book
-  pictures. Each age is an endless stream of deals.
+  pictures, at 8-10 also Paartjes' ten friendly shapes (32 pictures). Each age is an endless stream of deals; every deal
+  starts with pairs to choose from (two or more at 3-5, three or more at 6-7 and 8-10), and the two tiles of a pair
+  seldom lie side by side. The words say "witte tegels" for free tiles and "grijze tegels" for tiles that are not free
+  yet, on the how-to card and in the line, so a child who cannot read "vrij" yet still has the rule.
 - No timers, no move counter, no voice; the shell's sounds.
 
 ## Rules and internals
 
 - `rules.js` is pure. Places are in half tiles: a tile at (x, y, z) covers x..x+2 by y..y+2 of layer z, so a tile in
-  the second layer may lie half over two (Brug, Toren, Golf). `geometry` gives every place the places on it, under it
+  the second layer may lie half over two or four (Heuvel, Brug, Toren, Berg, Kasteel, Golf). `geometry` gives every place the places on it, under it
   and its left and right neighbours (the same layer, touching that side, overlapping in height); `isFree` is the rule.
 - **Every deal is built backwards:** `deal(age, layout, seed)` takes pairs of free places away from the full layout
   until it is empty (`clearingOrder`); that order is a way to finish, and each pair gets its own picture. **Every
@@ -69,7 +77,8 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   down, never sideways), and every free tile can be tapped across its whole width. Free tiles are in the tab order; Enter
   or space on one is a tap; the keyboard focus is a ring of dark ink inside the white face (clear in both looks).
 - A screen reader hears what happens through `#st-say` (polite; the same words again are heard again); the visible
-  line `#st-status` is not live, so nothing is heard twice. Grey tiles have no `aria-pressed`.
+  line `#st-status` is not live, so nothing is heard twice. Grey tiles have no `aria-pressed`, and their names say why
+  they are not free ("poes, er ligt nog een tegel op" or "poes, links en rechts nog buren").
 - Saved under `games.stapeltjes`: stacks cleared per age (`random`, `recordRandomSolved`), the how-to cards seen
   (`howSeen`: `a3`, and `a6` for 6-7 and 8-10), the last age (`lastAge`). The deal in hand is kept while the app stays
   open (Verder spelen); the Android back button goes to the menu.

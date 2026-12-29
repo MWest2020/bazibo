@@ -8538,7 +8538,7 @@ def stapeltjes_flow(browser, base, problems):
     page.wait_for_timeout(150)
     if where(page) != ["stapeltjes", False]:
         problems.append(f"{label}: the how-to card came again ({where(page)})")
-    if "Tik op twee dezelfde plaatjes" not in page.inner_text("#st-status"):
+    if "Tik op twee dezelfde witte tegels" not in page.inner_text("#st-status"):
         problems.append(f"{label}: the line says {page.inner_text('#st-status')!r}")
     for sel in ("#stapeltjes-back", "#stapeltjes-new", "#st-hint"):
         b = page.locator(sel).bounding_box()
@@ -8549,9 +8549,9 @@ def stapeltjes_flow(browser, base, problems):
     stuck = [i for i, f in enumerate(st["free"]) if not f]
     grey = page.evaluate(f"getComputedStyle(document.querySelectorAll('#st-board .st-tile')[{stuck[0]}].querySelector('.st-face')).backgroundColor")
     st_tap(page, stuck[0])
-    if st_state(page)["on"] != st["on"] or st_state(page)["picked"] != -1 or "zit nog vast" not in page.inner_text("#st-status"):
+    if st_state(page)["on"] != st["on"] or st_state(page)["picked"] != -1 or "links en rechts nog buren" not in page.inner_text("#st-status"):
         problems.append(f"{label}: a grey tile: {st_state(page)['picked']} {page.inner_text('#st-status')!r}")
-    if grey != "rgb(207, 210, 219)":
+    if grey != "rgb(185, 191, 204)":
         problems.append(f"{label}: a tile that is not free yet is {grey}, not grey")
     page.screenshot(path=str(SHOTS / "stapeltjes-board-390x844.png"))
     # two free tiles with different pictures: the second is picked, nothing goes
@@ -8565,6 +8565,20 @@ def stapeltjes_flow(browser, base, problems):
     st_tap(page, b)
     if st_state(page)["picked"] != b or st_state(page)["on"] != st["on"]:
         problems.append(f"{label}: another picture did not pick the second ({st_state(page)['picked']})")
+    # a held-in partner: pick a free tile whose partner is grey; the partner is outlined, and the bulb puts the pick
+    # down and rings another pair
+    held = next((i for i in free if not st["free"][next(k for k, p in enumerate(st["pics"]) if k != i and p == st["pics"][i])]), None)
+    if held is not None and st_state(page)["hints"] == 0:
+        st_tap(page, held)
+        held_partner = next(k for k, p in enumerate(st["pics"]) if k != held and p == st["pics"][held])
+        if "De tweede tegel zit nog vast" not in page.inner_text("#st-status") or not page.evaluate(f"document.querySelectorAll('#st-board .st-tile')[{held_partner}].classList.contains('st-show')"):
+            problems.append(f"{label}: a held-in partner is not shown ({page.inner_text('#st-status')!r})")
+        page.locator("#st-hint").tap()
+        page.wait_for_timeout(150)
+        sh = st_state(page)
+        if sh["picked"] != -1 or held in (sh["hint"] or []):
+            problems.append(f"{label}: the bulb kept a pick whose partner is held in ({sh['picked']}, ring {sh['hint']})")
+        st_tap(page, b)  # pick b again for the next check (its partner free or not)
     # the light bulb: an orange ring on a pair
     page.locator("#st-hint").tap()
     page.wait_for_timeout(150)
@@ -8572,7 +8586,7 @@ def stapeltjes_flow(browser, base, problems):
     ring = page.evaluate("[...document.querySelectorAll('#st-board .st-tile')].map((b, i) => b.classList.contains('st-hint') && getComputedStyle(b.querySelector('.st-face')).boxShadow.includes('196, 95, 0') ? i : -1).filter((i) => i >= 0)")
     # both tiles of the pair wear the orange ring (the picked one round its purple pick edge)
     want_ring = sorted(st["hint"] or [])
-    if not st["hint"] or st["hints"] != 1 or sorted(ring) != want_ring or "oranje rand" not in page.inner_text("#st-status"):
+    if not st["hint"] or st["hints"] not in (1, 2) or sorted(ring) != want_ring or "oranje rand" not in page.inner_text("#st-status"):
         problems.append(f"{label}: the bulb: hint {st['hint']} hints {st['hints']} ring {ring} says {page.inner_text('#st-status')!r}")
     page.screenshot(path=str(SHOTS / "stapeltjes-hint-390x844.png"))
     vm_axe(page, "stapeltjes-play", problems)
@@ -8597,7 +8611,7 @@ def stapeltjes_flow(browser, base, problems):
     page.evaluate("window.__bubbels.stapeltjes.idleSoon(300)")
     page.wait_for_timeout(700)
     st3 = st_state(page)
-    if not st3["hint"] or not st3["idleHint"] or st3["hints"] != 1:
+    if not st3["hint"] or not st3["idleHint"] or st3["hints"] != st["hints"]:
         problems.append(f"{label}: the quiet-moment ring: {st3['hint']} idle {st3['idleHint']} hints {st3['hints']}")
     st_solve(page, label, problems)
     page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)

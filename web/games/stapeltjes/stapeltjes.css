@@ -78,7 +78,9 @@
 .st-face { transition: background-color 0.2s ease-out; }
 /* not free yet: cool grey paper, the picture faint (the rule, visible; the words say it too) */
 .st-tile.st-stuck { cursor: default; }
-.st-tile.st-stuck .st-face { background: #cfd2db; }
+.st-tile.st-stuck .st-face { background: #b9bfcc; box-shadow: 0 0 0 1.5px #28245c, inset 0 3px 6px rgba(40, 36, 92, 0.3); }
+/* sunk: no thickness under a tile that is not free yet (it lies flat; a free tile stands up) */
+.st-tile.st-stuck .st-face { inset: calc(var(--st-cell) * 0.1) 0 0 0; }
 .st-tile.st-stuck .st-pic { opacity: 0.6; filter: grayscale(0.7); }
 /* the bulb's pair: a dark orange ring (3:1 or more on the white face), breathing slowly by its width, never fading
    (standing still with reduced motion) */
@@ -90,6 +92,8 @@
 /* picked and one of the bulb's pair: the purple edge with the orange ring round it, so both tiles of the pair wear it */
 .st-tile.st-picked.st-hint .st-face { box-shadow: 0 0 0 5px var(--bz-brand), 0 0 0 9px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 9px #c45f00; }
 /* keyboard focus: a ring of dark ink inside the white face, clear in the light and the dark look */
+/* for a moment: what holds a tapped grey tile in, or a picked tile's partner that is held in (a dashed dark outline) */
+.st-tile.st-show .st-face { outline: 4px dashed #28245c; outline-offset: 2px; }
 .st-tile:focus-visible { outline: none; }
 .st-tile:focus-visible .st-face { outline: 4px solid #28245c; outline-offset: -7px; }
 /* a pair going away: a short pop together, then a fade and shrink */
@@ -105,7 +109,7 @@
 .st-tools { flex: none; display: flex; gap: 14px; align-items: center; justify-content: center; }
 .st-tools .btn { width: 60px; height: 60px; min-height: 60px; padding: 0; }
 .st-tools .btn svg { width: 32px; height: 32px; }
-.st-left { margin: 0; min-width: 7em; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); color: var(--bz-ink-soft); text-align: center; }
+.st-left { margin: 0; min-width: 7em; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); color: var(--bz-ink-soft); text-align: center; }
 
 /* short sideways phones: the bar a column on the left (as in the other games), the table, then the line and the
    tools on the right */
@@ -122,7 +126,10 @@
     gap: 6px 10px;
     padding: 4px 8px 8px;
   }
-  .st-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-s); }
+  .st-status { grid-area: status; width: auto; min-height: 2.2em; font-size: var(--bz-text-m); }
+  /* a long name (Schmetterling) wraps instead of pushing the table narrower */
+  .st-hud .hud-mid { max-width: 104px; }
+  .st-hud .dogu-title { white-space: normal; overflow-wrap: anywhere; }
   #st-boardbox { grid-area: board; height: 100%; }
   .st-tools { grid-area: tools; flex-wrap: wrap; }
 }

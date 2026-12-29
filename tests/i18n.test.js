@@ -290,7 +290,8 @@ test('every key used in index.html and in the code exists', () => {
   }
   for (const k of ['a3', 'a6']) used.add(`stapeltjes.how.${k}`);
   for (const n of [1, 2, 3]) used.add(`stapeltjes.win${n}`);
-  for (const k of ['lead', 'leadPicked', 'leadPickedStuck', 'leadPickedCovered', 'leadStuck', 'leadTaken', 'leadHint', 'leadHintPicked', 'leadShuffle', 'leadWon']) used.add(`stapeltjes.${k}`);
+  for (const k of ['tile.stuckTop', 'tile.stuckSides']) used.add(`stapeltjes.${k}`);
+  for (const k of ['lead', 'leadPicked', 'leadPickedStuck', 'leadPickedCovered', 'leadStuckTop', 'leadStuckSides', 'leadTaken', 'leadHint', 'leadHintPicked', 'leadShuffle', 'leadWon']) used.add(`stapeltjes.${k}`);
   // Schuifpuzzel: built as t(`schuif.age.${age}`), t(`schuif.sub.${age}`), t(`schuif.how.${how}`), t(`schuif.win${n}`), the line's keys
   for (const id of SCHUIF_AGES) used.add(`schuif.age.${id}`).add(`schuif.sub.${id}`);
   for (const k of ['a3', 'a6']) used.add(`schuif.how.${k}`);
