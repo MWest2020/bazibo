@@ -106,7 +106,8 @@ row in the README's games table.
   question per page and age, the pictures with agy (style lock, references, prompt templates), measuring, the
   checklist for scale, grounding and frames, the review rubric.
 - [Design a character](how-to/characters.md): a proposal for a Bazibo character or cast: the style lock, the prompt
-  templates for the image model, the rules for a reference sheet, the expression set, the 48 px test and the review.
+  templates for the image model, the rules for a reference sheet, the expression set, the 48 px test, the review,
+  and the rules for a combo of several groups in one world.
 - [Everyday changes](how-to/everyday-changes.md): generators and random play, `npm run stamp`, the
   merge driver for `web/sw.js`, the service worker's update handshake.
 - [Social](how-to/social.md): the post queue, Mark's approval mail per post, pacing, and
