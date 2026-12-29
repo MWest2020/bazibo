@@ -22,21 +22,21 @@ const MORE = ['sun', 'house', 'flower'];
 export const AGES = Object.freeze({
   // 3-5: one flat layer, six pairs; the pictures children name first (animals, things that ride, four fruits)
   a3: Object.freeze({
-    pairs: 6,
     pictures: Object.freeze([...ANIMALS, ...VEHICLES, 'banana', 'grapes', 'strawberry']),
     layouts: Object.freeze([
       L('rijtjes', [{ rows: ['xxxx', 'xxxx', 'xxxx'] }]),
       L('bloem', [{ rows: ['.xx.', 'xxxx', 'xxxx', '.xx.'] }]),
-      L('trein', [{ rows: ['xxxxxx', 'xxxxxx'] }]),
+      L('hart', [{ rows: ['xx.xx', 'xxxxx', '.xxx.'] }]),
     ]),
   }),
-  // 6-7: two layers, ten to twelve pairs
+  // 6-7: two layers, eleven or twelve pairs; the top layer half over the tiles under it (Heuvel), over a bridge's deck
+  // (Brug) or up a tower (Toren)
   a6: Object.freeze({
     pictures: Object.freeze([...ANIMALS, ...VEHICLES, ...FRUIT, ...MORE]),
     layouts: Object.freeze([
-      L('heuvel', [{ rows: ['xxxx', 'xxxx', 'xxxx', 'xxxx'] }, { dx: 2, dy: 2, rows: ['xx', 'xx'] }]),
-      L('brug', [{ rows: ['xxxxx', 'xxxxx', 'xxxxx', 'xxxxx'] }, { dx: 3, dy: 2, rows: ['xx', 'xx'] }]),
-      L('toren', [{ rows: ['xxxx', 'xxxx', 'xxxx', 'xxxx', 'xxxx'] }, { dx: 2, dy: 3, rows: ['xx', 'xx'] }]),
+      L('heuvel', [{ rows: ['xxxx', 'xxxx', 'xxxx', 'xxxx'] }, { dx: 1, dy: 2, rows: ['xxx', 'xxx'] }]),
+      L('brug', [{ rows: ['xxxxx', 'xxxxx', 'xx.xx', 'xx.xx'] }, { dx: 1, rows: ['xxxx'] }]),
+      L('toren', [{ rows: ['.xx.', 'xxxx', 'xxxx', 'xxxx', 'xxxx'] }, { dx: 2, dy: 2, rows: ['xx', 'xx', 'xx'] }]),
     ]),
   }),
   // 8-10: two layers, sixteen to twenty pairs
@@ -104,6 +104,7 @@ export function geometry(pl) {
       const b = pl[j];
       const ox = Math.abs(a.x - b.x) < 2;
       const oy = Math.abs(a.y - b.y) < 2;
+      // only the layer just above blocks: a tile two layers up always lies on one in between
       if (b.z === a.z + 1 && ox && oy) { above[i].push(j); under[j].push(i); }
       if (b.z === a.z && oy && b.x === a.x - 2) left[i].push(j);
       if (b.z === a.z && oy && b.x === a.x + 2) right[i].push(j);
@@ -144,8 +145,8 @@ export function freePairs(on, pics, geo) {
 
 /**
  * An order that takes the tiles at `on` away two free ones at a time ([[i, j], ...]), found at random, or null when
- * `tries` attempts found none. A tile with tiles under it, or neighbours on both sides, is taken a bit more often, so
- * the last tiles are seldom one on top of the other.
+ * `tries` attempts found none. A tile with tiles under it, or with a neighbour that it frees, is taken a bit more
+ * often, so the last tiles are seldom one on top of the other.
  */
 export function clearingOrder(on, geo, rand, tries = 60) {
   const total = on.filter(Boolean).length;
@@ -195,7 +196,8 @@ export function deal(age, layoutId, seed) {
 
 /**
  * The pictures at `on` dealt again over the same places, built backwards like a new deal (each picture keeps its
- * pair). Returns the new pictures, or null when the places cannot be cleared in pairs. A safety net only.
+ * pair). Returns { pics, order } (the new pictures and the order they were built in, the bulb's new way), or null
+ * when the places cannot be cleared in pairs. A safety net only.
  */
 export function reshuffle(on, pics, geo, seed) {
   const rand = rng(seed);
@@ -207,7 +209,7 @@ export function reshuffle(on, pics, geo, seed) {
   const mixed = shuffled(left, rand);
   const out = pics.slice();
   order.forEach(([a, b], k) => { out[a] = mixed[k]; out[b] = mixed[k]; });
-  return out;
+  return { pics: out, order };
 }
 
 /** The pair the light bulb shows: the first pair of the deal's own order still on the table (always free). */

@@ -8438,7 +8438,7 @@ def schuif_layouts(browser, base, problems):
 # ---------- Stapeltjes (Tile Stacks) ----------
 
 ST_ON = {"stapeltjes": True}
-ST_LAYOUTS = {"a3": ["rijtjes", "bloem", "trein"], "a6": ["heuvel", "brug", "toren"], "a8": ["berg", "kasteel", "golf"]}
+ST_LAYOUTS = {"a3": ["rijtjes", "bloem", "hart"], "a6": ["heuvel", "brug", "toren"], "a8": ["berg", "kasteel", "golf"]}
 
 
 def st_state(page):
@@ -8460,7 +8460,7 @@ def st_solve(page, label, problems, limit=40):
             break
         st_tap(page, pair[0])
         st_tap(page, pair[1])
-        page.wait_for_timeout(280)  # the pair fades away
+        page.wait_for_timeout(420)  # the pair pops and fades away
         k += 1
     if not st_state(page)["done"]:
         problems.append(f"{label}: the table is not empty after {k} pairs")
@@ -8551,7 +8551,7 @@ def stapeltjes_flow(browser, base, problems):
     st_tap(page, stuck[0])
     if st_state(page)["on"] != st["on"] or st_state(page)["picked"] != -1 or "zit nog vast" not in page.inner_text("#st-status"):
         problems.append(f"{label}: a grey tile: {st_state(page)['picked']} {page.inner_text('#st-status')!r}")
-    if grey != "rgb(220, 215, 204)":
+    if grey != "rgb(207, 210, 219)":
         problems.append(f"{label}: a tile that is not free yet is {grey}, not grey")
     page.screenshot(path=str(SHOTS / "stapeltjes-board-390x844.png"))
     # two free tiles with different pictures: the second is picked, nothing goes
@@ -8559,7 +8559,8 @@ def stapeltjes_flow(browser, base, problems):
     a = free[0]
     b = next(i for i in free if st["pics"][i] != st["pics"][a])
     st_tap(page, a)
-    if st_state(page)["picked"] != a or "Zoek de tweede tegel" not in page.inner_text("#st-status"):
+    line = page.inner_text("#st-status")
+    if st_state(page)["picked"] != a or not ("Zoek de tweede tegel" in line or "De tweede tegel zit nog vast" in line):
         problems.append(f"{label}: a free tile was not picked ({st_state(page)['picked']})")
     st_tap(page, b)
     if st_state(page)["picked"] != b or st_state(page)["on"] != st["on"]:
@@ -8568,15 +8569,25 @@ def stapeltjes_flow(browser, base, problems):
     page.locator("#st-hint").tap()
     page.wait_for_timeout(150)
     st = st_state(page)
-    ring = page.evaluate("[...document.querySelectorAll('#st-board .st-tile')].map((b, i) => b.classList.contains('st-hint') && getComputedStyle(b.querySelector('.st-face')).boxShadow.includes('240, 138, 44') ? i : -1).filter((i) => i >= 0)")
-    if not st["hint"] or st["hints"] != 1 or sorted(ring) != sorted(st["hint"]) or "oranje rand" not in page.inner_text("#st-status"):
+    ring = page.evaluate("[...document.querySelectorAll('#st-board .st-tile')].map((b, i) => b.classList.contains('st-hint') && getComputedStyle(b.querySelector('.st-face')).boxShadow.includes('196, 95, 0') ? i : -1).filter((i) => i >= 0)")
+    # the picked one of the pair keeps its purple pick edge; the other wears the orange ring
+    want_ring = sorted(i for i in (st["hint"] or []) if i != st["picked"])
+    if not st["hint"] or st["hints"] != 1 or sorted(ring) != want_ring or "oranje rand" not in page.inner_text("#st-status"):
         problems.append(f"{label}: the bulb: hint {st['hint']} hints {st['hints']} ring {ring} says {page.inner_text('#st-status')!r}")
     page.screenshot(path=str(SHOTS / "stapeltjes-hint-390x844.png"))
     vm_axe(page, "stapeltjes-play", problems)
     pair = st["hint"]
-    st_tap(page, pair[0])
-    st_tap(page, pair[1])
-    page.wait_for_timeout(300)
+    # the tile picked before keeps its pick when its partner is free (the ring shows the two); tap what is not picked
+    partner = next(i for i, p in enumerate(st["pics"]) if i != b and p == st["pics"][b])
+    keeps = st["free"][partner]
+    if keeps and (st["picked"] != b or sorted(pair) != sorted([b, partner])):
+        problems.append(f"{label}: the bulb dropped the tile picked before ({st['picked']}, ring {pair})")
+    if not keeps and st["picked"] != -1:
+        problems.append(f"{label}: the bulb kept a pick whose partner is not free ({st['picked']})")
+    for i in pair:
+        if st_state(page)["picked"] != i:
+            st_tap(page, i)
+    page.wait_for_timeout(450)
     st2 = st_state(page)
     if st2["on"][pair[0]] or st2["on"][pair[1]] or st2["hint"] or page.locator("#st-board .st-tile:not([hidden])").count() != 10:
         problems.append(f"{label}: the ringed pair did not go ({st2['on']}, hint {st2['hint']})")
@@ -8602,10 +8613,10 @@ def stapeltjes_flow(browser, base, problems):
     st = st_state(page)
     if where(page) != ["stapeltjes", False] or st["done"] or st["n"] != 2 or st["hints"] != 0 or st["layout"] != "rijtjes":
         problems.append(f"{label}: Nog een keer opened {where(page)} {st}")
-    first = st["hint"] or page.evaluate("window.__bubbels.stapeltjes.next()")
+    first = page.evaluate("window.__bubbels.stapeltjes.next()")
     st_tap(page, first[0])
     st_tap(page, first[1])
-    page.wait_for_timeout(300)
+    page.wait_for_timeout(450)
     kept = st_state(page)["on"]
     page.locator("#stapeltjes-back").tap()
     page.wait_for_timeout(150)
@@ -8631,7 +8642,7 @@ def stapeltjes_layouts(browser, base, problems):
     every tile on screen and 48 px or more wide, the bulb 48 px or more and clear of the table, no sideways scroll; the
     English names (Tile Stacks); an 8-10 deal played to its end card by real taps along the bulb at 390x844 in English;
     dark at 390x844."""
-    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (844, 390, "nl"), (1280, 800, "en")):
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (1280, 800, "en")):
         mobile = w < 1100
         label = f"stapeltjes {w}x{h} {lang}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, release=ST_ON)
@@ -8657,6 +8668,20 @@ def stapeltjes_layouts(browser, base, problems):
                 off = [i for i, b in enumerate(boxes) if not bz_on_screen(b, w, h)]
                 if off:
                     problems.append(f"{label} {lay}: tiles {off[:4]} off screen")
+                # every free tile can be tapped across its width: nothing of the layer up lies over it
+                covered = page.evaluate("""(() => {
+                  const out = [];
+                  document.querySelectorAll('#st-board .st-tile.st-free').forEach((b) => {
+                    const r = b.getBoundingClientRect();
+                    for (const fx of [0.08, 0.5, 0.92]) {
+                      const hit = document.elementFromPoint(r.left + r.width * fx, r.top + r.height * 0.5)?.closest('.st-tile');
+                      if (hit !== b) { out.push(b.dataset.i); break; }
+                    }
+                  });
+                  return out;
+                })()""")
+                if covered:
+                    problems.append(f"{label} {lay}: free tiles {covered[:4]} partly covered")
                 for sel in ("#stapeltjes-back", "#stapeltjes-new", "#st-hint"):
                     b = page.locator(sel).bounding_box()
                     if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:

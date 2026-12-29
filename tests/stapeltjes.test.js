@@ -69,7 +69,7 @@ test('every layout: tiles rest fully on the layer under them, never overlap, an 
   assert.equal(layoutOf('a3', 'kasteel'), null, 'a layout belongs to its age');
 });
 
-test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two layers from 6', () => {
+test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two layers from 6, the top layer at least 6 tiles', () => {
   const pairs = (age) => AGES[age].layouts.map((l) => places(l).length / 2);
   const layers = (age) => AGES[age].layouts.map((l) => l.layers.length);
   assert.deepEqual(pairs('a3'), [6, 6, 6]);
@@ -77,6 +77,9 @@ test('the ages: 6 pairs flat for 3-5, 10 to 12 for 6-7, 16 to 20 for 8-10, two l
   for (const n of pairs('a6')) assert.ok(n >= 10 && n <= 12);
   for (const n of pairs('a8')) assert.ok(n >= 16 && n <= 20);
   assert.ok(layers('a6').every((n) => n === 2) && layers('a8').every((n) => n === 2));
+  for (const age of ['a6', 'a8']) for (const l of AGES[age].layouts) assert.ok(places(l).filter((p) => p.z === 1).length >= 4, `${l.id}: a real second layer`);
+  // 3-5: at least eight of the twelve tiles free at the start (a child sees choices at once)
+  for (const l of AGES.a3.layouts) assert.ok(freeTiles(places(l).map(() => true), geometry(places(l))).length >= 6, l.id);
   // every picture is one of Paartjes' (its name and drawing exist), and an age has enough for its biggest stack
   const paartjes = new Set([...THEMES.fruit, ...THEMES.book]);
   for (const age of AGE_IDS) {
@@ -90,6 +93,7 @@ test('a deal: deterministic, every picture exactly one pair, and its own order a
   for (const age of AGE_IDS) {
     for (const l of AGES[age].layouts) {
       const d = deal(age, l.id, 12345);
+      assert.ok(!d.places.some((p) => p.z > 1));
       assert.deepEqual(deal(age, l.id, 12345).pics, d.pics);
       assert.equal(d.layout, l.id);
       const count = new Map();
@@ -123,7 +127,15 @@ test('the bulb\'s pair is always free and the same picture; reshuffle keeps ever
     if (!on.some(Boolean)) break;
     const next = reshuffle(on, d.pics, d.geo, 5);
     const left = d.pics.filter((_, i) => on[i]).sort();
-    assert.deepEqual(next.filter((_, i) => on[i]).sort(), left, 'the same pictures, dealt again');
+    assert.deepEqual(next.pics.filter((_, i) => on[i]).sort(), left, 'the same pictures, dealt again');
+    // its order clears what is left, each pair free and the same picture when taken
+    const o = on.slice();
+    for (const [x, y] of next.order) {
+      assert.ok(isFree(x, o, d.geo) && isFree(y, o, d.geo) && next.pics[x] === next.pics[y]);
+      o[x] = false;
+      o[y] = false;
+    }
+    assert.ok(!o.some(Boolean));
     assert.ok(clearingOrder(on, d.geo, rng(3)), 'the places can still be cleared');
   }
   assert.equal(hintPair(on, d.pics, d.geo, d.order), null);
@@ -142,7 +154,7 @@ test('meta: 3-5 is free, 6-7 and 8-10 in the full version', () => {
 });
 
 test('the drawings: no ids, url(#), <use>, style or text', () => {
-  for (const svg of [tileSvg(), howSvg(), ...AGE_IDS.flatMap((a) => AGES[a].layouts.map(layoutArt))]) {
+  for (const svg of [tileSvg(), howSvg(), howSvg(true), ...AGE_IDS.flatMap((a) => AGES[a].layouts.map(layoutArt))]) {
     assert.doesNotMatch(svg, /\sid=|url\(#|<use|style=|<text/);
   }
 });

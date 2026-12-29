@@ -12,8 +12,11 @@ release flag `stapeltjes`: `'test'` (acceptance only) since 29 Dec 2026.
 
 What the game practises, as the [executive function guideline](../reference/executive-function.md#the-rule) asks.
 
-- **Primary:** Planning and problem solving (EF): see which tiles are free, and which pair to take so others come free.
+- **Primary:** Inhibitory control (EF): look before tapping: a grey tile waits, and a picture whose second tile is still held in must wait while another pair goes first.
 - **Secondary:** Visual search and matching: find the second tile with the same picture among many.
+
+Every picture is one pair, so the order of the pairs never decides whether the table can be cleared (that is what
+keeps a child from getting stuck); the game is not a planning puzzle, and its page does not claim one.
 
 ## How it plays
 
@@ -22,17 +25,23 @@ What the game practises, as the [executive function guideline](../reference/exec
 - A tile is **free** when nothing lies on it (not even a bit) and nothing lies next to it on its left or on its right in
   the same layer. Free tiles are white with their picture in full colour; tiles that are not free yet are grey with a
   faint picture, so the rule shows itself, and their name says it too ("Poes, zit nog vast").
-- A tap on a free tile picks it (a thick purple edge, a little higher; the line says "Zoek de tweede tegel: poes.").
-  A tap on a free tile with the same picture takes both away (a short fade, none with reduced motion). A tap on a
+- A tap on a free tile picks it (a thick purple edge, a little higher; the line says "Zoek de tweede tegel: poes.", or,
+  when the other cat is still held in, "De tweede tegel zit nog vast: poes. Kies eerst een ander paartje.").
+  A tap on a free tile with the same picture takes both away (a short pop together and a fade, two notes; none with
+  reduced motion), and the keyboard focus goes to the nearest free tile. A tap on a
   free tile with another picture picks that one instead; a tap on the picked one puts it down. A tap on a grey tile
   only gives a soft boop and a tiny shake (none with reduced motion), and the line says it is not free yet. Never a
   "wrong".
-- The light bulb (`#st-hint`) rings a pair in orange (as Schuifpuzzel, Treintje and Mollentuin do); after 25 seconds
-  without a tap the same ring comes by itself, which does not count. "Nog N paartjes" beside the bulb.
+- The light bulb (`#st-hint`) rings a pair in dark orange (3:1 or more on the white face; as Schuifpuzzel, Treintje and
+  Mollentuin help); a tile already picked keeps its pick and the ring shows its partner when that one is free. After a
+  quiet moment (12 s at 3-5, 20 s at 6-7, 25 s at 8-10) the same ring comes by itself, which does not count; the bulb
+  on a ring already shown does not count either. The ring is in the tiles' names too ("(oranje rand)"). "Paartjes
+  over: N" beside the bulb.
 - Nieuwe stapel (the round arrow in the bar) deals the same layout again with other pictures.
 - When the table is empty: a chime, then the end card: Nog een keer (the same layout, a new deal) or Andere stapel.
-- 3-5: one flat layer of six pairs (Rijtjes 4 by 3, Bloem, Trein 6 by 2), the pictures children name first (six
-  animals, three things that ride, three fruits). 6-7: two layers, 10 to 12 pairs (Heuvel, Brug, Toren). 8-10: two
+- 3-5: one flat layer of six pairs (Rijtjes 4 by 3, Bloem, Hartje; at least six of the twelve tiles free at the start),
+  the pictures children name first (six animals, three things that ride, three fruits). 6-7: two layers, 11 or 12 pairs
+  (Heuvel with six tiles half over the ones under them, Brug over a bridge's deck, Toren up a tower). 8-10: two
   layers, 16 to 20 pairs (Berg, Kasteel, Golf). The 6-7 and 8-10 pictures: all 22 of Paartjes' fruit and picture-book
   pictures. Each age is an endless stream of deals.
 - No timers, no move counter, no voice; the shell's sounds.
@@ -53,9 +62,13 @@ What the game practises, as the [executive function guideline](../reference/exec
 - Completability (`tests/stapeltjes.solvable.test.js`): for every layout of every age 1000 seeds (`SOLVABLE_SEEDS` for
   more), each deal cleared by its own order, by three random children (any free pair) and by following only the bulb.
 - Free part (`meta.js`): 3-5 (`freeAges`), every layout. 6-7 and 8-10 offer the full version through `offerUnlock`.
-- The table: one button per tile, laid out absolutely (each layer a little up and to the left, painted bottom layer
-  first), its size from the space there is (`layout`: at most 110 px a tile, scaled on large screens); every tile is
-  48 px or more wide on a 320 px phone. Free tiles are in the tab order; Enter or space on one is a tap.
+- The table: one button per tile, laid out absolutely (the layer up lies a little higher, straight up, so it never
+  hides a free tile's side, with a soft shadow; painted bottom layer first), its size from the space there is
+  (`layout`: at most 110 px a tile, scaled on large screens); every tile is 48 px or more wide from a 320 px phone and
+  568x320 on its side, and every free tile can be tapped across its whole width. Free tiles are in the tab order; Enter
+  or space on one is a tap; the keyboard focus is a ring of dark ink inside the white face (clear in both looks).
+- A screen reader hears what happens through `#st-say` (polite; the same words again are heard again); the visible
+  line `#st-status` is not live, so nothing is heard twice. Grey tiles have no `aria-pressed`.
 - Saved under `games.stapeltjes`: stacks cleared per age (`random`, `recordRandomSolved`), the how-to cards seen
   (`howSeen`: `a3`, and `a6` for 6-7 and 8-10), the last age (`lastAge`). The deal in hand is kept while the app stays
   open (Verder spelen); the Android back button goes to the menu.
@@ -65,7 +78,8 @@ What the game practises, as the [executive function guideline](../reference/exec
 
 ## Tests
 
-- `tests/stapeltjes.test.js`: the free rule (rows, a tile on top, a tile half over two), every layout resting fully on
+- `tests/stapeltjes.test.js`: the free rule (with at least six free tiles at the start of every 3-5 layout and a real
+  second layer of four or more at 6-7 and 8-10) (rows, a tile on top, a tile half over two), every layout resting fully on
   the layer under it, never overlapping, even, at most 6 by 5 tiles and two layers; pairs per age; the deal (each
   picture twice, its order a way out); the bulb's pair; the reshuffle; stars; meta; the drawings (no ids, `url(#)`,
   `<use>`, style or text); calm words and the same placeholders in eight languages, a `{name}` never with an ending; the

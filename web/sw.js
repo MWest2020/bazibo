@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-b61d9b2b4a';
+const VERSION = 'bubbels-4e05703bb5';
 const ASSETS = [
   './',
   'index.html',
@@ -699,10 +699,10 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '5b14c59b52494077',
-  'index.html': '5b14c59b52494077',
+  './': '4c9ef8861398cc77',
+  'index.html': '4c9ef8861398cc77',
   'css/style.css': 'bd1e8e780aeacbe9',
-  'css/groot.css': '67b4e1dd24cdff10',
+  'css/groot.css': '7af7718d266d3b85',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
@@ -862,12 +862,12 @@ const HASHES = {
   'games/schuif/schuif.css': '6da152773464b430',
   'games/schuif/schuif.js': '03ce2239465cb05d',
   'games/schuif/strings.js': '4a3cca3fb0672814',
-  'games/stapeltjes/art.js': '4fe9842c1d351aca',
+  'games/stapeltjes/art.js': '80440de94b17ad01',
   'games/stapeltjes/meta.js': '5bdf070415204733',
-  'games/stapeltjes/rules.js': 'e4242cc6c928a78d',
-  'games/stapeltjes/stapeltjes.css': '7274d2413db4daac',
-  'games/stapeltjes/stapeltjes.js': '29f5876d4ef95752',
-  'games/stapeltjes/strings.js': '9211fee9ad2d8e9c',
+  'games/stapeltjes/rules.js': '225e1a23646b6a99',
+  'games/stapeltjes/stapeltjes.css': 'ff72c60e41b5a615',
+  'games/stapeltjes/stapeltjes.js': '1e47eaa9ac73d647',
+  'games/stapeltjes/strings.js': '391849bc8f716c3d',
   'games/verschillen/art.js': 'daea026439a6d090',
   'games/verschillen/bank.js': '0f62c60ac5d28136',
   'games/verschillen/boxes.js': 'a5ebd671918ffaed',

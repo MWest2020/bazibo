@@ -12,7 +12,7 @@ const n = (v) => Math.round(v * 10) / 10;
 function tileAt(x, y, w, h, pic = '', { dim = false, ring = false } = {}) {
   const d = n(w * 0.1);
   let out = `<rect x="${n(x)}" y="${n(y + d)}" width="${n(w)}" height="${n(h)}" rx="${n(w * 0.16)}" fill="#c9bfa6" stroke="${INK}" stroke-width="1.6"/>`;
-  out += `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(w * 0.16)}" fill="${dim ? '#e6e2d8' : '#fffdf6'}" stroke="${ring ? '#f08a2c' : INK}" stroke-width="${ring ? 3.4 : 1.6}"/>`;
+  out += `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(w * 0.16)}" fill="${dim ? '#cfd2db' : '#fffdf6'}" stroke="${ring ? '#c45f00' : INK}" stroke-width="${ring ? 3.4 : 1.6}"/>`;
   if (pic) {
     const s = Math.min(w, h) * 0.8;
     // Paartjes' picture keeps its own viewBox (48 or 200 units): placed by x, y, width and height
@@ -21,16 +21,16 @@ function tileAt(x, y, w, h, pic = '', { dim = false, ring = false } = {}) {
   return out;
 }
 
-/** The home tile: three tiles side by side, one lying on the middle two; the two free strawberries at the ends. */
+/** The home tile: three tiles side by side, one more lying on the middle one; the two strawberries at the ends are
+ *  free (a side open), the dog under the boat is not (grey), the boat on top is free. */
 export function tileSvg() {
   const w = 34;
   const h = 42;
   let out = `<rect width="120" height="120" rx="18" fill="#e2f1ef"/>`;
-  out += tileAt(7, 46, w, h, 'strawberry');
-  out += tileAt(43, 46, w, h, 'dog', { dim: true });
-  out += tileAt(79, 46, w, h, 'strawberry');
-  out += tileAt(26, 18, w, h, 'boat');
-  out += tileAt(62, 18, w, h, 'cat', { dim: true });
+  out += tileAt(7, 52, w, h, 'strawberry');
+  out += tileAt(43, 52, w, h, 'dog', { dim: true });
+  out += tileAt(79, 52, w, h, 'strawberry');
+  out += tileAt(43, 22, w, h, 'boat');
   return `<svg class="st-tile-svg" viewBox="0 0 120 120" aria-hidden="true">${out}</svg>`;
 }
 
@@ -54,17 +54,28 @@ export function layoutArt(layout) {
   return `<svg class="st-layout-svg" viewBox="${-lift - 1} ${-lift - 1} ${n(vw + lift + 2)} ${n(vh + lift + 2)}" aria-hidden="true">${out}</svg>`;
 }
 
-/** The how-to card: a row of four tiles, the two at the ends the same and free (an orange ring), the middle ones grey. */
-export function howSvg() {
+/**
+ * The how-to card. Flat (3-5): a row of four tiles, the two fish at the ends free (an orange ring), the middle two grey.
+ * Two layers (6-7, 8-10): a row of three with a tile lying on the right two; a fish free at the left end and a fish on
+ * top (both ringed), the tiles under the top one grey.
+ */
+export function howSvg(twoLayers = false) {
   const w = 44;
   const h = 54;
   let out = '';
-  out += tileAt(6, 20, w, h, 'fish', { ring: true });
-  out += tileAt(54, 20, w, h, 'car', { dim: true });
-  out += tileAt(102, 20, w, h, 'banana', { dim: true });
-  out += tileAt(150, 20, w, h, 'fish', { ring: true });
-  out += `<path d="M28 12V6H172V12" fill="none" stroke="#f08a2c" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-  return `<svg class="st-how-svg" viewBox="0 0 200 86" aria-hidden="true">${out}</svg>`;
+  if (!twoLayers) {
+    out += tileAt(6, 20, w, h, 'fish', { ring: true });
+    out += tileAt(54, 20, w, h, 'car', { dim: true });
+    out += tileAt(102, 20, w, h, 'banana', { dim: true });
+    out += tileAt(150, 20, w, h, 'fish', { ring: true });
+    out += `<path d="M28 12V6H172V12" fill="none" stroke="#c45f00" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
+    return `<svg class="st-how-svg" viewBox="0 0 200 86" aria-hidden="true">${out}</svg>`;
+  }
+  out += tileAt(30, 40, w, h, 'fish', { ring: true });
+  out += tileAt(78, 40, w, h, 'car', { dim: true });
+  out += tileAt(126, 40, w, h, 'banana', { dim: true });
+  out += tileAt(102, 14, w, h, 'fish', { ring: true });
+  return `<svg class="st-how-svg" viewBox="0 0 200 104" aria-hidden="true">${out}</svg>`;
 }
 
 export const BULB = '<path d="M12 2.8a6.6 6.6 0 0 0-4 11.9c.7.6 1.1 1.4 1.1 2.3v.6h5.8V17c0-.9.4-1.7 1.1-2.3A6.6 6.6 0 0 0 12 2.8z" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M9.4 20.2h5.2M10.4 22.4h3.2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>';

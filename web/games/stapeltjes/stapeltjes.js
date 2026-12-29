@@ -20,15 +20,15 @@ import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
 import { menuHead, optionCard } from '../../js/menu.js';
 import { uiScale } from '../../js/groot.js';
-import { tagAges } from '../../js/ages.js';
+import { tagAges, shownOr } from '../../js/ages.js';
 
 const $ = (sel) => document.querySelector(sel);
 const STAR = '<path d="M12 2.5l2.9 6 6.6.8-4.9 4.5 1.3 6.5L12 17.1l-5.9 3.2 1.3-6.5L2.5 9.3l6.6-.8z"/>';
 const RATIO = 1.2; // a tile's height to its width
-const LIFT = 0.16; // how far a layer up lies up and to the left, in tile widths
+const LIFT = 0.16; // how far a layer up lies higher, in tile widths (straight up: it never hides a free tile's side)
 const EDGE = 0.1; // the tile's edge under its face, in tile widths
 const MAX_CELL = 110;
-const IDLE_MS = 25000; // a quiet moment this long: the ring comes by itself (not counted)
+const IDLE_MS = { a3: 12000, a6: 20000, a8: 25000 }; // a quiet moment this long: the ring comes by itself (not counted)
 const RANGE = { a3: '3-5', a6: '6-7', a8: '8-10' };
 
 export function createStapeltjes(shell) {
@@ -38,7 +38,9 @@ export function createStapeltjes(shell) {
   const locked = (age) => meta.isLocked({ age }, shell.unlock.owned);
   const chosenAge = () => {
     const v = store.loadGameOption(meta.id, 'lastAge', 'a3');
-    return AGE_IDS.includes(v) && !locked(v) ? v : 'a3';
+    const open = AGE_IDS.filter((a) => !locked(a));
+    // Leeftijden (ages.js): never an age outside a parent's ages
+    return shownOr(open.includes(v) ? v : 'a3', open, (a) => RANGE[a]);
   };
   const onScreen = (name) => $(`#screen-${name}`).classList.contains('active');
   const overlayUp = () => !$('#overlay').hidden;
@@ -68,7 +70,7 @@ export function createStapeltjes(shell) {
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) clearTimeout(idleTimer);
-    else idle();
+    else if (playing()) idle();
   });
 
   // ---------- menu ----------
@@ -76,7 +78,7 @@ export function createStapeltjes(shell) {
   function renderMenu() {
     const box = $('#stapeltjes-menu');
     box.textContent = '';
-    if (game && !game.done) {
+    if (game && !game.done && !locked(game.age)) {
       const cont = document.createElement('button');
       cont.type = 'button';
       cont.id = 'stapeltjes-continue';
@@ -153,6 +155,7 @@ export function createStapeltjes(shell) {
       return;
     }
     clearTimeout(winTimer);
+    clearTimeout(idleTimer);
     const d = deal(age, layoutId, seed >>> 0);
     game = { ...d, on: d.places.map(() => true), picked: -1, hint: null, hints: 0, idleHint: false, done: false, n: (solvedCount()[age] || 0) + 1, line: 'stapeltjes.lead', lineVars: {}, shuffles: 0 };
     buildBoard(); // before the screen shows: its onShow lays out these tiles
@@ -162,7 +165,7 @@ export function createStapeltjes(shell) {
     const how = age === 'a3' ? 'a3' : 'a6';
     if (!seenHow()[how]) {
       shell.showOverlay({
-        art: howSvg(),
+        art: howSvg(how === 'a6'),
         title: t('stapeltjes.howTitle'),
         speak: true, // Voorlezen: the speaker button on this card (flag 'voorlezen', voorlezen-ui.js)
         text: t(`stapeltjes.how.${how}`),
@@ -203,16 +206,28 @@ export function createStapeltjes(shell) {
     showHint(true);
   });
 
-  /** The ring on a pair: by the bulb (counted once per ring) or by itself after a quiet moment (never counted). */
+  /**
+   * The ring on a pair: by the bulb (counted once per new ring) or by itself after a quiet moment (never counted). A
+   * tile already picked keeps its pick when its partner is free: then the ring shows that partner with it.
+   */
   function showHint(asked) {
-    const pair = hintPair(game.on, game.pics, game.geo, game.order);
+    let pair = null;
+    const p = game.picked;
+    if (p >= 0) {
+      const partner = game.pics.findIndex((x, i) => i !== p && game.on[i] && x === game.pics[p]);
+      if (partner >= 0 && isFree(partner, game.on, game.geo)) pair = [p, partner];
+    }
+    if (!pair) {
+      pair = hintPair(game.on, game.pics, game.geo, game.order);
+      game.picked = -1;
+    }
     if (!pair) return;
-    const same = game.hint && game.hint[0] === pair[0] && game.hint[1] === pair[1];
-    if (asked && (!same || game.idleHint)) game.hints++;
+    const same = !!game.hint && game.hint.includes(pair[0]) && game.hint.includes(pair[1]);
+    if (asked && !same) game.hints++;
+    if (!same) game.idleHint = !asked;
     game.hint = pair;
-    game.idleHint = !asked;
-    game.picked = -1;
     line('stapeltjes.leadHint');
+    say(t('stapeltjes.sayHint', { name: picName(game.pics[pair[0]]) }));
     render();
     if (asked) boardButtons()[pair[0]]?.focus({ preventScroll: true });
   }
@@ -223,7 +238,7 @@ export function createStapeltjes(shell) {
     if (!game || game.done) return;
     idleTimer = setTimeout(() => {
       if (playing() && !document.hidden && !game.hint) showHint(false);
-    }, IDLE_MS);
+    }, IDLE_MS[game.age] ?? 20000);
   }
 
   // ---------- drawing ----------
@@ -273,9 +288,12 @@ export function createStapeltjes(shell) {
       b.tabIndex = on[i] && free && !done ? 0 : -1;
       const name = picName(pics[i]);
       const p = places[i];
-      const label = !free ? t('stapeltjes.tile.stuck', { name }) : i === picked ? t('stapeltjes.tile.picked', { name }) : t('stapeltjes.tile.free', { name });
-      b.setAttribute('aria-label', p.z > 0 ? `${label} ${t('stapeltjes.tile.top')}` : label);
-      b.setAttribute('aria-pressed', String(i === picked));
+      let label = !free ? t('stapeltjes.tile.stuck', { name }) : i === picked ? t('stapeltjes.tile.picked', { name }) : t('stapeltjes.tile.free', { name });
+      if (p.z > 0) label += ` ${t('stapeltjes.tile.top')}`;
+      if (hint && hint.includes(i) && !done) label += ` ${t('stapeltjes.tile.hint')}`;
+      b.setAttribute('aria-label', label);
+      if (free) b.setAttribute('aria-pressed', String(i === picked));
+      else b.removeAttribute('aria-pressed');
     }
     const screen = $('#screen-stapeltjes');
     screen.dataset.age = game.age;
@@ -288,7 +306,9 @@ export function createStapeltjes(shell) {
     const bulb = $('#st-hint');
     bulb.setAttribute('aria-label', t('stapeltjes.hint'));
     bulb.disabled = done;
-    const text = t(game.line, game.lineVars);
+    // a picture's name is looked up now, so a language switched in between is followed
+    const vars = game.lineVars.pic ? { name: picName(game.lineVars.pic) } : game.lineVars;
+    const text = t(game.line, vars);
     const status = $('#st-status');
     if (status.textContent !== text) status.textContent = text;
   }
@@ -298,9 +318,16 @@ export function createStapeltjes(shell) {
     game.lineVars = vars;
   }
 
-  /** What a screen reader hears after a tap (the visible line stays calm). */
+  /** What a screen reader hears after a tap (the visible line is not live: it would be heard twice). The same words
+   *  again are heard again (a second grey tile): emptied first, then set. */
+  let sayTimer = null;
   function say(text) {
-    $('#st-say').textContent = text;
+    const el = $('#st-say');
+    clearTimeout(sayTimer);
+    if (el.textContent === text && text) {
+      el.textContent = '';
+      sayTimer = setTimeout(() => { el.textContent = text; }, 60);
+    } else el.textContent = text;
   }
 
   /** The board as big as fits: each tile at most MAX_CELL wide (scaled on large screens), the layers' lift included. */
@@ -311,7 +338,7 @@ export function createStapeltjes(shell) {
     const h = box.clientHeight - 4;
     if (w <= 0 || h <= 0) return;
     const { geo } = game;
-    const cols = geo.w / 2 + LIFT * (geo.depth - 1);
+    const cols = geo.w / 2;
     const rows = (geo.h / 2) * RATIO + LIFT * (geo.depth - 1) + EDGE;
     cell = Math.floor(Math.min(w / cols, h / rows, MAX_CELL * uiScale()));
     const board = $('#st-board');
@@ -321,7 +348,7 @@ export function createStapeltjes(shell) {
     const lift = (geo.depth - 1) * LIFT * cell;
     [...boardButtons()].forEach((b, i) => {
       const p = game.places[i];
-      b.style.left = `${Math.round((p.x / 2) * cell + lift - p.z * LIFT * cell)}px`;
+      b.style.left = `${Math.round((p.x / 2) * cell)}px`;
       b.style.top = `${Math.round((p.y / 2) * cell * RATIO + lift - p.z * LIFT * cell)}px`;
       b.style.width = `${cell}px`;
       b.style.height = `${Math.round(cell * RATIO)}px`;
@@ -358,13 +385,17 @@ export function createStapeltjes(shell) {
     }
     game.picked = i;
     sfx.plink(0.5);
-    line('stapeltjes.leadPicked', { name });
-    say(t('stapeltjes.leadPicked', { name }));
+    // the second tile of this picture still held in: say so, so the child takes another pair first
+    const partner = game.pics.findIndex((x, k) => k !== i && game.on[k] && x === game.pics[i]);
+    const key = partner >= 0 && !isFree(partner, game.on, game.geo) ? 'stapeltjes.leadPickedStuck' : 'stapeltjes.leadPicked';
+    line(key, { pic: game.pics[i] });
+    say(t(key, { name }));
     render();
   }
 
   function take(a, b) {
     const name = picName(game.pics[a]);
+    const inBoard = !!document.activeElement?.closest?.('#st-board'); // before the pair goes (with reduced motion at once)
     game.on[a] = false;
     game.on[b] = false;
     game.picked = -1;
@@ -373,6 +404,7 @@ export function createStapeltjes(shell) {
     game.idleHint = false;
     goAway([a, b]);
     sfx.plink(0.9);
+    setTimeout(() => sfx.plink(1.2), 110); // two notes: a pair
     say(t('stapeltjes.taken', { name }));
     if (!game.on.some(Boolean)) {
       finish();
@@ -383,7 +415,8 @@ export function createStapeltjes(shell) {
     if (!freePairs(game.on, game.pics, game.geo).length) {
       const next = reshuffle(game.on, game.pics, game.geo, newSeed());
       if (next) {
-        game.pics = next;
+        game.pics = next.pics;
+        game.order = next.order;
         game.shuffles++;
         repaint();
         line('stapeltjes.leadShuffle');
@@ -391,11 +424,24 @@ export function createStapeltjes(shell) {
     }
     render();
     // the focus goes on to a free tile, so the keyboard keeps playing
-    const nextFree = [...boardButtons()].find((el) => el.tabIndex === 0);
-    if (document.activeElement?.closest?.('#st-board') && nextFree) nextFree.focus({ preventScroll: true });
+    if (inBoard) nearestFree(b)?.focus({ preventScroll: true });
   }
 
-  /** The pair fades away (at once with reduced motion). */
+  /** The free tile nearest to place i (the keyboard goes on where it was). */
+  function nearestFree(i) {
+    const at = game.places[i];
+    let best = null;
+    let dist = Infinity;
+    [...boardButtons()].forEach((el, k) => {
+      if (el.tabIndex !== 0) return;
+      const p = game.places[k];
+      const d = (p.x - at.x) ** 2 + (p.y - at.y) ** 2;
+      if (d < dist) { dist = d; best = el; }
+    });
+    return best;
+  }
+
+  /** The pair pops together for a moment, then fades away (at once with reduced motion). */
   function goAway(list) {
     const buttons = boardButtons();
     for (const i of list) {
@@ -405,7 +451,7 @@ export function createStapeltjes(shell) {
       setTimeout(() => {
         el.classList.remove('st-going');
         el.hidden = !game || !game.on[i];
-      }, 260);
+      }, 380);
     }
   }
 

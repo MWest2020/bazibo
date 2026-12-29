@@ -73,21 +73,23 @@
   box-shadow: 0 0 0 1.5px #28245c, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 1.5px #28245c;
 }
 .st-face .st-pic { width: 82%; height: 82%; display: block; pointer-events: none; }
-/* not free yet: grey paper, the picture faint (the rule, visible; the words say it too) */
+/* not free yet: cool grey paper, the picture faint (the rule, visible; the words say it too) */
 .st-tile.st-stuck { cursor: default; }
-.st-tile.st-stuck .st-face { background: #dcd7cc; }
-.st-tile.st-stuck .st-pic { opacity: 0.38; filter: grayscale(0.6); }
-/* the tile picked: a thick edge in the brand colour, lifted a little */
+.st-tile.st-stuck .st-face { background: #cfd2db; }
+.st-tile.st-stuck .st-pic { opacity: 0.35; filter: grayscale(0.8); }
+/* the bulb's pair: a dark orange ring (3:1 or more on the white face), breathing slowly by its width, never fading
+   (standing still with reduced motion) */
+.st-tile.st-hint .st-face { box-shadow: 0 0 0 5px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #c45f00; animation: st-help 1.4s ease-in-out infinite; }
+@keyframes st-help { 50% { box-shadow: 0 0 0 7px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 7px #c45f00; } }
+/* the tile picked (also one with the bulb's ring): a thick edge in the brand colour, lifted a little */
 .st-tile.st-picked { transform: translateY(calc(var(--st-cell) * -0.08)); }
-.st-tile.st-picked .st-face { background: #fff6c9; box-shadow: 0 0 0 5px #5b3fa8, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #5b3fa8; }
-/* the bulb's pair: an orange ring, breathing slowly (standing still with reduced motion) */
-.st-tile.st-hint .st-face { box-shadow: 0 0 0 5px #f08a2c, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #f08a2c; animation: st-help 1.4s ease-in-out infinite; }
-@keyframes st-help { 50% { box-shadow: 0 0 0 5px rgba(240, 138, 44, 0.5), 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px rgba(240, 138, 44, 0.5); } }
+.st-tile.st-picked .st-face { background: #fff6c9; box-shadow: 0 0 0 5px var(--bz-brand), 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px var(--bz-brand); animation: none; }
+/* keyboard focus: a ring of dark ink inside the white face, clear in the light and the dark look */
 .st-tile:focus-visible { outline: none; }
-.st-tile:focus-visible .st-face { outline: 4px solid var(--bz-focus); outline-offset: 3px; }
-/* a pair going away: a short fade and shrink */
-.st-tile.st-going { pointer-events: none; animation: st-go 0.26s ease-in forwards; }
-@keyframes st-go { to { opacity: 0; transform: scale(0.7); } }
+.st-tile:focus-visible .st-face { outline: 4px solid #28245c; outline-offset: -7px; }
+/* a pair going away: a short pop together, then a fade and shrink */
+.st-tile.st-going { pointer-events: none; animation: st-go 0.38s ease-in forwards; }
+@keyframes st-go { 30% { opacity: 1; transform: scale(1.1); } to { opacity: 0; transform: scale(0.7); } }
 /* a grey tile tapped: a tiny shake */
 .st-tile.st-wiggle { animation: st-wiggle 0.3s ease-in-out; }
 @keyframes st-wiggle { 25% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -108,7 +110,7 @@
     display: grid;
     flex: 1;
     min-width: 0;
-    grid-template-columns: minmax(0, 1fr) minmax(150px, 34%);
+    grid-template-columns: minmax(0, 1fr) minmax(120px, 28%);
     grid-template-rows: minmax(0, 1fr) auto;
     grid-template-areas: "board status" "board tools";
     align-items: center;
