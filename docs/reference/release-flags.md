@@ -729,7 +729,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   `false` since 28 Dec 2026: `'reis-reizen'`, Verhaalreis's train and car stories, parked (Mark's mail of 28 Dec 2026: the
   stories must be fairy tales told from beginning to end); on: back in the menu. The fairy tales (De wolf en de zeven
   geitjes, free; Punt en de bonenstaak) are part of `'reis'`.
-  `'test'` since 28 Dec 2026: `'reis-boek'`, Verhaalreis as picture books (Mark's mail of 28 Dec 2026, 09:30: "pages
+  `true` since 29 Dec 2026 (Mark's mail of 28 Dec 2026, 19:24 CET, on the books on acceptance: "All-in all great work. if you
+  fix the feeedback, pleas ego live."; his review fixed in #650), together with `'reis'` (the game's tile; the map
+  stories behind it are not shown while `'reis-boek'` is on; `'reis-terug'` stays `'test'`): `'reis-boek'`, Verhaalreis as picture books (Mark's mail of 28 Dec 2026, 09:30: "pages
   with per page some story and a question"): a shelf of two books (De wolf en de zeven geitjes, free; Punt en de
   bonenstaak), a painted page each with the story and one question about its picture
   ([Verhaalreis](../games/reis.md#the-picture-books-flag-reis-boek-28-dec-2026)). Off: the map stories. Marked on

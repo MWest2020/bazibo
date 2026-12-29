@@ -38668,7 +38668,9 @@ def lsp_more(browser, base, problems):
 # The home screen in eleven sections (flag 'secties-v2', live since Mark's mail of 25 Dec 2026, 10:31 CET: "Top. Mag
 # live") likewise: the parts from before see the six sections of before (a tile in Leren, Creatief's list); secties_v2,
 # secties_v2_review, home_grid and groot_scherm turn it on as release.js has it, and a page without ?test is as shipped.
-DEFAULTS_OFF = {"app-vraag-ouder": False, "app-code-link": False, "secties-v2": False, "code-andere-apps": False, "boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF}
+# reis and reis-boek off (live on 29 Dec 2026; reis_flow and reis_boek_flow set them themselves): the parts of before keep checking the
+# Boekenplank's own books, the map stories and the home screen without the Verhaalreis tile.
+DEFAULTS_OFF = {"app-vraag-ouder": False, "app-code-link": False, "secties-v2": False, "code-andere-apps": False, "boekenplank-gratis": False, "codeer-hulp": False, "instellingen-tegels": False, "kerst": False, "dogudoku-6plus": False, "picturedoku-4plus": False, "app-code-tellen": False, "app-code-ios": False, **KLEUR_OFF, "reis": False, "reis-boek": False}
 
 
 def with_defaults_off(browser):

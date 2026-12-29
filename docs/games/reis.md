@@ -6,8 +6,9 @@ A story that goes on with every right answer, in `web/games/reis/` (id `reis`; o
 also do a [Jack] and the giant beanstalk [sort of thing] where good answers is a further climb up or running from the
 giant." The design, with the name candidates and what was left out, is [docs/plans/verhaalreis-2026-12.md](../plans/verhaalreis-2026-12.md).
 
-Behind the release flag `reis`: `'test'` (the acceptance site and PR previews only) since 27 Dec 2026, until Mark says
-"live" ([release flags](../reference/release-flags.md)).
+Live for players since 29 Dec 2026 as picture books (`reis` and `reis-boek` `true`; Mark's mail of 28 Dec 2026, 19:24:
+"if you fix the feeedback, pleas ego live"; [release flags](../reference/release-flags.md)). The fourth map story
+(`reis-terug`) stays `'test'`; the map stories are not shown while `reis-boek` is on.
 
 ## Skills
 
@@ -23,7 +24,7 @@ Mark's mail of 28 Dec 2026, 09:30: "The story games needs to be redone from scra
 per page some story and a question. What time is it in the picture, how many x. Spell y or seek z." The design is
 [docs/plans/verhaalreis-boek-2026-12.md](../plans/verhaalreis-boek-2026-12.md).
 
-With `'reis-boek'` on (`'test'` since 28 Dec 2026) the menu is a shelf of two books, each with its three ages:
+With `'reis-boek'` on (`true` since 29 Dec 2026) the menu is a shelf of two books, each with its three ages:
 **De wolf en de zeven geitjes** (11 pages, free) and **Punt en de bonenstaak** (11 pages, the way down as its ending;
 full version). Off: the map stories above. How a book is made, with the checklist for scale, grounding and frames:
 [make a picture book](../how-to/prentenboek.md).
