@@ -106,15 +106,15 @@ Au, warm!"), runs out of the door and never comes back; the three pigs live toge
 | --- | --- | --- | --- | --- | --- |
 | 1 | `p-road` | three pigs set off between the flowers | count flowers | count flowers | flowers in rows |
 | 2 | `p-straw` | the first builds a house of straw | first letter (huis) | make *stro* | make *huisje* |
-| 3 | `p-sticks` | the second builds with sticks | count sticks | count sticks | strings per stick (`keer`) |
+| 3 | `p-sticks` | the second builds with sticks | count sticks | count sticks | small sticks from each stick (`keer`) |
 | 4 | `p-brick` | the third builds with bricks, a tall chimney | which is highest | ten bricks, how many gone (`rest`) | bricks in rows |
 | 5 | `p-straw` | the wolf sneaks up: "laat me binnen!" | find the wolf | find the wolf | find the wolf |
 | 6 | `p-sticks` | "Pffff", the straw flies; the pig runs to the sticks | count wisps | count wisps | twenty flew off, how many gone |
 | 7 | `p-inside` | the sticks blow away too; all three inside, the door locked | the clock (faces) | half hours | five minutes |
-| 8 | `p-roof` | the brick house stands; the wolf takes a ladder | rungs climbed | marks of 2 m | marks of 3 m |
-| 9 | `p-inside` | bumping on the roof: the big pot goes on the fire | count carrots | carrots and onions | carrots in rows |
+| 8 | `p-roof` | the brick house stands; the wolf takes a ladder | rungs climbed | a rung every 50 cm | a rung every 60 cm |
+| 9 | `p-inside` | bumping on the roof: wood on the fire, the big pot over it | count blocks of wood | blocks and sticks | blocks in rows |
 | 10 | `p-inside` | "Plons!", tail in the soup, the wolf runs off | first letter (pan) | make *soep* | make *staart* |
-| 11 | `p-inside` | the wolf never comes back; they eat together | the clock (faces) | count bowls | bowls per pig (`keer`) |
+| 11 | `p-inside` | the wolf never comes back; they eat together | the clock (faces) | half hours | five minutes |
 
 **De kleine rode kip** (the English folk tale *The Little Red Hen*, public domain; our own retelling; 11 pages). The hen
 asks "Wie helpt mij?" at sowing, mowing, the mill and baking; the cat, the dog and the duck say "Ik niet" each time.
@@ -128,12 +128,12 @@ The end is kind: "Wie de tafel dekt en straks afwast, eet gezellig mee", they do
 | 3 | `k-field` | the wheat grows higher and higher | marks high | marks of 10 cm | marks of 25 cm |
 | 4 | `k-field` | who helps mow? "Ik niet" | count sheaves | ten wanted, how many to go (`rest`) | kilos per sheaf (`keer`) |
 | 5 | `k-mill` | who helps carry the sack to the mill? | which is highest | count sacks | sacks in rows |
-| 6 | `k-kitchen` | flour; who helps bake? | first letter (meel) | make *meel* | make *molen* |
+| 6 | `k-kitchen` | flour; who helps bake? | first letter (meel) | make *meel* | make *oven* |
 | 7 | `k-kitchen` | the hen kneads; the dough goes in the oven | the clock (faces) | half hours | five minutes |
 | 8 | `k-yard` | the bread cools on the windowsill; they come | count loaves | loaves and rolls | slices per loaf (`keer`) |
 | 9 | `k-kitchen` | who helps eat? whoever lays the table eats along | first letter (brood) | make *brood* | make *tafel* |
 | 10 | `k-kitchen` | they lay the table and eat together | the clock (faces) | half hours | five minutes |
-| 11 | `k-field` | next time: "Ik!" three times | count seedlings | count seedlings | seedlings in rows |
+| 11 | `k-field` | next time: "Ik!" three times | count grains sown | count grains sown | grains in rows |
 
 What the engine learnt for them:
 
@@ -150,9 +150,11 @@ What the engine learnt for them:
 - **The drawings** (`boek-art.js`): a little pig, upright in dungarees, 104 high as a kid of the goats, in three colours
   (`pig`); the goats' own wolf, with a startled face and both paws up where he sits in the soup pot (`soupPot`, the
   pot's front wall drawn over him); the beanstalk's hen in rust red (`hen(..., red)`: the golden hen is untouched); the
-  cat, the dog and the duckling of the farm games as they are (`FARM_ART`, `farm()` in `boek-ui.js`); things to count
-  (sticks, bricks, wisps of straw in the wind, carrots, onions, bowls, plates, grains, seedlings, sheaves, sacks, loaves,
+  cat and the dog of the farm games and Mijn tuintje's white duck as they are (`farm()` in `boek-ui.js`); things to
+  count (sticks, bricks, stalks of straw in the wind, blocks of firewood, bowls, plates, grains, sheaves, sacks, loaves,
   rolls); pictures of the words to make (`WORD_ART`).
+- **A page may say when it is** (`clockAt`: [from, to] in minutes on the clock's face): the door is locked in the
+  afternoon and dinner is at five or six, so `makeBook` draws that page's time again until it fits.
 - **Voorlezen:** the voice packs do not hold the second shelf yet (`NOT_READ` in `tools/voorlezen/plan.mjs`): the
   device's voice reads it while it is `'test'`.
 - **Tests:** `tests/reis-boek.test.js` (the block "the second shelf": the flag and the shelf, variety per age, sizes,

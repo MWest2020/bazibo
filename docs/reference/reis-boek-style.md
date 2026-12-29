@@ -80,13 +80,19 @@ their own people and places.
   (blue, green, yellow: `big0`, `big1`, `big2`), a curly tail, a hand up. **104 high**, as a kid of the goats, on every
   page, also where the three are counted.
 - **The wolf:** the goats' own wolf (the violet waistcoat, the bow tie), at the goats' size (about 250, `k` 0.9), also
-  where he sits in the soup pot: whole, the pot's front wall over him, round eyes and both paws up ("Au, warm!"), never
-  hurt. On the ladder (`p-roof`: the whole house seen from farther away) he is 140, as Punt is smaller on the stalk.
+  where he sits in the soup pot: the pot's front wall over him, the tail over its rim, round eyes and both paws up
+  ("Au, warm!"), never hurt. On the ladder (`p-roof`: the house seen from farther away, 0.76 of its size) he is 190.
 - **The little red hen:** the beanstalk's hen in rust red (`#e2694b`), **90 high**; the golden hen stays golden.
-- **The cat, the dog and the duck:** the farm games' own (`kat`, `hond`, `eendje` of `speelplek/farm-art.js`), used as
-  they are: on four legs, the cat about 107 high, the dog about 127, the duckling about 76. The cat that hides shows a
-  face of its own grey (`peeker('kat')`, at 0.45).
-- Things: a sack 104, the loaf on the table 120, counted things never bigger than `SIZE_CAP` says.
+- **The cat, the dog and the duck:** the farm games' cat and dog (`kat`, `hond` of `speelplek/farm-art.js`) and Mijn
+  tuintje's white duck (`eend` of `tuintje/garden-art.js`: the farm's yellow duckling reads as a chick beside a hen),
+  used as they are: the cat about 107 high, the dog about 127, the duck about 81. The cat that hides shows a face of
+  its own grey (`peeker('kat')`, at 0.45) beside the thing, at its own height: a cat on the ground never looks over a
+  haystack.
+- Things: a sack 80 (grain: tied, an ear on it; flour: open, white, no ear), a loaf 64, counted things never bigger
+  than `SIZE_CAP` says.
+- **What the sentence says is what the picture shows** (the first reviews): the pig at the straw house's window while
+  the wolf asks to come in; the three who say "Ik niet" idle by the fence or the shed, and turned to the bread, round
+  the table and at the field once they join in.
 
 **The places** (canon lines in `tools/reis-boek-prompts.txt`)
 
@@ -99,11 +105,12 @@ their own people and places.
 - **The brick house** (`canon-brickhouse`; reference picture `p-brick`, also `p-roof`, `p-cover`): straight red-brick
   walls `#d9663f`, a blue-grey slate roof `#6b7fb3` with one tall brick chimney on the right, a teal-green arched door
   `#2a8f88` with a brass knob, a four-pane window on each side. Inside (`p-inside`): cream walls, a honey floor, the big
-  open brick fireplace at the left (empty: the soup pot and its fire are drawn), a table with an empty top, the same
-  teal door at the right; the wall clock is drawn whole.
+  open brick fireplace at the left (empty: the soup pot and its fire are drawn; big enough for the wolf in the pot), a
+  low table the pigs can eat at, the same teal door at the right, as high as it is outside; the wall clock is drawn
+  whole.
 - **The hen's farm** (`canon-henfarm`; reference picture `k-yard`, small on `k-cover`): a farmhouse with cream walls, a
   teal scalloped roof `#2a8f88`, an ochre plank door and one wide window with a broad white sill (the loaves cool on
-  it); a sand-coloured yard. Its kitchen (`k-kitchen`): the brick baking oven at the left, a table with an empty top,
+  it); a sand-coloured yard. Its kitchen (`k-kitchen`): the brick baking oven at the left, a low table with an empty top,
   a window with red-checked curtains; the wall clock is drawn whole. The field (`k-field`): one band of dark earth
   across the picture, a fence, the haystack, the bush, the rain barrel and the tree behind it. The mill (`k-mill`): a
   cream tower mill with a brown cap and four lattice sails, a small tree and a low shed beside it.
