@@ -50,7 +50,7 @@ function thingArt(thing, x, y, size, i = 0, pg = {}) {
   if (thing === 'schoof') return art.sheaf(x, foot, size * 0.96);
   if (thing === 'zak') return art.sack(x, foot, size * 0.92);
   if (thing === 'brood') return art.loaf(x, foot, size * 0.94);
-  if (thing === 'bol') return art.bun(x, foot, size * 0.74);
+  if (thing === 'bol') return art.bun(x, foot, size * 0.9);
   return place(countThingSvg(thing), x, y, size);
 }
 /** The things a page's question is about, where they belong (boek.js `placed`). */
@@ -130,7 +130,7 @@ export function castArt(who, x, y) {
   if (who === 'moederraam') return atWindow(x, y);
   // ----- the second shelf ('reis-boek-2'): De drie biggetjes -----
   if (/^big\d$/.test(who)) return art.pig(x, y, 104, Number(who.slice(3)) % 2 === 1, Number(who.slice(3))); // big0, big1, big2: each its own colour, 104 high as a kid of the goats
-  if (who === 'wolfblaast') return art.wolf(x, y, { k: 0.9, flip: true }) + art.blow(x + 112, y - 198, 1); // the wolf blows: his breath goes to the right
+  if (who === 'wolfblaast') return art.wolf(x, y, { k: 0.9, flip: true, puff: true }) + art.blow(x + 112, y - 198, 1); // the wolf blows: his breath goes to the right
   if (who === 'pan') return art.soupPot(x, y); // the big soup pot on the fire
   if (who === 'wolfpan') return art.soupPot(x, y, { inside: art.wolf(x, y + 30, { k: 0.9, ouch: true, up: true, ground: false }), splash: true }); // "Plons! Au, warm!": the same wolf at the same size, sitting in the soup up to the chest (the pot's front wall over the rest)
   // ----- De kleine rode kip: the hen in red, the farm games' cat, dog and duckling (a trailing l: looking left) -----
@@ -138,15 +138,15 @@ export function castArt(who, x, y) {
   if (who === 'kat' || who === 'katl') return farm('kat', x, y, 2.6, who === 'katl', 62);
   if (who === 'hond' || who === 'hondl') return farm('hond', x, y, 2.9, who === 'hondl', 76);
   if (who === 'eend' || who === 'eendl') return farm('eend', x, y, 2.9, who === 'eendl', 42, GARDEN_ART); // Mijn tuintje's white duck: a grown duck, never taken for a chick beside the hen
-  if (who === 'staandgraan') return art.wheatRow(x - 90, x + 70, y, y - 190); // the wheat that still stands at the field's end: the hen is mowing
+  if (who === 'staandgraan') return art.wheatRow(x - 90, x + 70, y, y - 250); // the wheat that still stands at the field's end: the hen is mowing
   if (who === 'hondbord') return farm('hond', x, y, 2.9, false, 76) + art.plate(x + 118, y - 78, 52); // the dog brings a plate
   if (who === 'bigraam') return art.pigAtWindow(x, y, 27); // the first little pig, safe inside, at the straw house's round window
   if (who === 'ovenvuur') return art.ovenGlow(x - 57, y - 90, 114, 90); // the oven's mouth (k-kitchen): a warm glow and the dough in it
   if (who === 'graanzak') return art.sack(x, y, 80);
   if (who === 'meelzak') return art.sack(x, y, 80, true);
-  if (who === 'tafelbrood') return art.loaf(x, y, 64);
+  if (who === 'tafelbrood') return art.loaf(x, y, 52);
   if (who === 'kommen') return [-68, 0, 68].map((dx) => art.bowl(x + dx, y, 56)).join(''); // three bowls of soup on the table, one for each little pig
-  if (who === 'borden') return [-136, -80, 80, 136].map((dx) => art.plate(x + dx, y, 52)).join(''); // four plates on the table: the hen, the cat, the dog and the duck
+  if (who === 'borden') return [-136, -80, 108].map((dx) => art.plate(x + dx, y, 52)).join(''); // three plates on the table; the dog brings the fourth
   return '';
 }
 const castOf = (list) =>

@@ -119,7 +119,7 @@ export function kidGoat(x, y, h = 100, flip = false, n = 0) {
 
 /** The storybook wolf's head round (0, 0), looking left: pointed ears, a long muzzle, half-closed sly eyes, a smirk,
  *  no teeth. */
-function wolfHead(k, asleep = false, ouch = false) {
+function wolfHead(k, asleep = false, ouch = false, puff = false) {
   const face = 'M42 -4Q42 -48 0 -48Q-30 -48 -40 -22Q-78 -22 -84 0Q-84 18 -44 24Q-26 42 2 40Q42 36 42 -4Z';
   const sly = (x, y) => eye(x, y, 6.4) + `<path d="M${x - 9} ${y - 3}Q${x} ${y - 11} ${x + 9} ${y - 3}L${x + 9} ${y - 9}Q${x} ${y - 15} ${x - 9} ${y - 9}Z" fill="${GREY}"/><path d="M${x - 9} ${y - 3}Q${x} ${y - 9} ${x + 9} ${y - 2}" fill="none" ${thin(k)}/>`;
   return (
@@ -135,7 +135,7 @@ function wolfHead(k, asleep = false, ouch = false) {
         ? eye(-22, -12, 7.4) + eye(9, -16, 7.4) + `<path d="M-33 -30q9 -8 18 -4M0 -36q9 -6 18 0" fill="none" ${pen(k, 3.6)}/>` // round eyes, the brows up: "Au, warm!"
         : sly(-22, -12) + sly(9, -16) + `<path d="M-32 -30q8 -3 15 2M0 -34q9 -5 17 -2" fill="none" ${pen(k, 3.6)}/>`) +
     `<circle cx="20" cy="8" r="8" fill="${PINK}" opacity="0.8"/>` +
-    (ouch ? `<ellipse cx="-50" cy="16" rx="9" ry="7" fill="#7a3b4f" ${thin(k)}/>` : `<path d="M-70 14Q-44 30 -20 14Q-14 10 -14 4" fill="none" ${thin(k)}/>`)
+    (ouch || puff ? `<ellipse cx="${puff ? -66 : -50}" cy="${puff ? 12 : 16}" rx="${puff ? 7 : 9}" ry="${puff ? 8 : 7}" fill="#7a3b4f" ${thin(k)}/>` : `<path d="M-70 14Q-44 30 -20 14Q-14 10 -14 4" fill="none" ${thin(k)}/>`)
   );
 }
 const VEST = '#7a6cdc';
@@ -144,7 +144,7 @@ const VEST = '#7a6cdc';
  * feet on (x, y), about 280 high, looking left. `white`: one paw held up, white with flour. `reach`: [dx, dy] from
  * his feet to where his paw rests (the window sill): the arm goes there.
  */
-export function wolf(x, y, { white = false, reach = null, fat = false, k = 1, flip = false, ouch = false, up = false, ground = true } = {}) {
+export function wolf(x, y, { white = false, reach = null, fat = false, k = 1, flip = false, ouch = false, up = false, ground = true, puff = false } = {}) {
   const torso = 'M-46 -72Q-58 -150 -26 -182H26Q56 -150 46 -72Q0 -58 -46 -72Z';
   const foot = (fx) => `<path d="M${fx - 22} -16h34q8 0 8 8t-8 8h-36q-8 0 -8 -8t10 -8z" fill="${GREY}" ${pen(k)}/>`;
   if (reach && flip) reach = [-reach[0], reach[1]]; // drawn mirrored: the paw still lands where it was asked
@@ -165,7 +165,7 @@ export function wolf(x, y, { white = false, reach = null, fat = false, k = 1, fl
     limbPath(k, far, 24, GREY) + `<circle cx="${tip[0]}" cy="${tip[1]}" r="15" fill="${white ? '#ffffff' : GREY}" ${pen(k)}/>` +
     (white ? `<circle cx="${tip[0] - 22}" cy="${tip[1] + 22}" r="3.4" fill="#ffffff"/><circle cx="${tip[0] + 16}" cy="${tip[1] + 30}" r="2.8" fill="#ffffff"/><circle cx="${tip[0] - 8}" cy="${tip[1] + 40}" r="2.4" fill="#ffffff"/>` : '') +
     `<path d="M-16 -176l16 10l16 -10l-4 16l-12 -6l-12 6z" fill="#f08a5e" ${pen(k)}/>` + // the bow tie
-    `<g transform="translate(-12 -226) scale(1.12)">${wolfHead(k * 1.12, false, ouch)}</g>`;
+    `<g transform="translate(-12 -226) scale(1.12)">${wolfHead(k * 1.12, false, ouch, puff)}</g>`;
   return at(x, y, k, b, flip);
 }
 
@@ -596,7 +596,7 @@ export function pigAtWindow(x, y, r, id = 'rb-pigwin') {
 /** A glow and a loaf of dough in an oven's mouth: the arch [x, y, w, h] as it is painted. */
 export function ovenGlow(x, y, w, h, id = 'rb-oven') {
   const arch = `M${x} ${y + h}V${y + h * 0.5}Q${x} ${y} ${x + w / 2} ${y}Q${x + w} ${y} ${x + w} ${y + h * 0.5}V${y + h}Z`;
-  return `<defs><clipPath id="${id}"><path d="${arch}"/></clipPath></defs><g clip-path="url(#${id})"><path d="${arch}" fill="#7a3b2a"/><ellipse cx="${x + w / 2}" cy="${y + h}" rx="${r2(w * 0.5)}" ry="${r2(h * 0.5)}" fill="#ff8a3d"/><ellipse cx="${x + w / 2}" cy="${y + h}" rx="${r2(w * 0.34)}" ry="${r2(h * 0.3)}" fill="#ffd166"/>${loafDough(x + w / 2, y + h - 3, w * 0.62)}</g>`;
+  return `<defs><clipPath id="${id}"><path d="${arch}"/></clipPath></defs><g clip-path="url(#${id})"><path d="${arch}" fill="#7a3b2a"/><ellipse cx="${x + w / 2}" cy="${y + h}" rx="${r2(w * 0.5)}" ry="${r2(h * 0.5)}" fill="#ff8a3d"/><ellipse cx="${x + w / 2}" cy="${y + h}" rx="${r2(w * 0.34)}" ry="${r2(h * 0.3)}" fill="#ffd166"/>${loafDough(x + w * 0.3, y + h - 3, w * 0.36)}${loafDough(x + w * 0.7, y + h - 3, w * 0.36)}${loafDough(x + w / 2, y + h - 1, w * 0.4)}</g>`;
 }
 const loafDough = (x, y, s) => at(x, y, s / 100, `<path d="M-46 -8Q-52 -44 -22 -52Q0 -58 22 -52Q52 -44 46 -8Q44 0 36 0H-36Q-44 0 -46 -8Z" fill="#f6e3b4" ${pen(s / 100)}/><path d="M-24 -44l10 18M-4 -48l10 18M16 -46l10 18" fill="none" stroke="#e2c58a" stroke-width="${r2(600 / s)}" stroke-linecap="round"/>`);
 /** A stick lying on (x, y) (the grass), `s` wide; `n` turns it a little. */
@@ -620,7 +620,7 @@ export function strawWisp(x, y, s, n = 0) {
   const k = s / 100;
   // ONE stalk of straw (a child counts what it sees: never a bundle), a little bent, the wind's lines behind it
   const d = 'M-44 6Q-6 -12 44 -4';
-  const b = `<path d="M-60 26q-14 2 -22 -8M-64 -14q-12 -2 -16 -12" fill="none" ${thin(k)} opacity="0.5"/><g transform="rotate(${[-16, 10, -5, 20][n % 4]})">` + limbPath(k, d, 15, STRAW) + `<path d="M-30 1Q-4 -9 30 -5" fill="none" stroke="${STRAW_DARK}" stroke-width="${r2(3.4 / k)}" stroke-linecap="round"/></g>`;
+  const b = `<path d="M-60 26q-14 2 -22 -8M-64 -14q-12 -2 -16 -12" fill="none" ${thin(k)} opacity="0.5"/><g transform="rotate(${[-16, 10, -5, 20][n % 4]})">` + limbPath(k, d, 9, STRAW) + `</g>`;
   return at(x, y, k, b);
 }
 /** A block of firewood lying on (x, y), `s` wide: a short log, its sawn end to the right. */
@@ -734,12 +734,12 @@ export function soupPot(x, y, { inside = '', id = 'rb-pot', splash: wet = false 
     `<path d="M${x - 100} ${y - 8}h200" fill="none" stroke="${INK}" stroke-width="${14 + 2 * LINE}" stroke-linecap="round"/><path d="M${x - 100} ${y - 8}h200" fill="none" stroke="#a06e48" stroke-width="14" stroke-linecap="round"/>` + // the log the fire burns on
     flame(-78, 46, '#ff8a3d') + flame(78, 46, '#ff8a3d') + flame(-52, 30, '#ffd166') + flame(52, 30, '#ffd166') +
     `<ellipse cx="${x}" cy="${rim}" rx="92" ry="22" fill="#f6a04a" stroke="${INK}" stroke-width="${LINE}"/>` +
-    (inside ? `<defs><clipPath id="${id}"><path d="M${x - 220} ${rim - 420}H${x + 220}V${rim}H${x + 92}A92 22 0 0 1 ${x - 92} ${rim}H${x - 220}Z"/></clipPath></defs><g clip-path="url(#${id})">${inside}</g>` : '') +
+    (inside ? `<defs><clipPath id="${id}"><path d="M${x - 220} ${rim - 420}H${x + 220}V${rim}H${x + 92}A92 22 0 0 1 ${x - 92} ${rim}H${x - 220}Z"/></clipPath></defs><g clip-path="url(#${id})">${inside}${wet ? `<path d="M${x + 44} ${rim + 20}Q${x + 40} ${rim - 40} ${x + 78} ${rim - 78}Q${x + 96} ${rim - 40} ${x + 84} ${rim + 20}Z" fill="${GREY}" stroke="${INK}" stroke-width="${LINE}" stroke-linejoin="round"/><path d="M${x + 62} ${rim - 44}Q${x + 68} ${rim - 62} ${x + 78} ${rim - 72}Q${x + 86} ${rim - 52} ${x + 80} ${rim - 36}Z" fill="${GREY_LIGHT}"/>` : ''}</g>` : '') + // wet: the tip of the wolf's tail sticks up out of the soup beside him
     `<path d="M${x - 92} ${rim}A92 22 0 0 0 ${x + 92} ${rim}Q${x + 100} ${y - 30} ${x + 62} ${y - 12}H${x - 62}Q${x - 100} ${y - 30} ${x - 92} ${rim}Z" fill="#6b7fb3" stroke="${INK}" stroke-width="${LINE}" stroke-linejoin="round"/>` +
     `<path d="M${x - 78} ${y - 40}Q${x} ${y - 16} ${x + 78} ${y - 40}Q${x + 74} ${y - 20} ${x + 60} ${y - 16}H${x - 60}Q${x - 74} ${y - 20} ${x - 78} ${y - 40}Z" fill="#566aa0"/>` +
     `<path d="M${x - 94} ${rim + 14}q-26 6 -20 34M${x + 94} ${rim + 14}q26 6 20 34" fill="none" stroke="${INK}" stroke-width="${LINE + 2}" stroke-linecap="round"/>` +
-    // wet: the wolf's tail hangs over the rim and three drops of soup are in the air above the pan; else the steam
-    (wet ? `<path d="M${x + 58} ${rim + 6}Q${x + 96} ${rim - 4} ${x + 108} ${rim + 40}Q${x + 112} ${rim + 66} ${x + 132} ${rim + 74}Q${x + 150} ${rim + 30} ${x + 128} ${rim - 16}Q${x + 96} ${rim - 46} ${x + 58} ${rim - 22}Z" fill="${GREY}" stroke="${INK}" stroke-width="${LINE}" stroke-linejoin="round"/><path d="M${x + 116} ${rim + 44}Q${x + 120} ${rim + 62} ${x + 131} ${rim + 68}Q${x + 140} ${rim + 44} ${x + 130} ${rim + 14}Q${x + 128} ${rim + 34} ${x + 116} ${rim + 44}Z" fill="${GREY_LIGHT}"/>` + drop(-64, -150) + drop(-112, -96) + drop(70, -168) : `<path d="M${x - 30} ${rim - 34}q-12 -14 0 -28q12 -14 0 -28M${x + 26} ${rim - 30}q-12 -14 0 -28q12 -14 0 -28" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.85"/>`)
+    // wet: three drops of soup in the air above the pan; else the steam
+    (wet ? '' + drop(-64, -150) + drop(-112, -96) + drop(70, -168) : `<path d="M${x - 30} ${rim - 34}q-12 -14 0 -28q12 -14 0 -28M${x + 26} ${rim - 30}q-12 -14 0 -28q12 -14 0 -28" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" opacity="0.85"/>`)
   );
 }
 /** A ladder from (x0, y0) on the ground up to (x1, y1), a rung at every height of `rungs` (the ruler's marks). */
@@ -763,10 +763,10 @@ export const WORD_ART = Object.freeze({
   soep: () => bowl(50, 84, 84) + `<path d="M38 26q-8 -9 0 -18M60 28q-8 -9 0 -18" fill="none" stroke="${INK}" stroke-width="3.4" stroke-linecap="round" opacity="0.6"/>`,
   staart: () => `<path d="M14 84Q70 96 86 22Q52 30 40 48Q28 60 12 56Z" fill="${GREY}" ${pen(1)}/><path d="M70 60Q82 42 85 24Q60 32 52 44Q64 46 70 60Z" fill="${GREY_LIGHT}"/><path d="M14 84Q70 96 86 22Q52 30 40 48Q28 60 12 56Z" fill="none" ${pen(1)}/>`,
   oven: () =>
-    `<path d="M14 92V52Q14 16 50 16Q86 16 86 52V92Z" fill="#d9663f" ${pen(1)}/><path d="M32 92V62Q32 42 50 42Q68 42 68 62V92Z" fill="#5b3f2e" ${pen(1)}/><ellipse cx="50" cy="90" rx="17" ry="12" fill="#ff8a3d"/><path d="M36 92Q36 78 50 76Q64 78 64 92Z" fill="#f6e3b4" ${thin(1)}/>` +
-    `<path d="M22 40h12M26 30h12M66 34h12M70 46h10" fill="none" stroke="#bf5030" stroke-width="3" stroke-linecap="round"/><path d="M8 92H92" fill="none" ${pen(1)}/>`,
+    `<g transform="translate(7 3) scale(0.86)"><path d="M14 92V52Q14 16 50 16Q86 16 86 52V92Z" fill="#d9663f" ${pen(1)}/><path d="M32 92V62Q32 42 50 42Q68 42 68 62V92Z" fill="#5b3f2e" ${pen(1)}/><ellipse cx="50" cy="90" rx="17" ry="12" fill="#ff8a3d"/><path d="M36 92Q36 78 50 76Q64 78 64 92Z" fill="#f6e3b4" ${thin(1)}/>` +
+    `<path d="M22 40h12M26 30h12M66 34h12M70 46h10" fill="none" stroke="#bf5030" stroke-width="3" stroke-linecap="round"/><path d="M8 92H92" fill="none" ${pen(1)}/></g>`,
   brood: () => loaf(50, 78, 84),
-  witmeel: () => sack(50, 94, 88, true),
+  witmeel: () => `<circle cx="50" cy="52" r="44" fill="#cdeefc"/>` + sack(50, 90, 72, true), // on a tinted ground: white flour shows
   tafel: () => `<path d="M22 46V90M78 46V90M32 46V80M68 46V80" fill="none" ${pen(1, 11)}/><path d="M22 46V90M78 46V90M32 46V80M68 46V80" fill="none" stroke="#a06e48" stroke-width="${r2(11 - 2 * LINE)}" stroke-linecap="round"/><path d="M10 34L24 22H76L90 34V44H10Z" fill="#c98a5a" ${pen(1)}/><path d="M10 34H90" fill="none" ${thin(1)}/>`,
 });
 /** A bundle of straw standing on (0, 0) (the sheaf without its ears: straw). */
