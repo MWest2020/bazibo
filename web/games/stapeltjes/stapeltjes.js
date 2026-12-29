@@ -5,8 +5,7 @@
 // only picks that one. The light bulb rings a pair in orange (it counts for the stars); after a long quiet moment the
 // same ring comes by itself (it counts for nothing). No timers, no voice; the sounds are the shell's.
 //
-// The board is one button per tile, laid out absolutely (each layer lifted a little up and to the left, the top layer
-// painted last; the layer up lies a little higher, straight up), so the reading order is the layout's. A pair goes
+// The board is one button per tile, laid out absolutely (the top layer painted last; the layer up lies a little higher, straight up), so the reading order is the layout's. A pair goes
 // with a short pop and fade (nothing with reduced motion). Arrow keys move between free tiles, Escape puts a pick down.
 //
 // Saved (games.stapeltjes): stacks cleared per age (`random`, recordRandomSolved), the how-to cards seen (`howSeen`),
@@ -59,6 +58,7 @@ export function createStapeltjes(shell) {
   let winTimer = null;
   let idleTimer = null;
   let noteTimer = null; // the second note of a pair
+  let pickedAt = 0; // when the pick was made (a quick second tap on it is not a put-down)
   let showTimer = null; // the outline on the tiles that hold a grey one in
   let sayTimer = null;
 
@@ -196,7 +196,7 @@ export function createStapeltjes(shell) {
     say('');
     if (!howFirst()) {
       // the keyboard starts on the table (after Nog een keer, too)
-      if (document.activeElement === document.body || document.activeElement?.closest?.('#overlay, #st-board')) firstFree()?.focus({ preventScroll: true });
+      if (document.activeElement === document.body || document.activeElement?.closest?.('#overlay, #st-board, #screen-stapeltjes-menu')) firstFree()?.focus({ preventScroll: true });
     }
   }
 
@@ -346,8 +346,7 @@ export function createStapeltjes(shell) {
       b.setAttribute('aria-label', label);
       if (!on[i]) b.setAttribute('aria-hidden', 'true');
       else b.removeAttribute('aria-hidden');
-      if (free) b.setAttribute('aria-pressed', String(i === picked));
-      else b.removeAttribute('aria-pressed');
+      b.removeAttribute('aria-pressed'); // the name says 'gekozen' (said once, not twice)
     }
     const screen = $('#screen-stapeltjes');
     screen.dataset.age = game.age;
@@ -436,6 +435,8 @@ export function createStapeltjes(shell) {
     }
     const p = game.picked;
     if (p === i) {
+      // a quick double tap is one tap (small fingers often tap twice): the pick stays
+      if (Date.now() - pickedAt < 350) return;
       putDown();
       return;
     }
@@ -444,6 +445,7 @@ export function createStapeltjes(shell) {
       return;
     }
     game.picked = i;
+    pickedAt = Date.now();
     sfx.plink(3);
     // the second tile of this picture still held in: say so, so the child takes another pair first
     const partner = game.pics.findIndex((x, k) => k !== i && game.on[k] && x === game.pics[i]);
@@ -600,7 +602,11 @@ export function createStapeltjes(shell) {
 
   function finish() {
     // the keyboard leaves the last tile before it goes (never focus on a hidden tile)
-    if (document.activeElement?.closest?.('#st-board')) $('#st-hint').focus({ preventScroll: true });
+    // to the line (focusable only from here): never a button a second Enter would press before the end card
+    if (document.activeElement?.closest?.('#st-board')) {
+      $('#st-status').tabIndex = -1;
+      $('#st-status').focus({ preventScroll: true });
+    }
     game.done = true;
     game.hint = null;
     game.picked = -1;

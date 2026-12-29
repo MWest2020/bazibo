@@ -119,7 +119,7 @@ addStrings({
     'stapeltjes.how.a3': 'Tap two of the same white tiles. Grey tiles are not free yet. The light bulb helps.',
     'stapeltjes.how.a6': 'Tap two of the same white tiles. Grey tiles are not free yet: something lies on them, or there is a tile on both their left and right. The light bulb helps.',
     'stapeltjes.win1': 'The table is empty!',
-    'stapeltjes.win2': 'Good finding!',
+    'stapeltjes.win2': 'Well spotted!',
     'stapeltjes.win3': 'Super!',
     'stapeltjes.winText': 'All the pairs are gone. Stacks done: {n}.',
     'stapeltjes.again': 'Play again',

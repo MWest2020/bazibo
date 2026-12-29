@@ -37,9 +37,11 @@
   text-align: center;
   text-wrap: balance;
 }
-#st-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; }
+/* the box always scrolls up and down when it must and always keeps the scrollbar's room, so its width never changes
+   with the scroll (no fitting back and forth on a screen with classic scrollbars) */
+#st-boardbox { flex: 1; min-height: 0; width: 100%; display: flex; align-items: center; justify-content: center; position: relative; overflow-x: hidden; overflow-y: auto; scrollbar-gutter: stable both-edges; overscroll-behavior: contain; }
 /* a screen too short for the table at 48 px a tile: the table scrolls up and down inside its box (never sideways) */
-#st-boardbox.st-scroll { scrollbar-gutter: stable both-edges; align-items: flex-start; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0; }
+#st-boardbox.st-scroll { align-items: flex-start; padding: 8px 0; }
 #st-board {
   --st-cell: 56px;
   position: relative;
@@ -81,7 +83,7 @@
 .st-tile.st-stuck .st-face { background: #b9bfcc; box-shadow: 0 0 0 1.5px #28245c, inset 0 3px 6px rgba(40, 36, 92, 0.3); }
 /* sunk: no thickness under a tile that is not free yet (it lies flat; a free tile stands up) */
 .st-tile.st-stuck .st-face { inset: calc(var(--st-cell) * 0.1) 0 0 0; }
-.st-tile.st-stuck .st-pic { opacity: 0.6; filter: grayscale(0.7); }
+.st-tile.st-stuck .st-pic { opacity: 0.75; filter: grayscale(0.7); }
 /* the bulb's pair: a dark orange ring (3:1 or more on the white face), breathing slowly by its width, never fading
    (standing still with reduced motion) */
 .st-tile.st-hint .st-face { box-shadow: 0 0 0 5px #c45f00, 0 calc(var(--st-cell) * 0.1) 0 0 #c9bfa6, 0 calc(var(--st-cell) * 0.1) 0 5px #c45f00; animation: st-help 1.4s ease-in-out infinite; }

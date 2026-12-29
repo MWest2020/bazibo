@@ -8551,7 +8551,8 @@ def stapeltjes_flow(browser, base, problems):
     st_tap(page, stuck[0])
     if st_state(page)["on"] != st["on"] or st_state(page)["picked"] != -1 or "links en rechts nog buren" not in page.inner_text("#st-status"):
         problems.append(f"{label}: a grey tile: {st_state(page)['picked']} {page.inner_text('#st-status')!r}")
-    if grey != "rgb(185, 191, 204)":
+    # #b9bfcc (a 0.2 s fade when a tile comes free: a channel or two off while it runs)
+    if not re.fullmatch(r"rgb\((\d+), (\d+), (\d+)\)", grey) or max(abs(int(v) - w) for v, w in zip(re.findall(r"\d+", grey), (185, 191, 204))) > 6:
         problems.append(f"{label}: a tile that is not free yet is {grey}, not grey")
     page.screenshot(path=str(SHOTS / "stapeltjes-board-390x844.png"))
     # two free tiles with different pictures: the second is picked, nothing goes

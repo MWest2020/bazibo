@@ -77,7 +77,7 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   down, never sideways), and every free tile can be tapped across its whole width. Free tiles are in the tab order; Enter
   or space on one is a tap; the keyboard focus is a ring of dark ink inside the white face (clear in both looks).
 - A screen reader hears what happens through `#st-say` (polite; the same words again are heard again); the visible
-  line `#st-status` is not live, so nothing is heard twice. Grey tiles have no `aria-pressed`, and their names say why
+  line `#st-status` is not live, so nothing is heard twice. No tile has `aria-pressed` (the picked one's name says "gekozen"), and their names say why
   they are not free ("poes, er ligt nog een tegel op" or "poes, links en rechts nog buren").
 - Saved under `games.stapeltjes`: stacks cleared per age (`random`, `recordRandomSolved`), the how-to cards seen
   (`howSeen`: `a3`, and `a6` for 6-7 and 8-10), the last age (`lastAge`). The deal in hand is kept while the app stays
