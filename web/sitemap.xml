@@ -407,6 +407,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/that-s-how/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/verhaalreis/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhaalreis/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/story-trip/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/story-trip/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/story-trip/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/verhaalreis/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/story-trip/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/story-trip/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/legpuzzel/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/legpuzzel/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/jigsaw/"/>
