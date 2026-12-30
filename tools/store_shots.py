@@ -24,7 +24,8 @@ tools/store_captions.py --frames; no review picture and no share image, which ar
 --sets play|appstore: only the device sets whose folder starts so.)
 
 The eight scenes: the home screen, Planeten, Gevoelens, Kaartpuzzel (the Dutch provinces),
-Kleurenkermis, Tekenen, Woordzoeker and Aankleden, each in its free part, as a child plays it. In German, French
+Dieren voeren and a Verhaalreis picture book (since 1.23.0, in the place of Kleurenkermis and Tekenen), Woordzoeker and
+Aankleden, each in its free part, as a child plays it. In German, French
 and Spanish the word games are hidden (web/js/games.js hiddenForLang), so scene 7 is Mijn tuintje, and Kaartpuzzel
 shows Europe with the app's names in that language (such a device has no country pack of its own).
 
@@ -463,51 +464,31 @@ def shoot(browser, base, name, size, viewport, lang, codes):
         sys.exit(f"[{name}] Kaartpuzzel: {st['placed']} of {items}, or the round ended")
     snap("4-kaart.png")
 
-    # 5. Kleurenkermis (3-5): one player, calm, "is this the right colour?" (a blue cherry)
+    # 5. Dieren voeren (3-4, the farm games of 1.23.0): which food for this animal, after the how-to card
     home()
-    page.click("#tile-kermis")
+    page.click("#tile-voeren")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.kermis.setup({mode: 'calm', players: 1})")
-    page.evaluate("window.__bubbels.kermis.start('t1-3')")
+    page.evaluate("window.__bubbels.voeren.start('t1-1')")
     how_to()
-    page.wait_for_timeout(700)
-    snap("5-kermis.png")
+    page.wait_for_timeout(900)
+    if page.evaluate("window.__bubbels.voeren.state().done") or page.is_visible("#overlay"):
+        sys.exit(f"[{name}] Dieren voeren: round t1-1 is not on its first question")
+    snap("5-voeren.png")
 
-    # 6. Tekenen: a child's drawing with the pen only (the tools every player has: no stamps, no
-    # paint bucket, nothing behind a flag), a house, the sun, a cloud, grass and flowers
+    # 6. Verhaalreis's picture books (1.23.0): the first page of De wolf en de zeven geitjes (free), the painted picture,
+    # the story and its question
     home()
-    page.click("#tile-tekenen")
+    page.click("#tile-reis")
     page.wait_for_timeout(300)
-    page.evaluate("window.__bubbels.teken.open()")
-    how_to()
-    page.evaluate("window.__bubbels.teken.size(2)")
-
-    def stroke(c, pts):
-        pts = [[round(x, 3), round(y, 3)] for x, y in pts]
-        page.evaluate(f"window.__bubbels.teken.pick({c}); window.__bubbels.teken.stroke({json.dumps(pts)})")
-
-    def ring(cx, cy, r, n=28):
-        return [(cx + r * math.cos(2 * math.pi * k / n), cy + r * math.sin(2 * math.pi * k / n)) for k in range(n + 1)]
-
-    stroke(2, ring(0.8, 0.2, 0.08))  # the sun, with eight rays
-    for k in range(8):
-        a = 2 * math.pi * k / 8
-        stroke(1, [(0.8 + 0.11 * math.cos(a), 0.2 + 0.11 * math.sin(a)), (0.8 + 0.16 * math.cos(a), 0.2 + 0.16 * math.sin(a))])
-    stroke(6, [(0.12 + 0.03 * k + 0.02 * math.sin(k), 0.18 - 0.04 * abs(math.sin(k * 0.9))) for k in range(9)])  # a cloud
-    stroke(0, [(0.22, 0.82), (0.22, 0.52), (0.58, 0.52), (0.58, 0.82)])  # the house, its roof, door, windows
-    stroke(14, [(0.17, 0.55), (0.4, 0.32), (0.63, 0.55)])
-    stroke(10, [(0.34, 0.82), (0.34, 0.66), (0.44, 0.66), (0.44, 0.82)])
-    for wx in (0.27, 0.48):
-        stroke(7, [(wx, 0.58), (wx + 0.05, 0.58), (wx + 0.05, 0.63), (wx, 0.63), (wx, 0.58)])
-    stroke(4, [(0.04 + 0.92 * k / 24, 0.84 + 0.015 * math.sin(k * 1.3)) for k in range(25)])  # grass
-    for fx, c in ((0.72, 9), (0.84, 8), (0.94, 0)):  # three flowers
-        stroke(4, [(fx, 0.84), (fx, 0.72)])
-        stroke(c, ring(fx, 0.69, 0.025, 16))
+    page.evaluate("window.__bubbels.reis.boek.open('geitjes', 't1', 3)")
     page.wait_for_timeout(500)
-    st = page.evaluate("window.__bubbels.teken.state()")
-    if st["items"] != 22 or st["tool"] != "pen":
-        sys.exit(f"[{name}] Tekenen: {st['items']} strokes with the {st['tool']}")
-    snap("6-tekenen.png")
+    page.click("#rb-options .rb-start")
+    page.wait_for_timeout(600)
+    page.wait_for_function("[...document.querySelectorAll('#screen-reis-boek img')].every((i) => i.complete && i.naturalWidth > 0)", timeout=15000)
+    page.wait_for_timeout(1400)
+    if not page.inner_text("#rb-q").strip():
+        sys.exit(f"[{name}] Verhaalreis: page 1 has no question")
+    snap("6-reis.png")
 
     if lang in NO_WORD_SCENE:  # 7. Mijn tuintje: the word games are hidden in German, French and Spanish
         garden_scene(page, home, how_to, name)

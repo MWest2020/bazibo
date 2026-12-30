@@ -43,6 +43,8 @@ CAPTIONS = {
         "tekenen": "Tekenen: je eigen tekening",
         "woordzoeker": "Woordzoeker: zoek de woorden",
         "aankleden": "Aankleden: kies de kleren",
+        "voeren": "Dieren voeren: wie eet wat?",
+        "reis": "Prentenboeken: lees en tel mee",
     },
     "en": {
         "planeten": "Planets: put them in place",
@@ -52,6 +54,8 @@ CAPTIONS = {
         "tekenen": "Drawing: your own picture",
         "woordzoeker": "Word Search: find the words",
         "aankleden": "Dress Up: pick the clothes",
+        "voeren": "Feed the Animals: who eats what?",
+        "reis": "Picture books: read and count",
     },
     # German (Play only): Wortsuche is hidden while the app speaks German, so scene 7 is Mein Garten;
     # Kartenpuzzle shows Europe with its German names (a German device has no country pack of its own)
@@ -63,6 +67,8 @@ CAPTIONS = {
         "tekenen": "Malen: dein eigenes Bild",
         "tuintje": "Mein Garten: ganz wie du willst",
         "aankleden": "Anziehen: wähl die Sachen aus",
+        "voeren": "Tiere füttern: wer frisst was?",
+        "reis": "Bilderbücher: lesen und zählen",
     },
     # French and Spanish (Mark's mail of 17 Dec 2026): as German, the word games wait for their words (scene 7 is Mon
     # jardin / Mi jardín) and Kaartpuzzel shows Europe with the app's French or Spanish names. French: a non-breaking
@@ -75,6 +81,8 @@ CAPTIONS = {
         "tekenen": "Dessin\u00a0: ton dessin à toi",
         "tuintje": "Mon jardin\u00a0: comme tu veux",
         "aankleden": "Habillage\u00a0: choisis les habits",
+        "voeren": "La ferme\u00a0: qui mange quoi\u00a0?",
+        "reis": "Albums\u00a0: lis et compte",
     },
     "es": {
         "planeten": "Planetas: cada uno en su sitio",
@@ -84,6 +92,8 @@ CAPTIONS = {
         "tekenen": "Dibujar: tu propio dibujo",
         "tuintje": "Mi jardín: como tú quieras",
         "aankleden": "Vestir: elige la ropa",
+        "voeren": "La granja: ¿quién come qué?",
+        "reis": "Libros ilustrados: lee y cuenta",
     },
 }
 
