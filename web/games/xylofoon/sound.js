@@ -18,6 +18,7 @@ import * as sfx from '../../js/audio.js';
 let ac = null;
 let master = null;
 let noise = null;
+let hushed = false; // hush() faded the sound out; the next unlock() brings it back
 const VOLUME = 0.55;
 export const SLIDE_VOL = 0.7;
 const voices = new Map(); // bar (0..7) -> { out, srcs, until }: its ringing voice, damped by the next strike
@@ -57,10 +58,22 @@ export function unlock() {
       const d = noise.getChannelData(0);
       for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
+    hushed = false;
+    if (master) master.gain.setTargetAtTime(sfx.isMuted() ? 0 : VOLUME, ac.currentTime, 0.005); // back from hush()
     if (ac.state !== 'running') ac.resume()?.catch?.(() => {});
   } catch {
     ac = null;
   }
+}
+
+/** Leaving the game: every ringing bar fades out in a few tens of ms, then the context sleeps (unlock() wakes it). */
+export function hush() {
+  if (!ac || !master) return;
+  hushed = true;
+  master.gain.setTargetAtTime(0, ac.currentTime, 0.01);
+  setTimeout(() => {
+    if (hushed) suspend(); // not when the child came straight back and struck a bar
+  }, 80);
 }
 
 /** The app goes to the background: let the context sleep (the next touch wakes it). */

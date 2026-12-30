@@ -10132,8 +10132,15 @@ def xylofoon_flow(browser, base, problems):
         problems.append(f"{label}: a slide over eight bars gave {st['pressed'] - 4} strikes, down {st['down']}, {st['ringing']} voices")
     page.screenshot(path=str(SHOTS / "xylofoon-free-390x844.png"))
     vm_axe(page, "xylofoon-free", problems)
-    # the menu: free play, Echo, the wooden one picked, the Klokkenspel in the fold (only OK on the web)
-    page.click("#xy-menu-btn")
+    # a fast glissando (60 Hz moves, about 1800 px/s) never eats the next tap elsewhere (a fling the tap only stops)
+    pi_touch(cdp, "touchStart", [a])
+    for k in range(1, 25):
+        pi_touch(cdp, "touchMove", [{"x": a["x"] + (z["x"] - a["x"]) * k / 24, "y": a["y"] + (z["y"] - a["y"]) * k / 24}])
+        page.wait_for_timeout(8)
+    pi_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(150)
+    # the menu: free play, Echo, the wooden one picked, the Klokkenspel in the fold (only OK on the web); a real tap
+    page.locator("#xy-menu-btn").tap()
     page.wait_for_timeout(200)
     if where(page) != ["xylofoon-menu", False]:
         problems.append(f"{label}: the menu button opened {where(page)}")
@@ -10263,6 +10270,11 @@ def xylofoon_flow(browser, base, problems):
     page.wait_for_timeout(60)
     if page.is_visible("#xy-muted") or page.evaluate("window.__osc") <= osc or page.evaluate("window.__bubbels.save().settings.muted") is not False:
         problems.append(f"{label}: 'Geluid aan' did not bring the sound back")
+    # a new visit (home, then the tile again): Echo's how-to card comes again
+    page.evaluate("window.__bubbels.xylofoon.echo()")
+    page.wait_for_timeout(200)
+    if where(page) != ["xylofoon", True] or page.inner_text("#ov-title") != "Echo":
+        problems.append(f"{label}: a new visit's Echo has no how-to card ({where(page)})")
     bz_done(label, page, errors, foreign, problems)
     ctx.close()
 
@@ -10272,10 +10284,15 @@ def xylofoon_layouts(browser, base, problems):
     844x390, 1024x768 and 1280x800 (English, mouse): one above the other when upright, side by side when wide; Echo's
     Luister 48 px or more and its line on screen; no sideways scroll; the English names; the Klokkenspel in the full
     version (nothing locked, picked and kept); dark at 390x844 (axe)."""
-    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (1024, 768, "nl"), (1280, 800, "en")):
+    for w, h, lang, muted in ((320, 568, "nl", False), (320, 568, "nl", True), (390, 844, "en", False), (568, 320, "nl", False), (844, 390, "nl", False), (1024, 768, "nl", False), (1280, 800, "en", False)):
         mobile = w < 1100
-        label = f"xylofoon {w}x{h} {lang}"
+        label = f"xylofoon {w}x{h} {lang}{' muted' if muted else ''}"
         ctx, page, cdp, errors, foreign = xy_page(browser, base, w, h, lang, owned=True, touch=mobile)
+        if muted:
+            page.click("#btn-settings")
+            page.click("[data-sound='off']")
+            page.click("#screen-settings [data-go='home']")
+            page.wait_for_timeout(150)
         if lang == "en" and page.inner_text("#tile-xylofoon .tile-name").strip() != "Xylophone":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-xylofoon .tile-name')!r}")
         page.locator("#tile-xylofoon").scroll_into_view_if_needed()
@@ -10301,16 +10318,27 @@ def xylofoon_layouts(browser, base, problems):
                 page.wait_for_timeout(200)
                 if where(page)[1]:
                     page.click("#ov-buttons button")
-                    page.wait_for_timeout(150)
+                # measured while the tune plays: its line is the longest, and the bars must not lose room for it
+                if not xy_wait(page, "window.__bubbels.xylofoon.state().showing", 3000):
+                    problems.append(f"{label}: the tune does not play")
+                page.wait_for_timeout(250)
             st = xy_state(page)
+            tight = page.evaluate("document.querySelector('#screen-xylofoon').classList.contains('xy-tight')")
+            if tight and not (mode == "echo" and w <= 320):  # tight only in Echo on a 320 px phone
+                problems.append(f"{label} {mode}: tight without need")
+            if muted and not page.is_visible("#xy-sound-on"):
+                problems.append(f"{label} {mode}: Geluid aan is not there")
             stage = page.locator("#xy-stage").bounding_box()
             want = "tall" if stage["height"] > stage["width"] * 1.15 else "wide"
             if st["orient"] != want:
                 problems.append(f"{label} {mode}: the bars are {st['orient']} in a stage of {stage}")
             boxes = page.eval_on_selector_all(".xy-bar", "els => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })")
             across = [b["height"] if st["orient"] == "tall" else b["width"] for b in boxes]
-            if min(across) < 48:
-                problems.append(f"{label} {mode}: lanes of {min(across):.1f} px")
+            if min(across) < (44 if tight else 48):  # 44 only when tight (docs/games/xylofoon.md)
+                problems.append(f"{label} {mode}: lanes of {min(across):.1f} px (tight {tight})")
+            clipped = page.evaluate("(() => { const s = document.querySelector('#xy-stage').getBoundingClientRect(); return [...document.querySelectorAll('.xy-bar')].filter((b) => { const r = b.getBoundingClientRect(); return r.top < s.top - 0.5 || r.bottom > s.bottom + 0.5 || r.left < s.left - 0.5 || r.right > s.right + 0.5; }).length; })()")
+            if clipped:
+                problems.append(f"{label} {mode}: {clipped} bars stick out of the stage")
             off = [i for i, b in enumerate(boxes) if not bz_on_screen(b, w, h)]
             if off:
                 problems.append(f"{label} {mode}: bars {off} off screen")
@@ -10328,7 +10356,7 @@ def xylofoon_layouts(browser, base, problems):
                 problems.append(f"{label}: Echo's line is off screen")
             if not page.inner_text("#xy-title").strip():
                 problems.append(f"{label} {mode}: the title is empty or hidden")
-            page.screenshot(path=str(SHOTS / f"xylofoon-{mode}-{w}x{h}-{lang}.png"))
+            page.screenshot(path=str(SHOTS / f"xylofoon-{mode}-{w}x{h}-{lang}{'-muted' if muted else ''}.png"))
         bz_done(label, page, errors, foreign, problems)
         ctx.close()
     # the dark look

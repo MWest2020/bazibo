@@ -11,7 +11,13 @@ only) until Mark says "live". In Muziek right after Piano; ages 3-10.
 - **Laid out for small fingers** (`barLayout`): on a wide box the bars stand side by side (low on the left), on an
   upright phone they lie one above the other (low at the bottom, so higher is higher). Every bar's button is its whole
   lane across the frame, so a short high bar is as easy to hit as a long low one: 48 px or more across at every tested
-  size (61 px at 320x568, 96 px at 390x844), at most 120 px on a big tablet.
+  size (61 px at 320x568, 96 px at 390x844), at most 120 px on a big tablet (times `uiScale()` on a classroom display).
+  Only when the lanes would be narrower (a 320 px phone upright in Echo, more so with the sound-off line) the screen gets
+  tight (`xy-tight`: a 48 px header without its second line, the sound-off words for screen readers only, less padding)
+  and a lane may then be 44 px (`MIN_LANE_TIGHT`, as AGENTS allows where the game's page says so). The stage is laid out
+  again whenever its size changes (a `ResizeObserver`); Echo's line always takes two lines, so the bars never jump
+  while a tune plays. On a phone narrower than 400 px Luister shows only its play sign (its name stays for screen
+  readers).
 - **Vrij spelen / Free play:** every bar sounds; every finger plays its own bar (multi-touch, pointer events with
   capture on the whole frame, `elementFromPoint`); a finger sliding across the bars plays each bar it passes (a
   glissando), a little softer than a tap. The tile opens free play straight away, so a toddler is one tap from the bars.
@@ -47,7 +53,8 @@ Volume, for little ears: a low master volume (`VOLUME` 0.55), then a limiter (`L
 attack) and the shell's soft clipper; one voice per bar (`MAX_VOICES` 8): striking a bar again damps its last voice in
 a few ms, so drumming one bar or sliding back and forth never stacks tails; a slide's notes are softer (`SLIDE_VOL`);
 no strike rings longer than `LONGEST` (3 s). Tested with a fake AudioContext (`tests/xylofoon.test.js`). Music and sound
-stop on leaving and in the background (the tune's timers are cleared, no bar stays down).
+stop on leaving and in the background (the tune's timers are cleared, no bar stays down; leaving the game fades a
+ringing bar out and lets the context sleep, `hush`). Back from the background after the last tune, the end card comes.
 
 ## Accessibility
 

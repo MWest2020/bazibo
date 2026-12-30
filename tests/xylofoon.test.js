@@ -68,6 +68,13 @@ test('the layout: side by side when wide, one above the other when upright, ever
     assert.ok(l.long <= (orient === 'wide' ? h : w) + 0.5 && l.long <= X.MAX_BAR, `${w}x${h}: the bars are too long`);
     assert.ok(l.lane <= X.MAX_LANE);
   }
+  // a classroom display (js/groot.js uiScale 2): the caps grow with everything else
+  const big = X.barLayout(3800, 1800, 8, 2);
+  assert.equal(big.lane, X.MAX_LANE * 2);
+  assert.equal(big.long, X.MAX_BAR * 2);
+  assert.equal(X.barLayout(3800, 1800).lane, X.MAX_LANE, 'scale 1 by default');
+  assert.equal(X.barLayout(3800, 1800, 8, 0).lane, X.MAX_LANE, 'a scale of nothing is 1');
+  assert.ok(X.MIN_LANE_TIGHT >= 44 && X.MIN_LANE_TIGHT < X.MIN_LANE);
   assert.equal(X.barLayout(0, 0).fits, false, 'no box: nothing fits, nothing throws');
   assert.equal(X.barLayout(-5, NaN).orient, 'wide');
 });
@@ -209,13 +216,13 @@ function fakeAudio() {
   return { Ctx, made };
 }
 
-function withFakeAudio(fn) {
+async function withFakeAudio(fn) {
   const fake = fakeAudio();
   globalThis.AudioContext = fake.Ctx;
   try {
     sound.resetForTest();
     sfx.setMuted(false);
-    return fn(fake.made);
+    return await fn(fake.made);
   } finally {
     sfx.setMuted(false);
     sound.resetForTest();
@@ -223,8 +230,8 @@ function withFakeAudio(fn) {
   }
 }
 
-test('the sound: both instruments sound on every bar and end within LONGEST; nothing before a touch or with the sound off', () => {
-  withFakeAudio((made) => {
+test('the sound: both instruments sound on every bar and end within LONGEST; nothing before a touch or with the sound off', async () => {
+  await withFakeAudio((made) => {
     const wood = X.barsOf('hout');
     assert.equal(sound.strike('hout', 0, wood[0].hz), false, 'nothing before the first touch');
     sound.unlock();
@@ -249,8 +256,8 @@ test('the sound: both instruments sound on every bar and end within LONGEST; not
   });
 });
 
-test('the sound is capped: a low master volume, a limiter with headroom, one voice per bar, softer slides, no loud partials', () => {
-  withFakeAudio((made) => {
+test('the sound is capped: a low master volume, a limiter with headroom, one voice per bar, softer slides, no loud partials', async () => {
+  await withFakeAudio(async (made) => {
     sound.unlock();
     assert.equal(made.compressors.length, 1);
     assert.ok(sound.LIMIT.threshold <= -12 && sound.LIMIT.ratio >= 10 && sound.LIMIT.attack <= 0.005);
@@ -274,11 +281,17 @@ test('the sound is capped: a low master volume, a limiter with headroom, one voi
     const now = made.ctx.currentTime + 0.05;
     const live = made.sources.filter((s) => s.stopAt > now).length;
     assert.ok(live <= sound.MAX_VOICES * 5, `${live} sources still ring after the drumming`);
+    // leaving the game: hush() fades the master out and the context sleeps; a strike after it sounds again
+    sound.hush();
+    await new Promise((r) => setTimeout(r, 120));
+    assert.equal(made.suspended, 1, 'hushed: the context sleeps');
+    sound.unlock();
+    assert.equal(sound.strike('hout', 0, 261.63), true, 'back in the game, a bar sounds');
     // the sound setting: a ringing bar fades out; the background lets the context sleep
     sfx.setMuted(true);
     sound.followMute();
     sound.suspend();
-    assert.equal(made.suspended, 1);
+    assert.equal(made.suspended, 2);
   });
 });
 

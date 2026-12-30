@@ -55,8 +55,11 @@ export function barLength(i, n = BAR_COUNT) {
   return 1 - (n > 1 ? (i / (n - 1)) * (1 - SHORTEST) : 0);
 }
 
-/** The smallest lane (px) a finger gets, across the bars; the lanes never get narrower than this on a tested screen. */
+/** The smallest lane (px) a finger gets, across the bars, at every tested size. Below it the screen gets tight (a smaller
+ *  header, less padding: xylofoon.js layout), and only then may a lane be as narrow as MIN_LANE_TIGHT (the game's page
+ *  says so, as AGENTS allows): a 320 px phone upright in Echo with the sound-off line showing. */
 export const MIN_LANE = 48;
+export const MIN_LANE_TIGHT = 44;
 /** The widest a lane gets (a big tablet): the frame stays an instrument, not a wall of colour. */
 export const MAX_LANE = 120;
 /** How long the bars may be (px) along their length, at most. */
@@ -64,18 +67,19 @@ export const MAX_BAR = 520;
 
 /**
  * Where the bars go in a box of `w` by `h` px: `orient` 'wide' (side by side, low on the left) or 'tall' (one above the
- * other, low at the bottom); `lane` the px each bar's lane gets across the bars, `long` the px the longest bar gets
+ * other, low at the bottom); `scale` js/groot.js's uiScale() (1 on phones and tablets); `lane` the px each bar's lane gets across the bars, `long` the px the longest bar gets
  * along its length, and `fits` whether every lane is MIN_LANE or more. A box only a little taller than wide still
  * stands the bars side by side: they are longer than they are wide.
  */
-export function barLayout(w, h, n = BAR_COUNT) {
-  const W = Math.max(0, w);
-  const H = Math.max(0, h);
+export function barLayout(w, h, n = BAR_COUNT, scale = 1) {
+  const W = Math.max(0, w) || 0;
+  const H = Math.max(0, h) || 0;
+  const k = scale > 0 ? scale : 1; // a classroom display draws everything larger (js/groot.js uiScale): so do the caps
   const orient = H > W * 1.15 ? 'tall' : 'wide';
   const across = orient === 'wide' ? W : H; // the bars share this
   const along = orient === 'wide' ? H : W; // a bar's length runs this way
-  const lane = Math.min(MAX_LANE, across / n);
-  const long = Math.min(MAX_BAR, along, lane * 6);
+  const lane = Math.min(MAX_LANE * k, across / n);
+  const long = Math.min(MAX_BAR * k, along, lane * 6);
   return { orient, lane, long, fits: lane >= MIN_LANE };
 }
 

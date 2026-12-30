@@ -4259,7 +4259,15 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 :where(html.groot-scherm) .xy-dot { flex: none; width: calc(18px * var(--bz-ui)); height: calc(18px * var(--bz-ui)); border-radius: calc(999px * var(--bz-ui)); border: calc(3px * var(--bz-ui)) solid var(--ink); background: #fff; }
 :where(html.groot-scherm) .xy-dot.past { background: var(--c, var(--ink)); }
 :where(html.groot-scherm) .xy-dot.now { width: calc(26px * var(--bz-ui)); height: calc(26px * var(--bz-ui)); border-width: calc(4px * var(--bz-ui)); box-shadow: 0 0 0 calc(3px * var(--bz-ui)) #fff, 0 0 0 calc(6px * var(--bz-ui)) var(--gold); }
-:where(html.groot-scherm) .xy-status { margin: 0; min-height: 1.2em; font-size: 1rem; font-weight: 800; line-height: 1.2; }
+:where(html.groot-scherm) .xy-status { margin: 0; height: 2.4em; font-size: 1rem; font-weight: 800; line-height: 1.2; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+@media (max-width: 400px) { :where(html.groot-scherm) .btn.xy-pill:not(.small) { min-width: calc(56px * var(--bz-ui)); padding: 0 calc(12px * var(--bz-ui)); } }
+@media (max-width: 400px) { :where(html.groot-scherm) .btn.xy-pill:not(.small) span { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); } }
+@media (max-width: 400px) { :where(html.groot-scherm) .xy-status { font-size: 0.95rem; } }
+:where(html.groot-scherm) #screen-xylofoon.xy-tight .xy-hud { padding-top: calc(6px * var(--bz-ui)); padding-bottom: calc(4px * var(--bz-ui)); }
+:where(html.groot-scherm) #screen-xylofoon.xy-tight .xy-hud .btn.icon { width: calc(48px * var(--bz-ui)); height: calc(48px * var(--bz-ui)); }
+:where(html.groot-scherm) #screen-xylofoon.xy-tight .xy-muted > span { width: calc(1px * var(--bz-ui)); height: calc(1px * var(--bz-ui)); clip-path: inset(50%); }
+:where(html.groot-scherm) #screen-xylofoon.xy-tight .xy-muted { padding: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) #screen-xylofoon.xy-tight #xy-stage { padding: calc(4px * var(--bz-ui)) calc(8px * var(--bz-ui)) calc(6px * var(--bz-ui)); }
 :where(html.groot-scherm) #xy-stage { flex: 1; min-height: 0; min-width: 0; padding: calc(12px * var(--bz-ui)) calc(10px * var(--bz-ui)) calc(16px * var(--bz-ui)); }
 :where(html.groot-scherm) .xy-inst > * { grid-area: 1 / 1; }
 :where(html.groot-scherm) #xy-frame { line-height: 0; }

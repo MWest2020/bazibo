@@ -66,7 +66,33 @@
 }
 .xy-dot.past { background: var(--c, var(--ink)); }
 .xy-dot.now { width: 26px; height: 26px; border-width: 4px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--gold); }
-.xy-status { margin: 0; min-height: 1.2em; font-size: 1rem; font-weight: 800; color: var(--ink-soft); line-height: 1.2; }
+/* two lines, always: the bar never grows while the tune plays, so the bars never jump (and never lose room) */
+.xy-status {
+  margin: 0;
+  height: 2.4em;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* a narrow phone: Luister is its play sign only (its name stays for screen readers), so the line keeps two lines */
+@media (max-width: 400px) {
+  .btn.xy-pill:not(.small) { min-width: 56px; padding: 0 12px; }
+  .btn.xy-pill:not(.small) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .xy-status { font-size: 0.95rem; }
+}
+/* tight (xylofoon.js layout, only when the lanes would be under 48 px): a smaller header without its second line, the
+   sound-off words for screen readers only (Geluid aan stays), less padding */
+#screen-xylofoon.xy-tight .xy-hud { padding-top: 6px; padding-bottom: 4px; }
+#screen-xylofoon.xy-tight .xy-hud .btn.icon { width: 48px; height: 48px; }
+#screen-xylofoon.xy-tight #xy-sub { display: none; }
+#screen-xylofoon.xy-tight .xy-muted > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#screen-xylofoon.xy-tight .xy-muted { padding: 2px; }
+#screen-xylofoon.xy-tight #xy-stage { padding: 4px 8px 6px; }
 
 /* ---------- the instrument ---------- */
 #xy-stage {

@@ -11,12 +11,13 @@
 //
 // Saved (games.xylofoon): only the instrument picked (`instrument`: 'hout' or 'metaal'). Nothing of Echo is kept.
 import { meta } from './meta.js';
-import { barsOf, barLayout, INSTRUMENT_IDS, instrumentById, createEcho, TUNE_GAP, ROUND_TUNES, KEYMAP, rng } from './bars.js';
+import { barsOf, barLayout, INSTRUMENT_IDS, instrumentById, createEcho, TUNE_GAP, ROUND_TUNES, KEYMAP, rng, MIN_LANE } from './bars.js';
 import { cardSvg, howSvg } from './art.js';
 import * as sound from './sound.js';
 import * as store from '../../js/storage.js';
 import * as sfx from '../../js/audio.js';
 import { foldLocked } from '../../js/fold.js';
+import { uiScale } from '../../js/groot.js';
 import { optionCard, menuHead } from '../../js/menu.js';
 
 const $ = (sel) => document.querySelector(sel);
@@ -95,13 +96,28 @@ export function createXylofoon(shell) {
     for (const b of bars) barEls[b.i].setAttribute('aria-label', t(`xylofoon.note.${b.note}`));
   }
 
-  /** Stand the bars side by side or lay them one above the other, to fit the box; the frame's rails follow. */
-  function layout() {
+  /** The stage's inner box and the bars' layout in it. */
+  function measure() {
     const cs = getComputedStyle(stageEl);
     const w = stageEl.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const h = stageEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
-    if (!(w > 0 && h > 0)) return;
-    const l = barLayout(w, h, bars.length);
+    return w > 0 && h > 0 ? barLayout(w, h, bars.length, uiScale()) : null;
+  }
+
+  /**
+   * Stand the bars side by side or lay them one above the other, to fit the box; the frame's rails follow. When the
+   * lanes would be under MIN_LANE (a small phone in Echo, with the sound-off line too), the screen gets tight: a smaller
+   * header without its second line, the sound-off words only for screen readers, less padding (docs/games/xylofoon.md).
+   */
+  function layout() {
+    const screen = $('#screen-xylofoon');
+    screen.classList.remove('xy-tight');
+    let l = measure();
+    if (l && l.lane < MIN_LANE) {
+      screen.classList.add('xy-tight');
+      l = measure();
+    }
+    if (!l) return;
     orient = l.orient;
     lane = l.lane;
     stageEl.dataset.orient = l.orient;
@@ -150,6 +166,10 @@ export function createXylofoon(shell) {
   });
   barsEl.addEventListener('pointermove', (e) => {
     if (!holders.has(e.pointerId)) return; // only a finger (or mouse button) that went down on the bars
+    if (overlayUp()) {
+      release(e.pointerId); // a card came up under a held finger (Echo's end card): the bars rest under it
+      return;
+    }
     const bar = barAt(e.clientX, e.clientY);
     const now = holders.get(e.pointerId);
     if (bar === now) return;
@@ -165,6 +185,10 @@ export function createXylofoon(shell) {
   barsEl.addEventListener('pointercancel', (e) => release(e.pointerId));
   barsEl.addEventListener('lostpointercapture', (e) => release(e.pointerId));
   barsEl.addEventListener('contextmenu', (e) => e.preventDefault()); // a long press is a held bar
+  // A fast glissando (a long swipe at 1800 px/s or more) made Chrome start a fling even with `touch-action: none`, and
+  // the child's next tap elsewhere (back, the menu) only stopped that fling and was lost. Claiming the moves on the
+  // bars keeps the swipe ours: no fling, so the next tap works at once. Pointer events still come.
+  barsEl.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
 
   /** A bar is struck by a finger (or a key): it sounds, and in Echo a finger that went down on it may play the tune on. */
   function hit(bar, holder, slide) {
@@ -370,14 +394,14 @@ export function createXylofoon(shell) {
         sound.strike(instrument, bar, bars[bar].hz);
         heard++;
         $('#xy-say').textContent = t(`xylofoon.note.${bars[bar].note}`);
+        if (i === tune.length - 1) {
+          // the last note sounded: the tune is heard, and from now on a tap is the child's, even while its light fades
+          echo.heardAll();
+          show = null;
+          setTimeout(() => el?.classList.remove('lit'), hold);
+        } else me.timers.push(setTimeout(() => el?.classList.remove('lit'), hold));
         renderEcho();
-        me.timers.push(setTimeout(() => el?.classList.remove('lit'), hold));
       });
-    });
-    at((tune.length - 1) * TUNE_GAP + hold, () => {
-      echo.heardAll(); // only a tune played to its end can be played back
-      stopShow();
-      renderEcho();
     });
     renderEcho();
   }
@@ -393,7 +417,7 @@ export function createXylofoon(shell) {
     if (!echo || show) return; // while the xylophone plays, a bar only sounds
     const r = echo.press(bar);
     if (r === 'idle') {
-      if (!echo.done) {
+      if (!echo.done && !nextTimer) { // the next tune is on its way by itself: nothing to ask
         line = 'xylofoon.e.first';
         renderEcho();
       }
@@ -425,7 +449,8 @@ export function createXylofoon(shell) {
     barEls.forEach((el, i) => el.classList.toggle('glow', glow.includes(i)));
     // the help is for screen readers too: the glowing bar is named in the hidden live line
     if (glow.length) $('#xy-say').textContent = t(`xylofoon.note.${bars[glow[0]].note}`);
-    $('#xy-status').textContent = t(echoStatus());
+    const status = t(echoStatus());
+    if ($('#xy-status').textContent !== status) $('#xy-status').textContent = status; // a live region: only news is read
     const listenBtn = $('#xy-listen');
     listenBtn.setAttribute('aria-label', t('xylofoon.listen'));
     listenBtn.querySelector('span').textContent = t('xylofoon.listen');
@@ -452,6 +477,7 @@ export function createXylofoon(shell) {
     finishTimer = setTimeout(() => {
       finishTimer = null;
       if (echo !== e || !onScreen('xylofoon')) return;
+      releaseAll();
       sfx.chime();
       shell.showOverlay({
         art: `<span class="xy-how">${cardSvg('echo')}</span>`,
@@ -518,6 +544,10 @@ export function createXylofoon(shell) {
   shell.onShow((name) => {
     if (name === 'xylofoon-menu') renderMenu();
     if (name !== 'xylofoon') stopAll();
+    if (name !== 'xylofoon' && name !== 'xylofoon-menu') {
+      howShown.clear(); // a new visit: Echo's how-to card again (read by Voorlezen)
+      sound.hush(); // the sound stops on leaving: a ringing bar fades, the game's audio context sleeps
+    }
   });
   shell.onLangChange(() => {
     labelBars();
@@ -525,16 +555,24 @@ export function createXylofoon(shell) {
     if (onScreen('xylofoon-menu')) renderMenu();
     if (onScreen('xylofoon')) render();
   });
-  window.addEventListener('resize', () => onScreen('xylofoon') && layout());
+  // the stage changes size with the window, and with the lines above it (the sound-off line, Echo's bar): lay out again
+  if (typeof ResizeObserver === 'function') new ResizeObserver(() => onScreen('xylofoon') && layout()).observe(stageEl);
+  else window.addEventListener('resize', () => onScreen('xylofoon') && layout());
   // the app goes to the background (home button, a call): the tune stops, no bar stays down, the sound sleeps; back
   // in Echo, "Luister" plays the tune again
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) return;
+    const here = mode === 'echo' && echo && onScreen('xylofoon');
+    if (!document.hidden) {
+      // back from the background with the round played to its end: its end card, which was on its way
+      if (here && echo.done && !overlayUp()) finish();
+      return;
+    }
     const playing = !!show;
+    const waiting = !!nextTimer;
     stopAll();
     sound.suspend();
-    if (mode === 'echo' && echo && onScreen('xylofoon')) {
-      if (playing && !echo.heard) line = 'xylofoon.e.first';
+    if (here) {
+      if ((playing && !echo.heard) || waiting) line = 'xylofoon.e.first'; // the next tune waits for Luister now
       renderEcho();
     }
   });
