@@ -205,7 +205,7 @@ addStrings({
     'stapeltjes.sub.a8': '16 à 20 paires, deux étages',
     'stapeltjes.solved': 'Fini : {n}',
     'stapeltjes.lockedAria': '{age}, version complète',
-    'stapeltjes.lockedLead': 'Tuiles pour les 3 à 5 ans est gratuit, autant de fois que tu veux. Les piles à deux étages, pour les 6-7 et 8-10 ans, sont dans la version complète.',
+    'stapeltjes.lockedLead': 'Le jeu Tuiles pour les 3 à 5 ans est gratuit, autant de fois que tu veux. Les piles à deux étages, pour les 6-7 et 8-10 ans, sont dans la version complète.',
     'stapeltjes.layoutHead': 'Choisis une pile',
     'stapeltjes.layoutAria': '{name}, commencer',
     'stapeltjes.layout.rijtjes': 'Rangées',
