@@ -1,4 +1,4 @@
-// Stapeltjes (Tile Stacks): the free-tile rule, the deal, the bulb's pair, stars, meta, the drawings, calm words in every
+// Mahjong (id `stapeltjes`): the free-tile rule, the deal, the bulb's pair, stars, meta, the drawings, calm words in every
 // language and the save. Completability (every deal of every age finished, also by random children) is in
 // tests/stapeltjes.solvable.test.js.
 import { test } from 'node:test';
@@ -212,8 +212,12 @@ test('calm: no timers that change play, no "fout", no speech, no storage outside
     }
     for (const p of ALL_PICTURES) assert.ok(T[lang][`memory.pic.${p}`], `${lang}: the picture's name ${p}`);
   }
-  // never the name of another product
-  for (const lang of Object.keys(T)) for (const k of keys) if (T[lang][k]) assert.doesNotMatch(T[lang][k], /mah.?jong/i);
+  // the name is the traditional game's, Mahjong, in every language (Mark, mail 29 Dec 2026: "Noem mahjong gewoon Mahjong
+  // aub"); never the name of a product made of it
+  for (const lang of Object.keys(T)) {
+    for (const k of ['games.stapeltjes', 'stapeltjes.menu', 'stapeltjes.howTitle']) assert.equal(T[lang][k], 'Mahjong', `${lang} ${k}`);
+    for (const k of keys) if (T[lang][k]) assert.doesNotMatch(T[lang][k], /shanghai|titans|mahjongg|solitaire|microsoft/i, `${lang} ${k}`);
+  }
 });
 
 test('the save travels: random counts, howSeen, lastAge', () => {

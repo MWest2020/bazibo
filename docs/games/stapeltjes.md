@@ -1,4 +1,4 @@
-# Stapeltjes (Tile Stacks)
+# Mahjong (id `stapeltjes`; until 30 Dec 2026 Stapeltjes / Tile Stacks)
 
 A calm tile-matching game of our own for children (Mark in chat, 29 Dec 2026: "mahjong voor cortibo? en misschien een
 makkelijkere versie voor bazibo?"), in `web/games/stapeltjes/` (id `stapeltjes`, ages 3-10, in Puzzels after Paartjes;
@@ -7,6 +7,12 @@ lie on a table in one or two layers. The child taps two tiles with the same pict
 until the table is empty. It is the old public-domain tile patience made small: our own layouts and Paartjes' pictures
 (`web/games/memory/art.js`, with their names `memory.pic.*`), no tile set, name or look of any product. Behind the
 release flag `stapeltjes`: `'test'` (acceptance only) since 29 Dec 2026.
+
+**Name.** Mahjong in all eight languages (Mark, mail 29 Dec 2026: "Noem mahjong gewoon Mahjong aub"); until 30 Dec 2026
+it was Stapeltjes / Tile Stacks (de Bilderstapel, fr Petites piles, es Pilas de fichas, cs Hromádky, sv Brickhögar, tr Taş
+Yığınları). Mahjong is the common name of the traditional game, not of a product; the tiles stay Paartjes' pictures. The id,
+the release flag, the folder and the string keys stay `stapeltjes`. A layout is still called a stack in the game's own lines
+("Kies een stapel", "Nieuwe stapel").
 
 ## Skills
 
@@ -82,9 +88,12 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
 - Saved under `games.stapeltjes`: stacks cleared per age (`random`, `recordRandomSolved`), the how-to cards seen
   (`howSeen`: `a3`, and `a6` for 6-7 and 8-10), the last age (`lastAge`). The deal in hand is kept while the app stays
   open (Verder spelen); the Android back button goes to the menu.
-- Voorlezen reads the line (`#st-status`) and the how-to card.
-- Concepts only: the tile patience is an old public idea; never a product's name (not on screen, not in the stores),
-  its tiles, layouts or look. Our own layouts, Paartjes' pictures.
+- Voorlezen reads the line (`#st-status`) and the how-to card, in Bazibo's own voices since 30 Dec 2026 (nl, en, de and
+  Nathalie: `web/voorlezen/<code>/stapeltjes-*.ogg`; the name "Mahjong" as espeak-ng says it, no lexicon entry); the
+  other five languages with the device's voice.
+- Concepts only: the tile patience is an old public idea; "Mahjong" is the traditional game's common name (Mark's
+  choice), never a product's name (not on screen, not in the stores), its tiles,
+  layouts or look. Our own layouts, Paartjes' pictures.
 
 ## Tests
 
