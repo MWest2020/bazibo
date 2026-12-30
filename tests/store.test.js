@@ -41,7 +41,7 @@ test('store: iPhone and iPad screenshots both survive in the App Store folder', 
     assert.deepEqual(readdirSync(join(out, 'ios')).sort(), [...locs].sort());
     for (const loc of locs) {
       const files = readdirSync(join(out, 'ios-screenshots', loc));
-      // 8 per device: the home screen, Planeten, Gevoelens, Kaartpuzzel, Kleurenkermis, Tekenen,
+      // 8 per device: the home screen, Planeten, Gevoelens, Kaartpuzzel, Dieren voeren, a Verhaalreis picture book,
       // Woordzoeker and Aankleden (Google Play takes at most 8 per device; the App Store up to 10)
       assert.equal(files.filter((f) => f.startsWith('iphone-')).length, 8);
       assert.equal(files.filter((f) => f.startsWith('ipad-')).length, 8);

@@ -25,7 +25,7 @@ Kinderspiele ab 3 Jahren, ohne Werbung: Puzzles, Zahlen, Uhr lesen. Offline.
 
 ## Werbetext, nur App Store (170)
 
-Neu: Finde die Unterschiede, Gleithockey und Vorlesen (als Option). Über 50 Spiele wie Blasen schießen, Pärchen und Puzzle. Ab 3 Jahren, ohne Werbung.
+Neu: sechs Bauernhofspiele, Bilderbücher, Plättchen, Flipper und der Ruhetisch. Über 65 Spiele ab 3 Jahren, ohne Werbung und ohne Tracking.
 
 ## Schlüsselwörter, nur App Store (100, Kommas ohne Leerzeichen)
 
@@ -33,60 +33,68 @@ lernspiele,puzzle,pärchen,quartett,klavier,sudoku,dame,schach,ausmalbilder,uhr 
 
 ## Beschreibung (4000)
 
-Kinderspiele ohne Werbung und ohne Tracking: über 50 Spiele ab 3 Jahren, für Kinder jeden Alters. Puzzles, Brettspiele, Geschichten, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
+Kinderspiele ohne Werbung und ohne Tracking: über 65 Spiele ab 3 Jahren, für Kinder jeden Alters. Puzzles, Brettspiele, Geschichten, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
 
-BÜCHERREGAL (KOSTENLOS)
+BÜCHERREGAL (GESCHICHTEN UND WISSEN KOSTENLOS)
 • Geschichten: kurze Geschichten mit Bildern, Seite für Seite.
-• Tierwissen und So geht das: über Tiere und wie Dinge funktionieren, zu jedem Fakt die Quelle.
+• Tierwissen und So geht das: zu jedem Fakt die Quelle.
+• Geschichtenreise: Bilderbücher mit einer Frage auf jeder Seite. Ein Buch kostenlos.
 
 LERNEN
-• Planeten und Gefühle: Bring jeden Planeten auf seine Bahn. Welches Gesicht passt zu einer kleinen Geschichte?
-• Uhr lesen: Stell die Uhr auf „halb drei“ oder sag, wie spät es ist, bis zur 24-Stunden-Uhr.
+• Planeten und Gefühle: jeder Planet auf seine Bahn; welches Gesicht passt zur Geschichte?
+• Uhr lesen: von „halb drei“ bis zur 24-Stunden-Uhr.
 • Känguru auf dem Zahlenstrahl: Plus und Minus mit Sprüngen, wie in der Schule.
-• Kaufladen und Kleine Küche: Bezahl die Maus mit Münzen und Scheinen. Was gehört in Brot oder Pizza?
+• Kaufladen und Kleine Küche: mit Münzen und Scheinen bezahlen; was gehört auf eine Pizza?
 • Kartenpuzzle: Leg die Kontinente, Europa, die Niederlande, die USA oder Großbritannien.
-• Verbinde die Punkte und Gummibandbrett: von Punkt zu Punkt, dann ausmalen; Gummibänder spannen und Formen nachlegen.
+• Verbinde die Punkte und Gummibandbrett: von Punkt zu Punkt; Formen mit Gummibändern.
 • Farbenkirmes: Stimmt die Farbe? Allein in Ruhe oder zu zweit.
 • Kleiner Igel, Müll trennen und Perlenkette: das Alphabet und Zahlen im Labyrinth, den Müll in die richtige Tonne, Muster fortsetzen.
+
+AUF DEM BAUERNHOF
+• Tiere füttern, Eier sammeln, Wer gehört zu wem?, Bauernhofgeräusche, Gemüsegarten und Traktorweg.
 
 RÄTSEL
 • Dogudoku: Versteck die Hündchen, eins pro Reihe und Spalte, nie nebeneinander. 48 Rätsel.
 • Picturedoku: Sudoku mit Bildern, ab 3 Jahren ohne Zahlen oder Lesen. 60 Rätsel.
-• Finde die Unterschiede: zwei Bilder aus den Geschichten, 3, 5 oder 7 Unterschiede je nach Alter. Ohne Zeitdruck.
+• Finde die Unterschiede: 3, 5 oder 7 Unterschiede je nach Alter, ohne Zeitdruck.
 • Pärchen: allein, zusammen oder gegen den Computer.
-• Puzzle: 9, 16 und 25 Teile; Vollversion: bis 60 Teile.
-• Verstecken: Schau hinter einen Busch: Wo ist der Igel?
-• Eisenbahn: Leg eine Strecke durch jedes Feld, und der kleine Zug fährt los.
+• Plättchen: Tipp zwei gleiche freie Plättchen an, bis der Tisch leer ist.
+• Puzzle: 9, 16 und 25 Teile.
+• Verstecken: Wo ist der Igel?
+• Eisenbahn: eine Strecke durch jedes Feld, und der Zug fährt los.
 • Schiebepuzzle, Wachsende Plättchen, Maulwurfsgarten und Limonade: ruhige Knobelspiele.
 
 BRETTSPIELE: ZUSAMMEN ODER GEGEN DEN COMPUTER
 • Vier in einer Reihe, auch auf einem kleinen Brett.
 • Dame: Hündchen gegen Kätzchen oder klassisch.
 • Tiger und Ziegen (Bagh-Chal), ein altes Spiel aus Nepal.
-• Käsekästchen: abwechselnd einen Strich ziehen; wer ein Kästchen schließt, bekommt es.
-• Schach mit allen echten Regeln: Tipp eine Figur an und sieh, wohin sie darf.
+• Käsekästchen: Wer ein Kästchen schließt, bekommt es.
+• Schach mit allen echten Regeln.
 • Gänsespiel: Dein Kind zählt jedes Feld selbst.
-• Ludo mit einem Würfel, und Pachisi, das Original aus Indien.
-• Quartett und Schere, Stein, Papier.
+• Ludo und Pachisi (aus Indien), Quartett und Schere, Stein, Papier.
+
 
 KREATIV
 • Ausmalbilder: 23 Bilder ab 3 Jahren, Mandalas ab 7.
 • Malen und Farben mischen: mit dem Finger und einem Radiergummi. Was ergeben Gelb und Blau?
-• Anziehen und Mein Garten: Zieh Discos Freunde an und gestalte deinen eigenen Garten.
-• Klavier und Schlagzeug: Spiel mit, die nächste Taste oder Trommel leuchtet auf.
+• Anziehen und Mein Garten: Zieh Discos Freunde an; gestalte einen Garten.
+• Spielecke und Ruhetisch: frei spielen, auch auf dem Bauernhof; ruhig spielen mit Sand und Wasser.
+• Klavier und Schlagzeug: Die nächste Taste oder Trommel leuchtet auf.
 • Papagei: Sag etwas, und der Papagei spricht es nach. Deine Stimme bleibt auf dem Gerät.
 • Disco und DJ-Pult: Lieder, Tänzer, Lichter, Loops und Regler.
 
 ACTION
-• Blasen schießen: Ziel, lass los, und drei gleiche Farben platzen. 30 Level.
-• Gleithockey: zu zweit auf einem Bildschirm oder gegen Kugel, die ruhig mitspielt.
+• Blasen schießen: Drei Blasen derselben Farbe platzen. 30 Level.
+• Gleithockey: zu zweit auf einem Bildschirm oder gegen Kugel.
+• Flipper: ein Tisch für jedes Alter, ohne Punkte.
 • Schlange: Friss die Zahlen der Reihe nach. Ein Fehler ist nie „Game over“.
 • Klötzchenregen und Bewegungsdisco.
 
 FÜR KINDER GEMACHT
 • Jede Farbe hat ein eigenes Symbol oder Muster, auch für farbenblinde Kinder.
-• Große Knöpfe, kurze Texte. Die App folgt der Sprache des Geräts, oder du wählst sie in den Einstellungen.
-• Vorlesen, als Option: anfangs aus; Eltern schalten es in den Einstellungen › Für Eltern ein. Ein Lautsprecher-Knopf liest die Erklärungen in den Spielen vor, mit einer eigenen Stimme. Es wird nichts gesendet.
+• Große Knöpfe, kurze Texte. Die App nutzt die Gerätesprache, oder du wählst selbst.
+• Eltern wählen, welche Bereiche und Spiele ihr Kind sieht.
+• Vorlesen als Option: Eltern schalten es in den Einstellungen › Für Eltern ein. Es wird nichts gesendet.
 
 KEINE WERBUNG, KEIN TRACKING
 • Keine Werbung, kein Konto, keine Tracker: Die App sammelt nichts über dein Kind. PEGI 3.
