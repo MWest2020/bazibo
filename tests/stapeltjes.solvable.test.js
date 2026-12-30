@@ -1,4 +1,4 @@
-// Stapeltjes: every deal of every age can be finished under its own rules (AGENTS.md: every level can be finished).
+// Mahjong (id `stapeltjes`): every deal of every age can be finished under its own rules (AGENTS.md: every level can be finished).
 // Each age is an endless stream of deals over its layouts, so the generator is the level content; here, for SEEDS
 // seeds per layout of every age:
 //   - the deal's own order clears the table by legal moves (each pair free and the same picture when taken);

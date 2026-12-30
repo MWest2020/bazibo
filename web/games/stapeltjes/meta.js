@@ -1,4 +1,4 @@
-// What the shell needs to know about Stapeltjes (Tile Stacks, id `stapeltjes`), without loading the game.
+// What the shell needs to know about Mahjong (id `stapeltjes`), without loading the game.
 // Free: the flat stacks for ages 3-5, every layout, endless. The two-layer stacks for 6-7 and 8-10 are part of the
 // full version (the one app-wide purchase).
 export const meta = Object.freeze({

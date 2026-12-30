@@ -721,10 +721,10 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `moestuin_flow` and `trekker_flow` (each off and on).
   `'test'` since 29 Dec 2026 (Mark in chat, 29 Dec 2026: "mahjong voor cortibo? en misschien een makkelijkere versie voor
-  bazibo?"): `'stapeltjes'`, the game Stapeltjes / Tile Stacks in Puzzels (after Paartjes; the old tile patience made small:
+  bazibo?"): `'stapeltjes'`, the game Mahjong (was Stapeltjes / Tile Stacks; Mark, 29 Dec 2026: "Noem mahjong gewoon Mahjong aub") in Puzzels (after Paartjes; the old tile patience made small:
   picture tiles in one layer for 3-5, six pairs, or two layers for 6-7 and 8-10, 11 to 20 pairs; two free tiles with the same
   picture go away, a tile that is not free yet is grey; every picture one pair, so a child can never get stuck; the light
-  bulb rings a pair; 3-5 free; [Stapeltjes](../games/stapeltjes.md)). Off: no tile, its section as before, its Plannen /
+  bulb rings a pair; 3-5 free; [Mahjong](../games/stapeltjes.md)). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `stapeltjes_hidden` (off), `stapeltjes_flow` and `stapeltjes_layouts` (on).
   `'test'` since 27 Dec 2026 (Mark in chat, 27 Dec 2026: "a game that progresses on each right answer. like a train or car.
   with an actual story."): `'reis'`, the game Verhaalreis / Story Trip on the Boekenplank (in Rekenen until Mark's "story trip on bookshelf imho" of 28 Dec 2026; three stories of ten steps on one

@@ -1,4 +1,4 @@
-// Stapeltjes' drawings, all in code: the home tile (a little stack of picture tiles), the layout cards of the menu
+// Mahjong's drawings, all in code: the home tile (a little stack of picture tiles), the layout cards of the menu
 // (each layout seen from above, the top layer lighter), the how-to picture (a row of four: the two free ones at the
 // ends are the same picture) and the light bulb. The pictures on the tiles are Paartjes' (memory/art.js). No ids,
 // url(#), <use> or text.
