@@ -265,7 +265,7 @@ addStrings({
     'stapeltjes.sub.a8': '16 a 20 parejas, dos capas',
     'stapeltjes.solved': 'Listo: {n}',
     'stapeltjes.lockedAria': '{age}, versión completa',
-    'stapeltjes.lockedLead': 'Mahjong para 3 a 5 años es gratis, todas las veces que quieras. Las pilas con dos capas, para 6-7 y 8-10 años, están en la versión completa.',
+    'stapeltjes.lockedLead': 'El Mahjong para 3 a 5 años es gratis, todas las veces que quieras. Las pilas con dos capas, para 6-7 y 8-10 años, están en la versión completa.',
     'stapeltjes.layoutHead': 'Elige una pila',
     'stapeltjes.layoutAria': '{name}, empezar',
     'stapeltjes.layout.rijtjes': 'Filas',
