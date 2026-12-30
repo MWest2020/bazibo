@@ -727,7 +727,8 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   picture go away, a tile that is not free yet is grey; every picture one pair, so a child can never get stuck; the light
   bulb rings a pair; 3-5 free; [Tegeltjes](../games/stapeltjes.md)). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `stapeltjes_hidden` (off), `stapeltjes_flow` and `stapeltjes_layouts` (on).
-  `'test'` since 30 Dec 2026 (Mark's mail of 30 Dec 2026: "een xylofoon in bazibo is ook een goede"): `'xylofoon'`, the game
+  `true` since 30 Dec 2026 (Mark's mail of 30 Dec 2026, 15:23 UTC, on the game on acceptance: "Xylofoon live"; `'test'` since 30 Dec
+  2026, Mark's mail of 30 Dec 2026: "een xylofoon in bazibo is ook een goede"): `'xylofoon'`, the game
   Xylofoon / Xylophone in Muziek (after Piano; eight coloured bars of one pentatonic scale on a frame, so nothing sounds
   wrong; every finger its own bar, a slide a glissando; Echo plays a short tune and the child plays it back, another bar
   only sounds and the right one glows after two, no stars; the wooden xylophone free, the metal Klokkenspel with the full
@@ -849,8 +850,7 @@ A game's own flag is marked on its home tile (and its copy in Mijn spelletjes); 
 
 | Flag | Marked on acceptance |
 | --- | --- |
-| `xylofoon` (30 Dec 2026) | its home tile (and its copy in Mijn spelletjes); its Plannen / Roadmap line |
-| (`stapeltjes` (29 Dec 2026), `reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026) until they went live on 28 Dec 2026, `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
+| (`xylofoon` (30 Dec 2026) until it went live on 30 Dec 2026, `stapeltjes` (29 Dec 2026), `reis` (27 Dec 2026), `voeren`, `geluiden` and `moestuin` (26 Dec 2026) until they went live on 28 Dec 2026, `eieren`, `wiebijwie` and `trekker` until they went live on 27 Dec 2026, and `flipperkast` and `rusttafel` until they went live on 26 Dec 2026, `verschillen` until it went live on 23 Dec 2026 (and `groei`, `codeer`, `puntjes`, `elastiek` until they went live on 21 Dec 2026, `schuif` and `uitleg` until 22 Dec 2026, `glijhockey` until 23 Dec 2026)) | the game's home tile; its Plannen / Roadmap line |
 | `reis-boek` | Verhaalreis's menu (the shelf of picture books) |
 | `reis-boek-2` | Verhaalreis's shelf: the headings of De drie biggetjes and De kleine rode kip |
 | `reis-terug` | Verhaalreis's menu: the heading of De bonenstaak: terug naar beneden |

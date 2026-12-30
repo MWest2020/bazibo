@@ -79,7 +79,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Rusttafel / Calm Table](docs/games/rusttafel.md) | Creative | - | Calm play where every touch answers: falling sand, a sand tray to dig, a pond, little lights, colour wind (on acceptance first). |
 | [Aankleden / Dress Up](docs/games/aankleden.md) | Creative | 3-10 | Dress Blokje, Bol and Punt from a catalog of clothes, wings and tails; colour your own top. |
 | [Piano / Piano](docs/games/piano.md) | Creative | 4-10 | A toy piano: play freely or play along with songs. |
-| [Xylofoon / Xylophone](docs/games/xylofoon.md) | Creative | 3-10 | Eight coloured bars that always sound good together: play with every finger, slide a glissando, or play back a little tune in Echo (on acceptance first). |
+| [Xylofoon / Xylophone](docs/games/xylofoon.md) | Creative | 3-10 | Eight coloured bars that always sound good together: play with every finger, slide a glissando, or play back a little tune in Echo. |
 | [Drumstel / Drums](docs/games/drums.md) | Creative | 4-10 | Eight drums and cymbals: play freely or play along with rhythms. |
 | [Papegaai / Parrot](docs/games/papegaai.md) | Creative | - | Record your voice and the parrot says it back, in funny voices too. |
 | [Lachspiegel / Funny Mirror](docs/games/lachspiegel.md) | Creative | 3+ | See yourself in the camera, bent by funny effects; nothing kept or sent (website only). |

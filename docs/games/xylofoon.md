@@ -2,8 +2,9 @@
 
 A toy xylophone, in `web/games/xylofoon/` (id `xylofoon`; the bars, their layout and Echo in `bars.js`, pure and tested;
 the sound in `sound.js`; the pictures in `art.js`; the screens in `xylofoon.js`). Mark's mail of 30 Dec 2026: "een
-xylofoon in bazibo is ook een goede". Behind the release flag `xylofoon` (`'test'`: on acceptance and the PR previews
-only) until Mark says "live". In Muziek right after Piano; ages 3-10.
+xylofoon in bazibo is ook een goede". Live for players since 30 Dec 2026 (release flag `xylofoon` `true`; Mark's mail of
+30 Dec 2026, 15:23 UTC: "Xylofoon live"; `'test'` from 30 Dec 2026). In the Android and iOS apps with the next store
+version after 1.23.0. In Muziek right after Piano; ages 3-10.
 
 - **Eight coloured bars on a frame**, each its own note of one pentatonic scale (C D E G A, then C D E an octave up; no F
   or B), so any bars in any order, together or one after another, sound good: nothing can go wrong. The longest bar is
