@@ -79,8 +79,8 @@
   -webkit-line-clamp: 2;
   overflow: hidden;
 }
-/* a narrow phone: Luister is its play sign only (its name stays for screen readers), so the line keeps two lines */
-@media (max-width: 400px) {
+/* a small phone (360 px or less): Luister is its play sign only (its name stays for screen readers), so the line keeps two lines */
+@media (max-width: 360px) {
   .btn.xy-pill:not(.small) { min-width: 56px; padding: 0 12px; }
   .btn.xy-pill:not(.small) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .xy-status { font-size: 0.95rem; }

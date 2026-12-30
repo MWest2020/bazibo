@@ -16,7 +16,7 @@ only) until Mark says "live". In Muziek right after Piano; ages 3-10.
   tight (`xy-tight`: a 48 px header without its second line, the sound-off words for screen readers only, less padding)
   and a lane may then be 44 px (`MIN_LANE_TIGHT`, as AGENTS allows where the game's page says so). The stage is laid out
   again whenever its size changes (a `ResizeObserver`); Echo's line always takes two lines, so the bars never jump
-  while a tune plays. On a phone narrower than 400 px Luister shows only its play sign (its name stays for screen
+  while a tune plays. On a phone of 360 px or less Luister shows only its play sign (its name stays for screen
   readers).
 - **Vrij spelen / Free play:** every bar sounds; every finger plays its own bar (multi-touch, pointer events with
   capture on the whole frame, `elementFromPoint`); a finger sliding across the bars plays each bar it passes (a
