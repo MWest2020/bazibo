@@ -25,6 +25,24 @@ Tekenen; the home screen with the new tiles). Prices unchanged since 25 Dec 2026
 The notes below were proofread by agy (Gemini, a second model) on 30 Dec 2026. The App Store's "What's New" is the same
 without the Android line.
 
+- Google Play: the AAB (version code 28, sha256 1548ccb0…, signed with the upload key) to internal (completed) and
+  production, **staged at 20 %** (docs/release.md section 6; haltable), with the six notes and the six listings' texts and
+  phone, 7" and 10" screenshots, in one edit (08512172053555097123), committed with `ERROR_IF_IN_REVIEW` once a dry run of
+  the same edit had validated; nothing was in review before it. Read back: production 1.23.0 `inProgress` 0.2 and
+  IN_REVIEW, 1.22.0 `completed` and PUBLISHED for the other users; internal 1.23.0 PUBLISHED. The watcher `bz-1230-watch`
+  publishes the partner APK once Play says PUBLISHED and completes the rollout to everyone 24 hours later, unless 1.23.0
+  was halted.
+- App Store: iOS build 17.1 (ios run 52724354263 from 4816f705, VALID), version 1.23.0
+  (bcce40b8-fc63-4ee0-9278-588fdccdbd36) with the six "What's New" texts, the new descriptions and promotional texts, the
+  96 new iPhone 6.9" and iPad 13" screenshots, review notes (1.22.0's Guideline 1.3 answers first, then what is new in
+  1.23.0) and a fresh review code (`app-review-1.23.0`); submitted for App Review through the API (review submission
+  a9f5373b-b5cf-4e58-afab-eb7a8b5ab9ce, WAITING_FOR_REVIEW); nothing else was in review. Release after approval
+  (`AFTER_APPROVAL`).
+- The partner APK follows (`store/1.23.0` on 4816f705, partner-apk.yml run 52742376204, the draft).
+- Google Play approved it the same day: production 1.23.0 PUBLISHED on 30 Dec 2026, 13:18 CET (12:18 UTC), for 20 % of
+  users (`inProgress` 0.2, read back); `bz-1230-watch` published the partner release `partner-1.23.0` as Latest
+  (partner-apk.yml run 52748410138) and completes the rollout from 31 Dec 2026, 13:18 CET.
+
 nl-NL:
 
 > Nieuw: zes boerderijspellen (Dieren voeren, Eieren rapen, Wie hoort bij wie?, Boerderijgeluiden, Moestuin en Trekkerroute) en de boerderij in Speelplek. Prentenboeken op de Boekenplank, met een vraag op elke bladzijde. Ook nieuw: Tegeltjes, Flipperkast en de Rusttafel. Voor ouders: zet losse spellen aan of uit. In de leerspellen groeit een plantje of diertje mee. Op Android: minder vastlopers.
