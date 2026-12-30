@@ -282,6 +282,12 @@ the shots of `insta-1227`). On the posting host the post was reopened, asked wit
 26 Dec 09:53 and this chat stand), as the approval hash covers the caption, the alt texts and the images.
 `dec-28-voorlezen-verschillen` now repeats two of the recap's slides; it stays in the queue for Mark to decide.
 
+On 30 Dec the Xylofoon went live on bazibo.nl (Mark's mail of 30 Dec 2026: "Xylofoon live"; production c9db1072, #669).
+So `dec-30-xylofoon` (one image on cream, `not_before` 30 Dec) goes right behind `dec-28-voorlezen-verschillen`, in front of
+the reels: free play with the eight bars, made with `npm run social -- --free` from https://bazibo-prod.pages.dev. No store
+build has it yet, so the caption says the apps get it "met de volgende update". A Collab like every Bazibo post (no
+`collab_skip`); an `x_caption`. Status `draft`: nothing approved, posted or mailed here.
+
 On 24 Dec 2026 the availability line of every post not yet out was brought in line with the stores, per platform (Apple's
 lookup for app id 6842174422: 1.21.1 in NL, BE and US since 24 Dec 06:37 UTC, built from production f532a21; Google
 Play: 1.21.0, tag `store/1.21.0`, production 85390fb, without Zoek de verschillen and Voorlezen; the flags of every
