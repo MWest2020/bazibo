@@ -1,4 +1,4 @@
-// Mahjong (id `stapeltjes`): picture tiles in one or two layers. Tap two tiles with the same picture that are free (no
+// Tegeltjes (id `stapeltjes`): picture tiles in one or two layers. Tap two tiles with the same picture that are free (no
 // tile lies on them, and nothing lies next to them on the left or on the right) and they go away; clear the table.
 // Tiles that are not free yet are grey, their picture faint, so the rule shows itself. Each picture is one pair, so a
 // child can never get stuck (rules.js); a tap on a grey tile only says it is not free yet, a tap on another picture

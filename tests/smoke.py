@@ -8435,7 +8435,7 @@ def schuif_layouts(browser, base, problems):
     ctx.close()
 
 
-# ---------- Mahjong (id stapeltjes; was Stapeltjes / Tile Stacks) ----------
+# ---------- Tegeltjes / Tiles (id stapeltjes; was Stapeltjes / Tile Stacks) ----------
 
 ST_ON = {"stapeltjes": True}
 ST_LAYOUTS = {"a3": ["rijtjes", "bloem", "vlinder"], "a6": ["heuvel", "brug", "toren"], "a8": ["berg", "kasteel", "golf"]}
@@ -8468,7 +8468,7 @@ def st_solve(page, label, problems, limit=40):
 
 
 def stapeltjes_hidden(browser, base, problems):
-    """Mahjong (stapeltjes) while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
+    """Tegeltjes (stapeltjes) while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844
     under the real CSP: no tile, Puzzels as before (Paartjes in it), no way in by #stapeltjes-menu or ?game=stapeltjes,
     and without ?test the smoke test's own flags do nothing."""
     label = "stapeltjes hidden"
@@ -8488,7 +8488,7 @@ def stapeltjes_hidden(browser, base, problems):
         page.wait_for_selector("html[data-ready='1']")
         page.wait_for_timeout(200)
         if page.locator("[data-game='stapeltjes']").count():
-            problems.append(f"{label} {url}: a Mahjong tile is shown")
+            problems.append(f"{label} {url}: a Tegeltjes tile is shown")
         if where(page) != ["home", False]:
             problems.append(f"{label} {url}: landed on {where(page)}")
         puzzles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
@@ -8500,7 +8500,7 @@ def stapeltjes_hidden(browser, base, problems):
 
 
 def stapeltjes_flow(browser, base, problems):
-    """Mahjong (stapeltjes) at 390x844 by real taps under the real CSP, the flag on: the tile in Puzzels right after Paartjes; the
+    """Tegeltjes (stapeltjes) at 390x844 by real taps under the real CSP, the flag on: the tile in Puzzels right after Paartjes; the
     menu (3-5 chosen, 6-7 and 8-10 in the fold offering only OK on the web, three layouts; axe); the how-to card; a known
     flat deal: a grey tile tapped takes nothing away (the line says it is not free yet), two different pictures pick the
     second, the light bulb's orange ring (axe) and its pair taken by two taps, the ring that comes by itself after a
@@ -8510,8 +8510,8 @@ def stapeltjes_flow(browser, base, problems):
     ctx, page, cdp, errors, foreign = bz_page(browser, base, 390, 844, csp=True, release=ST_ON)
     tiles = page.evaluate("[...document.querySelectorAll('.tile-group[data-group=puzzles] .tile')].map((t) => t.dataset.game)")
     if "stapeltjes" not in tiles or tiles.index("stapeltjes") != tiles.index("memory") + 1:
-        problems.append(f"{label}: Puzzels is {tiles}, Mahjong not right after Paartjes")
-    bz_tile(page, "stapeltjes", "Mahjong", "Puzzels", label, problems)
+        problems.append(f"{label}: Puzzels is {tiles}, Tegeltjes not right after Paartjes")
+    bz_tile(page, "stapeltjes", "Tegeltjes", "Puzzels", label, problems)
     if where(page) != ["stapeltjes-menu", False]:
         problems.append(f"{label}: the tile opened {where(page)}")
     ages = page.eval_on_selector_all("#stapeltjes-menu .st-age", "els => els.map(e => [e.dataset.age, e.classList.contains('locked'), !!e.closest('details.full-fold'), e.getAttribute('aria-pressed')])")
@@ -8526,7 +8526,7 @@ def stapeltjes_flow(browser, base, problems):
     page.locator("#stapeltjes-menu .st-layout[data-layout='rijtjes']").scroll_into_view_if_needed()
     page.locator("#stapeltjes-menu .st-layout[data-layout='rijtjes']").tap()
     page.wait_for_timeout(200)
-    if where(page) != ["stapeltjes", True] or page.inner_text("#ov-title").strip() != "Mahjong":
+    if where(page) != ["stapeltjes", True] or page.inner_text("#ov-title").strip() != "Tegeltjes":
         problems.append(f"{label}: the first stack opens without the how-to card ({where(page)})")
     page.screenshot(path=str(SHOTS / "stapeltjes-how-390x844.png"))
     page.click("#ov-buttons button")
@@ -8655,14 +8655,14 @@ def stapeltjes_flow(browser, base, problems):
 def stapeltjes_layouts(browser, base, problems):
     """Every age and layout in the full version on phones (320x568, 390x844 in English, 844x390) and desktop (1280x800):
     every tile on screen and 48 px or more wide, the bulb 48 px or more and clear of the table, no sideways scroll; the
-    English names (Mahjong); an 8-10 deal played to its end card by real taps along the bulb at 390x844 in English;
+    English names (Tiles); an 8-10 deal played to its end card by real taps along the bulb at 390x844 in English;
     dark at 390x844."""
     # 320x454 and 568x232: a phone with its browser bars showing; there the table may scroll up and down
     for w, h, lang in ((320, 568, "nl"), (320, 454, "nl"), (390, 844, "en"), (568, 320, "nl"), (568, 232, "nl"), (844, 390, "nl"), (1280, 800, "en")):
         mobile = w < 1100
         label = f"stapeltjes {w}x{h} {lang}"
         ctx, page, cdp, errors, foreign = bz_page(browser, base, w, h, lang, owned=True, touch=mobile, release=ST_ON)
-        if lang == "en" and page.inner_text("#tile-stapeltjes .tile-name").strip() != "Mahjong":
+        if lang == "en" and page.inner_text("#tile-stapeltjes .tile-name").strip() != "Tiles":
             problems.append(f"{label}: the tile says {page.inner_text('#tile-stapeltjes .tile-name')!r}")
         page.click("#tile-stapeltjes")
         page.wait_for_timeout(150)

@@ -141,7 +141,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | lachspiegel | Lachspiegel | Miroir rigolo | Espejo divertido |
 | legpuzzel | Legpuzzel | Puzzle | Puzle |
 | schuif | Schuifpuzzel | Taquin | Puzle deslizante |
-| stapeltjes | Mahjong | Mahjong | Mahjong |
+| stapeltjes | Tegeltjes | Tuiles | Fichas |
 | verschillen | Zoek de verschillen | Jeu des différences | Busca las diferencias |
 | memory | Paartjes | Paires (never "Memory") | Parejas |
 | mollen | Mollentuin | Jardin des taupes | Jardín de topos |

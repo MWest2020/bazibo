@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-08d01ba4bd';
+const VERSION = 'bubbels-e2ed931c8f';
 const ASSETS = [
   './',
   'index.html',
@@ -699,21 +699,21 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '8fde1862a4edaf9a',
-  'index.html': '8fde1862a4edaf9a',
+  './': '31a275e825e7e5a4',
+  'index.html': '31a275e825e7e5a4',
   'css/style.css': '327d9624f85c1dea',
   'css/groot.css': '58987f8ac386d701',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '65b9f12c1b29cbb2',
+  'js/main.js': '73df45b763811101',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
   'js/i18n.js': '412b289dc8bff04c',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': 'da8067942ac85016',
-  'js/release.js': '22ed918d88ec01db',
+  'js/release.js': '56bccb4405ee313a',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -862,12 +862,12 @@ const HASHES = {
   'games/schuif/schuif.css': '6da152773464b430',
   'games/schuif/schuif.js': '03ce2239465cb05d',
   'games/schuif/strings.js': '4a3cca3fb0672814',
-  'games/stapeltjes/art.js': 'f29e6fa394b443d0',
-  'games/stapeltjes/meta.js': '90b8b1d6c2d0a18f',
-  'games/stapeltjes/rules.js': '3a5a72c8138434e7',
-  'games/stapeltjes/stapeltjes.css': 'c26ef028d4940320',
-  'games/stapeltjes/stapeltjes.js': '5f37a7e795df9524',
-  'games/stapeltjes/strings.js': '12f95ac8ca2ce2b8',
+  'games/stapeltjes/art.js': '73c2fa77ba1aac2f',
+  'games/stapeltjes/meta.js': '9815872a55ebf241',
+  'games/stapeltjes/rules.js': '019e9f2ff7107358',
+  'games/stapeltjes/stapeltjes.css': 'f8a18e65889d401b',
+  'games/stapeltjes/stapeltjes.js': '93d1c0704933354f',
+  'games/stapeltjes/strings.js': '65bf5e291ec92a8c',
   'games/verschillen/art.js': 'daea026439a6d090',
   'games/verschillen/bank.js': '0f62c60ac5d28136',
   'games/verschillen/boxes.js': 'a5ebd671918ffaed',
@@ -1385,8 +1385,8 @@ const HASHES = {
   'privacy/en.html': '8937632de04cf6e0',
   'terms/index.html': '53aa76170c75d6f1',
   'voorwaarden/index.html': 'b63355b7f8b24ade',
-  'nl/plannen/index.html': 'e0457fd871e2a866',
-  'en/roadmap/index.html': 'ddcd9db3775d263f',
+  'nl/plannen/index.html': '3bcf73515aa01f10',
+  'en/roadmap/index.html': 'ee0abcb8ced84d31',
   'plannen/index.html': '954508d19e939020',
   'roadmap/index.html': '2106b4b41183e174',
 };
