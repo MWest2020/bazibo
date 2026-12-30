@@ -5,7 +5,7 @@ is met de T&C van de stores. En we moeten een mechanisme hebben dat een code nie
 we duidelijk over zijn."
 
 One Bazibo code (the existing `BZB1.` code, the same format whether it came from the website, Google Play or the App
-Store) opens all our apps (Bazibo, Zirabo, later more). This page is Bazibo's side. The issuer (`api.westerweel.work`,
+Store) opens all our apps (Bazibo, Zirabo, Nines, later more). This page is Bazibo's side. The issuer (`api.westerweel.work`,
 MWest2020/internetnl-cli) keeps the counts and decides; why this fits the stores' rules is in
 the [store compliance note](store-compliance.md). Its rule here: inside the apps the other apps and the website are named only once a code is there
 (the code card, the limit message, the claimed code), never on the paywall or the empty "Al een code?" card, which say
@@ -140,8 +140,15 @@ than in-app purchase" and to "encourage users to use a purchasing method other t
 bare, non-tappable "westerweel.work/code" is still messaging that sends the user to that page, so it is not used (rule 4
 of the [store compliance note](store-compliance.md); issue #540). Outside the apps (the website, the code mail, the
 claim page) the address is fine: both stores allow communicating about other purchase options outside the app.
-Cortibo is the platform's name since 18 Dec 2026; the issuer's id stays `zirabo` (`appName` maps it). Nines has its own
-`NINES1.` code and key and is not one of the apps that take a Bazibo code.
+Cortibo is the platform's name since 18 Dec 2026; the issuer's id stays `zirabo` (`appName` maps it). Nines
+(MWest2020/nines) takes a Bazibo code too since Mark's mail of 29 Dec 2026, 23:56 ("Ja live"; Nines' release flag
+`baziboCode`): on worldofnines.com from 30 Dec 2026, in Nines' Android and iOS apps from its store version 1.1.0
+(Android on the gate screen and in Settings, iOS in Settings only). Nines checks a `BZB1.` code offline against
+Bazibo's public key over `bazibo-unlock-v1` with product 1, keeps it in its save like its own web code and never
+sends it anywhere: Nines makes no activation call for a `BZB1.` code, so a Nines device is not counted against the
+devices of a code, and the issuer's 403 `revoked` does not reach Nines. Its own `NINES1.` code (its own key and
+domain string) stays as it is and does not open Bazibo. Revoking a `BZB1.` code therefore means Nines' copy of the
+list too ([full version](full-version.md), "Revoking a code").
 
 ## Mijn code
 
