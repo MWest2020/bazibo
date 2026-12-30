@@ -117,7 +117,8 @@ test('the reels in the queue: drafts after the update carousel, MP4 9:16 of 15-3
   assert.equal(ids.indexOf('dec-28-voorlezen-verschillen'), ids.indexOf('dec-27-glijhockey-willekeurig') + 1, 'the Voorlezen carousel after the Glijhockey carousel (24 Dec 2026)');
   // 26 Dec 2026: the recap of 27 Dec has Glijhockey Snel, the sections and the Rusttafel and Flipperkast: their own posts left the queue
   for (const id of ['dec-29-glijhockey-snel', 'dec-30-secties', 'dec-31-rusttafel-flipperkast']) assert.ok(!ids.includes(id), `${id} is in the recap of 27 Dec`);
-  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-28-voorlezen-verschillen') + 1, 'Kaartpuzzel\'s reel moved behind them');
+  assert.equal(ids.indexOf('dec-30-xylofoon'), ids.indexOf('dec-28-voorlezen-verschillen') + 1, 'the Xylofoon post after the Voorlezen carousel (30 Dec 2026)');
+  assert.equal(ids.indexOf('reel-kaart-nl'), ids.indexOf('dec-30-xylofoon') + 1, 'Kaartpuzzel\'s reel moved behind them');
   assert.equal(ids.indexOf('reel-aankleden-disco'), ids.indexOf('reel-kaart-nl') + 1, 'then Aankleden\'s');
   assert.equal(REELS.find((p) => p.id === 'reel-updates-open').not_before, '2026-12-12', 'Saturday evening (Mark: "voor morgenavond")');
   assert.equal(REELS.find((p) => p.id === 'reel-kaart-nl').not_before, '2026-12-14', 'Kaartpuzzel schuift door');
