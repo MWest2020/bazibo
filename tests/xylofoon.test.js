@@ -173,7 +173,7 @@ test('the free part: the wooden xylophone (free play and Echo); the Klokkenspel 
   assert.ok(g, 'in GAMES');
   assert.equal(GAMES.indexOf(g), GAMES.findIndex((x) => x.id === 'piano') + 1, 'right after Piano');
   assert.deepEqual(GAME_AGES.xylofoon, [3, 10]);
-  assert.equal(RELEASE.xylofoon, 'test', 'on acceptance and the previews only until Mark says live');
+  assert.equal(RELEASE.xylofoon, true, "live since Mark's mail of 30 Dec 2026, 15:23 UTC: \"Xylofoon live\"");
   assert.deepEqual(PLAY_LINES.xylofoon, ['#xy-status'], 'Voorlezen reads Echo\'s line');
 });
 
