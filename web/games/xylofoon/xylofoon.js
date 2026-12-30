@@ -47,6 +47,7 @@ export function createXylofoon(shell) {
   let line = null; // a status key that says what just happened (Echo)
   let nextTimer = null;
   let finishTimer = null;
+  let fading = null; // the last note's light, fading after the tune was heard
   let seed = null; // the smoke test may ask for a known round
   let pressed = 0; // bars struck by the child (also counted with the sound off: the test hook reads it)
   let heard = 0; // notes the xylophone played in Echo
@@ -377,6 +378,8 @@ export function createXylofoon(shell) {
     if (!echo || echo.done) return;
     stopShow();
     clearTimeout(nextTimer);
+    clearTimeout(fading); // the last light of the tune before, still fading: the new tune may start on that bar
+    for (const el of barEls) el.classList.remove('lit');
     const tune = echo.listen();
     if (!tune.length) return;
     line = null;
@@ -398,7 +401,7 @@ export function createXylofoon(shell) {
           // the last note sounded: the tune is heard, and from now on a tap is the child's, even while its light fades
           echo.heardAll();
           show = null;
-          setTimeout(() => el?.classList.remove('lit'), hold);
+          fading = setTimeout(() => el?.classList.remove('lit'), hold); // cleared when the next tune starts
         } else me.timers.push(setTimeout(() => el?.classList.remove('lit'), hold));
         renderEcho();
       });
@@ -556,7 +559,16 @@ export function createXylofoon(shell) {
     if (onScreen('xylofoon')) render();
   });
   // the stage changes size with the window, and with the lines above it (the sound-off line, Echo's bar): lay out again
-  if (typeof ResizeObserver === 'function') new ResizeObserver(() => onScreen('xylofoon') && layout()).observe(stageEl);
+  // (in the next frame, once: laying out inside the observer's callback can change the stage again and log a loop warning)
+  let layoutFrame = 0;
+  const layoutSoon = () => {
+    if (layoutFrame) return;
+    layoutFrame = requestAnimationFrame(() => {
+      layoutFrame = 0;
+      if (onScreen('xylofoon')) layout();
+    });
+  };
+  if (typeof ResizeObserver === 'function') new ResizeObserver(layoutSoon).observe(stageEl);
   else window.addEventListener('resize', () => onScreen('xylofoon') && layout());
   // the app goes to the background (home button, a call): the tune stops, no bar stays down, the sound sleeps; back
   // in Echo, "Luister" plays the tune again

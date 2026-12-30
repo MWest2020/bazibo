@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-fb7f5c8c92';
+const VERSION = 'bubbels-7228717b7f';
 const ASSETS = [
   './',
   'index.html',
@@ -1274,7 +1274,7 @@ const HASHES = {
   'games/xylofoon/sound.js': 'da5bd4edde7f2604',
   'games/xylofoon/strings.js': '6a0e1e949f995f48',
   'games/xylofoon/xylofoon.css': '7fee45889e8cb58d',
-  'games/xylofoon/xylofoon.js': '7c47b3f69165707c',
+  'games/xylofoon/xylofoon.js': 'f03c01234d6b2d95',
   'games/drums/art.js': '2d5eb5a50546c997',
   'games/drums/drums.css': '0a8a47c2c8d8dc42',
   'games/drums/drums.js': 'ab739bcea1628c4d',
