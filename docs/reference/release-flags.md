@@ -720,8 +720,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   the stops in order, through every gate from 5 by 5 up, on fields of 4 by 4 to 7 by 7, every field proved solvable
   with the stops in order; 6-7 free; [Trekkerroute](../games/trekker.md); `true` since 27 Dec 2026). Off: no tile, its section as before, its Plannen /
   Roadmap line hidden. Smoke parts `moestuin_flow` and `trekker_flow` (each off and on).
-  `'test'` since 29 Dec 2026 (Mark in chat, 29 Dec 2026: "mahjong voor cortibo? en misschien een makkelijkere versie voor
-  bazibo?"): `'stapeltjes'`, the game Tegeltjes / Tiles (was Stapeltjes / Tile Stacks; Mark, 30 Dec 2026: "In Bazibo mag het Tegeltjes heten of zo") in Puzzels (after Paartjes; the old tile patience made small:
+  `true` since 30 Dec 2026 (Mark's mail of 29 Dec 2026, 23:33 CET, on the game on acceptance: "Mag beide live.", and 30 Dec
+  2026, 01:59: "In Bazibo mag het Tegeltjes heten of zo"; `'test'` since 29 Dec 2026, Mark in chat, 29 Dec 2026: "mahjong voor
+  cortibo? en misschien een makkelijkere versie voor bazibo?"): `'stapeltjes'`, the game Tegeltjes / Tiles (was Stapeltjes / Tile Stacks; Mark, 30 Dec 2026: "In Bazibo mag het Tegeltjes heten of zo") in Puzzels (after Paartjes; the old tile patience made small:
   picture tiles in one layer for 3-5, six pairs, or two layers for 6-7 and 8-10, 11 to 20 pairs; two free tiles with the same
   picture go away, a tile that is not free yet is grey; every picture one pair, so a child can never get stuck; the light
   bulb rings a pair; 3-5 free; [Tegeltjes](../games/stapeltjes.md)). Off: no tile, its section as before, its Plannen /
