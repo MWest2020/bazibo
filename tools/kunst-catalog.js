@@ -175,6 +175,9 @@ export async function catalog(base = '') {
   { const a = await g('piano/art.js'); const s = await g('piano/songs.js');
     add('piano', 'tile', a.tileSvg); each('piano', s.SONG_IDS, a.cardSvg, 'card.'); }
 
+  { const a = await g('xylofoon/art.js');
+    add('xylofoon', 'tile', a.tileSvg); add('xylofoon', 'how', a.howSvg); each('xylofoon', ['free', 'echo', 'hout', 'metaal'], a.cardSvg, 'card.'); }
+
   { const a = await g('picturedoku/art.js');
     for (let v = 1; v <= 9; v += 1) add('picturedoku', `pic.${v}`, () => a.pictureSvg(v));
     for (let v = 1; v <= 9; v += 1) add('picturedoku', `num.${v}`, () => a.numberSvg(v)); }

@@ -93,6 +93,7 @@ import '../games/winkel/strings.js';
 import '../games/kaart/strings.js';
 import '../games/doolhof/strings.js';
 import '../games/piano/strings.js';
+import '../games/xylofoon/strings.js';
 import '../games/drums/strings.js';
 import '../games/papegaai/strings.js';
 import '../games/lachspiegel/strings.js';
@@ -1270,6 +1271,7 @@ function drawDoolhofTile() {
 
 function drawPianoTile() {
   tileArt('piano').innerHTML = TILE_ART.piano;
+  tileArt('xylofoon').innerHTML = TILE_ART.xylofoon; // Xylofoon (flag xylofoon)
 }
 
 function drawDrumsTile() {
@@ -1327,8 +1329,8 @@ function shellFor(gameId) {
   const shell = { t, show, showOverlay, hideOverlay, offerUnlock: (lead) => offerUnlock(lead), unlock, onShow: (fn) => showHooks.push(fn), onLangChange, tap };
   // Voorlezen (flag 'voorlezen'): the one line a game reads by itself, Tafels › Blikjes spuiten's (voorlezen-ui.js say)
   if (gameId === 'tafels') shell.say = (text, screen) => !!voorlezen?.say(text, screen);
-  // the games with sound of their own follow the setting (Bubbels, Piano, Drumstel, Papegaai, the music games of js/music.js)
-  if (['bubbels', 'piano', 'drums', 'papegaai', 'disco', 'dj', 'beweeg', 'geluiden'].includes(gameId)) {
+  // the games with sound of their own follow the setting (Bubbels, Piano, Xylofoon, Drumstel, Papegaai, the music games of js/music.js)
+  if (['bubbels', 'piano', 'xylofoon', 'drums', 'papegaai', 'disco', 'dj', 'beweeg', 'geluiden'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
   }
   // Groeiend plantje of diertje (flag 'ouders-groeien'): the learning games with a set get a plant that grows a step on
@@ -2317,6 +2319,7 @@ async function boot() {
       kaart: games.kaart.testHook(),
       doolhof: games.doolhof.testHook(),
       piano: games.piano.testHook(),
+      xylofoon: games.xylofoon.testHook(),
       drums: games.drums.testHook(),
       papegaai: games.papegaai.testHook(),
       lachspiegel: games.lachspiegel.testHook(),
@@ -2460,6 +2463,9 @@ function onBack() {
   else if (action === 'piano-back') games.piano.back();
   else if (action === 'piano-songs-back') games.piano.songsBack();
   else if (action === 'piano-songs') games.piano.toSongs();
+  else if (action === 'xylofoon-back') games.xylofoon.back();
+  else if (action === 'xylofoon-menu-back') games.xylofoon.menuBack();
+  else if (action === 'xylofoon-menu') games.xylofoon.toMenu();
   else if (action === 'drums-back') games.drums.back();
   else if (action === 'drums-list-back') games.drums.listBack();
   else if (action === 'drums-list') games.drums.toList();

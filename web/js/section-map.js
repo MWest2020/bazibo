@@ -80,7 +80,7 @@ export const LAYOUTS = freeze([
     // tekenen
     tekenen: 'tekenen', tekenles: 'tekenen', kleuren: 'tekenen', verf: 'tekenen', puntjes: 'tekenen',
     // muziek
-    piano: 'muziek', drums: 'muziek', dj: 'muziek', disco: 'muziek',
+    piano: 'muziek', xylofoon: 'muziek', drums: 'muziek', dj: 'muziek', disco: 'muziek',
     // vrij
     aankleden: 'vrij', speelplek: 'vrij', tuintje: 'vrij', rusttafel: 'vrij',
     // action

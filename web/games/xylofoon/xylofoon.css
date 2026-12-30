@@ -1,0 +1,228 @@
+/* Xylofoon: home tile, the bars on their frame, Echo's bar (Luister, the dots, the line) and the menu.
+   Shared look lives in css/style.css. */
+
+/* ---------- home tile ---------- */
+#tile-xylofoon .tile-art { display: flex; align-items: center; justify-content: center; }
+#tile-xylofoon .xy-tile-svg { width: 92px; height: 92px; display: block; }
+
+/* ---------- header ---------- */
+.xy-hud { gap: 10px; }
+.xy-hud .hud-mid { flex: 1 1 auto; min-width: 0; } /* never the short-landscape `.hud-mid { flex: 0 }` of bubbels.css */
+
+/* ---------- sound off ---------- */
+.xy-muted {
+  flex: none;
+  margin: 2px 12px 0;
+  padding: 6px 8px 6px 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.92);
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.xy-muted[hidden] { display: none; }
+.btn.xy-pill {
+  flex: none;
+  min-width: 60px;
+  height: 56px;
+  padding: 0 16px 0 12px;
+  gap: 6px;
+  border-radius: 18px;
+  font-size: 1.05rem;
+  font-weight: 900;
+}
+.btn.xy-pill svg { width: 26px; height: 26px; }
+.btn.xy-pill.small { height: var(--bz-target); min-width: 0; padding: 0 16px; font-size: var(--bz-text-m); background: #fff; color: var(--primary); box-shadow: 0 4px 0 #c9c1ff; }
+
+/* ---------- Echo: Luister, the places of the tune, the line ---------- */
+.xy-echobar {
+  flex: none;
+  width: min(100% - 24px, 760px);
+  margin: 2px auto 0;
+  padding: 8px 10px 8px 8px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 4px 0 #d6cff7;
+}
+.xy-echobar[hidden] { display: none; }
+#xy-listen { background: var(--bz-accent); color: var(--bz-on-accent); box-shadow: 0 5px 0 var(--bz-accent-dark), 0 8px 16px rgba(217, 102, 63, 0.25); }
+#xy-listen:active { box-shadow: 0 1px 0 var(--bz-accent-dark); }
+.xy-echo-text { flex: 1; min-width: 0; }
+.xy-strip { height: 30px; display: flex; align-items: center; gap: 8px; padding-left: 2px; }
+.xy-dot {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  border-radius: 999px;
+  border: 3px solid var(--ink);
+  background: #fff;
+}
+.xy-dot.past { background: var(--c, var(--ink)); }
+.xy-dot.now { width: 26px; height: 26px; border-width: 4px; box-shadow: 0 0 0 3px #fff, 0 0 0 6px var(--gold); }
+/* two lines, always: the bar never grows while the tune plays, so the bars never jump (and never lose room) */
+.xy-status {
+  margin: 0;
+  height: 2.4em;
+  font-size: 1rem;
+  font-weight: 800;
+  color: var(--ink-soft);
+  line-height: 1.2;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+/* a small phone (360 px or less): Luister is its play sign only (its name stays for screen readers), so the line keeps two lines */
+@media (max-width: 360px) {
+  .btn.xy-pill:not(.small) { min-width: 56px; padding: 0 12px; }
+  .btn.xy-pill:not(.small) span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  .xy-status { font-size: 0.95rem; }
+}
+/* tight (xylofoon.js layout, only when the lanes would be under 48 px): a smaller header without its second line, the
+   sound-off words for screen readers only (Geluid aan stays), less padding */
+#screen-xylofoon.xy-tight .xy-hud { padding-top: 6px; padding-bottom: 4px; }
+#screen-xylofoon.xy-tight .xy-hud .btn.icon { width: 48px; height: 48px; }
+#screen-xylofoon.xy-tight #xy-sub { display: none; }
+#screen-xylofoon.xy-tight .xy-muted > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#screen-xylofoon.xy-tight .xy-muted { padding: 2px; }
+#screen-xylofoon.xy-tight #xy-stage { padding: 4px 8px 6px; }
+
+/* ---------- the instrument ---------- */
+#xy-stage {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 10px 16px;
+  overflow: hidden;
+}
+.xy-inst { display: grid; place-items: center; }
+.xy-inst > * { grid-area: 1 / 1; }
+#xy-frame { pointer-events: none; display: block; line-height: 0; }
+#xy-frame svg { display: block; overflow: visible; }
+.xy-rail { stroke: #b9793a; stroke-linecap: round; fill: none; }
+.xy-rail-edge { stroke: #7c4a1e; stroke-linecap: round; fill: none; }
+#xy-stage[data-ins="metaal"] .xy-rail { stroke: #6f60ee; }
+#xy-stage[data-ins="metaal"] .xy-rail-edge { stroke: #382e9c; }
+
+#xy-bars {
+  position: relative;
+  display: flex;
+  touch-action: none; /* fingers play, they never scroll or zoom */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+#xy-stage[data-orient="wide"] #xy-bars { flex-direction: row; width: calc(var(--lane) * 8); height: var(--long); }
+#xy-stage[data-orient="tall"] #xy-bars { flex-direction: column-reverse; width: var(--long); height: calc(var(--lane) * 8); }
+
+/* a bar's button is its whole lane across the frame, so a short high bar is as easy to hit as a long low one */
+.xy-bar {
+  flex: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  -webkit-tap-highlight-color: transparent;
+}
+#xy-stage[data-orient="wide"] .xy-bar { width: var(--lane); height: 100%; }
+#xy-stage[data-orient="tall"] .xy-bar { height: var(--lane); width: 100%; }
+.xy-bar:focus { outline: none; }
+
+.xy-wood {
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  border: 3px solid #28245c;
+  border-radius: 14px;
+  background: var(--c);
+  box-shadow: 0 4px 0 rgba(40, 36, 92, 0.35);
+  transition: transform 0.06s ease, filter 0.1s ease;
+}
+#xy-stage[data-orient="wide"] .xy-wood {
+  width: calc(var(--lane) - 10px);
+  height: calc(var(--len) * 100%);
+  background: linear-gradient(90deg, var(--hi), var(--c) 45%, var(--lo));
+}
+#xy-stage[data-orient="tall"] .xy-wood {
+  height: calc(var(--lane) - 10px);
+  width: calc(var(--len) * 100%);
+  background: linear-gradient(180deg, var(--hi), var(--c) 45%, var(--lo));
+}
+/* the two nails the bar rests on, over the frame's rails */
+.xy-nail {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  border-radius: 999px;
+  background: #28245c;
+  box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35);
+}
+#xy-stage[data-orient="wide"] .xy-nail { left: 50%; translate: -50% -50%; }
+#xy-stage[data-orient="wide"] .xy-nail:first-child { top: 20%; }
+#xy-stage[data-orient="wide"] .xy-nail:last-child { top: 80%; }
+#xy-stage[data-orient="tall"] .xy-nail { top: 50%; translate: -50% -50%; }
+#xy-stage[data-orient="tall"] .xy-nail:first-child { left: 20%; }
+#xy-stage[data-orient="tall"] .xy-nail:last-child { left: 80%; }
+/* the metal bars: a bright stripe along each, silver nails */
+.xy-shine { display: none; position: absolute; border-radius: 999px; background: rgba(255, 255, 255, 0.6); }
+#xy-stage[data-ins="metaal"] .xy-shine { display: block; }
+#xy-stage[data-orient="wide"] .xy-shine { left: 22%; width: 18%; top: 8%; bottom: 8%; }
+#xy-stage[data-orient="tall"] .xy-shine { top: 22%; height: 18%; left: 6%; right: 6%; }
+#xy-stage[data-ins="metaal"] .xy-nail { background: #e9e6f5; border: 2px solid #28245c; }
+
+/* struck: the bar gives under the mallet; lit by the tune; the glow that shows the way; the focus ring of the keys */
+.xy-bar.down .xy-wood { transform: translateY(3px); box-shadow: 0 1px 0 rgba(40, 36, 92, 0.35); filter: brightness(1.12) saturate(1.1); }
+.xy-bar.lit .xy-wood { filter: brightness(1.18) saturate(1.15); box-shadow: 0 0 0 4px #fff, 0 0 0 9px #ffc531, 0 4px 0 rgba(40, 36, 92, 0.35); }
+.xy-bar.glow .xy-wood { box-shadow: 0 0 0 4px #fff, 0 0 0 9px #c45f00; animation: xy-glow 1.4s ease-in-out infinite; }
+.xy-bar:focus-visible .xy-wood { outline: 4px solid var(--bz-focus); outline-offset: 4px; }
+.xy-bar.ring .xy-wood { animation: xy-ring 0.24s ease-out; }
+.xy-bar.good .xy-wood { animation: xy-good 0.32s ease-out; }
+.xy-bar.glow.ring .xy-wood, .xy-bar.glow.good .xy-wood { animation: xy-glow 1.4s ease-in-out infinite; }
+@keyframes xy-ring {
+  0% { scale: 1; }
+  35% { scale: 1.035; }
+  100% { scale: 1; }
+}
+@keyframes xy-good {
+  0% { scale: 1; }
+  40% { scale: 1.07; }
+  100% { scale: 1; }
+}
+@keyframes xy-glow {
+  0%, 100% { box-shadow: 0 0 0 4px #fff, 0 0 0 9px #c45f00; }
+  50% { box-shadow: 0 0 0 4px #fff, 0 0 0 13px #c45f00; }
+}
+/* reduced motion: nothing moves, the light and the ring stay (moving things stand still) */
+@media (prefers-reduced-motion: reduce) {
+  .xy-wood { transition: none; }
+  .xy-bar.down .xy-wood { transform: none; }
+  .xy-bar.ring .xy-wood, .xy-bar.good .xy-wood, .xy-bar.glow .xy-wood, .xy-bar.glow.ring .xy-wood, .xy-bar.glow.good .xy-wood { animation: none; }
+}
+
+/* ---------- the menu and the how-to card ---------- */
+.xy-modes .option-card.wide + .option-card.wide, .xy-kinds .option-card.wide + .option-card.wide { margin-top: 0; }
+.xy-how { display: block; width: min(220px, 70vw); margin: 0 auto; }
+.xy-how svg { display: block; width: 100%; height: auto; }
+
+/* short landscape phones: Echo's bar and the header take less room */
+@media (max-height: 440px) and (orientation: landscape) {
+  .xy-echobar { padding: 4px 8px 4px 6px; }
+  .btn.xy-pill { height: 48px; }
+  .xy-strip { height: 24px; }
+  #xy-stage { padding: 6px 10px 8px; }
+}

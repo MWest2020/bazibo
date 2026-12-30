@@ -250,6 +250,7 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Rusttafel](../games/rusttafel.md) | Creative | live | - | Calming down | Sensory exploration | - (calm) |
 | [Aankleden](../games/aankleden.md) | Creative | live | 3-10 | Creativity | Fine motor control | - (creative) |
 | [Piano](../games/piano.md) | Creative | live | 4-10 | Music | Listening | - (music) |
+| [Xylofoon](../games/xylofoon.md) | Creative | test | 3-10 | Music | Working memory (Echo) | WM |
 | [Drumstel](../games/drums.md) | Creative | live | 4-10 | Rhythm and beat | Working memory (Na-doen, `drums-nadoen`: test) | WM |
 | [Papegaai](../games/papegaai.md) | Creative | live | - | Language and voice play | Cause and effect | - (free play) |
 | [Lachspiegel](../games/lachspiegel.md) | Creative | live | 3+ | Play and self-image | Cause and effect | - (free play) |

@@ -178,6 +178,7 @@ Game names (`games.<id>`; Turkish game names in Title Case, Czech and Swedish in
 | pachisi | Ludo (never "Člověče, nezlob se", "Fia med knuff", "Kızma Birader") | Ludo | Ludo | Ludo |
 | papegaai | Papegaai | Papoušek | Papegojan | Papağan |
 | piano | Piano | Klavír | Piano | Piyano |
+| xylofoon | Xylofoon | Xylofon | Xylofon | Ksilofon |
 | planeten | Planeten | Planety | Planeterna | Gezegenler |
 | puntjes | Verbind de puntjes | Spoj tečky | Förbind prickarna | Noktaları Birleştir |
 | schaak | Schaken | Šachy | Schack | Satranç |

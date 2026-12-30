@@ -156,6 +156,7 @@
   <link rel="modulepreload" href="games/glijhockey/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/flipperkast/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/piano/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/xylofoon/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/papegaai/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/lachspiegel/meta.js" fetchpriority="low">
@@ -271,6 +272,7 @@
   <link rel="modulepreload" href="games/kaart/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/doolhof/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/piano/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/xylofoon/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/drums/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/papegaai/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/lachspiegel/strings.js" fetchpriority="low">
@@ -344,6 +346,7 @@
   <link rel="stylesheet" href="games/speelplek/speelplek.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/rusttafel/rusttafel.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/piano/piano.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/xylofoon/xylofoon.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/drums/drums.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/papegaai/papegaai.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/lachspiegel/lachspiegel.css" media="print" data-app-styles>
@@ -2966,6 +2969,48 @@
         <span class="bar-spacer"></span>
       </header>
       <div class="levels-scroll"><div id="piano-songlist" class="menu piano-songlist"></div></div>
+    </section>
+
+    <!-- Xylofoon: eight coloured bars on a frame (free play, or Echo: listen to a little tune and play it back) -->
+    <section id="screen-xylofoon" class="screen" data-i18n-aria="games.xylofoon" aria-label="Xylofoon" data-mode="free">
+      <header class="bar xy-hud">
+        <button id="xy-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid bar-title">
+          <h2 id="xy-title"></h2>
+          <p id="xy-sub" class="bar-sub"></p>
+        </div>
+        <button id="xy-menu-btn" class="btn icon" type="button" data-i18n-aria="xylofoon.menuBtn" aria-label="Kiezen"></button>
+        <span id="xy-spacer" class="bar-spacer" hidden></span>
+      </header>
+      <p id="xy-muted" class="xy-muted" hidden><span data-i18n="xylofoon.muted">Het geluid staat uit.</span> <button id="xy-sound-on" class="btn xy-pill small" type="button" data-i18n="xylofoon.soundOn">Geluid aan</button></p>
+      <div id="xy-echobar" class="xy-echobar" hidden>
+        <button id="xy-listen" class="btn xy-pill" type="button" data-i18n-aria="xylofoon.listen" aria-label="Luister"></button>
+        <div class="xy-echo-text">
+          <div id="xy-strip" class="xy-strip" role="img" aria-label="Noten"></div>
+          <p id="xy-status" class="xy-status" aria-live="polite"></p>
+        </div>
+      </div>
+      <p id="xy-say" class="sr-only" aria-live="polite"></p>
+      <div id="xy-stage" data-orient="wide" data-ins="hout">
+        <div class="xy-inst">
+          <div id="xy-frame" aria-hidden="true"></div>
+          <div id="xy-bars" role="group" data-i18n-aria="xylofoon.bars" aria-label="De staafjes"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Xylofoon: free play or Echo, and the instrument (wood, or the metal Klokkenspel) -->
+    <section id="screen-xylofoon-menu" class="screen" data-i18n-aria="xylofoon.menuAria" aria-label="Kies hoe je speelt">
+      <header class="bar">
+        <button id="xy-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="xylofoon.menu">Xylofoon</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll"><div id="xy-menu" class="menu"></div></div>
     </section>
 
     <!-- Drumstel: the drum kit (free play, or a rhythm to play along with) -->

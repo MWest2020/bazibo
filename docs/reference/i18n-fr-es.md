@@ -166,6 +166,7 @@ the base (ordenador, puzle, patata), avoiding vosotros. Choices the proofreaders
 | weetjes | Dierenweetjes | Fiches animaux* | Curiosidades animales* |
 | uitleg | Zo zit dat | Comment ça marche | Así funciona |
 | winkel | Winkeltje | Petite boutique | Tiendita |
+| xylofoon | Xylofoon | Xylophone (the metal one: Métallophone) | Xilófono (the metal one: Metalófono) |
 | woordzoeker / zweeds / letters | (hidden) | Mots cachés / Mots fléchés en images / Lettres | Sopa de letras / Crucigrama con dibujos / Letras |
 
 Disco's friends: Blokje = Cubi* / Cubito*, Bol = Boule* / Bola*, Punt = Pointu* / Picudo*.

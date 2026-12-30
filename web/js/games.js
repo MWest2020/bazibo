@@ -58,6 +58,7 @@ import { meta as blokken } from '../games/blokken/meta.js';
 import { meta as glijhockey } from '../games/glijhockey/meta.js';
 import { meta as flipperkast } from '../games/flipperkast/meta.js';
 import { meta as piano } from '../games/piano/meta.js';
+import { meta as xylofoon } from '../games/xylofoon/meta.js';
 import { meta as drums } from '../games/drums/meta.js';
 import { meta as papegaai } from '../games/papegaai/meta.js';
 import { meta as lachspiegel } from '../games/lachspiegel/meta.js';
@@ -163,6 +164,7 @@ export const GAMES = [
   { ...speelplek, status: 'ready' },
   { ...rusttafel, status: 'ready' },
   { ...piano, status: 'ready' },
+  { ...xylofoon, status: 'ready' },
   { ...drums, status: 'ready' },
   { ...papegaai, status: 'ready' },
   { ...lachspiegel, status: 'ready' },

@@ -400,7 +400,7 @@ test("review before live: with 'secties-v2' off, games of a section a parent swi
   const v2on = only('secties-v2');
   const hiddenNow = (stored, on) => GAMES.filter((g) => offInLayoutOff(g, stored, on)).map((g) => g.id).sort();
   assert.deepEqual(hiddenNow(['ik'], off), ['beweeg', 'gevoelens', 'lachspiegel', 'papegaai']);
-  assert.deepEqual(hiddenNow(['muziek'], off), ['disco', 'dj', 'drums', 'piano']);
+  assert.deepEqual(hiddenNow(['muziek'], off), ['disco', 'dj', 'drums', 'piano', 'xylofoon']);
   assert.deepEqual(hiddenNow(['ik', 'muziek'], v2on), [], 'the layout on: its sections hide by themselves');
   assert.deepEqual(hiddenNow([], off), []);
   assert.deepEqual(hiddenNow(['creative', 'action'], off), [], 'old sections hide by themselves');
