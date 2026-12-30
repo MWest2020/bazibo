@@ -38,6 +38,14 @@ pure and tested; the drawings in `art.js`; the screen in `dj.js`). Mark, 1 Dec 2
   view takes the whole screen (the tempo and the record buttons wait on the pads view). The scratch is quiet (`SCRATCH_GAIN` 0.45, then the limiter), and it stops when
   the child lets go, leaves or the app goes to the background. They are not recorded in a set. Free,
   like the sliders.
+  Known issue (found 30 Dec 2026, not changed yet): the turning disc (`.dj-record-disc`) is a square
+  box turned inside the round record and is not clipped. While the music plays, near 45 degrees its
+  corners reach past the record: at 390x844 they cover the crossfader's middle for about 1 press in
+  8 (25 of 200 samples) and the middle pad below (laser, 13 of 200), and that press scratches
+  instead of moving the fader or playing the pad. Clipping the disc to
+  the record (`overflow: hidden` on `.dj-record`; everything it draws lies inside r 98 of 100) would
+  fix it without a visible change, but it changes where a press lands, so it waits for a release.
+  The smoke part `dj_flow` taps the pads and keys and drags the crossfader with the record at rest.
 - **Sound:** synthesised on the device (`web/js/music.js`, shared with Disco: drums, bass, pluck,
   bell, lead and funny sounds), follows the sound setting, kid-safe loud. Everything stops when the
   child leaves and when the app goes to the background (a recording is kept up to there).
