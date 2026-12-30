@@ -178,7 +178,10 @@ niet? Mail mark@westerweel.work.") and closes at the next start. The issuer's se
 nothing is fetched. Add the same id to the puzzle platform's copy (MWest2020/honeybomb
 `public/js/klassiek/revoked.js`, a PR and a deploy there), since the code opens the puzzles too.
 That list is the only revocation the puzzles know: they make no activation call, so the issuer's
-403 does not reach them.
+403 does not reach them. Add it to Nines' copy as well: `BAZIBO_REVOKED` in MWest2020/nines
+`src/core/unlock.ts` (the same 20-hex id, with the date and why in a comment), a PR there; worldofnines.com
+deploys on the merge, Nines' Android and iOS apps pick it up with their next store build. Nines makes no
+activation call for a Bazibo code either, so that list is the only revocation Nines knows.
 
 **Honest limits.** On the website everything runs in the visitor's own browser, so someone who
 edits the page can open it without paying; the code, the device count and the revocation list keep
@@ -189,8 +192,9 @@ purchase is unaffected.
 
 Mark, 15 Dec 2026: "1 code voor alles. dus bazibo en het puzzelplatform". The same web code opens the full version of Mark's puzzle platform
 (Honeybomb with its section Klassiek, MWest2020/honeybomb, `/puzzels/`): the puzzle archive and
-endless new puzzles. Every code already sold works there; nothing in Bazibo changed. Nines is not
-part of it, and store purchases (`unlock_all` on Google Play and the App Store) stay per app.
+endless new puzzles. Every code already sold works there; nothing in Bazibo changed. Store purchases
+(`unlock_all` on Google Play and the App Store) stay per app. Nines takes the same code since 29 Dec 2026
+([one code, all apps](one-code-all-apps.md)).
 
 - **Product 1 is the contract.** Product 1 ("the full version") now means Bazibo and the puzzles.
   No new product value: every Bazibo build in the field refuses any product but 1, so a new
