@@ -38,7 +38,10 @@ without the Android line.
   1.23.0) and a fresh review code (`app-review-1.23.0`); submitted for App Review through the API (review submission
   a9f5373b-b5cf-4e58-afab-eb7a8b5ab9ce, WAITING_FOR_REVIEW); nothing else was in review. Release after approval
   (`AFTER_APPROVAL`).
-- The partner APK follows (`store/1.23.0` on 4816f705, partner-apk.yml run 52742376204, a draft until Play says PUBLISHED).
+- The partner APK follows (`store/1.23.0` on 4816f705, partner-apk.yml run 52742376204, the draft).
+- Google Play approved it the same day: production 1.23.0 PUBLISHED on 30 Dec 2026, 13:18 CET (12:18 UTC), for 20 % of
+  users (`inProgress` 0.2, read back); `bz-1230-watch` published the partner release `partner-1.23.0` as Latest
+  (partner-apk.yml run 52748410138) and completes the rollout from 31 Dec 2026, 13:18 CET.
 
 nl-NL:
 
