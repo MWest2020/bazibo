@@ -1,6 +1,6 @@
 # Bazibo
 
-> Bazibo (bazibo.nl) is a collection of 68 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
+> Bazibo (bazibo.nl) is a collection of 69 play-and-learn games from age 3, for kids of all ages, in the browser and as an app for Android, iPhone and iPad. No ads, no tracking, no account, and it works offline. Every game has a free part; one purchase of €1 opens everything. In Dutch, English, German, French, Spanish, Czech, Swedish and Turkish. Open source (MIT).
 
 Facts, each checkable on the pages linked below and in the public source code:
 
@@ -42,6 +42,9 @@ Facts, each checkable on the pages linked below and in the public source code:
 - [Pairs (Paartjes)](https://bazibo.nl/en/games/pairs/): ages 3-10. Remembering, taking turns and keeping track of what was turned over.
   Turn over cards and find the pairs, on your own, together or against a kind computer. The full version has more cards, and picture-book and shapes cards too.
   NL: Kaarten omdraaien en de paartjes zoeken, alleen, samen of tegen een lieve computer. In de volledige versie meer kaarten en ook prentenboek- en vormenkaarten.
+- [Tiles (Tegeltjes)](https://bazibo.nl/en/games/tiles/): ages 3-10. Looking closely and following a rule: finding two of the same pictures that are free, and seeing what comes free once they are gone.
+  Picture tiles on a table, flat or in two layers. Your child taps two of the same pictures that are free: nothing on top, and nothing next to them on the left or right. Tiles that are not free yet are grey, so the rule shows itself. Every picture is one pair, so your child can never get stuck; the light bulb shows a pair. Six pairs for ages 3-5, free; two layers with 11 to 20 pairs for ages 6-7 and 8-10.
+  NL: Tegels met plaatjes op tafel, plat of in twee lagen. Je kind tikt twee dezelfde plaatjes die vrij liggen: er ligt niets bovenop en links of rechts ligt niets naast. Tegels die nog vastzitten zijn grijs, zo zie je de regel. Elk plaatje is één paartje, dus vastlopen kan niet; het lampje wijst een paartje aan. Voor 3-5 jaar zes paartjes, gratis; voor 6-7 en 8-10 jaar twee lagen met 11 tot 20 paartjes.
 - [Who Belongs to Whom? (Wie hoort bij wie?)](https://bazibo.nl/en/games/who-belongs-to-whom/): ages 3-5. Remembering and matching: finding each farm mother her own young.
   Turn over cards and find each farm mother her own young, like the cow and the calf.
   NL: Draai kaarten om en zoek bij elke moeder op de boerderij haar eigen kleintje, zoals de koe en het kalf.

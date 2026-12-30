@@ -5,8 +5,9 @@ makkelijkere versie voor bazibo?"), in `web/games/stapeltjes/` (id `stapeltjes`,
 the rules in `rules.js`, pure and tested; the drawings in code in `art.js`; the screens in `stapeltjes.js`). Picture tiles
 lie on a table in one or two layers. The child taps two tiles with the same picture that are free, and they go away,
 until the table is empty. It is the old public-domain tile patience made small: our own layouts and Paartjes' pictures
-(`web/games/memory/art.js`, with their names `memory.pic.*`), no tile set, name or look of any product. Behind the
-release flag `stapeltjes`: `'test'` (acceptance only) since 29 Dec 2026.
+(`web/games/memory/art.js`, with their names `memory.pic.*`), no tile set, name or look of any product. Live for
+players since 30 Dec 2026 (release flag `stapeltjes` `true`; Mark's mail of 29 Dec 2026, 23:33 CET: "Mag beide live.", with
+the name of 30 Dec 2026, 01:59; `'test'` from 29 Dec 2026). In the Android and iOS apps with the next store version.
 
 **Name.** Tegeltjes (Mark, mail 30 Dec 2026, 01:59: "In Bazibo mag het Tegeltjes heten of zo"), in the other languages the
 game's own plain word for its tiles: en Tiles, de Plättchen, fr Tuiles, es Fichas, cs Destičky, sv Brickor, tr Taş Eşleştirme
