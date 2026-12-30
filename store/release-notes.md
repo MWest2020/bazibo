@@ -6,6 +6,49 @@ per language. It is uploaded with the release (the Play API's `releaseNotes`), n
 iOS version on (the first version has none). Newest first. Only what a child or parent sees in
 the app; web-only changes (the website's code card, the acceptance site) stay out.
 
+## 1.23.0 (version code 28, 30 Dec 2026; iOS 1.23.0)
+
+Mark's mail of 30 Dec 2026, 09:05 UTC, replying to "Bazibo winkelversie 1.23.0 … Antwoord: 1.23 ja": "Bazibo laatste
+versie live." Built from `production` 4816f705 (promote run 52677361429, bz-golive50: Tegeltjes live), what bazibo.nl
+players have since 30 Dec 2026, so everything that went live after 1.22.0 (652bffa3) is in: Rusttafel and Flipperkast
+(#590), Groeiend plantje of diertje (#613), the farm games Eieren rapen, Trekkerroute, Wie hoort bij wie?, Speelplek's
+farm and Spelletjes kiezen for parents (#625), Dieren voeren, Moestuin, Boerderijgeluiden and Eieren rapen's counting with
+numerals and words (#648), Rustige sneeuw on every platform (#644, the snow rests after a minute without a touch),
+Verhaalreis's picture books on the Boekenplank (#651) and Tegeltjes in Puzzels (#664), with the Android vitals fixes
+(#632: the WebView's metrics opt-out and no Safe Browsing of our own pages; #633: a fresh start when the WebView's renderer
+is gone). 69 games for players (59 in 1.22.0). Nothing on `'test'` is in the apps (`tools/check-no-test-build.mjs`; the
+AAB's `release.js` is production's byte for byte). The store listing check: the count (over 65), the promotional text and
+the new games in all six descriptions (shorter lines elsewhere to stay within 4000), and new screenshots from production
+4816f705 in five languages (scene 5 Dieren voeren and scene 6 a Verhaalreis picture book in the place of Kleurenkermis and
+Tekenen; the home screen with the new tiles). Prices unchanged since 25 Dec 2026. Data safety and App Privacy unchanged
+(as since 1.19.2: the code count only, no tracking, nothing about the child; no new address, flag or native permission).
+The notes below were proofread by agy (Gemini, a second model) on 30 Dec 2026. The App Store's "What's New" is the same
+without the Android line.
+
+nl-NL:
+
+> Nieuw: zes boerderijspellen (Dieren voeren, Eieren rapen, Wie hoort bij wie?, Boerderijgeluiden, Moestuin en Trekkerroute) en de boerderij in Speelplek. Prentenboeken op de Boekenplank, met een vraag op elke bladzijde. Ook nieuw: Tegeltjes, Flipperkast en de Rusttafel. Voor ouders: zet losse spellen aan of uit. In de leerspellen groeit een plantje of diertje mee. Op Android: minder vastlopers.
+
+en-GB:
+
+> New: six farm games (Feed the Animals, Collect the Eggs, Who Belongs to Whom?, Farm Sounds, Vegetable Garden and Tractor Route) and a farm in Play Spot. Picture books on the Bookshelf, with a question on every page. Also new: Tiles, Pinball and the Calm Table. For parents: switch individual games on or off. In the learning games, a little plant or animal grows as you play. On Android: fewer freezes.
+
+en-US:
+
+> New: six farm games (Feed the Animals, Collect the Eggs, Who Belongs to Whom?, Farm Sounds, Vegetable Garden, and Tractor Route) and a farm in Play Spot. Picture books on the Bookshelf, with a question on every page. Also new: Tiles, Pinball, and the Calm Table. For parents: turn individual games on or off. In the learning games, a little plant or animal grows as you play. On Android: fewer freezes.
+
+de-DE:
+
+> Neu: sechs Bauernhofspiele (Tiere füttern, Eier sammeln, Wer gehört zu wem?, Bauernhofgeräusche, Gemüsegarten und Traktorweg) und ein Bauernhof in der Spielecke. Bilderbücher im Bücherregal, mit einer Frage auf jeder Seite. Auch neu: Plättchen, Flipper und der Ruhetisch. Für Eltern: einzelne Spiele ein- oder ausblenden. In den Lernspielen wächst eine Pflanze oder ein Tier mit. Unter Android: weniger Hänger.
+
+fr-FR:
+
+> Nouveau : six jeux de la ferme (Nourrir les animaux, Ramasser les œufs, Qui va avec qui ?, Les bruits de la ferme, Potager et Chemin du tracteur) et une ferme dans le Coin de jeu. Des albums dans la Bibliothèque, avec une question à chaque page. Et aussi : Tuiles, Flipper et la Table calme. Pour les parents : afficher ou masquer chaque jeu. Une plante ou un animal grandit dans les jeux éducatifs. Sur Android : moins de blocages.
+
+es-ES:
+
+> Novedades: seis juegos de granja (Dar de comer a los animales, Recoger los huevos, ¿Quién va con quién?, Sonidos de la granja, Huerto y Ruta del tractor) y una granja en el Rincón de juego. Libros ilustrados en la Biblioteca, con una pregunta en cada página. Además: Fichas, Pinball y la Mesa tranquila. Para adultos: mostrar u ocultar cada juego. En los juegos educativos crece una planta o un animalito. En Android: menos bloqueos.
+
 ## 1.22.0 (version code 27, 25 Dec 2026; iOS 1.22.0)
 
 Mark's mails of 25 Dec 2026, 11:26-11:30 CET: "android ja. Ook appstore apple", "Ok. Mag allemaal live dan." (the US
