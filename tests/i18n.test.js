@@ -283,7 +283,7 @@ test('every key used in index.html and in the code exists', () => {
   for (const k of ['open', 'closed', 'lid', 'noLid', 'flower', 'noFlower', 'waves']) used.add(`verschillen.aria.state.${k}`);
   for (const k of ['bigger', 'smaller', 'turned', 'dark']) used.add(`verschillen.aria.change.${k}`);
   for (const k of VERSCHILLEN_THINGS) used.add(`verschillen.aria.thing.${k}`);
-  // Mahjong (stapeltjes): built as t(`stapeltjes.age.${a}`), t(`stapeltjes.sub.${a}`), t(`stapeltjes.layout.${id}`), t(`stapeltjes.how.${how}`), t(`stapeltjes.win${n}`), the line's keys
+  // Tegeltjes (stapeltjes): built as t(`stapeltjes.age.${a}`), t(`stapeltjes.sub.${a}`), t(`stapeltjes.layout.${id}`), t(`stapeltjes.how.${how}`), t(`stapeltjes.win${n}`), the line's keys
   for (const id of ST_AGE_IDS) {
     used.add(`stapeltjes.age.${id}`).add(`stapeltjes.sub.${id}`);
     for (const l of ST_AGES[id].layouts) used.add(`stapeltjes.layout.${l.id}`);

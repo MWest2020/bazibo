@@ -1,4 +1,4 @@
-/* Mahjong (id stapeltjes): home tile, the age and layout cards, the table (one button per tile, laid out absolutely
+/* Tegeltjes (id stapeltjes): home tile, the age and layout cards, the table (one button per tile, laid out absolutely
    by stapeltjes.js), the line of help and the light bulb. Shared look lives in css/style.css; the HUD is Dogudoku's.
    A free tile is white with its picture in full colour; a tile that is not free yet is grey with its picture faint
    (the rule, visible); the tile picked has a thick brand-coloured edge and stands a little higher, the bulb's pair an

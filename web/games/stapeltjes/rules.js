@@ -1,4 +1,4 @@
-// Mahjong (id `stapeltjes`): the rules, pure and tested (no DOM). Picture tiles lie in one or two layers. Tap two
+// Tegeltjes (id `stapeltjes`): the rules, pure and tested (no DOM). Picture tiles lie in one or two layers. Tap two
 // tiles with the same picture to take them away, but only tiles that are free: nothing lies on them (not even a
 // bit) and their left or right side is open (no tile of the same layer touches it there). Take them all away.
 // The old public-domain tile patience, made small for children: our own layouts, Paartjes' pictures.

@@ -1,4 +1,4 @@
-# Mahjong (id `stapeltjes`; until 30 Dec 2026 Stapeltjes / Tile Stacks)
+# Tegeltjes / Tiles (id `stapeltjes`; was Stapeltjes / Tile Stacks)
 
 A calm tile-matching game of our own for children (Mark in chat, 29 Dec 2026: "mahjong voor cortibo? en misschien een
 makkelijkere versie voor bazibo?"), in `web/games/stapeltjes/` (id `stapeltjes`, ages 3-10, in Puzzels after Paartjes;
@@ -8,9 +8,12 @@ until the table is empty. It is the old public-domain tile patience made small: 
 (`web/games/memory/art.js`, with their names `memory.pic.*`), no tile set, name or look of any product. Behind the
 release flag `stapeltjes`: `'test'` (acceptance only) since 29 Dec 2026.
 
-**Name.** Mahjong in all eight languages (Mark, mail 29 Dec 2026: "Noem mahjong gewoon Mahjong aub"); until 30 Dec 2026
-it was Stapeltjes / Tile Stacks (de Bilderstapel, fr Petites piles, es Pilas de fichas, cs Hromádky, sv Brickhögar, tr Taş
-Yığınları). Mahjong is the common name of the traditional game, not of a product; the tiles stay Paartjes' pictures. The id,
+**Name.** Tegeltjes (Mark, mail 30 Dec 2026, 01:59: "In Bazibo mag het Tegeltjes heten of zo"), in the other languages the
+game's own plain word for its tiles: en Tiles, de Plättchen, fr Tuiles, es Fichas, cs Destičky, sv Brickor, tr Taş Eşleştirme
+(each its own: Groeitegels is Grow Tiles, Wachsende Plättchen, Tuiles qui poussent, Fichas que crecen, Växande brickor,
+Büyüyen Kareler). Mahjong is Cortibo's name for its game, not Bazibo's (for a few hours on 30 Dec 2026, on acceptance only,
+this game was called Mahjong). Before that: Stapeltjes / Tile Stacks (de Bilderstapel, fr Petites piles, es Pilas de
+fichas, cs Hromádky, sv Brickhögar, tr Taş Yığınları). The id,
 the release flag, the folder and the string keys stay `stapeltjes`. A layout is still called a stack in the game's own lines
 ("Kies een stapel", "Nieuwe stapel").
 
@@ -89,11 +92,10 @@ keeps a child from getting stuck); the game is not a planning puzzle, and its pa
   (`howSeen`: `a3`, and `a6` for 6-7 and 8-10), the last age (`lastAge`). The deal in hand is kept while the app stays
   open (Verder spelen); the Android back button goes to the menu.
 - Voorlezen reads the line (`#st-status`) and the how-to card, in Bazibo's own voices since 30 Dec 2026 (nl, en, de and
-  Nathalie: `web/voorlezen/<code>/stapeltjes-*.ogg`; the name "Mahjong" as espeak-ng says it, no lexicon entry); the
+  Nathalie: `web/voorlezen/<code>/stapeltjes-*.ogg`; the name as espeak-ng says it, no lexicon entry); the
   other five languages with the device's voice.
-- Concepts only: the tile patience is an old public idea; "Mahjong" is the traditional game's common name (Mark's
-  choice), never a product's name (not on screen, not in the stores), its tiles,
-  layouts or look. Our own layouts, Paartjes' pictures.
+- Concepts only: the tile patience is an old public idea; never a product's name (not on screen, not in the stores), its
+  tiles, layouts or look. Our own layouts, Paartjes' pictures.
 
 ## Tests
 

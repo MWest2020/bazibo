@@ -1138,7 +1138,7 @@ function drawMemoryTile() {
 function drawPuzzelTile() {
   tileArt('legpuzzel').innerHTML = TILE_ART.legpuzzel;
   tileArt('schuif').innerHTML = TILE_ART.schuif; // Schuifpuzzel (flag schuif)
-  tileArt('stapeltjes').innerHTML = TILE_ART.stapeltjes; // Mahjong (flag stapeltjes)
+  tileArt('stapeltjes').innerHTML = TILE_ART.stapeltjes; // Tegeltjes (flag stapeltjes)
   tileArt('verschillen').innerHTML = TILE_ART.verschillen; // Zoek de verschillen (flag verschillen)
 }
 

@@ -1,4 +1,4 @@
-// Mahjong (id `stapeltjes`): the free-tile rule, the deal, the bulb's pair, stars, meta, the drawings, calm words in every
+// Tegeltjes (id `stapeltjes`): the free-tile rule, the deal, the bulb's pair, stars, meta, the drawings, calm words in every
 // language and the save. Completability (every deal of every age finished, also by random children) is in
 // tests/stapeltjes.solvable.test.js.
 import { test } from 'node:test';
@@ -212,11 +212,12 @@ test('calm: no timers that change play, no "fout", no speech, no storage outside
     }
     for (const p of ALL_PICTURES) assert.ok(T[lang][`memory.pic.${p}`], `${lang}: the picture's name ${p}`);
   }
-  // the name is the traditional game's, Mahjong, in every language (Mark, mail 29 Dec 2026: "Noem mahjong gewoon Mahjong
-  // aub"); never the name of a product made of it
+  // the name: Tegeltjes and its plain word for tiles in each language (Mark, mail 30 Dec 2026, 01:59: "In Bazibo mag het
+  // Tegeltjes heten of zo"; Mahjong is Cortibo's); never mahjong, never the name of a product
+  const NAME = { nl: 'Tegeltjes', en: 'Tiles', de: 'Plättchen', fr: 'Tuiles', es: 'Fichas', cs: 'Destičky', sv: 'Brickor', tr: 'Taş Eşleştirme' };
   for (const lang of Object.keys(T)) {
-    for (const k of ['games.stapeltjes', 'stapeltjes.menu', 'stapeltjes.howTitle']) assert.equal(T[lang][k], 'Mahjong', `${lang} ${k}`);
-    for (const k of keys) if (T[lang][k]) assert.doesNotMatch(T[lang][k], /shanghai|titans|mahjongg|solitaire|microsoft/i, `${lang} ${k}`);
+    if (NAME[lang]) for (const k of ['games.stapeltjes', 'stapeltjes.menu', 'stapeltjes.howTitle']) assert.equal(T[lang][k], NAME[lang], `${lang} ${k}`);
+    for (const k of keys) if (T[lang][k]) assert.doesNotMatch(T[lang][k], /mah.?jong|shanghai|titans|solitaire|microsoft/i, `${lang} ${k}`);
   }
 });
 
