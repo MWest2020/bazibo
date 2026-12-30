@@ -5,8 +5,9 @@ makkelijkere versie voor bazibo?"), in `web/games/stapeltjes/` (id `stapeltjes`,
 the rules in `rules.js`, pure and tested; the drawings in code in `art.js`; the screens in `stapeltjes.js`). Picture tiles
 lie on a table in one or two layers. The child taps two tiles with the same picture that are free, and they go away,
 until the table is empty. It is the old public-domain tile patience made small: our own layouts and Paartjes' pictures
-(`web/games/memory/art.js`, with their names `memory.pic.*`), no tile set, name or look of any product. Behind the
-release flag `stapeltjes`: `'test'` (acceptance only) since 29 Dec 2026.
+(`web/games/memory/art.js`, with their names `memory.pic.*`), no tile set, name or look of any product. Live for
+players since 30 Dec 2026 (release flag `stapeltjes` `true`; Mark's mail of 29 Dec 2026, 23:33 CET: "Mag beide live.";
+`'test'` from 29 Dec 2026). In the Android and iOS apps with the next store version.
 
 **Name.** Mahjong in all eight languages (Mark, mail 29 Dec 2026: "Noem mahjong gewoon Mahjong aub"); until 30 Dec 2026
 it was Stapeltjes / Tile Stacks (de Bilderstapel, fr Petites piles, es Pilas de fichas, cs Hromádky, sv Brickhögar, tr Taş

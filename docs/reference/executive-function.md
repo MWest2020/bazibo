@@ -222,7 +222,7 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Wie hoort bij wie?](../games/wiebijwie.md) | Puzzles | live | 3-5 | Working memory | World knowledge | WM |
 | [Legpuzzel](../games/legpuzzel.md) | Puzzles | live | 3-10 | Visual-spatial skills | Working memory | WM |
 | [Schuifpuzzel](../games/schuif.md) | Puzzles | live | 3-10 | Planning and problem solving | Working memory | PL, WM |
-| [Mahjong](../games/stapeltjes.md) | Puzzles | test | 3-10 | Inhibitory control | Visual search and matching | IC |
+| [Mahjong](../games/stapeltjes.md) | Puzzles | live | 3-10 | Inhibitory control | Visual search and matching | IC |
 | [Zoek de verschillen](../games/verschillen.md) | Puzzles | live | 3-10 | Visual attention | Working memory | WM |
 | [Verstoppertje](../games/verstop.md) | Puzzles | live | 3-7 | Visual search | Working memory | WM |
 | [Treintje](../games/treintje.md) | Puzzles | live | 3-10 | Planning and problem solving | Cognitive flexibility | PL, CF |

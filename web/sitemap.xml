@@ -443,6 +443,18 @@
     <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/pairs/"/>
   </url>
   <url>
+    <loc>https://bazibo.nl/nl/spellen/mahjong/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mahjong/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/mahjong/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/mahjong/"/>
+  </url>
+  <url>
+    <loc>https://bazibo.nl/en/games/mahjong/</loc>
+    <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/mahjong/"/>
+    <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/mahjong/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://bazibo.nl/en/games/mahjong/"/>
+  </url>
+  <url>
     <loc>https://bazibo.nl/nl/spellen/wie-hoort-bij-wie/</loc>
     <xhtml:link rel="alternate" hreflang="nl" href="https://bazibo.nl/nl/spellen/wie-hoort-bij-wie/"/>
     <xhtml:link rel="alternate" hreflang="en" href="https://bazibo.nl/en/games/who-belongs-to-whom/"/>
