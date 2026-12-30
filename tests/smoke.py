@@ -10010,6 +10010,343 @@ def drums_bars(browser, base, problems):
     music_bars(browser, base, problems, "drums")
 
 
+# ---------- Xylofoon (flag 'xylofoon', 'test'; docs/games/xylofoon.md) ----------
+
+XY_ON = {"xylofoon": True}
+
+
+def xy_state(page):
+    return page.evaluate("window.__bubbels.xylofoon.state()")
+
+
+def xy_point(page, bar):
+    """The middle of a bar's lane (the button is the whole lane across the frame)."""
+    b = page.locator(f".xy-bar[data-bar='{bar}']").bounding_box()
+    return {"x": b["x"] + b["width"] / 2, "y": b["y"] + b["height"] / 2}
+
+
+def xy_wait(page, js, timeout=8000):
+    """Poll a condition (wait_for_function evaluates a string, which the real CSP blocks)."""
+    for _ in range(max(1, timeout // 50)):
+        if page.evaluate(js):
+            return True
+        page.wait_for_timeout(50)
+    return False
+
+
+def xy_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, extra=None):
+    """bz_page with the real CSP and the oscillators counted (COUNT_OSC), the flag forced on with ?test."""
+    ctx = browser.new_context(locale={"nl": "nl-NL", "en": "en-GB"}.get(lang, "en-GB"), viewport={"width": w, "height": h},
+                              device_scale_factor=2, is_mobile=touch, has_touch=touch)
+    if owned:
+        ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on({**XY_ON, **(extra or {})}))
+    ctx.add_init_script(COUNT_OSC)
+    ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    page = ctx.new_page()
+    cdp = ctx.new_cdp_session(page)
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    start_page(page, base + "/index.html?test", "start")
+    return ctx, page, cdp, errors, foreign
+
+
+def xylofoon_hidden(browser, base, problems):
+    """Xylofoon while its release flag is off ('test' in release.js; web/ as served here is no test build), at 390x844 under
+    the real CSP: no tile, Muziek as before (Piano in it), no way in by #xylofoon or ?game=xylofoon, and without ?test the
+    smoke test's own flags do nothing."""
+    label = "xylofoon hidden"
+    off = flag_off("xylofoon")
+    for url in ("/index.html?test", "/index.html#xylofoon", "/index.html?game=xylofoon#xylofoon-menu", "/index.html?test#xylofoon"):
+        if not off and "test" not in url:
+            continue
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"xylofoon": False}))
+        elif "test" not in url:
+            ctx.add_init_script(release_on(XY_ON))  # without ?test this must do nothing
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']", state="attached")
+        page.wait_for_timeout(200)
+        if page.locator("[data-game='xylofoon']").count():
+            problems.append(f"{label} {url}: a Xylofoon tile is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        music = page.evaluate("[...document.querySelectorAll('#tile-piano')].map((t) => [...t.closest('.tile-group').querySelectorAll('.tile')].map((x) => x.dataset.game))[0] || []")
+        if "xylofoon" in music or "piano" not in music:
+            problems.append(f"{label} {url}: Piano's section shows {music}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def xylofoon_flow(browser, base, problems):
+    """Xylofoon at 390x844 with real touch under the real CSP, the flag on: the tile in Piano's section right after Piano
+    opens free play; a tap sounds (oscillators counted); three fingers hold three bars; a slide plays all eight; the
+    menu (axe) with the Klokkenspel in the fold offering only OK on the web; an Echo round by real taps: the how-to card,
+    the tune lighting its bars, a tap while it plays counts nothing, two other bars bring the orange glow (axe), every
+    tune played back to the calm end card (no stars; axe), nothing saved; the background stops the tune; the sound
+    setting; the back arrows and the Android back button; nothing from outside, nothing speaks."""
+    label = "xylofoon"
+    ctx, page, cdp, errors, foreign = xy_page(browser, base)
+    tiles = page.evaluate("[...document.querySelector('#tile-xylofoon').closest('.tile-group').querySelectorAll('.tile')].map((t) => t.dataset.game)")
+    if "xylofoon" not in tiles or tiles.index("xylofoon") != tiles.index("piano") + 1:
+        problems.append(f"{label}: its section is {tiles}, Xylofoon not right after Piano")
+    bz_tile(page, "xylofoon", "Xylofoon", "Creatief", label, problems)
+    st = xy_state(page)
+    if where(page) != ["xylofoon", False] or st["mode"] != "free" or page.inner_text("#xy-title") != "Vrij spelen" or st["instrument"] != "hout":
+        problems.append(f"{label}: the tile opened {where(page)} {st['mode']} {page.inner_text('#xy-title')!r} {st['instrument']}")
+    if st["orient"] != "tall" or st["lane"] < 48:
+        problems.append(f"{label}: upright, the bars are {st['orient']} with lanes of {st['lane']} px")
+    # a tap sounds
+    osc = page.evaluate("window.__osc")
+    page.locator(".xy-bar[data-bar='2']").tap()
+    page.wait_for_timeout(80)
+    if xy_state(page)["pressed"] != 1 or page.evaluate("window.__osc") <= osc:
+        problems.append(f"{label}: a tap pressed {xy_state(page)['pressed']} bars and started {page.evaluate('window.__osc') - osc} oscillators")
+    # three fingers: three bars down at once, each sounds
+    pi_touch(cdp, "touchStart", [xy_point(page, 0), xy_point(page, 4), xy_point(page, 7)])
+    page.wait_for_timeout(60)
+    st = xy_state(page)
+    if sorted(st["down"]) != [0, 4, 7] or st["pressed"] != 4:
+        problems.append(f"{label}: three fingers held {st['down']} ({st['pressed']} strikes)")
+    page.screenshot(path=str(SHOTS / "xylofoon-three-fingers-390x844.png"))
+    pi_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(60)
+    if xy_state(page)["down"]:
+        problems.append(f"{label}: bars still down after the fingers left: {xy_state(page)['down']}")
+    # a slide from the lowest bar to the highest plays every bar once: a glissando
+    a, z = xy_point(page, 0), xy_point(page, 7)
+    pi_touch(cdp, "touchStart", [a])
+    for k in range(1, 25):
+        pi_touch(cdp, "touchMove", [{"x": a["x"] + (z["x"] - a["x"]) * k / 24, "y": a["y"] + (z["y"] - a["y"]) * k / 24}])
+    pi_touch(cdp, "touchEnd", [])
+    page.wait_for_timeout(60)
+    st = xy_state(page)
+    if st["pressed"] != 12 or st["down"] or st["ringing"] > 8:
+        problems.append(f"{label}: a slide over eight bars gave {st['pressed'] - 4} strikes, down {st['down']}, {st['ringing']} voices")
+    page.screenshot(path=str(SHOTS / "xylofoon-free-390x844.png"))
+    vm_axe(page, "xylofoon-free", problems)
+    # the menu: free play, Echo, the wooden one picked, the Klokkenspel in the fold (only OK on the web)
+    page.click("#xy-menu-btn")
+    page.wait_for_timeout(200)
+    if where(page) != ["xylofoon-menu", False]:
+        problems.append(f"{label}: the menu button opened {where(page)}")
+    cards = page.eval_on_selector_all("#xy-menu button.option-card", "els => els.map(e => [e.dataset.mode || e.dataset.ins, e.classList.contains('locked'), !!e.closest('details.full-fold'), e.getAttribute('aria-pressed')])")
+    if cards != [["free", False, False, None], ["echo", False, False, None], ["hout", False, False, "true"], ["metaal", True, True, None]]:
+        problems.append(f"{label}: the menu is {cards}")
+    page.screenshot(path=str(SHOTS / "xylofoon-menu-390x844.png"), full_page=True)
+    vm_axe(page, "xylofoon-menu", problems)
+    bz_locked_offers_ok(page, "#xy-menu .xy-ins[data-ins='metaal']", "xylofoon-menu", label, problems)
+    # Echo: a known round
+    page.evaluate("window.__bubbels.xylofoon.seed(7)")
+    page.locator("#xy-menu .xy-mode[data-mode='echo']").tap()
+    page.wait_for_timeout(200)
+    if where(page) != ["xylofoon", True] or page.inner_text("#ov-title") != "Echo" or "Speel het daarna na" not in page.inner_text("#ov-text"):
+        problems.append(f"{label}: Echo opened without its how-to card ({where(page)})")
+    page.screenshot(path=str(SHOTS / "xylofoon-echo-how-390x844.png"))
+    vm_axe(page, "xylofoon-echo-how", problems)
+    page.click("#ov-buttons button")
+    if not xy_wait(page, "window.__bubbels.xylofoon.state().showing"):
+        problems.append(f"{label}: the tune does not play after the how-to card")
+    # a tap while the tune plays only sounds
+    e0 = xy_state(page)["echo"]
+    page.locator(f".xy-bar[data-bar='{e0['tune'][0]}']").tap()
+    page.wait_for_timeout(60)
+    if xy_state(page)["echo"]["pos"] != 0:
+        problems.append(f"{label}: a tap while the tune played counted")
+    if not xy_wait(page, "window.__bubbels.xylofoon.state().lit.length > 0", 2000):
+        problems.append(f"{label}: the tune lit no bar")
+    page.screenshot(path=str(SHOTS / "xylofoon-echo-listen-390x844.png"))
+    if "Luister en kijk" not in page.inner_text("#xy-status"):
+        problems.append(f"{label}: while the tune plays the line says {page.inner_text('#xy-status')!r}")
+    heard = xy_state(page)["heard"]
+    for k in range(5):
+        if not xy_wait(page, "(() => { const s = window.__bubbels.xylofoon.state(); return !s.showing && s.echo.heard; })()"):
+            problems.append(f"{label}: tune {k} never became the child's turn")
+            break
+        e = xy_state(page)["echo"]
+        if k == 0:
+            if xy_state(page)["heard"] - heard < len(e["tune"]) - 1 or xy_state(page)["glow"]:
+                problems.append(f"{label}: the first tune: {xy_state(page)['heard'] - heard} notes heard, glow {xy_state(page)['glow']}")
+            if "Nu jij" not in page.inner_text("#xy-status"):
+                problems.append(f"{label}: the child's turn says {page.inner_text('#xy-status')!r}")
+        if k == 1:
+            others = [b for b in range(8) if b != e["tune"][0]][:2]
+            page.locator(f".xy-bar[data-bar='{others[0]}']").tap()
+            page.wait_for_timeout(60)
+            if xy_state(page)["glow"] or xy_state(page)["echo"]["pos"] != 0:
+                problems.append(f"{label}: one other bar: glow {xy_state(page)['glow']}")
+            page.locator(f".xy-bar[data-bar='{others[1]}']").tap()
+            page.wait_for_timeout(60)
+            s = xy_state(page)
+            ring = page.evaluate(f"getComputedStyle(document.querySelector(\".xy-bar[data-bar='{e['tune'][0]}'] .xy-wood\")).boxShadow")
+            if s["glow"] != [e["tune"][0]] or "Kijk" not in page.inner_text("#xy-status") or "196, 95, 0" not in ring:
+                problems.append(f"{label}: two other bars: glow {s['glow']}, line {page.inner_text('#xy-status')!r}, ring {ring}")
+            if not page.inner_text("#xy-say").strip():
+                problems.append(f"{label}: a screen reader does not hear the glowing bar")
+            page.screenshot(path=str(SHOTS / "xylofoon-echo-glow-390x844.png"))
+            vm_axe(page, "xylofoon-echo", problems)
+        for bar in e["tune"]:
+            page.locator(f".xy-bar[data-bar='{bar}']").tap()
+            page.wait_for_timeout(110)
+        if k < 4 and "Goed nagespeeld" not in page.inner_text("#xy-status"):
+            problems.append(f"{label}: after tune {k} the line says {page.inner_text('#xy-status')!r}")
+    try:
+        page.wait_for_selector("#overlay:not([hidden]) #ov-buttons button", timeout=4000)
+    except Exception:
+        problems.append(f"{label}: no end card after the round")
+    page.wait_for_timeout(300)
+    lengths = xy_state(page)["echo"]["lengths"]
+    if page.inner_text("#ov-title") != "Mooi gespeeld!" or card_buttons(page) != ["Nog een keer", "Vrij spelen"] or page.locator("#ov-art svg.star").count():
+        problems.append(f"{label}: the end card {page.inner_text('#ov-title')!r} {card_buttons(page)}")
+    if lengths != [2, 3, 2, 3, 4]:
+        problems.append(f"{label}: the tunes were {lengths} long (a bar longer after each alone, shorter after the glow)")
+    page.screenshot(path=str(SHOTS / "xylofoon-echo-end-390x844.png"))
+    vm_axe(page, "xylofoon-echo-end", problems)
+    saved = page.evaluate("window.__bubbels.save().games.xylofoon")
+    if saved not in (None, {}):
+        problems.append(f"{label}: Echo saved {saved}")
+    # Nog een keer (no how-to card the second time); the background stops the tune, no bar stays lit
+    page.click("#ov-buttons button")
+    if not xy_wait(page, "window.__bubbels.xylofoon.state().showing", 3000) or where(page)[1]:
+        problems.append(f"{label}: Nog een keer did not play a tune at once ({where(page)})")
+    hide = "Object.defineProperty(document, 'hidden', { value: true, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))"
+    show = "delete document.hidden; document.dispatchEvent(new Event('visibilitychange'))"
+    page.evaluate(hide)
+    page.wait_for_timeout(100)
+    s = xy_state(page)
+    if s["showing"] or s["lit"] or "Tik op Luister" not in page.inner_text("#xy-status"):
+        problems.append(f"{label}: in the background still playing {s['showing']}, lit {s['lit']}, line {page.inner_text('#xy-status')!r}")
+    page.evaluate(show)
+    page.click("#xy-listen")
+    if not xy_wait(page, "window.__bubbels.xylofoon.state().showing", 2000):
+        problems.append(f"{label}: Luister did not play the tune again")
+    # back: Echo goes to the menu, the menu to free play, free play home; the Android back the same
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["xylofoon-menu", False] or xy_state(page)["showing"]:
+        problems.append(f"{label}: the Android back button in Echo went to {where(page)} (playing {xy_state(page)['showing']})")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(150)
+    if where(page) != ["xylofoon", False] or xy_state(page)["mode"] != "free":
+        problems.append(f"{label}: the Android back button on the menu went to {where(page)}")
+    page.click("#xy-back")
+    page.wait_for_timeout(150)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: back from free play went to {where(page)}")
+    # the sound setting: off, the xylophone says so and plays nothing; its button turns it on again
+    page.click("#btn-settings")
+    page.click("[data-sound='off']")
+    page.click("#screen-settings [data-go='home']")
+    page.wait_for_timeout(150)
+    page.locator("#tile-xylofoon").scroll_into_view_if_needed()
+    page.locator("#tile-xylofoon").tap()
+    page.wait_for_timeout(200)
+    if not page.is_visible("#xy-muted"):
+        problems.append(f"{label}: no word that the sound is off")
+    osc = page.evaluate("window.__osc")
+    page.locator(".xy-bar[data-bar='3']").tap()
+    page.wait_for_timeout(60)
+    if page.evaluate("window.__osc") != osc:
+        problems.append(f"{label}: a bar made a sound with the sound off")
+    page.screenshot(path=str(SHOTS / "xylofoon-muted-390x844.png"))
+    page.click("#xy-sound-on")
+    page.wait_for_timeout(100)
+    osc = page.evaluate("window.__osc")
+    page.locator(".xy-bar[data-bar='3']").tap()
+    page.wait_for_timeout(60)
+    if page.is_visible("#xy-muted") or page.evaluate("window.__osc") <= osc or page.evaluate("window.__bubbels.save().settings.muted") is not False:
+        problems.append(f"{label}: 'Geluid aan' did not bring the sound back")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def xylofoon_layouts(browser, base, problems):
+    """Every bar 48 px or more across and on screen, in free play and in Echo, at 320x568, 390x844 (English), 568x320,
+    844x390, 1024x768 and 1280x800 (English, mouse): one above the other when upright, side by side when wide; Echo's
+    Luister 48 px or more and its line on screen; no sideways scroll; the English names; the Klokkenspel in the full
+    version (nothing locked, picked and kept); dark at 390x844 (axe)."""
+    for w, h, lang in ((320, 568, "nl"), (390, 844, "en"), (568, 320, "nl"), (844, 390, "nl"), (1024, 768, "nl"), (1280, 800, "en")):
+        mobile = w < 1100
+        label = f"xylofoon {w}x{h} {lang}"
+        ctx, page, cdp, errors, foreign = xy_page(browser, base, w, h, lang, owned=True, touch=mobile)
+        if lang == "en" and page.inner_text("#tile-xylofoon .tile-name").strip() != "Xylophone":
+            problems.append(f"{label}: the tile says {page.inner_text('#tile-xylofoon .tile-name')!r}")
+        page.locator("#tile-xylofoon").scroll_into_view_if_needed()
+        page.click("#tile-xylofoon")
+        page.wait_for_timeout(200)
+        if (w, h) == (390, 844):
+            page.click("#xy-menu-btn")
+            page.wait_for_timeout(150)
+            if page.locator("#xy-menu .locked").count():
+                problems.append(f"{label}: something is locked in the full version")
+            page.locator("#xy-menu .xy-ins[data-ins='metaal']").click()
+            page.wait_for_timeout(100)
+            if xy_state(page)["instrument"] != "metaal" or page.evaluate("window.__bubbels.save().games.xylofoon") != {"instrument": "metaal"}:
+                problems.append(f"{label}: the Klokkenspel was not picked and kept ({xy_state(page)['instrument']})")
+            if page.get_attribute("#xy-menu .xy-ins[data-ins='metaal']", "aria-pressed") != "true":
+                problems.append(f"{label}: the Klokkenspel's card does not show it is picked")
+            page.screenshot(path=str(SHOTS / f"xylofoon-menu-{w}x{h}-{lang}.png"), full_page=True)
+            page.locator("#xy-menu .xy-mode[data-mode='free']").click()
+            page.wait_for_timeout(150)
+        for mode in ("free", "echo"):
+            if mode == "echo":
+                page.evaluate("window.__bubbels.xylofoon.echo()")
+                page.wait_for_timeout(200)
+                if where(page)[1]:
+                    page.click("#ov-buttons button")
+                    page.wait_for_timeout(150)
+            st = xy_state(page)
+            stage = page.locator("#xy-stage").bounding_box()
+            want = "tall" if stage["height"] > stage["width"] * 1.15 else "wide"
+            if st["orient"] != want:
+                problems.append(f"{label} {mode}: the bars are {st['orient']} in a stage of {stage}")
+            boxes = page.eval_on_selector_all(".xy-bar", "els => els.map((e) => { const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height }; })")
+            across = [b["height"] if st["orient"] == "tall" else b["width"] for b in boxes]
+            if min(across) < 48:
+                problems.append(f"{label} {mode}: lanes of {min(across):.1f} px")
+            off = [i for i, b in enumerate(boxes) if not bz_on_screen(b, w, h)]
+            if off:
+                problems.append(f"{label} {mode}: bars {off} off screen")
+            # low to high: left to right when wide, bottom to top when upright
+            order = [b["x"] for b in boxes] if st["orient"] == "wide" else [-b["y"] for b in boxes]
+            if order != sorted(order):
+                problems.append(f"{label} {mode}: the bars are not low to high")
+            if page.evaluate("document.documentElement.scrollWidth") > w:
+                problems.append(f"{label} {mode}: the page scrolls sideways")
+            for sel in ("#xy-back",) + (("#xy-listen",) if mode == "echo" else ("#xy-menu-btn",)):
+                b = page.locator(sel).bounding_box()
+                if not bz_on_screen(b, w, h) or min(b["width"], b["height"]) < 48:
+                    problems.append(f"{label} {mode}: {sel} is {b}")
+            if mode == "echo" and not bz_on_screen(page.locator("#xy-status").bounding_box(), w, h):
+                problems.append(f"{label}: Echo's line is off screen")
+            if not page.inner_text("#xy-title").strip():
+                problems.append(f"{label} {mode}: the title is empty or hidden")
+            page.screenshot(path=str(SHOTS / f"xylofoon-{mode}-{w}x{h}-{lang}.png"))
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
+    # the dark look
+    ctx, page, cdp, errors, foreign = xy_page(browser, base, 390, 844, owned=True, extra={"donker-instelling": True})
+    page.evaluate("document.documentElement.dataset.theme = 'dark'")
+    page.click("#tile-xylofoon")
+    page.wait_for_timeout(150)
+    page.evaluate("window.__bubbels.xylofoon.echo()")
+    page.wait_for_timeout(200)
+    if where(page)[1]:
+        page.click("#ov-buttons button")
+    xy_wait(page, "(() => { const s = window.__bubbels.xylofoon.state(); return !s.showing && s.echo.heard; })()")
+    page.screenshot(path=str(SHOTS / "xylofoon-dark-390x844.png"))
+    vm_axe(page, "xylofoon-dark", problems)
+    bz_done("xylofoon dark", page, errors, foreign, problems)
+    ctx.close()
+
+
 def dn_state(page):
     return page.evaluate("window.__bubbels.drums.state()")
 
@@ -41204,6 +41541,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "verschillen-layouts": (verschillen_layouts,),
          "verschillen-grey": (verschillen_grey,),
          "piano": (piano_flow, piano_layouts, piano_big, piano_bars),
+         "xylofoon": (xylofoon_hidden, xylofoon_flow, xylofoon_layouts),
+         "xylofoon-flow": (xylofoon_flow,),
+         "xylofoon-layouts": (xylofoon_layouts,),
          "drums": (drums_flow, drums_layouts, drums_bars, drums_nadoen), "drums-nadoen": (drums_nadoen,),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
@@ -41419,6 +41759,9 @@ FULL_RUN = [
     ("piano_flow", piano_flow),
     ("piano_layouts", piano_layouts),
     ("piano_big", piano_big),
+    ("xylofoon_hidden", xylofoon_hidden),
+    ("xylofoon_flow", xylofoon_flow),
+    ("xylofoon_layouts", xylofoon_layouts),
     ("drums_flow", drums_flow),
     ("drums_layouts", drums_layouts),
     ("verstop_flow", verstop_flow),

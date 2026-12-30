@@ -136,6 +136,7 @@ export const PLAY_LINES = Object.freeze({
   weetjes: ['#wj-name', '#wj-text', '#wj-more', '#wj-status'],
   uitleg: ['#ul-name', '#ul-text', '#ul-more', '#ul-status'], // Zo zit dat: the step, its text, the end card
   piano: ['#piano-status'],
+  xylofoon: ['#xy-status'],
   beweeg: ['#bw-word'],
   dj: ['#dj-status'],
   afval: ['#af-say'],

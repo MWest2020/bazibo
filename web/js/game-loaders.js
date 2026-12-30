@@ -58,6 +58,7 @@ export const LOADERS = Object.freeze({
   kaart: () => import('../games/kaart/kaart.js').then((m) => m.createKaart),
   doolhof: () => import('../games/doolhof/doolhof.js').then((m) => m.createDoolhof),
   piano: () => import('../games/piano/piano.js').then((m) => m.createPiano),
+  xylofoon: () => import('../games/xylofoon/xylofoon.js').then((m) => m.createXylofoon),
   drums: () => import('../games/drums/drums.js').then((m) => m.createDrums),
   papegaai: () => import('../games/papegaai/papegaai.js').then((m) => m.createPapegaai),
   lachspiegel: () => import('../games/lachspiegel/lachspiegel.js').then((m) => m.createLachspiegel),

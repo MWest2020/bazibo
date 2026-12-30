@@ -62,6 +62,7 @@ import { tileSvg as winkel } from '../web/games/winkel/art.js';
 import { tileSvg as kaart } from '../web/games/kaart/art.js';
 import { tileSvg as doolhof } from '../web/games/doolhof/art.js';
 import { tileSvg as piano } from '../web/games/piano/art.js';
+import { tileSvg as xylofoon } from '../web/games/xylofoon/art.js';
 import { tileSvg as drums } from '../web/games/drums/art.js';
 import { tileSvg as papegaai } from '../web/games/papegaai/art.js';
 import { tileSvg as disco } from '../web/games/disco/art.js';
@@ -163,6 +164,7 @@ function drawTilePictures() {
     kaart: kaart(),
     doolhof: doolhof(),
     piano: piano(),
+    xylofoon: xylofoon(),
     drums: drums(),
     papegaai: papegaai(),
     disco: disco(),

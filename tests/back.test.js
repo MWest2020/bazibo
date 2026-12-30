@@ -160,6 +160,14 @@ test('back: a Klok kijken round goes to its menu (kept), a card on it too, the m
   assert.equal(backAction({ screen: 'doolhof-menu', overlay: 'card' }), 'close');
 });
 
+test('back: the xylophone goes from Echo to its menu and from free play home; the menu goes to free play', () => {
+  assert.equal(backAction({ screen: 'xylofoon' }), 'xylofoon-back'); // Echo -> the menu, free play -> home (xylofoon.js)
+  assert.equal(backAction({ screen: 'xylofoon', overlay: 'card' }), 'xylofoon-menu'); // Echo's how-to card or end card
+  assert.equal(backAction({ screen: 'xylofoon', overlay: 'busy' }), 'ignore');
+  assert.equal(backAction({ screen: 'xylofoon-menu' }), 'xylofoon-menu-back');
+  assert.equal(backAction({ screen: 'xylofoon-menu', overlay: 'card' }), 'close'); // the offer for the Klokkenspel
+});
+
 test('back: the piano goes from a song to the song list and from free play home; the list goes to free play', () => {
   assert.equal(backAction({ screen: 'piano' }), 'piano-back'); // a song -> the list, free play -> home (piano.js)
   assert.equal(backAction({ screen: 'piano', overlay: 'card' }), 'piano-songs'); // the end card of a song

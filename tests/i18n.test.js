@@ -57,6 +57,8 @@ import '../web/games/puntjes/strings.js';
 import { SHAPE_IDS as PUNTJES_SHAPES, SET_IDS as PUNTJES_SETS } from '../web/games/puntjes/pictures.js';
 import { pageOf as puntjesPage, partKey as puntjesPart } from '../web/games/puntjes/rules.js';
 import '../web/games/schuif/strings.js';
+import '../web/games/xylofoon/strings.js';
+import { NOTE_NAMES as XY_NOTES, INSTRUMENT_IDS as XY_INS } from '../web/games/xylofoon/bars.js';
 import '../web/games/stapeltjes/strings.js';
 import '../web/games/verschillen/strings.js';
 import { AGE_IDS as VERSCHILLEN_AGES } from '../web/games/verschillen/rules.js';
@@ -292,6 +294,11 @@ test('every key used in index.html and in the code exists', () => {
   for (const n of [1, 2, 3]) used.add(`stapeltjes.win${n}`);
   for (const k of ['tile.stuckTop', 'tile.stuckSides']) used.add(`stapeltjes.${k}`);
   for (const k of ['lead', 'leadPicked', 'leadPickedStuck', 'leadPickedCovered', 'leadStuckTop', 'leadStuckSides', 'leadTaken', 'leadHint', 'leadHintPicked', 'leadShuffle', 'leadWon']) used.add(`stapeltjes.${k}`);
+  // Xylofoon: built as t(`xylofoon.note.${note}`), t(`xylofoon.ins.${id}`) and its `.sub`, the menu's two modes and the
+  // status keys Echo keeps in a variable (xylofoon.js echoStatus)
+  for (const n of XY_NOTES) used.add(`xylofoon.note.${n}`);
+  for (const id of XY_INS) used.add(`xylofoon.ins.${id}`).add(`xylofoon.ins.${id}.sub`);
+  for (const k of ['free', 'freeSub', 'echo', 'echoSub', 'e.good', 'e.listening', 'e.first', 'e.help', 'e.turn']) used.add(`xylofoon.${k}`);
   // Schuifpuzzel: built as t(`schuif.age.${age}`), t(`schuif.sub.${age}`), t(`schuif.how.${how}`), t(`schuif.win${n}`), the line's keys
   for (const id of SCHUIF_AGES) used.add(`schuif.age.${id}`).add(`schuif.sub.${id}`);
   for (const k of ['a3', 'a6']) used.add(`schuif.how.${k}`);

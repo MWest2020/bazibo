@@ -160,6 +160,7 @@ Proper names stay; descriptive names are translated (`games.<id>` and `<id>.menu
 | tuintje | Mijn tuintje | Mein Garten |
 | speelplek | Speelplek | Spielecke (a play corner; "Spielplatz" is a playground outside) |
 | piano | Piano | Klavier |
+| xylofoon | Xylofoon | Xylofon |
 | drums | Drumstel | Schlagzeug |
 | papegaai | Papegaai | Papagei |
 | lachspiegel | Lachspiegel | Lachspiegel (the German word for a fairground mirror) |

@@ -47,6 +47,7 @@ row in the README's games table.
 - [Speelplek / Play Spot](games/speelplek.md) (`speelplek`)
 - [Rusttafel / Calm Table](games/rusttafel.md) (`rusttafel`)
 - [Piano / Piano](games/piano.md) (`piano`)
+- [Xylofoon / Xylophone](games/xylofoon.md) (`xylofoon`)
 - [Drumstel / Drums](games/drums.md) (`drums`)
 - [Papegaai / Parrot](games/papegaai.md) (`papegaai`)
 - [Lachspiegel / Funny Mirror](games/lachspiegel.md) (`lachspiegel`)

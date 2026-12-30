@@ -183,7 +183,7 @@
   .kk-bubble, .kk-show, .kk-ans, .ke-bubble, .ke-slot, .ke-opt, .kleur-page, .ov-kleur, .kleur-badge.lock,
   .klok-prompt, .klok-face.activity .klok-activity, .klok-option, .kseat, .kpile, .kbubble, .kcard, .kbadge, .kwartet-stack i,
   .puzzel-board, .letters-picbox, .letters-gap, .letters-slot, .letters-tile, .memory-sample, .mcard-front, .memory-chip .score,
-  .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
+  .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar, .xy-muted, .xy-echobar,
   .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
   .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
   [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key, .kv-board, .tf-prompt, .tf-support, .tf-option, .tb-cell, .tb-factor, .tk-scene, .cd-loop, .cd-show, .pj-board, [id="st-board"]) {
@@ -215,7 +215,7 @@
   .kk-bubble, .kk-show, .kk-ans, .ke-bubble, .ke-slot, .ke-opt, .kleur-page, .ov-kleur, .kleur-badge.lock,
   .klok-prompt, .klok-face.activity .klok-activity, .klok-option, .kseat, .kpile, .kbubble, .kcard, .kbadge, .kwartet-stack i,
   .puzzel-board, .letters-picbox, .letters-gap, .letters-slot, .letters-tile, .memory-sample, .mcard-front, .memory-chip .score,
-  .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar,
+  .memory-chip.solo, .pp-pop, .pachisi-tray, .pshell, .pdie, .pachisi-result, .btn.piano-pill, .piano-muted, .piano-songbar, .xy-muted, .xy-echobar,
   .pkey-mark, .pcell, .pick, .schaak-promo-card, .schaak-promo-btn, .slang-target, .slang-letter, .pad-btn, .teken-tray,
   .vz-ask, .vier-chip.on, .vier-chip.winner, .wk-shop, .wk-bubble, .wk-tag, button.wk-good, .wk-counter, .wk-pip, .wk-basket-item, .wk-stack,
   [id="wz-board"], .zw-cell, .zw-clue, .zw-bar, .zw-key, .kv-board, .tf-prompt, .tf-support, .tf-option, .tb-cell, .tb-factor, .tk-scene, .cd-loop, .cd-show, .pj-board) { color: var(--bz-ink); }

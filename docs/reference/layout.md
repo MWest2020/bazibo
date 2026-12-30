@@ -29,6 +29,7 @@
 | `web/js/parental-gate.js` | the adult question before buying or restoring |
 | `web/js/random.js`, `web/js/gen-worker.js` | random play: seeds, the "Random" cards, running a game's generator in a worker |
 | `web/js/bubble-art.js`, `web/js/audio.js` | the bubble look and the synthesised sounds (shared) |
+| `web/games/xylofoon/` | Xylofoon (Xylophone): `meta.js` (free part: the wooden one), `bars.js` (pure: the pentatonic bars of both instruments, `barLayout` side by side or one above the other, Echo's tunes and `createEcho`), `sound.js` (synthesised wood and metal bars, its own audio context, one voice per bar, a limiter), `art.js` (the tile, the menu cards, the Echo how-to picture), `xylofoon.js` (the screens), `strings.js`, `xylofoon.css` |
 | `web/games/papegaai/` | Papegaai (Parrot): `meta.js` (free part), `effects.js` (pure), `sound.js` (microphone and voices), `capture-worklet.js`, `art.js` (the parrot), `papegaai.js` (the screen) |
 | `web/games/lachspiegel/` | Lachspiegel (Funny Mirror, website only): `meta.js` (free part, `webOnly`), `effects.js` (the effects as JS and GLSL, the cover fit, the 2D strips; pure), `art.js` (the tile, the effect pictures, the parent's card), `lachspiegel.js` (menu, the gate, the camera and the mirror), `strings.js`, `lachspiegel.css` |
 | `web/games/doolhof/` | Egeltje (garden maze): `meta.js` (free part), `maze.js` and `rules.js` (pure), `art.js` (garden, hedgehog, crows), `doolhof.js` (the screens) |
