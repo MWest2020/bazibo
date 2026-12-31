@@ -149,7 +149,8 @@
 }
 .dj-record.held { cursor: grabbing; box-shadow: 0 0 0 6px #ffd166, 0 8px 18px rgba(0, 0, 0, 0.35); }
 .dj-record:focus-visible { outline: 3px solid #fff; outline-offset: 6px; }
-.dj-record-disc { display: block; width: 100%; height: 100%; }
+/* round, like the record: the box turns, and near 45 degrees its corners would cover the crossfader and the pads */
+.dj-record-disc { display: block; width: 100%; height: 100%; clip-path: circle(50%); }
 .dj-record-svg { width: 100%; height: 100%; display: block; }
 .dj-fx, .dj-keys { display: grid; justify-content: center; gap: 8px; width: 100%; }
 .dj-fx { grid-template-columns: repeat(5, minmax(0, 60px)); }
