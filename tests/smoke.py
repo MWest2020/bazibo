@@ -30226,16 +30226,30 @@ def dj_flow(browser, base, problems):
     d = page.evaluate("window.__bubbels.dj.disc()")
     if d["held"] or round(d["rot"]) % 90:
         problems.append(f"dj: letting go did not bring the record back to the beat ({d})")
-    # the pads, the keys and the crossfader with the record at rest: while the music plays the record turns, and its
-    # disc is a square box turned inside the round record (not clipped), so near 45 degrees its corners reach past it,
-    # over the crossfader's middle above (at 390x844 the corner sticks out 58 px, the fader is 17 px away: 25 of 200
-    # samples) and the middle pad below (laser, 13 of 200). A press there scratched instead (the fader stayed at 0.5,
-    # that scratch voice still alive at the check; or 9 of 10 pads played). That is the game's (docs/games/dj.md,
-    # "Known issue"; not changed here); these checks are the pads' and the fader's own, so the loops stop first and
-    # the disc ends square on its quarter
+    # the record turned 45 degrees: its disc is a square box, and its corners once covered the crossfader's middle and
+    # the middle pad (found 30 Dec 2026, fixed 31 Dec: clip-path on .dj-record-disc). Loops off, so no beat turns it on
     page.evaluate("window.__bubbels.dj.off()")
-    if not bz_wait(page, "(() => { const m = new DOMMatrix(getComputedStyle(document.querySelector('#dj-record .dj-record-disc')).transform); return Math.abs(m.a * m.b) < 1e-3; })()", 3000):
-        problems.append("dj: the record did not come to rest on a quarter after all off")
+    page.wait_for_timeout(700)
+    hit = page.evaluate("""() => {
+      const disc = document.querySelector('#dj-record-disc');
+      disc.style.transition = 'none';
+      disc.style.transform = 'rotate(45deg)';
+      const own = (s) => { const r = document.querySelector(s).getBoundingClientRect(); return !!document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)?.closest(s); };
+      const m = new DOMMatrix(getComputedStyle(disc).transform);
+      return { turned: Math.abs(m.a - m.b) < 1e-3, fader: own('#dj-fader-box .dj-slider'), laser: own("#dj-fx .dj-fxpad[data-fx='laser']"), record: own('#dj-record') };
+    }""")
+    if hit != {"turned": True, "fader": True, "laser": True, "record": True}:
+        problems.append(f"dj: with the record at 45 degrees a press does not land on its own control ({hit})")
+    before = page.evaluate("window.__bubbels.dj.disc().scratches")
+    fb = page.locator("#dj-fader-box .dj-slider").bounding_box()
+    page.touchscreen.tap(fb["x"] + fb["width"] / 2, fb["y"] + fb["height"] / 2)
+    page.wait_for_timeout(100)
+    d = page.evaluate("window.__bubbels.dj.disc()")
+    if d["scratches"] != before or abs(d["fader"] - 0.5) > 0.05:
+        problems.append(f"dj: a tap on the crossfader's middle with the record at 45 degrees scratched or moved it ({d})")
+    # the pads, the keys and the crossfader while the music plays and the record turns
+    page.evaluate("window.__bubbels.dj.tap('beat', 1)")
+    page.wait_for_timeout(300)
     for fx in ("rush", "fill", "laser", "tada", "ohyeah"):
         b2_tap(page, f"#dj-fx .dj-fxpad[data-fx='{fx}']")
     for k in range(5):
