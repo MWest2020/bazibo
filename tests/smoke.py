@@ -18247,7 +18247,7 @@ def web_review_card(browser, base, problems):
     with the flag, after a code typed in behind the gate, "Gelukt!" › Verder shows Mark's words with the two store
     pages and Later; a store page opens in a new tab, no gate again; the device keeps only reviewAsked and never
     shows it again. The mail's link (no gate) asks the gate before a store page. Without the flag Verder closes the
-    card as before. In a stand-in Android app a Play purchase shows the card with Ja, review (the Play Store page,
+    card as before. In a stand-in Android app a Play purchase shows the card with Review schrijven (the Play Store page,
     a top-level navigation the system takes); a stand-in iOS app shows no card. No request outside the origin but
     the one activation. Screenshots `shots/review-*`."""
     codes = unlock_codes(browser, base)
@@ -18310,7 +18310,7 @@ def web_review_card(browser, base, problems):
         page.locator("#ov-buttons button", has_text=label).first.click()
         page.wait_for_timeout(150)
 
-    title, text = "Fijn dat je Bazibo steunt!", "Wil je een review achterlaten? Dat helpt andere ouders."
+    title, text = "Fijn dat je Bazibo steunt!", "Je helpt ons enorm met een review in de winkel."
     web_buttons = ["Review in Google Play", "Review in de App Store", "Later"]
 
     # 1. the website, a code typed in behind the gate: the card once, a store page in a new tab, no gate again
@@ -18382,18 +18382,18 @@ def web_review_card(browser, base, problems):
         page.wait_for_timeout(200)
         return True
 
-    # 4. a stand-in Android app: after a Play purchase, Ja, review leaves for the Play Store page
+    # 4. a stand-in Android app: after a Play purchase, Review schrijven leaves for the Play Store page
     ctx, page, errors, left, foreign = open_page({"review-vraag": True}, app=STORE_APP)
     if buy(page, "android"):
         press(page, "Verder")
         got = card(page)
-        if got != (title, text, ["Ja, review", "Later"]):
+        if got != (title, text, ["Review schrijven", "Later"]):
             problems.append(f"review android: after Verder {got}")
         page.screenshot(path=str(SHOTS / "review-card-android.png"))
-        press(page, "Ja, review")
+        press(page, "Review schrijven")
         page.wait_for_timeout(300)
         if left != [play] or page.evaluate("window.__opened"):
-            problems.append(f"review android: Ja, review went to {left}, opened {page.evaluate('window.__opened')}")
+            problems.append(f"review android: Review schrijven went to {left}, opened {page.evaluate('window.__opened')}")
     ctx.close()
 
     # 5. a stand-in iOS app: no card of ours after the purchase (App Store guideline 5.6.1), nothing kept without the plugin

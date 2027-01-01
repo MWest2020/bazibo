@@ -56,7 +56,7 @@ test('where the card may send a parent: the website both stores, the Android app
   assert.deepEqual(reviewLinks('ios'), []);
 });
 
-test('the Android app: after Verder the card once, in Mark\'s words, Ja opens the Play Store page, nothing asked first', () => {
+test('the Android app: after Verder the card once, in Mark\'s words, Review schrijven opens the Play Store page, nothing asked first', () => {
   const { ask, log, press } = harness({ platform: 'android' });
   let done = 0;
   ask.afterUnlock(() => (done += 1), { passed: true });
@@ -176,15 +176,16 @@ test('only right after a purchase or a new code: main.js asks from the happy car
   assert.doesNotMatch(read('web/js/review-ask.js'), /fetch\(|XMLHttpRequest|sendBeacon|WebSocket|localStorage|sessionStorage/);
 });
 
-test('the words: Mark\'s Dutch, every language, no question about the app first, no reward', () => {
+test('the words: Mark\'s Dutch, every language, a plea, no question, no reward', () => {
   const all = allStrings();
   assert.equal(all.nl['review.title'], 'Fijn dat je {brand} steunt!');
-  assert.equal(all.nl['review.text'], 'Wil je een review achterlaten? Dat helpt andere ouders.');
-  assert.equal(all.nl['review.yes'], 'Ja, review');
+  assert.equal(all.nl['review.text'], 'Je helpt ons enorm met een review in de winkel.');
+  assert.equal(all.nl['review.yes'], 'Review schrijven');
   assert.equal(all.nl['common.later'], 'Later');
   for (const lang of LANGS) {
     for (const k of ['review.title', 'review.text', 'review.yes', 'review.play', 'review.apple']) assert.ok(all[lang][k], `${lang} ${k}`);
     const words = ['review.title', 'review.text', 'review.yes'].map((k) => all[lang][k]).join(' ');
+    assert.doesNotMatch(words, /\?/, `${lang}: a plea, not a question: ${words}`);
     assert.doesNotMatch(words, /\b(sterren|stars?|sterne|étoiles?|estrellas?|stjärn\w*|gratis|free|kostenlos|gratuit|zdarma|beloning|reward|belohnung|récompense|recompensa|belöning)\b|hvězd|odměn|yıldız|ücretsiz|ödül|\d/i, `${lang}: ${words}`);
   }
   for (const k of ['review.title', 'review.text', 'review.yes']) assert.doesNotMatch(all.tr[k], /\{brand\}\S/, 'no Turkish suffix on a placeholder');
