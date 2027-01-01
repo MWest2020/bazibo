@@ -25,11 +25,11 @@ Nieuw: zes boerderijspellen, prentenboeken, Tegeltjes, Flipperkast en de Rusttaf
 
 ## Trefwoorden, alleen App Store (100, komma's zonder spaties)
 
-legpuzzel,paartjes,kwartet,piano,sudoku,vier op een rij,dammen,ganzenbord,kleurplaat,klok kijken
+peuter,kleuter,klokkijken,letters leren,offline,rustig,leerzaam,puzzel,dammen,ganzenbord,kleurplaat
 
 ## Beschrijving (4000)
 
-Kinderspelletjes zonder reclame en zonder tracking: meer dan 65 spelletjes vanaf 3 jaar, voor peuters, kleuters en grotere kinderen. Puzzels, bordspellen, verhalen, tekenen, muziek en leerspelletjes voor letters, rekenen, geld en klok kijken. Werkt offline.
+Kinderspelletjes zonder reclame en zonder tracking: een rustige kinderapp met meer dan 65 leerzame spelletjes vanaf 3 jaar. Peuter- en kleuterspelletjes, bordspellen voor kinderen, letters leren, rekenen en klokkijken leren. Werkt offline.
 
 BOEKENPLANK (VERHALEN EN WEETJES GRATIS)
 • Verhalen: korte verhalen met plaatjes.

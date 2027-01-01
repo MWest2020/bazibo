@@ -26,11 +26,11 @@ Nuevo: seis juegos de granja, libros ilustrados, Fichas, Pinball y la Mesa tranq
 
 ## Palabras clave, solo App Store (100, comas sin espacios)
 
-puzle,parejas,juego de las familias,piano,sudoku,damas,ajedrez,colorear,leer la hora,educativos
+preescolar,sin internet,tranquilos,educativos,aprender la hora,sin suscripción,puzle,colorear
 
 ## Descripción completa (4000)
 
-Juegos infantiles sin anuncios ni rastreo: más de 65 juegos desde los 3 años, para niños y niñas de todas las edades. Puzles, juegos de mesa, cuentos, dibujo, música y juegos para aprender los números, el dinero, las emociones y la hora. Funciona sin internet.
+Juegos infantiles sin anuncios ni rastreo: más de 65 juegos desde los 3 años, para niños y niñas de todas las edades. Juegos tranquilos y educativos: números, dinero, emociones, aprender la hora, puzles y dibujo. Sin suscripción y sin internet.
 
 BIBLIOTECA (CUENTOS Y CURIOSIDADES GRATIS)
 • Cuentos: cuentos cortos con dibujos.

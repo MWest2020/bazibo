@@ -26,11 +26,11 @@ Nouveau : six jeux de la ferme, des albums, Tuiles, Flipper et la Table calme. 
 
 ## Mots-clés, App Store seulement (100, virgules sans espaces)
 
-puzzle,paires,jeu des familles,piano,sudoku,dames,échecs,coloriage,lire l’heure,jeux éducatifs
+tout-petits,hors ligne,calme,éducatifs,apprendre l’heure,sans abonnement,puzzle,coloriage
 
 ## Description complète (4000)
 
-Des jeux pour enfants sans pub ni pistage : plus de 65 jeux dès 3 ans, pour tous les âges. Casse-têtes, jeux de société, histoires, dessin, musique et jeux pour apprendre les nombres, l’argent, les émotions et l’heure. Fonctionne hors ligne.
+Des jeux pour enfants sans pub ni pistage : plus de 65 jeux dès 3 ans, pour tous les âges. Jeux calmes et éducatifs : nombres, argent, émotions, apprendre l’heure, casse-têtes, dessin. Sans abonnement, hors ligne.
 
 BIBLIOTHÈQUE (HISTOIRES ET FICHES GRATUITES)
 • Histoires : de courtes histoires en images.
