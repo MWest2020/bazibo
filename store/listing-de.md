@@ -29,11 +29,11 @@ Neu: sechs Bauernhofspiele, Bilderbücher, Plättchen, Flipper und der Ruhetisch
 
 ## Schlüsselwörter, nur App Store (100, Kommas ohne Leerzeichen)
 
-lernspiele,puzzle,pärchen,quartett,klavier,sudoku,dame,schach,ausmalbilder,uhr lesen,kinderspiele
+vorschule,offline,ruhig,ohne abo,uhr lernen,buchstaben,puzzle,schach,ausmalbilder,kinderspiele
 
 ## Beschreibung (4000)
 
-Kinderspiele ohne Werbung und ohne Tracking: über 65 Spiele ab 3 Jahren, für Kinder jeden Alters. Puzzles, Brettspiele, Geschichten, Malen, Musik und Lernspiele für Zahlen, Geld, Gefühle und die Uhr. Funktioniert offline.
+Kinderspiele ohne Werbung und ohne Tracking: über 65 Spiele ab 3 Jahren, für Kinder jeden Alters. Eine ruhige Kinder-App mit Vorschulspielen: Zahlen, Geld, Gefühle, Uhr lernen, Puzzles und Brettspiele. Ohne Abo, offline.
 
 BÜCHERREGAL (GESCHICHTEN UND WISSEN KOSTENLOS)
 • Geschichten: kurze Geschichten mit Bildern, Seite für Seite.

@@ -25,11 +25,11 @@ New: six farm games, picture books, Tiles, Pinball, and the Calm Table. Over 65 
 
 ## Keywords, App Store only (100, commas without spaces)
 
-jigsaw,pairs,quartets,piano,sudoku,four in a row,checkers,coloring,telling time,bubble shooter
+toddler,preschool,offline,calm,learning,telling time,jigsaw,pairs,checkers,coloring,puzzle
 
 ## Description (4000)
 
-Kids games with no ads and no tracking: over 65 games from age 3, for toddlers, preschoolers and older kids. Puzzles, board games, stories, drawing, music and learning games for letters, math, money and telling time. Works offline.
+Kids games with no ads and no tracking: over 65 games from age 3, for toddlers, preschoolers and older kids. A calm kids app: preschool learning games for letters, math, money and telling time, plus puzzles, board games and drawing. Works offline.
 
 BOOKSHELF (STORIES AND FACTS FREE)
 • Stories: short stories with pictures.
