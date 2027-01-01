@@ -19,6 +19,9 @@ to map onto them.
 - Could the app unintentionally appeal to children? Not applicable (it is meant for children).
 - Ads: **No, my app does not contain ads.**
 - Teacher Approved: optional, may be left off.
+- The review card (`'review-vraag'`, not in an app yet): no SDK, no data, nothing to change in Data safety. Its "Ja,
+  review" opens the Play Store page after a purchase or a code behind the gate; the In-App Review API is not used
+  ([the review card](../docs/reference/full-version.md#the-review-card)).
 
 ### Content rating (IARC questionnaire)
 
@@ -220,6 +223,9 @@ devices per code. Then, before that version is submitted:
   Instagram (Settings › Voor ouders) and, from 1.22.0 (`'app-code-link'`, #540), "Zie welke apps" to
   westerweel.work/code/ where a code is already entered. The privacy page inside the app is a local page, and its email
   address is plain text, not a link.
+- The review card (`'review-vraag'`) shows no card of ours in the iOS app (guideline 5.6.1) and changes nothing in App
+  Privacy. Only if the plugin for Apple's own request (`InAppReview`) is ever added: Apple's prompt is Apple's, nothing
+  reaches us; check App Privacy and `PrivacyInfo.xcprivacy` again in that PR.
 
 ### Export compliance
 

@@ -533,7 +533,7 @@ test("'code-andere-apps' is live (Mark, 24 Dec 2026: \"Code live\") and sends no
   assert.match(main, /openPage: \(\) => openOutside\(CODE_PAGE_URL\(\)\)/);
   assert.match(main, /'https:\/\/westerweel\.work\/code\/' : 'https:\/\/westerweel\.work\/en\/code\/'/);
   // only after a code opened everything: never after a store purchase or a restore
-  assert.equal(main.match(/showUnlocked\(t\('unlocked\.code'\), after, \{ code: true \}\)/g).length, 1);
+  assert.equal(main.match(/showUnlocked\(t\('unlocked\.code'\), after, \{ code: true(?:, review: \{ passed: !!again \})? \}\)/g).length, 1);
   assert.doesNotMatch(main, /showUnlocked\(t\('unlocked\.(bought|restored)'\)[^)]*code: true/);
 });
 

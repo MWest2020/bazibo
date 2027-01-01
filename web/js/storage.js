@@ -46,6 +46,8 @@
 //                                         // smaller; 0 again once grown); this device only, never transferred
 //                 growDone: ['tulp'],     // the skins grown at least once here (Aankleden; never a count); this device only
 //                 readAloud: 'aan' | 'auto',  // Voorlezen: a parent's choice (voorlezen.js, flag 'voorlezen'; none/'uit' = off); this device only, never transferred
+//                 reviewAsked: true,      // the review card after the full version opened was shown (review-ask.js, flag
+//                                         // 'review-vraag'; never the answer or a date); this device only, never transferred
 //                 readAloudVoice: { nl: 'nathalie' } }, // Voorlezen's voice per language (voorlezen-clips.js CLIP_VOICES; none = the default, Pim); this device only, never transferred
 //     purchase: { owned: false,            // last store answer, only a cache (see unlock.js)
 //                 apple: true },           // the iOS app: the App Store confirmed it here (appleCache, #501)
@@ -302,6 +304,7 @@ export function mergeSaves(stored, session, sessionSettingsChanged, touched = { 
   if (!isWebUnlock(out.webUnlock) && isWebUnlock(session.webUnlock)) out.webUnlock = clone(session.webUnlock); // a code entered meanwhile
   if (sessionSettingsChanged) out.settings = { ...out.settings, muted: !!session.settings.muted, lang: session.settings.lang || null };
   if (session.settings?.micGate === true) out.settings = { ...out.settings, micGate: true }; // a gate passed in either stays passed
+  if (session.settings?.reviewAsked === true) out.settings = { ...out.settings, reviewAsked: true }; // the review card shown in either: never again ('review-vraag')
   // Licht of donker chosen meanwhile (a session that could not read the save has a theme only if one was chosen)
   if (typeof session.settings?.theme === 'string') out.settings = { ...out.settings, theme: session.settings.theme };
   // Kerstsfeer switched on or off meanwhile (only a choice a parent made is in the session)
@@ -783,6 +786,20 @@ export function saveMicGatePassed() {
   save.settings = { ...save.settings, micGate: true };
   settingsTouched = true;
   persist();
+}
+
+/**
+ * The review card after the full version was opened (review-ask.js, flag 'review-vraag'): has it been shown on this
+ * device? Only this yes is kept (never the answer, never when); not part of a transfer, so each device asks once.
+ */
+export function reviewAsked() {
+  return save.settings.reviewAsked === true;
+}
+
+export function saveReviewAsked() {
+  if (save.settings.reviewAsked === true) return;
+  save.settings = { ...save.settings, reviewAsked: true };
+  persist(); // not settingsTouched, like the theme
 }
 
 /** "Mijn spelletjes" (favorites.js): the starred tile keys in the order they were starred. Unknown keys are

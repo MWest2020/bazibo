@@ -1,7 +1,7 @@
 // Offline play: precache the whole (small) app with all its games, then serve cache-first.
 // VERSION is a hash of every file in ASSETS, written by `npm run stamp` (tools/stamp-sw.mjs).
 // `npm test` fails when it does not match, so a release cannot leave players on an old build.
-const VERSION = 'bubbels-c0a87c6f63';
+const VERSION = 'bubbels-8acc348a0e';
 const ASSETS = [
   './',
   'index.html',
@@ -686,6 +686,7 @@ const ASSETS = [
   'css/legal.css',
   'js/legal-redirect.js',
   'js/store-links.js',
+  'js/review-ask.js',
   'nl/privacy/index.html',
   'en/privacy/index.html',
   'nl/voorwaarden/index.html',
@@ -706,21 +707,21 @@ const ASSETS = [
 // `npm run stamp` with VERSION: install copies a file an older cache holds with these bytes instead
 // of fetching it, and checks what it fetches against them.
 const HASHES = {
-  './': '9e32330d4b5dc623',
-  'index.html': '9e32330d4b5dc623',
+  './': 'fbf596454e4e343a',
+  'index.html': 'fbf596454e4e343a',
   'css/style.css': 'a6de9106d6aa0996',
   'css/groot.css': '1e46162d721a9b0b',
   'css/splash.css': 'b97cdeb2fba0b485',
   'fonts/bazibo-sans.woff2': '6d39736f2c143c29',
   'fonts/OFL.txt': '580df76c95a1ec5a',
   'js/groot.js': 'dee92a3b4c335bac',
-  'js/main.js': '5bbe668e5439acc6',
+  'js/main.js': 'fa85fc9bc3ae0f69',
   'js/brand.js': 'a5d3821cf995228a',
   'js/logo.js': 'ba2f3b74f015a38b',
-  'js/i18n.js': '412b289dc8bff04c',
+  'js/i18n.js': 'f0ba3f07c5efc323',
   'js/en-us.js': '35bf7873b00d6327',
   'js/games.js': '90f0af21cd13df34',
-  'js/release.js': 'd2601299afbad3c0',
+  'js/release.js': '0bb1c091ec7d000c',
   'js/endboard.js': '24aaa0f50be71cd0',
   'js/tafelstand.js': '9dece0f438c98c4a',
   'js/peuter.js': '862843ca8ba29e48',
@@ -752,7 +753,7 @@ const HASHES = {
   'js/audio.js': '6c8bd127e6dfc9de',
   'js/beat.js': '5105288907067787',
   'js/music.js': '2fe1fb8b721827e0',
-  'js/storage.js': '7685dc08185f0dce',
+  'js/storage.js': 'fe4ac31f477d3396',
   'js/unlock.js': '1be01c6a0ac678ae',
   'js/billing-native.js': '8b34e22ba449b06d',
   'js/free-only.js': 'fdabd1e8cb4ddbe0',
@@ -1389,6 +1390,7 @@ const HASHES = {
   'css/legal.css': '9f8c7e402926e7cb',
   'js/legal-redirect.js': 'f8985a6e6cc5e830',
   'js/store-links.js': 'a7ddc8b7048bb614',
+  'js/review-ask.js': 'b052a60d74c7a650',
   'nl/privacy/index.html': '0fa78868f4cf90ad',
   'en/privacy/index.html': 'a80cffc42c6ba226',
   'nl/voorwaarden/index.html': 'fe9c66e2e1395af9',

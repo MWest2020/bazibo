@@ -59,7 +59,9 @@ start with them off, `DEFAULTS_OFF`): Settings › "Al een code?" behind the gat
 one POST with `code` and a 32-hex `device` and no cookie or referrer, nothing else outside the app, no
 word or link about buying outside the app's own purchase, and the website's privacy page with the count
 lines; Settings' "Voor
-ouders: ik heb een code" behind the gate (gone once open, absent in the app); `mijn_code` (also alone, `tests/smoke.py
+ouders: ik heb een code" behind the gate (gone once open, absent in the app); `review` (`web_review_card`, flag `review-vraag`: the review card after a code typed in behind the gate, after the mail's link
+(its store buttons behind the gate), without the flag, after a stand-in Android app's purchase (Ja, review to the Play Store
+page) and a stand-in iOS app (no card); `shots/review-*`); `mijn_code` (also alone, `tests/smoke.py
 mijn_code`; flag `code-andere-apps`): Settings › Voor ouders › Mijn code, no tile before the full version is open, the
 website's code after the mail's link (the card with the code read-only, Kopieer de code onto the clipboard, the line and
 "Zie welke apps" behind the gate to westerweel.work/code/), a stand-in Android app's code (no way out, no address in the

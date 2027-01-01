@@ -30,6 +30,7 @@ import { createGate } from './parental-gate.js';
 import { backAction } from './back.js';
 import { createTransfer } from './transfer-ui.js';
 import { PLAY_URL, APP_STORE_URL, INSTAGRAM_URL, inApp } from './store-links.js'; // shows the store links on the website, never in the app
+import { createReviewAsk, reviewPlatform, iosSystemReview } from './review-ask.js'; // the review card after the full version opened ('review-vraag')
 import { webCodeAllowed, createCodeBilling, verifyCode, takeUnlockParam, activate, deviceId, extractCode, PAY_URL, WEB_PRICE, UNLOCK_PUBLIC_KEY, MAX_INPUT } from './unlock-code.js';
 import { narrowConnect, APP_ID } from './code-devices.js';
 import { setupCodeDevices } from './code-devices-ui.js';
@@ -1725,7 +1726,7 @@ async function redeemCode(text, { again = null, after = null } = {}) {
     return r;
   }
   if (r.ok) {
-    showUnlocked(t('unlocked.code'), after, { code: true });
+    showUnlocked(t('unlocked.code'), after, { code: true, review: { passed: !!again } }); // `again` only where the code was typed in behind the gate
     return r;
   }
   const code = r.reason === 'limit' && codeDevices?.canForget() ? extractCode(String(text ?? '').slice(0, MAX_INPUT)) : null;
@@ -1776,18 +1777,37 @@ function showBusy() {
   showOverlay({ title: t('busy.title'), text: t('busy.text'), buttons: [] });
 }
 
-function showUnlocked(title, after = null, { code = false } = {}) {
+// The review card, once per device after a purchase or a code opened everything (review-ask.js, flag 'review-vraag'):
+// the website and the Android app after Verder, the iOS app only Apple's own request (and only with its plugin)
+const reviewAsk = createReviewAsk({
+  on: () => isOn('review-vraag'),
+  asked: () => store.reviewAsked(),
+  markAsked: () => store.saveReviewAsked(),
+  platform: reviewPlatform(window),
+  show: (card) => showOverlay(card),
+  hide: () => hideOverlay(),
+  t,
+  open: (url) => openOutside(url),
+  askParent: (fn) => askParent(fn),
+  systemReview: iosSystemReview(window),
+});
+
+/** The happy card. `review`: this opened the full version just now (a purchase, or a new code), so the review card
+ *  may follow Verder; `{ passed }` when the parent came through the gate in this flow. */
+function showUnlocked(title, after = null, { code = false, review = null } = {}) {
   // a code that just opened everything: it opens our other apps too ('code-andere-apps'; never after a store purchase)
   const other = code && codeDevices ? codeDevices.otherLine() : '';
   const which = other ? codeDevices.otherButton() : null;
+  const go = after || hideOverlay;
   showOverlay({
     art: `<svg class="lock" viewBox="0 0 24 24" aria-hidden="true">${STAR}</svg>`,
     title,
     text: t('unlocked.text'),
     note: other,
     marks: { note: 'code-andere-apps' },
-    buttons: [[t('unlocked.go'), 'big primary', after || hideOverlay], ...(which ? [which] : [])],
+    buttons: [[t('unlocked.go'), 'big primary', review ? () => reviewAsk.afterUnlock(go, review) : go], ...(which ? [which] : [])],
   });
+  if (review) reviewAsk.whileUnlocked();
 }
 
 function showStoreProblem(text) {
@@ -1797,7 +1817,7 @@ function showStoreProblem(text) {
 async function buyFullVersion() {
   showBusy();
   const r = noteStore(await unlock.buy());
-  if (r.ok && (r.owned || unlock.owned)) showUnlocked(t('unlocked.bought'));
+  if (r.ok && (r.owned || unlock.owned)) showUnlocked(t('unlocked.bought'), null, { review: { passed: true } }); // buying is always behind the gate
   else if (r.ok && r.pending) showOverlay({ title: t('pending.title'), text: t('pending.text'), buttons: [[t('common.ok'), 'big primary', hideOverlay]] });
   else if (r.reason === 'cancelled') hideOverlay();
   else if (playCode()) showStoreDown(t(STORE_DOWN.has(r.reason) ? 'appCode.noBuy' : 'appCode.buyFailed'));
