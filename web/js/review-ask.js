@@ -7,7 +7,7 @@
 // What each store allows (the rules and their sources: docs/reference/full-version.md#the-review-card):
 //   - website: the card with the Google Play and App Store pages, each opened in a new tab (a parent who came by the
 //     mail's link, which has no gate, passes the gate first);
-//   - Android app: the card, and "Ja, review" opens Bazibo's Play Store page. Google's In-App Review API may not be
+//   - Android app: the card, and "Review schrijven" opens Bazibo's Play Store page. Google's In-App Review API may not be
 //     started from a button or after a question of our own; for a button Google says to open the Play Store instead.
 //   - iOS app: no card of ours. App Store Review Guideline 5.6.1 disallows custom review prompts; only Apple's own
 //     request (StoreKit requestReview), a few seconds after the happy card shows, and only once the app carries a

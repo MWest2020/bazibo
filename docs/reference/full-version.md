@@ -365,13 +365,14 @@ there, never in a game or anywhere a child plays. The device keeps only that it 
 `storage.js`; never the answer or a date, never transferred); whatever is pressed, it is never asked again. No question
 about how they like Bazibo first, no stars, no reward.
 
-**The words** (Mark's Dutch, in all eight languages): "Fijn dat je Bazibo steunt!" / "Wil je een review achterlaten?
-Dat helpt andere ouders." with "Ja, review" and "Later".
+**The words** (Mark's Dutch, in all eight languages): "Fijn dat je Bazibo steunt!" / "Je helpt ons enorm met een review in
+de winkel." with "Review schrijven" and "Later" (the website's two store buttons keep their names). It is a plea, not a
+question (Mark, 1 Jan 2027: "je helpt ons erg met een review"): nothing about whether they like it.
 
 | Where | What the parent sees |
 | --- | --- |
 | Website (a code) | the card with **Review in Google Play**, **Review in de App Store** and **Later**; a store page opens in a new tab without an opener. A code typed in behind the gate goes straight there; the mail's `#unlock=` link has no gate, so a store button asks the parental gate first. |
-| Android app (Play purchase, or a code) | the card with **Ja, review** (Bazibo's Play Store page, through the system, as every way out of the app) and **Later**. Buying and typing a code are behind the gate already. |
+| Android app (Play purchase, or a code) | the card with **Review schrijven** (Bazibo's Play Store page, through the system, as every way out of the app) and **Later**. Buying and typing a code are behind the gate already. |
 | iOS app | **no card of ours** (guideline 5.6.1 below). Only Apple's own request (StoreKit `requestReview`), two seconds after "Gelukt!" shows, once per device, and only when the app carries the plugin `InAppReview` ([@capacitor-community/in-app-review](https://github.com/capacitor-community/in-app-review), MIT, no network code of its own). The apps do not carry it: adding it is a native addition, which AGENTS.md allows only on Mark's word, and a store version. Until then the iOS app asks nothing. |
 
 **The store rules this follows** (read 1 Jan 2027):
@@ -394,7 +395,7 @@ Dat helpt andere ouders." with "Ja, review" and "Later".
 - Google, [In-App Review API](https://developer.android.com/guide/playcore/in-app-review): "Your app shouldn't ask the
   user any questions before or while presenting the rating button or card", and "you should not have a call-to-action
   option (such as a button) to trigger the API ... For this use case, redirect the user to the Play Store instead." Mark's
-  card asks and has a button, so "Ja, review" opens the Play Store page and the API is not used: no native change in the
+  card asks and has a button, so "Review schrijven" opens the Play Store page and the API is not used: no native change in the
   Android app.
 - Google, [Ratings, Reviews, and Installs](https://support.google.com/googleplay/android-developer/answer/9898684):
   "Don't offer rewards or incentives for ratings or reviews", "Prompt users to leave a rating in a clear, non-deceptive

@@ -99,7 +99,7 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   their own store) and, like the Play link, no tracking parameters.
   The one exception in an app, Mark's request of 1 Jan 2027 ("can we do a popup in bazibo after full version unlock
   asking to review?"), only behind `'review-vraag'`: the review card right after a purchase or a new code (both behind
-  the gate) may open Bazibo's Play Store page from the Android app ("Ja, review"); the iOS app shows no card of ours
+  the gate) may open Bazibo's Play Store page from the Android app ("Review schrijven"); the iOS app shows no card of ours
   (App Store guideline 5.6.1), and nothing in either app links the other store
   ([the review card](full-version.md#the-review-card)).
 - Screen readers work (Mark, 3 Dec 2026: "dit is uniek dit moeten we ook houden"): real buttons
