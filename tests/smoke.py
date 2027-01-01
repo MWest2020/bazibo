@@ -18242,6 +18242,170 @@ def sw_update(browser, base, problems):
         shutil.rmtree(tmp, ignore_errors=True)
 
 
+def web_review_card(browser, base, problems):
+    """The review card after the full version opened ('review-vraag'; Mark's chat of 1 Jan 2027; js/review-ask.js):
+    with the flag, after a code typed in behind the gate, "Gelukt!" › Verder shows Mark's words with the two store
+    pages and Later; a store page opens in a new tab, no gate again; the device keeps only reviewAsked and never
+    shows it again. The mail's link (no gate) asks the gate before a store page. Without the flag Verder closes the
+    card as before. In a stand-in Android app a Play purchase shows the card with Ja, review (the Play Store page,
+    a top-level navigation the system takes); a stand-in iOS app shows no card. No request outside the origin but
+    the one activation. Screenshots `shots/review-*`."""
+    codes = unlock_codes(browser, base)
+    play = "https://play.google.com/store/apps/details?id=work.westerweel.bazibo"
+
+    def activation(route):
+        cors = {"access-control-allow-origin": base, "access-control-allow-methods": "POST", "access-control-allow-headers": "content-type"}
+        if route.request.method == "OPTIONS":
+            route.fulfill(status=204, headers=cors)
+            return
+        route.fulfill(status=200, headers={**cors, "content-type": "application/json"}, body='{"status": "ok"}')
+
+    def open_page(flags, app=None, hash_=""):
+        ctx = browser.new_context(locale="nl-NL", **PHONE)
+        ctx.add_init_script(CSP_WATCH)
+        if app:
+            ctx.add_init_script(app)
+        if flags:
+            ctx.add_init_script(release_on(flags))
+        ctx.add_init_script(f"window.__baziboUnlockTestKey = {json.dumps(codes['pub'])}; window.__baziboPayUrl = {json.dumps(PAY_TEST_URL)};")
+        ctx.add_init_script("window.__opened = []; window.open = (u, t) => (window.__opened.push([u, t]), { opener: 1 });")
+        ctx.route(ACTIVATE_URL, activation)
+        left, foreign = [], []
+        for store in ("https://play.google.com/**", "https://apps.apple.com/**"):
+            ctx.route(store, lambda route: (left.append(route.request.url), route.abort()))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and r.url != ACTIVATE_URL and not r.url.startswith(("https://play.google.com/", "https://apps.apple.com/")) and foreign.append(r.url))
+        page.goto(f"{base}/index.html?test{hash_}")
+        page.wait_for_selector("html[data-ready='1']")
+        page.wait_for_timeout(300)
+        return ctx, page, errors, left, foreign
+
+    def card(page):
+        if not page.is_visible("#overlay"):
+            return None
+        return (page.inner_text("#ov-title"), page.inner_text("#ov-text"), page.locator("#ov-buttons button").all_inner_texts())
+
+    def wait_open(page, label):
+        for _ in range(60):
+            if page.is_visible("#overlay") and "Alles is open" in page.inner_text("#ov-text"):
+                return True
+            page.wait_for_timeout(100)
+        problems.append(f"review {label}: no \"Alles is open\" card, got {card(page)}")
+        return False
+
+    def type_code(page, code):
+        page.click("#btn-settings")
+        page.click("#btn-full")
+        page.locator("#ov-parents button").click()
+        solve_gate(page, "nl")
+        page.wait_for_timeout(150)
+        page.click("#ov-buttons button >> nth=1")  # Ik heb al een code
+        page.wait_for_selector(".code-input")
+        page.fill(".code-input", code)
+        page.click("#ov-buttons button >> nth=0")
+
+    def press(page, label):
+        page.locator("#ov-buttons button", has_text=label).first.click()
+        page.wait_for_timeout(150)
+
+    title, text = "Fijn dat je Bazibo steunt!", "Wil je een review achterlaten? Dat helpt andere ouders."
+    web_buttons = ["Review in Google Play", "Review in de App Store", "Later"]
+
+    # 1. the website, a code typed in behind the gate: the card once, a store page in a new tab, no gate again
+    ctx, page, errors, left, foreign = open_page({"review-vraag": True})
+    type_code(page, codes["a"])
+    if wait_open(page, "web"):
+        press(page, "Verder")
+        got = card(page)
+        if got != (title, text, web_buttons):
+            problems.append(f"review web: after Verder {got}")
+        page.screenshot(path=str(SHOTS / "review-card-web.png"))
+        if page.evaluate("(() => { const c = document.querySelector('#overlay .card'); return c.scrollWidth > c.clientWidth + 1; })()"):
+            problems.append("review web: the card scrolls sideways")
+        press(page, "Review in Google Play")
+        if page.evaluate("window.__opened") != [[play, "_blank"]] or page.is_visible(".gate-input") or page.is_visible("#overlay"):
+            problems.append(f"review web: Google Play opened {page.evaluate('window.__opened')}, gate {page.is_visible('.gate-input')}, card {card(page)}")
+        if page.evaluate("window.__bubbels.save().settings.reviewAsked") is not True:
+            problems.append("review web: the device did not keep that the card was shown")
+    page.reload()
+    page.wait_for_selector("html[data-ready='1']")
+    page.wait_for_timeout(300)
+    if page.is_visible("#overlay"):
+        problems.append(f"review web: a card after the reload {card(page)}")
+    if errors or foreign:
+        problems.append(f"review web: page errors {errors[:3]}, requests {foreign[:3]}")
+    ctx.close()
+
+    # 2. the mail's link (no gate): a store page only after the gate
+    ctx, page, errors, left, foreign = open_page({"review-vraag": True}, hash_=f"#unlock={codes['b']}")
+    if wait_open(page, "mail link"):
+        press(page, "Verder")
+        if card(page) != (title, text, web_buttons):
+            problems.append(f"review mail link: after Verder {card(page)}")
+        press(page, "Review in de App Store")
+        if not page.is_visible(".gate-input") or page.evaluate("window.__opened"):
+            problems.append(f"review mail link: no gate before the App Store, opened {page.evaluate('window.__opened')}")
+        else:
+            solve_gate(page, "nl")
+            page.wait_for_timeout(200)
+            if page.evaluate("window.__opened") != [["https://apps.apple.com/app/id6842174422", "_blank"]]:
+                problems.append(f"review mail link: after the gate opened {page.evaluate('window.__opened')}")
+    ctx.close()
+
+    # 3. without the flag: Verder closes the happy card, nothing kept
+    ctx, page, errors, left, foreign = open_page(None)
+    type_code(page, codes["c"])
+    if wait_open(page, "off"):
+        press(page, "Verder")
+        if page.is_visible("#overlay") or page.evaluate("window.__bubbels.save().settings.reviewAsked"):
+            problems.append(f"review off: after Verder {card(page)}, kept {page.evaluate('window.__bubbels.save().settings.reviewAsked')}")
+    ctx.close()
+
+    def buy(page, label):
+        page.evaluate("window.__storeNext = 'buy'")
+        page.click("#btn-settings")
+        page.click("#btn-full")
+        page.wait_for_timeout(150)
+        if page.is_visible(".gate-input"):
+            solve_gate(page, "nl")
+            page.wait_for_timeout(150)
+        press(page, "Voor ouders: kopen")
+        if page.is_visible(".gate-input"):
+            solve_gate(page, "nl")
+        try:
+            page.wait_for_function("!!window.__bubbels.full()", timeout=4000)
+        except Exception:
+            problems.append(f"review {label}: the stand-in purchase did not open everything")
+            return False
+        page.wait_for_timeout(200)
+        return True
+
+    # 4. a stand-in Android app: after a Play purchase, Ja, review leaves for the Play Store page
+    ctx, page, errors, left, foreign = open_page({"review-vraag": True}, app=STORE_APP)
+    if buy(page, "android"):
+        press(page, "Verder")
+        got = card(page)
+        if got != (title, text, ["Ja, review", "Later"]):
+            problems.append(f"review android: after Verder {got}")
+        page.screenshot(path=str(SHOTS / "review-card-android.png"))
+        press(page, "Ja, review")
+        page.wait_for_timeout(300)
+        if left != [play] or page.evaluate("window.__opened"):
+            problems.append(f"review android: Ja, review went to {left}, opened {page.evaluate('window.__opened')}")
+    ctx.close()
+
+    # 5. a stand-in iOS app: no card of ours after the purchase (App Store guideline 5.6.1), nothing kept without the plugin
+    ctx, page, errors, left, foreign = open_page({"review-vraag": True}, app=IOS_STORE_APP)
+    if buy(page, "ios"):
+        page.wait_for_timeout(2300)  # past IOS_WAIT_MS: no plugin, so nothing
+        press(page, "Verder")
+        if page.is_visible("#overlay") or page.evaluate("window.__bubbels.save().settings.reviewAsked"):
+            problems.append(f"review ios: after Verder {card(page)}")
+    ctx.close()
+
+
 def web_unlock_soon(browser, base, problems):
     """Without a payment link (PAY_URL empty, the state until the live Stripe link exists) the parents'
     card says "binnenkort" and offers only "Ik heb al een code" (and Later), never a payment button."""
@@ -41681,6 +41845,7 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "unlock_ios": (web_unlock_ios_code, web_unlock_as_shipped),
          "unlock_app": (web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_as_shipped),
          "mijn_code": (mijn_code,),
+         "review": (web_review_card,),
          "unlock": (web_unlock, web_unlock_soon, web_unlock_native, web_unlock_android_code, web_unlock_app_counted, web_unlock_ios_code, web_unlock_as_shipped, sw_update, test_build),
          "test-build": (test_build,),
          "verify-prod": (verify_prod,),
@@ -41991,6 +42156,7 @@ FULL_RUN = [
     ("web_unlock_app_counted", web_unlock_app_counted),
     ("web_unlock_ios_code", web_unlock_ios_code),
     ("web_unlock_as_shipped", web_unlock_as_shipped),
+    ("web_review_card", web_review_card),
     ("mijn_code", mijn_code),
     ("partner_app", partner_app),
     ("sw_update", sw_update),

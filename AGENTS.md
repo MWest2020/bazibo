@@ -188,6 +188,9 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   screen's store links go through the gate. Both stores are linked (Google Play, and the App Store since
   17 Dec 2026: `APP_STORE_URL`, no country, no tracking parameters): home screen, Plannen / Roadmap and the
   language pages in the languages the apps speak (`STORE_LANGS`; those pages run only `store-links.js`).
+  The one exception in an app: behind `'review-vraag'` the review card after a purchase or a new code (both behind the
+  gate) may open the Play Store page from the Android app; the iOS app shows no card of ours (App Store guideline
+  5.6.1) ([the review card](docs/reference/full-version.md#the-review-card)).
 - Email addresses (privacy page, Over Bazibo, Vragen en klachten) are plain text, never a `mailto:` link.
 - Over Bazibo: only Mark's own words, first person, his first name only, his son only as "mijn zoon",
   nothing he did not say; its privacy link is a page of the app itself. Not behind the gate. Vragen en klachten: answer within 5 working days,

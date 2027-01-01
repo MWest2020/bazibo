@@ -352,6 +352,67 @@ form changes once the app with the flag on is in a release: `store/forms.md` has
 exactly the code and a 32-hex id, no other request; offline open and one retry; 409 refused), and
 `web_unlock_as_shipped` (both apps with the flags as shipped).
 
+## The review card
+
+Mark, chat of 1 Jan 2027: "can we do a popup in bazibo after full version unlock asking to review?" Behind the release
+flag `'review-vraag'` (`'test'`: the acceptance site and the PR previews only; in the apps it follows production).
+Code: `web/js/review-ask.js`, called from `showUnlocked` in `main.js`; tests: `tests/review-ask.test.js`, smoke part
+`review` (`web_review_card`).
+
+**When.** Once per device, right after the full version was opened by a purchase (`buyFullVersion`) or by a new code
+(`redeemCode`), when the parent presses Verder on "Gelukt!". Never after a restore, never for a code that was already
+there, never in a game or anywhere a child plays. The device keeps only that it was shown (`settings.reviewAsked`,
+`storage.js`; never the answer or a date, never transferred); whatever is pressed, it is never asked again. No question
+about how they like Bazibo first, no stars, no reward.
+
+**The words** (Mark's Dutch, in all eight languages): "Fijn dat je Bazibo steunt!" / "Wil je een review achterlaten?
+Dat helpt andere ouders." with "Ja, review" and "Later".
+
+| Where | What the parent sees |
+| --- | --- |
+| Website (a code) | the card with **Review in Google Play**, **Review in de App Store** and **Later**; a store page opens in a new tab without an opener. A code typed in behind the gate goes straight there; the mail's `#unlock=` link has no gate, so a store button asks the parental gate first. |
+| Android app (Play purchase, or a code) | the card with **Ja, review** (Bazibo's Play Store page, through the system, as every way out of the app) and **Later**. Buying and typing a code are behind the gate already. |
+| iOS app | **no card of ours** (guideline 5.6.1 below). Only Apple's own request (StoreKit `requestReview`), two seconds after "Gelukt!" shows, once per device, and only when the app carries the plugin `InAppReview` ([@capacitor-community/in-app-review](https://github.com/capacitor-community/in-app-review), MIT, no network code of its own). The apps do not carry it: adding it is a native addition, which AGENTS.md allows only on Mark's word, and a store version. Until then the iOS app asks nothing. |
+
+**The store rules this follows** (read 1 Jan 2027):
+
+- Apple, [App Review Guidelines](https://developer.apple.com/app-store/review/guidelines/) 5.6.1: "Use the provided API
+  to prompt users to review your app; this functionality allows customers to provide an App Store rating and review
+  without the inconvenience of leaving your app, and we will disallow custom review prompts." So no card of ours in the
+  iOS app. 1.3 (Kids Category): "These apps must not include links out of the app, purchasing opportunities, or other
+  distractions to kids unless reserved for a designated area behind a parental gate." The request comes only in the
+  purchase flow a parent opened behind the gate. 3.2.2(x): apps "must not force users to rate the app, review the app
+  ... in order to access functionality"; section 3's introduction forbids "paid, incentivized, filtered, or fake
+  feedback". Nothing is locked behind it, nothing is given for it.
+- Apple, [`requestReview(in:)`](https://developer.apple.com/documentation/storekit/skstorereviewcontroller/requestreview(in:))
+  and [Requesting App Store reviews](https://developer.apple.com/documentation/storekit/requesting-app-store-reviews):
+  "Because this method may not present an alert, don't call ... in response to a button tap or other user action";
+  "Avoid requesting a review as the result of a user action"; at most three prompts in 365 days, decided by the system;
+  no effect in TestFlight. Hence the request a moment after the happy card shows, not on Verder.
+  [HIG, Ratings and reviews](https://developer.apple.com/design/human-interface-guidelines/ratings-and-reviews): "Prefer
+  the system-provided prompt."
+- Google, [In-App Review API](https://developer.android.com/guide/playcore/in-app-review): "Your app shouldn't ask the
+  user any questions before or while presenting the rating button or card", and "you should not have a call-to-action
+  option (such as a button) to trigger the API ... For this use case, redirect the user to the Play Store instead." Mark's
+  card asks and has a button, so "Ja, review" opens the Play Store page and the API is not used: no native change in the
+  Android app.
+- Google, [Ratings, Reviews, and Installs](https://support.google.com/googleplay/android-developer/answer/9898684):
+  "Don't offer rewards or incentives for ratings or reviews", "Prompt users to leave a rating in a clear, non-deceptive
+  way", "Don't use deceptive pop-ups or force users to rate your app."
+- Google, [Families policies](https://support.google.com/googleplay/android-developer/answer/9893335): nothing against
+  asking for a review; "Apps that solely target children must not contain any APIs or SDKs that are not approved for use
+  in primarily child-directed services" (the card adds none) and links out stay behind the gate (as every way out of
+  Bazibo).
+
+**Data.** Nothing is sent or collected: the card is ours and the store page is the store's. Play Data safety, App Store
+App Privacy and `PrivacyInfo.xcprivacy` need no change. If the iOS plugin is added later, Apple's prompt is Apple's own
+(nothing reaches us); check `store/forms.md` again in that PR.
+
+**Try it on acceptance.** https://bazibo-accept.pages.dev › Instellingen › Testversie › **Op slot**, then the tile
+**Volledige versie** › **Voor ouders: volledige versie (€1)** › the gate › **Ik heb al een code**, and a code (a fresh one from
+`bazibo-mint`; the acceptance site counts no devices). "Gelukt!" › **Verder** shows the card with its red mark. It shows
+once per browser: a private window shows it again.
+
 ## Random play (full version)
 
 With the full version, every game except Vier op een rij (which is endless already) gets a
