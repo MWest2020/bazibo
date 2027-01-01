@@ -408,8 +408,8 @@ Dat helpt andere ouders." with "Ja, review" and "Later".
 App Privacy and `PrivacyInfo.xcprivacy` need no change. If the iOS plugin is added later, Apple's prompt is Apple's own
 (nothing reaches us); check `store/forms.md` again in that PR.
 
-**Try it on acceptance.** https://bazibo-accept.pages.dev › Instellingen › Testversie › **Op slot**, then Instellingen ›
-Meer over de volledige versie › Voor ouders › the gate › **Ik heb al een code**, and a code (a fresh one from
+**Try it on acceptance.** https://bazibo-accept.pages.dev › Instellingen › Testversie › **Op slot**, then the tile
+**Volledige versie** › **Voor ouders: volledige versie (€1)** › the gate › **Ik heb al een code**, and a code (a fresh one from
 `bazibo-mint`; the acceptance site counts no devices). "Gelukt!" › **Verder** shows the card with its red mark. It shows
 once per browser: a private window shows it again.
 
