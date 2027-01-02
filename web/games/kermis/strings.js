@@ -1283,7 +1283,7 @@ addStrings({
     'kermis.tier.t2': 'чи збігається слово?',
     'kermis.tier.t3': 'колір літер',
     'kermis.tierLine': 'Вік: {age} · {what}',
-    'kermis.short.t1': '3–5 років',
+    'kermis.short.t1': '3–5 р.',
     'kermis.short.t2': '6–7 років',
     'kermis.short.t3': '8–10 років',
     'kermis.round': 'Раунд {n}',

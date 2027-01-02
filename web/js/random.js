@@ -336,15 +336,15 @@ addStrings({
 // ---- Ukrainian (release flag 'taal-uk'; docs/reference/i18n-uk.md) ----
 addStrings({
   uk: {
-    'random.play': 'Випадково',
+    'random.play': 'Навмання',
     'random.solved': 'Розв’язано: {n}',
     'random.done': 'Готово: {n}',
     'random.ariaDone': 'Випадково, готово: {n}',
-    'random.jump': 'Випадково',
+    'random.jump': 'Навмання',
     'random.full': 'Повна версія',
     'random.aria': 'Випадкова головоломка, розв’язано: {n}',
     'random.lockedAria': 'Випадкові головоломки, повна версія',
-    'random.title': 'Випадкова',
+    'random.title': 'Навмання',
     'random.busy': 'Готую нову головоломку…',
     'random.new': 'Ще одну',
     'random.same': 'Ту саму ще раз',

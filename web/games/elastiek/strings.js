@@ -613,7 +613,7 @@ addStrings({
     'elastiek.copyHead': 'Повтори цю фігуру',
     'elastiek.tier.t1': 'Квадрат і\u00a0трикутник',
     'elastiek.tier.t2': 'Будиночок і\u00a0стрілка',
-    'elastiek.tier.t3': 'Великі фігури й\u00a0віддзеркалення',
+    'elastiek.tier.t3': 'Великі фігури й\u00a0дзеркала',
     'elastiek.age': 'Вік {age}',
     'elastiek.levelOpen': 'Фігура {n}',
     'elastiek.levelStars': 'Фігура {n}, зірки: {stars}',

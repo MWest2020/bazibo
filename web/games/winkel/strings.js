@@ -1077,7 +1077,7 @@ addStrings({
     'winkel.tier.t2': 'до 20 євро, точно й\u00a0якнайменше монет і\u00a0купюр',
     'winkel.tier.t3': 'центи, решта та бюджет',
     'winkel.tierLine': 'Вік {age} · {what}',
-    'winkel.short.t1': 'цілі євро',
+    'winkel.short.t1': 'цілі €',
     'winkel.short.t2': 'до 20 євро',
     'winkel.short.t3': 'центи',
     'winkel.round': 'Раунд {n}',

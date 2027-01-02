@@ -2580,7 +2580,7 @@ addStrings({
     'keuken.tier.t2': 'усі складники, і\u00a0яка це страва?',
     'keuken.tier.t3': 'звідки це, кроки приготування, що зайве?',
     'keuken.tierLine': 'Вік {age} · {what}',
-    'keuken.short.t1': '3–5 років',
+    'keuken.short.t1': '3–5 р.',
     'keuken.short.t2': '6–7 років',
     'keuken.short.t3': '8–10 років',
     'keuken.round': 'Раунд {n}',

@@ -151,6 +151,7 @@ WORDS = {
     "cs": ["nula", "jedna", "dva", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět", "deset", "jedenáct", "dvanáct"],
     "sv": ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv"],
     "tr": ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir", "on iki"],
+    "uk": ["нуль", "один", "два", "три", "чотири", "п’ять", "шість", "сім", "вісім", "дев’ять", "десять", "одинадцять", "дванадцять"],
 }
 # what the page must say, per language (German: only what its smoke parts use, deutsch_*)
 TEXT = {
@@ -160,6 +161,7 @@ TEXT = {
     "cs": {"ask": r"Kolik je (\w+) krát (\w+)\?"},
     "sv": {"ask": r"Vad är (\w+) gånger (\w+)\?"},
     "tr": {"ask": r"(\w+(?: \w+)?) kere (\w+) kaç eder\?"},  # "On iki kere dokuz kaç eder?" (a capital first)
+    "uk": {"ask": r"Скільки буде ([\w’]+) помножити на ([\w’]+)\?"},  # "Скільки буде дев’ять помножити на шість?"
     "nl": {"ok": "Oké", "promise": "Geen reclame. Nooit.", "tile": "Bubbels schieten", "soon": "Komt eraan!",
            "more": "Meer levels", "wrong": "Dat klopt niet", "ask": r"Hoeveel is (\w+) keer (\w+)\?",
            "settings": "Instellingen", "puzzles": "Puzzels", "stars3": "3 van 3", "dogWin": "Super!",

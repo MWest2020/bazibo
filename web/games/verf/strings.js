@@ -1089,7 +1089,7 @@ addStrings({
     'verf.continue': 'Грати далі',
     'verf.menuBtn': 'Меню',
     'verf.title': 'Раунд {n}',
-    'verf.random': 'Випадкові кольори',
+    'verf.random': 'Навмання',
     'verf.studio': 'Вільне змішування',
     'verf.studioSub': 'Змішуй, що хочеш. Кожен колір отримає свою назву.',
     'verf.patterns': 'Візерунки на фарбах',

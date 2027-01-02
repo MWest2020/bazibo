@@ -504,7 +504,7 @@ addStrings({
     'kralen.continue': 'Грати далі',
     'kralen.menuBtn': 'Меню',
     'kralen.title': 'Раунд {n}',
-    'kralen.random': 'Випадково',
+    'kralen.random': 'Навмання',
     'kralen.string': 'Намисто: {beads}.',
     'kralen.gapName': 'вільне місце',
     'kralen.tray': 'Яка намистина має бути на вільному місці?',
