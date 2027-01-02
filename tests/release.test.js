@@ -40,6 +40,7 @@ const APP = Object.freeze({
   'code-andere-apps': 'where a code is and under Over Bazibo, the line that it works in several of our apps (no single app named), and on the website a button to westerweel.work/code/ (js/code-devices-ui.js; docs/reference/one-code-all-apps.md)',
   'sectie-tekenen': 'the home screen: Tekenen as a section of its own after Creatief, the sections as data (js/section-map.js LAYOUTS; Mark, 24 Dec 2026)',
   'secties-v2': 'the home screen: the eleven sections of the sections plan (js/section-map.js LAYOUTS; Mark\'s mail of 24 Dec 2026, 17:03: "Akkoord. Top!")',
+  'sectie-buitenspelen': 'the home screen: Buitenspelen as a section of its own after Actie for outdoor games (js/section-map.js LAYOUTS)',
   'en-us': 'American English on an en-US device: US spelling and words, a.m. and p.m. in Klok kijken, dollars first in Winkeltje (js/en-us.js, docs/reference/en-us.md)',
   'review-vraag': 'the review card once per device after a purchase or a new code opened the full version (js/review-ask.js; docs/reference/full-version.md#the-review-card)',
   voorlezen: 'Voorlezen: a speaker button on how-to cards, play screens and menus, set behind the gate in Settings (js/voorlezen.js, js/voorlezen-ui.js)',

@@ -51,6 +51,8 @@
   --bz-ik-acc: #3f8f4e; --bz-ik-tint: #e3f2e2; --bz-ik-ink: #2a6a37;
   --bz-muziek-acc: #b257b4; --bz-muziek-tint: #f4e4f7; --bz-muziek-ink: #843a87;
   --bz-vrij-acc: #d4526c; --bz-vrij-tint: #fde6e4; --bz-vrij-ink: #a23448;
+  /* Buitenspelen (flag 'sectie-buitenspelen', js/section-map.js): sunlit outdoor meadow green */
+  --bz-buiten-acc: #2e8540; --bz-buiten-tint: #e1f3e5; --bz-buiten-ink: #1e5e2b;
   /* the group of the screen in view; outside a game, the brand */
   --bz-group-acc: var(--bz-brand);
   --bz-group-tint: var(--bz-brand-tint);
@@ -149,6 +151,7 @@
   --bz-ik-acc: #6cbf78; --bz-ik-tint: #18321d; --bz-ik-ink: #a9e2b1;
   --bz-muziek-acc: #cf87d6; --bz-muziek-tint: #351e3b; --bz-muziek-ink: #ebbcf0;
   --bz-vrij-acc: #ee8296; --bz-vrij-tint: #3e1c23; --bz-vrij-ink: #f9b7c2;
+  --bz-buiten-acc: #5fc274; --bz-buiten-tint: #15331d; --bz-buiten-ink: #a2e8b0;
   --bz-shadow: 0 10px 22px rgba(0, 0, 0, 0.4);
   --bz-shadow-s: 0 8px 16px rgba(0, 0, 0, 0.32);
   color-scheme: dark;
@@ -177,6 +180,7 @@
 :root[data-theme="dark"] [data-group="ik"] { --bz-paper-acc: #3f8f4e; --bz-paper-tint: #e3f2e2; --bz-paper-ink: #2a6a37; }
 :root[data-theme="dark"] [data-group="muziek"] { --bz-paper-acc: #b257b4; --bz-paper-tint: #f4e4f7; --bz-paper-ink: #843a87; }
 :root[data-theme="dark"] [data-group="vrij"] { --bz-paper-acc: #d4526c; --bz-paper-tint: #fde6e4; --bz-paper-ink: #a23448; }
+:root[data-theme="dark"] [data-group="buiten"] { --bz-paper-acc: #2e8540; --bz-paper-tint: #e1f3e5; --bz-paper-ink: #1e5e2b; }
 :root[data-theme="dark"] :is(.af-thing, .bw-card.upnext, .btn.dc-fx, .dj-head, .btn.dj-pad, .btn.dj-btn.recording, .btn.dj-fxpad, .rule,
   .doolhof-target, .doolhof-big, .doolhof-slot, .btn.drums-pill, .drums-muted, .drums-bar, .dstep.now,
   .gsq.special .num, .count-pop, .gv-level, .km-ask, .km-chip, .kg-prompt, .kg-linebox, .kg-hop.undo, .kg-option, .kg-pip,
@@ -1146,6 +1150,8 @@ html.groot-breed .tile-sub { font-size: min(calc(0.72rem * var(--art-k, 1)), 10.
 [data-group="ik"] { --bz-group-acc: var(--bz-ik-acc); --bz-group-tint: var(--bz-ik-tint); --bz-group-ink: var(--bz-ik-ink); }
 [data-group="muziek"] { --bz-group-acc: var(--bz-muziek-acc); --bz-group-tint: var(--bz-muziek-tint); --bz-group-ink: var(--bz-muziek-ink); }
 [data-group="vrij"] { --bz-group-acc: var(--bz-vrij-acc); --bz-group-tint: var(--bz-vrij-tint); --bz-group-ink: var(--bz-vrij-ink); }
+/* Buitenspelen (flag 'sectie-buitenspelen', js/section-map.js) */
+[data-group="buiten"] { --bz-group-acc: var(--bz-buiten-acc); --bz-group-tint: var(--bz-buiten-tint); --bz-group-ink: var(--bz-buiten-ink); }
 /* Boekenplank's mark of 'secties-v2' has a lighter violet scrap in the dark look (main.js markOfSection) */
 .group-mark .mark-dark { display: none; }
 :root[data-theme="dark"] .group-mark .mark-light { display: none; }

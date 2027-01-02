@@ -172,6 +172,7 @@
   <link rel="modulepreload" href="games/geluiden/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schenken/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="games/beweeg/meta.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kleurvanger/meta.js" fetchpriority="low">
   <link rel="modulepreload" href="js/groot.js" fetchpriority="low">
   <link rel="modulepreload" href="js/theme.js" fetchpriority="low">
   <link rel="modulepreload" href="js/kerst.js" fetchpriority="low">
@@ -291,6 +292,7 @@
   <link rel="modulepreload" href="games/gevoelens/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/schenken/strings.js" fetchpriority="low">
   <link rel="modulepreload" href="games/beweeg/strings.js" fetchpriority="low">
+  <link rel="modulepreload" href="games/kleurvanger/strings.js" fetchpriority="low">
   <!-- /modulepreload -->
   <!-- the games' own styles: like style.css, print media until main.js makes them the page's (stylesIn) -->
   <link rel="stylesheet" href="games/bubbels/bubbels.css" media="print" data-app-styles>
@@ -363,6 +365,7 @@
   <link rel="stylesheet" href="games/geluiden/geluiden.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/schenken/schenken.css" media="print" data-app-styles>
   <link rel="stylesheet" href="games/beweeg/beweeg.css" media="print" data-app-styles>
+  <link rel="stylesheet" href="games/kleurvanger/kleurvanger.css" media="print" data-app-styles>
 </head>
 <body>
   <div id="splash" aria-hidden="true">
@@ -3055,6 +3058,43 @@
         <div class="bw-controls">
           <button id="bw-play" class="btn bw-play" type="button" aria-pressed="false"></button>
           <button id="bw-next" class="btn bw-next" type="button"></button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Kleurvanger (Buitenspelen): outdoor colour catcher with sunlight-proof full-screen colours and acoustic cues -->
+    <section id="screen-kleurvanger-menu" class="screen" data-i18n-aria="games.kleurvanger" aria-label="Kleurvanger">
+      <header class="bar">
+        <button id="kleurvanger-menu-back" class="btn icon" type="button" data-i18n-aria="common.back" aria-label="Terug">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <h2 data-i18n="kleurvanger.menu">Kleurvanger</h2>
+        <span class="bar-spacer"></span>
+      </header>
+      <div class="levels-scroll with-actions"><div id="kleurvanger-menu" class="menu"></div></div>
+    </section>
+    <section id="screen-kleurvanger" class="screen" data-i18n-aria="games.kleurvanger" aria-label="Kleurvanger">
+      <header class="bar klv-hud">
+        <button id="kleurvanger-back" class="btn icon" type="button" data-i18n-aria="kleurvanger.menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15.5 4.5 8 12l7.5 7.5" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+        <div class="hud-mid">
+          <div id="klv-sub" class="hud-level"></div>
+          <div id="klv-title" class="klv-hud-title"></div>
+        </div>
+        <button id="klv-pause" class="btn icon" type="button" aria-pressed="false" data-i18n-aria="kleurvanger.pause" aria-label="Pauze"></button>
+      </header>
+      <p id="klv-muted" class="klv-muted" hidden><span data-i18n="kleurvanger.muted">Het geluid staat uit.</span> <button id="klv-sound-on" class="btn primary small" type="button" data-i18n="kleurvanger.soundOn">Geluid aan</button></p>
+      <div id="klv-stage">
+        <div id="klv-confetti" aria-hidden="true"></div>
+        <div class="klv-center">
+          <span id="klv-icon" class="klv-icon" aria-hidden="true"></span>
+          <p id="klv-name" class="klv-name"></p>
+          <p id="klv-prompt" class="klv-prompt" aria-live="polite"></p>
+        </div>
+        <div class="klv-foot">
+          <div id="klv-track" class="klv-track" role="img" data-i18n-aria="kleurvanger.progress" aria-label="Voortgang van deze kleur"><div id="klv-fill" class="klv-fill"></div></div>
+          <button id="klv-action" class="btn klv-action" type="button" hidden></button>
         </div>
       </div>
     </section>

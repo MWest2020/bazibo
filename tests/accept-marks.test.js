@@ -61,6 +61,7 @@ const SITES = {
   // the home screen's sections as data (section-map.js) and Volgorde (Mark's chat of 24 Dec 2026)
   'sectie-tekenen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'secties-v2': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
+  'sectie-buitenspelen': ['web/js/main.js', /markTest\(section, flagOfSection\(group\.id\)\)/],
   'ouders-volgorde': ['web/js/sections-ui.js', /markTest\(moves, order\.flag\)/],
   // single games on or off (Mark's mail of 26 Dec 2026): the list's button and the list
   'ouders-spellen': ['web/js/sections-ui.js', /markTest\(btn, games\.flag\)/],

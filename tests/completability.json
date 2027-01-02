@@ -54,6 +54,7 @@
     "speelplek": "free play without a goal: nothing to win or finish; every thing can be moved, put in a holder and taken out again, and every place can be put back as it started (tests/speelplek.test.js)",
     "baghchal": "a board game against a person or the computer; no shipped levels",
     "beweeg": "moving along to music; no goal to reach (folder added by PR #143)",
+    "kleurvanger": "outdoor colour-finding rounds for ages 3-5; every round progresses automatically (or by tap) through its colour calls to the end card, no goal to win or lose (tests/kleurvanger.test.js)",
     "dammen": "a board game against a person or the computer; no shipped levels",
     "disco": "dancing along to a song; no goal to reach",
     "dj": "free play with records and sounds; no goal to reach",

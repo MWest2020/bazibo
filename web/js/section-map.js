@@ -84,8 +84,15 @@ export const LAYOUTS = freeze([
     // vrij
     aankleden: 'vrij', speelplek: 'vrij', tuintje: 'vrij', rusttafel: 'vrij',
     // action
-    blokken: 'action', bubbels: 'action', glijhockey: 'action', flipperkast: 'action', slang: 'action',
+    blokken: 'action', bubbels: 'action', glijhockey: 'action', flipperkast: 'action', slang: 'action', kleurvanger: 'action',
     }),
+  }),
+  // Buitenspelen (release flag 'sectie-buitenspelen', 'test'): a dedicated section after Actie for screen-free outdoor
+  // games driven by big high-contrast colours and acoustic cues from a single bench-rested or parent-held device.
+  freeze({
+    flag: 'sectie-buitenspelen',
+    sections: freeze([freeze({ id: 'buiten', titleKey: 'home.group.buiten', after: 'action', from: freeze(['action']) })]),
+    games: freeze({ kleurvanger: 'buiten' }),
   }),
 ]);
 

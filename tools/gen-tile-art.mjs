@@ -78,6 +78,7 @@ import { tileSvg as geluiden } from '../web/games/geluiden/art.js';
 import { tileSvg as gevoelens } from '../web/games/gevoelens/art.js';
 import { tileSvg as schenken } from '../web/games/schenken/art.js';
 import { tileSvg as beweeg } from '../web/games/beweeg/art.js';
+import { tileSvg as kleurvanger } from '../web/games/kleurvanger/art.js';
 
 /**
  * Every tile's picture, by game id: the markup that goes into its `.tile-art`. Drawn with 'kunst-polish' off: the
@@ -180,6 +181,7 @@ function drawTilePictures() {
     gevoelens: gevoelens(),
     schenken: schenken(),
     beweeg: beweeg(),
+    kleurvanger: kleurvanger(),
   };
 }
 

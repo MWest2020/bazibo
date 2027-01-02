@@ -74,6 +74,7 @@ import { meta as wiebijwie } from '../games/wiebijwie/meta.js';
 import { meta as geluiden } from '../games/geluiden/meta.js';
 import { meta as schenken } from '../games/schenken/meta.js';
 import { meta as beweeg } from '../games/beweeg/meta.js';
+import { meta as kleurvanger } from '../games/kleurvanger/meta.js';
 
 // The sections of the home screen, in order: by audience (Bazibo 2.0, v2-proposal.md, phase 2):
 // Leren first for the teachers, then Puzzels, Bordspellen, Creatief, Actie. A game picks one with
@@ -155,6 +156,7 @@ export const GAMES = [
   { ...glijhockey, status: 'ready' },
   { ...flipperkast, status: 'ready' },
   { ...beweeg, status: 'ready' },
+  { ...kleurvanger, status: 'ready' },
   { ...kleuren, status: 'ready' },
   { ...tekenen, status: 'ready' },
   { ...tekenles, status: 'ready' },

@@ -38,6 +38,7 @@ row in the README's games table.
 - [Glijhockey / Glide Hockey](games/glijhockey.md) (`glijhockey`)
 - [Flipperkast / Pinball](games/flipperkast.md) (`flipperkast`)
 - [Beweegdisco / Move Disco](games/beweeg.md) (`beweeg`)
+- [Kleurvanger / Colour Catcher](games/kleurvanger.md) (`kleurvanger`)
 - [Kleurplaten / Colouring](games/kleuren.md) (`kleuren`)
 - [Tekenen / Drawing](games/tekenen.md) (`tekenen`)
 - [Leren tekenen / Learn to draw](games/tekenles.md) (`tekenles`)
