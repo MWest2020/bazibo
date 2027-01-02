@@ -1,7 +1,7 @@
 // Parental gate: an adult question before buying, restoring or leaving the app. Google's
 // Families policy and Apple's Kids category both ask for one. The sum is written out in words
 // ("zeven keer acht", "seven times eight", "sieben mal acht", "sept fois huit", "siete por ocho", "sedm krát osm",
-// "sju gånger åtta", "yedi kere sekiz"), so a child who cannot read yet cannot even see what is asked, and the
+// "sju gånger åtta", "yedi kere sekiz", "сім помножити на вісім"), so a child who cannot read yet cannot even see what is asked, and the
 // answer is typed, so tapping around never gets through. Every wrong answer brings a new
 // question; after MAX_TRIES wrong answers the gate closes.
 
@@ -15,6 +15,7 @@ const WORDS = {
   cs: ['nula', 'jedna', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět', 'deset', 'jedenáct', 'dvanáct'],
   sv: ['noll', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio', 'tio', 'elva', 'tolv'],
   tr: ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki'],
+  uk: ['нуль', 'один', 'два', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять', 'десять', 'одинадцять', 'дванадцять'],
 };
 const ASK = {
   nl: (a, b) => `Hoeveel is ${a} keer ${b}?`,
@@ -25,6 +26,7 @@ const ASK = {
   cs: (a, b) => `Kolik je ${a} krát ${b}?`,
   sv: (a, b) => `Vad är ${a} gånger ${b}?`,
   tr: (a, b) => `${a.replace(/^./, (c) => c.toLocaleUpperCase('tr-TR'))} kere ${b} kaç eder?`,
+  uk: (a, b) => `Скільки буде ${a} помножити на ${b}?`,
 };
 
 /** A random number in [0, 1), from the crypto source when there is one. */
@@ -55,6 +57,7 @@ const UNITS = {
   cs: ['', 'jedna', 'dva', 'tři', 'čtyři', 'pět', 'šest', 'sedm', 'osm', 'devět'],
   sv: ['', 'ett', 'två', 'tre', 'fyra', 'fem', 'sex', 'sju', 'åtta', 'nio'],
   tr: ['', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz'],
+  uk: ['', 'один', 'два', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять'],
 };
 const TEENS = {
   nl: ['tien', 'elf', 'twaalf', 'dertien', 'veertien', 'vijftien', 'zestien', 'zeventien', 'achttien', 'negentien'],
@@ -65,6 +68,7 @@ const TEENS = {
   cs: ['deset', 'jedenáct', 'dvanáct', 'třináct', 'čtrnáct', 'patnáct', 'šestnáct', 'sedmnáct', 'osmnáct', 'devatenáct'],
   sv: ['tio', 'elva', 'tolv', 'tretton', 'fjorton', 'femton', 'sexton', 'sjutton', 'arton', 'nitton'],
   tr: ['on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz'],
+  uk: ['десять', 'одинадцять', 'дванадцять', 'тринадцять', 'чотирнадцять', 'п’ятнадцять', 'шістнадцять', 'сімнадцять', 'вісімнадцять', 'дев’ятнадцять'],
 };
 const TENS = {
   nl: ['', '', 'twintig', 'dertig', 'veertig', 'vijftig', 'zestig', 'zeventig', 'tachtig', 'negentig'],
@@ -75,10 +79,14 @@ const TENS = {
   cs: ['', '', 'dvacet', 'třicet', 'čtyřicet', 'padesát', 'šedesát', 'sedmdesát', 'osmdesát', 'devadesát'],
   sv: ['', '', 'tjugo', 'trettio', 'fyrtio', 'femtio', 'sextio', 'sjuttio', 'åttio', 'nittio'],
   tr: ['', '', 'yirmi', 'otuz', 'kırk', 'elli', 'altmış', 'yetmiş', 'seksen', 'doksan'],
+  uk: ['', '', 'двадцять', 'тридцять', 'сорок', 'п’ятдесят', 'шістдесят', 'сімдесят', 'вісімдесят', 'дев’яносто'],
 };
 // Czech hundreds and the word for thousand after 1, 2-4 and 5-9 (sto, dvě stě, tři sta, pět set; tisíc, dva tisíce, pět tisíc)
 const CS_HUNDREDS = ['', 'sto', 'dvě stě', 'tři sta', 'čtyři sta', 'pět set', 'šest set', 'sedm set', 'osm set', 'devět set'];
 const csThousands = (n) => (n === 1 ? 'tisíc' : `${UNITS.cs[n]} ${n <= 4 ? 'tisíce' : 'tisíc'}`);
+// Ukrainian hundreds, and thousand after 1, 2-4 and 5-9 with the feminine одна, дві (тисяча, дві тисячі, п’ять тисяч)
+const UK_HUNDREDS = ['', 'сто', 'двісті', 'триста', 'чотириста', 'п’ятсот', 'шістсот', 'сімсот', 'вісімсот', 'дев’ятсот'];
+const ukThousands = (n) => (n === 1 ? 'тисяча' : n === 2 ? 'дві тисячі' : `${UNITS.uk[n]} ${n <= 4 ? 'тисячі' : 'тисяч'}`);
 // Spanish writes 21..29 as one word
 const ES_VEINTI = ['veinte', 'veintiuno', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve'];
 const ES_HUNDREDS = ['', 'ciento', 'doscientos', 'trescientos', 'cuatrocientos', 'quinientos', 'seiscientos', 'setecientos', 'ochocientos', 'novecientos'];
@@ -94,7 +102,7 @@ function under100(n, l) {
   if (l === 'en') return `${TENS.en[t]}-${UNITS.en[u]}`;
   if (l === 'de') return `${UNITS.de[u]}und${TENS.de[t]}`;
   if (l === 'es') return t === 2 ? ES_VEINTI[u] : `${TENS.es[t]} y ${UNITS.es[u]}`; // veintitrés, cincuenta y siete
-  if (l === 'cs' || l === 'tr') return `${TENS[l][t]} ${UNITS[l][u]}`; // padesát sedm, elli yedi
+  if (l === 'cs' || l === 'tr' || l === 'uk') return `${TENS[l][t]} ${UNITS[l][u]}`; // padesát sedm, elli yedi
   if (l === 'sv') return `${TENS.sv[t]}${UNITS.sv[u]}`; // femtiosju
   return `${UNITS.nl[u]}${UNITS.nl[u].endsWith('e') ? 'ën' : 'en'}${TENS.nl[t]}`; // tweeëntwintig, drieëntwintig
 }
@@ -138,6 +146,7 @@ export function numberWords(n, lang = 'nl') {
     return parts.join(' ');
   }
   if (l === 'cs') return [csThousands(th), CS_HUNDREDS[h], rest ? under100(rest, 'cs') : ''].filter(Boolean).join(' '); // osm tisíc čtyři sta padesát sedm
+  if (l === 'uk') return [ukThousands(th), UK_HUNDREDS[h], rest ? under100(rest, 'uk') : ''].filter(Boolean).join(' '); // вісім тисяч чотириста п’ятдесят сім
   if (l === 'tr') return [th === 1 ? 'bin' : `${UNITS.tr[th]} bin`, h ? (h === 1 ? 'yüz' : `${UNITS.tr[h]} yüz`) : '', rest ? under100(rest, 'tr') : ''].filter(Boolean).join(' '); // sekiz bin dört yüz elli yedi
   if (l === 'sv') { // åttatusen fyrahundrafemtiosju (one word for each group, a space after tusen, as Språkrådet allows)
     const tail = `${h ? `${UNITS.sv[h]}hundra` : ''}${rest ? under100(rest, 'sv') : ''}`;
@@ -159,6 +168,7 @@ const ASK_NUMBER = {
   cs: (w) => `Které číslo to je: ${w}?`,
   sv: (w) => `Vilket tal är det här: ${w}?`,
   tr: (w) => `Bu hangi sayı: ${w}?`,
+  uk: (w) => `Яке це число: ${w}?`,
 };
 
 /** A number 2000..9999 with no zero digit (every part of it is said), written out in words. */

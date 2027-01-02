@@ -254,8 +254,8 @@ test("Volgorde says 'Mijn spelletjes blijft altijd bovenaan' only while Mijn spe
   const i18n = readFileSync(new URL('../web/js/i18n.js', import.meta.url), 'utf8');
   const texts = [...i18n.matchAll(/'sections\.order\.text': '([^']*)'/g)].map((m) => m[1]);
   const mines = [...i18n.matchAll(/'sections\.order\.mine': '([^']*)'/g)].map((m) => m[1]);
-  assert.equal(texts.length, 8);
-  assert.equal(mines.length, 8);
+  assert.equal(texts.length, 9);
+  assert.equal(mines.length, 9);
   for (const t of texts) assert.doesNotMatch(t, /Mijn spelletjes|My games|Meine Spiele|Mes jeux|Mis juegos|Moje hry|Mina spel|Oyunlarım/, t);
   void STRINGS;
 });

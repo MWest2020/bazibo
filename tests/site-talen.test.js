@@ -84,3 +84,29 @@ test('Czech, Swedish and Turkish: no page while false; eight languages when on; 
   const plain = siteFiles({ flags: { ...RELEASE, 'taal-cs': 'test' } });
   assert.equal(plain['cs/index.html'], undefined);
 });
+
+// Ukrainian (docs/reference/i18n-uk.md): false in release.js (Mark, chat of 2 Jan 2027), so on no page for players or on
+// accept; the separate preview's copy (tools/stage-accept.sh --preview: 'test' with --accept) has its language page.
+test('Ukrainian: no page while false; nine languages when on; the preview copy has /uk/', () => {
+  const off = siteFiles({ flags: RELEASE });
+  assert.equal(RELEASE['taal-uk'], false);
+  assert.equal(off['uk/index.html'], undefined);
+  assert.doesNotMatch(off['llms.txt'], /Ukrainian|Українська/);
+  assert.doesNotMatch(off[NL], /Oekraïens/);
+  const f = siteFiles({ flags: { ...RELEASE, 'taal-uk': true } });
+  assert.match(f[NL], /<strong>Negen talen\.<\/strong> Nederlands, Engels, Duits, Frans, Spaans, Tsjechisch, Zweeds, Turks en Oekraïens \(in het Frans, Spaans, Tsjechisch, Zweeds, Turks en Oekraïens nog zonder de woordspellen\)\./);
+  assert.match(f[EN], /<strong>Nine languages\.<\/strong> Dutch, English, German, French, Spanish, Czech, Swedish, Turkish and Ukrainian /);
+  assert.deepEqual(inLanguage(f['nl/spellen/kralenketting/index.html']), ['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr', 'uk']);
+  const uk = f['uk/index.html'];
+  assert.match(uk, /<html lang="uk">/);
+  assert.match(uk, /href="\?lang=uk"|href="\.\.\/\?lang=uk"/);
+  assert.match(uk, /<strong>Мови: 9\.<\/strong> Нідерландська, англійська, німецька, французька, іспанська, чеська, шведська, турецька і українська/);
+  assert.match(uk, /<strong>1\u00a0€ за все\.<\/strong>/);
+  assert.match(uk, /og:locale" content="uk_UA"/);
+  assert.doesNotMatch(uk, /[ыэёъ]/u);
+  assert.match(f['cs/index.html'], /<strong>Jazyky: 9\.<\/strong>/);
+  // the preview's copy: 'test' counts there (and only there)
+  const preview = siteFiles({ accept: true, flags: { ...RELEASE, 'taal-uk': 'test' } });
+  assert.ok(preview['uk/index.html']);
+  assert.equal(siteFiles({ flags: { ...RELEASE, 'taal-uk': 'test' } })['uk/index.html'], undefined);
+});

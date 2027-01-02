@@ -84,7 +84,7 @@ export function createTuintje(shell) {
   const nameOf = (id) => (isOwnId(id) ? t('tuintje.ownFlower', { n: OWN_IDS.indexOf(id) + 1 }) : t(`tuintje.item.${id}`));
   const theOf = (id) => (isOwnId(id) ? t('tuintje.ownThe', { n: OWN_IDS.indexOf(id) + 1 }) : t(`tuintje.the.${id}`));
   // Czech, Swedish and Turkish capitalise with their own locale (Turkish i -> İ); the others as before
-  const CAP_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+  const CAP_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR', uk: 'uk-UA' };
   const cap = (s) => {
     const locale = CAP_LOCALE[getLang()];
     return locale ? s.charAt(0).toLocaleUpperCase(locale) + s.slice(1) : s.charAt(0).toUpperCase() + s.slice(1);

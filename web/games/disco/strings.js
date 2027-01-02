@@ -233,3 +233,34 @@ addStrings({
     'disco.lockedLead': 'Küp Dansı ve Disko Topu ücretsiz, dans etmek de her zaman serbest. Yıldızcıklar ve Küçük Robot tam sürümde.',
   },
 });
+
+// ---- Ukrainian (release flag 'taal-uk'; docs/reference/i18n-uk.md) ----
+addStrings({
+  uk: {
+    'games.disco': 'Диско',
+    'disco.floor': 'Танцмайданчик. Торкнися танцюриста — і\u00a0він затанцює.',
+    'disco.moves': 'Рухи',
+    'disco.songs': 'Пісеньки',
+    'disco.song.blokjes': 'Танець кубиків',
+    'disco.song.discobal': 'Дискокуля',
+    'disco.song.sterretjes': 'Зірочки',
+    'disco.song.robotje': 'Роботик',
+    'disco.songLocked': '{song}, повна версія',
+    'disco.move.jump': 'Стрибати',
+    'disco.move.spin': 'Крутитися',
+    'disco.move.arms': 'Руки вгору',
+    'disco.move.wiggle': 'Погойдуватися',
+    'disco.dancer.blokje': 'Кубик',
+    'disco.dancer.bol': 'Кулька',
+    'disco.dancer.punt': 'Трикутничок',
+    'disco.dancerAria': '{name}: торкнися, і\u00a0{name} танцює',
+    'disco.lights': 'Інші вогники',
+    'disco.confetti': 'Конфеті',
+    'disco.play': 'Увімкнути музику',
+    'disco.stop': 'Вимкнути музику',
+    'disco.quiet': 'Вибери пісеньку',
+    'disco.muted': 'Звук вимкнено.',
+    'disco.soundOn': 'Увімкнути звук',
+    'disco.lockedLead': '«Танець кубиків» і\u00a0«Дискокуля» — безкоштовно, а\u00a0танцювати можна завжди. «Зірочки» і\u00a0«Роботик» є в\u00a0повній версії.',
+  },
+});

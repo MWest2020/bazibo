@@ -70,6 +70,7 @@ test('kind words only: nothing hunted, eaten, hurt or dying, no "fout", no press
     cs: /(?<!\p{L})(kořist\p{L}*|loví|lovit|zabíj\p{L}*|zabi\p{L}*|umír\p{L}*|umře|mrtv\p{L}*|smrt\p{L}*|bolest\p{L}*|špatně|žere (?:jiná|zvířata|myši|hmyz))(?!\p{L})/iu,
     sv: /(?<!\p{L})(byte|jagar|jaga|dödar|dör|död|döda|smärta|fel|äter (?:andra|djur|möss|insekter))(?!\p{L})/iu,
     tr: /(?<!\p{L})(av|avlar|avlanır|avcı\p{L}*|öldür\p{L}*|ölür|ölü|ölüm\p{L}*|acı|acıtır|yanlış|(?:başka hayvanları|fareleri|böcekleri) yer)(?!\p{L})/iu,
+    uk: /(?<![\p{L}’])(здобич\p{L}*|полює|полюють|полювання|полювати|вбива\p{L}*|убива\p{L}*|помира\p{L}*|помер\p{L}*|мертв\p{L}*|смерт\p{L}*|біль|болить|неправильно|їсть (?:інших|тварин|мишей|комах))(?![\p{L}’])/iu,
   };
   for (const lang of LANGS) {
     setLang(lang);

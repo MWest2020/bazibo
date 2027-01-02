@@ -44,9 +44,11 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   Turks zijn gevraagd. Kun je die op aparte preview-url maken? Laat ik die proeflezen."): `'taal-cs'`, `'taal-sv'` and
   `'taal-tr'`, the app in Czech, Swedish and Turkish, one flag per language, the word games hidden
   ([Čeština, Svenska, Türkçe](i18n-cs-sv-tr.md)). The separate preview stays as a mechanism: the flags listed in
-  `tools/preview-flags.txt` (empty now) are written as `'test'` only into the copy `tools/stage-accept.sh --preview` stages,
+  `tools/preview-flags.txt` (now `'taal-uk'`, below) are written as `'test'` only into the copy `tools/stage-accept.sh --preview` stages,
   which ci.yml's `accept` job deploys after every merge to the Pages branch `preview` (so they carry their red marks there).
   To show one on accept too, set it to `'test'` and take it off the list; for players, `true` on Mark's "live".
+  `false`, on only in the separate preview (Mark, chat of 2 Jan 2027: "kun je cortibo en bazibo oekraiens als taal
+  toevoegen?"): `'taal-uk'`, the app in Ukrainian, the word games hidden ([Українська](i18n-uk.md)); going live needs his word.
   On since his "Als je deze verwerkt, mag het door" (8 Dec 2026, #255): the games `gevoelens` and `planeten`.
   On since his "Kermis en kaart ook live" (8 Dec 2026): Kleurenkermis's `'kermis-eigen'` (two players, each their own question) and `'kermis-meer'`
   (more things and words), Mark's mail of 7 Dec 2026 (smoke part `kermis_eigen`), and Kaartpuzzel's `'kaart-nl'` (the Netherlands

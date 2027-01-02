@@ -205,7 +205,7 @@ test('nl, en, de, fr and es say every minute of the day byte for byte as before'
 
 test('a phrase starts with a capital by the language’s own rules (Turkish i is İ), the others as before', () => {
   const src = readFileSync(new URL('../web/games/klok/klok.js', import.meta.url), 'utf8');
-  assert.match(src, /const CAPITAL_LOCALE = \{ cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' \};/);
+  assert.match(src, /const CAPITAL_LOCALE = \{ cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR'(, uk: 'uk-UA')? \};/);
   assert.match(src, /s\[0\]\.toLocaleUpperCase\(locale\) \+ s\.slice\(1\)/);
   assert.match(src, /return s \? s\[0\]\.toUpperCase\(\) \+ s\.slice\(1\) : s;/);
   assert.equal('i'.toLocaleUpperCase('tr-TR'), 'İ');

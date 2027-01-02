@@ -66,7 +66,7 @@ export function createWeetjes(shell) {
 
   const name = (id) => t(`weetjes.c.${id}.name`);
   // Czech, Swedish and Turkish by their own rules (Turkish i → İ: inek → İnek); the others exactly as before
-  const UPPER = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+  const UPPER = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR', uk: 'uk-UA' };
   const cap = (s) => (s ? s[0].toLocaleUpperCase(UPPER[getLang()]) + s.slice(1) : s);
 
   // ---------- the menu ----------

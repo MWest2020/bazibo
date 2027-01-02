@@ -259,10 +259,10 @@ test('the word games wait for Czech, Swedish and Turkish words: no tile, no word
 });
 
 test('the website price and Voorlezen in Czech, Swedish and Turkish', () => {
-  assert.match(read('web/js/main.js'), /\['de', 'fr', 'es', 'cs', 'sv', 'tr'\]\.includes\(getLang\(\)\) \? WEB_PRICE\.replace\(\/\^€\\s\?\(\[\\d\.,\]\+\)\$\/, '\$1\\u00a0€'\)/);
+  assert.match(read('web/js/main.js'), /\['de', 'fr', 'es', 'cs', 'sv', 'tr', 'uk'\]\.includes\(getLang\(\)\) \? WEB_PRICE\.replace\(\/\^€\\s\?\(\[\\d\.,\]\+\)\$\/, '\$1\\u00a0€'\)/);
   assert.equal(speechLang('cs'), 'cs-CZ');
   assert.equal(speechLang('sv'), 'sv-SE');
   assert.equal(speechLang('tr'), 'tr-TR');
   // a transferred choice of language is kept as it is (pickLang decides whether it counts)
-  assert.match(read('web/js/transfer.js'), /\['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr'\]\.includes\(s\.lang\)/);
+  assert.match(read('web/js/transfer.js'), /\['nl', 'en', 'de', 'fr', 'es', 'cs', 'sv', 'tr', 'uk'\]\.includes\(s\.lang\)/);
 });

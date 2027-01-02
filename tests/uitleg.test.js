@@ -87,6 +87,7 @@ test('kind and neutral words: nothing about illness, hurting or dying; food neve
     cs: /(?<!\p{L})(mrtv\p{L}*|umír\p{L}*|bolest\p{L}*|nemoc\p{L}*|špatně|zdrav\p{L}*|nezdrav\p{L}*|chutn\p{L}*|buňk\p{L}*)(?!\p{L})/iu,
     sv: /(?<!\p{L})(död|dör|smärta|sjuk\p{L}*|fel|nyttig\p{L}*|onyttig\p{L}*|god|gott|celler?)(?!\p{L})/iu,
     tr: /(?<!\p{L})(ölü|ölür|ölüm\p{L}*|acı|hasta\p{L}*|yanlış|sağlıklı|sağlıksız|lezzetli|hücre\p{L}*)(?!\p{L})/iu,
+    uk: /(?<![\p{L}’])(мертв\p{L}*|помира\p{L}*|помер\p{L}*|смерт\p{L}*|біль|болить|хвор\p{L}*|неправильно|корисн\p{L}*|шкідлив\p{L}*|смачн\p{L}*|несмачн\p{L}*|здоров\p{L}*|клітин\p{L}*)(?![\p{L}’])/iu,
   };
   for (const lang of LANGS) {
     setLang(lang);

@@ -49,7 +49,9 @@ Moved here from AGENTS.md on 10 Dec 2026 (AGENTS.md keeps the hard rules short a
   end of each strings file, shown only while `'taal-fr'` / `'taal-es'` is on, always "tu" / "tú", [Français and Español](i18n-fr-es.md),
   `tests/i18n-fr-es.test.js`); Czech, Swedish and Turkish likewise (the `cs`/`sv`/`tr` block, shown only while `'taal-cs'` /
   `'taal-sv'` / `'taal-tr'` is on, live since 24 Dec 2026, always "ty" / "du" / "sen",
-  [Čeština, Svenska, Türkçe](i18n-cs-sv-tr.md), `tests/i18n-cs-sv-tr.test.js`); `npm test` fails on a missing key.
+  [Čeština, Svenska, Türkçe](i18n-cs-sv-tr.md), `tests/i18n-cs-sv-tr.test.js`); Ukrainian likewise (the `uk` block, shown only
+  while `'taal-uk'` is on, false and on the separate preview only since 2 Jan 2027, always "ти", never Russian,
+  [Українська](i18n-uk.md), `tests/i18n-uk.test.js`); `npm test` fails on a missing key.
   The word games (Letters, Woordzoeker, Zweedse puzzel, Slangetje's letter levels, Egeltje's word
   rounds) have no German words yet and are hidden while the app speaks German (`hiddenForLang` in
   `web/js/games.js`). Short and

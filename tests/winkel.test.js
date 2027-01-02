@@ -105,7 +105,7 @@ test('money in German: the sign after the number, with a decimal comma (2,50 €
 });
 
 test('money in Czech, Swedish and Turkish: the sign after the number, with a decimal comma (2,50 €, 3 €, 2,50 $)', () => {
-  for (const lang of ['cs', 'sv', 'tr']) {
+  for (const lang of ['cs', 'sv', 'tr', 'uk']) {
     assert.equal(money(250, lang), '2,50\u00a0€', lang);
     assert.equal(money(300, lang), '3\u00a0€', lang);
     assert.equal(money(300, lang, { decimals: true }), '3,00\u00a0€', lang);

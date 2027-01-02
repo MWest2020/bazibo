@@ -52,6 +52,10 @@ export const RELEASE = Object.freeze({
   'taal-cs': true, // Čeština: the app in Czech, the word games hidden; live on Mark's "czech bedoelde ik" (chat, 24 Dec 2026)
   'taal-sv': true, // Svenska: the app in Swedish, the word games hidden; live on Mark's "turks, zweeds en fins mogen door" (chat, 24 Dec 2026)
   'taal-tr': true, // Türkçe: the app in Turkish, the word games hidden; live on Mark's "turks, zweeds en fins mogen door" (chat, 24 Dec 2026)
+  // Українська (Mark, chat of 2 Jan 2027: "kun je cortibo en bazibo oekraiens als taal toevoegen?"; docs/reference/i18n-uk.md):
+  // on the separate preview only (tools/preview-flags.txt). Off: no Українська in Settings, a Ukrainian device gets the old
+  // fallback, a saved 'uk' is ignored, ?lang=uk does nothing, no /uk/ page on the website. Live only on Mark's word.
+  'taal-uk': false, // Українська: the app in Ukrainian, the word games hidden
   'kaart-nl': true, // Kaartpuzzel: the Netherlands for every Dutch-speaking child, 3-5 with pictures, a fact per province (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-eigen': true, // Kleurenkermis with two players: each their own question (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
   'kermis-meer': true, // Kleurenkermis: more things and words, other things every play (Mark's mail, 7 Dec 2026); live on Mark's "Kermis en kaart ook live" (8 Dec 2026)
