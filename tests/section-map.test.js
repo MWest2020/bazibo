@@ -86,9 +86,10 @@ test('every layout: a known flag in RELEASE, one line each (killable), sections 
   }
   assert.equal(flagOfSection('creative', off), null);
   assert.equal(flagOfSection('tekenen', off), 'sectie-tekenen', 'not on: the first layout that has it');
-  assert.deepEqual(ALL_SECTION_IDS, [...GROUPS.map((g) => g.id), 'tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'muziek', 'vrij']);
+  assert.deepEqual(ALL_SECTION_IDS, [...GROUPS.map((g) => g.id), 'tekenen', 'rekenen', 'taal', 'wereld', 'ik', 'muziek', 'vrij', 'buiten']);
   assert.equal(RELEASE['sectie-tekenen'], 'test', "'test' until Mark says live");
   assert.equal(RELEASE['secties-v2'], true, 'live since Mark\'s mail of 25 Dec 2026, 10:31 CET: "Top. Mag live"');
+  assert.ok(RELEASE['sectie-buitenspelen'] === 'test' || RELEASE['sectie-buitenspelen'] === false, "'test' until Mark says live");
 });
 
 test('the first start with Tekenen: a parent who had switched Creatief off finds Tekenen off too, once', () => {
@@ -418,4 +419,19 @@ test("review before live: with 'secties-v2' off, games of a section a parent swi
   assert.deepEqual(storeHidden(['ik', 'board'], off, LAYOUTS, ['ik']), ['ik', 'board']);
   // the flag on again: the stored choice is as it was (Dit ben ik off)
   assert.deepEqual(effectiveHidden(['ik'], v2on), ['ik']);
+});
+
+test("'sectie-buitenspelen' on: Buitenspelen after Actie with Kleurvanger, alongside secties-v2 or alone", () => {
+  const withV2 = only('secties-v2', 'sectie-buitenspelen');
+  assert.deepEqual(sectionsFor(withV2).map((g) => g.id), [...DEFAULT_V2, 'buiten']);
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'kleurvanger'), withV2), 'buiten');
+  assert.equal(flagOfSection('buiten', withV2), 'sectie-buitenspelen');
+  const alone = only('sectie-buitenspelen');
+  assert.deepEqual(sectionsFor(alone).map((g) => g.id), ['learning', 'books', 'puzzles', 'board', 'creative', 'action', 'buiten']);
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'kleurvanger'), alone), 'buiten');
+  // flag off: Kleurvanger falls back cleanly to action
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'kleurvanger'), v2), 'action');
+  assert.equal(groupOf(GAMES.find((g) => g.id === 'kleurvanger'), off), 'action');
+  // migration: Actie switched off before Buitenspelen starts Buitenspelen off too
+  assert.deepEqual(migrateSections({ hidden: ['action'], met: [] }, alone).hidden, ['action', 'buiten']);
 });

@@ -262,6 +262,7 @@ solving (primary first); `-` with the reason when the game trains no EF.
 | [Glijhockey](../games/glijhockey.md) | Action | live | - | Hand-eye coordination | Playing together | - (motor) |
 | [Flipperkast](../games/flipperkast.md) | Action | live | 3-10 | Hand-eye coordination | Cause and effect | - (motor) |
 | [Beweegdisco](../games/beweeg.md) | Action | live | 3-10 | Gross motor skills | Inhibitory control | IC |
+| [Kleurvanger](../games/kleurvanger.md) | Action | test | 3-5 | Gross motor skills | Colour recognition | - (motor) |
 
 ### In numbers
 

@@ -155,3 +155,21 @@ test("'secties-v2': the new sections' colours are design.json's in both looks, w
   assert.deepEqual([design.tekenen.light.acc, design.tekenen.dark.acc], [t['creative-acc'], dark['creative-acc']]);
   assert.match(css, /\[data-group="rekenen"\] \{ --bz-group-acc: var\(--bz-learning-acc\);/);
 });
+
+test("Buitenspelen (flag 'sectie-buitenspelen'): colours keep contrast in light and dark, and BUITEN_MARK keeps the drawing rules", () => {
+  const css = read('web/css/style.css');
+  const t = tokens();
+  const darkRoot = css.slice(css.indexOf(':root[data-theme="dark"] {'), css.indexOf('\n}', css.indexOf(':root[data-theme="dark"] {')));
+  const dark = Object.fromEntries([...darkRoot.matchAll(/--bz-([\w-]+):\s*(#[0-9a-fA-F]{6})\b/g)].map(([, n, v]) => [n, v.toLowerCase()]));
+  for (const bg of ['#ffffff', t.base]) assert.ok(ratio(t['buiten-acc'], bg) >= 3, `buiten light acc on ${bg}`);
+  assert.ok(ratio(t['buiten-ink'], t['buiten-tint']) >= 4.5, 'buiten light ink on tint');
+  assert.ok(ratio(dark['buiten-acc'], dark.base) >= 3, 'buiten dark acc on base');
+  assert.ok(ratio(dark['buiten-ink'], dark['buiten-tint']) >= 4.5, 'buiten dark ink on tint');
+  assert.match(css, /\[data-group="buiten"\] \{ --bz-group-acc: var\(--bz-buiten-acc\); --bz-group-tint: var\(--bz-buiten-tint\); --bz-group-ink: var\(--bz-buiten-ink\); \}/);
+  const main = read('web/js/main.js');
+  const m = /const BUITEN_MARK = ([\s\S]*?);\n/.exec(main);
+  assert.ok(m, 'BUITEN_MARK in main.js');
+  const svg = [...m[1].matchAll(/'([^']*)'/g)].map((x) => x[1]).join('');
+  assert.match(svg, /^<svg [^>]*aria-hidden="true"/);
+  assert.doesNotMatch(svg, /\sid=|url\(#|style=|<use|href=|<text/);
+});

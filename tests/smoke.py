@@ -10372,6 +10372,207 @@ def xylofoon_layouts(browser, base, problems):
     page.screenshot(path=str(SHOTS / "xylofoon-dark-390x844.png"))
     vm_axe(page, "xylofoon-dark", problems)
     bz_done("xylofoon dark", page, errors, foreign, problems)
+
+
+# ---------- Kleurvanger (Buitenspelen; flags 'kleurvanger' and 'sectie-buitenspelen', 'test'; docs/games/kleurvanger.md) ----------
+
+KLV_ON = {"kleurvanger": True, "sectie-buitenspelen": True}
+
+
+def klv_state(page):
+    return page.evaluate("window.__bubbels.kleurvanger.state()")
+
+
+def klv_page(browser, base, w=390, h=844, lang="nl", owned=False, touch=True, extra=None):
+    ctx = browser.new_context(locale={"nl": "nl-NL", "en": "en-GB", "de": "de-DE"}.get(lang, "nl-NL"), viewport={"width": w, "height": h},
+                              device_scale_factor=2, is_mobile=touch, has_touch=touch)
+    if owned:
+        ctx.add_init_script(OWNED_APP)
+    ctx.add_init_script(release_on({**KLV_ON, **(extra or {})}))
+    ctx.add_init_script(COUNT_OSC)
+    ctx.add_init_script("document.addEventListener('securitypolicyviolation', (e) => (window.__csp = window.__csp || []).push(`${e.violatedDirective} ${e.blockedURI}`))")
+    page = ctx.new_page()
+    errors, foreign = [], []
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on("console", lambda m: m.type == "error" and errors.append(m.text))
+    page.on("request", lambda r: not r.url.startswith(base) and not r.url.startswith("data:") and foreign.append(r.url))
+    start_page(page, base + "/index.html?test", "kleurvanger")
+    return ctx, page, errors, foreign
+
+
+def kleurvanger_hidden(browser, base, problems):
+    """Kleurvanger and the Buitenspelen section while their release flags are off ('test' in release.js), at 390x844:
+    no tile, no Buitenspelen section, no way in by #kleurvanger or ?game=kleurvanger, and without ?test the smoke flags do nothing."""
+    label = "kleurvanger hidden"
+    off = flag_off("kleurvanger")
+    for url in ("/index.html?test", "/index.html#kleurvanger", "/index.html?game=kleurvanger#kleurvanger-menu", "/index.html?test#kleurvanger"):
+        if not off and "test" not in url:
+            continue
+        ctx = browser.new_context(locale="nl-NL", viewport={"width": 390, "height": 844}, device_scale_factor=2, is_mobile=True, has_touch=True)
+        if not off:
+            ctx.add_init_script(release_on({"kleurvanger": False, "sectie-buitenspelen": False}))
+        elif "test" not in url:
+            ctx.add_init_script(release_on(KLV_ON))
+        page = ctx.new_page()
+        errors = []
+        page.on("pageerror", lambda e: errors.append(str(e)))
+        page.goto(base + url)
+        page.wait_for_selector("html[data-ready='1']", state="attached")
+        page.wait_for_timeout(150)
+        if page.locator("[data-game='kleurvanger']").count():
+            problems.append(f"{label} {url}: a Kleurvanger tile is shown")
+        if page.locator(".tile-group[data-group='buiten']").count():
+            problems.append(f"{label} {url}: the Buitenspelen section is shown")
+        if where(page) != ["home", False]:
+            problems.append(f"{label} {url}: landed on {where(page)}")
+        if errors:
+            problems.append(f"{label} {url}: page errors {errors[:3]}")
+        ctx.close()
+
+
+def kleurvanger_flow(browser, base, problems):
+    """Kleurvanger at 390x844 with real touch under the real CSP: Buitenspelen section on the home screen, menu with
+    parent reassurance, sound check, colour toggles (min 2), locked long round in the fold offering only OK, full round
+    through how-to card, find, rest, pause/resume and end card, axe-core on every screen, zero network/CSP/page errors."""
+    label = "kleurvanger"
+    ctx, page, errors, foreign = klv_page(browser, base)
+    # Home screen: Buitenspelen section with Kleurvanger tile
+    sec_name = page.inner_text("#group-buiten").strip()
+    if sec_name != "Buitenspelen":
+        problems.append(f"{label}: section heading is {sec_name!r}, expected 'Buitenspelen'")
+    page.locator("#tile-kleurvanger").scroll_into_view_if_needed()
+    page.screenshot(path=str(SHOTS / "kleurvanger-home-390x844.png"))
+    page.locator("#tile-kleurvanger").tap()
+    page.wait_for_timeout(120)
+    if where(page) != ["kleurvanger-menu", False]:
+        problems.append(f"{label}: tile opened {where(page)}")
+    # Parent reassurance & sound check
+    if "Voor ouders" not in page.inner_text("#kleurvanger-menu"):
+        problems.append(f"{label}: parent reassurance line missing from menu")
+    osc_before = page.evaluate("window.__osc")
+    page.locator("#kleurvanger-sound-test").tap()
+    page.wait_for_timeout(120)
+    if page.evaluate("window.__osc") <= osc_before:
+        problems.append(f"{label}: sound check did not start Web Audio oscillators")
+    page.screenshot(path=str(SHOTS / "kleurvanger-menu-390x844.png"), full_page=True)
+    vm_axe(page, "kleurvanger-menu", problems)
+    # Locked choice in the Volledige versie fold offers only OK on the web
+    bz_locked_offers_ok(page, "#kleurvanger-menu .klv-length[data-length='long']", "kleurvanger-menu", label, problems)
+    # Colour toggle: turning off 2 leaves 2; trying to turn off a 3rd keeps 2 and shows minColours notice
+    page.locator("#kleurvanger-menu .klv-colour[data-colour='rood']").tap()
+    page.locator("#kleurvanger-menu .klv-colour[data-colour='blauw']").tap()
+    page.locator("#kleurvanger-menu .klv-colour[data-colour='geel']").tap()
+    page.wait_for_timeout(80)
+    pressed = page.evaluate("[...document.querySelectorAll('#kleurvanger-menu .klv-colour[aria-pressed=\"true\"]')].map((b) => b.dataset.colour)")
+    if pressed != ["groen", "geel"]:
+        problems.append(f"{label}: expected 2 minimum colours ['groen','geel'], got {pressed}")
+    # Turn red and blue back on and pick Short (5 colours)
+    page.locator("#kleurvanger-menu .klv-colour[data-colour='blauw']").tap()
+    page.locator("#kleurvanger-menu .klv-colour[data-colour='rood']").tap()
+    page.locator("#kleurvanger-menu .klv-length[data-length='short']").tap()
+    page.locator("#kleurvanger-go").tap()
+    page.wait_for_timeout(120)
+    if where(page) != ["kleurvanger", True] or page.inner_text("#ov-title") != "Kleurvanger":
+        problems.append(f"{label}: how-to card did not open: {where(page)}")
+    page.screenshot(path=str(SHOTS / "kleurvanger-how-390x844.png"))
+    vm_axe(page, "kleurvanger-how", problems)
+    page.locator("#ov-buttons button").first.tap()
+    page.wait_for_timeout(120)
+    # Ready -> advance to first colour ('find')
+    page.evaluate("window.__bubbels.kleurvanger.advance()")
+    page.wait_for_timeout(120)
+    st = klv_state(page)
+    if st["phase"] != "find" or st["total"] != 5 or st["colour"] not in ("groen", "geel", "blauw", "rood"):
+        problems.append(f"{label}: unexpected find state {st}")
+    btn_box = page.locator("#klv-action").bounding_box()
+    if not btn_box or btn_box["height"] < 76:
+        problems.append(f"{label}: #klv-action too small: {btn_box}")
+    if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+        problems.append(f"{label}: horizontal overflow on find screen")
+    page.screenshot(path=str(SHOTS / "kleurvanger-find-390x844.png"))
+    vm_axe(page, "kleurvanger-find", problems)
+    # Pause and resume
+    page.locator("#klv-pause").tap()
+    page.wait_for_timeout(80)
+    if not klv_state(page)["paused"]:
+        problems.append(f"{label}: pause button did not pause")
+    page.locator("#klv-action").tap()
+    page.wait_for_timeout(80)
+    if klv_state(page)["paused"]:
+        problems.append(f"{label}: continue button did not resume")
+    # Tap giant bottom button through find -> rest -> find ... -> done
+    page.locator("#klv-action").tap()
+    page.wait_for_timeout(100)
+    if klv_state(page)["phase"] != "rest":
+        problems.append(f"{label}: expected rest phase after first found tap, got {klv_state(page)['phase']}")
+    page.screenshot(path=str(SHOTS / "kleurvanger-rest-390x844.png"))
+    vm_axe(page, "kleurvanger-rest", problems)
+    for _ in range(12):
+        if klv_state(page)["done"]:
+            break
+        page.locator("#klv-action").tap()
+        page.wait_for_timeout(60)
+    if not klv_state(page)["done"] or where(page) != ["kleurvanger", True] or page.inner_text("#ov-title") != "Goed gespeeld!":
+        problems.append(f"{label}: round did not reach end card: {where(page)} {klv_state(page)}")
+    page.screenshot(path=str(SHOTS / "kleurvanger-done-390x844.png"))
+    vm_axe(page, "kleurvanger-done", problems)
+    # Back to menu via end card button, then home via Android back
+    page.locator("#ov-buttons button").nth(1).tap()
+    page.wait_for_timeout(100)
+    if where(page) != ["kleurvanger-menu", False]:
+        problems.append(f"{label}: Menu button landed on {where(page)}")
+    page.evaluate("window.__bubbels.back()")
+    page.wait_for_timeout(80)
+    if where(page) != ["home", False]:
+        problems.append(f"{label}: Android back from menu landed on {where(page)}")
+    bz_done(label, page, errors, foreign, problems)
+    ctx.close()
+
+
+def kleurvanger_layouts(browser, base, problems):
+    """Kleurvanger across small phone (320x568), landscape (844x390), tablet in English (768x1024, owned) and dark mode."""
+    for w, h, lang, owned, dark in [
+        (320, 568, "nl", False, False),
+        (844, 390, "nl", False, False),
+        (768, 1024, "en", True, False),
+        (390, 844, "nl", True, True),
+    ]:
+        label = f"kleurvanger {w}x{h} {lang}{' dark' if dark else ''}"
+        ctx, page, errors, foreign = klv_page(browser, base, w=w, h=h, lang=lang, owned=owned, touch=(w < 900))
+        if dark:
+            page.evaluate("document.documentElement.dataset.theme = 'dark'")
+        if lang == "en":
+            if page.inner_text("#group-buiten").strip() != "Outdoor play":
+                problems.append(f"{label}: section says {page.inner_text('#group-buiten')!r}")
+            if page.inner_text("#tile-kleurvanger .tile-name").strip() != "Colour Catcher":
+                problems.append(f"{label}: tile says {page.inner_text('#tile-kleurvanger .tile-name')!r}")
+        page.locator("#tile-kleurvanger").scroll_into_view_if_needed()
+        page.click("#tile-kleurvanger")
+        page.wait_for_timeout(100)
+        if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+            problems.append(f"{label}: horizontal overflow on menu")
+        if owned:
+            # full version unlocks long round and all 6 colours
+            if page.locator("#kleurvanger-menu .locked").count():
+                problems.append(f"{label}: locked items shown in owned mode")
+        page.evaluate("window.__bubbels.kleurvanger.begin({ length: 'short', pace: 'calm', seed: 7 })")
+        page.wait_for_timeout(80)
+        if where(page)[1]:
+            page.click("#ov-buttons button")
+            page.wait_for_timeout(80)
+        page.evaluate("window.__bubbels.kleurvanger.advance()")
+        page.wait_for_timeout(100)
+        if page.evaluate("document.documentElement.scrollWidth > document.documentElement.clientWidth"):
+            problems.append(f"{label}: horizontal overflow on play screen")
+        box = page.locator("#klv-action").bounding_box()
+        if not box or box["y"] + box["height"] > h + 2:
+            problems.append(f"{label}: #klv-action off screen: {box} in {w}x{h}")
+        shot_name = f"kleurvanger-{'dark-' if dark else ''}{w}x{h}-{lang}.png"
+        page.screenshot(path=str(SHOTS / shot_name))
+        if dark:
+            vm_axe(page, "kleurvanger-dark", problems)
+        bz_done(label, page, errors, foreign, problems)
+        ctx.close()
     ctx.close()
 
 
@@ -41770,6 +41971,9 @@ PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (tale
          "xylofoon": (xylofoon_hidden, xylofoon_flow, xylofoon_layouts),
          "xylofoon-flow": (xylofoon_flow,),
          "xylofoon-layouts": (xylofoon_layouts,),
+         "kleurvanger": (kleurvanger_hidden, kleurvanger_flow, kleurvanger_layouts),
+         "kleurvanger-flow": (kleurvanger_flow,),
+         "kleurvanger-layouts": (kleurvanger_layouts,),
          "drums": (drums_flow, drums_layouts, drums_bars, drums_nadoen), "drums-nadoen": (drums_nadoen,),
          "letters": (letters_play, letters_hop),
          "kangoeroe": (kangoeroe_flow, kangoeroe_layouts),
@@ -41989,6 +42193,9 @@ FULL_RUN = [
     ("xylofoon_hidden", xylofoon_hidden),
     ("xylofoon_flow", xylofoon_flow),
     ("xylofoon_layouts", xylofoon_layouts),
+    ("kleurvanger_hidden", kleurvanger_hidden),
+    ("kleurvanger_flow", kleurvanger_flow),
+    ("kleurvanger_layouts", kleurvanger_layouts),
     ("drums_flow", drums_flow),
     ("drums_layouts", drums_layouts),
     ("verstop_flow", verstop_flow),

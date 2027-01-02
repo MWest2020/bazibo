@@ -5345,3 +5345,49 @@ html.kerst:where(.groot-scherm) .tile-group::before { top: calc(-7px * var(--bz-
 @media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) .pose-march .dn-leg-l { transform: translateY(-14px); } }
 @media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) .pose-toes .dn-move { transform: scaleY(0.75); } }
 @media (prefers-reduced-motion: reduce) { :where(html.groot-scherm) .pose-jump .dn-move { transform: translateY(-10%); } }
+/* games/kleurvanger/kleurvanger.css */
+:where(html.groot-scherm) .klv-banner { gap: var(--bz-space-3); padding: var(--bz-space-3) var(--bz-space-4); background: var(--bz-group-tint); border: calc(2px * var(--bz-ui)) solid var(--bz-group-acc); border-radius: var(--bz-radius-l); margin-bottom: var(--bz-space-3); }
+:where(html.groot-scherm) .klv-banner-art { flex: 0 0 calc(68px * var(--bz-ui)); height: calc(52px * var(--bz-ui)); }
+:where(html.groot-scherm) .klv-banner-art svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .klv-banner-copy { flex: 1; min-width: 0; }
+:where(html.groot-scherm) .klv-badge { margin: 0 0 var(--bz-space-1); font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .klv-parents { margin: 0; font-size: var(--bz-text-s); font-weight: var(--bz-weight-text); line-height: 1.35; }
+:where(html.groot-scherm) .klv-sound-row { flex-wrap: wrap; gap: var(--bz-space-2); margin-bottom: var(--bz-space-3); }
+:where(html.groot-scherm) .klv-sound-btn { min-height: var(--bz-target); padding: var(--bz-space-2) var(--bz-space-4); font-size: var(--bz-text-m); }
+:where(html.groot-scherm) .klv-sound-note { margin: 0; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .klv-colours { grid-template-columns: repeat(auto-fill, minmax(calc(112px * var(--bz-ui)), 1fr)); gap: var(--bz-space-2); }
+:where(html.groot-scherm) .klv-colours .option-card { min-width: 0; }
+:where(html.groot-scherm) .klv-min-note { margin: var(--bz-space-2) 0 0; font-size: var(--bz-text-s); font-weight: var(--bz-weight-head); }
+:where(html.groot-scherm) .klv-ov svg { width: calc(120px * var(--bz-ui)); height: calc(96px * var(--bz-ui)); margin: 0 auto; }
+:where(html.groot-scherm) #screen-kleurvanger { background: var(--klv-bg); }
+:where(html.groot-scherm) #screen-kleurvanger .klv-hud { background: transparent; flex-direction: row; }
+:where(html.groot-scherm) #screen-kleurvanger .klv-hud .hud-mid { flex: 1; }
+:where(html.groot-scherm) #screen-kleurvanger .klv-hud .klv-hud-title { font-size: var(--bz-text-l); font-weight: var(--bz-weight-brand); line-height: 1.15; }
+:where(html.groot-scherm) #screen-kleurvanger .klv-hud .btn.icon { background: rgba(255, 255, 255, 0.92); box-shadow: var(--bz-edge-s) rgba(0, 0, 0, 0.22); }
+:where(html.groot-scherm) .klv-muted { margin: 0 var(--bz-space-4) var(--bz-space-2); padding: var(--bz-space-2) var(--bz-space-3); border-radius: var(--bz-radius-m); background: #ffffff; font-size: var(--bz-text-m); font-weight: var(--bz-weight-head); gap: var(--bz-space-2); }
+:where(html.groot-scherm) .klv-muted .btn { min-height: calc(44px * var(--bz-ui)); padding: var(--bz-space-1) var(--bz-space-3); }
+:where(html.groot-scherm) #klv-stage { flex: 1; min-height: 0; flex-direction: column; gap: var(--bz-space-3); padding: var(--bz-space-3) var(--bz-space-4) var(--bz-space-5); }
+:where(html.groot-scherm) .klv-center { flex: 1; min-height: 0; width: 100%; max-width: calc(560px * var(--bz-ui)); flex-direction: column; gap: var(--bz-space-3); }
+:where(html.groot-scherm) .klv-icon { width: clamp(calc(112px * var(--bz-ui)), 28vmin, calc(220px * var(--bz-ui))); height: clamp(calc(112px * var(--bz-ui)), 28vmin, calc(220px * var(--bz-ui))); flex-shrink: 0; }
+:where(html.groot-scherm) .klv-icon svg { width: 100%; height: 100%; }
+:where(html.groot-scherm) .klv-name { margin: 0; font-size: clamp(2.1rem, 8.5vmin, 4rem); font-weight: var(--bz-weight-brand); line-height: 1.05; letter-spacing: 0.01em; }
+:where(html.groot-scherm) .klv-prompt { margin: 0; font-size: clamp(1.25rem, 4.2vmin, 2rem); font-weight: var(--bz-weight-head); line-height: 1.25; max-width: 22ch; }
+:where(html.groot-scherm) .klv-foot { width: 100%; max-width: calc(520px * var(--bz-ui)); flex-direction: column; gap: var(--bz-space-3); flex-shrink: 0; }
+:where(html.groot-scherm) .klv-track { width: 100%; height: calc(20px * var(--bz-ui)); border-radius: var(--bz-radius-pill); background: rgba(255, 255, 255, 0.25); border: calc(3px * var(--bz-ui)) solid var(--klv-fg); padding: calc(2px * var(--bz-ui)); }
+:where(html.groot-scherm) #screen-kleurvanger[data-fg="dark"] .klv-track { background: rgba(17, 17, 17, 0.14); }
+:where(html.groot-scherm) .klv-fill { height: 100%; width: 100%; border-radius: var(--bz-radius-pill); background: var(--klv-fg); transform-origin: left center; }
+:where(html.groot-scherm) .klv-action { width: 100%; min-height: calc(80px * var(--bz-ui)); padding: var(--bz-space-3) var(--bz-space-5); border-radius: var(--bz-radius-xl); font-size: clamp(1.25rem, 4.2vmin, 1.75rem); font-weight: var(--bz-weight-brand); background: #ffffff; box-shadow: var(--bz-edge) rgba(0, 0, 0, 0.28); }
+:where(html.groot-scherm) #screen-kleurvanger[data-fg="dark"] .klv-action { background: #111111; box-shadow: var(--bz-edge) rgba(0, 0, 0, 0.35); }
+:where(html.groot-scherm) .klv-action:active { transform: translateY(calc(4px * var(--bz-ui))); }
+:where(html.groot-scherm) #klv-confetti { inset: 0; }
+:where(html.groot-scherm) #klv-confetti i { width: calc(14px * var(--bz-ui)); height: calc(14px * var(--bz-ui)); border-radius: calc(4px * var(--bz-ui)); }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) #klv-stage { flex-direction: row; padding: var(--bz-space-2) var(--bz-space-5) var(--bz-space-3); gap: var(--bz-space-5); } }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) .klv-center { flex: 1.1; gap: var(--bz-space-2); } }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) .klv-icon { width: clamp(calc(84px * var(--bz-ui)), 30vh, calc(140px * var(--bz-ui))); height: clamp(calc(84px * var(--bz-ui)), 30vh, calc(140px * var(--bz-ui))); } }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) .klv-name { font-size: clamp(1.75rem, 8vh, 2.8rem); } }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) .klv-prompt { font-size: clamp(1.05rem, 4.5vh, 1.45rem); } }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) .klv-foot { flex: 0.9; max-width: calc(300px * var(--bz-ui)); } }
+@media (max-height: 500px) and (orientation: landscape) { :where(html.groot-scherm) .klv-action { min-height: calc(68px * var(--bz-ui)); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .klv-banner { padding: var(--bz-space-3); gap: var(--bz-space-2); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .klv-banner-art { flex-basis: calc(54px * var(--bz-ui)); height: calc(42px * var(--bz-ui)); } }
+@media (max-width: 360px) { :where(html.groot-scherm) .klv-colours { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

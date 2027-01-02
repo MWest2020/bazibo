@@ -91,6 +91,7 @@ In the order of the home screen. Ages are the ones the game's own page names; "-
 | [Glijhockey / Glide Hockey](docs/games/glijhockey.md) | Action | - | Air hockey for two on one screen, a finger per half, or against gentle Bol; calm by default (on acceptance first). |
 | [Flipperkast / Pinball](docs/games/flipperkast.md) | Action | 3-10 | An upright pinball table per age: tap left or right for the flippers, make every star shine, then shoot the ball into the glowing hole; a ball that runs out is just the next ball (on acceptance first). |
 | [Beweegdisco / Move Disco](docs/games/beweeg.md) | Action | 3-10 | Blokje shows a move to the music and the child joins in; warm-up, cool-down, a calm mode. |
+| [Kleurvanger / Colour Catcher](docs/games/kleurvanger.md) | Action | 3-5 | Outdoor colour-finding game on one device: sunlight-proof colours and acoustic cues (on acceptance first, in Buitenspelen). |
 
 ## Run and test
 
@@ -115,5 +116,4 @@ Everything else lives in [`docs/`](docs/README.md):
 - [Design](docs/design/) and [Marketing](docs/marketing/). For agents and contributors: [AGENTS.md](AGENTS.md).
 
 ## Licence
-
 MIT, see `LICENSE`. Third-party material is listed in `CREDITS.md`.

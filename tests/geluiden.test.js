@@ -141,7 +141,7 @@ test('the shell knows it: in GAMES, a loader, back to its menu, the sound settin
   assert.equal(typeof LOADERS.geluiden, 'function');
   assert.equal(backAction({ screen: 'geluiden' }), 'geluiden-menu');
   assert.equal(backAction({ screen: 'geluiden', overlay: 'card' }), 'geluiden-menu');
-  assert.match(readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8'), /'beweeg', 'geluiden'\]\.includes\(gameId\)/);
+  assert.match(readFileSync(new URL('../web/js/main.js', import.meta.url), 'utf8'), /'beweeg', 'geluiden'[^\]]*\]\.includes\(gameId\)/);
   assert.equal(meta.isLocked({ tier: 't1' }, false), false);
   assert.equal(meta.isLocked({ tier: 't2' }, false), false, 'the first two rounds (3 and 4 animals) are free');
   assert.equal(meta.isLocked({ tier: 't3' }, false), true);

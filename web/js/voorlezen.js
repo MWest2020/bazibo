@@ -138,6 +138,7 @@ export const PLAY_LINES = Object.freeze({
   piano: ['#piano-status'],
   xylofoon: ['#xy-status'],
   beweeg: ['#bw-word'],
+  kleurvanger: ['#klv-prompt'],
   dj: ['#dj-status'],
   afval: ['#af-say'],
   voeren: ['#vo-say'],

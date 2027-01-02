@@ -111,6 +111,7 @@ import '../games/geluiden/strings.js';
 import '../games/gevoelens/strings.js';
 import '../games/schenken/strings.js';
 import '../games/beweeg/strings.js';
+import '../games/kleurvanger/strings.js';
 
 const $ = (sel) => document.querySelector(sel);
 
@@ -695,8 +696,16 @@ const PENCIL_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96"
   '<path d="M19.5 79L29 75L22.5 69Z" fill="#c8508a"/>' +
   '<path d="M43.5 67L29.5 54L54.5 27L68.5 40Z" fill="#fbf7f0"/>' +
   '<path d="M71.5 36.8L57.5 24L66 15L80 28Z" fill="#fbf7f0"/></svg>';
+// Buitenspelen's mark (flag 'sectie-buitenspelen', section-map.js): sunlit outdoor meadow scrap with a sun and leaf
+// cut out in cream, matching section-marks.js's cut-paper style. Presentation attributes only.
+const BUITEN_MARK = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" aria-hidden="true" focusable="false">' +
+  '<path d="M8 10L51 6L90 10.5L92 52L87.5 90L45 92L9.5 87.5L6 49Z" fill="#2e8540"/>' +
+  '<circle cx="34" cy="34" r="13" fill="#fbf7f0"/>' +
+  '<path d="M34 12V17M34 51V56M12 34H17M51 34H56M19 19L23 23M45 45L49 49M49 19L45 23M23 45L19 49" fill="none" stroke="#fbf7f0" stroke-width="4.4" stroke-linecap="round"/>' +
+  '<path d="M40 78C40 52 56 36 82 36C82 62 66 80 42 80Z" fill="#fbf7f0"/>' +
+  '<path d="M40 80L71 49" fill="none" stroke="#2e8540" stroke-width="4.2" stroke-linecap="round"/></svg>';
 // the marks of the sections that are no group of the logo's ring; the others have the b on their scrap (logo.js markSvg)
-const SECTION_MARKS = { books: SHELF_MARK, tekenen: PENCIL_MARK };
+const SECTION_MARKS = { books: SHELF_MARK, tekenen: PENCIL_MARK, buiten: BUITEN_MARK };
 // 'secties-v2' (section-map.js): every section its own cut-paper mark (section-marks.js, the sections plan's design.json),
 // Boekenplank's with a lighter scrap in the dark look; the b on a scrap stays the brand's mark (header, icon)
 const V2_ON = isOn('secties-v2');
@@ -1298,6 +1307,7 @@ function drawBatch2Tiles() {
   tileArt('gevoelens').innerHTML = TILE_ART.gevoelens;
   tileArt('schenken').innerHTML = TILE_ART.schenken;
   tileArt('beweeg').innerHTML = TILE_ART.beweeg;
+  tileArt('kleurvanger').innerHTML = TILE_ART.kleurvanger; // Kleurvanger (flag kleurvanger)
 }
 
 function drawKlokTile() {
@@ -1331,7 +1341,7 @@ function shellFor(gameId) {
   // Voorlezen (flag 'voorlezen'): the one line a game reads by itself, Tafels › Blikjes spuiten's (voorlezen-ui.js say)
   if (gameId === 'tafels') shell.say = (text, screen) => !!voorlezen?.say(text, screen);
   // the games with sound of their own follow the setting (Bubbels, Piano, Xylofoon, Drumstel, Papegaai, the music games of js/music.js)
-  if (['bubbels', 'piano', 'xylofoon', 'drums', 'papegaai', 'disco', 'dj', 'beweeg', 'geluiden'].includes(gameId)) {
+  if (['bubbels', 'piano', 'xylofoon', 'drums', 'papegaai', 'disco', 'dj', 'beweeg', 'geluiden', 'kleurvanger'].includes(gameId)) {
     Object.assign(shell, { isMuted: () => settings.muted, setMuted, onMutedChange: (fn) => soundListeners.add(fn) });
   }
   // Groeiend plantje of diertje (flag 'ouders-groeien'): the learning games with a set get a plant that grows a step on
@@ -2356,6 +2366,7 @@ async function boot() {
       gevoelens: games.gevoelens.testHook(),
       schenken: games.schenken.testHook(),
       beweeg: games.beweeg.testHook(),
+      kleurvanger: games.kleurvanger.testHook(),
       transfer: games.transfer.testHook(),
       offer: () => offerUnlock(),
       gate: () => askParent(() => (document.documentElement.dataset.gate = 'passed')),
@@ -2478,6 +2489,7 @@ function onBack() {
   else if (action === 'gevoelens-menu') games.gevoelens.leave();
   else if (action === 'schenken-menu') games.schenken.leave();
   else if (action === 'beweeg-menu') games.beweeg.leave();
+  else if (action === 'kleurvanger-menu') games.kleurvanger.leave();
   else if (action === 'doolhof-menu') games.doolhof.leave();
   else if (action === 'doolhof-menu-back') games.doolhof.menuBack();
   else if (action === 'piano-back') games.piano.back();

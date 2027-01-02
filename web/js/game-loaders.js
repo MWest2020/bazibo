@@ -75,6 +75,7 @@ export const LOADERS = Object.freeze({
   gevoelens: () => import('../games/gevoelens/gevoelens.js').then((m) => m.createGevoelens),
   schenken: () => import('../games/schenken/schenken.js').then((m) => m.createSchenken),
   beweeg: () => import('../games/beweeg/beweeg.js').then((m) => m.createBeweeg),
+  kleurvanger: () => import('../games/kleurvanger/kleurvanger.js').then((m) => m.createKleurvanger),
 });
 
 // A piece of code that did not come (issue #221): a browser cancelled the request (Chromium, a module
