@@ -161,6 +161,8 @@ row in the README's games table.
 - [Čeština, Svenska, Türkçe](reference/i18n-cs-sv-tr.md): Czech, Swedish and Turkish behind `taal-cs`, `taal-sv` and
   `taal-tr` (live since 24 Dec 2026, first on a separate preview), the glossary, the grammar around placeholders, what is hidden,
   the second-model review and the proofreading sheets.
+- [Українська](reference/i18n-uk.md): Ukrainian behind `taal-uk` (on the separate preview only since 2 Jan 2027), the
+  clock, the numbers, the Cyrillic font, what is hidden, the second-model review ([log](reference/translation-review-uk.md)).
 - [Translation review: Czech](reference/translation-review-cs.md), [Swedish](reference/translation-review-sv.md),
   [Turkish](reference/translation-review-tr.md): the second model's findings per group, what changed, what not, the open doubts.
 - [Translation review, December 2026](reference/translation-review-2026-12.md): every English, German, French and Spanish string read by a second model (Gemini) against the Dutch, what changed, what not, the open doubts.

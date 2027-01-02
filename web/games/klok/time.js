@@ -16,7 +16,11 @@
 // minutes ("tři hodiny a\u00a0pět minut"). Swedish counts past the hour up to twenty, around the half hour and to the
 // next hour, like German ("fem i halv fyra", "tjugo i fyra"). Turkish says "saat üçü beş geçiyor" up to the half,
 // "saat üç buçuk", then "saat dörde yirmi beş var"; the hour takes the accusative or the dative, from tables, never
-// from a glued suffix (docs/reference/i18n-cs-sv-tr.md).
+// from a glued suffix (docs/reference/i18n-cs-sv-tr.md). Ukrainian, as Ukrainian schools teach it, says the hours as
+// ordinals and counts toward the next hour: "третя година" (3:00), "п’ять хвилин на четверту" (3:05), "чверть на
+// четверту", "пів на четверту", then "за двадцять хвилин четверта" (3:40), "за чверть четверта"; the ordinal in the
+// accusative after "на" and in the nominative after "за", from tables, and the minutes with the noun form the number
+// asks for (одна хвилина, дві хвилини, п’ять хвилин; after "за" одну хвилину) (docs/reference/i18n-uk.md).
 
 export const DAY = 1440;
 export const FACE = 720;
@@ -65,6 +69,21 @@ const TR_HOUR = [null, 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', '
 const TR_ACC = [null, 'biri', 'ikiyi', 'üçü', 'dördü', 'beşi', 'altıyı', 'yediyi', 'sekizi', 'dokuzu', 'onu', 'on biri', 'on ikiyi'];
 const TR_DAT = [null, 'bire', 'ikiye', 'üçe', 'dörde', 'beşe', 'altıya', 'yediye', 'sekize', 'dokuza', 'ona', 'on bire', 'on ikiye'];
 const TR_NUM = ['sıfır', 'bir', 'iki', 'üç', 'dört', 'beş', 'altı', 'yedi', 'sekiz', 'dokuz', 'on', 'on bir', 'on iki', 'on üç', 'on dört', 'on beş', 'on altı', 'on yedi', 'on sekiz', 'on dokuz', 'yirmi', 'yirmi bir', 'yirmi iki', 'yirmi üç', 'yirmi dört', 'yirmi beş', 'yirmi altı', 'yirmi yedi', 'yirmi sekiz', 'yirmi dokuz'];
+// Ukrainian: the hour as an ordinal, feminine (година): nominative ("третя година", "за чверть четверта") and accusative
+// after "на" ("чверть на четверту"). Index 1..12.
+const UK_NOM = [null, 'перша', 'друга', 'третя', 'четверта', 'п’ята', 'шоста', 'сьома', 'восьма', 'дев’ята', 'десята', 'одинадцята', 'дванадцята'];
+const UK_ACC = [null, 'першу', 'другу', 'третю', 'четверту', 'п’яту', 'шосту', 'сьому', 'восьму', 'дев’яту', 'десяту', 'одинадцяту', 'дванадцяту'];
+/** Ukrainian minutes 0..29, feminine (хвилина): the nominative; "одну" in the accusative after "за". */
+const UK_NUM = ['нуль', 'одна', 'дві', 'три', 'чотири', 'п’ять', 'шість', 'сім', 'вісім', 'дев’ять', 'десять', 'одинадцять', 'дванадцять', 'тринадцять', 'чотирнадцять', 'п’ятнадцять', 'шістнадцять', 'сімнадцять', 'вісімнадцять', 'дев’ятнадцять', 'двадцять', 'двадцять одна', 'двадцять дві', 'двадцять три', 'двадцять чотири', 'двадцять п’ять', 'двадцять шість', 'двадцять сім', 'двадцять вісім', 'двадцять дев’ять'];
+/** 1..29 minutes in Ukrainian with the noun in the form the number asks for: "одна хвилина", "дві хвилини", "п’ять
+ *  хвилин", "двадцять одна хвилина"; `acc` for after "за": "за одну хвилину", "за двадцять одну хвилину". */
+function ukMinutes(n, acc = false) {
+  const unit = n % 10;
+  const teen = n >= 10 && n < 20;
+  const noun = !teen && unit === 1 ? (acc ? 'хвилину' : 'хвилина') : !teen && unit >= 2 && unit <= 4 ? 'хвилини' : 'хвилин';
+  const word = acc && unit === 1 && !teen ? UK_NUM[n].replace(/одна$/, 'одну') : UK_NUM[n];
+  return `${word} ${noun}`;
+}
 
 const mod = (a, n) => ((a % n) + n) % n;
 
@@ -89,6 +108,7 @@ export function phrase(t, lang = 'nl') {
   if (lang === 'cs') return phraseCs(h, m);
   if (lang === 'sv') return phraseSv(h, m);
   if (lang === 'tr') return phraseTr(h, m);
+  if (lang === 'uk') return phraseUk(h, m);
   return lang === 'en' ? phraseEn(h, m) : lang === 'de' ? phraseDe(h, m) : phraseNl(h, m);
 }
 
@@ -151,6 +171,16 @@ function phraseTr(h, m) {
   if (m === 45) return `saat ${TR_DAT[N]} çeyrek var`;
   if (m < 30) return `saat ${TR_ACC[h]} ${mins(m)} geçiyor`; // "saat üçü beş geçiyor", "saat üçü on yedi dakika geçiyor"
   return `saat ${TR_DAT[N]} ${mins(60 - m)} var`; // "saat dörde yirmi beş var", "saat dörde yirmi üç dakika var"
+}
+
+function phraseUk(h, m) {
+  const N = next12(h);
+  if (m === 0) return `${UK_NOM[h]} година`; // "третя година"
+  if (m === 15) return `чверть на ${UK_ACC[N]}`; // "чверть на четверту"
+  if (m === 30) return `пів на ${UK_ACC[N]}`; // "пів на четверту"
+  if (m === 45) return `за чверть ${UK_NOM[N]}`; // "за чверть четверта"
+  if (m < 30) return `${ukMinutes(m)} на ${UK_ACC[N]}`; // "п’ять хвилин на четверту", "одна хвилина на четверту"
+  return `за ${ukMinutes(60 - m, true)} ${UK_NOM[N]}`; // "за двадцять хвилин четверта", "за одну хвилину четверта"
 }
 
 function phraseDe(h, m) {
@@ -234,6 +264,8 @@ const PART_WORDS = Object.freeze({
   cs: Object.freeze({ night: 'v\u00a0noci', morning: 'ráno', afternoon: 'odpoledne', evening: 'večer' }),
   sv: Object.freeze({ night: 'på natten', morning: 'på morgonen', afternoon: 'på eftermiddagen', evening: 'på kvällen' }),
   tr: Object.freeze({ night: 'gece', morning: 'sabah', afternoon: 'öğleden sonra', evening: 'akşam' }),
+  // Ukrainian: the genitive after a time ("сьома година ранку", "третя година дня"), of the hour the phrase names (ukPart)
+  uk: Object.freeze({ night: 'ночі', morning: 'ранку', afternoon: 'дня', evening: 'вечора' }),
 });
 /** The late morning, 9:00-11:59, in Czech and Swedish (after a time and on its own). */
 const LATE_MORNING = Object.freeze({
@@ -262,6 +294,8 @@ const PART_ALONE = Object.freeze({
   es: Object.freeze({ night: 'de madrugada', morning: 'por la mañana', afternoon: 'por la tarde', evening: 'por la noche' }),
   // Swedish names it ("Det är natt."); Czech and Turkish say it as after a time ("Je to v noci.", "Şimdi gece.").
   sv: Object.freeze({ night: 'natt', morning: 'morgon', afternoon: 'eftermiddag', evening: 'kväll' }),
+  // Ukrainian names it in the nominative ("Зараз день.", "14:00 — це день")
+  uk: Object.freeze({ night: 'ніч', morning: 'ранок', afternoon: 'день', evening: 'вечір' }),
 });
 
 /** The part of the day said on its own: partWord, but for French, Spanish and Swedish ("l’après-midi", "natt"). */
@@ -291,6 +325,7 @@ export function phrase24(t, lang = 'nl') {
   if (lang === 'es' && minuteOf(t) === 0) return `${esHour(hour12(t))} ${partWord(t, lang)}`; // "las tres de la tarde", no "en punto"
   if (mod(t, DAY) === 12 * 60 && MIDDAY[lang]) return MIDDAY[lang]; // not "in the afternoon"
   if (lang === 'tr') return `${trPart(t)} ${phrase(t, lang)}`; // the part first: "akşam saat yedi"
+  if (lang === 'uk') return `${phrase(t, lang)} ${partWord(namedHour(t), 'uk')}`; // "за двадцять хвилин шоста вечора" (17:40)
   return `${phrase(t, lang)} ${partWord(t, lang)}`;
 }
 /**
@@ -300,10 +335,13 @@ export function phrase24(t, lang = 'nl') {
  * (dayPart, the day strip, partWord) do not change.
  */
 function trPart(t) {
-  const m = minuteOf(t);
-  const said = mod(m > 30 ? t + 60 - m : t - m, DAY); // the whole hour the phrase names
+  const said = mod(minuteOf(t) > 30 ? t + 60 - minuteOf(t) : t - minuteOf(t), DAY); // the whole hour the phrase names
   return said === 12 * 60 ? 'öğlen' : partWord(said, 'tr');
 }
+/** Ukrainian names the next hour for every minute but :00 ("п’ять хвилин на четверту" is 3:05), and the part of the day
+ *  of that hour: 11:45 "за чверть дванадцята дня", 05:59 "за одну хвилину шоста ранку", 23:55 "за п’ять хвилин
+ *  дванадцята ночі". The four parts themselves (dayPart, the day strip, partWord) do not change. */
+const namedHour = (t) => mod(minuteOf(t) === 0 ? t : t + 60 - minuteOf(t), DAY);
 const MIDDAY = Object.freeze({ cs: 'dvanáct hodin v\u00a0poledne', sv: 'tolv mitt på dagen', tr: 'öğlen saat on iki' });
 
 /**
@@ -312,7 +350,7 @@ const MIDDAY = Object.freeze({ cs: 'dvanáct hodin v\u00a0poledne', sv: 'tolv mi
  * part stands where the language puts it ("sabah saat yedi") and midday is midday ("dvanáct hodin v poledne").
  */
 export function phraseWithPart(t, lang = 'nl') {
-  if (lang === 'cs' || lang === 'sv' || lang === 'tr') return phrase24(t, lang);
+  if (lang === 'cs' || lang === 'sv' || lang === 'tr' || lang === 'uk') return phrase24(t, lang);
   return `${phrase(t, lang)} ${partWord(t, lang)}`;
 }
 

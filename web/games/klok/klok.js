@@ -1053,7 +1053,7 @@ export function createKlok(shell) {
 
 /** The first letter as a capital: by the language's own rules for Czech, Swedish and Turkish (Turkish i is İ), the
  *  plain way, as always, for the others. */
-const CAPITAL_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+const CAPITAL_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR', uk: 'uk-UA' };
 function capital(s) {
   const locale = CAPITAL_LOCALE[getLang()];
   if (s && locale) return s[0].toLocaleUpperCase(locale) + s.slice(1);

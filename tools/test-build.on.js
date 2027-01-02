@@ -71,5 +71,13 @@ export const TEST_BUILD = Object.freeze({
       'testBuild.on': 'Açık',
       'testBuild.off': 'Kilitli',
     },
+    uk: {
+      'testBuild.badge': 'Тестова версія: усе відкрито',
+      'testBuild.badgeLocked': 'Тестова версія: заблоковано, щоб перевірити покупку',
+      'testBuild.title': 'Тестова версія',
+      'testBuild.text': 'Це тестовий сайт. Усе відкрито, без коду чи покупки. Заблокуй його, щоб перевірити пропозицію і покупку (доки не перезавантажиш сторінку).',
+      'testBuild.on': 'Відкрито',
+      'testBuild.off': 'Заблоковано',
+    },
   },
 });

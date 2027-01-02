@@ -108,8 +108,11 @@ Mark's words: [hard rules in full](docs/reference/hard-rules.md).
   "tu" / "tú", the word games hidden ([Français and Español](docs/reference/i18n-fr-es.md)). Czech, Swedish and Turkish (a `cs`/`sv`/`tr`
   block in every strings file) show only while `'taal-cs'` / `'taal-sv'` / `'taal-tr'` is on (live since Mark's
   "turks, zweeds en fins mogen door" / "czech bedoelde ik", chat of 24 Dec 2026), always "ty" / "du" / "sen", the word games
-  hidden, never a Turkish suffix or a Czech case ending on a `{placeholder}` ([Čeština, Svenska, Türkçe](docs/reference/i18n-cs-sv-tr.md));
-  a new string needs all eight.
+  hidden, never a Turkish suffix or a Czech case ending on a `{placeholder}` ([Čeština, Svenska, Türkçe](docs/reference/i18n-cs-sv-tr.md)).
+  Ukrainian (a `uk` block in every strings file) shows only while `'taal-uk'` is on (false, on the separate preview only
+  since Mark's "kun je cortibo en bazibo oekraiens als taal toevoegen?", chat of 2 Jan 2027), always "ти", Ukrainian and
+  never Russian, a count after a label and a name in the nominative ([Українська](docs/reference/i18n-uk.md));
+  a new string needs all nine.
   The word games stay hidden in German (`hiddenForLang`) until they have German words (Woordzoeker has them
   behind `'woorden-de'`, `DE_WORDS_READY`; Letters, Zweedse puzzel, Slangetje's letters and Egeltje's words behind
   `'woorden-de-2'`, `DE_WORDS_READY_2`, from our own CC0 lexicon `lexicon-de.js` ([German words](docs/reference/words-de.md));

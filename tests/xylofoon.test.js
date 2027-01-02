@@ -308,7 +308,7 @@ test('calm words in every language: no "wrong", the same placeholders, nothing g
       assert.doesNotMatch(v, /\{\w+\}[\p{L}'’]/u, `${lang} ${k}: an ending on a placeholder`);
     }
   }
-  const NAME = { nl: 'Xylofoon', en: 'Xylophone', de: 'Xylofon', fr: 'Xylophone', es: 'Xilófono', cs: 'Xylofon', sv: 'Xylofon', tr: 'Ksilofon' };
+  const NAME = { nl: 'Xylofoon', en: 'Xylophone', de: 'Xylofon', fr: 'Xylophone', es: 'Xilófono', cs: 'Xylofon', sv: 'Xylofon', tr: 'Ksilofon', uk: 'Ксилофон' };
   for (const lang of LANGS) {
     assert.equal(T[lang]['games.xylofoon'], NAME[lang], lang);
     assert.equal(T[lang]['xylofoon.menu'], NAME[lang], lang);

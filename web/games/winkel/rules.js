@@ -204,7 +204,7 @@ export function money(cents, lang = 'nl', { decimals = false, currency = 'eur' }
   const usd = cleanCurrency(currency) === 'usd';
   const num = r === 0 && !decimals ? `${e}` : `${e}${lang === 'en' ? '.' : ','}${String(r).padStart(2, '0')}`;
   // German, French, Spanish, Czech, Swedish and Turkish write the sign after the number, for dollars too ("2,50 $")
-  if (lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'cs' || lang === 'sv' || lang === 'tr') return `${num}\u00a0${usd ? '$' : '€'}`;
+  if (lang === 'de' || lang === 'fr' || lang === 'es' || lang === 'cs' || lang === 'sv' || lang === 'tr' || lang === 'uk') return `${num}\u00a0${usd ? '$' : '€'}`;
   // dollars: "$2.50" in English, "$\u00a02,50" in Dutch (as a Dutch shop writes a foreign price)
   const sign = usd ? (lang === 'en' ? '$' : '$\u00a0') : '€\u00a0';
   return `${sign}${num}`;

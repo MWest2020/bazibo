@@ -713,7 +713,7 @@ test('Dagritme in parts: fifteen activities, five in every part of the day, whol
   const ts = T.DAY_ACTIVITIES.map((a) => a.t);
   assert.deepEqual(ts, [...ts].sort((a, b) => a - b));
   const src = readFileSync(new URL('../web/games/klok/strings.js', import.meta.url), 'utf8');
-  for (const a of T.DAY_ACTIVITIES) assert.equal(src.split(`'klok.act.${a.id}':`).length - 1, 8, `${a.id}: a label in nl, en, de, fr, es, cs, sv and tr`);
+  for (const a of T.DAY_ACTIVITIES) assert.equal(src.split(`'klok.act.${a.id}':`).length - 1, 9, `${a.id}: a label in nl, en, de, fr, es, cs, sv, tr and uk`);
 });
 
 test('Dagritme in parts: round 1 the morning, 2 the afternoon, 3 the evening; five activities, none twice', () => {

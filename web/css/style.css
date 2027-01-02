@@ -7,6 +7,16 @@
   font-style: normal;
   font-display: swap;
 }
+/* Cyrillic for Ukrainian (release flag 'taal-uk', docs/reference/i18n-uk.md): the same Nunito, its own small file
+   that a browser fetches only for a page with Cyrillic on it (tools/subset_font.py) */
+@font-face {
+  font-family: "Bazibo Sans";
+  src: url("../fonts/bazibo-sans-cyrillic.woff2") format("woff2");
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0400-045F, U+0490-0491, U+2116;
+}
 
 /* ---------- design tokens (docs/design/v2-proposal.md, section 1) ----------
    Everything a screen is built from lives here. The colours are the brand of round 3
@@ -391,6 +401,8 @@ html:lang(fr), html:lang(es) { -webkit-hyphens: auto; hyphens: auto; hyphenate-l
 /* Czech, Swedish and Turkish (release flags 'taal-cs', 'taal-sv', 'taal-tr'; docs/reference/i18n-cs-sv-tr.md): long
    Czech and Turkish words and Swedish compounds the same way */
 html:lang(cs), html:lang(sv), html:lang(tr) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
+/* Ukrainian (release flag 'taal-uk'; docs/reference/i18n-uk.md): long Ukrainian words the same way */
+html:lang(uk) { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 10 4 4; overflow-wrap: break-word; }
 
 .tile-group {
   flex: 1 1 100%;

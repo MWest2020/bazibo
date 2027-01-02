@@ -151,6 +151,7 @@ WORDS = {
     "cs": ["nula", "jedna", "dva", "tři", "čtyři", "pět", "šest", "sedm", "osm", "devět", "deset", "jedenáct", "dvanáct"],
     "sv": ["noll", "ett", "två", "tre", "fyra", "fem", "sex", "sju", "åtta", "nio", "tio", "elva", "tolv"],
     "tr": ["sıfır", "bir", "iki", "üç", "dört", "beş", "altı", "yedi", "sekiz", "dokuz", "on", "on bir", "on iki"],
+    "uk": ["нуль", "один", "два", "три", "чотири", "п’ять", "шість", "сім", "вісім", "дев’ять", "десять", "одинадцять", "дванадцять"],
 }
 # what the page must say, per language (German: only what its smoke parts use, deutsch_*)
 TEXT = {
@@ -160,6 +161,7 @@ TEXT = {
     "cs": {"ask": r"Kolik je (\w+) krát (\w+)\?"},
     "sv": {"ask": r"Vad är (\w+) gånger (\w+)\?"},
     "tr": {"ask": r"(\w+(?: \w+)?) kere (\w+) kaç eder\?"},  # "On iki kere dokuz kaç eder?" (a capital first)
+    "uk": {"ask": r"Скільки буде ([\w’]+) помножити на ([\w’]+)\?"},  # "Скільки буде дев’ять помножити на шість?"
     "nl": {"ok": "Oké", "promise": "Geen reclame. Nooit.", "tile": "Bubbels schieten", "soon": "Komt eraan!",
            "more": "Meer levels", "wrong": "Dat klopt niet", "ask": r"Hoeveel is (\w+) keer (\w+)\?",
            "settings": "Instellingen", "puzzles": "Puzzels", "stars3": "3 van 3", "dogWin": "Super!",
@@ -40735,6 +40737,23 @@ def talen3_tr(browser, base, problems):
     talen_layouts(browser, base, problems, langs=CS_SV_TR[2:], flags_on=CS_SV_TR_ON)
 
 
+# ---------- Українська (release flag taal-uk; docs/reference/i18n-uk.md) ----------
+# false in web/, on only in the separate preview (tools/preview-flags.txt); the same checks as for the other languages.
+UK = (("uk", "uk-UA"),)
+
+
+def talen_uk_off(browser, base, problems):
+    """With 'taal-uk' off (what players and the acceptance site get): a Ukrainian device gets the old fallback,
+    ?lang=uk does nothing, Settings shows no Українська."""
+    talen_off(browser, base, problems, langs=UK, flags_off={"taal-uk": False})
+
+
+def talen_uk(browser, base, problems):
+    """talen_layouts for Ukrainian (uk-UA), Cyrillic in the app's own font: every screen at 320x568 and 390x844,
+    shots/uk-*.png."""
+    talen_layouts(browser, base, problems, langs=UK, flags_on={"taal-uk": True})
+
+
 def deutsch_a11y(browser, base, problems):
     """axe-core on the app in German: the home screen, Settings, Over Bazibo, the gate, the offer and
     every game's first screen, each with the html lang "de" (and every lang attribute a real
@@ -41934,6 +41953,7 @@ def fold_heads(browser, base, problems):
 
 PARTS = {"deutsch": (deutsch_off, deutsch_layouts, deutsch_a11y), "talen": (talen_off, talen_layouts),
          "talen3": (talen3_off, talen3_cs, talen3_sv, talen3_tr), "talen3-cs": (talen3_cs,), "talen3-sv": (talen3_sv,), "talen3-tr": (talen3_tr,),
+         "talen-uk": (talen_uk_off, talen_uk),
          "groot": (groot_scherm_unchanged, groot_scherm_1080p, groot_scherm_4k_2x, groot_scherm_4k),
          "groot-breed": (groot_scherm_unchanged, groot_breed_1080p, groot_breed_4k, groot_breed_portrait),
          "dammen": (dammen_flow, dammen_layouts), "baghchal": (baghchal_flow, baghchal_back_mid_move, baghchal_layouts),
@@ -42424,6 +42444,8 @@ FULL_RUN = [
     ("talen3_cs", talen3_cs),
     ("talen3_sv", talen3_sv),
     ("talen3_tr", talen3_tr),
+    ("talen_uk_off", talen_uk_off),
+    ("talen_uk", talen_uk),
     ("groot_scherm_unchanged", groot_scherm_unchanged),
     ("groot_scherm_1080p", groot_scherm_1080p),
     ("groot_scherm_4k_2x", groot_scherm_4k_2x),

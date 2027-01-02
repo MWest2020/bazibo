@@ -43,7 +43,7 @@ test('nineteen stories (six from around the world, one of them the second part o
 });
 
 test('every page has its text in every language, short: at most MAX_WORDS words, 1 to 4 short sentences', () => {
-  assert.deepEqual([...LANGS].sort(), ['cs', 'de', 'en', 'es', 'fr', 'nl', 'sv', 'tr']);
+  assert.deepEqual([...LANGS].sort(), ['cs', 'de', 'en', 'es', 'fr', 'nl', 'sv', 'tr', 'uk']);
   for (const s of STORIES) {
     for (const l of LANGS) {
       for (const k of ['title', 'place', 'from']) assert.ok(T[l][`verhalen.${s.id}.${k}`]?.trim(), `${l}: verhalen.${s.id}.${k}`);
@@ -78,6 +78,7 @@ test('calm and kind: no scary or violent words in any story, and no "boys" or "g
     cs: /(?<!\p{L})(mrtv\p{L}*|umř\p{L}*|zemř\p{L}*|smrt\p{L}*|krev|krve|krví|zabi\p{L}*|příšer\p{L}*|monstr\p{L}*|lovec|lovci|lovců|zbraň\p{L}*|jed|jedu|sežr\p{L}*|kluci|holky|chlapci|dívky)(?!\p{L})/iu,
     sv: /(?<!\p{L})(död|döda|dör|dog|döden|blod|monster|jägare|jägaren|vapen|gift|äter upp|åt upp|pojkar|flickor)(?!\p{L})/iu,
     tr: /(?<!\p{L})(öl\p{L}*|kan|canavar\p{L}*|avcı\p{L}*|silah\p{L}*|zehir\p{L}*|yiyip bitir\p{L}*|oğlanlar|kızlar|erkek çocuklar|kız çocuklar)(?!\p{L})/iu,
+    uk: /(?<![\p{L}’])(мертв\p{L}*|помер\p{L}*|помира\p{L}*|смерт\p{L}*|кров|крові|кров’ю|вбив\p{L}*|убив\p{L}*|вбива\p{L}*|монстр\p{L}*|чудовиськ\p{L}*|мисливц\p{L}*|мисливець|зброя|зброї|отрут\p{L}*|пожер\p{L}*|хлопці|дівчата|хлопчики|дівчатка)(?![\p{L}’])/iu,
   };
   for (const s of STORIES) {
     for (const l of LANGS) {
@@ -460,6 +461,7 @@ test("Rijstbal's second part is gentle: the neighbour wants the treasure, plays 
     cs: /(?<!\p{L})(bij\p{L}*|uhodí|kousn\p{L}*|kouše|trest\p{L}*|potrest\p{L}*|uvízl\p{L}*|bolest\p{L}*|hloup\p{L}*|vysmí\p{L}*|krtek|krtka)(?!\p{L})/iu,
     sv: /(?<!\p{L})(slår|slog|biter|bet|straff\p{L}*|fast|smärta|dum|dumma|skrattar åt|mullvad\p{L}*)(?!\p{L})/iu,
     tr: /(?<!\p{L})(vur\p{L}*|ısır\p{L}*|ceza\p{L}*|sıkış\p{L}*|acı|aptal\p{L}*|alay\p{L}*|köstebek\p{L}*)(?!\p{L})/iu,
+    uk: /(?<![\p{L}’])(б’є|вдарив\p{L}*|вдарила|кусає|вкусив\p{L}*|укусив\p{L}*|покара\p{L}*|застряг\p{L}*|біль|болить|дурн\p{L}*|дурень|сміються з|насміха\p{L}*|кріт|крота)(?![\p{L}’])/iu,
   };
   for (const l of LANGS) for (let n = 1; n <= 10; n++) assert.doesNotMatch(T[l][pageKey('rijstbal2', n)], NOPE[l], `${l}: rijstbal2 page ${n}`);
   // the neighbour is drawn kind: no cross face; the burrow with its lamps out is dim, not black, and the mice peep out
@@ -526,6 +528,7 @@ test('every fable ends on its moral and where it comes from, in every language; 
     cs: /(?<!\p{L})(sežr\p{L}*|snědl\p{L}*|kousn\p{L}*|kouše|bolest\p{L}*|had|hada|hadem|zabi\p{L}*|zabí\p{L}*|pohltí|pohltil\p{L}*)(?!\p{L})/iu,
     sv: /(?<!\p{L})(äter upp|åt upp|uppäten|biter|bet|smärta|orm|ormen|dödar|dödade|slukar)(?!\p{L})/iu,
     tr: /(?<!\p{L})(yiyip bitir\p{L}*|yuttu|ısır\p{L}*|acı|yılan\p{L}*|öldür\p{L}*)(?!\p{L})/iu,
+    uk: /(?<![\p{L}’])(з’їв\p{L}*|з’їсть|з’їдає|пожира\p{L}*|проковтн\p{L}*|кусає|вкусив\p{L}*|біль|змія|змії|змію|змією|гадюк\p{L}*|вбива\p{L}*|убива\p{L}*|вбив\p{L}*)(?![\p{L}’])/iu,
   };
   for (const l of LANGS) for (const id of ESOPET_IDS) for (let n = 1; n <= storyById(id).pages; n++) assert.doesNotMatch(T[l][pageKey(id, n)], NOPE[l], `${l}: ${id} page ${n}`);
   assert.match(T.nl[pageKey('kikkers', 6)], /vliegt weg/, 'the bossy heron flies off');

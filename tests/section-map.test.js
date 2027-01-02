@@ -74,7 +74,7 @@ test('every layout: a known flag in RELEASE, one line each (killable), sections 
     assert.match(read('web/js/release.js'), new RegExp(`^  '${l.flag}': (true|false|'test'),`, 'm'));
     for (const s of l.sections) {
       assert.ok(!groups.has(s.id), `${s.id} is a new id, never one of GROUPS`);
-      assert.equal((i18n.match(new RegExp(`'${s.titleKey}':`, 'g')) || []).length, 8, `${s.titleKey} in all eight languages`);
+      assert.equal((i18n.match(new RegExp(`'${s.titleKey}':`, 'g')) || []).length, 9, `${s.titleKey} in all nine languages`);
       const mine = l.sections.map((x) => x.id);
       assert.ok(s.first || groups.has(s.after) || mine.includes(s.after), `${s.id} stands behind a section of GROUPS or of its own layout`);
       for (const f of s.from || []) assert.ok(groups.has(f));
@@ -305,9 +305,9 @@ test("'secties-v2' with Alleen gratis spellen: nothing of the layout depends on 
   assert.deepEqual(Object.keys(tileCounts({ on: players })).sort(), PLAN.map(([id]) => id).sort());
 });
 
-test("'secties-v2' titles in all eight languages, and the meta.js comments of the moved games say why", () => {
+test("'secties-v2' titles in all nine languages, and the meta.js comments of the moved games say why", () => {
   const i18n = read('web/js/i18n.js');
-  for (const [id] of PLAN) assert.equal((i18n.match(new RegExp(`'home.group.${id}':`, 'g')) || []).length, 8, `home.group.${id}`);
+  for (const [id] of PLAN) assert.equal((i18n.match(new RegExp(`'home.group.${id}':`, 'g')) || []).length, 9, `home.group.${id}`);
   const design = JSON.parse(read('docs/design/mockups-2026-12-sections/design.json')).sections;
   for (const s of design.filter((x) => PLAN.some(([id]) => id === x.id) && !['books', 'puzzles', 'board', 'action'].includes(x.id))) {
     for (const lang of ['nl', 'en', 'de']) assert.ok(i18n.includes(`'home.group.${s.id}': '${s[lang]}',`), `${s.id} ${lang}: ${s[lang]}`);

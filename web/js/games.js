@@ -109,7 +109,7 @@ export const FR_WORDS_READY = Object.freeze(['letters', 'woordzoeker', 'zweeds',
 /** The languages whose word games wait for their own words: German (step 2 under way, DE_WORDS_READY), French and
  *  Spanish (no word lists yet, docs/reference/i18n-fr-es.md), Czech, Swedish and Turkish (no lexicon: a child learning
  *  to read would learn Dutch or English spelling; docs/reference/i18n-cs-sv-tr.md). */
-export const NO_WORDS_LANGS = Object.freeze(['de', 'fr', 'es', 'cs', 'sv', 'tr']);
+export const NO_WORDS_LANGS = Object.freeze(['de', 'fr', 'es', 'cs', 'sv', 'tr', 'uk']);
 /** Whether game `id` (or a word part `<id>-<part>`) waits for its words in language `lang` (`on`: the release flags). */
 export const hiddenForLang = (id, lang, on = isOn) =>
   NO_WORDS_LANGS.includes(lang) &&

@@ -234,7 +234,7 @@ test('Wissel strings: never a skill name, and the switch is announced in words a
     assert.ok(table['eieren.how.t4'], lang);
     assert.ok(!/flex|regel ?switch|cogni/i.test(table['eieren.how.t4'] + table['eieren.w.switchText']), lang);
   }
-  assert.equal(langs, 8);
+  assert.equal(langs, 9);
 });
 
 // ---------- Cijfers (flag 'eieren-cijfers'; Mark, 28 Dec 2026: "Eieren rapen tellen is saai met 6 oefeningen.

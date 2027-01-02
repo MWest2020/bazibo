@@ -18,7 +18,7 @@ import { INKS, WORD_COLOURS, WORD_COLOURS_MORE, STROOP_COLOURS, THINGS, THING_ID
 import { getLang } from '../../js/i18n.js';
 
 // a capital in the language's own way (Turkish i -> İ); undefined keeps nl/en/de/fr/es as before
-const UPPER_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+const UPPER_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR', uk: 'uk-UA' };
 
 export const TIER_IDS = Object.freeze(['t1', 't2', 't3']);
 export const TIERS = Object.freeze({

@@ -34,7 +34,7 @@ const NEXT_MS = 2000;
 const WIPE_MS = 1700;
 const DRAG_PX = 8;
 // a capital in the language's own way (Turkish i -> İ); nl/en/de/fr/es as before
-const UPPER_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR' };
+const UPPER_LOCALE = { cs: 'cs-CZ', sv: 'sv-SE', tr: 'tr-TR', uk: 'uk-UA' };
 const upper = (ch) => (UPPER_LOCALE[getLang()] ? ch.toLocaleUpperCase(UPPER_LOCALE[getLang()]) : ch.toUpperCase());
 const cap = (s) => (s ? upper(s[0]) + s.slice(1) : s);
 
